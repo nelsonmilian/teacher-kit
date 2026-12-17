@@ -97,6 +97,8 @@ def check_examples(index):
             row["assignments"] = assignments
         if exercised:
             row["exercised"] = exercised
+        if row.get("rubric"):
+            row["criteria"] = packs.criteria(row, found[row["code"]])
     for row in index["rows"]:
         if generic(row):
             continue

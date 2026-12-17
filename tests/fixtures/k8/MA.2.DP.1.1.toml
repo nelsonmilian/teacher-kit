@@ -1,0 +1,108 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.DP.1.1"]
+langs = ["en"]
+
+[title]
+en = "Collecting data and showing it"
+
+# A category count that must agree with the total.
+[[problem]]
+id = "fish-row"
+level = "practice"
+form = "missing"
+open = true
+given = { total = 13, dogs = 7, cats = 4 }
+check = 'keep("fish", given.total - (given.dogs + given.cats))'
+figure = { tally = [["dogs", 7], ["cats", 4], ["fish", 0]], title = "Our pets" }
+text = { en = "{given.total} children said which pet they like best: {given.dogs} said dogs and {given.cats} said cats. The rest said fish. Make the tally marks for the fish row and tell how you know how many to make." }
+work = { en = "Write the number, then make that many tally marks in the empty row." }
+hints = { en = ["Every child chose one pet, so the rows must add up to the total.", "Add the dogs and the cats.", "How many are left out of the total?"] }
+look_for = { en = ["Makes {kept.fish} tally marks in the fish row, with the fifth mark across the first four where there is one.", "Explains that the three rows must add up to {given.total}, by adding or by taking away.", "Keeps the title and the row labels."] }
+
+# The scale of a bar graph.
+[[problem]]
+id = "bar-height"
+level = "practice"
+form = "direct"
+open = true
+given = { votes = 20, step = 5 }
+check = 'keep("lines", given.votes / given.step)'
+figure = { bar_graph = [["apples", 15], ["grapes", 10], ["plums", 0]], step = 5, top = 25, title = "Favorite fruit", axes = ["Fruit", "Votes"] }
+text = { en = "{given.votes} children voted for plums. Each line on the graph counts up by {given.step}. Draw the bar for plums and tell how many lines up it goes." }
+work = { en = "Count by fives up the side of the graph." }
+hints = { en = ["Look at the numbers on the side of the graph.", "Count by fives: 5, 10, 15, and keep going.", "How many fives did you count?"] }
+look_for = { en = ["Draws the plum bar up to {given.votes} on the scale, which is {kept.lines} lines up.", "Draws it as wide as the other bars and starts it at the bottom line.", "Says the scale counts by {given.step} and uses it to find the height."] }
+
+# What one picture stands for.
+[[problem]]
+id = "star-key"
+level = "stretch"
+form = "mistake"
+open = true
+given = { votes = 20, each = 5 }
+check = 'keep("stars", given.votes / given.each)'
+figure = { pictograph = [["cats", 15], ["dogs", 10], ["fish", 0]], each = 5, as = "star", title = "Favorite pet" }
+text = { en = "Each star stands for {given.each} votes. {given.votes} children voted for fish. Tess drew {given.votes} stars in the fish row. Draw the fish row the right way and tell Tess what went wrong." }
+work = { en = "Say what one star is worth, then count by that." }
+hints = { en = ["Read the key: what does one star stand for?", "Count by fives until you reach the number of votes.", "How many stars did you count?"] }
+look_for = { en = ["Draws {kept.stars} stars in the fish row.", "Tells Tess that one star stands for {given.each} votes, so each vote does not get its own star.", "Draws the stars the same size and in a straight row."] }
+
+# Collect and sort: a reader watches and reads.
+[[problem]]
+id = "survey"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Ask ten classmates one question, such as which snack they like best. Write down each answer. Then sort the answers into groups and name each group." }
+work = { en = "Keep the list of answers. Make a group for each different answer." }
+hints = { en = ["Ask every person the same question.", "Write one answer for each person.", "Put answers that are the same in one group."] }
+look_for = { en = ["Asks one question of every classmate and writes down one answer for each person.", "Sorts the answers into groups so that each answer is in exactly one group and each group has a name.", "The groups together account for every person asked, with none left out or counted twice."] }
+
+# Display 1: tally marks.
+[[problem]]
+id = "tally-chart"
+level = "practice"
+form = "direct"
+open = true
+figure = { objects = [5, 3, 4], as = ["red cube", "blue ball", "green cone"] }
+text = { en = "Count each kind of shape in the picture. Make a tally chart with a title, and a label for each row. Group the tally marks in fives." }
+work = { en = "Make one row for each kind of shape." }
+hints = { en = ["Count one kind at a time.", "Make one mark for each shape.", "The fifth mark crosses the first four."] }
+look_for = { en = ["Gives the chart a title and a label for each row.", "Makes one tally mark for each shape of that kind, and groups them in fives with the fifth mark across the four.", "Each row's marks match the number of shapes of that kind in the picture."] }
+
+# Display 2: table.
+[[problem]]
+id = "make-table"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Use the sorted answers from your survey. Make a table with a title, one row for each group, and a column for how many." }
+work = { en = "Write the name of each group and its number." }
+hints = { en = ["Start with the title.", "Write one group in each row.", "Count the answers in each group and write the number."] }
+look_for = { en = ["Gives the table a title and clear labels for the groups and for the counts.", "Each count in the table matches the number of answers in that group.", "The counts add up to the number of children asked."] }
+
+# Display 3: pictograph.
+[[problem]]
+id = "make-pictograph"
+level = "stretch"
+form = "direct"
+open = true
+figure = { table = [["red", 10], ["blue", 5], ["green", 15]], headers = "left" }
+text = { en = "The table shows how many children like each color. Make a pictograph. Let each picture stand for 5 children. Write a title, a label for each row and a key." }
+work = { en = "Write the key first, then draw the pictures in each row." }
+hints = { en = ["The key tells how many one picture is worth.", "Count by fives to find how many pictures.", "Draw all the pictures in a row the same size."] }
+look_for = { en = ["Writes a title, a label for each row and a key that says one picture stands for 5.", "Draws the right number of pictures in each row for that key: two, one and three.", "Draws pictures of equal size in a straight row."] }
+
+# Display 4: bar graph, drawn horizontally or vertically.
+[[problem]]
+id = "make-bar"
+level = "stretch"
+form = "direct"
+open = true
+figure = { table = [["Mon", 20], ["Tue", 35], ["Wed", 10]], headers = "left" }
+text = { en = "The table shows how many books were read each day. Make a bar graph, with the bars going up or going across. Count by fives on the scale. Write a title and a label for each side." }
+work = { en = "Mark the scale first, then draw each bar." }
+hints = { en = ["Number the side of the graph by fives.", "Each bar stops at its number.", "Label the days and what the numbers count."] }
+look_for = { en = ["Gives the graph a title and labels for the days and for the number of books.", "Uses a scale that counts by fives with equal spaces and draws each bar to the number in its row of the table.", "Draws bars of the same width, going across or going up."] }

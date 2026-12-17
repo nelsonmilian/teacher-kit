@@ -1,0 +1,44 @@
+checker = "dsl"
+example = false
+grade = 0
+benchmarks = ["MA.K.M.1.1"]
+langs = ["en"]
+
+[title]
+en = "What can you measure about one object?"
+
+# Name attributes of one object.
+[[problem]]
+id = "crayon"
+level = "practice"
+form = "direct"
+open = true
+figure = { scene = [{ thing = "red crayon", at = [3, 1], size = 3 }], room = [6, 2], alt = { en = "One red crayon." } }
+text = { en = "Look at the crayon. Tell two things about it that you could measure." }
+work = { en = "Say your answer. You do not need to measure anything." }
+hints = { en = ["Is the crayon long or short?", "Is it heavy or light?", "How much room does it take up?"] }
+look_for = { en = ["Names a measurable attribute, such as how long it is, how heavy it is or how much space it takes up.", "Names two different attributes, not the same one in two ways.", "Does not need to measure; any everyday words for length, weight or volume are accepted."] }
+
+# Choose the measurable attributes of a cup.
+[[problem]]
+id = "cup"
+level = "practice"
+form = "cases"
+open = true
+figure = { pick = [{ label = "how tall" }, { label = "what color" }, { label = "how much holds" }, { label = "its name" }], mark = "cross", alt = { en = "Four ideas about a cup: how tall, what color, how much it holds, its name." } }
+text = { en = "Think about a cup. Cross out each idea about a cup that you can measure." }
+work = { en = "Think about whether you could use a ruler, a scale or a measuring cup." }
+hints = { en = ["Could you use a ruler for any of these?", "Could you tell how much water the cup holds?", "Can you measure a color or a name?"] }
+look_for = { en = ["Marks how tall it is and how much it holds as things that can be measured.", "Leaves what color it is and what its name is unmarked, since color and name are not measured.", "Gives a reason in any words, such as a ruler for how tall, or water for how much it holds."] }
+
+# A mistake: color is not an attribute you measure.
+[[problem]]
+id = "color"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { scene = [{ thing = "green apple", at = [3, 1], size = 2.4 }], room = [6, 2], alt = { en = "One green apple." } }
+text = { en = "Jo says, \"I can measure how green the apple is.\" Tell Jo something about the apple that you can measure instead." }
+work = { en = "Say what Jo could measure, and what tool could help." }
+hints = { en = ["Can you put a ruler on green?", "Could you weigh the apple?", "Could you measure around the apple?"] }
+look_for = { en = ["Names an attribute of the apple that can be measured, such as its weight or how far it is around.", "Says that a color is not something you measure with a ruler or a scale.", "Accepts a tool or a word for how the attribute could be measured."] }

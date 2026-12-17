@@ -154,6 +154,15 @@ def test_offline_proof_map_collapses_duplicates_and_separates_unreviewed_work(tm
           check("readers",labels.includes("Canonical reader") && labels.includes("5/6<=-2/3x") &&
             labels.includes("General reader") && labels.includes("5/6<=-2/3*x"));
           check("width",document.documentElement.scrollWidth<=innerWidth);
+          set("query","MA.1.AR.2.2");
+          const head=get("rows").querySelector("summary");
+          head.click();
+          setTimeout(()=>{
+            const inner=get("rows").querySelector(".inner").textContent;
+            check("rubric",head.textContent.includes("Reader rubric") && head.textContent.includes("Lesson link") &&
+              inner.includes("Reader-reviewed criteria") && inner.includes("explain · why: Shows that 6 and 4") &&
+              inner.includes("link no proved claim"));
+          },50);
         },50);
       },50);
     })();
@@ -161,7 +170,7 @@ def test_offline_proof_map_collapses_duplicates_and_separates_unreviewed_work(tm
     file.write_text(file.read_text()+test)
     results, errors, _ = open_page(file.as_uri())
     assert not errors, errors
-    assert results == dict.fromkeys("initial more all shared uses grade review empty details readers width".split(), "yes")
+    assert results == dict.fromkeys("initial more all shared uses grade review empty details readers width rubric".split(), "yes")
 
 
 def test_plan_shows_outstanding_obligations_without_duplicating_implementation_work():

@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.GR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Sketch a shape from its clues"
+
+# Triangle: closed, three straight sides.
+[[problem]]
+id = "triangle"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Sketch a shape that is closed, has 3 straight sides and has 3 corners. What is it called?" }
+work = { en = "Draw your shape, then write its name." }
+hints = { en = ["Start with one straight side.", "Add two more straight sides.", "Check that the sides close up with no gap."] }
+look_for = { en = ["Draws a closed figure with 3 straight sides and 3 corners, even if the lines are a little wobbly.", "Names it a triangle.", "Does not leave a gap where the sides should meet."] }
+
+# Rectangle and square: equal sides is the clue that tells them apart.
+[[problem]]
+id = "square"
+level = "practice"
+form = "compare"
+open = true
+text = { en = "Sketch a shape that has 4 straight sides and 4 square corners, with all 4 sides the same length. Then sketch a shape with 4 square corners where two sides are long and two sides are short. Name each shape." }
+work = { en = "Draw both shapes and write their names." }
+hints = { en = ["Both shapes have 4 square corners.", "In the first shape every side is the same length.", "In the second shape the long sides are opposite each other."] }
+look_for = { en = ["Draws a closed figure with 4 straight sides, 4 square corners and 4 sides that look equal, and names it a square.", "Draws a closed figure with 4 straight sides, 4 square corners and two long and two short sides, and names it a rectangle.", "Accepts a rectangle with a clearly longer pair of sides and a square that looks equal on every side."] }
+
+# Hexagon: six sides.
+[[problem]]
+id = "hexagon"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = "Sketch a closed shape with 6 straight sides. How many corners does it have? What is it called?" }
+work = { en = "Draw the shape, count the corners and write the name." }
+hints = { en = ["Draw one side at a time.", "Count each side as you draw it.", "Join the last side to the first one."] }
+look_for = { en = ["Draws a closed figure with 6 straight sides, even if the sides are not all equal.", "Says it has 6 corners.", "Names it a hexagon."] }
+
+# A drawing with a gap: a reader checks each given clue.
+[[problem]]
+id = "gap"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { shape = [[0, 0], [4, 0], [4, 3], [1, 4]], open = true }
+text = { en = "Zoe was asked to sketch a shape with 4 straight sides. This is her drawing. Tell what is wrong, then sketch a shape that fits the clues." }
+work = { en = "Fix the drawing or draw a new one." }
+hints = { en = ["Count the sides.", "Trace the shape with your finger.", "Does the last side meet the first one?"] }
+look_for = { en = ["Says the shape is not closed, because there is a gap where the last side should meet the first.", "Sketches a closed figure with 4 straight sides.", "Does not call a drawing with a gap a shape with 4 sides."] }
+
+# Choose between shapes that fit one clue but not all.
+[[problem]]
+id = "clues"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = "A shape is closed, has straight sides and has 4 corners. Sketch two different shapes that fit the clues. Tell a clue you could add so that only a square is left." }
+work = { en = "Draw two shapes, then say a clue." }
+hints = { en = ["A rectangle fits the clues.", "Can you draw another shape with 4 corners?", "What is true about every side of a square?"] }
+look_for = { en = ["Sketches two different closed figures with 4 straight sides and 4 corners, such as a rectangle and a square, or two different four-sided shapes.", "Suggests a clue that fits only a square, such as all the sides are the same length and the corners are square.", "Accepts any clue that makes only a square fit."] }

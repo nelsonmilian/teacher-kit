@@ -1,0 +1,119 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.NSO.1.2"]
+langs = ["en"]
+
+[title]
+en = "Hundreds, tens and ones in more than one way"
+
+# Florida's own number, built from hundreds, tens and ones.
+[[problem]]
+id = "build"
+level = "practice"
+form = "direct"
+answer = "241"
+given = { h = 2, t = 4, o = 1 }
+check = """
+let n = given.h * 100 + given.t * 10 + given.o
+keep("sum", expanded(n), "math")
+n
+"""
+cross_check = "(given.h * 10 + given.t) * 10 + given.o"
+trap = "given.h + given.t + given.o"
+figure = { blocks = [2, 4, 1] }
+text = { en = "Ria builds a number with {given.h} hundreds, {given.t} tens and {given.o} one. What number does she build?" }
+work = { en = "Count the hundreds first, then the tens, then the ones." }
+hints = { en = ["Each flat is worth one hundred.", "Each rod is worth one ten, so count the rods by tens.", "Say the hundreds, add the tens, then add the ones."] }
+solution = { en = ["{given.h} hundreds is 200, {given.t} tens is 40 and {given.o} one is 1.", "{kept.sum} makes {}."] }
+
+# Florida's second way: more than 9 tens.
+[[problem]]
+id = "tens-only"
+level = "practice"
+form = "missing"
+answer = "241"
+given = { t = 24, o = 1 }
+check = """
+let n = given.t * 10 + given.o
+keep("sum", expanded(n), "math")
+n
+"""
+cross_check = "given.t * 100 / 10 + given.o"
+trap = "given.t + given.o"
+text = { en = "Ria trades her hundreds for tens. Now she has {given.t} tens and {given.o} one. What number is that?" }
+work = { en = "Skip count the tens, then add the one." }
+hints = { en = ["Ten tens make one hundred.", "Skip count by tens for all the rods.", "Add the one on the end."] }
+solution = { en = ["{given.t} tens is 240, and written by place it is {kept.sum} with the one.", "That makes {}."] }
+
+# Decompose as an expression: Florida's own number.
+[[problem]]
+id = "expand"
+level = "practice"
+form = "cases"
+answer = "200 + 40 + 1"
+show_as = "math"
+given = { n = 241 }
+check = "expanded(given.n)"
+cross_check = "Sum(floor(given.n / 100) * 100, floor(given.n / 10) * 10 - floor(given.n / 100) * 100, given.n - floor(given.n / 10) * 10)"
+trap = "Sum(floor(given.n / 100), floor(given.n / 10) - floor(given.n / 100) * 10, given.n - floor(given.n / 10) * 10)"
+text = { en = "Write {given.n} as a sum of its hundreds, its tens and its ones." }
+work = { en = "Say the value of each digit, not just the digit." }
+hints = { en = ["Each digit has a place.", "The 2 is in the hundreds place, so it is worth more than 2.", "Write the value of the hundreds, then the tens, then the ones."] }
+solution = { en = ["The 2 is 2 hundreds, which is 200. The 4 is 4 tens, which is 40. The 1 is 1 one.", "So {given.n} is {}."] }
+
+# A way with more than 9 tens: a reader would expect a mistake.
+[[problem]]
+id = "fifteen-tens"
+level = "stretch"
+form = "mistake"
+answer = "yes"
+given = { h = 2, t = 15, o = 8, n = 358 }
+check = """
+keep("standard", expanded(given.n), "math")
+if given.h * 100 + given.t * 10 + given.o == given.n { "yes" } else { "no" }
+"""
+cross_check = 'if (given.h * 10 + given.t) * 10 + given.o == given.n { "yes" } else { "no" }'
+trap = 'if given.t < 10 { "yes" } else { "no" }'
+text = { en = 'Tomas writes {given.n} as {given.h} hundreds, {given.t} tens and {given.o} ones. He says it cannot be right because there are more than 9 tens. Is {given.h} hundreds, {given.t} tens and {given.o} ones the number {given.n}? Write yes or no.' }
+work = { en = "Find the value of each part, then add them." }
+hints = { en = ["Find the value of the tens by themselves.", "15 tens is 150.", "Add 200, 150 and 8."] }
+solution = { en = ["{given.h} hundreds is 200, {given.t} tens is 150 and {given.o} ones is 8, and 200 + 150 + 8 is 358.", "In the usual way {given.n} is {kept.standard}, so the answer is {}."] }
+
+# Show with objects.
+[[problem]]
+id = "objects"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 241 }
+text = { en = "Use base-ten blocks, bundles of sticks or counters to show {given.n} in two different ways. Tell a partner how many hundreds, tens and ones you used each time." }
+work = { en = "Build both ways, then draw or say what you built." }
+hints = { en = ["Start with the most hundreds you can use.", "Trade one hundred for ten tens.", "Count the value of each of your piles."] }
+look_for = { en = ["Builds {given.n} with a model that counts hundreds, tens and ones.", "Builds a second, different way that still makes {given.n}, for example by trading a hundred for ten tens.", "States how many hundreds, tens and ones each model uses and that both models are worth {given.n}."] }
+
+# Draw.
+[[problem]]
+id = "draw"
+level = "stretch"
+form = "compare"
+open = true
+given = { n = 358 }
+figure = { blocks = 358 }
+text = { en = "Here is {given.n} drawn with flats, rods and ones. Draw {given.n} a different way, with more tens than the picture shows." }
+work = { en = "Draw squares for hundreds, lines for tens and dots for ones." }
+hints = { en = ["Ten tens make one hundred.", "Trade one of the hundreds for ten tens.", "Count the total again to see that it is the same number."] }
+look_for = { en = ["Draws hundreds, tens and ones that are worth {given.n}, with more tens than the picture has.", "Shows a trade, such as a hundred drawn as ten tens, or says how it was made.", "Labels the drawing or says the value of each part so the total can be seen as {given.n}."] }
+
+# Write an expression and an equation.
+[[problem]]
+id = "write"
+level = "stretch"
+form = "direct"
+open = true
+given = { n = 241 }
+figure = { blocks = [2, 4, 1] }
+text = { en = "Write an expression for the blocks, and an equation that says that the blocks make {given.n}. Then write a second expression for the same number using tens and ones." }
+work = { en = "Write the value of each part, then join them with plus signs." }
+hints = { en = ["What is the value of the flats?", "Write each part's value and join them with plus signs.", "For a second way, use only tens and ones."] }
+look_for = { en = ["Writes an expression for the blocks that adds the value of the hundreds, tens and ones.", "Writes an equation that sets an expression equal to {given.n}.", "Writes a second expression with the same value, using tens and ones, and does not change the total."] }

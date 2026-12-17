@@ -31,7 +31,8 @@ details[open]>summary::before{content:'−'}details[open]>summary,summary:hover{
 summary .task{flex-basis:100%;line-height:1.4;margin-top:3px}summary b{margin-right:auto}
 .inner{padding:13px 18px 18px}.inner a{font-size:.86rem}.inner p{font-size:.95rem}
 .chips{margin:9px 0;gap:5px}.chip,code{background:#eef2ef;border-radius:5px;font:500 .82rem/1.45 system-ui;padding:4px 8px;overflow-wrap:anywhere}
-.live{color:#085447;background:var(--wash)}.review{color:var(--amber);background:var(--sand)}
+.live{color:#085447;background:var(--wash)}.review{color:var(--amber);background:var(--sand)}.reader{color:#3d3a73;background:#ecebf7}
+.criteria{margin:6px 0 8px;padding-left:18px}.criteria li{margin:3px 0}
 code{display:inline-block;font-family:ui-monospace,monospace;max-width:100%;white-space:pre-wrap}
 article details{margin-top:12px}article summary,.inner summary{padding:10px 0;font-size:.93rem;font-weight:600}.inner details{margin:9px 0}.op{padding:6px 0}
 footer{margin-top:24px;border-top:1px solid #c0d1c8;padding:15px 0}.empty{padding:18px}
@@ -135,6 +136,7 @@ function rowView(r){
   const d=make("details"), head=make("summary");
   head.append(make("b",r.code));
   if(r.links?.length)head.append(chip("Lesson link","live"));
+  if(r.rubric&&Object.keys(r.rubric).length)head.append(chip("Reader rubric","reader"));
   if(!r.reviewed)head.append(chip("Review open","review"));
   head.append(make("span",r.summary,"task"));d.append(head);
   d.ontoggle=()=>{
@@ -152,6 +154,13 @@ function rowView(r){
       }
       body.append(make("p","The grammar proof applies to the canonical reader. Both readers use the same arithmetic and step checker.","note"));
     }else if(r.assignments)body.append(detail("Checked lesson inputs",codes(Object.values(r.assignments))));
+    if(r.criteria){
+      const list=make("ul",undefined,"criteria");
+      for(const [action,ids] of Object.entries(r.rubric))for(const id of ids)
+        list.append(make("li",action+" · "+id+": "+(r.criteria[id]||[]).join(" ")));
+      body.append(detail("Reader-reviewed criteria",list),
+        make("p","A reader judges these problems against the criteria. They link no proved claim.","note"));
+    }
     if(r.exercised)body.append(detail("Proved checkers its checks passed",codes(Object.entries(r.exercised).map(([cap,names])=>cap+": "+names.join(", ")))));
     if(r.links?.length)body.append(detail("Linked claims about the Rust code",codes(r.links.map(k=>data.proofs[k].claim))));
     const doc=make("a","View the benchmark and clarifications in the Florida B.E.S.T. PDF ↗");doc.href=r.source;doc.rel="noreferrer";doc.target="_blank";

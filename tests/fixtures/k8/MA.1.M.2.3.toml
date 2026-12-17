@@ -1,0 +1,56 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.M.2.3"]
+langs = ["en"]
+
+[title]
+en = "Counting coins and bills"
+
+[[problem]]
+id = "coins"
+level = "practice"
+form = "direct"
+answer = "47¢"
+response = { kind = "money" }
+given = { dimes = 3, nickels = 3, pennies = 2 }
+check = "money((given.dimes * known(10) + given.nickels * known(5) + given.pennies) / 100) * 100"
+cross_check = "known(10) + known(10) + known(10) + known(5) + known(5) + known(5) + 1 + 1"
+trap = "given.dimes + given.nickels + given.pennies"
+figure = { money = ["dime", "dime", "dime", "nickel", "nickel", "nickel", "penny", "penny"] }
+text = { en = "Mia has {given.dimes} dimes, {given.nickels} nickels and {given.pennies} pennies. How much money does she have?" }
+work = { en = "Skip count the dimes by tens, then the nickels by fives, then the pennies by ones." }
+hints = { en = ["A dime is 10¢, a nickel is 5¢ and a penny is 1¢.", "Count the dimes: 10, 20, 30.", "Keep counting: 35, 40, 45, 46, 47."] }
+solution = { en = ["The dimes make 30¢, the nickels 15¢ and the pennies 2¢.", "Mia has {}."] }
+
+[[problem]]
+id = "bills"
+level = "practice"
+form = "missing"
+answer = "$35"
+response = { kind = "money" }
+given = { tens = 2, fives = 2, ones = 5 }
+check = "money(given.tens * 10 + given.fives * known(5) + given.ones)"
+cross_check = "10 + 10 + known(5) + known(5) + 1 + 1 + 1 + 1 + 1"
+trap = "given.tens + given.fives + given.ones"
+figure = { money = [10, 10, 5, 5, 1, 1, 1, 1, 1] }
+text = { en = "Sam has {given.tens} ten-dollar bills, {given.fives} five-dollar bills and {given.ones} one-dollar bills. How much money is that?" }
+work = { en = "Count the tens, then the fives, then the ones." }
+hints = { en = ["A ten-dollar bill is $10.", "Count by tens, then by fives: 10, 20, 25, 30.", "Then count on by ones: 31, 32, 33, 34, 35."] }
+solution = { en = ["The tens make $20, the fives $10 and the ones $5.", "Sam has {}."] }
+
+[[problem]]
+id = "dollar"
+level = "stretch"
+form = "compare"
+answer = "100¢"
+response = { kind = "money" }
+given = { dimes = 8, nickels = 4 }
+check = "money((given.dimes * known(10) + given.nickels * known(5)) / 100) * 100"
+cross_check = "given.dimes * known(10) + given.nickels * known(5)"
+trap = "given.dimes * 10 + given.nickels"
+figure = { money = ["dime", "dime", "dime", "dime", "dime", "dime", "dime", "dime", "nickel", "nickel", "nickel", "nickel"] }
+text = { en = "Lena has {given.dimes} dimes and {given.nickels} nickels. Does she have one dollar? Write how many cents she has." }
+work = { en = "Count by tens, then by fives." }
+hints = { en = ["Eight dimes is 80¢.", "Four nickels is 20¢.", "80¢ and 20¢ make 100¢, which is one dollar."] }
+solution = { en = ["The dimes make 80¢ and the nickels make 20¢.", "Lena has {}, one dollar."] }

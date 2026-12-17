@@ -1,0 +1,81 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.M.2.1"]
+langs = ["en"]
+
+[title]
+en = "Telling time to the hour and half hour"
+
+# Write the time from an analog clock: on the hour.
+[[problem]]
+id = "hour"
+level = "practice"
+form = "direct"
+answer = "4:00"
+show_as = "text"
+check = 'Time(figure.clock)'
+cross_check = 'Time(Time(figure.clock).hour, 0)'
+trap = 'Time(Time(figure.clock).hour, known(30))'
+text = { en = "Write the time this clock shows." }
+figure = { clock = "4:00" }
+work = { en = "Look at the short hand for the hour. Look at the long hand for the minutes." }
+hints = { en = ["The long hand points straight up.", "The short hand points to the 4.", "Write the hour, then two zeros."] }
+solution = { en = ["The long hand is on the 12 and the short hand is on the 4.", "The time is {}."] }
+
+# Half past: the hour hand sits between two numbers.
+[[problem]]
+id = "half"
+level = "practice"
+form = "mistake"
+answer = "7:30"
+show_as = "text"
+check = 'Time(figure.clock)'
+cross_check = 'Time(Time(figure.clock).hour, 0).add(known(30))'
+trap = 'Time(Time(figure.clock).hour + 1, known(30))'
+text = { en = "The short hand is between the 7 and the 8. Mia says it is 8:30 because the hand is close to the 8. Write the time this clock shows." }
+figure = { clock = "7:30" }
+work = { en = "Use the long hand to see how many minutes. Then pick the hour the short hand has already passed." }
+hints = { en = ["The long hand points to the 6.", "The short hand has passed the 7 and has not reached the 8.", "The hour is the number the short hand has passed."] }
+solution = { en = ["The long hand is on the 6, so it is half past.", "The short hand has passed the 7 and has not reached the 8, so the time is {}."] }
+
+# Digital to analog: half an hour later, no a.m. or p.m.
+[[problem]]
+id = "later"
+level = "stretch"
+form = "missing"
+answer = "5:30"
+show_as = "text"
+given = { start = "5:00" }
+check = 'Time(given.start).add(known(30))'
+cross_check = 'Time(Time(given.start).hour, known(30))'
+trap = 'Time(Time(given.start).hour, 0).add(known(60))'
+text = { en = "A show starts at {given.start}. It is on for a half hour. What time does the show end? Write the time." }
+figure = { clock = "5:00" }
+work = { en = "Move the long hand halfway around the clock." }
+hints = { en = ["A half hour is 30 minutes.", "The long hand goes from the 12 to the 6.", "The short hand has not reached the next number."] }
+solution = { en = ["A half hour later the long hand is on the 6.", "The show ends at {}."] }
+
+# Tell the time out loud.
+[[problem]]
+id = "say"
+level = "practice"
+form = "direct"
+open = true
+figure = { clock = "9:30" }
+text = { en = "Look at the clock. Tell the time out loud, in two ways. Then write it as a digital time." }
+work = { en = "Say the time, then write it." }
+hints = { en = ["Look at the long hand first.", "The long hand on the 6 means half past.", "The short hand is between the 9 and the 10."] }
+look_for = { en = ["Says the time as half past nine or nine thirty, and may say both.", "Writes the digital time as 9:30 with the colon and two digits for the minutes.", "Does not say half past ten because the short hand is close to the 10."] }
+
+# Show a time on an empty face.
+[[problem]]
+id = "draw"
+level = "stretch"
+form = "direct"
+open = true
+figure = { clock = "" }
+text = { en = "Draw the hands to show 2:30. Tell why the short hand is between the 2 and the 3." }
+work = { en = "Draw the long hand first, then the short hand." }
+hints = { en = ["Where does the long hand point for half past, straight up or straight down?", "The short hand moves halfway to the next number in a half hour.", "Make the long hand longer than the short hand."] }
+look_for = { en = ["Draws a long hand pointing straight down and a shorter hand halfway between the 2 and the 3.", "Draws the hands clearly different in length.", "Says that the hour hand has moved half way toward the 3 because a half hour has passed."] }

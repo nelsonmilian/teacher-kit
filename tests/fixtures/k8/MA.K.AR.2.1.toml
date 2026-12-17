@@ -1,0 +1,74 @@
+checker = "dsl"
+example = false
+grade = 0
+benchmarks = ["MA.K.AR.2.1"]
+langs = ["en"]
+
+[title]
+en = "Why is the equation true?"
+
+# Florida's own example: total on the left.
+[[problem]]
+id = "cupcakes"
+level = "practice"
+form = "direct"
+answer = "true"
+show_as = "text"
+given = { a = 7, b = 9, c = 2 }
+check = "given.a == given.b - given.c"
+cross_check = "given.a + given.c == given.b"
+trap = "given.a == given.b + given.c"
+figure = { objects = 9, as = "cookie", alt = { en = "A group of cookies." } }
+text = { en = "Is \\({given.a} = {given.b} - {given.c}\\) true or false? Use the cookies to show why. Cross out some to help you." }
+work = { en = "Cross out the cookies that are taken away, then count the ones that are left. Compare that number with the number on the other side of the equal sign." }
+hints = { en = ["The equal sign means both sides are the same amount.", "Start with all the cookies. Take some away.", "How many cookies are left? Is that the number on the left?"] }
+solution = { en = ["Take {given.c} away from {given.b}. The same amount is left as the number on the left.", "The equation is {}."] }
+look_for = { en = ["Crosses out {given.c} of the {given.b} cookies and shows that the rest are {given.a}.", "Says that both sides of the equal sign are the same amount.", "Accepts a drawing, counters or words that show the same thing."] }
+
+# Sum on the left, two terms and an expression.
+[[problem]]
+id = "both-sides"
+level = "practice"
+form = "compare"
+answer = "true"
+show_as = "text"
+given = { a = 5, b = 4, c = 12, d = 3 }
+check = "given.a + given.b == given.c - given.d"
+cross_check = "given.a + given.b + given.d == given.c"
+trap = "given.a + given.b == given.c"
+text = { en = "Is \\({given.a} + {given.b} = {given.c} - {given.d}\\) true or false? Show why with counters or a drawing." }
+work = { en = "Find the amount on the left side. Then find the amount on the right side. Are they the same?" }
+hints = { en = ["Work out the left side first.", "Now work out the right side.", "The equal sign means both sides have the same amount."] }
+solution = { en = ["Both sides come to the same amount.", "The equation is {}."] }
+look_for = { en = ["Finds the amount on each side with counters, a drawing or counting, and gets {given.c} - {given.d} and {given.a} + {given.b} the same.", "Says the equation is true because both sides are the same amount.", "Explains in the child's own words or pictures."] }
+
+# A false one.
+[[problem]]
+id = "false-one"
+level = "stretch"
+form = "mistake"
+answer = "false"
+show_as = "text"
+given = { a = 11, b = 4, c = 8 }
+check = "given.a - given.b == given.c"
+cross_check = "given.c + given.b == given.a"
+trap = "given.a - given.b + 1 == given.c"
+text = { en = "Kai says \\({given.a} - {given.b} = {given.c}\\) is true. Is he right? Say true or false, and show why." }
+work = { en = "Take {given.b} away from {given.a}. Compare what is left with {given.c}." }
+hints = { en = ["Start with {given.a} counters.", "Take away {given.b} of them.", "Count what is left. Is it {given.c}?"] }
+solution = { en = ["{given.a} take away {given.b} does not leave {given.c}, so Kai is not right.", "The equation is {}."] }
+look_for = { en = ["Takes {given.b} counters from {given.a} and shows that the amount left is not {given.c}.", "Says false and says the two sides are not the same amount.", "Accepts a drawing or counters that show the difference."] }
+
+# Reader judges: an explanation with objects or drawing, no number to check.
+[[problem]]
+id = "draw-why"
+level = "stretch"
+form = "always"
+open = true
+given = { sum = 10, a = 6, b = 4 }
+check = 'keep("both", given.a + given.b)'
+figure = { objects = [6, 4], as = ["red apple", "green apple"], alt = { en = "Six red apples and four green apples, in two rows." } }
+text = { en = "Show why \\({given.sum} = {given.a} + {given.b}\\) is true. Use the apples or make a drawing." }
+work = { en = "Draw or place the objects. Say how you know." }
+hints = { en = ["How many apples are there in all?", "Count the red apples and the green apples together.", "Does that match the number on the other side?"] }
+look_for = { en = ["Shows {given.a} and {given.b} together as {kept.both}, the same as {given.sum}.", "Says both sides of the equal sign are the same amount, and that the total can come first.", "Accepts a correct reason in the child's own words, a drawing or counters."] }

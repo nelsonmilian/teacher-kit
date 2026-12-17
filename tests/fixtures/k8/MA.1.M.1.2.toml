@@ -1,0 +1,121 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.M.1.2"]
+langs = ["en"]
+
+[title]
+en = "Longer, shorter and in order"
+
+# Direct comparison by measuring in the same units.
+[[problem]]
+id = "same-units"
+level = "practice"
+form = "compare"
+answer = "pencil"
+show_as = "text"
+given = { pencil = 9, crayon = 6 }
+check = 'if max(given.pencil, given.crayon) == given.pencil { "pencil" } else { "crayon" }'
+cross_check = 'if min(given.pencil, given.crayon) == given.crayon { "pencil" } else { "crayon" }'
+trap = 'if min(given.pencil, given.crayon) == given.crayon { "crayon" } else { "pencil" }'
+text = { en = "Ava measures with paper clips. The pencil is {given.pencil} paper clips long. The crayon is {given.crayon} paper clips long. Which is longer, the pencil or the crayon?" }
+work = { en = "Compare the two numbers of paper clips." }
+hints = { en = ["Both objects are measured with the same paper clips.", "Which number is bigger?", "The bigger number of paper clips is the longer object."] }
+solution = { en = ["{given.pencil} paper clips is more than {given.crayon} paper clips.", "The longer object is the {}."] }
+
+# Order three lengths measured in the same units.
+[[problem]]
+id = "order-three"
+level = "practice"
+form = "direct"
+answer = "5, 8, 11"
+show_as = "text"
+given = { rope = 8, ribbon = 11, string = 5 }
+check = '''
+let shortest = min(given.rope, given.ribbon, given.string)
+let longest = max(given.rope, given.ribbon, given.string)
+let middle = given.rope + given.ribbon + given.string - shortest - longest
+[shortest, middle, longest]
+'''
+cross_check = '''
+let first = min(given.rope, given.ribbon)
+let last = max(given.rope, given.ribbon)
+[min(first, given.string), max(first, min(last, given.string)), max(last, given.string)]
+'''
+trap = '[given.rope, given.ribbon, given.string]'
+unit = { en = "cubes" }
+text = { en = "A rope is {given.rope} cubes long, a ribbon is {given.ribbon} cubes long and a string is {given.string} cubes long. Write the three lengths in order from shortest to longest." }
+work = { en = "Find the shortest first, then the longest, then the one in the middle." }
+hints = { en = ["Look for the smallest number of cubes.", "Look for the largest number of cubes.", "The length left over goes in the middle."] }
+solution = { en = ["The string is the shortest and the ribbon is the longest.", "From shortest to longest the lengths are {} cubes."] }
+
+# Two objects of the same length.
+[[problem]]
+id = "equal"
+level = "stretch"
+form = "mistake"
+answer = "same"
+show_as = "text"
+given = { red = 7, blue = 7 }
+check = 'if max(given.red, given.blue) == min(given.red, given.blue) { "same" } else { "different" }'
+cross_check = 'if given.red - given.blue == 0 { "same" } else { "different" }'
+trap = 'if max(given.red, given.blue) == min(given.red, given.blue) { "different" } else { "same" }'
+text = { en = "Noah says the red stick is longer because it is the red one. The red stick is {given.red} cubes long and the blue stick is {given.blue} cubes long. Are the two sticks the same length or different lengths? Write same or different." }
+work = { en = "Compare the numbers of cubes."}
+hints = { en = ["The colour does not tell the length.", "Look at the two numbers of cubes.", "Are the two numbers equal?"] }
+solution = { en = ["Both sticks are {given.red} cubes long.", "The answer is {}."] }
+
+# Indirect comparison through a third object, with the string as the go-between.
+[[problem]]
+id = "third-object"
+level = "stretch"
+form = "cases"
+answer = "desk"
+show_as = "text"
+given = { desk = 3, shelf = 1 }
+check = 'if max(given.desk, given.shelf) == given.desk { "desk" } else { "shelf" }'
+cross_check = 'if min(given.desk, given.shelf) == given.shelf { "desk" } else { "shelf" }'
+trap = 'if min(given.desk, given.shelf) == given.desk { "desk" } else { "shelf" }'
+text = { en = "Ben has no ruler. He compares both things to a string. The desk is {given.desk} cubes longer than the string. The shelf is {given.shelf} cube longer than the string. Which is longer, the desk or the shelf?" }
+work = { en = "Draw the string, then the desk and the shelf beside it." }
+hints = { en = ["The string is the third object that both are compared to.", "Both the desk and the shelf go past the end of the string.", "Which one goes past the string by more cubes?"] }
+solution = { en = ["The desk goes past the string by {given.desk} cubes and the shelf by {given.shelf} cube.", "The longer one is the {}."] }
+
+# Indirect comparison where the two are the same length.
+[[problem]]
+id = "third-same"
+level = "challenge"
+form = "compare"
+answer = "same"
+show_as = "text"
+given = { pen = 2, marker = 2 }
+check = 'if max(given.pen, given.marker) == min(given.pen, given.marker) { "same" } else { "different" }'
+cross_check = 'if given.pen - given.marker == 0 { "same" } else { "different" }'
+trap = 'if max(given.pen, given.marker) == min(given.pen, given.marker) { "different" } else { "same" }'
+text = { en = "A pen is {given.pen} cubes longer than a string. A marker is {given.marker} cubes longer than the same string. Are the pen and the marker the same length or different lengths? Write same or different." }
+work = { en = "Compare each one to the string, then to each other." }
+hints = { en = ["Both are compared to the same string.", "Is one longer than the string by more cubes than the other?", "Do they go past the string by the same amount?"] }
+solution = { en = ["Both go past the string by {given.pen} cubes.", "The answer is {}."] }
+
+# Side by side: a reader watches the ends line up.
+[[problem]]
+id = "side-by-side"
+level = "practice"
+form = "direct"
+open = true
+figure = { scene = [{ thing = "red crayon", at = [3, 1.2], size = 3 }, { thing = "blue crayon", at = [2.5, 2.4], size = 2 }], room = [6, 3.6], alt = { en = "A long red crayon and a short blue crayon lie one above the other, with their left ends lined up." } }
+text = { en = "Hold two pencils or crayons from your desk side by side with one end lined up. Tell which one is longer, which one is shorter, or whether they are the same." }
+work = { en = "Line up the ends, then say your answer." }
+hints = { en = ["Put the left ends on the same line.", "Look at the other ends.", "Which one sticks out past the other?"] }
+look_for = { en = ["Lines up one end of the two objects on the same starting line before comparing.", "Says which object is longer and which is shorter, or that they are the same length.", "Uses words such as longer, shorter or same, not a guess from the thickness or the colour."] }
+
+# Order three real objects.
+[[problem]]
+id = "order-objects"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = "Pick three things from the classroom. Put them in order from shortest to longest. Tell how you know." }
+work = { en = "Compare them two at a time, then say the order." }
+hints = { en = ["Compare two of them first.", "Compare the third one to the longer of the two.", "Say the shortest, the middle and the longest."] }
+look_for = { en = ["Puts the three objects in an order that fits what happens when they are compared, for example shortest, middle, longest.", "Compares the objects side by side with ends lined up, or with the same unit, or through a third object.", "Says how they know in the child's own words, such as this one is longer than that one."] }

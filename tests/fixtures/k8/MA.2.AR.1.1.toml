@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.AR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Add and subtract in stories"
+
+# Join, result unknown.
+[[problem]]
+id = "join"
+level = "practice"
+form = "direct"
+answer = "63"
+given = { have = 35, more = 28 }
+check = "given.have + given.more"
+cross_check = "(given.have + given.more + 2) - 2"
+trap = "given.more - given.have"
+unit = { en = "stickers" }
+text = { en = "Mia has {given.have} stickers. Her friend gives her {given.more} more stickers. How many stickers does Mia have now?" }
+work = { en = "Write an equation for the story and solve it." }
+hints = { en = ["Is the number of stickers growing or shrinking?", "Put the two amounts together.", "Add the tens, then the ones."] }
+solution = { en = ["Mia gets more stickers, so add: \\({given.have} + {given.more} = {}\\).", "Mia has {} stickers."] }
+
+# Compare, difference unknown.
+[[problem]]
+id = "compare"
+level = "practice"
+form = "compare"
+answer = "15"
+given = { leo = 52, ava = 37 }
+check = "given.leo - given.ava"
+cross_check = "max(given.leo, given.ava) - min(given.leo, given.ava)"
+trap = "given.leo + given.ava"
+unit = { en = "marbles" }
+text = { en = "Leo has {given.leo} marbles. Ava has {given.ava} marbles. How many more marbles does Leo have than Ava?" }
+work = { en = "Write an equation for the story and solve it." }
+hints = { en = ["Which child has more?", "Find how much bigger one amount is than the other.", "Take the smaller number away from the larger one."] }
+solution = { en = ["Leo has more, so subtract: \\({given.leo} - {given.ava} = {}\\).", "Leo has {} more marbles."] }
+
+# Change unknown.
+[[problem]]
+id = "change"
+level = "practice"
+form = "missing"
+answer = "37"
+given = { start = 24, end = 61 }
+check = "given.end - given.start"
+cross_check = "(given.end - 1) - (given.start - 1)"
+trap = "given.end + given.start"
+unit = { en = "cards" }
+text = { en = "Sam had {given.start} cards. Then he got some more. Now he has {given.end} cards. How many cards did he get?" }
+work = { en = "Write an equation with a missing number and solve it." }
+hints = { en = ["Did Sam get more cards or lose some?", "The story is \\(24 + \\square = 61\\).", "Count up from 24, or subtract 24 from 61."] }
+solution = { en = ["The missing part is the whole minus the part Sam had: \\({given.end} - {given.start} = {}\\).", "Sam got {} cards."] }
+
+# Two-step.
+[[problem]]
+id = "two-step"
+level = "stretch"
+form = "direct"
+answer = "53"
+given = { riders = 46, off = 18, on = 25 }
+check = "given.riders - given.off + given.on"
+cross_check = "given.riders + given.on - given.off"
+trap = "given.riders + given.off + given.on"
+unit = { en = "riders" }
+text = { en = "A bus has {given.riders} riders. At the park, {given.off} riders get off and {given.on} riders get on. How many riders are on the bus now?" }
+work = { en = "Solve the first step, then use that answer in the second step." }
+hints = { en = ["How many steps does the story have?", "First, some riders get off.", "Then use what is left and add the riders who get on."] }
+solution = { en = ["After {given.off} get off, there are \\({given.riders} - {given.off} = 28\\) riders.", "Then {given.on} get on: \\(28 + {given.on} = {}\\) riders."] }
+
+# Create a story.
+[[problem]]
+id = "story-add"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 43, b = 29 }
+text = { en = "Write a short story that goes with \\({given.a} + {given.b} = \\square\\). Then solve it." }
+work = { en = "Write your story, then the answer to your story." }
+hints = { en = ["Think of two groups of something you could put together.", "What are the two groups? Where do the numbers go?", "What question does the box ask?"] }
+look_for = { en = ["Tells a story in which {given.a} of something and {given.b} more of the same thing are put together.", "Asks a question whose answer is the total, the number in the box.", "Solves it correctly and states the answer with what was counted."] }
+
+[[problem]]
+id = "story-take"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = 80, b = 35 }
+text = { en = "Write a short story that goes with \\({given.a} - {given.b} = \\square\\). Then solve it." }
+work = { en = "Write your story, then the answer to your story." }
+hints = { en = ["Think of a group that gets smaller, or two groups you compare.", "Which number is the start? Which number is taken away or compared?", "What question does the box ask?"] }
+look_for = { en = ["Tells a story that starts with {given.a} of something and has {given.b} removed or compared, such as taken away or fewer.", "Asks a question whose answer is what is left or how many more, the number in the box.", "Solves it correctly and states the answer with what was counted."] }

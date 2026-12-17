@@ -1,0 +1,100 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.DP.1.2"]
+langs = ["en"]
+
+[title]
+en = "Reading data displays and solving problems"
+
+# Bar graph on a scale of fives, going up.
+[[problem]]
+id = "bars-more"
+level = "practice"
+form = "compare"
+answer = "15"
+given = { apples = 25, grapes = 10, plums = 20 }
+figure = { bar_graph = [["apples", "{given.apples}"], ["grapes", "{given.grapes}"], ["plums", "{given.plums}"]], step = 5, top = 30, title = "Favorite fruit", axes = ["Fruit", "Children"] }
+check = 'given.apples - given.grapes'
+cross_check = 'given.apples - given.plums + given.plums - given.grapes'
+trap = 'given.apples + given.grapes'
+unit = { en = "children" }
+text = { en = "The bar graph shows the favorite fruits of some children. How many more children chose apples than grapes?" }
+work = { en = "Read each bar at its scale, then subtract." }
+hints = { en = ["Read the number at the top of each bar.", "The scale counts by fives.", "Take the smaller number from the larger."] }
+solution = { en = ["Apples have \\({given.apples}\\) children and grapes have \\({given.grapes}\\).", "\\({given.apples} - {given.grapes} = {}\\), so that many more children chose apples."] }
+
+# Pictograph where each picture is worth five.
+[[problem]]
+id = "stars-total"
+level = "practice"
+form = "direct"
+answer = "65"
+given = { red = 20, blue = 15, green = 30, each = 5 }
+figure = { pictograph = [["red", "{given.red}"], ["blue", "{given.blue}"], ["green", "{given.green}"]], each = 5, as = "star", title = "Favorite color" }
+check = 'given.red + given.blue + given.green'
+cross_check = '(given.red / given.each + given.blue / given.each + given.green / given.each) * given.each'
+trap = 'given.red / given.each + given.blue / given.each + given.green / given.each'
+unit = { en = "children" }
+text = { en = "In the pictograph, each star stands for {given.each} children. How many children voted in all?" }
+work = { en = "Count the stars in each row, then use the key." }
+hints = { en = ["Read the key first: what does one star stand for?", "Count the stars in each row by fives.", "Add the three rows together."] }
+solution = { en = ["The rows show {given.red}, {given.blue} and {given.green} children, counting by fives.", "\\({given.red} + {given.blue} + {given.green} = {}\\) children voted."] }
+
+# Horizontal bars on a scale of tens, a take-away story.
+[[problem]]
+id = "bars-fewer"
+level = "stretch"
+form = "mistake"
+answer = "20"
+given = { soccer = 10, tag = 30, swim = 50 }
+figure = { bar_graph = [["soccer", "{given.soccer}"], ["tag", "{given.tag}"], ["swim", "{given.swim}"]], step = 10, top = 50, flat = true, title = "Recess games", axes = ["Game", "Children"] }
+check = 'given.swim - given.tag'
+cross_check = 'given.swim - given.soccer + given.soccer - given.tag'
+trap = 'given.swim - given.tag - given.soccer'
+unit = { en = "children" }
+text = { en = "The bars go across and the scale counts by tens. Ben wants to know how many fewer children chose tag than swimming. He took away tag and soccer from swimming. That is not what the question asks. How many fewer children chose tag than swimming?" }
+work = { en = "Read the two bars you need and subtract." }
+hints = { en = ["Find the swimming bar and the tag bar.", "Read the number where each bar ends.", "Only those two bars are in the question."] }
+solution = { en = ["Swimming is {given.swim} children and tag is {given.tag} children.", "\\({given.swim} - {given.tag} = {}\\) fewer children chose tag."] }
+
+# Two steps from a table.
+[[problem]]
+id = "table-two-step"
+level = "stretch"
+form = "direct"
+answer = "5"
+given = { mon = 20, tue = 35, wed = 10 }
+figure = { table = [["Day", "Books read"], ["Mon", "{given.mon}"], ["Tue", "{given.tue}"], ["Wed", "{given.wed}"]], headers = "top" }
+check = 'given.tue - (given.mon + given.wed)'
+cross_check = 'given.tue - given.mon - given.wed'
+trap = 'given.tue + given.mon + given.wed'
+unit = { en = "books" }
+text = { en = "The table shows how many books a class read each day. How many more books did the class read on Tuesday than on Monday and Wednesday together?" }
+work = { en = "Do the first step, write what you found, then do the second step." }
+hints = { en = ["First find how many books were read on Monday and Wednesday together.", "Then compare that with Tuesday.", "Take the smaller number from the larger."] }
+solution = { en = ["Monday and Wednesday together are \\({given.mon} + {given.wed} = 30\\) books.", "Tuesday has {given.tue}, so Tuesday has {} more books."] }
+
+# Read values and say what they mean: a reader judges words.
+[[problem]]
+id = "tell-graph"
+level = "practice"
+form = "most"
+open = true
+figure = { bar_graph = [["cats", 6], ["dogs", 9], ["birds", 3]], title = "Pets at home", axes = ["Pet", "Children"] }
+text = { en = "Look at the bar graph. Write two things the graph tells you. Use the numbers on the graph." }
+work = { en = "Write a sentence for each thing." }
+hints = { en = ["Which bar is the tallest?", "Which bar is the shortest?", "How many does each bar show?"] }
+look_for = { en = ["Reads a bar at the right number and ties it to its category, such as the number of children with dogs.", "Makes a true comparison between categories, such as which has the most or which has the fewest.", "Uses the numbers on the graph and not how long the bars look."] }
+
+# Make up a question: a reader judges it against the display.
+[[problem]]
+id = "ask-question"
+level = "challenge"
+form = "cases"
+open = true
+figure = { tally = [["walk", 12], ["bus", 18], ["car", 9]], title = "How we get to school" }
+text = { en = "Write a question about the tally chart that you can answer by adding or subtracting. Then answer your question and show the number sentence." }
+work = { en = "Use the numbers from the chart. Count each tally row by fives and ones." }
+hints = { en = ["Pick two rows to compare or put together.", "Count each row of tally marks.", "Write a number sentence for your question."] }
+look_for = { en = ["Writes a question that uses at least two rows of the chart and needs adding or subtracting.", "Reads each tally row correctly, counting each group of five and the marks left over.", "Gives a number sentence and an answer that match the question and the chart, with the sum within 100."] }

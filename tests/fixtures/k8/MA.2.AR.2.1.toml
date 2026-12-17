@@ -1,0 +1,79 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.AR.2.1"]
+langs = ["en"]
+
+[title]
+en = "True or false addition and subtraction equations"
+
+# Florida's equation and others, with an expression on each side.
+[[problem]]
+id = "list"
+level = "practice"
+form = "direct"
+answer = "true, true, false, false"
+show_as = "text"
+given = { a = 27, b = 13, c = 26, d = 14, e = 35, f = 60, g = 25, h = 18, i = 24, k = 45, l = 19, m = 46 }
+check = "[given.a + given.b == given.c + given.d, given.e == given.f - given.g, given.h + given.i == given.h + given.g, given.k - given.l == given.m - given.h]"
+cross_check = "[given.a + given.b - given.c - given.d == 0, given.e + given.g == given.f, given.i - given.g == 0, given.k - given.m == given.l - given.h]"
+trap = "[given.a == given.c && given.b == given.d, given.e == given.f, given.h == given.h && given.i == given.g, given.k == given.m && given.l == given.h]"
+text = { en = 'Is each equation true or false? Write true or false for each, in order: "\({given.a} + {given.b} = {given.c} + {given.d}\)", "\({given.e} = {given.f} - {given.g}\)", "\({given.h} + {given.i} = {given.h} + {given.g}\)", "\({given.k} - {given.l} = {given.m} - {given.h}\)".' }
+work = { en = "Find the amount on each side of the equal sign, then see if they are the same." }
+hints = { en = ["The equal sign says both sides are the same amount.", "Find the amount on the left side and the amount on the right side.", "For the last one, 45 − 19 is 26. What is 46 − 18?"] }
+solution = { en = ["The sides are 40 and 40, then 35 and 35, then 42 and 43, then 26 and 28.", "In order: {}."] }
+
+# Equal sign understood as the same amount, not "the answer comes next".
+[[problem]]
+id = "order"
+level = "practice"
+form = "mistake"
+answer = "true, true"
+show_as = "text"
+given = { a = 30, b = 20, c = 50 }
+check = "[given.a + given.b == given.b + given.a, given.c == given.a + given.b]"
+cross_check = "[given.a + given.b - given.b - given.a == 0, given.c - given.a == given.b]"
+trap = "[given.a == given.b, given.a + given.b == given.c + given.a]"
+text = { en = 'Mo says "\({given.a} + {given.b} = {given.b} + {given.a}\)" is false because the numbers are in a different order, and says "\({given.c} = {given.a} + {given.b}\)" is false because the answer must come last. Is each equation really true or false? Write true or false for each, in order.' }
+work = { en = "Work out the amount on each side of the equal sign." }
+hints = { en = ["The equal sign says both sides are the same amount.", "Find 30 + 20.", "Find 20 + 30, and compare the amounts on both sides of each equation."] }
+solution = { en = ["Both sides of the first equation come to 50, and both sides of the second come to 50.", "In order: {}."] }
+
+# An expression on each side that shifts one over: 36 + 24 = 35 + 25.
+[[problem]]
+id = "shift"
+level = "stretch"
+form = "compare"
+answer = "true, false"
+show_as = "text"
+given = { a = 36, b = 24, c = 35, d = 25, e = 37 }
+check = "[given.a + given.b == given.c + given.d, given.a + given.b == given.e + given.d]"
+cross_check = "[given.a - given.c == given.d - given.b, given.a - given.e == given.d - given.b]"
+trap = "[given.a == given.c && given.b == given.d, given.a == given.e && given.b == given.d]"
+text = { en = 'Is each equation true or false? Write true or false for each, in order: "\({given.a} + {given.b} = {given.c} + {given.d}\)", "\({given.a} + {given.b} = {given.e} + {given.d}\)".' }
+work = { en = "Find the amount on each side of the equal sign." }
+hints = { en = ["The two sides do not have to look alike to be the same amount.", "Find 36 + 24, then 35 + 25.", "Now find 37 + 25."] }
+solution = { en = ["The sides are 60 and 60 in the first equation, and 60 and 62 in the second.", "In order: {}."] }
+
+# Explain.
+[[problem]]
+id = "why"
+level = "stretch"
+form = "always"
+open = true
+given = { a = 27, b = 13, c = 26, d = 14 }
+text = { en = 'Explain why "\({given.a} + {given.b} = {given.c} + {given.d}\)" is true. Try to tell without adding both sides.' }
+work = { en = "Write or draw how you know." }
+hints = { en = ["Compare 27 with 26.", "Compare 13 with 14.", "What happens to the total when one number gets 1 less and the other gets 1 more?"] }
+look_for = { en = ["Says that {given.c} is one less than {given.a} and {given.d} is one more than {given.b}, so the total does not change.", "Or adds both sides and shows they are the same amount, which is also a correct reason.", "Says that both sides of the equal sign are the same amount, in words, pictures or numbers."] }
+
+[[problem]]
+id = "why-false"
+level = "challenge"
+form = "always"
+open = true
+given = { a = 36, b = 24, c = 37, d = 25 }
+text = { en = 'Explain why "\({given.a} + {given.b} = {given.c} + {given.d}\)" is false.' }
+work = { en = "Write or draw how you know." }
+hints = { en = ["Compare 36 with 37.", "Compare 24 with 25.", "Are both numbers on the right side bigger than the numbers on the left?"] }
+look_for = { en = ["Says that both numbers on the right, {given.c} and {given.d}, are one more than the numbers on the left, so the right side is more.", "Or works out the two sides and shows that they are different amounts.", "Says that the two sides must be the same amount for the equation to be true."] }

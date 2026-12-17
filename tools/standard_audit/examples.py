@@ -108,7 +108,7 @@ def _texts(value, language):
     if isinstance(value, str):
         return [value]
     if isinstance(value, dict):
-        value = value.get(language, next(iter(value.values()), []))
+        value = value.get(language, [])
     if isinstance(value, str):
         return [value]
     if isinstance(value, list):
@@ -128,6 +128,16 @@ def _rubric_lines(problem, language):
     if not look or any(len(line) < 15 or line[-1] not in ".?!" for line in look):
         return "needs substantive look_for criteria in the pack's first language"
     return None
+
+
+def criteria(row, found):
+    """What a reader looks for in each problem a rubric names, in the pack's first language."""
+    pack = found["pack"]
+    language = (pack.get("langs") or ["en"])[0]
+    problems = {p["id"]: p for p in pack.get("problem", [])}
+    named = {pid for ids in (row.get("rubric") or {}).values() for pid in ids}
+    return {pid: [line.strip() for line in _texts(problems[pid].get("look_for"), language) if line.strip()]
+            for pid in sorted(named) if pid in problems}
 
 
 def check(row, bound, found):
@@ -176,24 +186,19 @@ def check(row, bound, found):
         refuse("a pack needs at least three different forms")
     if named != set(problems):
         refuse(f"the review names {sorted(named)} and the pack holds {sorted(problems)}")
+    # A reader judges an open problem and code checks every other one: each is named where its evidence comes from.
     open_ids = {pid for pid, p in problems.items() if p.get("open") is True}
     if open_ids & checked_named:
         refuse(f"open problems {sorted(open_ids & checked_named)} belong in rubric, not examples")
     if missing_open := open_ids - rubric_named:
         refuse(f"open problems {sorted(missing_open)} need rubric evidence")
+    if unchecked := set(problems) - open_ids - checked_named:
+        refuse(f"checked problems {sorted(unchecked)} belong in examples, where their checks are held to the contract")
     for pid, item in problems.items():
-        if pid in rubric_named:
-            why = _rubric_lines(item, language)
-            if why:
-                refuse(f"{pid} {why}")
+        if pid in rubric_named and (why := _rubric_lines(item, language)):
+            refuse(f"{pid} {why}")
         if pid in open_ids and pid in typed:
-            refuse(f"open problem {pid} has no line in {RESPONSES.name}")
-    if checked_named:
-        for problem in sorted(checked_named):
-            if problem not in problems:
-                continue
-            if problem in open_ids:
-                refuse(f"open problem {problem} cannot be a checked example")
+            refuse(f"open problem {pid} has no answer to type, so it takes no line in {RESPONSES.name}")
 
     # The shipped checker confirms the whole pack and leaves no doubt.
     if report["schema"] or set(report["problems"]) != set(problems):

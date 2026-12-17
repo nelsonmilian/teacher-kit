@@ -1,0 +1,83 @@
+checker = "dsl"
+example = false
+grade = 0
+benchmarks = ["MA.K.NSO.1.1"]
+langs = ["en"]
+
+[title]
+en = "Count a group and write the number"
+
+# Scattered group, up to 10.
+[[problem]]
+id = "scattered"
+level = "practice"
+form = "direct"
+answer = "8"
+check = "count_groups([figure.objects])"
+cross_check = "figure.objects"
+trap = "count_groups([figure.objects, 1])"
+figure = { objects = 8, as = "frog", scatter = true, alt = { en = "Some frogs, spread about." } }
+text = { en = "Count the frogs. Write the number." }
+work = { en = "Touch each frog once as you count. Write the number on the line." }
+hints = { en = ["Touch each frog one time and no more.", "Try moving each frog you count to the side, or make a mark on it.", "The last number you say is how many there are."] }
+solution = { en = ["Count each frog once.", "There are {} frogs."] }
+
+# An array of 15 in rows of 5.
+[[problem]]
+id = "array"
+level = "practice"
+form = "compare"
+answer = "15"
+given = { rows = 3 }
+check = "count_groups(figure.objects)"
+cross_check = "figure.objects[0] * given.rows"
+trap = "figure.objects[0] + given.rows"
+figure = { objects = [5, 5, 5], as = "apple" }
+text = { en = "The apples are in {given.rows} rows. How many apples are there? Write the number." }
+work = { en = "Count the apples in one row, then keep counting in the next row." }
+hints = { en = ["Start in the top row.", "When you finish a row, keep counting in the next row.", "Do not start over at 1 for each row."] }
+solution = { en = ["Count across each row and keep going.", "There are {} apples."] }
+
+# Fix a double count in two rows of 8.
+[[problem]]
+id = "twice"
+level = "stretch"
+form = "mistake"
+answer = "16"
+given = { said = 17 }
+check = "count_groups(figure.objects)"
+cross_check = "given.said - 1"
+trap = "given.said"
+figure = { objects = [8, 8], as = "car" }
+text = { en = "Ben counted the cars and said {given.said}. He counted one car twice. How many cars are there? Write the number." }
+work = { en = "Count the cars again. Touch each car once." }
+hints = { en = ["Ben counted one car two times.", "Count again, touching each car one time.", "Keep counting in the second row. Do not start again at 1."] }
+solution = { en = ["Ben's number is one too many because one car was counted twice.", "There are {} cars."] }
+
+# The same group, moved.
+[[problem]]
+id = "moved"
+level = "stretch"
+form = "always"
+answer = "12"
+given = { n = 12 }
+check = "count_groups(figure.objects)"
+cross_check = "given.n"
+trap = "figure.objects[0]"
+figure = { objects = [4, 4, 4], as = "cookie" }
+text = { en = "Pia had {given.n} cookies in one long line. She moved all of them into rows, as in the picture. No cookie was added or taken away. How many cookies are there now? Write the number." }
+work = { en = "Think about it before you count again. Then count to check." }
+hints = { en = ["Did Pia add any cookies?", "Did Pia take any cookies away?", "Moving the cookies does not change how many there are."] }
+solution = { en = ["No cookies were added or taken away, so the number stays the same.", "There are still {} cookies."] }
+
+# Reader judges the numeral and the counting in a circle.
+[[problem]]
+id = "circle"
+level = "practice"
+form = "direct"
+open = true
+figure = { scene = [{ thing = "ball", at = [3.0, 0.5], size = 0.9 }, { thing = "ball", at = [4.2, 0.9], size = 0.9 }, { thing = "ball", at = [4.7, 2.0], size = 0.9 }, { thing = "ball", at = [4.2, 3.1], size = 0.9 }, { thing = "ball", at = [3.0, 3.5], size = 0.9 }, { thing = "ball", at = [1.8, 3.1], size = 0.9 }, { thing = "ball", at = [1.3, 2.0], size = 0.9 }, { thing = "ball", at = [1.8, 0.9], size = 0.9 }], room = [6, 4], alt = { en = "Eight balls stand in a circle." } }
+text = { en = "The balls stand in a circle. Count them. Write the number as a numeral, not as a word. Tell how you kept track of where you started." }
+work = { en = "Mark the first ball. Count around the circle until you reach it again." }
+hints = { en = ["Put a mark on the first ball.", "Count around the circle, once for each ball.", "Stop when you get back to the ball you marked."] }
+look_for = { en = ["Writes the numeral for the number of balls in the picture, formed so that it can be read, and not the word.", "Counts each ball once, with a way to know where the count started.", "Says or shows that the last number said tells how many balls there are."] }

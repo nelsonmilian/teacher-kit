@@ -1,0 +1,126 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.M.2.2"]
+langs = ["en"]
+
+[title]
+en = "Coins and how many make a dollar"
+
+# Write a value with the cents sign.
+[[problem]]
+id = "quarters"
+level = "practice"
+form = "direct"
+answer = "75¢"
+response = { kind = "money" }
+given = { quarters = 3 }
+check = "money(given.quarters * known(25) / 100) * 100"
+cross_check = "known(25) + known(25) + known(25)"
+trap = "given.quarters * known(10)"
+figure = { money = ["quarter", "quarter", "quarter"] }
+text = { en = "Ruby has {given.quarters} quarters. Write how much money she has, with the ¢ sign." }
+work = { en = "A quarter is 25¢. Count by 25s." }
+hints = { en = ["A quarter is worth 25¢.", "Count the quarters: 25, 50.", "One more quarter makes 75."] }
+solution = { en = ["Each quarter is 25¢, so 25, 50, 75.", "Ruby has {}."] }
+
+# How many pennies equal a dollar.
+[[problem]]
+id = "pennies"
+level = "practice"
+form = "missing"
+answer = "100"
+given = { penny = 1 }
+check = """
+let count = known(100) / given.penny
+if money(count * given.penny / 100) == 1 { count } else { 0 }
+"""
+cross_check = "len(range(given.penny, known(100) + 1, given.penny))"
+trap = "known(100) / (given.penny * known(10))"
+text = { en = "A penny is worth {given.penny}¢. How many pennies equal one dollar, which is 100¢?" }
+work = { en = "Count by ones to 100 or divide." }
+hints = { en = ["One dollar is 100¢.", "Each penny is 1¢.", "How many 1¢ make 100¢?"] }
+unit = { en = "pennies" }
+solution = { en = ["Each penny is {given.penny}¢ and a dollar is 100¢.", "{} pennies equal one dollar."] }
+
+# How many dimes equal a dollar.
+[[problem]]
+id = "dimes"
+level = "practice"
+form = "backwards"
+answer = "10"
+given = { dime = 10 }
+check = """
+let count = known(100) / given.dime
+if money(count * given.dime / 100) == 1 { count } else { 0 }
+"""
+cross_check = "len(range(given.dime, known(100) + 1, given.dime))"
+trap = "known(100)"
+text = { en = "A dime is worth {given.dime}¢. How many dimes equal one dollar, which is 100¢? Count by tens." }
+work = { en = "Count by tens to 100." }
+hints = { en = ["One dollar is 100¢.", "Count by tens: 10, 20, 30.", "Keep counting by tens until you reach 100."] }
+unit = { en = "dimes" }
+solution = { en = ["Counting by {given.dime}s to 100 takes {} dimes."] }
+
+# How many nickels equal a dollar.
+[[problem]]
+id = "nickels"
+level = "stretch"
+form = "compare"
+answer = "20"
+given = { nickel = 5, quarter = 25 }
+check = """
+extra(given.quarter)
+let count = known(100) / given.nickel
+if money(count * given.nickel / 100) == 1 { count } else { 0 }
+"""
+cross_check = "len(range(given.nickel, known(100) + 1, given.nickel))"
+trap = "known(100) / given.quarter"
+text = { en = "A nickel is worth {given.nickel}¢ and a quarter is worth {given.quarter}¢. Which takes more coins to make one dollar, nickels or quarters? Write how many nickels equal one dollar." }
+work = { en = "Count by 5s to 100." }
+hints = { en = ["One dollar is 100¢.", "Count by 5s: 5, 10, 15, 20.", "Keep counting by 5s until you reach 100."] }
+unit = { en = "nickels" }
+solution = { en = ["Counting by {given.quarter}s takes only 4 quarters, so nickels take more coins.", "Counting by {given.nickel}s to 100 takes {} nickels."] }
+
+# How many quarters equal a dollar.
+[[problem]]
+id = "four-quarters"
+level = "stretch"
+form = "mistake"
+answer = "4"
+given = { quarter = 25 }
+check = """
+let count = known(100) / given.quarter
+if money(count * given.quarter / 100) == 1 { count } else { 0 }
+"""
+cross_check = "len(range(given.quarter, known(100) + 1, given.quarter))"
+trap = "known(100) / known(10)"
+text = { en = "Leo says 2 quarters equal a dollar. A quarter is worth {given.quarter}¢ and a dollar is 100¢. How many quarters equal one dollar?" }
+work = { en = "Count by 25s to 100." }
+hints = { en = ["One dollar is 100¢.", "Count by 25s: 25, 50.", "Keep counting: 75, 100."] }
+unit = { en = "quarters" }
+solution = { en = ["Counting by {given.quarter}s: 25, 50, 75, 100.", "{} quarters equal one dollar."] }
+
+# Name the coin from its picture: a reader looks.
+[[problem]]
+id = "name"
+level = "practice"
+form = "direct"
+open = true
+figure = { money = ["penny", "nickel", "dime", "quarter"], values = false }
+text = { en = "Look at the four coins. Name each coin. Write its value with the ¢ sign." }
+work = { en = "Say the name, then write the value." }
+hints = { en = ["Look at the size of each coin.", "Look at the colour of each coin.", "The dime is the smallest silver coin."] }
+look_for = { en = ["Names the penny, nickel, dime and quarter correctly, telling them by size, colour or the picture on them.", "Writes the value of each coin with the ¢ sign and without a dollar sign or a decimal point.", "Names the dime correctly even though it is smaller than the nickel."] }
+
+# Either side of a coin.
+[[problem]]
+id = "both-sides"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { money = ["quarter", "dime"], values = false }
+text = { en = "Take a real coin or a play coin. Look at heads and tails. Tell which coin it is and how you know from each side." }
+work = { en = "Say the coin and tell what you see on each side." }
+hints = { en = ["Turn the coin over.", "Look for the number or words on each side.", "Compare its size to a nickel."] }
+look_for = { en = ["Names the coin correctly from the heads side and from the tails side.", "Tells what they see to know it, such as its size, colour, edge or the words on it.", "Does not need the value printed on the coin, because the size and colour also tell it."] }

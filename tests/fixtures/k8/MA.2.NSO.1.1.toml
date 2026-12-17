@@ -1,0 +1,82 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.NSO.1.1"]
+langs = ["en"]
+
+[title]
+en = "Reading and writing numbers to 1,000"
+
+# Standard form to expanded form, with a zero in the tens place.
+[[problem]]
+id = "zero-tens"
+level = "practice"
+form = "direct"
+answer = "700 + 9"
+show_as = "math"
+given = { n = 709 }
+check = "expanded(given.n)"
+cross_check = "Sum(floor(given.n / 100) * 100, mod(given.n, 10))"
+trap = "Sum(floor(given.n / 100) * 100, 0, mod(given.n, 10))"
+text = { en = "Write {given.n} in expanded form." }
+work = { en = "Say how many hundreds, tens and ones. Leave out a place that has zero." }
+hints = { en = ["How many hundreds are in 709?", "How many tens are in 709?", "A place with 0 adds nothing, so leave it out."] }
+solution = { en = ["709 has 7 hundreds, 0 tens and 9 ones.", "In expanded form it is {}."] }
+
+# Words to standard form.
+[[problem]]
+id = "words-to-digits"
+level = "practice"
+form = "backwards"
+answer = "413"
+given = { w = "four hundred thirteen" }
+check = "expanded(number(given.w)).value()"
+cross_check = "number(given.w)"
+trap = "floor(number(given.w) / 100) * 1000 + mod(number(given.w), 100)"
+text = { en = "Write {given.w} in standard form." }
+work = { en = "Write the hundreds, then the tens, then the ones." }
+hints = { en = ["Four hundred is 4 in the hundreds place.", "Thirteen is 1 ten and 3 ones.", "Put the digits in order: hundreds, tens, ones."] }
+solution = { en = ["Four hundred thirteen is 4 hundreds, 1 ten and 3 ones.", "In standard form it is {}."] }
+
+# Standard form to word form, a tens-and-ones number.
+[[problem]]
+id = "to-words"
+level = "stretch"
+form = "direct"
+answer = "eight hundred fifty-six"
+show_as = "text"
+given = { n = 856 }
+check = "words(expanded(given.n).value())"
+cross_check = "words(given.n)"
+trap = "words(given.n - mod(given.n, 100) + mod(given.n, 10))"
+text = { en = "Write {given.n} in word form." }
+work = { en = "Say the number, then write each part. Put a hyphen in numbers from twenty-one to ninety-nine." }
+hints = { en = ["The hundreds are eight hundred.", "The rest is 56. Say it with a tens word and a ones word.", "Join the parts with a hyphen where needed."] }
+solution = { en = ["856 is 8 hundreds and 56.", "In word form it is {}."] }
+
+# The edge of the range.
+[[problem]]
+id = "thousand"
+level = "challenge"
+form = "mistake"
+answer = "one thousand"
+show_as = "text"
+given = { n = 1000 }
+check = "words(expanded(given.n).value())"
+cross_check = "words(given.n)"
+trap = "words(given.n / known(10))"
+text = { en = "Jo wrote one hundred for {given.n}. Write {given.n} in word form." }
+work = { en = "Count how many hundreds make this number." }
+hints = { en = ["Ten hundreds make a bigger group.", "That group has its own name.", "It starts with the word one."] }
+solution = { en = ["{given.n} is ten hundreds, which is one thousand.", "In word form it is {}."] }
+
+# Read the number out loud: a reader hears it.
+[[problem]]
+id = "read"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Read each number out loud: 305, 580 and 999. Tell how many hundreds, tens and ones each one has." }
+work = { en = "Say each number, then tell its hundreds, tens and ones." }
+hints = { en = ["Say the hundreds first.", "Then say the tens and ones together.", "A 0 means no tens or no ones."] }
+look_for = { en = ["Reads 305 as three hundred five, 580 as five hundred eighty and 999 as nine hundred ninety-nine.", "Does not say three hundred and fifty or three hundred zero five for 305.", "Tells the hundreds, tens and ones of each number, including no tens in 305 and no ones in 580."] }

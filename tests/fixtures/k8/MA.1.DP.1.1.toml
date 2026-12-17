@@ -1,0 +1,91 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.DP.1.1"]
+langs = ["en"]
+
+[title]
+en = "Sorting data and showing it with tally marks and pictographs"
+
+# Sort figures into categories by a defining attribute: count each category.
+[[problem]]
+id = "sort-shapes"
+level = "practice"
+form = "direct"
+answer = "8"
+given = { sides = [3, 4, 3, 3, 4, 3, 4, 3, 3, 4, 3, 3] }
+check = "histogram(given.sides, 3, known(5), 1)[0]"
+cross_check = "len(given.sides) - histogram(given.sides, 3, known(5), 1)[1]"
+trap = "histogram(given.sides, 3, known(5), 1)[1]"
+unit = { en = "triangles" }
+text = { en = "Mia counted the sides of each shape in a bag. The shapes have these numbers of sides: {given.sides}. A shape with 3 sides is a triangle, and a shape with 4 sides is a rectangle or a square. How many triangles are there?" }
+work = { en = "Sort the shapes into two groups by the number of sides, then count the triangle group." }
+hints = { en = ["Put every 3 in one group and every 4 in another group.", "Count the 3s.", "Do not count the 4s."] }
+solution = { en = ["The triangles are the shapes with 3 sides. Counting the 3s one at a time gives the size of that group.", "There are {} triangles."] }
+
+# Tally marks: groups of five.
+[[problem]]
+id = "bundles"
+level = "stretch"
+form = "missing"
+answer = "1"
+given = { sides = [3, 4, 3, 3, 4, 3, 4, 3, 3, 4, 3, 3] }
+check = "floor(histogram(given.sides, 3, known(5), 1)[0] / known(5))"
+cross_check = "(histogram(given.sides, 3, known(5), 1)[0] - mod(histogram(given.sides, 3, known(5), 1)[0], known(5))) / known(5)"
+trap = "floor(histogram(given.sides, 3, known(5), 1)[1] / known(5))"
+unit = { en = "full bundle" }
+text = { en = "Mia makes a tally mark for each triangle in the bag. The shapes have these numbers of sides: {given.sides}. A shape with 3 sides is a triangle. Tally marks are grouped in bundles of five. How many full bundles of five will the triangle row have?" }
+work = { en = "Count the triangles, then count by 5s." }
+hints = { en = ["Count the shapes with 3 sides.", "One bundle is 5 tally marks.", "How many 5s fit in the number of triangles?"] }
+solution = { en = ["Each bundle holds 5 tally marks, so count the triangles by 5s.", "The triangle row has {} full bundle."] }
+
+# Pictograph: one picture for each shape.
+[[problem]]
+id = "pictures"
+level = "stretch"
+form = "compare"
+answer = "4"
+given = { sides = [3, 4, 3, 3, 4, 3, 4, 3, 3, 4, 3, 3] }
+check = "histogram(given.sides, 3, known(5), 1)[0] - histogram(given.sides, 3, known(5), 1)[1]"
+cross_check = "len(given.sides) - 2 * histogram(given.sides, 3, known(5), 1)[1]"
+trap = "len(given.sides)"
+unit = { en = "pictures" }
+text = { en = "Mia makes a pictograph with one picture for each shape in the bag. The shapes have these numbers of sides: {given.sides}. A shape with 3 sides is a triangle and a shape with 4 sides is a rectangle or a square. How many more pictures does the triangle row have than the rectangle row?" }
+work = { en = "Count the pictures each row needs, then subtract." }
+hints = { en = ["Count the 3s and count the 4s.", "Each shape gets one picture.", "Take the smaller number from the larger number."] }
+solution = { en = ["The triangle row gets one picture for each 3 and the other row one picture for each 4.", "The triangle row has {} more pictures."] }
+
+# Collect data: an activity a reader observes.
+[[problem]]
+id = "collect"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Ask 10 classmates which they like best: red, blue or green. Write each answer on a list. Sort the answers into the three groups." }
+work = { en = "Write each answer on a list, then sort it." }
+hints = { en = ["Write one answer for each classmate.", "Make a group for each colour.", "Count the answers in each group."] }
+look_for = { en = ["Records one answer for each classmate asked, so the groups together make the number of classmates asked.", "Sorts every answer into one of the colour groups with none left out and none counted twice.", "Accepts a list in words, pictures or marks."] }
+
+# Make tally marks.
+[[problem]]
+id = "make-tally"
+level = "practice"
+form = "cases"
+open = true
+figure = { tally = [["red", 0], ["blue", 0], ["green", 0]], title = "Favourite colour" }
+text = { en = "Use the counts from your list. Make tally marks in each row of the chart. Group the marks in fives." }
+work = { en = "Draw one mark for each answer." }
+hints = { en = ["Draw one mark for each answer.", "Cross four marks with a fifth.", "Count by 5s, then by 1s."] }
+look_for = { en = ["Draws one mark for each answer in the right row, so each row matches its count.", "Draws every fifth mark across the first four, so the bundles can be counted by 5s.", "Counts the marks by 5s and then by 1s."] }
+
+# Make a pictograph.
+[[problem]]
+id = "make-pictograph"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { pictograph = [["red", 0], ["blue", 0], ["green", 0]], as = "star", title = "Favourite colour" }
+text = { en = "Make a pictograph of your list. Draw one picture for each answer. Mark the key: one picture is one child. A student drew 2 pictures for one child. Tell why that is wrong." }
+work = { en = "Draw one picture for each answer in each row." }
+hints = { en = ["One picture is one child.", "Line the pictures up in a row.", "Count the pictures in each row and match them to your list."] }
+look_for = { en = ["Draws one picture in a row for each answer in that group, so the pictures in each row equal that group's count.", "Draws the pictures the same size and lined up in each row.", "Says that two pictures for one child would count that child twice."] }

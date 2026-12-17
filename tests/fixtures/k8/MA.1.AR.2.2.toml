@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.AR.2.2"]
+langs = ["en"]
+
+[title]
+en = "True or false equations"
+
+# Florida's own list: a total on the left, an expression on each side, and the one that is false.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "true, false, true, true"
+show_as = "text"
+given = { a = 8, b = 9, c = 1, d = 7, e = 5, f = 2, g = 8 }
+check = '[given.a == given.a, given.b - given.c == given.d, given.e + given.f == given.f + given.e, given.c == given.b - given.g]'
+cross_check = '[given.a - given.a == 0, given.b == given.d + given.c, given.e + given.f - given.f == given.e, given.c + given.g == given.b]'
+trap = '[given.a == given.a, given.b - given.c == given.d + given.c, given.e + given.f == given.f + given.e, given.c + given.g == given.b]'
+text = { en = 'Is each equation true or false? Write true or false for each, in order: "\({given.a} = {given.a}\)", "\({given.b} - {given.c} = {given.d}\)", "\({given.e} + {given.f} = {given.f} + {given.e}\)", "\({given.c} = {given.b} - {given.g}\)".' }
+work = { en = "Work out each side, then check if both sides are the same amount." }
+hints = { en = ["The equal sign means both sides are the same amount.", "Find 9 − 1 first.", "Is 8 the same as 7?"] }
+solution = { en = ["9 − 1 is 8, and 8 is not 7, so that equation is false. Each other equation has the same amount on both sides.", "In order: {}."] }
+
+# The total on the left: a true equation that looks backwards.
+[[problem]]
+id = "total-left"
+level = "practice"
+form = "mistake"
+answer = "true"
+show_as = "text"
+given = { a = 12, b = 7, c = 5 }
+check = 'given.a == given.b + given.c'
+cross_check = 'given.a - given.b == given.c'
+trap = 'given.a + given.b == given.c'
+text = { en = 'Kai says \({given.a} = {given.b} + {given.c}\) is false because the answer must come after the equal sign. Is the equation true or false?' }
+work = { en = "Find the amount on each side of the equal sign." }
+hints = { en = ["What is 7 + 5?", "7 + 5 is 12.", "Both sides are 12."] }
+solution = { en = ["7 + 5 is 12, and the left side is 12.", "The equation is {}."] }
+
+# An expression on each side.
+[[problem]]
+id = "both-sides"
+level = "stretch"
+form = "compare"
+answer = "false"
+show_as = "text"
+given = { a = 6, b = 4, c = 9, d = 2 }
+check = 'given.a + given.b == given.c - given.d'
+cross_check = 'given.a + given.b - (given.c - given.d) == 0'
+trap = 'given.a + given.b - given.c == given.d - given.c + given.a + given.b - given.d'
+text = { en = 'Is "\({given.a} + {given.b} = {given.c} - {given.d}\)" true or false?' }
+work = { en = "Work out the left side and the right side." }
+hints = { en = ["Find 6 + 4.", "Find 9 − 2.", "Is 10 the same as 7?"] }
+solution = { en = ["The left side is 10 and the right side is 7.", "The equation is {}."] }
+
+# Explain: the reader judges the reason, not the word true or false.
+[[problem]]
+id = "why"
+level = "stretch"
+form = "always"
+open = true
+figure = { objects = [6, 4], as = ["red apple", "green apple"] }
+text = { en = 'Explain why \(10 = 6 + 4\) is true. Use the apples, a drawing or numbers.' }
+work = { en = "Draw or write how you know." }
+hints = { en = ["How many apples are there in all?", "Count the red apples and the green apples together.", "Does that match the number on the other side?"] }
+look_for = { en = ["Shows that 6 and 4 together make 10, by counting the apples, a drawing or adding.", "Says that both sides of the equal sign are the same amount, not that the answer must come last.", "Accepts a correct reason in the child's own words or pictures."] }

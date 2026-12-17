@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A reader judges what code cannot, and K–2 is reviewed in full: 75 of 75 benchmarks.** A pack problem can be `open`, with the `work`, `hints` and `look_for` a reader needs. The entry names it under `rubric`, and the key prints **What to look for**. [The contract](tools/standard_audit/README.md#a-reader-judges-what-code-cannot) keeps four kinds of evidence apart: a generated lesson, a pack, a pack with a rubric, and a rubric alone, which binds nothing and links no claim. A checked problem must be named in `examples`, an open one only in `rubric`, and a benchmark Florida tags for review needs a rubric. The [capability map](tools/standard_audit/capability_map.html) shows a **Reader rubric** chip and each criterion.
+  - K–2: 69 benchmarks link proved claims through their own packs (34 checked in full, 35 with a rubric beside the checks), and 6 have a rubric alone: MA.K.M.1.1, MA.K.M.1.3, MA.K.GR.1.3, MA.K.GR.1.5, MA.1.GR.1.2 and MA.2.DP.1.1. Code works 273 K–2 answers, and a reader judges 90.
+  - The first two packs for 6–8 that needed the new contract are in too: MA.6.AR.1.4 rewrites expressions and compares them inside the check, and MA.8.AR.1.3 factors out a common monomial with `.factored("common")`.
+  - In all, 130 benchmarks link proved claims (5 through generated lessons, 125 through packs).
+  - Both test oracles read more: SymPy and the JS twin read whole-number word forms to 1,000, structured `expanded` sums, `keep`, `mod`, `midpoint`, `.is`, `histogram` (SymPy only) and clock times with no a.m. or p.m. One difference is recorded: the page's JS engine has no `histogram`, so the three problems that count bins with it have no JS twin.
+  - MA.1.DP.1.2 now routes through `add` as well, as Florida's Clarification 1 ties the total to addition.
+
 - **Track A output-guarding hardening (144 proved claims, 375 theorems, 43 mutation controls).**
   - Added Lean-proved `data::check_histogram` (`Data.lean::check_histogram_ok`, claim `Kit.checked_histogram`, mutation control #43 relaxing non-last bin right-openness `Lt → Le`) certifying per-value disjoint bin membership and exact per-bin counts in [stats.rs](rust/crates/kit-math/src/stats.rs) (`histogram`).
   - Hardened [notation.rs](rust/crates/kit-dsl/src/notation.rs) (`expanded`) to certify `out.total == Q::parse(s)` (`check_same`) and the base-10 digits reconstructed directly from produced terms across integers, decimals (`check_place_value` + `check_decimal_rep`), and > `u128` inputs (`Ratio` Horner + `check_quotient`).

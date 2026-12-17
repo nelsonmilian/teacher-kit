@@ -1,0 +1,81 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.AR.2.1"]
+langs = ["en"]
+
+[title]
+en = "Subtraction as a missing addend"
+
+# Florida's own example: 12 - 7 = ? is 7 + ? = 12.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "5"
+given = { total = 12, part = 7 }
+check = 'Machine("+ 7").in(given.total)'
+cross_check = 'given.total - given.part'
+trap = 'given.total + given.part'
+text = { en = 'The subtraction \({given.total} - {given.part} = \square\) can be written as \({given.part} + \square = {given.total}\). What number goes in the box?' }
+work = { en = "Count up from 7 to 12." }
+hints = { en = ["Start at 7.", "Count up to 12.", "How many numbers did you count up?"] }
+solution = { en = ["Counting up from 7 to 12 takes some steps.", "The box holds {}."] }
+
+# A second fact.
+[[problem]]
+id = "fifteen"
+level = "practice"
+form = "missing"
+answer = "6"
+given = { total = 15, part = 9 }
+check = 'Machine("+ 9").in(given.total)'
+cross_check = 'given.total - given.part'
+trap = 'given.total + given.part'
+text = { en = 'Write \({given.total} - {given.part} = \square\) as a missing addend: \({given.part} + \square = {given.total}\). What number goes in the box?' }
+work = { en = "Make a ten if it helps." }
+hints = { en = ["Start at 9.", "One more makes 10.", "How many more to get from 10 to 15?"] }
+solution = { en = ["From 9, one step reaches 10 and five more reach 15.", "The box holds {}."] }
+
+# A mistake: adding instead of finding the missing addend.
+[[problem]]
+id = "added"
+level = "practice"
+form = "mistake"
+answer = "8"
+given = { total = 14, part = 6 }
+check = 'Machine("+ 6").in(given.total)'
+cross_check = 'given.total - given.part'
+trap = 'given.total + given.part'
+text = { en = 'Leo wrote \({given.total} - {given.part} = \square\) as "\({given.total} + {given.part} = \square\)" and got 20. Write it as \({given.part} + \square = {given.total}\) and find the box.' }
+work = { en = "Start at 6 and count up to 14." }
+hints = { en = ["Leo changed what the total is.", "The total is the number after the equal sign.", "How many do you add to 6 to get 14?"] }
+solution = { en = ["The 14 is the total, so the 6 and the missing number add to 14.", "The box holds {}."] }
+
+# The part before the total.
+[[problem]]
+id = "order"
+level = "stretch"
+form = "backwards"
+answer = "8"
+given = { total = 20, part = 12 }
+check = 'Machine("+ 12").in(given.total)'
+cross_check = 'given.total - given.part'
+trap = 'given.total + given.part'
+text = { en = 'Write \({given.total} - {given.part} = \square\) as \(\square + {given.part} = {given.total}\). What number goes in the box?' }
+work = { en = "Count up from 12 to 20." }
+hints = { en = ["The addends can come in either order.", "Start at 12.", "Count up to 20."] }
+solution = { en = ["From 12, count up to 20.", "The box holds {}."] }
+
+# Restating is judged by a reader.
+[[problem]]
+id = "restate"
+level = "stretch"
+form = "always"
+open = true
+given = { total = 13, part = 5 }
+figure = { bond = ["{given.total}", "{given.part}", "?"] }
+text = { en = 'Write \({given.total} - {given.part} = \square\) as an addition with a missing number. Tell how you know the new equation matches.' }
+work = { en = "Use the number bond to see the whole and the parts." }
+hints = { en = ["The whole is 13.", "Which two numbers are the parts?", "Write the parts added together to make the whole."] }
+look_for = { en = ["Writes an addition with the same three numbers and the unknown as an addend, such as \\({given.part} + \\square = {given.total}\\) or \\(\\square + {given.part} = {given.total}\\).", "Says that the total of the addition is the number the subtraction starts from.", "Accepts either order of the addends."] }

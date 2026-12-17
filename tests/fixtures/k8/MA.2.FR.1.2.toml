@@ -1,0 +1,97 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.FR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Equal parts of a rectangle, cut two ways"
+
+# Florida's square cake cut into four equal triangles.
+[[problem]]
+id = "cake"
+level = "practice"
+form = "direct"
+answer = "4"
+given = { side = 4, parts = 4 }
+check = "equal_share(given.side * given.side, given.parts)"
+cross_check = "(given.side / 2) * (given.side / 2)"
+trap = "given.side * given.side"
+unit = { en = "square inches" }
+figure = { shaded = "1/4", as = "square" }
+text = { en = "A square cake is {given.side} inches on each side. It is cut into {given.parts} equal triangles. How many square inches of cake is each triangle?" }
+work = { en = "Find the area of the whole cake, then share it equally." }
+hints = { en = ["First find how much cake there is in all.", "The area of a square is its side times its side.", "Share that area between the equal pieces."] }
+solution = { en = ["The cake has {given.side} × {given.side} = 16 square inches.", "Shared between {given.parts} equal pieces, each is {} square inches."] }
+
+# The same cake cut into four rectangles gives the same size of piece.
+[[problem]]
+id = "strips"
+level = "practice"
+form = "compare"
+answer = "yes"
+show_as = "text"
+given = { side = 4, parts = 4, wide = 1 }
+check = 'if given.side * given.wide == equal_share(given.side * given.side, given.parts) { "yes" } else { "no" }'
+cross_check = 'if given.side * given.wide - given.side * given.side / given.parts == 0 { "yes" } else { "no" }'
+trap = 'if given.wide == given.side / given.parts { "no" } else { "yes" }'
+text = { en = "The same square cake, {given.side} inches on each side, is cut into {given.parts} strips. Each strip is {given.side} inches long and {given.wide} inch wide. Is each strip the same size as a triangle of 4 square inches? Write yes or no." }
+work = { en = "Find the area of one strip and compare it with the area of one triangle." }
+hints = { en = ["Area is length times width.", "Find the area of one strip.", "Is it the same number of square inches as the triangle?"] }
+solution = { en = ["One strip is {given.side} × {given.wide} = 4 square inches.", "That matches the triangle, so the answer is {}."] }
+
+# A rectangle cut into thirds.
+[[problem]]
+id = "thirds"
+level = "stretch"
+form = "missing"
+answer = "2"
+given = { long = 6, tall = 2, parts = 3 }
+check = "equal_share(given.long, given.parts)"
+cross_check = "given.long * given.tall / given.parts / given.tall"
+trap = "given.long - given.parts"
+figure = { shaded = "1/3", as = "grid", across = 3 }
+text = { en = "A rectangle is {given.long} units long and {given.tall} units tall. It is cut into {given.parts} equal rectangles by cuts that go from top to bottom. How many units wide is each piece?" }
+work = { en = "Share the long side equally." }
+hints = { en = ["Each cut goes from the top to the bottom.", "The pieces share the long side.", "Share 6 units between the pieces."] }
+solution = { en = ["The long side of {given.long} units is shared between {given.parts} pieces.", "Each piece is {} units wide."] }
+
+# Two ways to cut one rectangle into two equal parts.
+[[problem]]
+id = "halves"
+level = "stretch"
+form = "compare"
+answer = "yes"
+show_as = "text"
+given = { long = 4, wide = 2 }
+check = 'if given.long / 2 * given.wide == equal_share(given.long * given.wide, 2) { "yes" } else { "no" }'
+cross_check = 'if given.long * given.wide / 2 - given.long / 2 * given.wide == 0 { "yes" } else { "no" }'
+trap = 'if given.long / 2 == given.wide { "no" } else { "yes" }'
+text = { en = "Rosa cuts a {given.long} by {given.wide} rectangle into 2 equal rectangles. Theo cuts the same rectangle into 2 equal triangles, along a line from one corner to the opposite corner. Is each of Rosa's pieces the same size as each of Theo's? Write yes or no." }
+work = { en = "Find the area of one of Rosa's pieces and of one of Theo's." }
+hints = { en = ["Each cut makes 2 equal pieces of the same whole.", "Find the area of the whole rectangle.", "Half of the whole is the same in both cuts."] }
+solution = { en = ["The rectangle is {given.long} × {given.wide} = 8 square units, so each equal half is 4 square units, however it is cut.", "So the answer is {}."] }
+
+# Draw two ways.
+[[problem]]
+id = "two-ways"
+level = "practice"
+form = "direct"
+open = true
+figure = { shape = [[0, 0], [4, 0], [4, 2], [0, 2]], sides = ["", "", "", ""] }
+text = { en = "Here is a rectangle. Cut it into 4 equal parts. Then cut a copy of it into 4 equal parts a different way. Tell how you know the parts in each cut are equal." }
+work = { en = "Draw both cuts in the same size of rectangle." }
+hints = { en = ["Cut it into 2 equal parts first.", "Try cutting each half again.", "For another way, try lines that go the other direction, or from corner to corner."] }
+look_for = { en = ["Divides the rectangle into 4 parts that look equal in size, using straight cuts.", "Shows a second cut of the same rectangle that is different from the first by more than a turn or a flip.", "Gives a reason the parts are equal, such as they fit on top of each other or they cover the same number of squares."] }
+
+# Florida's cake.
+[[problem]]
+id = "cake-draw"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { shape = [[0, 0], [3, 0], [3, 3], [0, 3]], sides = ["", "", "", ""] }
+text = { en = "Kai says a square cake cut into 4 equal pieces must have 4 pieces that are squares. Draw a cut of this square into 4 equal pieces that are not squares, and tell Kai why the pieces are equal." }
+work = { en = "Draw your cuts on the square and write one sentence for Kai." }
+hints = { en = ["Equal means the same size, not the same shape.", "Try cutting from one side to the other in straight lines.", "Try cutting corner to corner."] }
+look_for = { en = ["Draws 4 pieces that are not squares, such as 4 strips or 4 triangles.", "Makes the pieces the same size, for example by cutting through the middle or by cutting both diagonals.", "Tells Kai that equal-sized parts of the same whole can have different shapes."] }

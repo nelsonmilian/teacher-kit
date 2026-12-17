@@ -25,7 +25,7 @@ python3 tools/standard_audit/standards.py --export dist/proof-map
 
 The first command checks the index and writes `dist/standard-audit/standards.json`. `--plan` gives the union of the work for the codes named. `--impact` lists every benchmark that uses one capability. `--order` ranks the unproved capabilities by how many benchmarks each next proof would complete. `--export` writes `capabilities.html`, `standards.json`, `benchmark-plan.csv` and `capabilities.csv`, a map that opens without the repository.
 
-A benchmark has a proof link only when [reviewed.py](reviewed.py) binds it to a capability and [capabilities.py](capabilities.py) binds that capability to named theorems. Of 635 benchmarks, **92 have links**. Five use lessons the engine generates and 87 use their own worksheet packs. The [K–8 review](../../docs/math-delegation/k8-pack-gaps.md) lists the open cases by grade band. A proposed route in [capability_routes.tsv](capability_routes.tsv) earns no credit on its own.
+A benchmark has a proof link only when [reviewed.py](reviewed.py) binds it to a capability and [capabilities.py](capabilities.py) binds that capability to named theorems. Of 635 benchmarks, **130 have links**. Five use lessons the engine generates and 125 use their own worksheet packs. Six more have a pack [a reader judges in full](#a-reader-judges-what-code-cannot), which links no claim. The [K–8 review](../../docs/math-delegation/k8-pack-gaps.md) lists the open cases by grade band. A proposed route in [capability_routes.tsv](capability_routes.tsv) earns no credit on its own.
 
 ## Bind a benchmark through a worksheet pack
 
@@ -55,6 +55,27 @@ The last rule reads what the engine reports. As a check runs, the engine records
 What a check passed is where a binding starts and never where it ends. A helper passes the checks of the sums it works with inside, so `rounded(65, 10)` names `check_sum` too. The names show the proved code ran. The reviewer still says what the problem is about, and binds nothing the problem is not about.
 
 Three more tests stand beside the contract, in [test_example_contract.py](../../tests/test_example_contract.py) and [test_pilot_in_browser.py](../../tests/test_pilot_in_browser.py). A `cross_check` is a second way to the answer in the same engine, so SymPy works every check, cross-check and trap again with its own numbers, units and geometry. Until the Rust engine is the default, the page’s JS engine checks a JS twin of every problem and must reach the same answers and the same wrong answers. And each pack is built into the page students use, where a browser types the right answers, the trap answers and the answers to refuse into the answer box.
+
+### A reader judges what code cannot
+
+Some of what Florida asks is not a value a check can work out: a drawing, a sort, a spoken count, an explanation, a point on a graph. Such a problem is marked `open = true` in the pack, and the entry names it under `rubric` instead of `examples`:
+
+```python
+bound=["add"], examples={"solve": ["sum", "difference"]}, rubric={"explain": ["why"]}
+```
+
+An open problem has no answer to type and no line in `responses.tsv`. In the pack's language it gives the `work` a student does, the `hints` and a `look_for` list of what a reader checks the answer against. `standards.py` copies those lines into the entry's `criteria`, and the key prints them under **What to look for**. An open problem may draw a graph, which a checked example may not.
+
+Each benchmark's evidence takes one of four forms, and the [capability map](capability_map.html) keeps them apart:
+
+| Evidence | `bound` | `examples` | `rubric` | What it shows |
+|---|---|---|---|---|
+| A generated lesson | the lesson's capability | the lesson's steps | none | A proved derivation, as below |
+| A pack | one or more capabilities | every problem | none | Code worked every answer |
+| A pack and a rubric | one or more capabilities | the checked problems | the open problems | Code worked the checked answers, and a reader judges the rest |
+| A rubric alone | `[]` | `{}` | every problem | A reader judges every answer, and no proof claim is linked |
+
+The contract holds the line between them. A checked problem must be named in `examples`, where its check is held to the rules above, and an open problem only in `rubric`. A `review` tag such as `explain` or `graph` needs a rubric. A pack with no checked problem binds nothing, so a rubric alone never earns a proof link.
 
 A capability whose proved code is a whole lesson, such as `linear.solve`, has no checker a free check could pass. A pack cannot bind it. Those five benchmarks keep their own contract: the derivation names the benchmark, and `standards.py` checks the graph and the reader.
 

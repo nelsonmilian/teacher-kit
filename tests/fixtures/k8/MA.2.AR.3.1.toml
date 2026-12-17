@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.AR.3.1"]
+langs = ["en"]
+
+[title]
+en = "Even and odd numbers as equal groups"
+
+# An even number as two equal addends.
+[[problem]]
+id = "even-addends"
+level = "practice"
+form = "direct"
+answer = "7"
+given = { n = 14 }
+check = "equal_share(given.n, 2)"
+cross_check = "given.n - floor(given.n / 2)"
+trap = "given.n - 2"
+text = { en = "Fill in the blank to write {given.n} as two equal addends: \\({given.n} = \\square + \\square\\). What number goes in each box?" }
+work = { en = "Share the counters into two equal groups, then write the size of one group." }
+hints = { en = ["Both boxes have the same number.", "Think of sharing {given.n} counters between two friends.", "What number added to itself makes 14? Try doubles."] }
+solution = { en = ["Sharing {given.n} into two equal groups puts the same number in each group.", "So \\({given.n} = {} + {}\\)."] }
+
+# An odd number as two equal addends plus 1.
+[[problem]]
+id = "odd-addends"
+level = "practice"
+form = "missing"
+answer = "7"
+given = { n = 15 }
+check = "equal_share(given.n - 1, 2)"
+cross_check = "floor(given.n / 2)"
+trap = "equal_share(given.n, 2)"
+text = { en = "Fill in the blanks to write {given.n} as two equal addends plus 1: \\({given.n} = \\square + \\square + 1\\). What number goes in each box?" }
+work = { en = "Share the counters into two equal groups and see what is left over." }
+hints = { en = ["Take the 1 left over out first.", "What is left after taking 1 away from 15?", "Share that amount between two equal groups."] }
+solution = { en = ["Without the one left over, there are 14 counters to share into two equal groups.", "So \\({given.n} = {} + {} + 1\\)."] }
+
+# What is left over.
+[[problem]]
+id = "left-over"
+level = "stretch"
+form = "mistake"
+answer = "1"
+given = { n = 11, each = 5 }
+check = "given.n - 2 * equal_share(2 * floor(given.n / 2), 2)"
+cross_check = "given.n - given.each * 2"
+trap = "given.n - given.each * 2 - 1"
+text = { en = "Ben puts {given.n} counters into two equal groups of {given.each}. He says that none are left over. How many counters are left over?" }
+work = { en = "Count the counters in the two groups, then see how many of the {given.n} are left." }
+hints = { en = ["Count the counters in the two equal groups.", "How many counters are in both groups together?", "Take that number away from the counters Ben started with."] }
+solution = { en = ["Two groups of {given.each} use 10 counters.", "That leaves {} counter over, so {given.n} is odd."] }
+
+# Both parts at once.
+[[problem]]
+id = "beads"
+level = "stretch"
+form = "cases"
+answer = "12, 1"
+show_as = "text"
+given = { n = 25 }
+check = "[equal_share(2 * floor(given.n / 2), 2), given.n - 2 * floor(given.n / 2)]"
+cross_check = "[(given.n - 1) / 2, given.n - (given.n - 1)]"
+trap = "[equal_share(given.n + 1, 2), 0]"
+text = { en = "Pia has {given.n} beads. She shares them into two equal groups. How many beads are in each group, and how many are left over? Write the two numbers with a comma between them." }
+work = { en = "Share the beads into two equal groups, one at a time, and see what is left." }
+hints = { en = ["Deal the beads to two groups one at a time.", "Each group gets the same number.", "When there are no more pairs, count how many beads are left."] }
+solution = { en = ["Each group gets 12 beads, and 1 is left over.", "In order: {}."] }
+
+# Show two equal groups, even number.
+[[problem]]
+id = "groups-even"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 8 }
+figure = { objects = 8, scatter = true }
+text = { en = "Here are {given.n} counters. Show that {given.n} is even by putting them into two equal groups. Draw the groups and write an addition that matches." }
+work = { en = "Draw the two groups and write the addition." }
+hints = { en = ["Put one counter in each group at a time.", "Check that both groups have the same number.", "Write the two group sizes with a plus sign."] }
+look_for = { en = ["Draws two groups with the same number of counters and none left over.", "Writes an addition of two equal addends that makes {given.n}.", "Says that the number is even because it makes two equal groups."] }
+
+# Show two equal groups, odd number.
+[[problem]]
+id = "groups-odd"
+level = "stretch"
+form = "direct"
+open = true
+given = { n = 9 }
+figure = { objects = 9, scatter = true }
+text = { en = "Here are {given.n} counters. Show that {given.n} is odd by putting them into two equal groups. Draw the groups and write an addition that matches." }
+work = { en = "Draw the two groups with the one left over, and write the addition." }
+hints = { en = ["Put one counter in each group at a time.", "What happens at the end?", "Write the two equal addends and then the extra one."] }
+look_for = { en = ["Draws two groups with the same number of counters and one counter left over.", "Writes two equal addends plus 1 that make {given.n}.", "Says that the number is odd because one is left over when the groups are equal."] }

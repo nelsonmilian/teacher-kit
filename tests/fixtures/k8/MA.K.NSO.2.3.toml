@@ -1,0 +1,127 @@
+checker = "dsl"
+example = false
+grade = 0
+benchmarks = ["MA.K.NSO.2.3"]
+langs = ["en"]
+
+[title]
+en = "Find, order and compare numbers on a number line"
+
+# Fill in a missing number by counting from left to right.
+[[problem]]
+id = "missing-number"
+level = "practice"
+form = "missing"
+answer = "12"
+# The missing number is the one after the last label before the gap, between it and the next label on the line.
+check = """
+let before = figure.labels[3]
+let next = before + 1
+if max(before, next) == next && min(next, figure.labels[4]) == next { next } else { 0 }
+"""
+cross_check = "figure.labels[4] - 1"
+trap = "figure.labels[3] - 1"
+figure = { line = [8, 16], step = 1, labels = [8, 9, 10, 11, 13, 14, 15, 16], alt = { en = "A number line from 8 to 16. The number after 11 has no label." } }
+text = { en = "Count from left to right on the number line. One tick has no number. What number goes there?" }
+work = { en = "Put your finger on the number before the box. Move one step to the right." }
+hints = { en = ["Find the number just before the empty tick.", "Move one step to the right, the way you count.", "Say the number you land on."] }
+solution = { en = ["Counting from left to right, the empty tick comes right after 11.", "The missing number is {}."] }
+
+# Order three numbers from least to greatest.
+[[problem]]
+id = "order-up"
+level = "practice"
+form = "direct"
+answer = "4, 9, 15"
+show_as = "text"
+given = { a = 9, b = 4, c = 15 }
+check = "[min(given.a, given.b, given.c), given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c), max(given.a, given.b, given.c)]"
+cross_check = "[min(given.a, given.b, given.c), max(min(given.a, given.b), min(max(given.a, given.b), given.c)), max(given.a, given.b, given.c)]"
+trap = "[given.a, given.b, given.c]"
+text = { en = "Write {given.a}, {given.b} and {given.c} from least to greatest. Use commas." }
+work = { en = "Find the number that is furthest left on a number line first." }
+hints = { en = ["Which number is the least?", "Numbers further left on a number line are less.", "Write the least first, then the next, then the greatest."] }
+solution = { en = ["The least is the number furthest to the left on the number line.", "From least to greatest: {}."] }
+
+# Compare two numbers plotted on one number line.
+[[problem]]
+id = "compare-less"
+level = "practice"
+form = "compare"
+answer = "less than"
+show_as = "text"
+given = { ana = 7, leo = 12 }
+check = '''
+let top = max(given.ana, given.leo)
+let direction = if top == given.ana { "greater than" } else { "less than" }
+if given.ana == given.leo { "equal to" } else { direction }
+'''
+cross_check = '''
+let gap = given.ana - given.leo
+let direction = if gap > 0 { "greater than" } else { "less than" }
+if gap == 0 { "equal to" } else { direction }
+'''
+trap = 'if given.ana < given.leo { "greater than" } else { "less than" }'
+figure = { line = [0, 20], step = 1, labels = [0, 5, 10, 15, 20], points = [["7", "Ana"], ["12", "Leo"]] }
+text = { en = "Ana is at {given.ana} and Leo is at {given.leo} on the number line. Ana's number is ___ Leo's number. Write less than, equal to or greater than." }
+work = { en = "Find both numbers on the line. The one further right is greater." }
+hints = { en = ["Look at where each number is on the line.", "Which dot is further to the right?", "The number further to the right is greater."] }
+solution = { en = ["Ana's dot is to the left of Leo's dot.", "Ana's number is {} Leo's number."] }
+
+# A mistake about which is greater.
+[[problem]]
+id = "compare-mistake"
+level = "stretch"
+form = "mistake"
+answer = "greater than"
+show_as = "text"
+given = { a = 16, b = 9 }
+check = '''
+let top = max(given.a, given.b)
+let direction = if top == given.a { "greater than" } else { "less than" }
+if given.a == given.b { "equal to" } else { direction }
+'''
+cross_check = '''
+let gap = given.a - given.b
+let direction = if gap > 0 { "greater than" } else { "less than" }
+if gap == 0 { "equal to" } else { direction }
+'''
+trap = 'if given.a < given.b { "greater than" } else { "less than" }'
+figure = { line = [0, 20], step = 1, labels = [0, 5, 10, 15, 20], points = [["16", "A"], ["9", "B"]] }
+text = { en = "Kim says {given.a} is less than {given.b} because 16 has a 1 in it. Both numbers are on the line. Is {given.a} less than, equal to or greater than {given.b}?" }
+work = { en = "Look at the line, not at the digits. Which number is further right?" }
+hints = { en = ["Find both dots on the number line.", "Which dot is further to the right?", "The number further right is the greater number."] }
+solution = { en = ["On the number line {given.a} is to the right of {given.b}.", "{given.a} is {} {given.b}."] }
+
+# Equal numbers.
+[[problem]]
+id = "compare-equal"
+level = "stretch"
+form = "always"
+answer = "equal to"
+show_as = "text"
+given = { a = 14, b = 14 }
+check = '''
+let top = max(given.a, given.b)
+let direction = if top == given.a { "greater than" } else { "less than" }
+if given.a == given.b { "equal to" } else { direction }
+'''
+cross_check = 'if given.a - given.b == 0 { "equal to" } else { "less than" }'
+trap = 'if given.a < given.b { "equal to" } else { "less than" }'
+figure = { line = [0, 20], step = 1, labels = [0, 5, 10, 15, 20], points = [["14", "Mia"], ["14", "Raj"]] }
+text = { en = "Mia is at {given.a} and Raj is at {given.b} on the number line. Mia's number is ___ Raj's number. Write less than, equal to or greater than." }
+work = { en = "Find both numbers on the line." }
+hints = { en = ["Where is Mia's dot?", "Where is Raj's dot?", "Are the dots in the same place?"] }
+solution = { en = ["Both dots are on the same spot.", "Mia's number is {} Raj's number."] }
+
+# Locate: reader judges.
+[[problem]]
+id = "locate"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [0, 20], step = 1, labels = [0, 5, 10, 15, 20] }
+text = { en = "Put a dot on 13 on the number line. Then put a dot on 6. Tell which number is less." }
+work = { en = "Start at 0 and count steps to the right. Put the dot on a tick mark." }
+hints = { en = ["Find 10 on the line.", "Count steps to the right from 10 to reach 13.", "Count from 0 to find 6."] }
+look_for = { en = ["Puts a dot at the tick for 13 and a dot at the tick for 6, found by counting and not by guessing.", "Puts both numbers on the same line, with 6 to the left of 13.", "Says that 6 is less than 13, with words and not with the symbols = > or <."] }

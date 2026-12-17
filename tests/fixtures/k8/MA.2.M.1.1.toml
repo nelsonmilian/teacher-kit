@@ -1,0 +1,107 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.M.1.1"]
+langs = ["en"]
+
+[title]
+en = "Estimating and measuring length"
+
+# Measure from the 1 mark.
+[[problem]]
+id = "crayon"
+level = "practice"
+form = "direct"
+answer = "4"
+unit = { en = "in" }
+check = 'unit(qty(figure.measure[1] - figure.measure[0], figure.unit), "in")'
+cross_check = 'figure.measure[1] - 1'
+trap = 'figure.measure[1]'
+figure = { ruler = 12, unit = "in", measure = [1, 5], as = "crayon" }
+text = { en = "The crayon starts at the 1 mark. How long is the crayon to the nearest inch?" }
+work = { en = "Count the spaces from the start of the crayon to its end." }
+hints = { en = ["Find where the crayon starts.", "Find the number under the other end.", "Count the spaces, not the marks."] }
+solution = { en = ["The crayon starts at 1 and ends at 5.", "Count the spaces: it is {} inches long."] }
+
+# Measure from another start.
+[[problem]]
+id = "leaf"
+level = "practice"
+form = "missing"
+answer = "7"
+unit = { en = "cm" }
+check = 'unit(qty(figure.measure[1] - figure.measure[0], figure.unit), "cm")'
+cross_check = '(figure.measure[1] - 1) - (figure.measure[0] - 1)'
+trap = 'figure.measure[1]'
+figure = { ruler = 12, unit = "cm", measure = [3, 10], as = "leaf" }
+text = { en = "The leaf does not start at 0. How long is the leaf to the nearest centimeter?" }
+work = { en = "Count the spaces from the start of the leaf to its end." }
+hints = { en = ["Find where the leaf starts.", "Count the spaces, not the marks.", "Take the start number away from the end number."] }
+solution = { en = ["The leaf starts at 3 and ends at 10.", "Count the spaces: it is {} centimeters long."] }
+
+# How much longer, on one ruler.
+[[problem]]
+id = "longer"
+level = "stretch"
+form = "compare"
+answer = "6"
+unit = { en = "in" }
+check = 'unit(qty(figure.measure[1][1] - figure.measure[1][0], figure.unit) - qty(figure.measure[0][1] - figure.measure[0][0], figure.unit), "in")'
+cross_check = 'figure.measure[1][1] - figure.measure[0][1]'
+trap = '(figure.measure[1][1] - figure.measure[1][0]) + (figure.measure[0][1] - figure.measure[0][0])'
+figure = { ruler = 12, unit = "in", measure = [[1, 5], [1, 11]], as = ["crayon", "paperclip"] }
+text = { en = "Both are on the same ruler. How many inches longer is the paperclip than the crayon?" }
+work = { en = "Measure both, then find the difference." }
+hints = { en = ["Measure each one from the same start.", "Which one is longer?", "Take the shorter length away from the longer one."] }
+solution = { en = ["The crayon is 4 inches and the paperclip is 10 inches, counting the spaces from the 1 mark.", "The paperclip is {} inches longer."] }
+
+# Estimate from a known length.
+[[problem]]
+id = "estimate"
+level = "stretch"
+form = "direct"
+answer = "12"
+within = "2"
+unit = { en = "in" }
+given = { clips = 3, long = 4 }
+check = 'unit(qty(given.clips * given.long, "in"), "in")'
+cross_check = "given.long + given.long + given.long"
+trap = "given.clips + given.long"
+text = { en = "A paper clip box is {given.long} inches long. About how many inches long is a pencil that is as long as {given.clips} of these boxes laid end to end? An estimate within 2 inches is fine." }
+work = { en = "Use the length you know to estimate the longer one." }
+hints = { en = ["Use the 4 inch box as a ruler.", "Lay the box end to end in your mind.", "Add the length of the box once for each box."] }
+solution = { en = ["Each box is {given.long} inches, so \\(4 + 4 + 4 = 12\\).", "The pencil is about {} inches long."] }
+
+# Estimate and measure real objects.
+[[problem]]
+id = "desk"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Pick something in your room, such as your desk, a book or your shoe. Estimate how long it is in inches or centimeters. Then measure it with a ruler to the nearest inch or centimeter and say how close your estimate was." }
+work = { en = "Write your estimate, your measurement and the unit." }
+hints = { en = ["Compare it with something whose length you know.", "Line up one end with the 0 mark.", "Read the number at the other end, and say the unit."] }
+look_for = { en = ["Gives an estimate with a unit before measuring, and says what it was compared with if it was compared.", "Measures with the end of the object at 0 or counts the spaces, and states the length with its unit to the nearest whole unit.", "Compares the estimate with the measurement and says whether it was close."] }
+
+# Choose a tool.
+[[problem]]
+id = "tool"
+level = "practice"
+form = "cases"
+open = true
+text = { en = "Which tool would you use to measure each thing: a ruler, a yardstick or a meter stick? Choose a tool for the length of a pencil, the width of the classroom door and the length of the hallway. Tell why you chose each one." }
+work = { en = "Write the tool and the reason for each thing." }
+hints = { en = ["Is the thing short or long?", "Could the tool reach from one end to the other?", "Choose a tool that fits the thing without too many moves."] }
+look_for = { en = ["Chooses a ruler or a similar short tool for the pencil, and a longer tool such as a yardstick or a meter stick for the door and the hallway.", "Gives a reason that is about the length of the thing and the length of the tool.", "Accepts a different choice, such as a tape measure for the hallway, if the reason fits."] }
+
+# Two units for one object, no conversion.
+[[problem]]
+id = "units"
+level = "stretch"
+form = "compare"
+open = true
+given = { inches = 12, cm = 30 }
+text = { en = "Maya measures the same shelf two ways. She gets {given.inches} with an inch ruler and {given.cm} with a centimeter ruler. Which unit is longer, an inch or a centimeter? How can you tell from the two numbers?" }
+work = { en = "Write which unit is longer and why." }
+hints = { en = ["Compare the two numbers.", "One unit needed more copies to cover the shelf.", "A longer unit needs fewer copies."] }
+look_for = { en = ["Says that an inch is longer than a centimeter.", "Explains that fewer of the larger unit are needed, so the smaller number, {given.inches}, goes with the larger unit.", "Does not need to convert one unit into the other."] }

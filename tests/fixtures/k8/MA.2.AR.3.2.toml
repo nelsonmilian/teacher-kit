@@ -1,0 +1,99 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.AR.3.2"]
+langs = ["en"]
+
+[title]
+en = "Equal groups, arrays and repeated addition"
+
+# Total of an array by rows.
+[[problem]]
+id = "rows"
+level = "practice"
+form = "direct"
+answer = "12"
+given = { rows = 3, each = 4 }
+check = "given.rows * given.each"
+cross_check = "given.each + given.each + given.each"
+trap = "given.rows + given.each"
+unit = { en = "stars" }
+figure = { objects = [4, 4, 4], as = "star" }
+text = { en = "The stars are in {given.rows} rows with {given.each} stars in each row. How many stars are there in all?" }
+work = { en = "Add the rows one at a time." }
+hints = { en = ["Every row has the same number of stars.", "Add the number in each row again and again.", "Count how many rows you add."] }
+solution = { en = ["Add one row at a time: \\(4 + 4 + 4 = {}\\).", "There are {} stars."] }
+
+# Same array by columns.
+[[problem]]
+id = "columns"
+level = "practice"
+form = "compare"
+answer = "12"
+given = { cols = 4, each = 3 }
+check = "given.cols * given.each"
+cross_check = "given.each + given.each + given.each + given.each"
+trap = "given.cols + given.each"
+unit = { en = "stars" }
+figure = { objects = [4, 4, 4], as = "star" }
+text = { en = "The same stars can be read by columns. There are {given.cols} columns with {given.each} stars in each column. How many stars are there in all?" }
+work = { en = "Add the columns one at a time." }
+hints = { en = ["Every column has the same number of stars.", "Add the number in each column again and again.", "Count how many columns you add."] }
+solution = { en = ["Add one column at a time: \\(3 + 3 + 3 + 3 = {}\\).", "There are {} stars, the same as when the rows were added."] }
+
+# Unknown number of rows, within 25.
+[[problem]]
+id = "how-many-rows"
+level = "stretch"
+form = "missing"
+answer = "4"
+given = { total = 20, each = 5 }
+check = "given.total / given.each"
+cross_check = "len(range(given.each, given.total + 1, given.each))"
+trap = "given.total - given.each"
+unit = { en = "rows" }
+text = { en = "There are {given.total} chairs. They are set out in equal rows of {given.each} chairs. How many rows are there?" }
+work = { en = "Add {given.each} again and again until you reach {given.total}." }
+hints = { en = ["Every row has the same number of chairs.", "Add one row at a time and keep track of the total.", "Count how many rows you added to reach 20."] }
+solution = { en = ["\\(5 + 5 + 5 + 5 = 20\\), and that uses 4 fives.", "There are {} rows."] }
+
+# A repeated addition that does not match the array.
+[[problem]]
+id = "mistake"
+level = "stretch"
+form = "mistake"
+answer = "24"
+given = { rows = 4, each = 6 }
+check = "given.rows * given.each"
+cross_check = "given.each + given.each + given.each + given.each"
+trap = "given.rows + given.each"
+unit = { en = "dots" }
+text = { en = "Ana has an array with {given.rows} rows of {given.each} dots. She writes \\(4 + 6 = 10\\) for the total. How many dots are in the array?" }
+work = { en = "Write a repeated addition that matches the array and add it." }
+hints = { en = ["Ana added the number of rows to the number in a row.", "Each row has 6 dots.", "Add 6 once for every row."] }
+solution = { en = ["Ana should add 6 once for each of the {given.rows} rows: \\(6 + 6 + 6 + 6 = {}\\).", "There are {} dots."] }
+
+# Draw an array.
+[[problem]]
+id = "draw-array"
+level = "practice"
+form = "direct"
+open = true
+given = { rows = 3, each = 5 }
+text = { en = "Draw an array with {given.rows} rows and {given.each} in each row. Then tell how many there are in all." }
+work = { en = "Draw the rows with the same number in each row, and write the total." }
+hints = { en = ["Draw one row first.", "Draw more rows with the same number of dots.", "Count how many rows you drew."] }
+look_for = { en = ["Draws {given.rows} rows with {given.each} dots or objects in each row, lined up in columns.", "Has the same number in every row, with no row longer or shorter.", "States the total as the number found by repeated addition, and shows that the count matches the drawing."] }
+
+# Write the equation for a picture.
+[[problem]]
+id = "write-equation"
+level = "practice"
+form = "direct"
+open = true
+given = { rows = 4, each = 5 }
+figure = { objects = [5, 5, 5, 5], as = "apple" }
+text = { en = "There are {given.rows} rows of apples with {given.each} apples in each row. Write an addition equation for the total number of apples." }
+work = { en = "Write one addition for the rows, then say the total." }
+hints = { en = ["How many rows are there?", "Write the number in a row once for every row.", "Put an equal sign and the total at the end."] }
+look_for = { en = ["Writes a repeated addition of the number in a row, with as many addends as there are rows.", "Uses an equal sign and a total that matches the addition.", "May write the equation by columns instead, with as many addends as there are columns, and the same total."] }

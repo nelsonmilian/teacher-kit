@@ -1,0 +1,84 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.M.1.3"]
+langs = ["en"]
+
+[title]
+en = "Adding and subtracting lengths in stories"
+
+# Florida's own two-step rope problem.
+[[problem]]
+id = "rope"
+level = "stretch"
+form = "direct"
+answer = "87"
+unit = { en = "in" }
+given = { jeff = 48, less = 9 }
+check = 'unit(qty(given.jeff, "in") + (qty(given.jeff, "in") - qty(given.less, "in")), "in")'
+cross_check = "2 * given.jeff - given.less"
+trap = "given.jeff - given.less"
+text = { en = "Jeff and Larry are making a rope swing. Jeff has a rope that is {given.jeff} inches long. Larry's rope is {given.less} inches shorter than Jeff's. How much rope do they have together?" }
+work = { en = "Find Larry's rope first, then put the two ropes together." }
+hints = { en = ["The story has two steps.", "First find how long Larry's rope is.", "Then add the two lengths and keep the unit."] }
+solution = { en = ["Larry's rope is \\({given.jeff} - {given.less} = 39\\) inches.", "Together: \\({given.jeff} + 39 = {}\\) inches."] }
+
+# One-step difference.
+[[problem]]
+id = "ribbon"
+level = "practice"
+form = "compare"
+answer = "35"
+unit = { en = "cm" }
+given = { long = 63, short = 28 }
+check = 'unit(qty(given.long, "cm") - qty(given.short, "cm"), "cm")'
+cross_check = "given.long - given.short"
+trap = "given.long + given.short"
+text = { en = "A red ribbon is {given.long} centimeters long. A blue ribbon is {given.short} centimeters long. How many centimeters longer is the red ribbon?" }
+work = { en = "Write a subtraction for the story and solve it." }
+hints = { en = ["Which ribbon is longer?", "Find how much longer, not how much in all.", "Take the shorter length away from the longer length."] }
+solution = { en = ["Subtract the shorter ribbon from the longer: \\({given.long} - {given.short} = {}\\).", "The red ribbon is {} centimeters longer."] }
+
+# One-step join.
+[[problem]]
+id = "fence"
+level = "practice"
+form = "missing"
+answer = "92"
+unit = { en = "ft" }
+given = { old = 54, new = 38 }
+check = 'unit(qty(given.old, "ft") + qty(given.new, "ft"), "ft")'
+cross_check = "given.new + given.old"
+trap = "given.old - given.new"
+text = { en = "A fence is {given.old} feet long. The farmer adds {given.new} more feet to it. How many feet long is the fence now?" }
+work = { en = "Write an addition for the story and solve it." }
+hints = { en = ["Does the fence get longer or shorter?", "Put the two lengths together.", "Add the tens, then the ones."] }
+solution = { en = ["The fence grows, so add: \\({given.old} + {given.new} = {}\\).", "The fence is {} feet long."] }
+
+# Part unknown.
+[[problem]]
+id = "hall"
+level = "stretch"
+form = "backwards"
+answer = "46"
+unit = { en = "m" }
+given = { total = 91, part = 45 }
+check = 'unit(qty(given.total, "m") - qty(given.part, "m"), "m")'
+cross_check = "(given.total + 1) - (given.part + 1)"
+trap = "given.total + given.part"
+text = { en = "A path is {given.total} meters long. The first part is {given.part} meters long, and the rest is grass. How many meters of the path is grass?" }
+work = { en = "Write an equation with a missing number and solve it." }
+hints = { en = ["The whole path is the first part and the rest.", "The rest is what is left after the first part.", "Take the first part away from the whole path."] }
+solution = { en = ["The rest is the whole minus the first part: \\({given.total} - {given.part} = {}\\).", "{} meters of the path is grass."] }
+
+# A reader judges the model behind a two-step story.
+[[problem]]
+id = "model"
+level = "stretch"
+form = "direct"
+open = true
+given = { first = 36, second = 14 }
+text = { en = "A blue string is {given.first} inches long. A green string is {given.second} inches shorter than the blue string. Draw a picture or a number line that shows the two strings, and tell what you find in each step to get the length of both strings together." }
+work = { en = "Draw the strings, label each length with its unit, then write the equations." }
+hints = { en = ["Draw the blue string first.", "Show how much shorter the green string is.", "What is the first number you need to find before you can put the strings together?"] }
+look_for = { en = ["Draws or labels two strings, with the green one shorter than the blue one by the stated number of inches.", "Finds the length of the green string as a subtraction first, and then puts both lengths together with an addition.", "States the final length with the unit, inches."] }

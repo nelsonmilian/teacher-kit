@@ -1,0 +1,76 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Taking out a common factor"
+
+# Florida's own example: the common factor 11x, or any other common factor that multiplies back to the sum.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "11x(9 - x^2)"
+show_as = "math"
+response = { kind = "factored" }
+given = { a = 99, b = 11 }
+check = '(given.a * P("x") - given.b * P("x")^3).factored("common")'
+cross_check = '(given.b * P("x") * (given.a / given.b - P("x")^2)).factored("common")'
+trap = 'given.b * P("x") * (given.a - P("x")^2)'
+text = { en = 'Rewrite \({given.a}x - {given.b}x^3\) as a common factor times a sum of two expressions.' }
+work = { en = "Find what both terms share, then divide each term by it." }
+hints = { en = ["Both numbers are multiples of 11.", "Both terms have at least one x.", 'Divide each term by \(11x\).'] }
+solution = { en = ['Both terms share \(11x\): \(99x = 11x \cdot 9\) and \(11x^3 = 11x \cdot x^2\).', "So it is {}."] }
+
+# A student divides only one of the two terms by the common factor.
+[[problem]]
+id = "both-terms"
+level = "practice"
+form = "mistake"
+answer = "4x(2x + 3)"
+show_as = "math"
+response = { kind = "factored" }
+given = { a = 8, b = 12, f = 4 }
+check = '(given.a * P("x")^2 + given.b * P("x")).factored("common")'
+cross_check = '(given.f * P("x") * (given.a / given.f * P("x") + given.b / given.f)).factored("common")'
+trap = 'given.f * P("x") * (given.a / given.f * P("x") + given.b)'
+text = { en = 'Leo rewrites \({given.a}x^2 + {given.b}x\) as \({given.f}x(2x + 12)\). Find his mistake and rewrite the sum correctly with the common factor \({given.f}x\).' }
+work = { en = "Divide each of the two terms by 4x." }
+hints = { en = ['\(8x^2 \div 4x = 2x\).', 'What is \(12x \div 4x\)?', "Multiply back to check: the result must be the sum you started with."] }
+solution = { en = ['\(8x^2 = 4x \cdot 2x\) and \(12x = 4x \cdot 3\), so the 12 should be 3.', "So it is {}."] }
+
+# A rectangle's area, rewritten as a width times a length.
+[[problem]]
+id = "rectangle"
+level = "stretch"
+form = "backwards"
+answer = "5x(x + 3)"
+show_as = "math"
+response = { kind = "factored" }
+given = { a = 5, b = 15 }
+check = '(given.a * P("x")^2 + given.b * P("x")).factored("common")'
+cross_check = '(given.a * P("x") * (P("x") + given.b / given.a)).factored("common")'
+trap = 'given.a * P("x") * (P("x") + given.b)'
+text = { en = 'A rectangle has an area of \({given.a}x^2 + {given.b}x\) square units. Its width is a common factor of both terms. Write the area as that factor times a sum.' }
+work = { en = "Write the factor both terms share, then what is left of each term." }
+hints = { en = ["Both terms are multiples of 5.", "Both terms have an x.", 'Divide each term by \(5x\).'] }
+solution = { en = ['\(5x^2 = 5x \cdot x\) and \(15x = 5x \cdot 3\).', "So the area is {} square units."] }
+
+# A negative common factor: subtraction inside the bracket.
+[[problem]]
+id = "negative"
+level = "stretch"
+form = "compare"
+answer = "6x(2x - 3)"
+show_as = "math"
+response = { kind = "factored" }
+given = { a = 12, b = 18 }
+check = '(given.a * P("x")^2 - given.b * P("x")).factored("common")'
+cross_check = '(known(6) * P("x") * (given.a / known(6) * P("x") - given.b / known(6))).factored("common")'
+trap = 'known(6) * P("x") * (given.a / known(6) * P("x") + given.b / known(6))'
+text = { en = 'Rewrite \({given.a}x^2 - {given.b}x\) as a common factor times a difference of two terms.' }
+work = { en = "Take out the factor both terms share, and keep the subtraction sign." }
+hints = { en = ["12 and 18 share 6.", "Both terms have an x.", 'The second term is \(-18x = 6x \cdot (-3)\).'] }
+solution = { en = ['\(12x^2 = 6x \cdot 2x\) and \(-18x = 6x \cdot (-3)\).', "So it is {}."] }

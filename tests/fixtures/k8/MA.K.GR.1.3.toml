@@ -1,0 +1,44 @@
+checker = "dsl"
+example = false
+grade = 0
+benchmarks = ["MA.K.GR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Comparing and sorting solid shapes"
+
+# Compare two solids by how they are alike and how they differ.
+[[problem]]
+id = "alike"
+level = "practice"
+form = "compare"
+open = true
+figure = { scene = [{ thing = "red cone", at = [2, 1.4], size = 2.4 }, { thing = "blue cylinder", at = [5.5, 1.2], size = 2 }], room = [7.5, 3] }
+text = { en = "Look at the cone and the cylinder. Tell one way they are alike and one way they are different." }
+work = { en = "Point to each shape and say your answer." }
+hints = { en = ["Look at the bottom of each shape.", "Can each one roll?", "Look at the top of each shape."] }
+look_for = { en = ["Names a way they are alike, such as both have a flat round face or both can roll.", "Names a way they differ, such as the cone has a point and the cylinder has two flat faces.", "Uses everyday words for the shapes; the names cone and cylinder are not required."] }
+
+# Describe a position.
+[[problem]]
+id = "where"
+level = "practice"
+form = "direct"
+open = true
+figure = { scene = [{ thing = "green cube", at = [1.5, 1.2], size = 2 }, { thing = "red sphere", at = [4, 1.2], size = 2 }, { thing = "yellow cone", at = [6.5, 1.2], size = 2 }], room = [8, 2.6], alt = { en = "A cube, a ball and a cone stand in a row, from left to right." } }
+text = { en = "The ball is next to the box. Tell where the cone is. Use words like next to, beside, above or below." }
+work = { en = "Say where the cone is." }
+hints = { en = ["Find the cone first.", "What is the cone next to?", "Is it on the left or the right?"] }
+look_for = { en = ["Uses a position word, such as next to, beside or after, to tell where the cone is.", "Names the shape it is beside, such as next to the ball.", "Accepts any position word that fits the picture as drawn."] }
+
+# Sort by a rule the child states.
+[[problem]]
+id = "sort"
+level = "stretch"
+form = "cases"
+open = true
+figure = { objects = [2, 2, 2, 2], as = ["small red sphere", "big blue cube", "big green cone", "small yellow cylinder"] }
+text = { en = "Sort the shapes into two groups. Tell the rule you used." }
+work = { en = "Circle one group, then say your rule." }
+hints = { en = ["Try rolling each shape in your mind.", "Which shapes have flat faces?", "Which shapes have a point?"] }
+look_for = { en = ["States a rule, such as shapes that roll and shapes that do not, or shapes with a point and shapes without.", "Every shape lands in the group its rule says, whatever its size or color.", "Sorts by shape, not by color or size, unless the child names color or size as the rule."] }
