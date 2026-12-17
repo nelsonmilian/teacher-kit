@@ -19,9 +19,9 @@ impl Factored {
     }
     pub fn complete(value: &Terms, mode: Option<&str>) -> Result<Self> {
         let wide = matches!(mode, Some("reals" | "complex"));
-        if mode.is_some() && !wide && mode != Some("gcf") {
+        if mode.is_some() && !wide && mode != Some("gcf") && mode != Some("common") {
             return Err(bad(
-                "Use gcf, reals or complex when choosing a factorization.",
+                "Use gcf, common, reals or complex when choosing a factorization.",
             ));
         }
         let letters = value.variables();
@@ -33,8 +33,12 @@ impl Factored {
         let (p, scale) = value
             .proportional()?
             .ok_or_else(|| bad("The coefficients have no common irrational factor."))?;
-        let mut result = Self::of(p, mode == Some("gcf"))?;
+        let only_common = mode == Some("gcf") || mode == Some("common");
+        let mut result = Self::of(p, only_common)?;
         if !wide && scale.as_scalar().is_some_and(|q| q.is_one()) {
+            if mode == Some("common") {
+                result.mode = Some("common".into());
+            }
             return Ok(result);
         }
         let mut product = Product {

@@ -69,7 +69,7 @@ LAYOUT_JS_MAX_BYTES = 64_000
 PACK_FIELDS = ("checker", "letters", "langs", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
                "number_words", "numbers", "sheet", "minutes", "in_colour", "paper", "layout", "for_adult", "example", "problem", "activity",
                "material", "cover", "chapter")
-RESPONSE_KINDS = ("isolated", "decimal", "fraction", "mixed", "scientific", "list", "set", "expanded", "factored")
+RESPONSE_KINDS = ("isolated", "decimal", "money", "fraction", "mixed", "scientific", "list", "set", "expanded", "factored")
 PROBLEM_FIELDS = ("id", "level", "form", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "given", "text",
                   "hints", "solution", "work", "steps", "key_steps", "look_for", "figure", "key_figure", "choices",
                   "varies", "wrong", "within", "response", "math", "letters", "part", "prove", "proof", "proof_show", "version", "chapter", "story", "for_adult", "art")
@@ -4274,7 +4274,7 @@ def _check_response(item, who):
         raise PackError(f'{who}: use show_as = "math" without within for a {kind} response.')
     if kind == "set" and "within" in item:
         raise PackError(f"{who}: within gives a tolerance for each number in order. Use it with a list or a number.")
-    if kind in ("fraction", "decimal", "mixed", "scientific") and item.get("show_as", kind) != kind:
+    if kind in ("fraction", "decimal", "money", "mixed", "scientific") and item.get("show_as", kind) != kind:
         raise PackError(f"{who}: show_as and the requested response form must agree.")
 
 

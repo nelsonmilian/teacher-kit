@@ -808,7 +808,7 @@ impl Factored {
             .keys()
             .flat_map(|s| s.chars())
             .collect::<BTreeSet<_>>();
-        for c in letters {
+        for c in letters.iter().copied() {
             let power = rest
                 .0
                 .keys()
@@ -878,6 +878,15 @@ impl Factored {
         let front = value
             .ratio(&check)
             .ok_or_else(|| bad("Factors do not reproduce the polynomial."))?;
+        if letters.len() == 1 && value.degree() > 0 {
+            let var = *letters.iter().next().unwrap();
+            let product = check.mul(&Sparse::constant(front.clone()))?;
+            let expected = value.univariate(var)?;
+            let found = product.univariate(var)?;
+            if !Poly::check_poly_equal(&expected, &found) {
+                return Err(bad("Factors do not reproduce the polynomial."));
+            }
+        }
         Ok(Self {
             value,
             only_common,

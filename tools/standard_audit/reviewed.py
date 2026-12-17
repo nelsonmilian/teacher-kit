@@ -13,10 +13,11 @@ DRAFT = "DRAFT "
 # "candidate" deliberately cannot carry a test or proof credit for this grade.
 # "examples" is a list of the lessons the engine generates for the benchmark, or, for a benchmark bound through a
 # worksheet pack of its own in tests/fixtures/k8, the pack's problems under each required action they show.
-def entry(page, requires, scope, remaining, *, bound=(), extra=(), candidate=(), examples=()):
+def entry(page, requires, scope, remaining, *, bound=(), extra=(), candidate=(), examples=(), rubric=None):
     kept = {action: list(ids) for action, ids in examples.items()} if isinstance(examples, dict) else list(examples)
+    mirrored = {action: list(ids) for action, ids in rubric.items()} if isinstance(rubric, dict) else {}
     return dict(page=page, requires=[x.split("|") for x in requires], scope=scope, remaining=remaining,
-                bound=list(bound), extra=list(extra), candidate=list(candidate), examples=kept)
+                bound=list(bound), extra=list(extra), candidate=list(candidate), examples=kept, rubric=mirrored)
 
 
 REVIEW = {

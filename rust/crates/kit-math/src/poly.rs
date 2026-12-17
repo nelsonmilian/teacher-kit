@@ -34,6 +34,23 @@ impl Poly {
         Self { var, coeffs }
     }
 
+    /// Compare two univariate polynomials through the proved coefficient checker. Two constants in
+    /// different variables are the same value; nonconstant polynomials in different variables are not.
+    pub fn check_poly_equal(a: &Poly, b: &Poly) -> bool {
+        let constant = |p: &Poly| p.coeffs.len() <= 1;
+        if a.var != b.var && !(constant(a) && constant(b)) {
+            return false;
+        }
+        let same = a.coeffs == b.coeffs;
+        let ar: Vec<_> = a.coeffs.iter().map(Rational::to_ratio).collect();
+        let br: Vec<_> = b.coeffs.iter().map(Rational::to_ratio).collect();
+        crate::certified!(
+            crate::school::poly::check_poly_eq(&ar, &br) == same,
+            "polynomial equality failed proved check"
+        );
+        same
+    }
+
     pub fn zero(var: char) -> Self {
         Self {
             var,

@@ -21,7 +21,7 @@ pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
         | "cot" | "asin" | "acos" | "atan" | "solve_complex" | "Matrix" | "det"
         | "transpose" | "inv" | "polygon_area" | "polygon_perimeter" | "polygon_angle_sum"
         | "count_groups" | "factorial" | "primes" | "is_prime" | "mean"
-        | "median" | "mode" | "quartiles" | "variance" | "sample_variance" => (1, Some(1)),
+        | "median" | "mode" | "quartiles" | "variance" | "sample_variance" | "money" => (1, Some(1)),
         "min" | "max" => (1, None),
         "round" => (1, Some(2)),
         "range" => (1, Some(3)),

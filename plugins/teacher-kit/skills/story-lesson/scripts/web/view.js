@@ -43,6 +43,7 @@
       onScreenSteps: ["Watch the lesson.", "Work each problem on paper, then type the answer in its box and press Check. A wrong try shows a hint, where there is one.", ""],
       studentNote: "Show your work on paper, or print this page and work on it.", onScreenNote: "Type each answer in its box and press Check. A wrong try shows a hint, where there is one.",
       decimal: "You have the right value. Write it as a decimal.",
+      money: "You have the right value. Write it as an amount of money, with its currency sign.",
       fraction: "You have the right value. Write it as a fraction.",
       scientific: "You have the right value. Use scientific notation and check the number of significant figures.",
       mixed: "You have the right value. Write a whole number and a proper fraction.",
@@ -90,6 +91,7 @@
       onScreenSteps: ["Mira la lección.", "Resuelve cada problema en papel, escribe la respuesta en su casilla y pulsa Comprobar. Un intento fallido muestra una pista, si la hay.", ""],
       studentNote: "Muestra tu trabajo en papel, o imprime esta página y trabaja en ella.", onScreenNote: "Escribe cada respuesta en su casilla y pulsa Comprobar. Un intento fallido muestra una pista, si la hay.",
       decimal: "El valor es correcto. Escríbelo como decimal.",
+      money: "El valor es correcto. Escríbelo como una cantidad de dinero, con su signo de moneda.",
       fraction: "El valor es correcto. Escríbelo como fracción.",
       scientific: "El valor es correcto. Usa la notación científica y revisa las cifras significativas.",
       mixed: "El valor es correcto. Escribe un número entero y una fracción propia.",
@@ -119,7 +121,7 @@
   var LIVE = ["play", "pause", "back", "next", "restart", "step", "of", "checkTyped", "right", "notYet", "typedLabel", "hint", "cannotCheck",
     "writeModel", "writeAnswer", "writeMeaning", "showMethod", "rate", "hours", "temperature", "price", "totalCost", "tickets",
     "writeEndpoint", "writeDirection", "writeDot", "open", "closed", "left", "rightRay", "model", "meaning", "graph",
-    "noMath", "decimal", "fraction", "scientific", "mixed", "expanded", "factored", "isolated", "simplify", "denominator"];
+    "noMath", "decimal", "money", "fraction", "scientific", "mixed", "expanded", "factored", "isolated", "simplify", "denominator"];
 
   // The page, from its pack and the results of its checks. options.lesson: the page plays a lesson or a story.
   // options.layout: a book's own layout (layout.js). Each tab is drawn in each language the page shows, and side by

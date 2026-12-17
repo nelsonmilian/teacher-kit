@@ -763,6 +763,11 @@ impl Evaluator {
             "ceil" => Value::Rational(approx::ceil_value(&vals[0])?),
             // round(x) to a whole number, round(x, 2) to hundredths, round(x, -2) to the nearest hundred, halves away
             // from zero; x may be a root or have π in it.
+            "money" => {
+                let value = expect_rational(&vals[0])?;
+                value.check_money_amount()?;
+                Value::Rational(value)
+            }
             "round" => {
                 let places = match vals.get(1) {
                     Some(v) => i32::try_from(expect_i64(v)?)
@@ -2236,7 +2241,10 @@ pub fn values_equal(a: &Value, b: &Value) -> Result<bool, DslError> {
         }
         (Text(x), Text(y)) => x == y,
         (Bool(x), Bool(y)) => x == y,
-        (Poly(_) | Multi(_),Poly(_) | Multi(_) | Rational(_)) | (Rational(_),Poly(_) | Multi(_)) =>
+        (Poly(x), Poly(y)) => kit_math::Poly::check_poly_equal(x, y),
+        (Poly(p), Rational(q)) | (Rational(q), Poly(p)) =>
+            kit_math::Poly::check_poly_equal(p, &kit_math::Poly::constant(p.var, q.clone())),
+        (Poly(_) | Multi(_), Poly(_) | Multi(_)) | (Multi(_), Rational(_)) | (Rational(_), Multi(_)) =>
             kit_math::Sparse::from_value(a)? == kit_math::Sparse::from_value(b)?,
         (Matrix(x), Matrix(y)) => x == y,
         (Interval(x), Interval(y)) => x == y,

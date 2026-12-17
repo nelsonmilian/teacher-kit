@@ -2397,7 +2397,7 @@ def test_python_and_the_page_agree_on_how_answers_show_what_a_check_can_use_and_
     assert powers["benchmarks"] == ["MA.8.AR.2.3"]
     assert powers["required"] == ["statement"] and powers["forms"] == ["x^2=p", "x^3=q"]
     assert powers["max_magnitude"] == 2**32 - 1
-    assert set(schema["response"]["kinds"]) == {"fraction", "decimal", "mixed", "scientific", "set", "list", "expanded", "factored", "isolated"}
+    assert set(schema["response"]["kinds"]) == {"fraction", "decimal", "money", "mixed", "scientific", "set", "list", "expanded", "factored", "isolated"}
     for field in ("problem_fields", "part_fields"):
         assert {"math", "response"} <= set(schema[field])
 
@@ -3067,7 +3067,7 @@ def test_a_factoring_is_confirmed_with_its_brackets_in_any_order_and_its_solutio
     ("""check = 'var x = P("x"), y = P("y"); return x.pow(2).mul(given.p).sub(y.pow(2).mul(given.q)).factored();'""",
      """check = 'var x = P("x"), y = P("y"); return x.pow(2).mul(given.p).sub(y.pow(2).mul(given.q)).factored("reals");'""", 'factored("reals") takes a polynomial in one letter, and this has x and y.'),
     ("""check = 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("gcf");'""",
-     """check = 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("common");'""", 'factored takes nothing, to factor completely over the whole numbers, or one of "gcf", "reals" and "complex"'),
+     """check = 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("all");'""", 'factored takes nothing, to factor completely over the whole numbers, or one of "gcf", "common", "reals" and "complex"'),
 ])
 def test_a_factoring_the_engine_cannot_write_is_refused_with_the_reason(tmp_path, check, other, message):
     body = FACTORING.read_text(encoding="utf-8")
