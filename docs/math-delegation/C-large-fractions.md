@@ -1,6 +1,6 @@
 # C · Exercise every shape with large exact fractions
 
-In the current Teacher Kit checkout follow `AGENTS.md`. Add only `tests/test_linear_large_fractions.py`. Use Python `fractions.Fraction` and a single Node subprocess with a JSON array on stdin. In Node call `loadKitWasm` from `./src/kit_check.mjs`, `kit.solveLinear(statement)` and `kit.verifyLinear(statement,d)`. The table below shows the forms.
+In the current Teacher Kit checkout follow `AGENTS.md`. Add only `tests/test_linear_large_fractions.py`. Use Python `fractions.Fraction` and a single Node subprocess with a JSON array on stdin. In Node call `loadMathEngineWasm` from `./src/math_engine.mjs`, `kit.solveLinear(statement)` and `kit.verifyLinear(statement,d)`. The table below shows the forms.
 
 Set `M = 2**127 - 1`. Test both `p = (M-1)/M` and `p = -(M-1)/M`. Use `q = (M-2)/(M-1)` and `r = -M/(M-2)`. Construct these values as fractions of integers. Parenthesize each fraction, use explicit multiplication, and preserve grouping. Construct the expected results from the formulas below, independently of the solver.
 

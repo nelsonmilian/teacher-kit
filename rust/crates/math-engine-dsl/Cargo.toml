@@ -1,0 +1,15 @@
+[package]
+name = "math-engine-dsl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+indexmap = { version = "2", features = ["serde"] }
+math-engine-core = { path = "../math-engine-core" }
+num-bigint.workspace = true
+num-integer.workspace = true
+num-traits.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

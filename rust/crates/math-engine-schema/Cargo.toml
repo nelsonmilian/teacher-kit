@@ -1,0 +1,19 @@
+[package]
+name = "math-engine-schema"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+indexmap = { version = "2", features = ["serde"] }
+math-engine-dsl = { path = "../math-engine-dsl" }
+math-engine-core = { path = "../math-engine-core" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+regex-lite = "0.1"
+
+[dev-dependencies]
+# The tests make one proved check fail, to see the failure refused and never returned.
+math-engine-core = { path = "../math-engine-core", features = ["fault"] }

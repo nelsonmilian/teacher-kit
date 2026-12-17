@@ -3,9 +3,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-import {loadKitWasm, reportToKitResults} from "../../src/kit_check.mjs";
+import {loadMathEngineWasm, reportToKitResults} from "../../src/math_engine.mjs";
 const K = createRequire(import.meta.url)("../core.js");
-const wasm = await loadKitWasm();
+const wasm = await loadMathEngineWasm();
 
 // letters is what the problem says of its letters, as {x: "positive"}.
 function key(checker, js, dsl, answer, letters) {

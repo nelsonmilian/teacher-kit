@@ -3,10 +3,10 @@
 // Run node tools/check_trig_parity.mjs. Add --keys to read the exact
 // outputs of each engine in the other, which takes several minutes.
 import { createRequire } from "node:module";
-import { loadKitWasm, reportToKitResults } from "../src/kit_check.mjs";
+import { loadMathEngineWasm, reportToKitResults } from "../src/math_engine.mjs";
 
 const Core = createRequire(import.meta.url)("../web/core.js");
-const wasm = await loadKitWasm();
+const wasm = await loadMathEngineWasm();
 const keys = process.argv.includes("--keys");
 const reference = {
   sin: Math.sin, cos: Math.cos, tan: Math.tan,

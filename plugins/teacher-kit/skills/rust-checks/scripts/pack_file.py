@@ -44,7 +44,7 @@ CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "r
                "ln", "exp", "E", "abs", "pow", "Integral", "Sigma",
                "Network", "Schedule", "packed", "apportion", "Election", "power", "extra", "Date", "random",
                "words", "ordinal", "number", "roman", "scientific", "show", "tex",
-               # facts the kit owns, and rounding by figures
+               # facts the math engine owns, and rounding by figures
                "sides", "polygon", "solid", "cut", "coin", "weekday", "significant", "building", "folds", "nearest", "voronoi", "Fraction", "Mixed",
                # what a diagram of structure shows, worked out
                "Tree", "Relation", "Machine", "bricks", "pairing",
@@ -570,7 +570,7 @@ REGULAR_SHAPES = {"triangle": 3, "equilateral triangle": 3, "square": 4, "pentag
 
 def _check_shape(figure, who, langs):
     corners = figure["shape"]
-    _switch(figure, "symmetry", who, "whether its lines of symmetry are drawn, worked out by the kit")
+    _switch(figure, "symmetry", who, "whether its lines of symmetry are drawn, worked out by the math engine")
     if isinstance(corners, str):
         # A regular polygon by name: drawn standing on a side, its corners where no grid has them.
         name = corners.strip().lower().removeprefix("regular ")
@@ -971,7 +971,7 @@ def _check_balance(figure, who, langs):
 
 
 def _check_calendar(figure, who, langs):
-    """A month: of a year, which the kit sets out, or of so many days from a day of the week."""
+    """A month: of a year, which the math engine sets out, or of so many days from a day of the week."""
     given = figure["calendar"]
     month = re.fullmatch(r"(\d{4})-(\d{1,2})", given) if isinstance(given, str) else None
     if month and 1 <= int(month[2]) <= 12 and 1600 <= int(month[1]) <= 2999:
@@ -981,7 +981,7 @@ def _check_calendar(figure, who, langs):
     elif isinstance(given, list) and len(given) == 2 and _whole(given[0], 28, 31) and isinstance(given[1], str) and given[1].lower() in WEEKDAYS:
         days = given[0]
     else:
-        raise PackError(f'{who}: calendar is a month of a year, calendar = "2027-03", which the kit sets out from the day of the week its first day falls on; '
+        raise PackError(f'{who}: calendar is a month of a year, calendar = "2027-03", which the math engine sets out from the day of the week its first day falls on; '
                         f'or how many days the month has and the day of the week of its first, calendar = [31, "tuesday"].')
     if "marked" in figure:
         marked = figure["marked"] if isinstance(figure["marked"], list) else [figure["marked"]]
@@ -1011,7 +1011,7 @@ def _check_fraction_wall(figure, who, langs):
 
 
 def _check_area_model(figure, who, langs):
-    """The two things an area model multiplies. The kit takes each apart and works out the cells."""
+    """The two things an area model multiplies. The math engine takes each apart and works out the cells."""
     sides = figure["area_model"]
 
     def part(value):
@@ -1026,13 +1026,13 @@ def _check_area_model(figure, who, langs):
 
     if not (isinstance(sides, list) and len(sides) == 2 and all(side(value) for value in sides)):
         raise PackError(f'{who}: area_model is the two things multiplied, [across, down], such as area_model = [23, 14], ["x + 3", "x + 2"] or ["2/3", "1/4"]. '
-                        f"Each is a number or an expression, which the kit takes apart by its places or its terms, or a list of 1 to 4 parts, such as [10, 10, 3].")
+                        f"Each is a number or an expression, which the math engine takes apart by its places or its terms, or a list of 1 to 4 parts, such as [10, 10, 3].")
     if "as" in figure:
         if figure["as"] != "lattice":
             raise PackError(f'{who}: as = "lattice" draws the lattice of digits of two whole numbers. Left out, the model is a box of partial products.')
         if not all(re.fullmatch(r"\d{1,4}", str(value)) and not isinstance(value, (list, bool, float)) for value in sides):
             raise PackError(f'{who}: a lattice multiplies two whole numbers of up to 4 digits, digit by digit, such as area_model = [23, 14], as = "lattice".')
-    _switch(figure, "products", who, "whether the worksheet shows the product in each cell. The key always does, worked out by the kit")
+    _switch(figure, "products", who, "whether the worksheet shows the product in each cell. The key always does, worked out by the math engine")
 
 
 def _check_table(figure, who, langs):
@@ -1520,7 +1520,7 @@ def _check_pattern(figure, who, langs):
                         f'there, such as pattern = ["red circle", "blue square", "red circle", "?"]. A pattern of numbers is whole numbers: pattern = [2, 4, 6, "?"].')
     ring = figure.get("ring")
     if ring is not None and ring not in ("unit", "mistake"):
-        raise PackError(f'{who}: ring is "unit", to ring the part of the pattern that repeats, or "mistake", to ring the thing that breaks it. The kit finds either.')
+        raise PackError(f'{who}: ring is "unit", to ring the part of the pattern that repeats, or "mistake", to ring the thing that breaks it. The math engine finds either.')
     if any(not isinstance(name, str) for name in names) and any(isinstance(name, str) and name != "?" for name in names):
         raise PackError(f'{who}: a pattern is things or it is numbers, not both in one row.')
     blanks = names.count("?")
@@ -2078,7 +2078,7 @@ def _check_stack(figure, who, langs, name):
 
 
 def _check_geometry(figure, who, langs):
-    """A diagram built from its points: triangles from their measures, circles, angles and their marks. The kit works
+    """A diagram built from its points: triangles from their measures, circles, angles and their marks. The math engine works
     out where everything goes, and web/core.js reads the steps: a step that cannot be built is refused by the answer
     check. Here each step is checked for what it is and for the settings it takes."""
     steps = figure["geometry"]
@@ -2087,7 +2087,7 @@ def _check_geometry(figure, who, langs):
                         f'geometry = [{{ triangle = "ABC", sides = [3, 4, 5] }}, {{ right = "BAC" }}, {{ segment = "BC", label = "?" }}].')
     if not isinstance(figure.get("to_scale", True), bool):
         raise PackError(f"{who}: to_scale is true or false. false says the diagram is a sketch: its labels are to be "
-                        f"believed and its lengths are not, so the kit does not hold the labels to what is drawn.")
+                        f"believed and its lengths are not, so the math engine does not hold the labels to what is drawn.")
 
     def measure(value):
         return (type(value) in (int, float) or (isinstance(value, str) and value.strip() != "")) and value is not True and value is not False
@@ -2935,7 +2935,7 @@ def _check_plane(figure, who, langs):
         return point
 
     def along_x(value, what):
-        """An end of a stretch along x: a number the kit reads here, or math the page reads."""
+        """An end of a stretch along x: a number the math engine reads here, or math the page reads."""
         if isinstance(value, str) and not (_NUMBER.match(value.strip()) or _PI_NUMBER.match(value.strip()) or _ROOT_NUMBER.match(value.strip())):
             return _expression(value, who, what, '"(1 + √5)/2"') and None
         return _plot_number(value, who, what)[2]
@@ -3666,7 +3666,7 @@ def _check_langs(pack):
 
 
 def _check_number_words(tables, langs):
-    """The words for numbers in a language the kit does not read numbers in: [number_words.pt] with "três" = 3. The
+    """The words for numbers in a language the math engine does not read numbers in: [number_words.pt] with "três" = 3. The
     answer checks read them in a problem's text, so a number written as a word counts as stated."""
     if tables is None:
         return
@@ -3676,7 +3676,7 @@ def _check_number_words(tables, langs):
         if code not in langs:
             raise PackError(f"[number_words.{code}] is for a language this pack is not in. langs is {', '.join(langs)}.")
         if code in BUILT_IN:
-            raise PackError(f"The kit reads number words in {code} itself. [number_words] is for another language.")
+            raise PackError(f"The math engine reads number words in {code} itself. [number_words] is for another language.")
         if not isinstance(table, dict) or not table:
             raise PackError(f'[number_words.{code}] lists a word in quotes and its number on each line, such as "três" = 3.')
         for word, value in table.items():
@@ -3691,7 +3691,7 @@ THOUSANDS = (",", ".", " ", "'", "’", "٬", "")
 
 
 def _check_numbers(tables, langs):
-    """How a language writes its numbers, where that is not 1,234.5: [numbers.es] with decimal = ",". The kit reads
+    """How a language writes its numbers, where that is not 1,234.5: [numbers.es] with decimal = ",". The math engine reads
     the language's text that way and prints its numbers that way."""
     if tables is None:
         return
@@ -4168,7 +4168,7 @@ def _prepare_lessons(entries, owner, langs):
     request = {k: owner[k] for k in ("checker", "letters", "benchmarks", "sheet") if k in owner}
     request.update(langs=langs, problem=selected)
     try:
-        process = subprocess.run(["node", str(Path(__file__).with_name("kit_check.mjs")), "lesson-pack"],
+        process = subprocess.run(["node", str(Path(__file__).with_name("math_engine.mjs")), "lesson-pack"],
                                  input=json.dumps(request, allow_nan=False), capture_output=True, text=True, timeout=30)
         if process.returncode not in (0, 1) or not process.stdout:
             raise PackError(f"{kind} could not run the bundled checker. {process.stderr.strip()[:320]}")
@@ -4429,16 +4429,16 @@ def _proof_words(value, who, what, langs, longest):
 
 
 def _check_proof(problem, who, langs, young):
-    """A proof in two columns: prove, what it proves, and proof, each line a statement and the reason for it. The kit
+    """A proof in two columns: prove, what it proves, and proof, each line a statement and the reason for it. The math engine
     reads each line: a statement that follows from the lines before it by its reason, or one the reason gives."""
     if young:
         raise PackError(f"{who}: a young sheet asks one thing at a time, and a proof is many: take out proof.")
     if "part" in problem or problem.get("open"):
-        raise PackError(f"{who} is a proof, which the kit checks line by line: it is a problem of its own, not open and with no parts.")
+        raise PackError(f"{who} is a proof, which the math engine checks line by line: it is a problem of its own, not open and with no parts.")
     extra = [key for key in ("answer", "check", "cross_check", "trap", "show_as", "unit", "choices", "varies", "wrong", "within", "response", "math",
                              "solution", "steps", "key_steps", "given") if key in problem]
     if extra:
-        raise PackError(f"{who} is a proof: the proof is its answer, printed on the key in two columns, and the kit checks each "
+        raise PackError(f"{who} is a proof: the proof is its answer, printed on the key in two columns, and the math engine checks each "
                         f"line of it. Take out {', '.join(extra)}.")
     _proof_words(problem["prove"], who, "prove, what the proof shows,", langs, 120)
     lines = problem["proof"]
@@ -4823,7 +4823,7 @@ def _check_matched(material, who, langs):
                 raise PackError(f"{who}, piece {place + 1}: its label says " + _listed([f"{_shown_value(one) if one is not None else 'no number'} in {code}" for code, one in value[1].items()])
                                 + ". Each language says the same thing.")
             if value is None:
-                raise PackError(f"{who}, piece {place + 1}: the kit reads no one number, amount of money or time on it, so it "
+                raise PackError(f"{who}, piece {place + 1}: the math engine reads no one number, amount of money or time on it, so it "
                                 f"cannot say what it matches. A piece to match is a numeral, written words that say a number, "
                                 f'a fraction, an amount or a time ({{ label = "3/4" }}, {{ label = "seven" }}), or a picture '
                                 f"that counts one: ten_frame, five_frame, card, objects, tally, blocks, money, shaded or clock.")
@@ -5083,7 +5083,7 @@ def _check_pack(pack, name="pack", base_dir=None):
         has_parts = "part" in problem
         if "letters" in problem:
             _check_letters(problem, f"Problem {problem.get('id', number)}")
-        # A proof is answered by the proof itself, which the kit reads line by line.
+        # A proof is answered by the proof itself, which the math engine reads line by line.
         is_proof = "proof" in problem or "prove" in problem
         for key in ("id", "level", "prove", "proof") if is_proof else ("id", "level") if is_open or has_parts else ("id", "level", "answer", "check"):
             if key not in problem and not (key == "level" and (young or drill)):

@@ -1,9 +1,9 @@
 // Compare the checked worksheet and student grader with the separate polynomial solver.
 import assert from "node:assert/strict";
-import {loadKitWasm, reportToKitResults} from "../../src/kit_check.mjs";
+import {loadMathEngineWasm, reportToKitResults} from "../../src/math_engine.mjs";
 import Core from "../core.js";
 
-export const kit = await loadKitWasm();
+export const kit = await loadMathEngineWasm();
 const benchmark = "MA.8.AR.2.3";
 
 export function exercise(statement) {

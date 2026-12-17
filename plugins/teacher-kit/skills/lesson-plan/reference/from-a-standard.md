@@ -124,8 +124,8 @@ explains each one. Things by name come in colours and sizes, and a pack can draw
 | Decide where a function rises, falls or changes sign | A `sign_chart` with `signs = false` to fill in, and with `arrows` on the key | |
 | Place points and vectors in space | `space` with `points` and `segments` | |
 | Name, measure and reason about angles, circles and other figures | A `geometry` diagram built from its measures: triangles and polygons from sides and angles, lines against rays, circles with chords, tangents and sectors, with ticks, arrows, right-angle marks and names; a `protractor` with an angle to read, or bare for the child to draw one; a `shape` with `sides` | Paper to fold and a real protractor; a `net` printed whole to cut out and fold |
-| Prove, construct, or reason from a diagram | A `geometry` diagram whose points the kit works out: a midpoint, the foot of a perpendicular, where two lines or circles meet, a tangent, the arcs of a compass; `to_scale = false` for a sketch; a two-column proof, `prove` and `proof`, which the kit reads line by line, with `proof_show` for the column the student writes | A compass and a straightedge |
-| Classify shapes, find lines of symmetry, or say always, sometimes or never | A `shape` by its corners or by name, `shape = "hexagon"`, with `symmetry = true` on the key; a check with `Shape(...)`, `always(...)`, `claim(...)` or `divides(...)`, so the kit decides the word | Shapes cut out to fold along their lines |
+| Prove, construct, or reason from a diagram | A `geometry` diagram whose points the math engine works out: a midpoint, the foot of a perpendicular, where two lines or circles meet, a tangent, the arcs of a compass; `to_scale = false` for a sketch; a two-column proof, `prove` and `proof`, which the math engine reads line by line, with `proof_show` for the column the student writes | A compass and a straightedge |
+| Classify shapes, find lines of symmetry, or say always, sometimes or never | A `shape` by its corners or by name, `shape = "hexagon"`, with `symmetry = true` on the key; a check with `Shape(...)`, `always(...)`, `claim(...)` or `divides(...)`, so the math engine decides the word | Shapes cut out to fold along their lines |
 | Move a figure: translate, reflect, rotate, dilate | A `plane` with the figure as `segments` or points, its image on the key; a check with `image(points, moves...)` | Tracing paper over a grid |
 | Compare similar figures and solids | Two figures in one `geometry` diagram, or a `solid` that is a `row` of two or three, at one scale | |
 | Find a fraction or an equal share | `shaded` as a bar, a circle, a `grid` or another shape, with `unequal` parts to tell from equal ones; a `fraction_wall` to compare; a `strip`; a `line` with `points` | Strips to cut and fold; a fraction wall as `pieces` |
@@ -172,7 +172,7 @@ well, say what the kit cannot make and offer the nearest thing it can.
 
 - Every answer on a sheet has a check that works it out. `check_answers.mjs` runs each check, and `build_page.py` runs them
   again as it builds the page, which shows what they found.
-- The kit reads the math in every line of words, works out each equation of numbers there, and reads the LaTeX:
+- The math engine reads the math in every line of words, works out each equation of numbers there, and reads the LaTeX:
   `check_answers.mjs` says where one does not add up or will not print. A page to print that says `match` or `fair`
   has its sets and its spinners checked, and an open problem's key is held to its words. No program checks the
   wording of anything, what an activity or an open problem asks, or whether a child of that age can do what is

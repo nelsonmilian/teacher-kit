@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadKitWasm, reportToKitResults } from "../../src/kit_check.mjs";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 import Core from "../core.js";
 
-const kit = await loadKitWasm();
+const kit = await loadMathEngineWasm();
 
 test("the shipped p-x trace uses the proved move order on both sides", () => {
   const expr = "(-5/6)-x";

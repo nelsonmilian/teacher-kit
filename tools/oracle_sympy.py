@@ -1,8 +1,8 @@
-"""Dev-only differential oracle: cross-checks web/wasm/kit_check.wasm against SymPy.
+"""Dev-only differential oracle: cross-checks web/wasm/math_engine.wasm against SymPy.
 
     uv run python tools/oracle_sympy.py [--seed 42] [--rounds 40]
 
-Generates randomized test cases across every K-12 & high-school math domain in kit_check.wasm
+Generates randomized test cases across every K-12 & high-school math domain in math_engine.wasm
 (rationals, radicals, complex numbers, exact special-angle trig & pi, polynomials & calculus,
 equation solvers, matrices & linear systems, coordinate geometry, combinatorics, and statistics),
 evaluates them in one batched call to the zero-install WASM binary, and proves exact symbolic
@@ -26,14 +26,14 @@ from pathlib import Path
 import sympy as sp
 
 ROOT = Path(__file__).resolve().parent.parent
-WASM_RUNNER = ROOT / "src" / "kit_check.mjs"
+WASM_RUNNER = ROOT / "src" / "math_engine.mjs"
 
 BATCH_JS = r"""
-import { loadKitWasm } from %RUNNER%;
+import { loadMathEngineWasm } from %RUNNER%;
 const chunks = [];
 for await (const c of process.stdin) chunks.push(c);
 const cases = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-const kit = await loadKitWasm();
+const kit = await loadMathEngineWasm();
 const out = cases.map((item) => kit.evalDsl(item.expr, item.opts || {}));
 process.stdout.write(JSON.stringify(out));
 """
@@ -464,7 +464,7 @@ def verify_against_sympy(seed: int = 42, rounds: int = 25) -> tuple[int, list[st
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Differential oracle comparing kit_check.wasm against SymPy.")
+    parser = argparse.ArgumentParser(description="Differential oracle comparing math_engine.wasm against SymPy.")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--rounds", type=int, default=25)
     args = parser.parse_args(argv)

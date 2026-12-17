@@ -14,7 +14,7 @@ The engine holds a polynomial with whole-number or fraction coefficients, expand
 
 No quotient-of-polynomials type; P divides only by a number. Simplify, add, multiply, divide, (f/g)(x), inverse of a rational function, literal equations with the letter in a denominator, quotient-rule results cannot be worked out.
 
-**After the attempt to disprove it:** As stated. In addition: when a check pastes numerator and denominator into \\frac text, the kit confirms answers that are not simplified, and the actual factored() error reads 'P(...).factored(...).div is not a function'.
+**After the attempt to disprove it:** As stated. In addition: when a check pastes numerator and denominator into \\frac text, the math engine confirms answers that are not simplified, and the actual factored() error reads 'P(...).factored(...).div is not a function'.
 
 **Example:** Simplify (x^2 - 9)/(x^2 + x - 6): (x - 3)/(x - 2).
 
@@ -68,7 +68,7 @@ cos x, y = 3 sin(πx/6) + 10, r = 6 sin θ cannot be worked out. A literal is re
 
 *Confirmed · most sheets on the topic · high school · found by: high-school calculus*
 
-The kit cannot differentiate, integrate or take limits of √x, 1/x, trig, e^x or ln x. A check evaluates the assistant's derivation, so a wrong one passes green.
+The math engine cannot differentiate, integrate or take limits of √x, 1/x, trig, e^x or ln x. A check evaluates the assistant's derivation, so a wrong one passes green.
 
 **After the attempt to disprove it:** Accurate as stated. One refinement to the workaround: a numeric cross\_check through rounded() cannot confirm an exact answer by itself. It has to compute the typed exact value and assert that it rounds the same as the numeric estimate, which is testing a typed answer. Also, P has no derivative or antiderivative method even for polynomials, though a short coef() loop covers that case.
 
@@ -107,7 +107,7 @@ P and π multiples write coefficients as \\frac; the decimal form is refused. A 
 
 C is a letter in P, so '+ C' sorts among the terms and '... + 5x + C' is refused; the text workaround is compared with exact spacing.
 
-**After the attempt to disprove it:** As claimed. Also, the kit has no integrate or derivative helper, so each check writes its own loop. And a 1/3 coefficient prints as \\frac{1}{3}x^3, so '\\dfrac{x^3}{3} + ...' is refused as well.
+**After the attempt to disprove it:** As claimed. Also, the math engine has no integrate or derivative helper, so each check writes its own loop. And a 1/3 coefficient prints as \\frac{1}{3}x^3, so '\\dfrac{x^3}{3} + ...' is refused as well.
 
 **Example:** ∫(3x^2 - 4x + 5) dx = x^3 - 2x^2 + 5x + C.
 
@@ -125,7 +125,7 @@ C is a letter in P, so '+ C' sorts among the terms and '... + 5x + C' is refused
 
 P takes whole powers 0 to 20 and divides only by numbers, so exponent laws with letters, -6/x^4, 3/(2√x) and implicit dy/dx = -x/y cannot be worked out.
 
-**After the attempt to disprove it:** Holds for negative and fractional exponents, a letter in a denominator, coefficient over a power (-6/x^4), 3/(2√x) and implicit dy/dx = -x/y. Only pasted text works, and equivalent forms (x^{-3} vs \\frac{1}{x^3}) are refused. Does not hold for a monomial quotient whose result has whole non-negative powers, or for a polynomial ÷ monomial that divides exactly: short checks run clean (subtract the exponents in x.pow(a - b); rebuild from coef()). In those the check, not the kit, does the division, so a wrong exponent law passes just as well.
+**After the attempt to disprove it:** Holds for negative and fractional exponents, a letter in a denominator, coefficient over a power (-6/x^4), 3/(2√x) and implicit dy/dx = -x/y. Only pasted text works, and equivalent forms (x^{-3} vs \\frac{1}{x^3}) are refused. Does not hold for a monomial quotient whose result has whole non-negative powers, or for a polynomial ÷ monomial that divides exactly: short checks run clean (subtract the exponents in x.pow(a - b); rebuild from coef()). In those the check, not the math engine, does the division, so a wrong exponent law passes just as well.
 
 **Example:** Simplify x^2 / x^5: 1/x^3.
 
@@ -181,7 +181,7 @@ P has no derivative, integral or partial derivative; every calculus or turning-p
 
 No rational-function type, gcd or limit helper: 0/0 needs hand L'Hopital (fails at double roots), ∞ needs sampling.
 
-**After the attempt to disprove it:** The kit has no limit or rational-function helper. A 0/0 limit at a hole, even at a double root, takes a 2-3 line h-shift (P.at with x = a + h, then the ratio of the lowest nonzero coefficients). Limits at infinity take one line. Neither needs L'Hopital or sampling. One-sided infinite limits are exact but need about 5 lines of hand sign and parity logic. The example's limit is 3/2, not 1/2.
+**After the attempt to disprove it:** The math engine has no limit or rational-function helper. A 0/0 limit at a hole, even at a double root, takes a 2-3 line h-shift (P.at with x = a + h, then the ratio of the lowest nonzero coefficients). Limits at infinity take one line. Neither needs L'Hopital or sampling. One-sided infinite limits are exact but need about 5 lines of hand sign and parity logic. The example's limit is 3/2, not 1/2.
 
 **Example:** lim x-\>1 (x^3 - 3x + 2)/(x^3 - x^2 - x + 1) = 1/2.
 
@@ -399,7 +399,7 @@ No sum, integral or limit-expression type and no division by n, so 'write this l
 
 There is no factorial for P, so expressions with n! or C(n,k) cannot be simplified by code. A natural loop on P silently gives 1, and only a hand-expanded result confirms, right or wrong.
 
-**After the attempt to disprove it:** There is no factorial or binomial helper for P. A factorial loop bounded by a P silently returns 1. (n+k)!/n! and C(n,k) can be worked out with a one-line product loop on P, and a wrong statement is refused, so the claim that "only a hand-expanded result confirms, right or wrong" is wrong. What does not work: (1) results that are not polynomials, such as the ratio-test a\_{n+1}/a\_n = 3/(n+1) or (n-1)!/(n+1)! = 1/(n(n+1)), because P cannot divide by a letter; (2) C(n,2) printed as \\frac{n(n-1)}{2}, because the kit writes \\frac{1}{2}n^2 - \\frac{1}{2}n and refuses the usual form.
+**After the attempt to disprove it:** There is no factorial or binomial helper for P. A factorial loop bounded by a P silently returns 1. (n+k)!/n! and C(n,k) can be worked out with a one-line product loop on P, and a wrong statement is refused, so the claim that "only a hand-expanded result confirms, right or wrong" is wrong. What does not work: (1) results that are not polynomials, such as the ratio-test a\_{n+1}/a\_n = 3/(n+1) or (n-1)!/(n+1)! = 1/(n(n+1)), because P cannot divide by a letter; (2) C(n,2) printed as \\frac{n(n-1)}{2}, because the math engine writes \\frac{1}{2}n^2 - \\frac{1}{2}n and refuses the usual form.
 
 **Example:** Simplify (n+2)!/n!. Answer: n² + 3n + 2.
 
@@ -417,7 +417,7 @@ There is no factorial for P, so expressions with n! or C(n,k) cannot be simplifi
 
 Naming a polynomial (cubic trinomial), its leading coefficient or its constant term works only through P methods the guide never mentions (degree(), coef()) or the internal .terms. The documented path is to glue strings, which passes the guard.
 
-**After the attempt to disprove it:** The kit can already work these out exactly. P has degree() and coef(power) (coef works for one letter only), and the term count comes from Object.keys(p.terms).length. None of this is in pack-format.md or the skills, there is no documented way to count terms, and the words (cubic, trinomial) need a small lookup table in the check. The documented route fails differently: the onlyRestates guard accepts words glued with +, so a wrong name such as "quartic binomial" confirms.
+**After the attempt to disprove it:** The math engine can already work these out exactly. P has degree() and coef(power) (coef works for one letter only), and the term count comes from Object.keys(p.terms).length. None of this is in pack-format.md or the skills, there is no documented way to count terms, and the words (cubic, trinomial) need a small lookup table in the check. The documented route fails differently: the onlyRestates guard accepts words glued with +, so a wrong name such as "quartic binomial" confirms.
 
 **Example:** Name 4x³ − 2x + 7 by degree and number of terms. Answer: cubic trinomial.
 
@@ -435,7 +435,7 @@ Naming a polynomial (cubic trinomial), its leading coefficient or its constant t
 
 P takes one Latin letter only. Formulas with subscripts or Greek letters cannot be built: point-slope solved for y, rearranging A = ½h(b₁ + b₂) or v = v₀ + at, and expressions in θ.
 
-**After the attempt to disprove it:** The kit's documented P takes one Latin letter only, so x\_1, y\_1, v\_0 and θ cannot be made with it. A short route through P("x").constructor builds such letters and compares them as math, but it relies on undocumented internals. The spare-letter workaround with .tex().replace() is compared as text, where spaces matter and the chosen letters decide the term order. The rearrangements named (A = 1/2 h(b\_1 + b\_2) for b\_1, v = v\_0 + at for a or t) are blocked mainly because P cannot divide by a letter, not because of the subscripts.
+**After the attempt to disprove it:** The math engine's documented P takes one Latin letter only, so x\_1, y\_1, v\_0 and θ cannot be made with it. A short route through P("x").constructor builds such letters and compares them as math, but it relies on undocumented internals. The spare-letter workaround with .tex().replace() is compared as text, where spaces matter and the chosen letters decide the term order. The rearrangements named (A = 1/2 h(b\_1 + b\_2) for b\_1, v = v\_0 + at for a or t) are blocked mainly because P cannot divide by a letter, not because of the subscripts.
 
 **Example:** Solve y − y₁ = m(x − x₁) for y. Answer: y = mx − mx₁ + y₁.
 
@@ -453,7 +453,7 @@ P takes one Latin letter only. Formulas with subscripts or Greek letters cannot 
 
 After rational roots are removed, factored() and roots() refuse degree 4 or more (biquadratics, x^4 + 4, x^6 - 1, chain-rule results like 6x(x^2+1)^2). x^2 - 2 is not factored over the reals.
 
-**After the attempt to disprove it:** Roots of a biquadratic whose u = x^2 roots are fractions are covered (u-substitution, short, both runtimes). What is missing: factored() and roots() refuse any rational-root-free part of degree 4 or more. A check can still build factors by hand (u-substitution, sum or difference of cubes, completing the square for x^4 + 4), but only as text in one fixed order compared word for word, and the kit cannot confirm the factoring is complete (x^4 + x^2 + 1). Biquadratic roots with an irrational u are blocked (root of a root), and factoring over the reals exists only as hand-joined text.
+**After the attempt to disprove it:** Roots of a biquadratic whose u = x^2 roots are fractions are covered (u-substitution, short, both runtimes). What is missing: factored() and roots() refuse any rational-root-free part of degree 4 or more. A check can still build factors by hand (u-substitution, sum or difference of cubes, completing the square for x^4 + 4), but only as text in one fixed order compared word for word, and the math engine cannot confirm the factoring is complete (x^4 + x^2 + 1). Biquadratic roots with an irrational u are blocked (root of a root), and factoring over the reals exists only as hand-joined text.
 
 **Example:** Factor x^4 + 5x^2 + 4: (x^2 + 1)(x^2 + 4).
 
@@ -944,7 +944,7 @@ An all-digit answer is parsed as a number even with show\_as text.
 
 No conversion; each check carries a table with known() on every value (UK years 3-5).
 
-**After the attempt to disprove it:** The kit has no Roman numeral helper, so every check carries its own converter of 4–5 lines in each direction. The check does not need known() on every value: a digit-pattern converter runs with no look.
+**After the attempt to disprove it:** The math engine has no Roman numeral helper, so every check carries its own converter of 4–5 lines in each direction. The check does not need known() on every value: a digit-pattern converter runs with no look.
 
 **Example:** 44 in Roman numerals: XLIV.
 
@@ -960,7 +960,7 @@ No numbers lead to the word, so a check that returns it is refused as only writi
 
 *Confirmed · most sheets on the topic · 3-12 · found by: grades 3 to 5, high-school geometry, high-school data and probability, high-school finance, logic and discrete*
 
-**Since the audit (2026-12-08):** fixed. The kit works the word out and a check calls it. `always("square", "rhombus")` says whether a shape of one kind is always, sometimes or never one of another, from the definition of each kind (polygons by their sides up to 12, triangles by sides and by angles, the quadrilaterals, regular polygons), in English or Spanish; where a trapezoid is one of the kinds and the answer turns on its definition, the check says `"inclusive"` or `"exclusive"` and the kit refuses to guess. `Shape(corners)` names a shape from its corners, the most exact name first. `study({ assigned: true })` is an experiment, and a census, a survey or an observational study from what was done; `sampling(...)` names a simple random, systematic, stratified, cluster, convenience or voluntary response sample from how it was drawn. `inference(premises, conclusion)` names the rule (modus ponens, modus tollens, hypothetical and disjunctive syllogism, the dilemmas and the rest) or one of the two fallacies, from the forms of the statements, and `follows` tests any argument by its truth table. A check that returns always, sometimes or never without calling the kit is sent back. Cross-sections of solids are named with `solid` and `cut`, closed in part 8b.
+**Since the audit (2026-12-08):** fixed. The math engine works the word out and a check calls it. `always("square", "rhombus")` says whether a shape of one kind is always, sometimes or never one of another, from the definition of each kind (polygons by their sides up to 12, triangles by sides and by angles, the quadrilaterals, regular polygons), in English or Spanish; where a trapezoid is one of the kinds and the answer turns on its definition, the check says `"inclusive"` or `"exclusive"` and the math engine refuses to guess. `Shape(corners)` names a shape from its corners, the most exact name first. `study({ assigned: true })` is an experiment, and a census, a survey or an observational study from what was done; `sampling(...)` names a simple random, systematic, stratified, cluster, convenience or voluntary response sample from how it was drawn. `inference(premises, conclusion)` names the rule (modus ponens, modus tollens, hypothetical and disjunctive syllogism, the dilemmas and the rest) or one of the two fallacies, from the forms of the statements, and `follows` tests any argument by its truth table. A check that returns always, sometimes or never without calling the math engine is sent back. Cross-sections of solids are named with `solid` and `cut`, closed in part 8b.
 
 No numbers lead to the word. Returning it is refused as only writing it down, while a lookup table or flag holding the assistant's own belief passes, even when wrong. Only an open problem is honest.
 
@@ -978,7 +978,7 @@ No numbers lead to the word. Returning it is refused as only writing it down, wh
 
 *Holds in part · most sheets on the topic · high school · found by: high-school geometry, answer forms*
 
-**Since the audit (2026-12-08):** fixed for a proof in two columns. A problem with `prove` and `proof` gives the proof as statements and reasons, and the kit reads each line: a statement is an equation in measures and letters or two triangles congruent or similar; a reason it knows (given, a linear pair, vertical, alternate and corresponding angles, the triangle sum, angle and segment addition, a midpoint, a bisector, a right angle, reflexive, the properties of equality, substitution, transitive, distributive, SSS, SAS, ASA, AAS, HL, AA and CPCTC, in English and Spanish) has to give the statement's form or follow from the lines before it, and the proof has to end on what it proves. A line that does not follow is refused with its number, and so is SSA. A reason the kit does not know, a statement in words and similarity by sides in proportion send the proof back to be read. The worksheet prints the table with the statements, the reasons or neither for the student to write (`proof_show`), and the key prints it whole. The kit reads the proof and not the picture: which angles form a linear pair is the proof's word. A sequence of moves is checked by its result with `image`. A written explanation stays open.
+**Since the audit (2026-12-08):** fixed for a proof in two columns. A problem with `prove` and `proof` gives the proof as statements and reasons, and the math engine reads each line: a statement is an equation in measures and letters or two triangles congruent or similar; a reason it knows (given, a linear pair, vertical, alternate and corresponding angles, the triangle sum, angle and segment addition, a midpoint, a bisector, a right angle, reflexive, the properties of equality, substitution, transitive, distributive, SSS, SAS, ASA, AAS, HL, AA and CPCTC, in English and Spanish) has to give the statement's form or follow from the lines before it, and the proof has to end on what it proves. A line that does not follow is refused with its number, and so is SSA. A reason the math engine does not know, a statement in words and similarity by sides in proportion send the proof back to be read. The worksheet prints the table with the statements, the reasons or neither for the student to write (`proof_show`), and the key prints it whole. The math engine reads the proof and not the picture: which angles form a linear pair is the proof's word. A sequence of moves is checked by its result with `image`. A written explanation stays open.
 
 Proofs and rigid-motion sequences can only be open; no code checks the math in their statements and reasons.
 
@@ -1016,7 +1016,7 @@ Open problems may not have a check, so the identity in an induction step cannot 
 
 Coin values, a square's 4 sides, a cube's faces, which solids roll, and the name for N sides are typed per check and flagged look unless each is known().
 
-**After the attempt to disprove it:** look is not unavoidable: known() is the kit's designed route, and side counts and shape names can come from figure.shape.length and a list indexed by n. What holds: the kit draws coins, shapes and solids by name but owns none of their facts (coin values, faces, which solids roll, names by sides). Every check types them, and a value typed wrong passes: wrapped in known() it is only listed, and a wrong 10 for a nickel is not flagged at all.
+**After the attempt to disprove it:** look is not unavoidable: known() is the math engine's designed route, and side counts and shape names can come from figure.shape.length and a list indexed by n. What holds: the kit draws coins, shapes and solids by name but owns none of their facts (coin values, faces, which solids roll, names by sides). Every check types them, and a value typed wrong passes: wrapped in known() it is only listed, and a wrong 10 for a nickel is not flagged at all.
 
 **Example:** Quarter, dime, nickel and penny: 41 cents.
 
@@ -1026,17 +1026,17 @@ Coin values, a square's 4 sides, a cube's faces, which solids roll, and the name
 
 **Benchmarks:** MA.1.M.2.2, MA.2.M.2.2, MA.K.GR.1.2, MA.1.GR.1.1, MA.2.GR.2.2
 
-**Since the audit (2026-12-07):** fixed. The kit owns the facts and a check looks them up. `coin("quarter")` is 25 cents, and the same four values are the ones the money picture prints on its coins, so `sum(figure.money.map(function (name) { return coin(name); }))` adds a picture up. `sides("square")` is 4 and `polygon(5)` is `"pentagon"`, in English or Spanish. `solid("cube")` has `.faces`, `.edges` and `.vertices`, for prisms, pyramids and the five regular solids, and `.rolls` says which have a curved surface. A cylinder, a cone and a sphere give `.flat` and `.curved` and refuse `.faces` and `.edges`, since books count those in different ways. A value typed wrong can no longer pass: the check no longer types it.
+**Since the audit (2026-12-07):** fixed. The math engine owns the facts and a check looks them up. `coin("quarter")` is 25 cents, and the same four values are the ones the money picture prints on its coins, so `sum(figure.money.map(function (name) { return coin(name); }))` adds a picture up. `sides("square")` is 4 and `polygon(5)` is `"pentagon"`, in English or Spanish. `solid("cube")` has `.faces`, `.edges` and `.vertices`, for prisms, pyramids and the five regular solids, and `.rolls` says which have a curved surface. A cylinder, a cone and a sphere give `.flat` and `.curved` and refuse `.faces` and `.edges`, since books count those in different ways. A value typed wrong can no longer pass: the check no longer types it.
 
 ### G65. Repeating patterns: next item, unit of repeat, broken pattern
 
 *Holds in part · most sheets on the topic · PK-K · found by: pre-K to grade 2*
 
-**Since the audit (2026-12-08):** fixed. `Pattern(figure.pattern)` gives `.unit`, `.period`, `.missing`, `.next`, `.at(k)`, `.mistake` (the place of the one thing that breaks the pattern) and `.belongs` (what goes there), for things by name or numbers, so no check carries a period search. A pattern takes 3 to 12 things. `ask = "unit"` and `ask = "mistake"` show every thing and the child rings the part that repeats or circles the mistake; the key rings the checked answer. `ring = "unit"` or `"mistake"` rings it where the kit finds it, to show a child what to look for, and a ring the pattern has no place for is refused.
+**Since the audit (2026-12-08):** fixed. `Pattern(figure.pattern)` gives `.unit`, `.period`, `.missing`, `.next`, `.at(k)`, `.mistake` (the place of the one thing that breaks the pattern) and `.belongs` (what goes there), for things by name or numbers, so no check carries a period search. A pattern takes 3 to 12 things. `ask = "unit"` and `ask = "mistake"` show every thing and the child rings the part that repeats or circles the mistake; the key rings the checked answer. `ring = "unit"` or `"mistake"` rings it where the math engine finds it, to show a child what to look for, and a ring the pattern has no place for is refused.
 
 Next item needs the period, and writing it trips look (a pattern of things states no numbers); unit or mistake finding needs nested loops.
 
-**After the attempt to disprove it:** Nothing trips look and nothing is slow. The next item and the unit take a two-statement period search with no look. Finding the mistake takes a three-statement nested search. Only two things hold. The kit has no period helper, so every pattern check carries this search: the kit's own sample hard-codes '- 2', and a pattern that repeats every 3 written the same way trips look. Also, unit and mistake questions cannot use the pattern picture: they need pick (at most 6 things) or a scene laid out by hand.
+**After the attempt to disprove it:** Nothing trips look and nothing is slow. The next item and the unit take a two-statement period search with no look. Finding the mistake takes a three-statement nested search. Only two things hold. The math engine has no period helper, so every pattern check carries this search: the kit's own sample hard-codes '- 2', and a pattern that repeats every 3 written the same way trips look. Also, unit and mistake questions cannot use the pattern picture: they need pick (at most 6 things) or a scene laid out by hand.
 
 **Example:** star, heart, heart, star, heart, heart, ?: star.
 
@@ -1050,7 +1050,7 @@ Next item needs the period, and writing it trips look (a pattern of things state
 
 *Holds in part · most sheets on the topic · 2-5 · found by: pre-K to grade 2, grades 3 to 5*
 
-**Since the audit (2026-12-08):** fixed. `Shape(corners)` gives the name (`.name`, `.is("rhombus")`), `.symmetry` (lines of symmetry), `.turns`, `.regular`, `.convex`, `.parallel`, `.bySides` and `.byAngles`, exactly, with no classifier in the check. `symmetry = true` on a shape draws its lines of symmetry, worked out by the kit, so a line drawn wrong cannot be typed in. `shape = "hexagon"` draws a regular polygon by name, from a triangle to a dodecagon, standing on a side.
+**Since the audit (2026-12-08):** fixed. `Shape(corners)` gives the name (`.name`, `.is("rhombus")`), `.symmetry` (lines of symmetry), `.turns`, `.regular`, `.convex`, `.parallel`, `.bySides` and `.byAngles`, exactly, with no classifier in the check. `symmetry = true` on a shape draws its lines of symmetry, worked out by the math engine, so a line drawn wrong cannot be typed in. `shape = "hexagon"` draws a regular polygon by name, from a triangle to a dodecagon, standing on a side.
 
 A quadrilateral classifier is about 15 lines; an exact symmetry counter about 30; symmetry lines on the key are unchecked.
 
@@ -1070,7 +1070,7 @@ A quadrilateral classifier is about 15 lines; an exact symmetry counter about 30
 
 **Since the audit (2026-12-08):** fixed for polynomials, and as far as trying cases can go otherwise. `claim(P("x^2"), ">", P("x"), domain)` decides always, sometimes or never exactly over the reals, the integers, whole, counting, even, odd, positive or negative numbers, or an interval, for any polynomial in one letter, and for an identity in several. `divides(3, P("n^3 - n"), "integer")` decides divisibility by residues. `claim(test, domain)` tries cases: a case each way proves sometimes, and over a finite list or span it decides any verdict; over numbers without end, every case true is refused, since it proves nothing. A check that returns the word itself is sent back. Claims such as 2^n > n for every n, which need induction, are proved in two columns (G155).
 
-The kit has its own form "always" for asking whether a claim holds for all numbers. A check can prove the claim only when it reduces to a polynomial identity or a finite case split. Anything else (primality, inequalities, divisibility) can only be sampled over a range, and a sampled check confirms a false "always" with no look.
+The math engine has its own form "always" for asking whether a claim holds for all numbers. A check can prove the claim only when it reduces to a polynomial identity or a finite case split. Anything else (primality, inequalities, divisibility) can only be sampled over a range, and a sampled check confirms a false "always" with no look.
 
 **After the attempt to disprove it:** Some claims can be decided exactly: a counterexample search proves "sometimes", a residue case split proves divisibility of a polynomial, and the discriminant settles a quadratic inequality. Claims that need induction or anything outside polynomials cannot be proved for all n. Examples: 2^n \> n, "prime for every n", and inequalities over a restricted domain such as fractions below 1. For these a sampled "always" is confirmed with no look, even when it is false.
 
@@ -1202,9 +1202,9 @@ roots() refuses irreducible cubics and there is no root finder; P refuses decima
 
 **Fixed on 2026-12-05, after the audit.** `tDist(df)`, `chiSquare(df)` and `fDist(df1, df2)` give the same areas and cutoffs as `normal`, and `.beyond(x)` is both tails.
 
-P-values and critical values for t, chi-square or F tests need the distribution's area. The kit has no such function, so each check carries its own integrator or series, and its constants trip look. G59 covers only the normal distribution.
+P-values and critical values for t, chi-square or F tests need the distribution's area. The math engine has no such function, so each check carries its own integrator or series, and its constants trip look. G59 covers only the normal distribution.
 
-**After the attempt to disprove it:** The kit has no t, chi-square or F distribution function (CDF or inverse). A check can work out a p-value or critical value for integer df in 3 to 6 lines of closed-form code (t: arctan plus a finite cosine sum; chi-square: a Poisson sum for even df, an erf series for odd df). It runs clean with no look if loop bounds are written as 100 rather than 1e-12. But the formula is hand-written in every check, nothing verifies it, and it grows for critical values (bisection) and for F.
+**After the attempt to disprove it:** The math engine has no t, chi-square or F distribution function (CDF or inverse). A check can work out a p-value or critical value for integer df in 3 to 6 lines of closed-form code (t: arctan plus a finite cosine sum; chi-square: a Poisson sum for even df, an erf series for odd df). It runs clean with no look if loop bounds are written as 100 rather than 1e-12. But the formula is hand-written in every check, nothing verifies it, and it grows for critical values (bisection) and for F.
 
 **Example:** A one-sample t test gives t = 2.10 with 15 degrees of freedom. Find the two-sided p-value to three decimal places. Answer: 0.053.
 
@@ -1240,7 +1240,7 @@ Checks have no tex() or show(); F prints 5/3; toNumber() leaks float noise. Ever
 
 No integrator or minimiser; Simpson's 4, ternary search's 3 and loop counts trip look; 100,000 steps take 8 s in the page interpreter.
 
-**After the attempt to disprove it:** There is no integrator, minimiser, derivative or antiderivative helper, so each check carries a short numeric loop of 2-4 statements. The kit does not judge whether that method's error is small enough for the rounding asked: rounded() guards only float noise near a half. Not true: look is not forced (midpoint n = 1000, Simpson weights written 2\*(1 + i%2) with known(3), a bisection minimiser with power-of-ten widths), and n = 1000 is fast in sval.
+**After the attempt to disprove it:** There is no integrator, minimiser, derivative or antiderivative helper, so each check carries a short numeric loop of 2-4 statements. The math engine does not judge whether that method's error is small enough for the rounding asked: rounded() guards only float noise near a half. Not true: look is not forced (midpoint n = 1000, Simpson weights written 2\*(1 + i%2) with known(3), a bisection minimiser with power-of-ten widths), and n = 1000 is fast in sval.
 
 **Example:** ∫0..1 e^{-x^2} dx to three places: 0.747.
 
@@ -1294,7 +1294,7 @@ rounded() rounds to nearest only and F has no floor or ceiling; Math.floor on fl
 
 Formula constants count as unstated; only known(), meant for world facts, clears them, and known(F(4, 3)) still warns.
 
-**After the attempt to disprove it:** Coverage is refuted. Wrapping each formula constant in known(n), the kit's documented way to mark a number the problem takes as known, clears the look in both runtimes, and so does naming the formula in the text. Two narrow parts hold. known() clears only a bare number written directly inside it, so known(F(4, 3)) still warns about 4. And the guide describes known() for facts about the world (60 minutes), not for constants in a formula.
+**After the attempt to disprove it:** Coverage is refuted. Wrapping each formula constant in known(n), the math engine's documented way to mark a number the problem takes as known, clears the look in both runtimes, and so does naming the formula in the text. Two narrow parts hold. known() clears only a bare number written directly inside it, so known(F(4, 3)) still warns about 4. And the guide describes known() for facts about the world (60 minutes), not for constants in a formula.
 
 **Example:** Discriminant of 3x^2 - 5x + 1: 13.
 
@@ -1326,7 +1326,7 @@ Lists compare as sets and the key prints the stated order, so orderings, (x, y),
 
 **Benchmarks:** MA.K.NSO.2.3, MA.3.NSO.1.3, MA.4.FR.1.4, MA.6.GR.1.1, MA.8.AR.4.3, MA.912.AR.9.1, MA.912.GR.2.4, MA.912.T.4.6, MA.912.DP.2.1, MA.912.LT.3.3, MA.912.LT.4.2
 
-**Since the audit (2026-12-07):** fixed. A list a check builds, `[a, b]`, is stated in the order it is built: an ordering, x then y of a system, a five-number summary, the terms that come next. Stated in another order it is refused, and the note says so and names the two ways out. Solutions come in no order, so a list the kit works out itself is stated in any: `roots()`, `complexRoots()`, `zeros`, `turningPoints()`, `within`, `mode()`, `outliers()`, `corners` and their like. `AnyOrder([a, b])` says the same of any other list, and `Ordered` puts one of the kit's lists in order. This changes what a pack written before can rely on: a list of solutions built by hand needs `AnyOrder`, as two of the kit's own fixtures did. A list made with `map` or `filter` from one of the kit's is in the order it was made.
+**Since the audit (2026-12-07):** fixed. A list a check builds, `[a, b]`, is stated in the order it is built: an ordering, x then y of a system, a five-number summary, the terms that come next. Stated in another order it is refused, and the note says so and names the two ways out. Solutions come in no order, so a list the math engine works out itself is stated in any: `roots()`, `complexRoots()`, `zeros`, `turningPoints()`, `within`, `mode()`, `outliers()`, `corners` and their like. `AnyOrder([a, b])` says the same of any other list, and `Ordered` puts one of the math engine's lists in order. This changes what a pack written before can rely on: a list of solutions built by hand needs `AnyOrder`, as two of the kit's own fixtures did. A list made with `map` or `filter` from one of the math engine's is in the order it was made.
 
 ### G183. Answers with several parts: a dropped root, a typed sign, a tie
 
@@ -1344,7 +1344,7 @@ Nothing knows how many answers a question has.
 
 **Since the audit (2026-12-06):** two answers that differ by a sign can be stated as one, `\pm 7` or `1 \pm 2i`, against a check that returns both, and `complexRoots()` gives every root of a polynomial where `roots()` gives the real ones. A check that returns one answer of two still passes, as the audit found.
 
-**Since the audit (2026-12-07):** fixed, as two things `check_answers.mjs` sends back to be looked at and one it refuses. Where the problem's words ask to solve, or for the solutions, roots or zeros (in English or Spanish), its text holds an equation in one letter of degree two or more that the kit solves, and the answer is one of its several solutions, the result is `look`, with the solutions named. Words that ask for one stop it: positive, negative, greater, least, `x > 0`, "is not 0". A check that returns an inequality in a letter as text, with signs typed that point one way only, is sent back too; choosing the sign in the code, or building the inequality with `where`, is not. `greatest` and `least` refuse a tie between two different things, and take what a tie gives: `greatest({ Rosa: a, Theo: b }, "Same")`. Not reached: an equation that is not a polynomial in one letter (a trigonometric one has `asin.all`), an equation that stands only in a picture, and a comparison a check writes by hand with `?:`, which still takes one of two equal things without a word.
+**Since the audit (2026-12-07):** fixed, as two things `check_answers.mjs` sends back to be looked at and one it refuses. Where the problem's words ask to solve, or for the solutions, roots or zeros (in English or Spanish), its text holds an equation in one letter of degree two or more that the math engine solves, and the answer is one of its several solutions, the result is `look`, with the solutions named. Words that ask for one stop it: positive, negative, greater, least, `x > 0`, "is not 0". A check that returns an inequality in a letter as text, with signs typed that point one way only, is sent back too; choosing the sign in the code, or building the inequality with `where`, is not. `greatest` and `least` refuse a tie between two different things, and take what a tie gives: `greatest({ Rosa: a, Theo: b }, "Same")`. Not reached: an equation that is not a polynomial in one letter (a trigonometric one has `asin.all`), an equation that stands only in a picture, and a comparison a check writes by hand with `?:`, which still takes one of two equal things without a word.
 
 ### G190. Multiple-choice and select-all on worksheets
 
@@ -1458,7 +1458,7 @@ look\_for is allowed only on open problems. A problem with a checked answer that
 
 One stated answer must equal the check's own pick and prints as 'Answer:'; no 'any of', 'for example' or answers-vary wording. Restricted domains, counterexamples, colorings, numbers between two values all affected.
 
-**After the attempt to disprove it:** The kit has no 'answers vary' or 'any of' answer kind. A text check can still print 'Answers vary, for example 2/5' or 'x ≥ 3 or x ≤ 3' with the example worked out, so it is not impossible. But that text is compared exactly, prints fractions as plain slashes, and comes in one language.
+**After the attempt to disprove it:** The math engine has no 'answers vary' or 'any of' answer kind. A text check can still print 'Answers vary, for example 2/5' or 'x ≥ 3 or x ≤ 3' with the example worked out, so it is not impossible. But that text is compared exactly, prints fractions as plain slashes, and comes in one language.
 
 **Example:** Write a fraction between 1/3 and 1/2: any, e.g. 2/5. Restrict (x - 3)^2 to invert: x ≥ 3 or x ≤ 3.
 
@@ -1709,7 +1709,7 @@ The key prints the shortest form, so 4.0, 3.00, 112.0, 2.010 and 6.10% lose the 
 
 A list prints exactly as stated, with no $, %, cents or stacked fractions; '$1.25, $2.50' and '25%, 50%' cannot be stated; \\frac in a list is refused and a slash appears inside typeset math.
 
-**After the attempt to disprove it:** The kit never applies show\_as to a list: the key prints the stated list as typed. So money lists print with no $, percent lists print as decimals, and fraction and mixed lists print with slashes, as plain text or inside typeset math. The forms can be stated and printed only if the check formats each item as text itself (with $, toFixed, or \\frac strings). Those items are then compared as exact text, not as numbers. Decimal lists are not affected when typed as decimals.
+**After the attempt to disprove it:** The math engine never applies show\_as to a list: the key prints the stated list as typed. So money lists print with no $, percent lists print as decimals, and fraction and mixed lists print with slashes, as plain text or inside typeset math. The forms can be stated and printed only if the check formats each item as text itself (with $, toFixed, or \\frac strings). Those items are then compared as exact text, not as numbers. Decimal lists are not affected when typed as decimals.
 
 **Example:** Juice $1.25, sandwich twice as much: $1.25, $2.50.
 
@@ -1795,7 +1795,7 @@ The quick check's answer is set with textContent, so show\_as math prints source
 
 An Arabic (or Hebrew, Urdu) pack validates and builds but is laid out left to right. Eastern Arabic digits cannot be stated as answers and are not read as stated numbers. Givens and answers always print Western digits.
 
-**After the attempt to disprove it:** Arabic, Hebrew and Urdu pages are laid out left to right: there is no dir="rtl", the page says lang="en", and nothing in a pack can change that. Eastern Arabic digits are not numbers to the kit: the lint cannot read them, they cannot be stated as numeric answers, show\_as integer, fraction, decimal and so on do not apply, and a numeric given prints Western digits. They can be used only as text: a given written as a string prints as written, and an answer stated with show\_as text confirms if every check, trap and cross\_check carries its own hand-written digit converter.
+**After the attempt to disprove it:** Arabic, Hebrew and Urdu pages are laid out left to right: there is no dir="rtl", the page says lang="en", and nothing in a pack can change that. Eastern Arabic digits are not numbers to the math engine: the lint cannot read them, they cannot be stated as numeric answers, show\_as integer, fraction, decimal and so on do not apply, and a numeric given prints Western digits. They can be used only as text: a given written as a string prints as written, and an answer stated with show\_as text confirms if every check, trap and cross\_check carries its own hand-written digit converter.
 
 **Example:** يوجد ٣ صفوف، في كل صف ٤ مقاعد. كم عدد المقاعد؟ Answer: ١٢ (12).
 
@@ -1933,7 +1933,7 @@ No normal curve and no shading; heights must be scaled to whole axes.
 
 *Confirmed · most sheets on the topic · high school · found by: high-school functions and trigonometry, high-school calculus, pictures*
 
-**Since the audit (2026-12-07):** fixed. `curves = [{ x = "t + 1", y = "t^2 - 3", t = [-2, 2], arrows = true }]` is the example: the path is traced by the kit and its arrows point the way t goes on.
+**Since the audit (2026-12-07):** fixed. `curves = [{ x = "t + 1", y = "t^2 - 3", t = [-2, 2], arrows = true }]` is the example: the path is traced by the math engine and its arrows point the way t goes on.
 
 Plane curves carry no arrows and a scene cannot hold a plane.
 
@@ -1949,11 +1949,11 @@ Plane curves carry no arrows and a scene cannot hold a plane.
 
 *Holds in part · most sheets on the topic · high school · found by: high-school algebra, high-school functions and trigonometry, high-school geometry, high-school calculus, pictures*
 
-**Since the audit (2026-12-07):** fixed. A curve is drawn from the math: `{ fn = "1/(x - 2) + 1" }` breaks at its asymptote, `{ relation = "(x - 1)^2 + (y + 1)^2 = 9" }` is the circle, and `{ fn = "2 sin(x)" }` is smooth on an axis counted in π (`plane = [["-2π", "2π"], [-3, 3]]`, `step = ["π/2", 1]`). The kit traces each one and clips it to the plane. `poly` goes to degree 11, `through` to 200 points, and a plane holds 8 curves. An expression the kit cannot read, or a curve none of which is on the plane, is refused where the answers are checked. A check reads the function from the picture, `P(figure.curves[0].fn)`, and on the key `fn = "{}"` or `relation = "{}"` draws the answer.
+**Since the audit (2026-12-07):** fixed. A curve is drawn from the math: `{ fn = "1/(x - 2) + 1" }` breaks at its asymptote, `{ relation = "(x - 1)^2 + (y + 1)^2 = 9" }` is the circle, and `{ fn = "2 sin(x)" }` is smooth on an axis counted in π (`plane = [["-2π", "2π"], [-3, 3]]`, `step = ["π/2", 1]`). The math engine traces each one and clips it to the plane. `poly` goes to degree 11, `through` to 200 points, and a plane holds 8 curves. An expression the math engine cannot read, or a curve none of which is on the plane, is refused where the answers are checked. A check reads the function from the picture, `P(figure.curves[0].fn)`, and on the key `fn = "{}"` or `relation = "{}"` draws the answer.
 
 The plane draws poly curves of degree ≤ 4; anything else is up to 60 hand-computed decimal points on the plane joined by straight pieces, unchecked, clipped by hand. Circles and arcs cannot sit on a plane.
 
-**After the attempt to disprove it:** From the function itself, the kit draws only polynomials of degree 4 or less. Every other curve is a through polyline of at most 60 points per curve, at most 3 curves, computed outside the kit and clipped to the plane by hand. Nothing checks those points unless each check carries its own verifier. A plane cannot hold a circle or an arc, a dashed asymptote, or an axis marked in π. At 30–60 points the drawings look acceptable; the zigzag in the original evidence did not reproduce.
+**After the attempt to disprove it:** From the function itself, the math engine draws only polynomials of degree 4 or less. Every other curve is a through polyline of at most 60 points per curve, at most 3 curves, computed outside the math engine and clipped to the plane by hand. Nothing checks those points unless each check carries its own verifier. A plane cannot hold a circle or an arc, a dashed asymptote, or an axis marked in π. At 30–60 points the drawings look acceptable; the zigzag in the original evidence did not reproduce.
 
 **Example:** Graph y = 1/(x - 2) + 1; (x - 1)^2 + (y + 1)^2 = 9; y = 2 sin x.
 
@@ -1967,7 +1967,7 @@ The plane draws poly curves of degree ≤ 4; anything else is up to 60 hand-comp
 
 *Holds in part · most sheets on the topic · 8-12 · found by: grade 8 and high-school number, high-school algebra, high-school functions and trigonometry, high-school calculus, pictures*
 
-**Since the audit (2026-12-07):** fixed. `"dashed"` after the numbers of a line, a segment or a ray draws it dashed, and a curve takes `dashed = true`: `lines = [[2, 0, 2, 1, "dashed", "x = 2"]]` is an asymptote with its name. The edge of a region shaded with < or > is dashed by the kit, and a dashed edge shares the picture with its region.
+**Since the audit (2026-12-07):** fixed. `"dashed"` after the numbers of a line, a segment or a ray draws it dashed, and a curve takes `dashed = true`: `lines = [[2, 0, 2, 1, "dashed", "x = 2"]]` is an asymptote with its name. The edge of a region shaded with < or > is dashed by the math engine, and a dashed edge shares the picture with its region.
 
 Lines, segments and curves have one solid style.
 
@@ -2057,7 +2057,7 @@ Plane segments have no arrowheads; scene arrows have no axes and are placed by h
 
 *Holds in part · most sheets on the topic · high school · found by: grade 8 and high-school number, high-school functions and trigonometry, high-school calculus, pictures*
 
-**Since the audit (2026-12-07):** fixed. `polar = 5` is a polar grid with rings and spokes, marked in radians or in degrees: `points = [[3, "2π/3", "A"]]` plots the example's point and `curves = [{ r = "2 + 2 cos(θ)" }]` its curve, traced by the kit. A plane draws a polar curve on x and y axes the same way.
+**Since the audit (2026-12-07):** fixed. `polar = 5` is a polar grid with rings and spokes, marked in radians or in degrees: `points = [[3, "2π/3", "A"]]` plots the example's point and `curves = [{ r = "2 + 2 cos(θ)" }]` its curve, traced by the math engine. A plane draws a polar curve on x and y axes the same way.
 
 No polar picture; grids only as hand scene circles, curves only as hand through-points.
 
@@ -2075,11 +2075,11 @@ No polar picture; grids only as hand scene circles, curves only as hand through-
 
 *Holds in part · most sheets on the topic · high school · found by: high-school functions and trigonometry, pictures*
 
-**Since the audit (2026-12-07):** fixed. `unit_circle = "150°"` draws the angle in standard position, and with `coordinates = true` the kit works out the point and writes it: (-√3/2, 1/2), and (-√3/2, -1/2) at 210°, with no limit of 12 characters. `triangle = true` draws the reference triangle, and a list of up to 16 angles is the whole chart. Coordinates are exact where the kit holds the sine and cosine exactly, and to three places elsewhere.
+**Since the audit (2026-12-07):** fixed. `unit_circle = "150°"` draws the angle in standard position, and with `coordinates = true` the math engine works out the point and writes it: (-√3/2, 1/2), and (-√3/2, -1/2) at 210°, with no limit of 12 characters. `triangle = true` draws the reference triangle, and a list of up to 16 angles is the whole chart. Coordinates are exact where the math engine holds the sine and cosine exactly, and to three places elsewhere.
 
 Only a hand scene; terminal point computed by hand; labels ≤ 12 characters without LaTeX.
 
-**After the attempt to disprove it:** There is no unit-circle kind, and the plane cannot serve (it takes only whole-number spans, so a unit circle comes out tiny and its circle is through-points typed by hand). In a hand scene the kit does draw the terminal side at the exact angle, ending on the circle (arc with rays equal to the radius). Only a dot at P, and where its label goes, need cos and sin worked by hand. Labels are plain text of at most 12 characters, with no LaTeX and no stacked radicals. That fits the 150 degree label '(-√3/2, 1/2)' (12 characters) but refuses third-quadrant ones such as '(-√3/2, -1/2)'.
+**After the attempt to disprove it:** There is no unit-circle kind, and the plane cannot serve (it takes only whole-number spans, so a unit circle comes out tiny and its circle is through-points typed by hand). In a hand scene the math engine does draw the terminal side at the exact angle, ending on the circle (arc with rays equal to the radius). Only a dot at P, and where its label goes, need cos and sin worked by hand. Labels are plain text of at most 12 characters, with no LaTeX and no stacked radicals. That fits the 150 degree label '(-√3/2, 1/2)' (12 characters) but refuses third-quadrant ones such as '(-√3/2, -1/2)'.
 
 **Example:** Mark 150° and label (-√3/2, 1/2).
 
@@ -2125,7 +2125,7 @@ A plane holds 12 points; axis names ≤ 16 characters.
 
 *Confirmed · common · high school · found by: high-school algebra, high-school functions and trigonometry, high-school calculus, pictures*
 
-**Since the audit (2026-12-07):** fixed. A line and a curve take a name, `{ fn = "x^2", name = "f" }`, set beside it by the kit where no other line is as near, and a plane holds 8 curves. The example's four are told apart by their names and by `dashed = true`. Left: the curves are one colour, and there is no legend box.
+**Since the audit (2026-12-07):** fixed. A line and a curve take a name, `{ fn = "x^2", name = "f" }`, set beside it by the math engine where no other line is as near, and a plane holds 8 curves. The example's four are told apart by their names and by `dashed = true`. Left: the curves are one colour, and there is no legend box.
 
 Lines and curves cannot be named (f, g, an equation); at most 3 curves.
 
@@ -2163,7 +2163,7 @@ Plane ticks are numbers only.
 
 pick and match cannot hold planes or data displays; curves cannot be named.
 
-**After the attempt to disprove it:** Choosing among scatter plots can be done with pick of scenes (dots plus axis lines), and a check can compute r from the drawn dots, though the r formula is hand-written because the kit has no statistics helper. Up to 3 curves on one plane can be named by labelled points. What holds: pick and match cannot hold plane, bar\_graph, line\_plot, box\_plot, circle\_graph or a number line, and a scene cannot draw curves or scales. So 'which of graphs A to D is f′' (4 separate function graphs), 'which box plot or histogram matches' and similar have no direct form. A plane allows at most 3 curves, all one colour, with no name or legend on a curve.
+**After the attempt to disprove it:** Choosing among scatter plots can be done with pick of scenes (dots plus axis lines), and a check can compute r from the drawn dots, though the r formula is hand-written because the math engine has no statistics helper. Up to 3 curves on one plane can be named by labelled points. What holds: pick and match cannot hold plane, bar\_graph, line\_plot, box\_plot, circle\_graph or a number line, and a scene cannot draw curves or scales. So 'which of graphs A to D is f′' (4 separate function graphs), 'which box plot or histogram matches' and similar have no direct form. A plane allows at most 3 curves, all one colour, with no name or legend on a curve.
 
 **Example:** Which graph is the derivative of x^3 - 3x? B.
 
@@ -2177,7 +2177,7 @@ pick and match cannot hold planes or data displays; curves cannot be named.
 
 *Holds in part · common · high school · found by: high-school calculus*
 
-**Since the audit (2026-12-07):** fixed. `sign_chart = "3x^2 - 6x - 9"` with `at = [-1, 3]` is the example: the kit works out the sign over each stretch, +, − and +, and what happens at each number, and refuses a chart that leaves out a number where the sign changes. `signs = false` leaves them for the student, `arrows = true` draws how the function rises and falls, and `at = "{}"` on the key cuts the chart at the numbers of the checked answer.
+**Since the audit (2026-12-07):** fixed. `sign_chart = "3x^2 - 6x - 9"` with `at = [-1, 3]` is the example: the math engine works out the sign over each stretch, +, − and +, and what happens at each number, and refuses a chart that leaves out a number where the sign changes. `signs = false` leaves them for the student, `arrows = true` draws how the function rises and falls, and `at = "{}"` on the key cuts the chart at the numbers of the checked answer.
 
 No number line with +/− over intervals; only hop arcs labelled '+' and '−'.
 
@@ -2213,7 +2213,7 @@ Ends are whole numbers within ±1000 with at most 20 steps.
 
 *Holds in part · common · high school · found by: high-school calculus*
 
-**Since the audit (2026-12-07):** fixed, with part 8b. A ladder against a wall and a lamp post with a shadow are `geometry` diagrams, built from their measures with a right-angle mark the kit holds to the drawing, and a cone of water is `solid = "cone"` with `flip = true` and `water = ["h", "r"]`.
+**Since the audit (2026-12-07):** fixed, with part 8b. A ladder against a wall and a lamp post with a shadow are `geometry` diagrams, built from their measures with a right-angle mark the math engine holds to the drawing, and a cone of water is `solid = "cone"` with `flip = true` and `water = ["h", "r"]`.
 
 Only hand scene parts.
 
@@ -2231,11 +2231,11 @@ Only hand scene parts.
 
 *Holds in part · occasional · high school (AP Precalculus, IB AI) · found by: critic, other curricula*
 
-**Since the audit (2026-12-07):** fixed. `scale = ["linear", "log"]` is a y axis that counts in powers of ten, with the lines between them, and `["log", "log"]` both axes: `plane = [[0, 5], [1, 1000]]` with `points = [[0, 10], [1, 20], [2, 40], [3, 80]]` is the example, each point placed by the kit.
+**Since the audit (2026-12-07):** fixed. `scale = ["linear", "log"]` is a y axis that counts in powers of ten, with the lines between them, and `["log", "log"]` both axes: `plane = [[0, 5], [1, 1000]]` with `points = [[0, 10], [1, 20], [2, 40], [3, 80]]` is the example, each point placed by the math engine.
 
 The plane has linear axes only, with whole-number ends within ±1000. A semi-log plot used to linearise exponential data cannot be drawn.
 
-**After the attempt to disprove it:** The plane has linear axes only, and no picture places values on a log scale from the numbers. A hand scene can draw power-of-ten gridlines and labels, but each point's height is a logarithm computed outside the kit and typed in unchecked, and minor log ticks do not fit in the 40-part scene.
+**After the attempt to disprove it:** The plane has linear axes only, and no picture places values on a log scale from the numbers. A hand scene can draw power-of-ten gridlines and labels, but each point's height is a logarithm computed outside the math engine and typed in unchecked, and minor log ticks do not fit in the 40-part scene.
 
 **Example:** A count doubles each year from 10. On a semi-log graph, what is the height of year 3? Answer: 80 (log10 80 ≈ 1.90).
 
@@ -2289,7 +2289,7 @@ A flat region cannot be turned about a line; no washer or slices.
 
 *Confirmed · most sheets on the topic · 3-12 · found by: grades 3 to 5, grades 6 and 7, grade 8 and high-school number, high-school functions and trigonometry, high-school geometry, pictures*
 
-**Since the audit (2026-12-07):** fixed. `geometry` builds a diagram from its measures: `{ segment = "AB", ticks = 1 }` and the same on another side mark them equal, `arrows = 1` marks sides parallel, `{ right = "ABC" }` is the square of a right angle, `{ angle = "BAC", label = "50°", arcs = 1 }` an angle with its arc and size, and a capital letter is printed beside its point. `{ line = "AB" }` runs on past both points with arrowheads, `{ ray = "AC" }` past one, and `{ segment = "AB" }` stops at both. The kit holds every mark to the drawing: ticks on sides that are not equal, arrows on sides that are not parallel and a right-angle mark on any other angle are refused.
+**Since the audit (2026-12-07):** fixed. `geometry` builds a diagram from its measures: `{ segment = "AB", ticks = 1 }` and the same on another side mark them equal, `arrows = 1` marks sides parallel, `{ right = "ABC" }` is the square of a right angle, `{ angle = "BAC", label = "50°", arcs = 1 }` an angle with its arc and size, and a capital letter is printed beside its point. `{ line = "AB" }` runs on past both points with arrowheads, `{ ray = "AC" }` past one, and `{ segment = "AB" }` stops at both. The math engine holds every mark to the drawing: ticks on sides that are not equal, arrows on sides that are not parallel and a right-angle mark on any other angle are refused.
 
 shape takes sides, grid and dashed only; every mark is a hand scene part with hand arc directions; a scene line has one arrowhead; nothing ties marks to the shape.
 
@@ -2345,7 +2345,7 @@ No net kind; shape allows 4 dashed folds; scene nets by hand are not tied to the
 
 A solid cannot be cut by a plane.
 
-**After the attempt to disprove it:** The solid picture cannot show a cutting plane or the cut face, and the kit cannot work out the shape of a cut. A check can only return the shape's name from a table the assistant types, which is the answer in disguise. Two narrower things do work. First, a numeric cross-section measure can be worked out exactly from the solid picture's numbers, for example the area of a cut level with the base: 9π. Second, a rough cut can be drawn by hand: a scene with the built-in cone, cylinder or cube thing and a dashed parallelogram. Nothing ties the plane's position to the solid, there are no pyramid or prism things, and no cut face is drawn. So the listed workaround, "None", is too strong.
+**After the attempt to disprove it:** The solid picture cannot show a cutting plane or the cut face, and the math engine cannot work out the shape of a cut. A check can only return the shape's name from a table the assistant types, which is the answer in disguise. Two narrower things do work. First, a numeric cross-section measure can be worked out exactly from the solid picture's numbers, for example the area of a cut level with the base: 9π. Second, a rough cut can be drawn by hand: a scene with the built-in cone, cylinder or cube thing and a dashed parallelogram. Nothing ties the plane's position to the solid, there are no pyramid or prism things, and no cut face is drawn. So the listed workaround, "None", is too strong.
 
 **Example:** Cone cut parallel to its base: circle.
 
@@ -2379,9 +2379,9 @@ Only a scene; intersections and label positions computed by hand; drawn angle no
 
 **Since the audit (2026-12-07):** fixed. `{ circle = "O", radius = 3 }` with points `on` it, `{ segment = "AB" }` for a chord, `{ point = "T", tangent = ["P", "O"] }` for where a tangent from P touches, `{ angle = "ACB" }` for an inscribed angle, and `{ arc = "AOB" }` or `{ sector = "AOB", fill = true }` for a part of the circle. A semicircle on a side is a sector of 180°, filled.
 
-No circle kind; scene circles, arcs and labels by hand; chord ends computed on the circle outside the kit.
+No circle kind; scene circles, arcs and labels by hand; chord ends computed on the circle outside the math engine.
 
-**After the attempt to disprove it:** There is no circle kind, but a scene draws a circle with its centre and radius, a sector outline (an arc whose size equals its rays), and shapes with half circles, all exactly from numbers with no work outside the kit. What is missing: shaded sectors and segments (an arc takes no fill), and chords, tangents and inscribed angles. Those need points on the circle chosen or worked out by hand, angle directions worked with trig, and lengths that are not to scale with their labels.
+**After the attempt to disprove it:** There is no circle kind, but a scene draws a circle with its centre and radius, a sector outline (an arc whose size equals its rays), and shapes with half circles, all exactly from numbers with no work outside the math engine. What is missing: shaded sectors and segments (an arc takes no fill), and chords, tangents and inscribed angles. Those need points on the circle chosen or worked out by hand, angle directions worked with trig, and lengths that are not to scale with their labels.
 
 **Example:** Circumference of a circle of radius 5 cm: 10π cm. Chords AE = 4, ED = 3, BE = 2: EC = 6.
 
@@ -2395,11 +2395,11 @@ No circle kind; scene circles, arcs and labels by hand; chord ends computed on t
 
 *Holds in part · most sheets on the topic · high school · found by: high-school geometry*
 
-**Since the audit (2026-12-07):** fixed. The kit works a construction out: `{ point = "M", mid = "AB" }`, `{ point = "F", foot = ["C", "AB"] }`, `{ point = "X", meet = ["circle A", "circle B"], which = 1 }` for where two compass circles cross, and `{ arc = "A", through = "X", wide = 40 }` for the mark the compass leaves. A circle to build with and not to draw takes `as = "hidden"`.
+**Since the audit (2026-12-07):** fixed. The math engine works a construction out: `{ point = "M", mid = "AB" }`, `{ point = "F", foot = ["C", "AB"] }`, `{ point = "X", meet = ["circle A", "circle B"], which = 1 }` for where two compass circles cross, and `{ arc = "A", through = "X", wide = 40 }` for the mark the compass leaves. A circle to build with and not to draw takes `as = "hidden"`.
 
 Constructions are open; the key is scene arcs at hand-computed positions, unchecked.
 
-**After the attempt to disprove it:** There is no construction picture that the kit works out from the construction. A scene can draw full circles centred on the given points, and with "{}" in a scene line it can draw the bisector at the checked answer. So the perpendicular bisector of a level segment can be drawn without placing anything by hand, and it checks a number (where the bisector crosses). The compass marks in key\_figure are still typed by hand and nothing checks them: a wrong key passes. Constructions whose arcs are centred where an earlier arc crosses a ray need centres worked out by hand, often irrational: angle bisector, copying an angle, a perpendicular from a point, an inscribed hexagon, a tangent. The plane picture has no circles or arcs at all.
+**After the attempt to disprove it:** There is no construction picture that the math engine works out from the construction. A scene can draw full circles centred on the given points, and with "{}" in a scene line it can draw the bisector at the checked answer. So the perpendicular bisector of a level segment can be drawn without placing anything by hand, and it checks a number (where the bisector crosses). The compass marks in key\_figure are still typed by hand and nothing checks them: a wrong key passes. Constructions whose arcs are centred where an earlier arc crosses a ray need centres worked out by hand, often irrational: angle bisector, copying an angle, a perpendicular from a point, an inscribed hexagon, a tangent. The plane picture has no circles or arcs at all.
 
 **Example:** Perpendicular bisector of A(1, 2), B(7, 2).
 
@@ -2431,7 +2431,7 @@ No hemisphere, frustum, triangular pyramid, other prisms, oblique or composite s
 
 *Confirmed · common · PK-1 · found by: pre-K to grade 2*
 
-**Since the audit (2026-12-07):** fixed. `tiles` sets pattern blocks and the pieces of a tangram side by side: `tiles = [{ tile = "small triangle" }, { tile = "small triangle", join = [1, 2, 2] }]` is the example's square, the second tile set against side 2 of the first. The kit works out where each tile lies and the outline of the shape they make, and refuses tiles that overlap, leave a gap, lie apart or meet only at a corner, unless `loose = true`. `show = "outline"` draws the shape to make, and the key draws the tiles. The seven pieces of a tangram are tested to make its square.
+**Since the audit (2026-12-07):** fixed. `tiles` sets pattern blocks and the pieces of a tangram side by side: `tiles = [{ tile = "small triangle" }, { tile = "small triangle", join = [1, 2, 2] }]` is the example's square, the second tile set against side 2 of the first. The math engine works out where each tile lies and the outline of the shape they make, and refuses tiles that overlap, leave a gap, lie apart or meet only at a corner, unless `loose = true`. `show = "outline"` draws the shape to make, and the key draws the tiles. The seven pieces of a tangram are tested to make its square.
 
 Pieces are hand scene polygons; nothing tests they tile the outline.
 
@@ -2521,7 +2521,7 @@ box takes dimensions and fill only.
 
 box draws only one cuboid. L-shapes, steps and towers of unit cubes (count the cubes, draw the front, side and top views) cannot be drawn. This extends G117's 'composite solids' to cube buildings on isometric paper.
 
-**After the attempt to disprove it:** No picture draws a cube building from a layout. A scene of built-in cubes at size 22/14, one unit apart and listed back-to-front, does draw a joined oblique solid with hidden back cubes, and a check can count its cubes from the figure. Missing: the kit does not place or order the cubes, there is no isometric view, there are at most 40 cubes, and plan and elevation views are typed shapes not tied to the solid.
+**After the attempt to disprove it:** No picture draws a cube building from a layout. A scene of built-in cubes at size 22/14, one unit apart and listed back-to-front, does draw a joined oblique solid with hidden back cubes, and a check can count its cubes from the figure. Missing: the math engine does not place or order the cubes, there is no isometric view, there are at most 40 cubes, and plan and elevation views are typed shapes not tied to the solid.
 
 **Example:** A solid is 3 cubes in a row with 1 more cube on top of the left end. How many cubes is it, and what does its front view look like? Answer: 4.
 
@@ -2571,13 +2571,13 @@ Rectangular pyramid takes one slant; triangular prism is isosceles with no slant
 
 *Confirmed · rare · high school (IB Applications and Interpretation) · found by: critic, other curricula*
 
-**Since the audit (2026-12-07):** fixed. `cells = true` on a plane draws the cell about each of its points, up to 12: every place nearer that point than any other, worked out by the kit from the sites. `nearest(figure.points, [7, 4])[2]` is "B" for the example, and `voronoi(figure.points).vertices` gives where the cells meet, (5, 17/4), exactly.
+**Since the audit (2026-12-07):** fixed. `cells = true` on a plane draws the cell about each of its points, up to 12: every place nearer that point than any other, worked out by the math engine from the sites. `nearest(figure.points, [7, 4])[2]` is "B" for the example, and `voronoi(figure.points).vertices` gives where the cells meet, (5, 17/4), exactly.
 
 There is no picture that builds Voronoi cells from sites. The edges must be computed by hand and typed as plane segments (at most 12), which nothing checks against the sites.
 
 **Example:** Wells A(2,2), B(8,2) and C(5,8). Which well is nearest the house at (7,4)? Answer: B.
 
-**The run:** A plane with three sites and hand-computed edges from (5, 4.25) to (5, 0), (0, 6.75) and (10, 6.75) validated, checked (nearest site by distances) and built. The edges came from outside the kit and nothing compares them with the sites.
+**The run:** A plane with three sites and hand-computed edges from (5, 4.25) to (5, 0), (0, 6.75) and (10, 6.75) validated, checked (nearest site by distances) and built. The edges came from outside the math engine and nothing compares them with the sites.
 
 **Today:** Hand-computed plane segments, at most 12 edges. Unchecked.
 
@@ -2641,7 +2641,7 @@ line\_plot: 40 values, 10 marks over a number, 24 ticks, values on ticks.
 
 *Confirmed · common · 6-12 · found by: high-school data and probability, pictures*
 
-**Since the audit (2026-12-07):** fixed. `box_plot = [30, 38, 45, 52, 60]` with `outliers = [10, 85]` draws the two as dots beyond the whiskers. The kit holds the picture to its own numbers: a value marked as an outlier is more than 1.5 times the width of the box beyond it, and a whisker ends within that reach. Beside the list the problem gives, the plot is compared with the list's quartiles, its outliers and where its whiskers then end, which `Data(list).whiskers()` finds for a check. A box plot whose median is not a value of the list no longer gets a `look` for showing a number the words do not state.
+**Since the audit (2026-12-07):** fixed. `box_plot = [30, 38, 45, 52, 60]` with `outliers = [10, 85]` draws the two as dots beyond the whiskers. The math engine holds the picture to its own numbers: a value marked as an outlier is more than 1.5 times the width of the box beyond it, and a whisker ends within that reach. Beside the list the problem gives, the plot is compared with the list's quartiles, its outliers and where its whiskers then end, which `Data(list).whiskers()` finds for a check. A box plot whose median is not a value of the list no longer gets a `look` for showing a number the words do not state.
 
 Exactly five numbers; whiskers always to the extremes.
 
@@ -2693,7 +2693,7 @@ Relative-frequency and probability histograms, money with cents or over 10,000, 
 
 *Holds in part · common · 4-12 · found by: grades 3 to 5, high-school data and probability, pictures*
 
-**Since the audit (2026-12-07):** fixed. `stem_leaf = [34, 41, 45, 52, 58, 58, 63]` is a new picture, built from the data: the kit sorts the values, sets the last digit of each beside what stands before it, leaves a stem with no leaves empty, and writes the key under the plot, `3 | 4 = 34`. `leaf = "0.1"` makes 3.4 the stem 3 and the leaf 4, and `leaf` can be 10, 100 or `"0.01"` too. Two lists with `names` stand back to back. A check reads the data as given: `Data(figure.stem_leaf).median()`. Up to 15 stems and 20 leaves to a stem on a side.
+**Since the audit (2026-12-07):** fixed. `stem_leaf = [34, 41, 45, 52, 58, 58, 63]` is a new picture, built from the data: the math engine sorts the values, sets the last digit of each beside what stands before it, leaves a stem with no leaves empty, and writes the key under the plot, `3 | 4 = 34`. `leaf = "0.1"` makes 3.4 the stem 3 and the leaf 4, and `leaf` can be 10, 100 or `"0.01"` too. Two lists with `names` stand back to back. A check reads the data as given: `Data(figure.stem_leaf).median()`. Up to 15 stems and 20 leaves to a stem on a side.
 
 No kind; a table stands in with ≤ 5 stems, no key line or back-to-back form; checks parse leaf strings.
 
@@ -2729,7 +2729,7 @@ Bars stand side by side only.
 
 *Holds in part · common · high school · found by: high-school finance, logic and discrete, pictures*
 
-**Since the audit (2026-12-07):** fixed. `gantt = [["Dig", 0, 3], ["Pour", 3, 5], ["Frame", 5, 12]]` is a new picture: a bar for each job from when it starts to when it ends, over a scale of time with its `unit`. Jobs given as `Schedule` takes them, `gantt = ["A 3", "B 2 A", "C 4 A", "D 5 B C"]`, are set out by the kit, each as soon as the jobs before it are done, and `critical = true` draws the jobs with no time to spare in a darker tone. The check reads the same jobs, `Schedule(figure.gantt).length()`, which is 12 for the example. Jobs in a ring, or one that waits on a job that is not there, are refused. Up to 12 jobs.
+**Since the audit (2026-12-07):** fixed. `gantt = [["Dig", 0, 3], ["Pour", 3, 5], ["Frame", 5, 12]]` is a new picture: a bar for each job from when it starts to when it ends, over a scale of time with its `unit`. Jobs given as `Schedule` takes them, `gantt = ["A 3", "B 2 A", "C 4 A", "D 5 B C"]`, are set out by the math engine, each as soon as the jobs before it are done, and `critical = true` draws the jobs with no time to spare in a darker tone. The check reads the same jobs, `Schedule(figure.gantt).length()`, which is 12 for the example. Jobs in a ring, or one that waits on a job that is not there, are refused. Up to 12 jobs.
 
 Bars always start at 0.
 
@@ -2751,7 +2751,7 @@ Bars always start at 0.
 
 A count that is not a multiple of the key is refused.
 
-**After the attempt to disprove it:** The pictograph picture refuses a count that is not a multiple of each. A scaled pictograph with half a picture can still be drawn as a scene with a custom half-picture thing (a \[things.NAME\] path written by hand). But each picture is then placed by hand, and the kit does not draw them from the counts.
+**After the attempt to disprove it:** The pictograph picture refuses a count that is not a multiple of each. A scaled pictograph with half a picture can still be drawn as a scene with a custom half-picture thing (a \[things.NAME\] path written by hand). But each picture is then placed by hand, and the math engine does not draw them from the counts.
 
 **Example:** Each star is 2 votes; red 7: 3 1/2 stars.
 
@@ -2801,7 +2801,7 @@ Bars of a joined bar\_graph are always equal width, so a histogram whose classes
 
 Sets, networks, trees, mappings and tiles had no picture of their own.
 
-**Now:** all 8 rows are closed, on 2026-12-08. `network`, `venn`, `chips`, `algebra_tiles`, `tree`, `factor_tree`, `mapping`, `machine`, `circuit`, `number_pyramid` and `pascal` are new pictures, each set out by the kit from what its check reads, and `match` takes two columns of written things. Each entry below says what closed it.
+**Now:** all 8 rows are closed, on 2026-12-08. `network`, `venn`, `chips`, `algebra_tiles`, `tree`, `factor_tree`, `mapping`, `machine`, `circuit`, `number_pyramid` and `pascal` are new pictures, each set out by the math engine from what its check reads, and `match` takes two columns of written things. Each entry below says what closed it.
 
 ### G93. Vertex-edge graphs and networks (weighted, directed, project networks)
 
@@ -2811,7 +2811,7 @@ Sets, networks, trees, mappings and tiles had no picture of their own.
 
 No picture of vertices and edges; scene parts by hand (3 per edge) are not tied to the edge list the check uses.
 
-**After the attempt to disprove it:** Same claim, with one detail fixed: an edge takes 2 scene parts (a line and a weight label), not 3, plus a dot for each vertex. The kit has no graph algorithms, so a minimum-tree or path check is hand-written. Tying it to the drawing also means parsing the scene by hand.
+**After the attempt to disprove it:** Same claim, with one detail fixed: an edge takes 2 scene parts (a line and a weight label), not 3, plus a dot for each vertex. The math engine has no graph algorithms, so a minimum-tree or path check is hand-written. Tying it to the drawing also means parsing the scene by hand.
 
 **Example:** Minimum spanning tree of six towns: 15.
 
@@ -2843,7 +2843,7 @@ No kind; circles, region counts and labels hand-placed in a scene, labels ≤ 12
 
 *Holds in part · common · 6-9 · found by: critic, other curricula*
 
-**Since the audit (2026-12-08):** fixed. `chips = [4, 2]` is a new picture, 4 positive chips over 2 negative ones, each in the colour of its sign with the sign on it, and `pairs = 2` rings two zero pairs, as the key does; the example's check reads `figure.chips[0] - figure.chips[1]`. `algebra_tiles = "x^2 - 3x + 4"` is a new picture too: the kit reads the expression and draws its squares, strips and units, each in the colour of its sign, so the tiles are the expression. A list sets each expression in a row; `as = "equation"` sets two on the sides of a mat; and `as = "product"` sets two factors along the edges of a rectangle with the tiles of their product inside, each tile the sign of the two it stands between, or with `inside = false` an empty rectangle to fill. There are up to 20 chips of a sign, and 4 squares, 10 strips and 20 units; an expression in two letters, of a higher degree or with a fraction in it is refused. The fills this entry found lost were restored with G171.
+**Since the audit (2026-12-08):** fixed. `chips = [4, 2]` is a new picture, 4 positive chips over 2 negative ones, each in the colour of its sign with the sign on it, and `pairs = 2` rings two zero pairs, as the key does; the example's check reads `figure.chips[0] - figure.chips[1]`. `algebra_tiles = "x^2 - 3x + 4"` is a new picture too: the math engine reads the expression and draws its squares, strips and units, each in the colour of its sign, so the tiles are the expression. A list sets each expression in a row; `as = "equation"` sets two on the sides of a mat; and `as = "product"` sets two factors along the edges of a rectangle with the tiles of their product inside, each tile the sign of the two it stands between, or with `inside = false` an empty rectangle to fill. There are up to 20 chips of a sign, and 4 squares, 10 strips and 20 units; an expression in two letters, of a higher degree or with a fraction in it is refused. The fills this entry found lost were restored with G171.
 
 There is no picture of sign-coloured manipulatives: x² tiles, x tiles, unit tiles, positive and negative chips, zero pairs. A hand scene approximates them, but nothing ties the tiles to the expression or the givens.
 
@@ -2879,7 +2879,7 @@ match and pick take pictures (things, cards, frames, shapes, scenes) and refuse 
 
 *Holds in part · common · 6-12 · found by: grades 6 and 7, grade 8 and high-school number, high-school data and probability, high-school finance, logic and discrete, pictures*
 
-**Since the audit (2026-12-08):** fixed. `tree = [{ to = "R", p = "3/5", then = [...] }, { to = "B", p = "2/5", then = [...] }]` is a new picture: the kit sets out the branches, stage after stage, with where each leads and the chance on it, up to 4 stages and 16 ends, and a tree to count ways leaves the chances out. `Tree(figure.tree)` is a new fact that reads the same branches: `.chance("R", "R")` is 3/10, `.chance(function (path) { return path[0] !== path[1]; })` adds up the ways a rule picks, and `.leaves` counts the ends. Every branch is held to account, on the way the check uses or off it: the chances from one point add up to 1, and a tree where they do not is refused. `"?"` is a chance to find, and on the key `ends = true` writes the chance of each whole way through at its end. `factor_tree = 60` is a new picture as well, split down to its primes by the kit, each in a circle, with `split` for the first split and `blank = "ends"` or `"all"` for numbers to write in; `primes(figure.factor_tree)` checks it.
+**Since the audit (2026-12-08):** fixed. `tree = [{ to = "R", p = "3/5", then = [...] }, { to = "B", p = "2/5", then = [...] }]` is a new picture: the math engine sets out the branches, stage after stage, with where each leads and the chance on it, up to 4 stages and 16 ends, and a tree to count ways leaves the chances out. `Tree(figure.tree)` is a new fact that reads the same branches: `.chance("R", "R")` is 3/10, `.chance(function (path) { return path[0] !== path[1]; })` adds up the ways a rule picks, and `.leaves` counts the ends. Every branch is held to account, on the way the check uses or off it: the chances from one point add up to 1, and a tree where they do not is refused. `"?"` is a chance to find, and on the key `ends = true` writes the chance of each whole way through at its end. `factor_tree = 60` is a new picture as well, split down to its primes by the math engine, each in a circle, with `split` for the first split and `blank = "ends"` or `"all"` for numbers to write in; `primes(figure.factor_tree)` checks it.
 
 No kind; scene lines and labels by hand; branch probabilities not tied to the problem.
 
@@ -3069,7 +3069,7 @@ One line per picture, no line inside a scene, ticks plain numbers only.
 
 shaded draws equal strips or slices up to 24 parts; 2×2 grids, diagonal halves, parts of other shapes and unequal cuts need hand scenes and hand geometry.
 
-**After the attempt to disprove it:** Equal parts in other arrangements, and unequal non-examples, can be drawn with plain scene polygons and simple coordinates, and the check can work out from the picture which ones are equal. What holds: no kind cuts a shape into equal parts in another arrangement from a fraction. Each piece is a hand-placed polygon, and the check carries a shoelace area routine the kit could own. Curved unequal parts (a circle cut unequally) need polygons of up to 12 corners or a hand-drawn custom thing. shaded stops at 24 parts.
+**After the attempt to disprove it:** Equal parts in other arrangements, and unequal non-examples, can be drawn with plain scene polygons and simple coordinates, and the check can work out from the picture which ones are equal. What holds: no kind cuts a shape into equal parts in another arrangement from a fraction. Each piece is a hand-placed polygon, and the check carries a shoelace area routine the math engine could own. Curved unequal parts (a circle cut unequally) need polygons of up to 12 corners or a hand-drawn custom thing. shaded stops at 24 parts.
 
 **Example:** Fourths of a rectangle two ways: strips or a 2×2 grid.
 
@@ -3101,7 +3101,7 @@ shaded allows 24 parts; objects 20; only a number\_chart trick with 100 typed mi
 
 *Holds in part · common · 3-12 · found by: grades 3 to 5, pictures*
 
-**Since the audit (2026-12-08):** fixed. `area_model = [23, 14]` is a new picture: the kit takes each side apart, a whole number and a decimal by their places, a mixed number into its whole and its fraction, an expression into its terms, or a list of parts as given, and draws a column and a row for each part with every product in its cell, worked out by the kit; the worksheet leaves the cells empty unless `products = true`, and the key shows them, so no partial product is typed by hand. Two fractions, `["2/3", "1/4"]`, are a square cut both ways, one shaded and one hatched, and the key rings the part they share. `as = "lattice"` is the lattice of two whole numbers, with each cell's tens over its ones on the key and the product down the left and along the bottom. Up to 4 parts a side.
+**Since the audit (2026-12-08):** fixed. `area_model = [23, 14]` is a new picture: the math engine takes each side apart, a whole number and a decimal by their places, a mixed number into its whole and its fraction, an expression into its terms, or a list of parts as given, and draws a column and a row for each part with every product in its cell, worked out by the math engine; the worksheet leaves the cells empty unless `products = true`, and the key shows them, so no partial product is typed by hand. Two fractions, `["2/3", "1/4"]`, are a square cut both ways, one shaded and one hatched, and the key rings the part they share. `as = "lattice"` is the lattice of two whole numbers, with each cell's tens over its ones on the key and the product down the left and along the bottom. Up to 4 parts a side.
 
 shape takes 4 dashed lines and no inner labels or shading; shaded cuts one way; hand scenes with typed partial products.
 
@@ -3189,7 +3189,7 @@ Ordering 7+ rationals on one line is refused.
 
 *Holds in part · occasional · K-2 · found by: pre-K to grade 2, pictures*
 
-**Since the audit (2026-12-08):** fixed. `calendar = "2027-03"` is a new picture: the kit works out the day of the week of the month's first day and sets the weeks out, six rows where a month needs them, with the month and the days named in the sheet's language; `marked` rings days, `start = "monday"` begins the week on Monday, and `calendar = [30, "wednesday"]` is any month of so many days. `weekday(figure.calendar, 12)` is a new fact that gives the day of the week of a day of it, and `weekday("2027-03-12")` of a date.
+**Since the audit (2026-12-08):** fixed. `calendar = "2027-03"` is a new picture: the math engine works out the day of the week of the month's first day and sets the weeks out, six rows where a month needs them, with the month and the days named in the sheet's language; `marked` rings days, `start = "monday"` begins the week on Monday, and `calendar = [30, "wednesday"]` is any month of so many days. `weekday(figure.calendar, 12)` is a new fact that gives the day of the week of a day of it, and `weekday("2027-03-12")` of a date.
 
 A month needs 7 rows; weekday lookup is hand code and cells reach the check as text.
 
@@ -3407,7 +3407,7 @@ Only a key\_figure differing from the sheet in one number is tied to the answer;
 
 **Benchmarks:** MA.1.DP.1.1, MA.2.GR.1.3, MA.5.GR.4.1, MA.6.AR.1.2, MA.6.AR.3.3, MA.8.AR.3.4, MA.912.AR.2.6, MA.912.GR.2.4, MA.912.DP.3.1, MA.912.F.2.5, MA.912.FL.2.6, MA.912.C.3.2
 
-**Since the audit (2026-12-07):** fixed where the answer has a shape the kit can set beside a picture. What `key_figure` adds is compared with the answer the check gives, and a key that shows another is refused: a ray or a stretch shaded on a number line is the inequality, with its end, its direction and whether the end is open (the audit's closed dot at 3 going left for x > 3 prints `key_figure shades x ≤ 3, and the answer is x > 3`); a point plotted on a plane is the point, and each line drawn there passes through it; where the answer is several points, as the corners of a reflected triangle are, the points the key plots and the ends of the segments that join them are those; a line through two points and a curve from its numbers are the equation or the polynomial; a box plot is the five numbers of the list the problem gives, with its quartiles found either way a book finds them. A list answer written into the blanks of a table or another picture has to be in its order: 5, 3, 7 for 3, 5, 7 gets a `look` that names `{answer.1}`, `{answer.2}`. The rest of a key's picture is read as part 10 left it: every number it adds or changes is the answer, a kept value, a given or a stated number, or it gets a `look`. What is left: the ties are for a problem with one answer, not for the parts of a problem; a histogram's bars, a line of symmetry and Riemann rectangles are numbers read that way and not shapes compared; and a value the check kept still cannot be written where the key's picture takes a number, a bar's height or a point, which is G195. Until then such a number is typed, and the `look` of part 10 is what stands behind it.
+**Since the audit (2026-12-07):** fixed where the answer has a shape the math engine can set beside a picture. What `key_figure` adds is compared with the answer the check gives, and a key that shows another is refused: a ray or a stretch shaded on a number line is the inequality, with its end, its direction and whether the end is open (the audit's closed dot at 3 going left for x > 3 prints `key_figure shades x ≤ 3, and the answer is x > 3`); a point plotted on a plane is the point, and each line drawn there passes through it; where the answer is several points, as the corners of a reflected triangle are, the points the key plots and the ends of the segments that join them are those; a line through two points and a curve from its numbers are the equation or the polynomial; a box plot is the five numbers of the list the problem gives, with its quartiles found either way a book finds them. A list answer written into the blanks of a table or another picture has to be in its order: 5, 3, 7 for 3, 5, 7 gets a `look` that names `{answer.1}`, `{answer.2}`. The rest of a key's picture is read as part 10 left it: every number it adds or changes is the answer, a kept value, a given or a stated number, or it gets a `look`. What is left: the ties are for a problem with one answer, not for the parts of a problem; a histogram's bars, a line of symmetry and Riemann rectangles are numbers read that way and not shapes compared; and a value the check kept still cannot be written where the key's picture takes a number, a bar's height or a point, which is G195. Until then such a number is typed, and the `look` of part 10 is what stands behind it.
 
 ### G166. A picture's numbers, labels and marks are not tied to the text, the givens, the check or the drawing
 
@@ -3517,7 +3517,7 @@ Numbers, roles of givens, number words and units can differ; the lint pools both
 
 **Today:** None.
 
-**Since the audit (2026-12-07):** fixed for what can be counted. Where a pack has two languages, the numbers each text states are compared: a number in digits in one has to be in the other, in digits or in words, and each prints the same givens. The same numbers in another order, 24 among 6 and 6 among 24, get a `look` that names givens as the cure. An amount keeps its unit: 7 cm in one and 7 m in the other gets a `look`, for a unit the kit knows by its name in English or Spanish or by its sign. The unit of the answer is one unit in both (G186). A language that writes numbers another way is read its own way. Not compared: what the sentences mean, the roles of two numbers each language states in the same order, and unit names in a language other than English and Spanish.
+**Since the audit (2026-12-07):** fixed for what can be counted. Where a pack has two languages, the numbers each text states are compared: a number in digits in one has to be in the other, in digits or in words, and each prints the same givens. The same numbers in another order, 24 among 6 and 6 among 24, get a `look` that names givens as the cure. An amount keeps its unit: 7 cm in one and 7 m in the other gets a `look`, for a unit the math engine knows by its name in English or Spanish or by its sign. The unit of the answer is one unit in both (G186). A language that writes numbers another way is read its own way. Not compared: what the sentences mean, the roles of two numbers each language states in the same order, and unit names in a language other than English and Spanish.
 
 ### G186. Units are free text, never compared with the question
 
@@ -3533,7 +3533,7 @@ An area in cm, km when meters were asked, or no unit all pass.
 
 **Benchmarks:** MA.3.M.1.2, MA.4.M.1.2, MA.6.GR.2.2
 
-**Since the audit (2026-12-07):** fixed for the units the kit knows. Where the words ask "how many hours" or "in meters?" and the unit of the answer is another unit the kit holds, it gets a `look`. Where they ask for an area or a volume and the unit is a length that is not square or cubic, it gets one too, with the unit to write: `cm²`. In two languages the unit has to be the same one in each, `meters` and `metros`. Not judged: a thing counted that is not a unit (`goals`), a missing unit, an abbreviation the kit's table does not hold, and a question in a language other than English and Spanish.
+**Since the audit (2026-12-07):** fixed for the units the math engine knows. Where the words ask "how many hours" or "in meters?" and the unit of the answer is another unit the math engine holds, it gets a `look`. Where they ask for an area or a volume and the unit is a length that is not square or cubic, it gets one too, with the unit to write: `cm²`. In two languages the unit has to be the same one in each, `meters` and `metros`. Not judged: a thing counted that is not a unit (`goals`), a missing unit, an abbreviation the math engine's table does not hold, and a question in a language other than English and Spanish.
 
 ### G189. The number in a 'color N things' direction is not tied to the picture
 
@@ -3595,7 +3595,7 @@ The rule against writing the answer down and the warning about unstated numbers 
 
 *Confirmed · most sheets on the topic · K-12 · found by: grades 3 to 5, grade 8 and high-school number, high-school algebra, high-school calculus, wrong answers that pass*
 
-The guard is syntactic: a check that reads figure or given, adds 0, or glues literals with + can return a typed word, number or equation. This is the easy path for kinds the kit cannot work out.
+The guard is syntactic: a check that reads figure or given, adds 0, or glues literals with + can return a typed word, number or equation. This is the easy path for kinds the math engine cannot work out.
 
 **After the attempt to disprove it:** The number lint is a partial backstop for numbers only: 'return 47 + 0;' with 47 not stated printed look. A typed number therefore escapes only when it is stated in the problem, read from given or figure, or hidden (the hex literal 0x2A splits into the number 0 and the word x2A). Typed words, equations and LaTeX in string literals have no lint at all.
 
@@ -3675,7 +3675,7 @@ A wrong factor (decimal time, ×10 for feet, 14 oz to a pound, a head-worked 70%
 
 **Benchmarks:** MA.3.M.2.2, MA.4.M.1.2, MA.5.M.1.1, MA.6.AR.3.4, MA.7.AR.3.1
 
-**Since the audit (2026-12-07):** fixed where the kit holds the fact. The words of a problem are read for the facts they name: two units of one kind (minutes and hours, feet and inches, pounds and ounces, metres and millimetres), in English or Spanish, in the text and in `unit`; and a nickel, a dime or a quarter. Where the code never uses that fact's number, never has the kit look it up (`Amount`, `coin`), and puts in its place a number it takes as known without a name, or a power of ten the problem does not state, `check_answers.mjs` prints `look` and names the fact: 135 minutes over 100, feet times 10 and `known(14)` beside pounds and ounces are all sent back. `known(16, "ounces in a pound")` says which fact a number is; a named fact the kit holds is checked, and `known(14, "ounces in a pound")` is refused. A name also settles the doubt where the number is some other fact. Not reached: a fact the kit has no table for. `known(70)` for what is left after 25% off is the pack's word, printed in the run as `takes as known: 70` for whoever reads it. Units are read by their full names only, since `m`, `s` and `in` are words and letters of their own.
+**Since the audit (2026-12-07):** fixed where the math engine holds the fact. The words of a problem are read for the facts they name: two units of one kind (minutes and hours, feet and inches, pounds and ounces, metres and millimetres), in English or Spanish, in the text and in `unit`; and a nickel, a dime or a quarter. Where the code never uses that fact's number, never has the math engine look it up (`Amount`, `coin`), and puts in its place a number it takes as known without a name, or a power of ten the problem does not state, `check_answers.mjs` prints `look` and names the fact: 135 minutes over 100, feet times 10 and `known(14)` beside pounds and ounces are all sent back. `known(16, "ounces in a pound")` says which fact a number is; a named fact the math engine holds is checked, and `known(14, "ounces in a pound")` is refused. A name also settles the doubt where the number is some other fact. Not reached: a fact the math engine has no table for. `known(70)` for what is left after 25% off is the pack's word, printed in the run as `takes as known: 70` for whoever reads it. Units are read by their full names only, since `m`, `s` and `in` are words and letters of their own.
 
 ### G179. The lint counts every digit and place-value part of a stated number as stated
 
@@ -3903,7 +3903,7 @@ open = true skips every check and refuses "{}" in key\_figure.
 
 *Confirmed · common · PK-5 · found by: pictures, wrong answers that pass*
 
-**Since the audit (2026-12-08):** fixed for what can be worked out. `match = 2` (up to 4) says a page's pieces come in sets to match, one after another; the kit reads the number, amount of money or time each piece shows (numerals, number words, fractions, cents, times, ten and five frames, cards, objects, tally marks, blocks, money, shaded parts and clocks) and refuses a set that shows two things or a piece it cannot read. `fair = true` says each spinner on the page gives each outcome the same chance, and one that does not is refused. The words of activity cards and pages to print are read for their math as a problem's are. Whether a game works, or a card teaches what it says, is still read by a person.
+**Since the audit (2026-12-08):** fixed for what can be worked out. `match = 2` (up to 4) says a page's pieces come in sets to match, one after another; the math engine reads the number, amount of money or time each piece shows (numerals, number words, fractions, cents, times, ten and five frames, cards, objects, tally marks, blocks, money, shaded parts and clocks) and refuses a set that shows two things or a piece it cannot read. `fair = true` says each spinner on the page gives each outcome the same chance, and one that does not is refused. The words of activity cards and pages to print are read for their math as a problem's are. Whether a game works, or a card teaches what it says, is still read by a person.
 
 Card sets, boards and spinners are never checked; mismatched pairs or an unfair spinner build green.
 
@@ -3919,7 +3919,7 @@ Card sets, boards and spinners are never checked; mismatched pairs or an unfair 
 
 *Confirmed · common · all · found by: where checks run*
 
-**Since the audit (2026-12-08):** fixed. The LaTeX in every line a page prints is read before the page is built: a brace or a `\(` left open, a bare % or #, `\left` without `\right`, an environment not closed or not known, & outside a table, two exponents or subscripts on one base, `\frac` and `\sqrt` without their parts, and a command MathJax does not know fail the problem with where it is. The commands and environments are the 1,127 and 65 that MathJax 3.2.2, as the page loads it, handles: asked of MathJax in a browser, and set against MathJax on 65 cases, where the kit and MathJax agree but for a bare % (which MathJax reads as the start of a comment, hiding the rest, and the kit refuses). A command the pack defines with `\newcommand` is known.
+**Since the audit (2026-12-08):** fixed. The LaTeX in every line a page prints is read before the page is built: a brace or a `\(` left open, a bare % or #, `\left` without `\right`, an environment not closed or not known, & outside a table, two exponents or subscripts on one base, `\frac` and `\sqrt` without their parts, and a command MathJax does not know fail the problem with where it is. The commands and environments are the 1,127 and 65 that MathJax 3.2.2, as the page loads it, handles: asked of MathJax in a browser, and set against MathJax on 65 cases, where the math engine and MathJax agree but for a bare % (which MathJax reads as the start of a comment, hiding the rest, and the math engine refuses). A command the pack defines with `\newcommand` is known.
 
 Unbalanced braces, unknown macros, a bare % or an unclosed \\( print as errors or raw text while everything reports done.
 
@@ -4107,7 +4107,7 @@ Polygon names and cube/cubed do not state numbers; a given for them is refused a
 
 **Benchmarks:** MA.912.AR.1.3, MA.912.F.3.4
 
-**Since the audit (2026-12-07):** fixed. With one letter, `.at` takes an expression: `P(1, 3, 0).at(P("a").add(1))` is a^2 + 5a + 4, for a polynomial and for one polynomial over another, and the expression may be a sine or a quotient. With several letters the kit asks for a value for each by name. Between the audit and this fix the same call had come to hand the polynomial back unchanged, on this branch only and never on `main`, so a pack stating x^2 + 3x for f(a + 1) was confirmed; a test holds that it is refused.
+**Since the audit (2026-12-07):** fixed. With one letter, `.at` takes an expression: `P(1, 3, 0).at(P("a").add(1))` is a^2 + 5a + 4, for a polynomial and for one polynomial over another, and the expression may be a sine or a quotient. With several letters the math engine asks for a value for each by name. Between the audit and this fix the same call had come to hand the polynomial back unchanged, on this branch only and never on `main`, so a pack stating x^2 + 3x for f(a + 1) was confirmed; a test holds that it is refused.
 
 ### G214. An answer that is a known fact or the ordinal the direction names is refused
 
@@ -4125,7 +4125,7 @@ Polygon names and cube/cubed do not state numbers; a given for them is refused a
 
 **Benchmarks:** V.D.2, MA.K.NSO.1.3, MA.K.GR.1.3, MA.1.GR.1.1
 
-**Since the audit (2026-12-07):** fixed, by looking the fact up in place of typing it. `sides("hexagon")` is 6, `solid("cube").faces` is 6, `coin("dime")` is 10 and `Amount(1, "week").to("days")` is 7. Each is a call that works something out, so it is not refused, and the kit owns the value, so a pack that states 5 sides for a hexagon fails. `return known(6);` alone is still refused, since it would confirm whatever number was typed, and its note names the lookups.
+**Since the audit (2026-12-07):** fixed, by looking the fact up in place of typing it. `sides("hexagon")` is 6, `solid("cube").faces` is 6, `coin("dime")` is 10 and `Amount(1, "week").to("days")` is 7. Each is a call that works something out, so it is not refused, and the math engine owns the value, so a pack that states 5 sides for a hexagon fails. `return known(6);` alone is still refused, since it would confirm whatever number was typed, and its note names the lookups.
 
 ### A12. Typographic number forms the lint cannot read: superscript digits, vulgar fractions, space as thousands separator
 
@@ -4195,7 +4195,7 @@ range(1, 7), 1e-12 read as 12 and 60 iterations count as unstated.
 
 **Benchmarks:** MA.7.DP.2.3, MA.912.AR.10.3
 
-**Since the audit (2026-12-07):** fixed, but for a loop's count. The end of a range is taken as stated where the number before it is: `range(1, 7)` passes for faces 1 to 6, and with a step below zero it is the number after. `1e-12` is read as one number, a power of ten, where it was read as a 1 and a 12. How many times a loop turns is still looked at: it can be a quantity of the problem, and the kit cannot tell a count that only makes a method settle from one that is. Such a check marks it, `known(60)`, or works to a tolerance.
+**Since the audit (2026-12-07):** fixed, but for a loop's count. The end of a range is taken as stated where the number before it is: `range(1, 7)` passes for faces 1 to 6, and with a step below zero it is the number after. `1e-12` is read as one number, a power of ten, where it was read as a 1 and a 12. How many times a loop turns is still looked at: it can be a quantity of the problem, and the math engine cannot tell a count that only makes a method settle from one that is. Such a check marks it, `known(60)`, or works to a tolerance.
 
 ### G222. A check whose only work is F(a, b) with literal numbers is refused
 
@@ -4213,7 +4213,7 @@ F counts as a wrapper, so the division is not seen as work.
 
 **Benchmarks:** MA.6.NSO.3.5, MA.8.NSO.1.1, MA.912.GR.2.3
 
-**Since the audit (2026-12-07):** fixed. A problem that asks for its own number in another form has nothing to work out but the form, so its check hands the number back as the problem writes it: `F(5, 8)` for 5/8 as a decimal, `F("0.35")` as a fraction, `F(6, 8)` in simplest form, `F(7, 4)` as a mixed number, `F(3, 5)` as a percent. The kit confirms the answer equals it. This holds where that is the only number in the problem's text and the answer is written another way. `F(7, 5)` for an answer stated 7/5, a number the problem does not state, and one of two numbers in a problem are each still the answer written down.
+**Since the audit (2026-12-07):** fixed. A problem that asks for its own number in another form has nothing to work out but the form, so its check hands the number back as the problem writes it: `F(5, 8)` for 5/8 as a decimal, `F("0.35")` as a fraction, `F(6, 8)` in simplest form, `F(7, 4)` as a mixed number, `F(3, 5)` as a percent. The math engine confirms the answer equals it. This holds where that is the only number in the problem's text and the answer is written another way. `F(7, 5)` for an answer stated 7/5, a number the problem does not state, and one of two numbers in a problem are each still the answer written down.
 
 ### G223. known() clears only a literal directly inside it (known(F(3, 2)), a later bare 60, table keys)
 
@@ -4341,7 +4341,7 @@ V8 (the command line and Chrome) and JavaScriptCore (Safari and iPad, where both
 
 **Benchmarks:** MA.8.GR.1.1, MA.8.GR.1.2, MA.912.AR.5.1
 
-**Since the audit (2026-12-07):** fixed. The `Math` a check is handed is the kit's own: `sin`, `cos`, `tan`, their inverses, `exp`, `log`, `log2`, `log10`, `pow`, `hypot`, `cbrt` and the hyperbolic functions are worked out in whole-number arithmetic and rounded once, to the number nearest the true value. That number is the same on every device, since it depends on nothing a device does its own way. `sqrt`, `abs`, `floor` and the others a device already rounds correctly are the device's. The audit's `Math.hypot(20, 99)` is 101 and is confirmed everywhere, and so is `hypot(35, 120)`. `Math.floor(Math.log(243) / Math.log(3))` is refused in every place with the same words: the quotient is 4.999999999999999, too near 5 to settle, and the note names `log(243, 3)`, which is exactly 5. The results were compared with a reference library of arbitrary precision on 12,098 inputs, and every one was the correctly rounded number. **Limit:** this was tested in Node and Chrome. It was not run in Safari, where it holds by construction and not by test.
+**Since the audit (2026-12-07):** fixed. The `Math` a check is handed is the math engine's own: `sin`, `cos`, `tan`, their inverses, `exp`, `log`, `log2`, `log10`, `pow`, `hypot`, `cbrt` and the hyperbolic functions are worked out in whole-number arithmetic and rounded once, to the number nearest the true value. That number is the same on every device, since it depends on nothing a device does its own way. `sqrt`, `abs`, `floor` and the others a device already rounds correctly are the device's. The audit's `Math.hypot(20, 99)` is 101 and is confirmed everywhere, and so is `hypot(35, 120)`. `Math.floor(Math.log(243) / Math.log(3))` is refused in every place with the same words: the quotient is 4.999999999999999, too near 5 to settle, and the note names `log(243, 3)`, which is exactly 5. The results were compared with a reference library of arbitrary precision on 12,098 inputs, and every one was the correctly rounded number. **Limit:** this was tested in Node and Chrome. It was not run in Safari, where it holds by construction and not by test.
 
 ### G199. Newer JavaScript syntax than ES2019 fails only in the page interpreter
 
@@ -4357,7 +4357,7 @@ Beyond BigInt literals: ?., ??, logical assignment, numeric separators (1\_000\_
 
 **Benchmarks:** MA.4.NSO.1.2
 
-**Since the audit (2026-12-07):** fixed. `?.`, `??`, `||=` and `&&=`, a number written `12n` or `1_000`, and a look-behind in a pattern are each refused by name in every place a check runs, with the older way to write it: the audit's `given?.a * given.b` gets `check uses ?. to read a part that may not be there. ... Write it out: value && value.part.` What the kit does not name (a field declared in a class, a pattern's `d` or `v` flag) is refused on the command line, which runs every check in the interpreter: `It is written in JavaScript that not every place a check runs can read`. The guide now says that a check is written in the JavaScript of 2019. **Limit:** a page that runs code itself would still run a class field; the command line is where it is refused.
+**Since the audit (2026-12-07):** fixed. `?.`, `??`, `||=` and `&&=`, a number written `12n` or `1_000`, and a look-behind in a pattern are each refused by name in every place a check runs, with the older way to write it: the audit's `given?.a * given.b` gets `check uses ?. to read a part that may not be there. ... Write it out: value && value.part.` What the math engine does not name (a field declared in a class, a pattern's `d` or `v` flag) is refused on the command line, which runs every check in the interpreter: `It is written in JavaScript that not every place a check runs can read`. The guide now says that a check is written in the JavaScript of 2019. **Limit:** a page that runs code itself would still run a class field; the command line is where it is refused.
 
 ### G201. Brute-force checks run out of the page's 5-second budget
 
@@ -4609,7 +4609,7 @@ Every built page carries the Key and Checks tabs and the pack with its answers, 
 
 **Today:** Print the Worksheet tab to PDF and share that. There is no checking on screen.
 
-**Since the audit (2026-12-08):** fixed. `build_page.py --students` builds a page to hand to students: the lesson, if there is one, and the worksheet, with no key, no checks and nothing for the adult. Its worksheet is drawn when the page is built, and the page carries none of the pack's answers, checks, hints or solutions. It is built only from a pack whose every answer `check_answers.mjs` confirms. `--students --on-screen` gives each problem a box to type an answer and a Check button: it says right or not yet, reading the answer as the kit reads a stated one (`7/5`, `1 2/5` and `1.4` are the same; a letter is taken for a choice), and each wrong try shows the next hint. That page carries the whole pack, so its answers are in its source: it is for practice, not a test, and the guide says so. A young sheet is answered on paper and is not built on screen.
+**Since the audit (2026-12-08):** fixed. `build_page.py --students` builds a page to hand to students: the lesson, if there is one, and the worksheet, with no key, no checks and nothing for the adult. Its worksheet is drawn when the page is built, and the page carries none of the pack's answers, checks, hints or solutions. It is built only from a pack whose every answer `check_answers.mjs` confirms. `--students --on-screen` gives each problem a box to type an answer and a Check button: it says right or not yet, reading the answer as the math engine reads a stated one (`7/5`, `1 2/5` and `1.4` are the same; a letter is taken for a choice), and each wrong try shows the next hint. That page carries the whole pack, so its answers are in its source: it is for practice, not a test, and the guide says so. A young sheet is answered on paper and is not built on screen.
 
 ### L08. Florida's Mathematical Thinking and Reasoning standards and Access Points cannot be looked up or cited
 
@@ -4704,7 +4704,7 @@ Kinds of problem the auditors ran and found fully covered, in their own words, b
 - Make ten: key ten\_frame \[7, "{}"\] (except that both counter colours look the same)
 - Place value: blocks of hundreds, tens and ones, tens and ones read from blocks, ten more and ten less
 - Number line: reading a point, placing a number with key points \["{}"\], a single hop, rounding to the nearest ten with rounded(n, 10) (45 to 50)
-- Counting on from any start with number\_chart \[37, 42\] and missing numbers, key filled by the kit
+- Counting on from any start with number\_chart \[37, 42\] and missing numbers, key filled by the math engine
 - Even or odd, true or false, and \<, \> or = as text, or a number sentence with show\_as math
 - Fact families and all the ways to make n, as a list in any order
 - Analog clock: reading, drawing the hands with key "{}", 5-minute hour-hand position (7:45)

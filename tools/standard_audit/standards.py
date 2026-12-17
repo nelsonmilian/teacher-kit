@@ -84,7 +84,7 @@ def check_examples(index):
     for parent, name in FIXTURES.items():
         path = ROOT/"tests/fixtures"/name
         pack = subprocess.check_output([sys.executable, ROOT/"src/pack_file.py", "--json", path], text=True)
-        results = json.loads(subprocess.check_output(["node", ROOT/"src/kit_check.mjs","pack-json"],
+        results = json.loads(subprocess.check_output(["node", ROOT/"src/math_engine.mjs","pack-json"],
                                                       input=pack, text=True))
         for r in results:
             if r.get("ok") and r.get("derivation"):

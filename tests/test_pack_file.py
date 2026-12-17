@@ -3697,7 +3697,7 @@ def test_number_words_that_are_not_words_and_numbers_are_refused_with_a_reason(t
 def test_number_words_are_for_a_language_the_kit_does_not_read_itself(tmp_path):
     with pytest.raises(pack_file.PackError, match="number_words is a table per language of the words for numbers"):
         pack_file.load(write(tmp_path, 'number_words = "twa"\n' + MANGOES))
-    with pytest.raises(pack_file.PackError, match=r"The kit reads number words in es itself\. \[number_words\] is for another language\."):
+    with pytest.raises(pack_file.PackError, match=r"The math engine reads number words in es itself\. \[number_words\] is for another language\."):
         pack_file.load(write(tmp_path, GOOD + "\n[number_words.es]\ntres = 3\n"))
 
 
@@ -5335,7 +5335,7 @@ en = "Pairs"
     assert pack_file.load(write(tmp_path, hands(pairs)))["material"][0]["match"] == 2
     for change, words in ((("{ five_frame = 3 }", "{ five_frame = 4 }"), "pieces 3 to 4 are a set to match, and they show 3 and 4"),
                           (("match = 2", "match = 3"), "match = 3 takes the pieces 3 at a time, and it has 8"),
-                          (("{ label = \"35¢\" }", "\"red apple\""), "piece 7: the kit reads no one number"),
+                          (("{ label = \"35¢\" }", "\"red apple\""), "piece 7: the math engine reads no one number"),
                           (("match = 2", "match = 5"), "match is how many pieces show the same thing, 2 to 4")):
         with pytest.raises(pack_file.PackError, match=re.escape(words)):
             pack_file.load(write(tmp_path, hands(pairs.replace(*change))))

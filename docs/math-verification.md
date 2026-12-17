@@ -5,7 +5,7 @@ See the [pack guide](../reference/pack-format.md#check-the-original-expression) 
 ## What each check establishes
 
 - `math` records an optional exact statement. `src/pack_file.py` validates its shape and renders `{math}` from the original tree. A teacher still checks that the model fits the words and diagram.
-- `web/core.js` and `rust/crates/kit-schema/src/statement.rs` check the key against that tree separately from the author's `check`. Both readers retain each divisor's zeros, including inside reciprocals. They remove every occurrence of forbidden factors before solving. A reduced polynomial alone cannot recover a cancelled restriction.
+- `web/core.js` and `rust/crates/math-engine-schema/src/statement.rs` check the key against that tree separately from the author's `check`. Both readers retain each divisor's zeros, including inside reciprocals. They remove every occurrence of forbidden factors before solving. A reduced polynomial alone cannot recover a cancelled restriction.
 - `response` specifies what writing demonstrates the skill. `show_as` controls printing. The checker's exact numeric result supplies the value, and the original writing supplies the form.
 - Review `doubts` before sharing a page. For example, a sum of two squares equal to a third square has the Pythagorean form. The teacher must still verify the right triangle in the diagram.
 
@@ -25,7 +25,7 @@ The extra search covers polynomials through degree 16 with small coefficients. I
 
 ## Grading in an integration
 
-Follow `answerTyped` in `web/app.js`. Once a worksheet has passed its checks, use the result for the same problem or part, version and language. For the Rust checker, `reportToKitResults` in `src/kit_check.mjs` adapts its report.
+Follow `answerTyped` in `web/app.js`. Once a worksheet has passed its checks, use the result for the same problem or part, version and language. For the Rust checker, `reportToKitResults` in `src/math_engine.mjs` adapts its report.
 
 ```js
 function grade(pack, item, result, language, typed) {

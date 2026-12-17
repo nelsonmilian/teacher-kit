@@ -7,13 +7,13 @@
 For every valid typed problem `t` in the chosen family, require the following for the **Rust solver**.
 
 1. Printing and parsing `t` preserves the assigned expression, grouping, unknown, relation and side. Keep the original assignment outside the candidate response.
-2. On that input, `kit_math::linear::derive(statement, None)` terminates and returns a derivation. Every intermediate step fits the documented limits and is readable by the verifier.
+2. On that input, `math_engine_core::linear::derive(statement, None)` terminates and returns a derivation. Every intermediate step fits the documented limits and is readable by the verifier.
 3. Decoding the actual derivation against `t` succeeds. Every step preserves both directions of the solution relation. The final result contains **all and only** the correct values, including endpoint membership, the universal set or the empty set.
 4. Record separately whether the assignment requires writing a model, a particular answer form, a graph, units, interpretation or an explanation. Verify every requested item before claiming a complete lesson.
 
 [The specification](../../tools/standard_audit/rust_proof/Linear.lean) says what an accepted step and a solution set mean. [Families.lean](../../tools/standard_audit/rust_proof/Families.lean) proves that each of the ten typed forms has an exact result. An accepted normalized row alone does not establish the meaning of the original prose.
 
-**Implementation results.** The [production module](../../rust/crates/kit-math/src/school.rs) and twenty-four children go through Charon and Aeneas. The [proof guide](../../tools/standard_audit/rust_proof/README.md) links the exact grammars, component bounds, affine rows, inverse steps, arbitrary typed proposals, power equations, and arithmetic/algebra/geometry/statistics checkers to Lean results. [The worked case](../../tools/standard_audit/rust_proof/Example.lean) begins with the bytes of `3x+2=5`. These discharge parts of obligations 1–3 for bounded input families. The complete path from arbitrary classroom text to an accepted rendered transcript remains open.
+**Implementation results.** The [production module](../../rust/crates/math-engine-core/src/school.rs) and twenty-four children go through Charon and Aeneas. The [proof guide](../../tools/standard_audit/rust_proof/README.md) links the exact grammars, component bounds, affine rows, inverse steps, arbitrary typed proposals, power equations, and arithmetic/algebra/geometry/statistics checkers to Lean results. [The worked case](../../tools/standard_audit/rust_proof/Example.lean) begins with the bytes of `3x+2=5`. These discharge parts of obligations 1–3 for bounded input families. The complete path from arbitrary classroom text to an accepted rendered transcript remains open.
 
 ## 2. Start with a tractable Rust claim
 
@@ -31,10 +31,10 @@ Use the following domain to connect the remaining parts of the implementation. P
 
 | Obligation | Code to connect | Evidence still needed |
 |---|---|---|
-| Read the original problem | `Task::parse`, `Reader::expression`, `Expression::attach` and `combine` in [linear.rs](../../rust/crates/kit-math/src/linear.rs) | Round trip from the formal family, exact arithmetic, no loss of grouping or variable identity |
+| Read the original problem | `Task::parse`, `Reader::expression`, `Expression::attach` and `combine` in [linear.rs](../../rust/crates/math-engine-core/src/linear.rs) | Round trip from the formal family, exact arithmetic, no loss of grouping or variable identity |
 | Produce the moves | `Task::propose`, `derive`, `replay` | Link the adapter to the translated inverses and checked steps, including its numeric operations, guards and rendering bounds |
-| Cross the executable boundary | [Wasm adapter](../../src/kit_wasm.mjs) | Preserve the caller’s input, each step, answer and ray. State exactly which translation, compiler and runtime components must be trusted. |
-| Teach and assess | [lesson builder](../../rust/crates/kit-schema/src/linear.rs), [shared grader](../../web/core.js) | Separate evidence for model, fee or rate meaning, equivalent student work, requested drawing and language |
+| Cross the executable boundary | [Wasm adapter](../../src/math_engine_wasm.mjs) | Preserve the caller’s input, each step, answer and ray. State exactly which translation, compiler and runtime components must be trusted. |
+| Teach and assess | [lesson builder](../../rust/crates/math-engine-schema/src/linear.rs), [shared grader](../../web/core.js) | Separate evidence for model, fee or rate meaning, equivalent student work, requested drawing and language |
 
 **Next proof target.** The grouped and compact results include `p−x` on either side. The [assignment proof](../../tools/standard_audit/rust_proof/AllAssigned.lean) checks both directions of the grammar and the typed route sent to the renderer. Connect the actual numeric instance and the wrapper's call site to that proof. For every admitted input require that the wrapper selects the expected branch and that each emitted line re-reads with the same meaning under the production limits. Keep the general reader's decimal and repeated-term spellings separate until proved. The finite Wasm regression in [linear_assignment.test.mjs](../../web/test/linear_assignment.test.mjs) exercises these calls. For a failure, preserve the smallest input and actual return status.
 

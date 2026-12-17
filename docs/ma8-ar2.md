@@ -7,11 +7,11 @@ Teacher Kit can generate and check lessons for each of the three benchmarks unde
 Run these from the repository root.
 
 ```sh
-node src/kit_check.mjs teach '3x+2=5x+6'
-node src/kit_check.mjs teach '2(x+1)=2x+3'
-node src/kit_check.mjs teach '1/2>=-2/3(x-1)' '{"graph":true}'
-node src/kit_check.mjs teach 'x^2=12'
-node src/kit_check.mjs teach '-16=t^3' '{"lang":"es"}'
+node src/math_engine.mjs teach '3x+2=5x+6'
+node src/math_engine.mjs teach '2(x+1)=2x+3'
+node src/math_engine.mjs teach '1/2>=-2/3(x-1)' '{"graph":true}'
+node src/math_engine.mjs teach 'x^2=12'
+node src/math_engine.mjs teach '-16=t^3' '{"lang":"es"}'
 ```
 
 ## What the student needs to do
@@ -31,17 +31,17 @@ The root clarification emphasizes perfect squares through 225 and perfect cubes 
 For a calculation alone, write `isolate("3x+2=5x+6")` or `power_roots("t^3=-125")`. For instruction, preserve the original assignment. A model can propose a different linear route, such as subtracting `3x` first. This command checks the proposal before generating the lesson.
 
 ```sh
-node src/kit_check.mjs teach '3x+2=5x+6' '{"steps":[{"rule":"subtract_term","operand":"3","after":["2","=","2x+6"]},{"rule":"swap","operand":null,"after":["2x+6","=","2"]},{"rule":"subtract","operand":"6","after":["2x","=","-4"]},{"rule":"divide","operand":"2","after":["x","=","-2"]}]}'
+node src/math_engine.mjs teach '3x+2=5x+6' '{"steps":[{"rule":"subtract_term","operand":"3","after":["2","=","2x+6"]},{"rule":"swap","operand":null,"after":["2x+6","=","2"]},{"rule":"subtract","operand":"6","after":["2x","=","-4"]},{"rule":"divide","operand":"2","after":["x","=","-2"]}]}'
 ```
 
-Give `after` as three strings. The full JSON certificate uses `operand: null` for `swap` and `simplify`. Omit that field in TOML. Use `subtract_term` with just the coefficient of the variable term. The kit checks the action on both sides. A proposal ending in the right answer with an unjustified intermediate line fails. Power lessons use fixed checked solution steps.
+Give `after` as three strings. The full JSON certificate uses `operand: null` for `swap` and `simplify`. Omit that field in TOML. Use `subtract_term` with just the coefficient of the variable term. The math engine checks the action on both sides. A proposal ending in the right answer with an unjustified intermediate line fails. Power lessons use fixed checked solution steps.
 
 ## Replay a saved answer
 
 To check a saved answer, keep the assignment in a separate argument.
 
 ```sh
-node src/kit_check.mjs roots 'x^2=12' | node src/kit_check.mjs verify-roots 'x^2=12'
+node src/math_engine.mjs roots 'x^2=12' | node src/math_engine.mjs verify-roots 'x^2=12'
 ```
 
 Enter the original spelling. The verifier recomputes the complete response in Rust. A changed variable, omitted sign or substituted problem fails. The student grader separately accepts equivalent exact notation.

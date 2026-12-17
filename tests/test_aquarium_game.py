@@ -40,7 +40,7 @@ def test_game_html_uses_pinned_jsdelivr_threejs_and_allowed_urls():
 def test_game_missions_match_rust_wasm_verified_pack_answers_units_and_traps():
     pack = tomllib.loads(PACK.read_text(encoding="utf-8"))
     wasm = subprocess.run(
-        ["node", str(ROOT / "src" / "kit_check.mjs"), "pack", str(PACK)],
+        ["node", str(ROOT / "src" / "math_engine.mjs"), "pack", str(PACK)],
         capture_output=True,
         text=True,
         check=True,

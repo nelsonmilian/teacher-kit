@@ -1,0 +1,2258 @@
+//! What a problem's words say, read beside what its check worked out: equations in any line that do not hold, a
+//! unit or an operation the question asks for that the answer does not have, languages that state different
+//! numbers, givens and pictures no check reads, a picture that gives the answer away, a solution left out, a
+//! rounding place, a unit fact, and the places the words fill from the check. A port of the page engine's checks of
+//! the same names (web/core.js), with the code they suggest written in the DSL.
+//!
+//! What a page draws and typesets, its pictures and its LaTeX, is checked by the page engine that draws them.
+
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::sync::OnceLock;
+
+use math_engine_dsl::{Kept, bare, pieces, plain_math, read_poly, segments, solutions, typed_holding, typed_wrong, unquoted, Piece};
+use math_engine_core::{from_local, NumberMarks, Poly, Rational, ShowAs, Value};
+use regex_lite::Regex;
+use serde_json::Value as JsonValue;
+
+use crate::stated::{drawn_in, marks_in, numbers_in, plain, set_plain, written_in, Stated};
+
+/// A pattern of these checks. One that does not compile matches nothing, so a check is skipped and never stops the
+/// run; the test below compiles every one.
+fn re(pattern: &str) -> Regex {
+    Regex::new(pattern).unwrap_or_else(|_| Regex::new(r"[^\s\S]").expect("a pattern that matches nothing"))
+}
+
+macro_rules! regex {
+    ($p:expr) => {{
+        static R: OnceLock<Regex> = OnceLock::new();
+        R.get_or_init(|| re($p))
+    }};
+}
+
+/// 0, 1, 2, the powers of ten and 0.01 belong to counting itself.
+fn counted(n: &str) -> bool {
+    matches!(n, "0" | "1" | "2")
+        || (n.len() > 1 && n.starts_with("10") && n[1..].chars().all(|c| c == '0'))
+        || (n.starts_with("0.") && n[2..].ends_with('1') && n[2..n.len() - 1].chars().all(|c| c == '0'))
+}
+
+fn tens(n: &str) -> bool {
+    n.len() > 1 && n.starts_with('1') && n[1..].chars().all(|c| c == '0')
+}
+
+fn listed(items: &[String]) -> String {
+    match items.len() {
+        0 => String::new(),
+        1 => items[0].clone(),
+        2 => format!("{} and {}", items[0], items[1]),
+        n => format!("{} and {}", items[..n - 1].join(", "), items[n - 1]),
+    }
+}
+
+fn push_once(out: &mut Vec<String>, text: String) {
+    if !out.contains(&text) {
+        out.push(text);
+    }
+}
+
+fn lines_of(value: Option<&JsonValue>) -> Vec<String> {
+    match value {
+        Some(JsonValue::String(s)) => vec![s.clone()],
+        Some(JsonValue::Array(items)) => items.iter().filter_map(|i| i.as_str().map(str::to_string)).collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn text_langs(problem: &JsonValue) -> Vec<String> {
+    problem.get("text").and_then(JsonValue::as_object).map(|m| m.keys().cloned().collect()).unwrap_or_default()
+}
+
+fn text_in(problem: &JsonValue, language: &str) -> Vec<String> {
+    lines_of(problem.get("text").and_then(|t| t.get(language)))
+}
+
+/// A given written per language, start = { en = "Monday", es = "lunes" }, is the word in the language asked for.
+pub fn given_for(given: Option<&JsonValue>, language: &str) -> Option<JsonValue> {
+    let JsonValue::Object(map) = given? else { return given.cloned() };
+    let mut out = map.clone();
+    for (name, value) in map {
+        if let JsonValue::Object(by) = value {
+            if let Some(one) = by.get(language).or_else(|| by.values().next()) {
+                out.insert(name.clone(), one.clone());
+            }
+        }
+    }
+    Some(JsonValue::Object(out))
+}
+
+/* ---------- the units a school problem measures in ---------- */
+
+pub struct UnitRow {
+    pub family: &'static str,
+    pub size: i64,
+    pub name: &'static str,
+}
+
+const UNIT_TABLE: &[(&str, i64, &[&str])] = &[
+    ("length", 1, &["in", "inch", "inches", "pulgada", "pulgadas", "pulg"]),
+    ("length", 12, &["ft", "foot", "feet", "pie", "pies"]),
+    ("length", 36, &["yd", "yard", "yards", "yarda", "yardas"]),
+    ("length", 63360, &["mi", "mile", "miles", "milla", "millas"]),
+    ("metric length", 1, &["mm", "millimeter", "millimeters", "millimetre", "millimetres", "milimetro", "milimetros"]),
+    ("metric length", 10, &["cm", "centimeter", "centimeters", "centimetre", "centimetres", "centimetro", "centimetros"]),
+    ("metric length", 1000, &["m", "meter", "meters", "metre", "metres", "metro", "metros"]),
+    ("metric length", 1000000, &["km", "kilometer", "kilometers", "kilometre", "kilometres", "kilometro", "kilometros"]),
+    ("weight", 1, &["oz", "ounce", "ounces", "onza", "onzas"]),
+    ("weight", 16, &["lb", "lbs", "pound", "pounds", "libra", "libras"]),
+    ("weight", 32000, &["T", "ton", "tons", "tonelada", "toneladas"]),
+    ("mass", 1, &["mg", "milligram", "milligrams", "miligramo", "miligramos"]),
+    ("mass", 1000, &["g", "gram", "grams", "gramo", "gramos"]),
+    ("mass", 1000000, &["kg", "kilogram", "kilograms", "kilogramo", "kilogramos"]),
+    ("capacity", 1, &["fl oz", "fluid ounce", "fluid ounces", "onza liquida", "onzas liquidas"]),
+    ("capacity", 8, &["c", "cup", "cups", "taza", "tazas"]),
+    ("capacity", 16, &["pt", "pint", "pints", "pinta", "pintas"]),
+    ("capacity", 32, &["qt", "quart", "quarts", "cuarto", "cuartos"]),
+    ("capacity", 128, &["gal", "gallon", "gallons", "galon", "galones"]),
+    ("metric capacity", 1, &["mL", "milliliter", "milliliters", "millilitre", "millilitres", "mililitro", "mililitros"]),
+    ("metric capacity", 1000, &["L", "liter", "liters", "litre", "litres", "litro", "litros"]),
+    ("time", 1, &["s", "sec", "second", "seconds", "segundo", "segundos", "seg"]),
+    ("time", 60, &["min", "minute", "minutes", "minuto", "minutos"]),
+    ("time", 3600, &["h", "hr", "hrs", "hour", "hours", "hora", "horas"]),
+    ("time", 86400, &["d", "day", "days", "dia", "dias"]),
+    ("time", 604800, &["wk", "week", "weeks", "semana", "semanas"]),
+    ("months", 1, &["mo", "month", "months", "mes", "meses"]),
+    ("months", 12, &["yr", "year", "years", "ano", "anos"]),
+];
+
+/// The unit a word names, as the page engine's UNITS table holds it: by its words in small letters.
+pub fn unit_named(word: &str) -> Option<UnitRow> {
+    let word = word.to_lowercase();
+    UNIT_TABLE.iter().find(|(_, _, names)| names.iter().any(|n| n.to_lowercase() == word)).map(|(family, size, names)| UnitRow {
+        family,
+        size: *size,
+        name: names[0],
+    })
+}
+
+const UNIT_WORDS_EN: &str = "inch inches foot feet yard yards mile miles millimeter millimeters millimetre millimetres \
+    centimeter centimeters centimetre centimetres meter meters metre metres kilometer kilometers kilometre kilometres \
+    ounce ounces pound pounds ton tons milligram milligrams gram grams kilogram kilograms cup cups pint pints quart \
+    quarts gallon gallons milliliter milliliters millilitre millilitres liter liters litre litres seconds minute minutes \
+    hour hours day days week weeks month months year years";
+const UNIT_WORDS_ES: &str = "pulgada pulgadas pie pies yarda yardas milla millas milimetro milimetros centimetro \
+    centimetros metro metros kilometro kilometros onza onzas libra libras tonelada toneladas miligramo miligramos gramo \
+    gramos kilogramo kilogramos taza tazas pinta pintas galon galones mililitro mililitros litro litros segundos minuto \
+    minutos hora horas dia dias semana semanas mes meses ano anos";
+const UNIT_SIGNS: &[&str] = &["mm", "cm", "m", "km", "mg", "g", "kg", "ml", "l", "ft", "yd", "mi", "oz", "lb", "min", "h", "hr"];
+
+fn unit_words(language: &str) -> Vec<&'static str> {
+    match language {
+        "en" => UNIT_WORDS_EN.split_whitespace().collect(),
+        "es" => UNIT_WORDS_ES.split_whitespace().collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The unit of an answer, its power and how it is written: "sq ft" is feet squared.
+struct Measure {
+    unit: UnitRow,
+    power: u8,
+    word: String,
+}
+
+fn measured(word: &str) -> Option<Measure> {
+    let text = bare(word);
+    let square = regex!(r"²|\^\{?2\}?|\b(?:square|sq|cuadrad[oa]s?)\b");
+    let cubic = regex!(r"³|\^\{?3\}?|\b(?:cubic|cu|cubic[oa]s?)\b");
+    let power = if square.is_match(&text) { 2 } else if cubic.is_match(&text) { 3 } else { 1 };
+    let base = regex!(r"[²³]|\^\{?[23]\}?|\b(?:square|sq|cubic|cu|cuadrad[oa]s?|cubic[oa]s?)\b").replace_all(&text, " ");
+    let base = base.split_whitespace().collect::<Vec<_>>().join(" ");
+    unit_named(&base).map(|unit| Measure { unit, power, word: word.trim().to_string() })
+}
+
+fn unit_in(problem: &JsonValue, language: &str) -> String {
+    let mut unit = problem.get("unit");
+    if let Some(JsonValue::Object(by)) = unit {
+        unit = by.get(language);
+    }
+    if let Some(JsonValue::Object(forms)) = unit {
+        unit = forms.get("other");
+    }
+    unit.and_then(JsonValue::as_str).unwrap_or("").to_string()
+}
+
+/* ---------- filling a line with a problem's values ---------- */
+
+/// A number in the kit's writing, 2.5, the way a language writes it, 2,5.
+fn to_local(number: &str, marks: Option<&NumberMarks>) -> String {
+    match marks {
+        Some(m) if m.decimal != "." && Rational::parse(number.trim()).is_ok() => number.replace('.', &m.decimal),
+        _ => number.to_string(),
+    }
+}
+
+fn given_text(value: &JsonValue, in_math: bool, marks: Option<&NumberMarks>) -> String {
+    match value {
+        JsonValue::Array(items) => {
+            let comma = marks.is_some_and(|m| m.decimal == ",");
+            items.iter().map(|i| given_text(i, in_math, marks)).collect::<Vec<_>>().join(if comma { "; " } else { ", " })
+        }
+        JsonValue::Number(n) => to_local(&plain_number(&n.to_string()), marks),
+        JsonValue::String(s) => {
+            let raw = s.trim();
+            if in_math {
+                if let Some((sign, whole, top, bottom)) = mixed_parts(raw) {
+                    return format!("{sign}{whole}\\frac{{{top}}}{{{bottom}}}");
+                }
+            }
+            to_local(raw, marks)
+        }
+        JsonValue::Bool(b) => b.to_string(),
+        _ => String::new(),
+    }
+}
+
+/// 1e3 and 2.50 written as a reader writes them: 1000 and 2.5.
+fn plain_number(text: &str) -> String {
+    Rational::parse(text).ok().and_then(|r| Value::Rational(r).format_as(Some(ShowAs::Decimal)).ok()).unwrap_or_else(|| text.to_string())
+}
+
+fn mixed_parts(raw: &str) -> Option<(String, String, String, String)> {
+    let caps = regex!(r"^(-?)(?:(\d+) )?(\d+)/(\d+)$").captures(raw)?;
+    Some((
+        caps[1].to_string(),
+        caps.get(2).map_or(String::new(), |m| m.as_str().to_string()),
+        caps[3].to_string(),
+        caps[4].to_string(),
+    ))
+}
+
+/// In math a value is one group after ^ _ } or a command that reads the next group: x^{given.n}, \sqrt{kept.r}.
+fn grouped_at(before: &str) -> bool {
+    const SIGNS: &[&str] = &[
+        "times", "div", "cdot", "pm", "mp", "le", "ge", "leq", "geq", "lt", "gt", "ne", "neq", "approx", "to", "quad",
+        "qquad", "ldots", "cdots",
+    ];
+    let b = before.trim_end();
+    if b.ends_with(['^', '_', '}']) || regex!(r"\\sqrt\s*\[[^\]]*\]$").is_match(b) {
+        return true;
+    }
+    regex!(r"\\([A-Za-z]+)$").captures(b).is_some_and(|c| !SIGNS.contains(&&c[1]))
+}
+
+fn in_front_at(before: &str, after: &str) -> bool {
+    regex!(r"^(?:[A-Za-z(]|\\(?:left\s*\(|sqrt|pi)(?:[^A-Za-z]|$))").is_match(after) && !before.ends_with(|c: char| c.is_ascii_digit() || c == '.')
+}
+
+/// A value written into math so that what stands around it reads as its value does: x + {given.c} is x + (-3), and
+/// {given.a}x is x where a is 1.
+fn in_math(piece: String, before: &str, after: &str) -> String {
+    if grouped_at(before) {
+        return format!("{{{piece}}}");
+    }
+    let negative = piece.starts_with('-');
+    if in_front_at(before, after) {
+        if piece == "1" {
+            return String::new();
+        }
+        if piece == "-1" {
+            return "-".into();
+        }
+    }
+    let after_sign = regex!(r"(?:[-+×÷·/*=]|\\(?:times|cdot|div))\s*$").is_match(before);
+    let before_power = after.trim_start().starts_with('^');
+    let sum = regex!(r".\s*[+-]").is_match(&piece);
+    let times_around = regex!(r"(?:[×÷·/*]|\\(?:times|cdot|div))\s*$").is_match(before)
+        || regex!(r"^\s*(?:[×÷·/*]|\\(?:times|cdot|div))").is_match(after)
+        || before.trim_end().ends_with(|c: char| c.is_ascii_alphanumeric() || c == ')');
+    if (negative && (after_sign || before_power)) || (sum && (times_around || before.trim_end().ends_with('-'))) || (before_power && !regex!(r"^[0-9.]+$|^[A-Za-z]$").is_match(&piece)) {
+        return format!("({piece})");
+    }
+    piece
+}
+
+/// A line with the problem's own values written in: {given.eggs}, and {kept.groups} that its check worked out.
+pub fn fill(text: &str, given: Option<&JsonValue>, kept: &Kept, marks: Option<&NumberMarks>) -> String {
+    let place = regex!(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}");
+    let mut out = String::new();
+    let mut math = false;
+    let mut rest = text;
+    loop {
+        let mark = rest.find(if math { "\\)" } else { "\\(" });
+        let part = match mark {
+            Some(at) => &rest[..at],
+            None => rest,
+        };
+        let mut last = 0;
+        let mut piece_out = String::new();
+        for caps in place.captures_iter(part) {
+            let whole = caps.get(0).unwrap();
+            let before = format!("{}{}", piece_out, &part[last..whole.start()]);
+            let after = &part[whole.end()..];
+            let name = &caps[2];
+            let set = if &caps[1] == "given" {
+                given.and_then(|g| g.get(name)).map(|v| {
+                    if math {
+                        in_math(given_text(v, true, None), &before, after)
+                    } else {
+                        given_text(v, false, marks)
+                    }
+                })
+            } else {
+                kept.get(name).map(|k| {
+                    if math {
+                        in_math(k.tex.clone(), &before, after)
+                    } else if k.math {
+                        format!("\\({}\\)", k.tex)
+                    } else if k.number {
+                        to_local(&k.formatted, marks)
+                    } else {
+                        k.formatted.clone()
+                    }
+                })
+            };
+            piece_out = before;
+            piece_out.push_str(&set.unwrap_or_else(|| whole.as_str().to_string()));
+            last = whole.end();
+        }
+        piece_out.push_str(&part[last..]);
+        // A number in math is written the language's way as well, so the line reads as one language.
+        if math {
+            if let Some(m) = marks.filter(|m| m.decimal != ".") {
+                piece_out = regex!(r"(\d)\.(\d)").replace_all(&piece_out, format!("${{1}}{}${{2}}", m.decimal)).into_owned();
+            }
+        }
+        out.push_str(&piece_out);
+        match mark {
+            Some(at) => {
+                out.push_str(&rest[at..at + 2]);
+                rest = &rest[at + 2..];
+                math = !math;
+            }
+            None => break,
+        }
+    }
+    out
+}
+
+/* ---------- every line of words a problem has ---------- */
+
+pub struct Line {
+    pub where_: String,
+    pub place: String,
+    pub language: Option<String>,
+    pub text: String,
+    pub shown: bool,
+    /// The part of a problem the line is in, from 0, where it is in one.
+    pub part: Option<usize>,
+}
+
+const NOT_WORDS: &[&str] = &[
+    "id", "level", "form", "open", "siblings", "check", "cross_check", "show_as", "unit", "varies", "within", "given",
+    "numbers", "said", "young", "example", "of", "letter", "letters", "language", "proof_show", "part",
+];
+
+fn place_name(place: &str) -> String {
+    match place {
+        "text" => "The words",
+        "hints" => "Hint",
+        "solution" => "The solution, step",
+        "steps" => "The shown steps, line",
+        "key_steps" => "key_steps, line",
+        "look_for" => "look_for, line",
+        "work" => "The work line",
+        "answer" => "The answer",
+        "trap" => "A known mistake",
+        "choices" => "A choice",
+        "wrong" => "A wrong answer",
+        "figure" => "The worksheet's picture",
+        "key_figure" => "key_figure",
+        "proof" => "The proof, line",
+        "prove" => "What the proof proves",
+        "method" => "A method's steps",
+        "title" => "The title",
+        "focus" => "The focus",
+        "for_adult" => "The line for the adult",
+        "goal" => "The goal",
+        "need" => "What to gather, line",
+        "how" => "What to do, line",
+        "ask" => "What to ask, line",
+        "watch" => "What to watch for",
+        "easier" => "How to make it easier",
+        "harder" => "How to make it harder",
+        "note" => "The note",
+        "pieces" => "A piece",
+        other => other,
+    }
+    .to_string()
+}
+
+/// Every string a problem, an activity or a page holds as words, with where it is and its language.
+pub fn texts_of(holder: &JsonValue, prefix: &str, langs: &[String]) -> Vec<Line> {
+    let mut out = Vec::new();
+    let mistake = holder.get("form").and_then(JsonValue::as_str) == Some("mistake");
+    #[allow(clippy::too_many_arguments)]
+    fn walk(
+        value: &JsonValue,
+        place: &str,
+        language: Option<&str>,
+        at: Option<usize>,
+        shown: bool,
+        prefix: &str,
+        langs: &[String],
+        out: &mut Vec<Line>,
+    ) {
+        match value {
+            JsonValue::String(s) => {
+                let name = place_name(place);
+                let numbered = regex!(r", (step|line)$|^Hint$|^A piece$").is_match(&name);
+                let counted = match (numbered, at) {
+                    (true, Some(i)) => format!(" {}", i + 1),
+                    _ => String::new(),
+                };
+                let name = if prefix.is_empty() {
+                    name
+                } else {
+                    let mut c = name.chars();
+                    format!("{prefix}{}{}", c.next().map(|f| f.to_lowercase().to_string()).unwrap_or_default(), c.as_str())
+                };
+                out.push(Line {
+                    where_: format!("{name}{counted}"),
+                    place: place.to_string(),
+                    language: language.map(str::to_string),
+                    text: s.clone(),
+                    shown,
+                    part: None,
+                });
+            }
+            JsonValue::Array(items) => {
+                for (i, item) in items.iter().enumerate() {
+                    walk(item, place, language, Some(i), shown, prefix, langs, out);
+                }
+            }
+            JsonValue::Object(map) => {
+                for (key, inner) in map {
+                    if key == "gives" {
+                        continue;
+                    }
+                    let lang = if langs.iter().any(|l| l == key) { Some(key.as_str()) } else { language };
+                    walk(inner, place, lang, at, shown, prefix, langs, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let JsonValue::Object(map) = holder else { return out };
+    for (key, value) in map {
+        if NOT_WORDS.contains(&key.as_str()) {
+            continue;
+        }
+        let shown = ["trap", "choices", "wrong", "focus"].contains(&key.as_str()) || (mistake && (key == "text" || key == "steps"));
+        walk(value, key, None, None, shown, prefix, langs, &mut out);
+    }
+    if let Some(JsonValue::Array(parts)) = map.get("part") {
+        for (i, part) in parts.iter().enumerate() {
+            let letter = PART_LETTERS.chars().nth(i).unwrap_or('?');
+            for mut line in texts_of(part, &format!("Part ({letter}), "), langs) {
+                line.part = Some(i);
+                out.push(line);
+            }
+        }
+    }
+    out
+}
+
+pub const PART_LETTERS: &str = "abcdefgh";
+
+fn in_which(line: &Line, lines: &[Line]) -> String {
+    match &line.language {
+        Some(l) if lines.iter().any(|o| o.language.as_ref().is_some_and(|ol| ol != l)) => format!("{} ({l})", line.where_),
+        _ => line.where_.clone(),
+    }
+}
+
+/// What a line has written into it: the problem's given in that language, what its check kept, and its answer.
+pub struct Fills<'a> {
+    pub given: Option<JsonValue>,
+    pub kept: &'a Kept,
+    pub answer: Option<String>,
+}
+
+const TYPED_SKIP: &[&str] = &["answer", "figure", "key_figure", "proof", "pieces"];
+
+/// The equations of numbers each line writes that do not hold, with its values written in: doubts, since a line may
+/// show a mistake on purpose.
+pub fn typed_doubts<'k>(
+    lines: &[Line],
+    fills: impl Fn(&Line) -> Fills<'k>,
+    marks: impl Fn(Option<&str>) -> Option<NumberMarks>,
+) -> Vec<String> {
+    typed_doubts_by_part(lines, fills, marks).into_iter().map(|(_, d)| d).collect()
+}
+
+/// The same doubts, each with the part of the problem its line is in.
+pub fn typed_doubts_by_part<'k>(
+    lines: &[Line],
+    fills: impl Fn(&Line) -> Fills<'k>,
+    marks: impl Fn(Option<&str>) -> Option<NumberMarks>,
+) -> Vec<(Option<usize>, String)> {
+    let mut out: Vec<(Option<usize>, String)> = Vec::new();
+    for line in lines {
+        if line.shown || TYPED_SKIP.contains(&line.place.as_str()) {
+            continue;
+        }
+        let f = fills(line);
+        let m = marks(line.language.as_deref());
+        let mut text = fill(&line.text, f.given.as_ref(), f.kept, m.as_ref());
+        if let Some(answer) = &f.answer {
+            let read = match &m {
+                Some(marks) => from_local(answer, marks),
+                None => answer.clone(),
+            };
+            if text.contains("{}") && Rational::parse(read.trim()).is_ok() {
+                text = text.replace("{}", answer.trim());
+            }
+        }
+        for said in typed_wrong(&text, m.as_ref()) {
+            let doubt = format!(
+                "{} writes {said}. Put the line right; where it shows a mistake on purpose, put the equation in \
+                 quotation marks, as someone's words.",
+                in_which(line, lines)
+            );
+            if !out.iter().any(|(_, d)| *d == doubt) {
+                out.push((line.part, doubt));
+            }
+        }
+    }
+    out
+}
+
+/* ---------- the numbers a value writes ---------- */
+
+struct Number {
+    text: String,
+    value: Rational,
+}
+
+/// The numbers a value on a picture or in words writes: 81 in "81°", 4.5 in "$4.50", 1 3/4 whole. A place the page
+/// fills, {kept.half}, is no number.
+fn numbers_on(value: &JsonValue) -> Vec<Number> {
+    match value {
+        JsonValue::Number(n) => Rational::parse(&n.to_string()).map(|v| vec![Number { text: n.to_string(), value: v }]).unwrap_or_default(),
+        JsonValue::String(s) => numbers_on_text(s),
+        _ => Vec::new(),
+    }
+}
+
+fn numbers_on_text(s: &str) -> Vec<Number> {
+    let text = regex!(r"\{[^{}]*\}").replace_all(s, " ").replace(['−', '–'], "-");
+    let text = regex!(r"(\d),(\d{3})").replace_all(&text, "$1$2").into_owned();
+    let mut out = Vec::new();
+    for caps in regex!(r"(?:^|[^\w.])(-?\d+ \d+/\d+|-?\d+/\d+|-?\d+(?:\.\d+)?)").captures_iter(&text) {
+        let token = caps[1].to_string();
+        if let Ok(value) = Rational::parse(token.trim()) {
+            out.push(Number { text: token, value });
+        }
+    }
+    out
+}
+
+/* ---------- reading a check's code ---------- */
+
+fn mentions(codes: &[&str], name: &str) -> bool {
+    codes.iter().any(|code| {
+        let all = pieces(code);
+        all.iter().enumerate().any(|(i, p)| p.word() == Some(name) && (i == 0 || all[i - 1].mark() != Some(".")))
+    })
+}
+
+fn wrote_in(codes: &[&str]) -> HashSet<String> {
+    let mut wrote = HashSet::new();
+    for code in codes {
+        for piece in pieces(code) {
+            match piece {
+                Piece::Number(n) => {
+                    wrote.insert(plain(&n));
+                }
+                Piece::Text(t) => wrote.extend(written_in(&t).iter().map(|n| plain(n))),
+                _ => {}
+            }
+        }
+    }
+    wrote
+}
+
+/* ---------- what a problem gives that no check reads ---------- */
+
+fn places_in_picture(figure: Option<&JsonValue>) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    fn walk(v: &JsonValue, out: &mut Vec<(String, String)>) {
+        match v {
+            JsonValue::String(s) => {
+                for c in regex!(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}").captures_iter(s) {
+                    out.push((c[1].to_string(), c[2].to_string()));
+                }
+            }
+            JsonValue::Array(items) => items.iter().for_each(|i| walk(i, out)),
+            JsonValue::Object(map) => map.values().for_each(|i| walk(i, out)),
+            _ => {}
+        }
+    }
+    if let Some(f) = figure {
+        walk(f, &mut out);
+    }
+    out
+}
+
+fn strings_in(v: &JsonValue, out: &mut Vec<String>) {
+    match v {
+        JsonValue::String(s) => out.push(s.trim().to_string()),
+        JsonValue::Array(items) => items.iter().for_each(|i| strings_in(i, out)),
+        JsonValue::Object(map) => map.values().for_each(|i| strings_in(i, out)),
+        _ => {}
+    }
+}
+
+fn unread_givens(problem: &JsonValue, working: &[&str]) -> Option<String> {
+    let JsonValue::Object(given) = problem.get("given")? else { return None };
+    if working.is_empty() {
+        return None;
+    }
+    let mut read: HashSet<String> = HashSet::new();
+    for code in working {
+        let all = pieces(code);
+        for (i, piece) in all.iter().enumerate() {
+            if piece.word() != Some("given") || (i > 0 && all[i - 1].mark() == Some(".")) {
+                continue;
+            }
+            match (all.get(i + 1), all.get(i + 2)) {
+                (Some(Piece::Mark(".")), Some(Piece::Word(w))) => {
+                    read.insert(w.clone());
+                }
+                (Some(Piece::Mark("[")), Some(Piece::Text(t))) => {
+                    read.insert(t.clone());
+                }
+                _ => return None,
+            }
+        }
+    }
+    // A given the picture prints is read by a check that reads the picture, and so is an expression it holds whole.
+    if mentions(working, "figure") {
+        for (kind, name) in places_in_picture(problem.get("figure")) {
+            if kind == "given" {
+                read.insert(name);
+            }
+        }
+        let mut held = Vec::new();
+        if let Some(f) = problem.get("figure") {
+            strings_in(f, &mut held);
+        }
+        for (name, value) in given {
+            if let JsonValue::String(s) = value {
+                if s.trim().chars().count() >= 3 && held.contains(&s.trim().to_string()) {
+                    read.insert(name.clone());
+                }
+            }
+        }
+    }
+    // So is one whose number a check writes out.
+    let wrote = wrote_in(working);
+    let unread: Vec<String> = given
+        .iter()
+        .filter(|(name, value)| {
+            let values: Vec<&JsonValue> = match value {
+                JsonValue::Array(items) => items.iter().collect(),
+                other => vec![other],
+            };
+            let numbers: Vec<Number> = values.iter().flat_map(|v| numbers_on(v)).collect();
+            !read.contains(*name) && !numbers.is_empty() && !numbers.iter().all(|n| numbers_in(&n.text).iter().all(|t| wrote.contains(&plain(t))))
+        })
+        .map(|(name, _)| name.clone())
+        .collect();
+    if unread.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "The problem gives {}, and no check reads {}. A number the problem gives is one its answer comes from: read \
+         given.{} in the check. Where it is there to be left out, as in a problem that asks which number is not \
+         needed, the check says so on a line of its own: extra(given.{}).",
+        listed(&unread),
+        if unread.len() > 1 { "them" } else { "it" },
+        unread[0],
+        unread[0]
+    ))
+}
+
+/// What a problem states without its picture: its words, its givens and its choices.
+fn words_only(told_without_figure: &Stated) -> &Stated {
+    told_without_figure
+}
+
+fn picture_ignored(problem: &JsonValue, working: &[&str], told: &Stated) -> Option<String> {
+    let figure = problem.get("figure").filter(|f| f.is_object())?;
+    if working.is_empty() || mentions(working, "figure") || figure.get("box_plot").is_some() {
+        return None;
+    }
+    let told = words_only(told);
+    let wrote = wrote_in(working);
+    let (mut only, mut used, mut shown) = (Vec::<String>::new(), false, HashSet::<String>::new());
+    for value in drawn_in(figure) {
+        for number in numbers_on_text(&value) {
+            let tokens: Vec<String> = numbers_in(&number.text).iter().map(|t| plain(t)).collect();
+            shown.extend(tokens.iter().cloned());
+            if tokens.iter().all(|t| told.has(t) || counted(t)) {
+                continue;
+            }
+            if tokens.iter().any(|t| wrote.contains(t)) {
+                used = true;
+            }
+            push_once(&mut only, number.text);
+        }
+    }
+    let mut unshown: Vec<String> = told.numbers.iter().filter(|t| !counted(t) && !shown.contains(*t)).cloned().collect();
+    unshown.sort();
+    if only.is_empty() || used || unshown.is_empty() {
+        return None;
+    }
+    let first: Vec<String> = only.iter().take(4).cloned().collect();
+    Some(format!(
+        "The picture shows {}{}, which the problem's words do not state, and the words state {}, which the picture \
+         does not show. No check reads the picture or uses {}. Where the picture is what the problem is about, the \
+         check reads it: figure. Where a label only repeats a number of the words, write it from a given, \
+         \"{{given.long}} cm\", so the two cannot differ.",
+        listed(&first),
+        if only.len() > 4 { " and more" } else { "" },
+        listed(&unshown.iter().take(4).cloned().collect::<Vec<_>>()),
+        if only.len() > 1 { "any of its numbers" } else { "its number" }
+    ))
+}
+
+fn works_out(code: &str) -> bool {
+    const WORKS: &[&str] = &["add", "sub", "mul", "div", "pow", "sum", "plus", "minus", "times", "prod"];
+    pieces(code).iter().any(|p| p.mark().is_some_and(|m| ["+", "-", "*", "/", "%", "^"].contains(&m)) || p.word().is_some_and(|w| WORKS.contains(&w)))
+}
+
+fn picture_shows_answer(problem: &JsonValue, working: &[&str], answers: &[String], told: &Stated, example: bool) -> Option<String> {
+    let figure = problem.get("figure").filter(|f| f.is_object())?;
+    if example || problem.get("varies").and_then(JsonValue::as_bool) == Some(true) || working.is_empty() || !working.iter().any(|c| works_out(c)) {
+        return None;
+    }
+    let printed = drawn_in(figure);
+    if printed.iter().any(|t| t.contains(['?', '□', '…']) || t.contains("__") || t.contains("...")) {
+        return None;
+    }
+    let mut right = Vec::new();
+    for answer in answers {
+        let mut items = vec![answer.trim().to_string()];
+        items.extend(math_engine_core::value::answer_items(answer));
+        for one in items {
+            if let Ok(v) = Rational::parse(one.trim()) {
+                if !(v == Rational::from_i64(0) || v == Rational::from_i64(1) || v == Rational::from_i64(2)) {
+                    right.push(v);
+                }
+            }
+        }
+    }
+    let mut shown = Vec::new();
+    for text in &printed {
+        for number in numbers_on_text(text) {
+            if !right.contains(&number.value) || numbers_in(&number.text).iter().all(|t| told.has(&plain(t))) {
+                continue;
+            }
+            push_once(&mut shown, number.text);
+        }
+    }
+    if shown.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "The worksheet's picture shows {}, and that is the answer, so the picture gives it away. Write \"?\" where \
+         the answer goes, and show it on the key: key_figure with \"{{}}\" in that place. If it is another number \
+         that happens to be the same, change one of the two.",
+        listed(&shown)
+    ))
+}
+
+/* ---------- what the question asks ---------- */
+
+/// The unit a question asks for, as it says it, and its power: 2 where it says square, 3 where it says cubic, and 0
+/// where it says neither.
+fn unit_asked(words: &str, language: &str) -> Option<(UnitRow, String, u8)> {
+    let names = unit_words(language);
+    let patterns: &[&Regex] = match language {
+        "en" => &[
+            regex!(r"\bhow many (?:more |fewer |total |whole |full )*(?:(square|cubic) )?([a-z]+)\b"),
+            regex!(r"\bin (?:(square|cubic) )?([a-z]+)\s*\?"),
+        ],
+        "es" => &[
+            regex!(r"\bcuant[oa]s (?:mas |menos )?([a-z]+)(?: (cuadrad[oa]s|cubic[oa]s))?\b"),
+            regex!(r"\ben ([a-z]+)(?: (cuadrad[oa]s|cubic[oa]s))?\s*\?"),
+        ],
+        _ => &[],
+    };
+    for pattern in patterns {
+        for caps in pattern.captures_iter(words) {
+            let one = caps.get(1).map_or("", |m| m.as_str());
+            let two = caps.get(2).map_or("", |m| m.as_str());
+            let (word, how) = if names.contains(&one) { (one, two) } else { (two, one) };
+            if word.is_empty() || !names.contains(&word) {
+                continue;
+            }
+            let said = match (how.is_empty(), language) {
+                (true, _) => word.to_string(),
+                (false, "es") => format!("{word} {how}"),
+                (false, _) => format!("{how} {word}"),
+            };
+            let power = if how.is_empty() { 0 } else if how.starts_with("square") || how.starts_with("cuadrad") { 2 } else { 3 };
+            return unit_named(word).map(|u| (u, said, power));
+        }
+    }
+    None
+}
+
+fn unit_doubts(problem: &JsonValue) -> Vec<String> {
+    let mut out = Vec::new();
+    if problem.get("unit").is_none() {
+        return out;
+    }
+    for language in text_langs(problem) {
+        let word = unit_in(problem, &language);
+        let Some(measure) = (!word.is_empty()).then(|| measured(&word)).flatten() else { continue };
+        let words = bare(&text_in(problem, &language).join(" "));
+        if let Some((asked, said, power)) = unit_asked(&words, &language) {
+            if asked.name != measure.unit.name || (power != 0 && power != measure.power) {
+                out.push(format!(
+                    "The {language} text asks for {said}, and the unit of the answer is \"{}\". The answer is in the unit \
+                     the question asks for.",
+                    measure.word
+                ));
+                continue;
+            }
+        }
+        if !measure.unit.family.ends_with("length") {
+            continue;
+        }
+        let (area, volume) = match language.as_str() {
+            "en" => (
+                regex!(r"\b(?:what is|find|calculate|work out) (?:the |its )?(?:total |surface )?area\b"),
+                regex!(r"\b(?:what is|find|calculate|work out) (?:the |its )?volume\b"),
+            ),
+            "es" => (
+                regex!(r"\b(?:cual es|halla|hallar|encuentra|calcula|calcular) (?:el |su )?area\b"),
+                regex!(r"\b(?:cual es|halla|hallar|encuentra|calcula|calcular) (?:el |su )?volumen\b"),
+            ),
+            _ => continue,
+        };
+        if area.is_match(&words) && measure.power != 2 {
+            out.push(format!(
+                "The {language} text asks for an area, and the unit of the answer is \"{}\". An area is in square units: \"{}²\".",
+                measure.word, measure.unit.name
+            ));
+        } else if volume.is_match(&words) && measure.power != 3 {
+            out.push(format!(
+                "The {language} text asks for a volume, and the unit of the answer is \"{}\". A volume is in cubic units: \"{}³\".",
+                measure.word, measure.unit.name
+            ));
+        }
+    }
+    out
+}
+
+struct Asks {
+    area: &'static Regex,
+    perimeter: &'static Regex,
+    quotient: Vec<&'static Regex>,
+    asked_quotient: Vec<&'static Regex>,
+    difference: Vec<&'static Regex>,
+    all: &'static Regex,
+    product: Vec<&'static Regex>,
+    each: &'static Regex,
+    groups: &'static Regex,
+    how_many: &'static str,
+    cut: &'static str,
+}
+
+fn asks(language: &str) -> Option<Asks> {
+    Some(match language {
+        "en" => Asks {
+            area: regex!(r"\barea\b"),
+            perimeter: regex!(r"\bperimeter\b"),
+            quotient: vec![regex!(r"\b(?:equally|evenly)\b"), regex!(r"\bhow many times\b")],
+            asked_quotient: vec![regex!(r"\b(?:in|on|to|for|into) each\b"), regex!(r"\b(?:does|did|will|would|can|could|should|do) each\b")],
+            difference: vec![
+                regex!(r"\bhow (?:many|much) (?:[a-z]+ )?(?:more|fewer|less)\b"),
+                regex!(r"\bhow much (?:longer|shorter|taller|older|younger|heavier|lighter|farther|further|higher|lower|bigger|smaller|greater|warmer|colder|faster|slower|wider|deeper)\b"),
+                regex!(r"\b(?:are|is|were|was|be|has|have|had) (?:still )?left\b"),
+                regex!(r"\bleft over\b"),
+                regex!(r"\bremain(?:s|ing)?\b"),
+                regex!(r"\bdifference\b"),
+            ],
+            all: regex!(r"\b(?:in all|altogether|all together|in total|total|combined|are there|is there)\b"),
+            product: vec![regex!(r"\b\d+(?:\.\d+)? [a-z]+s of \d"), regex!(r"\btimes as (?:many|much|long|tall|far|heavy|old|big|wide|high)\b")],
+            each: regex!(r"\b(?:each|every)\b"),
+            groups: regex!(r"\b(?:in|into) ([a-z]+s) of \d"),
+            how_many: r"\bhow many ",
+            cut: "if",
+        },
+        "es" => Asks {
+            area: regex!(r"\barea\b"),
+            perimeter: regex!(r"\bperimetro\b"),
+            quotient: vec![regex!(r"\b(?:en partes iguales|a partes iguales|por igual|equitativamente)\b"), regex!(r"\bcuantas veces\b")],
+            asked_quotient: vec![
+                regex!(r"\b(?:en|a|para) cada\b"),
+                regex!(r"\bcada (?:uno|una|amigo|amiga|nino|nina|persona|estudiante|alumno|alumna|equipo|grupo|bolsa|caja|fila)\b"),
+            ],
+            difference: vec![regex!(r"\bcuant[oa]s? (?:[a-z]+ )?(?:mas|menos)\b"), regex!(r"\b(?:quedan|queda|sobran|sobra|restan)\b"), regex!(r"\bdiferencia\b")],
+            all: regex!(r"\b(?:en total|en todo|juntos|juntas|hay)\b"),
+            product: vec![regex!(r"\b\d+(?:\.\d+)? [a-z]+s de \d"), regex!(r"\bveces (?:mas|tantos|tantas)\b")],
+            each: regex!(r"\bcada\b"),
+            groups: regex!(r"\b(?:en) ([a-z]+s) de \d"),
+            how_many: r"\bcuant[oa]s ",
+            cut: "si",
+        },
+        _ => return None,
+    })
+}
+
+/// The question a problem asks, its main clause alone: "If each box holds 6, how many do 4 boxes hold?" asks "how
+/// many do 4 boxes hold".
+fn question_in(words: &str, cut: &str) -> String {
+    let chars: Vec<char> = words.chars().collect();
+    let mut sentences = Vec::new();
+    let mut cur = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        cur.push(c);
+        if matches!(c, '.' | '?' | '!') && chars.get(i + 1).is_none_or(|n| n.is_whitespace()) {
+            sentences.push(cur.trim().to_string());
+            cur.clear();
+        }
+        i += 1;
+    }
+    if !cur.trim().is_empty() {
+        sentences.push(cur.trim().to_string());
+    }
+    let asked: Vec<&String> = sentences.iter().filter(|s| s.contains('?')).collect();
+    let question = asked.last().copied().or(sentences.last()).cloned().unwrap_or_default();
+    let question = question.trim_start_matches(['¿', '¡', ' ']).to_string();
+    let lead = re(&format!(r"^{cut}[^,]*,\s*"));
+    let inner = re(&format!(r"[,\s]+{cut}\b[\s\S]*$"));
+    let q = lead.replace(&question, "").into_owned();
+    inner.replace(&q, "").into_owned()
+}
+
+fn operation_asked(words: &str, language: &str) -> Option<(&'static str, String)> {
+    let reading = asks(language)?;
+    let question = question_in(words, reading.cut);
+    let statement = &words[..words.rfind(question.as_str()).unwrap_or(0)];
+    let first = |patterns: &[&Regex], text: &str| patterns.iter().find_map(|p| p.find(text).map(|m| m.as_str().to_string()));
+    if let Some(hit) = reading.area.find(&question) {
+        if !reading.perimeter.is_match(&question) {
+            return Some(("area", hit.as_str().to_string()));
+        }
+    }
+    if let Some(hit) = reading.perimeter.find(&question) {
+        if !reading.area.is_match(&question) {
+            return Some(("perimeter", hit.as_str().to_string()));
+        }
+    }
+    if let Some(hit) = first(&reading.quotient, words).or_else(|| first(&reading.asked_quotient, &question)) {
+        return Some(("quotient", hit));
+    }
+    if let Some(grouped) = reading.groups.captures(statement) {
+        if re(&format!(r"{}{}\b", reading.how_many, regex_lite::escape(&grouped[1]))).is_match(&question) {
+            return Some(("quotient", grouped[0].to_string()));
+        }
+    }
+    if let Some(hit) = first(&reading.difference, &question) {
+        return Some(("difference", hit));
+    }
+    if let Some(hit) = first(&reading.product, words) {
+        return Some(("product", hit));
+    }
+    if let Some(hit) = reading.each.find(statement) {
+        if reading.all.is_match(&question) {
+            return Some(("product", hit.as_str().to_string()));
+        }
+    }
+    None
+}
+
+fn operation_doubts(problem: &JsonValue, worked: &Value) -> Vec<String> {
+    let Value::Rational(answered) = worked else { return Vec::new() };
+    let (mut asked, mut numbers, mut language, mut clash, mut decimal) = (None::<(&str, String)>, None::<Vec<Rational>>, String::new(), false, false);
+    for code in text_langs(problem) {
+        if asks(&code).is_none() {
+            continue;
+        }
+        let lines = text_in(problem, &code);
+        if lines.iter().any(|l| l.contains("\\(") || l.contains("\\[") || l.contains("$$")) {
+            continue;
+        }
+        let given = given_for(problem.get("given"), &code);
+        let written = lines.iter().map(|l| fill(l, given.as_ref(), &Kept::new(), None)).collect::<Vec<_>>().join(" ");
+        let read = regex!(r"(\d),(\d{3})").replace_all(&bare(&written), "$1$2").into_owned();
+        let Some(found) = operation_asked(&read, &code) else { continue };
+        match &asked {
+            Some(a) if a.0 != found.0 => {
+                clash = true;
+                continue;
+            }
+            Some(_) => continue,
+            None => {}
+        }
+        asked = Some(found);
+        language = code.clone();
+        let stated = numbers_on_text(&written);
+        decimal = stated.iter().any(|n| n.text.contains('.'));
+        numbers = Some(stated.into_iter().map(|n| n.value).collect());
+    }
+    let (Some((name, said_words)), Some(numbers)) = (asked, numbers) else { return Vec::new() };
+    let zero = Rational::from_i64(0);
+    if clash || numbers.len() != 2 || numbers.iter().any(|n| *n == zero) {
+        return Vec::new();
+    }
+    let (a, b) = (numbers[0].clone(), numbers[1].clone());
+    let (big, small) = if a >= b { (a.clone(), b.clone()) } else { (b.clone(), a.clone()) };
+    let two = Rational::from_i64(2);
+    let mut results: Vec<(&str, Rational)> = vec![
+        ("sum", a.clone() + b.clone()),
+        ("difference", big.clone() - small.clone()),
+        ("product", a.clone() * b.clone()),
+        ("quotient", match big.clone() / small.clone() {
+            Ok(q) => q,
+            Err(_) => return Vec::new(),
+        }),
+    ];
+    let measured_ask = name == "area" || name == "perimeter";
+    if measured_ask {
+        results.push(("perimeter", (a.clone() + b.clone()) * two.clone()));
+        if let Ok(half) = a.clone() * b.clone() / two.clone() {
+            results.push(("half", half));
+        }
+    }
+    let right: &[&str] = match name {
+        "area" => &["product", "half"],
+        "perimeter" => &["perimeter"],
+        other => &[if other == "sum" { "sum" } else { other }],
+    };
+    let gives: Vec<&str> = results.iter().filter(|(_, v)| v == answered).map(|(n, _)| *n).collect();
+    if gives.is_empty() || gives.iter().any(|g| right.contains(g)) {
+        return Vec::new();
+    }
+    let said = |v: &Rational| {
+        let value = Value::Rational(v.clone());
+        value.format_as(if decimal { Some(ShowAs::Decimal) } else { None }).unwrap_or_else(|_| value.to_string())
+    };
+    let get = |n: &str| results.iter().find(|(k, _)| *k == n).map(|(_, v)| v.clone()).unwrap_or_else(|| zero.clone());
+    let named = |n: &str| match n {
+        "sum" => "the sum",
+        "difference" => "the difference",
+        "product" => "the product",
+        "quotient" => "the quotient",
+        "perimeter" => "twice the sum",
+        _ => "half the product",
+    };
+    let should = match name {
+        "area" => format!(
+            "The area of a rectangle {} by {} is {}, and of a right triangle with those legs {}.",
+            said(&a),
+            said(&b),
+            said(&get("product")),
+            said(&get("half"))
+        ),
+        "perimeter" => format!("The perimeter of a rectangle {} by {} is {}.", said(&a), said(&b), said(&get("perimeter"))),
+        other => format!("Their {other} is {}.", said(&get(other))),
+    };
+    vec![format!(
+        "The {language} words ask for {}{name} (\"{said_words}\"), and the check's answer, {}, is {} of {} and {}. {should} A \
+         check works out the problem its words ask: read the question, then what the check returns.",
+        if measured_ask { "the " } else { "a " },
+        said(answered),
+        named(gives[0]),
+        said(&a),
+        said(&b)
+    )]
+}
+
+/* ---------- expressions printed and typed apart ---------- */
+
+fn poly_plain(p: &Poly) -> String {
+    plain_math(&p.format_latex())
+}
+
+fn printed_ties(problem: &JsonValue, codes: &[(String, String)]) -> Vec<String> {
+    let mut printed: Vec<(Poly, String)> = Vec::new();
+    let mut seen = HashSet::new();
+    for language in text_langs(problem) {
+        let given = given_for(problem.get("given"), &language);
+        for line in text_in(problem, &language) {
+            let filled = fill(&line, given.as_ref(), &Kept::new(), None);
+            for (math, inner) in segments(&filled) {
+                if !math || !seen.insert(inner.clone()) {
+                    continue;
+                }
+                for side in regex!(r"=|<|>|≤|≥|≠|\\(?:le|ge|lt|gt|leq|geq|neq?|to|rightarrow|approx)\b|, |;").split(&inner) {
+                    if let Some((_, poly)) = (!side.trim().is_empty()).then(|| read_poly(side)).flatten() {
+                        printed.push((poly, side.trim().to_string()));
+                    }
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    if printed.is_empty() {
+        return out;
+    }
+    for (name, code) in codes {
+        let all = pieces(code);
+        for (i, piece) in all.iter().enumerate() {
+            if piece.word() != Some("P") || all.get(i + 1).and_then(Piece::mark) != Some("(") || (i > 0 && all[i - 1].mark() == Some(".")) {
+                continue;
+            }
+            let (mut numbers, mut sign, mut fine) = (Vec::new(), "", true);
+            let mut j = i + 2;
+            while j < all.len() && all[j].mark() != Some(")") {
+                let before = all[j - 1].mark();
+                let next = all.get(j + 1).and_then(Piece::mark);
+                if all[j].mark() == Some("-") && sign.is_empty() && matches!(before, Some("(" | ",")) {
+                    sign = "-";
+                    j += 1;
+                    continue;
+                }
+                if let (Some(n), Some("," | ")")) = (all[j].number(), next) {
+                    numbers.push(format!("{sign}{n}"));
+                    sign = "";
+                    j += if next == Some(",") { 2 } else { 1 };
+                    continue;
+                }
+                fine = false;
+                break;
+            }
+            if !fine || numbers.len() < 2 {
+                continue;
+            }
+            let Ok(coeffs) = numbers.iter().map(|n| Rational::parse(n)).collect::<Result<Vec<_>, _>>() else { continue };
+            let typed = Poly::new('x', coeffs.into_iter().rev().collect());
+            let near = |other: &Poly| {
+                let (a, b) = (&typed.coeffs, &other.coeffs);
+                if a.len() != b.len() {
+                    return "far";
+                }
+                let differ = a.iter().zip(b).filter(|(x, y)| x != y).count();
+                if differ == 0 {
+                    "same"
+                } else if differ == 1 || a.iter().zip(b).all(|(x, y)| x == y || -x.clone() == *y) {
+                    "near"
+                } else {
+                    "far"
+                }
+            };
+            if printed.iter().any(|(p, _)| near(p) == "same") {
+                continue;
+            }
+            if let Some((_, written)) = printed.iter().find(|(p, _)| near(p) == "near") {
+                push_once(
+                    &mut out,
+                    format!(
+                        "{name} builds {}, and the problem prints {}: a sign or a number differs. Give the expression once, \
+                         in a given, and the words and the check read the same one: e = \"{}\" under [problem.given], \
+                         \\({{given.e}}\\) in the text and P(given.e) in the check.",
+                        poly_plain(&typed),
+                        plain_math(written),
+                        plain_math(written)
+                    ),
+                );
+            }
+        }
+    }
+    out
+}
+
+/* ---------- languages that say the same problem ---------- */
+
+struct Read {
+    language: String,
+    digits: Stated,
+    words: Stated,
+    order: Vec<String>,
+    places: BTreeSet<String>,
+    amounts: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+fn languages_agree(problem: &JsonValue, numbers: Option<&JsonValue>, said: Option<&JsonValue>) -> Vec<String> {
+    let langs = text_langs(problem);
+    if langs.len() < 2 {
+        return Vec::new();
+    }
+    let place = regex!(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}");
+    let read: Vec<Read> = langs
+        .iter()
+        .map(|language| {
+            let marks = marks_in(numbers, language);
+            let names = unit_words(language);
+            let mut r = Read {
+                language: language.clone(),
+                digits: Stated::default(),
+                words: Stated::default(),
+                order: Vec::new(),
+                places: BTreeSet::new(),
+                amounts: BTreeMap::new(),
+            };
+            for line in text_in(problem, language) {
+                for c in place.captures_iter(&line) {
+                    if &c[1] == "given" {
+                        r.places.insert(c[2].to_string());
+                    }
+                }
+                let typed = place.replace_all(&line, " ").into_owned();
+                let local = marks.as_ref().map_or(typed.clone(), |m| from_local(&typed, m));
+                let marked = place.replace_all(&line, |c: &regex_lite::Captures| if &c[1] == "given" { format!("⟦{}⟧", &c[2]) } else { " ".into() }).into_owned();
+                let marked = marks.as_ref().map_or(marked.clone(), |m| from_local(&marked, m));
+                for c in regex!(r"(\d+(?:[.,]\d+)*|⟦[a-z0-9_]+⟧)\s?([A-Za-z\x{00c0}-\x{024f}]+)").captures_iter(&marked) {
+                    let key = bare(&c[2]);
+                    if let Some(unit) = unit_named(&key) {
+                        if names.contains(&key.as_str()) || UNIT_SIGNS.contains(&key.as_str()) {
+                            let of = if c[1].starts_with('⟦') { c[1].to_string() } else { plain(&c[1]) };
+                            r.amounts.entry(of).or_default().insert(unit.name.to_string(), c[2].to_string());
+                        }
+                    }
+                }
+                r.digits.state_all(&local);
+                r.words.state_words(&typed, language, said.and_then(|s| s.get(language)));
+                r.order.extend(numbers_in(&set_plain(&local)).iter().map(|t| plain(t)));
+            }
+            r
+        })
+        .collect();
+    let mut out = Vec::new();
+    let first = &read[0];
+    for other in &read[1..] {
+        let lacking = |one: &Read, two: &Read| {
+            let mut found: Vec<String> = one
+                .digits
+                .numbers
+                .iter()
+                .filter(|n| !counted(n) && !two.digits.has(n) && !two.words.has(n) && one.order.contains(n))
+                .cloned()
+                .collect();
+            found.sort_by_key(|n| one.order.iter().position(|o| o == n));
+            found
+        };
+        let (here, there) = (lacking(first, other), lacking(other, first));
+        if !here.is_empty() || !there.is_empty() {
+            let rows: Vec<String> = [(&here, first, other), (&there, other, first)]
+                .iter()
+                .filter(|(row, _, _)| !row.is_empty())
+                .map(|(row, a, b)| format!("{} in {} and not in {}", listed(row), a.language, b.language))
+                .collect();
+            out.push(format!(
+                "The text states {}. Each language says the same problem, so each states the same numbers.",
+                rows.join(", and ")
+            ));
+            continue;
+        }
+        let named: Vec<(&String, &Read, &Read)> = first
+            .places
+            .iter()
+            .filter(|n| !other.places.contains(*n))
+            .map(|n| (n, first, other))
+            .chain(other.places.iter().filter(|n| !first.places.contains(*n)).map(|n| (n, other, first)))
+            .collect();
+        if let Some((name, a, b)) = named.first() {
+            out.push(format!(
+                "The text prints {{given.{name}}} in {} and not in {}. Each language says the same problem, so each \
+                 prints the same givens.",
+                a.language, b.language
+            ));
+            continue;
+        }
+        let mut sorted_a = first.order.clone();
+        sorted_a.sort();
+        let mut sorted_b = other.order.clone();
+        sorted_b.sort();
+        if first.order != other.order && sorted_a == sorted_b {
+            out.push(format!(
+                "The numbers come in another order in {} ({}) than in {} ({}). If the two say the same thing, state the \
+                 numbers once, as givens, and each language prints the same number for the same thing: {{given.apples}}.",
+                other.language,
+                other.order.join(", "),
+                first.language,
+                first.order.join(", ")
+            ));
+            continue;
+        }
+        for (of, mine) in &first.amounts {
+            let Some(theirs) = other.amounts.get(of) else { continue };
+            if mine.keys().any(|u| theirs.contains_key(u)) {
+                continue;
+            }
+            let said = |units: &BTreeMap<String, String>| {
+                let name = if of.starts_with('⟦') { format!("{{given.{}}}", of.trim_matches(['⟦', '⟧'])) } else { of.clone() };
+                format!("{name} {}", units.values().next().cloned().unwrap_or_default())
+            };
+            out.push(format!(
+                "The text says {} in {} and {} in {}: two units for one amount. Each language gives the same amounts in \
+                 the same units.",
+                said(mine),
+                first.language,
+                said(theirs),
+                other.language
+            ));
+            break;
+        }
+    }
+    out
+}
+
+/* ---------- an answer that leaves solutions out, a sign typed, a verdict tried ---------- */
+
+fn equations_in(text: &str) -> Vec<(String, String, String)> {
+    let mut spans: Vec<String> = Vec::new();
+    let rest = regex!(r"\\\((.*?)\\\)").replace_all(text, |c: &regex_lite::Captures| {
+        spans.push(c[1].to_string());
+        " ; ".to_string()
+    });
+    for piece in regex!(r"[;?!]|[.,](?:\s|$)").split(&rest) {
+        let Some(at) = piece.find('=') else { continue };
+        if piece[at + 1..].contains('=') {
+            continue;
+        }
+        let keep = |w: &&str| !regex!(r"[A-Za-z\x{00c0}-\x{024f}]{2,}").is_match(w) && regex!(r"^[0-9A-Za-z^(){}+\-−*/.·×]+$").is_match(w);
+        let mut left: Vec<&str> = piece[..at].split_whitespace().rev().take_while(|w| keep(w)).collect();
+        left.reverse();
+        let right: Vec<&str> = piece[at + 1..].split_whitespace().take_while(|w| keep(w)).collect();
+        spans.push(format!("{} = {}", left.join(" "), right.join(" ")));
+    }
+    let mut found = Vec::new();
+    for span in spans {
+        let sides: Vec<&str> = span.split('=').collect();
+        if sides.len() != 2 || sides[0].trim().is_empty() || sides[1].trim().is_empty() || regex!(r"[<>≤≥]|\\(?:le|ge|lt|gt|ne)\b").is_match(&span) {
+            continue;
+        }
+        found.push((span.split_whitespace().collect::<Vec<_>>().join(" "), sides[0].to_string(), sides[1].to_string()));
+    }
+    found
+}
+
+fn dropped_solution(problem: &JsonValue, worked: &Value) -> Option<String> {
+    if !worked.is_number() {
+        return None;
+    }
+    let solve = regex!(r"(?i)\b(?:solve|solutions?|roots|zeros|resuelve|resuelva|resolver|soluci[oó]n(?:es)?|ra[ií]ces|ceros)\b");
+    let for_one = regex!(r"(?i)[<>≤≥≠]|\\(?:le|ge|lt|gt|neq?)\b|\b(?:positiv[eoa]s?|negativ[eoa]s?|greater|larger|smaller|less|least|greatest|mayor|menor|one solution|una soluci[oó]n|is not|not equal|non-?zero|no es|distint[oa]s? de)\b");
+    for language in text_langs(problem) {
+        let given = given_for(problem.get("given"), &language);
+        let words = fill(&text_in(problem, &language).join(" "), given.as_ref(), &Kept::new(), None);
+        if !solve.is_match(&words) || for_one.is_match(&words) {
+            continue;
+        }
+        for (written, left, right) in equations_in(&words) {
+            let Some((_, roots)) = solutions(&left, &right) else { continue };
+            if roots.len() < 2 || !roots.iter().any(|r| math_engine_dsl::eval::values_equal(r, worked).unwrap_or(false)) {
+                continue;
+            }
+            let others: Vec<String> = roots.iter().map(|r| r.to_string()).collect();
+            return Some(format!(
+                "The problem asks to solve {written}, which has {} solutions, {}, and the answer gives one. For every \
+                 solution the check returns them all, as solve(P(...)) does, and the pack states them all: {}. Where one \
+                 is wanted, the problem's words say which, as \"the positive solution\" does.",
+                roots.len(),
+                others.join(" and "),
+                others.join(", ")
+            ));
+        }
+    }
+    None
+}
+
+fn typed_sign(check: &str, worked: &Value) -> Option<String> {
+    let Value::Text(worked) = worked else { return None };
+    if !regex!(r"^\s*\\?[A-Za-z]+\s*(?:<=?|>=?|≤|≥|\\(?:le|ge|lt|gt|leq|geq)\b)\s*\S").is_match(worked) {
+        return None;
+    }
+    let mut signs = BTreeSet::new();
+    for piece in pieces(check) {
+        let Some(text) = piece.text() else { continue };
+        for m in regex!(r"<=?|>=?|≤|≥|\\(?:le|ge|lt|gt|leq|geq)\b").find_iter(text) {
+            signs.insert(if regex!(r"^(?:<|≤|\\l)").is_match(m.as_str()) { "below" } else { "above" });
+        }
+    }
+    (signs.len() == 1).then(|| {
+        format!(
+            "check types the sign of {} itself, so nothing worked out which way it points: dividing by a number below \
+             zero turns it. Have the kit solve the inequality: solve_ineq(a, b, \">\") solves a·x > b, and turns the sign \
+             where a is below zero.",
+            worked.trim()
+        )
+    })
+}
+
+fn verdict_doubt(worked: &Value) -> Option<String> {
+    let Value::Text(worked) = worked else { return None };
+    const VERDICTS: &[&str] = &["always", "sometimes", "never", "siempre", "a veces", "nunca"];
+    VERDICTS.contains(&worked.trim().to_lowercase().as_str()).then(|| {
+        format!(
+            "check gives {} from cases it works through itself, and nothing the kit decides. Trying cases proves \
+             sometimes at best, and never always or never, so a check like this can confirm a false always. \
+             Use always(), claim(), claim_divisors() or divides() to decide it.",
+            worked.trim()
+        )
+    })
+}
+
+/* ---------- a count the picture asks for ---------- */
+
+fn count_out_note(problem: &JsonValue, check: &str, numbers: Option<&JsonValue>, said: Option<&JsonValue>) -> Option<String> {
+    let figure = problem.get("figure").filter(|f| f.is_object())?;
+    let all = pieces(check);
+    if !all.iter().enumerate().any(|(i, p)| p.word() == Some("any") && i > 0 && all[i - 1].mark() == Some(".")) {
+        return None;
+    }
+    let mut counts: Vec<JsonValue> = Vec::new();
+    fn walk(v: &JsonValue, counts: &mut Vec<JsonValue>) {
+        match v {
+            JsonValue::Array(items) => items.iter().for_each(|i| walk(i, counts)),
+            JsonValue::Object(map) => {
+                if let Some(any) = map.get("any") {
+                    match any {
+                        JsonValue::Array(items) => counts.extend(items.iter().cloned()),
+                        other => counts.push(other.clone()),
+                    }
+                }
+                map.iter().filter(|(k, _)| *k != "any").for_each(|(_, i)| walk(i, counts));
+            }
+            _ => {}
+        }
+    }
+    walk(figure, &mut counts);
+    let as_text = |v: &JsonValue| match v {
+        JsonValue::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    for language in text_langs(problem) {
+        let marks = marks_in(numbers, &language);
+        let given = given_for(problem.get("given"), &language);
+        let mut set = Stated::default();
+        let mut digits = Vec::new();
+        for line in text_in(problem, &language) {
+            let words = fill(&line, given.as_ref(), &Kept::new(), None);
+            if let Some(m) = &marks {
+                set.state_all(&from_local(&words, m));
+            }
+            set.state_all(&words);
+            set.state_words(&words, &language, said.and_then(|s| s.get(&language)));
+            digits.extend(numbers_in(&set_plain(&words)));
+        }
+        let missing: Vec<String> = counts.iter().map(as_text).filter(|c| !set.has(&plain(c))).collect();
+        if set.numbers.is_empty() || missing.is_empty() {
+            continue;
+        }
+        let shown = if counts.len() > 1 { JsonValue::Array(counts.clone()).to_string() } else { counts[0].to_string() };
+        return Some(format!(
+            "The picture asks for {} to be marked (any = {shown}), and the {language} text does not say {}{}. The number in \
+             the words and the number in the picture have to be the same.",
+            listed(&counts.iter().map(as_text).collect::<Vec<_>>()),
+            listed(&missing),
+            if digits.is_empty() { String::new() } else { format!(": it says {}", listed(&digits)) }
+        ));
+    }
+    None
+}
+
+/* ---------- the place a problem rounds to ---------- */
+
+fn place_word(word: &str) -> Option<&'static str> {
+    Some(match word {
+        "tenth" | "tenths" | "decima" => "0.1",
+        "hundredth" | "hundredths" | "cent" | "penny" | "centesima" | "centavo" | "centimo" => "0.01",
+        "thousandth" | "thousandths" | "milesima" => "0.001",
+        "whole" | "integer" | "one" | "ones" | "unit" | "dollar" | "unidad" | "entero" => "1",
+        "ten" | "tens" | "decena" => "10",
+        "hundred" | "hundreds" | "centena" => "100",
+        "thousand" | "thousands" | "millar" => "1000",
+        _ => return None,
+    })
+}
+
+fn places_named(problem: &JsonValue) -> Vec<String> {
+    let mut out = Vec::new();
+    for language in text_langs(problem) {
+        let text = format!(" {} ", regex!(r"[^a-z0-9.,]+").replace_all(&bare(&text_in(problem, &language).join(" ")), " "));
+        for c in regex!(r" (?:nearest|closest) (\d+(?:\.\d+)?|[a-z]+)").captures_iter(&text) {
+            let w = &c[1];
+            // "Which ten is 3 nearest: 0 or 10?" offers two answers and names no place, and nothing is rounded to 0.
+            let choice = text[c.get(0).unwrap().end()..].strip_prefix(" or ").is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
+            let step = if w.starts_with(|c: char| c.is_ascii_digit()) {
+                Some(plain(w.trim_end_matches('.'))).filter(|step| !choice && step.chars().any(|c| ('1'..='9').contains(&c)))
+            } else {
+                place_word(w).map(str::to_string)
+            };
+            if let Some(s) = step {
+                push_once(&mut out, s);
+            }
+        }
+        for c in regex!(r" ([a-z]+) mas (?:cercan[oa]|proxim[oa]) ").captures_iter(&text) {
+            if let Some(s) = place_word(&c[1]) {
+                push_once(&mut out, s.to_string());
+            }
+        }
+        for c in regex!(r" (\d|[a-z]+) (?:decimal places?|decimals|decimales|cifras decimales|lugares decimales) ").captures_iter(&text) {
+            let s = match &c[1] {
+                "one" | "1" | "un" | "una" => "0.1",
+                "two" | "2" | "dos" => "0.01",
+                "three" | "3" | "tres" => "0.001",
+                _ => continue,
+            };
+            push_once(&mut out, s.to_string());
+        }
+    }
+    out
+}
+
+/// The step 10^-places is, as a plain number: round(x, 2) rounds to 0.01.
+fn step_of(places: i64) -> String {
+    if places >= 0 {
+        if places == 0 { "1".into() } else { format!("0.{}1", "0".repeat(places as usize - 1)) }
+    } else {
+        format!("1{}", "0".repeat((-places) as usize))
+    }
+}
+
+fn places_of(step: &str) -> Option<i64> {
+    let zeros = |digits: &str| digits.bytes().all(|b| b == b'0');
+    if let Some(rest) = step.strip_prefix("0.") {
+        return rest.strip_suffix('1').filter(|before| zeros(before)).map(|_| rest.len() as i64);
+    }
+    step.strip_prefix('1').filter(|after| zeros(after)).map(|after| -(after.len() as i64))
+}
+
+/// The place each round( ) and rounded( ) in a check rounds to, where it is written out: round(x, 2) and
+/// rounded(x, 0.01) both round to 0.01. None where any of them is worked out.
+fn steps_rounded(code: &str) -> Option<Vec<String>> {
+    let all = pieces(code);
+    let mut out = Vec::new();
+    for (i, piece) in all.iter().enumerate() {
+        let by_step = piece.word() == Some("rounded");
+        if !(by_step || piece.word() == Some("round")) || all.get(i + 1).and_then(Piece::mark) != Some("(") || (i > 0 && all[i - 1].mark() == Some(".")) {
+            continue;
+        }
+        let mut depth = 0;
+        let mut parts: Vec<Vec<&Piece>> = vec![Vec::new()];
+        for p in &all[i + 1..] {
+            match p.mark() {
+                Some("(" | "[" | "{") => {
+                    depth += 1;
+                    if depth == 1 {
+                        continue;
+                    }
+                }
+                Some(")" | "]" | "}") => {
+                    depth -= 1;
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                Some(",") if depth == 1 => {
+                    parts.push(Vec::new());
+                    continue;
+                }
+                _ => {}
+            }
+            parts.last_mut().unwrap().push(p);
+        }
+        match parts.get(1).map(|s| s.as_slice()) {
+            None => out.push("1".to_string()),
+            Some([Piece::Number(n)]) if by_step => out.push(plain(n)),
+            Some(_) if by_step => return None,
+            Some([Piece::Number(n)]) => out.push(step_of(n.parse().ok()?)),
+            Some([Piece::Mark("-"), Piece::Number(n)]) => out.push(step_of(-n.parse::<i64>().ok()?)),
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
+fn place_doubt(problem: &JsonValue, name: &str, code: &str) -> Option<String> {
+    let asked = places_named(problem);
+    let steps = steps_rounded(code)?;
+    if asked.len() != 1 || steps.is_empty() || steps.contains(&asked[0]) {
+        return None;
+    }
+    let percent = problem.get("show_as").and_then(JsonValue::as_str) == Some("percent")
+        || problem.get("answer").and_then(JsonValue::as_str).is_some_and(|a| a.trim_end().ends_with('%'));
+    if percent {
+        if let Some(p) = places_of(&asked[0]) {
+            if steps.contains(&step_of(p + 2)) {
+                return None;
+            }
+        }
+    }
+    let by_step = regex!(r"\brounded\s*\(").is_match(code);
+    let how = match places_of(&asked[0]) {
+        Some(places) if !by_step => format!("round(value, {places})"),
+        _ => format!("rounded(value, {})", asked[0]),
+    };
+    Some(format!(
+        "The problem asks to round to {}, and {name} rounds to {}. Round to the place the problem names: {how}.",
+        asked[0],
+        steps.join(" and to ")
+    ))
+}
+
+/* ---------- facts a problem takes as known ---------- */
+
+struct Fact {
+    kind: String,
+    number: String,
+    names: String,
+    says: String,
+    kit: String,
+    coin: bool,
+}
+
+fn facts_named(problem: &JsonValue) -> Vec<Fact> {
+    let mut units: BTreeMap<&'static str, BTreeMap<&'static str, (UnitRow, String)>> = BTreeMap::new();
+    let mut coins: BTreeMap<String, i64> = BTreeMap::new();
+    let mut read = |text: &str, language: &str| {
+        let names = unit_words(language);
+        for word in regex!(r"[^a-z]+").split(&bare(text)) {
+            if !names.contains(&word) {
+                continue;
+            }
+            if let Some(unit) = unit_named(word) {
+                units.entry(unit.family).or_default().entry(unit.name).or_insert_with(|| (unit, word.to_string()));
+            }
+        }
+        if language != "en" {
+            return;
+        }
+        let words: Vec<String> = regex!(r"[^a-z]+").split(&bare(text)).map(str::to_string).collect();
+        let money = words.iter().any(|w| regex!(r"^(?:cents?|coins?|nickels?|dimes?|penny|pennies)$").is_match(w));
+        for w in &words {
+            let worth = match w.as_str() {
+                "nickel" | "nickels" => 5,
+                "dime" | "dimes" => 10,
+                "quarter" | "quarters" => 25,
+                _ => continue,
+            };
+            if money || !w.starts_with("quarter") {
+                coins.insert(w.trim_end_matches('s').to_string(), worth);
+            }
+        }
+    };
+    for language in text_langs(problem) {
+        read(&text_in(problem, &language).join(" "), &language);
+        let unit = unit_in(problem, &language);
+        if !unit.is_empty() {
+            read(&unit, &language);
+        }
+    }
+    let mut facts = Vec::new();
+    for (family, named) in &units {
+        let mut list: Vec<&(UnitRow, String)> = named.values().collect();
+        list.sort_by(|a, b| b.0.size.cmp(&a.0.size));
+        for (i, big) in list.iter().enumerate() {
+            for small in &list[i + 1..] {
+                if big.0.size % small.0.size != 0 {
+                    continue;
+                }
+                let number = (big.0.size / small.0.size).to_string();
+                facts.push(Fact {
+                    kind: family.to_string(),
+                    number: number.clone(),
+                    names: format!("{} and {}", small.1, big.1),
+                    says: format!("1 {} is {number} {}", big.0.name, small.0.name),
+                    kit: format!("qty(1, \"{}\") / qty(1, \"{}\")", big.0.name, small.0.name),
+                    coin: false,
+                });
+            }
+        }
+    }
+    for (name, worth) in coins {
+        facts.push(Fact {
+            kind: format!("coin {name}"),
+            number: worth.to_string(),
+            names: format!("a {name}"),
+            says: format!("a {name} is {worth} cents"),
+            kit: String::new(),
+            coin: true,
+        });
+    }
+    facts
+}
+
+/// The answer in one unit and the problem's amounts in another of the same kind, with nothing that turns one into the
+/// other: the page engine's unconvertedDoubts. The amounts' units are those written after a number in the text and the
+/// picture's unit; "in" alone after a number is left out, since 5 in all is no length. A check that works in units
+/// (qty, unit) has them held to the answer's by the engine, and is left to it.
+fn unconverted_doubts(problem: &JsonValue, code: &str, told: &Stated) -> Vec<String> {
+    let languages = text_langs(problem);
+    let Some(answer) = languages.iter().find_map(|l| {
+        let word = unit_in(problem, l);
+        (!word.is_empty()).then(|| measured(&word)).flatten()
+    }) else {
+        return Vec::new();
+    };
+    let mut named: Vec<UnitRow> = Vec::new();
+    let mut add = |word: &str| {
+        if let Some(one) = measured(word) {
+            if one.unit.family == answer.unit.family && !named.iter().any(|u| u.name == one.unit.name) {
+                named.push(one.unit);
+            }
+        }
+    };
+    if let Some(JsonValue::String(unit)) = problem.get("figure").and_then(|f| f.get("unit")) {
+        add(unit);
+    }
+    let after = regex!(r"(?:\d|\})\s*(?:\\\)\s*)?(?:\\(?:text|mathrm)\s*\{\s*)?((?:sq\.?|square|cu\.?|cubic)\s+)?([A-Za-zÀ-ÿ]+\.?)(\s*\})?");
+    for language in &languages {
+        let words = text_in(problem, language).join(" ");
+        for caps in after.captures_iter(&words) {
+            if bare(&caps[2]) == "in" && caps.get(3).is_none() {
+                continue;
+            }
+            add(&format!("{}{}", caps.get(1).map_or("", |m| m.as_str()), &caps[2]));
+        }
+    }
+    if named.is_empty() || named.iter().any(|u| u.name == answer.unit.name) {
+        return Vec::new();
+    }
+    let all = pieces(code);
+    let mut wrote = HashSet::new();
+    for (i, piece) in all.iter().enumerate() {
+        if let Piece::Number(n) = piece {
+            wrote.insert(plain(n));
+        }
+        if let Some(w) = piece.word() {
+            if matches!(w, "qty" | "unit" | "Amount") && all.get(i + 1).and_then(Piece::mark) == Some("(") {
+                return Vec::new();
+            }
+        }
+    }
+    let from = &named[0];
+    let (big, small) = if from.size > answer.unit.size { (from, &answer.unit) } else { (&answer.unit, from) };
+    let each = big.size / small.size;
+    if big.size % small.size != 0 {
+        return Vec::new();
+    }
+    let numbers: Vec<String> = [each, each.pow(u32::from(answer.power))].iter().filter(|n| **n > 1).map(|n| n.to_string()).collect();
+    if numbers.is_empty() || numbers.iter().any(|n| wrote.contains(n) || told.has(n)) {
+        return Vec::new();
+    }
+    vec![format!(
+        "The problem gives its amounts in {}, and the answer is in {}. check never turns one into the other: 1 {} is {each} {}. \
+         Use the fact, or have the kit do it: unit(qty(1, \"{}\"), \"{}\"). Or give the answer in {}.",
+        from.name, answer.word, big.name, small.name, from.name, answer.unit.name, from.name
+    )]
+}
+
+fn fact_doubts(problem: &JsonValue, codes: &[(String, String)], told: &Stated) -> Vec<String> {
+    let facts = facts_named(problem);
+    let mut out = Vec::new();
+    if facts.is_empty() {
+        return out;
+    }
+    let percent = text_langs(problem).iter().any(|l| regex!(r"(?i)%|percent|per cent|por ciento").is_match(&text_in(problem, l).join(" ")));
+    let numbers: Vec<&String> = facts.iter().map(|f| &f.number).collect();
+    for (name, code) in codes {
+        let all = pieces(code);
+        let (mut wrote, mut called, mut taken, mut tens_used) = (HashSet::new(), HashSet::new(), Vec::<String>::new(), Vec::<String>::new());
+        let mut in_known = 0usize;
+        for (i, piece) in all.iter().enumerate() {
+            if let Some(w) = piece.word() {
+                if all.get(i + 1).and_then(Piece::mark) == Some("(") {
+                    called.insert(w.to_string());
+                }
+            }
+            let written: Vec<String> = match piece {
+                Piece::Number(n) => vec![plain(n)],
+                Piece::Text(t) => written_in(t).iter().map(|n| plain(n)).collect(),
+                _ => Vec::new(),
+            };
+            wrote.extend(written.iter().cloned());
+            if piece.mark() == Some("(") && i > 0 && all[i - 1].word() == Some("known") {
+                in_known += 1;
+                continue;
+            }
+            if in_known > 0 {
+                if piece.mark() == Some(")") {
+                    in_known -= 1;
+                }
+                for n in &written {
+                    if !counted(n) && !numbers.contains(&n) && !taken.contains(n) {
+                        taken.push(n.clone());
+                    }
+                }
+                continue;
+            }
+            if let Piece::Number(n) = piece {
+                let p = plain(n);
+                if tens(&p) && !told.has(&p) && !(percent && p == "100") && !tens_used.contains(&p) {
+                    tens_used.push(p);
+                }
+            }
+        }
+        let mut kinds: Vec<&String> = Vec::new();
+        for f in &facts {
+            if !kinds.contains(&&f.kind) {
+                kinds.push(&f.kind);
+            }
+        }
+        for kind in kinds {
+            let mine: Vec<&Fact> = facts.iter().filter(|f| &f.kind == kind).collect();
+            let coin = mine[0].coin;
+            let metric = mine.iter().all(|f| tens(&f.number));
+            let used = (!coin && (called.contains("qty") || called.contains("unit")))
+                || mine.iter().any(|f| wrote.contains(&f.number))
+                || (metric && wrote.iter().filter(|n| tens(n)).count() > 1);
+            let odd: Vec<String> = if coin {
+                taken.clone()
+            } else {
+                taken.iter().cloned().chain(tens_used.iter().filter(|n| !mine.iter().any(|f| &f.number == *n)).cloned()).collect()
+            };
+            if used || odd.is_empty() {
+                continue;
+            }
+            let fact = mine[0];
+            let number = &odd[0];
+            let known = taken.contains(number);
+            let lookup = if fact.kit.is_empty() { String::new() } else { format!(", or the kit can look it up: {}", fact.kit) };
+            out.push(format!(
+                "The problem names {}, and {}. {name} never uses {}: it {}. If it {}, it needs the {}{lookup}. If the {number} \
+                 is another fact, {}",
+                fact.names,
+                fact.says,
+                fact.number,
+                if known { format!("takes {number} as known") } else { format!("uses {number}, which the problem does not state") },
+                if coin { "counts what the coin is worth" } else { "turns one into the other" },
+                fact.number,
+                if known {
+                    "say which in a comment beside it.".to_string()
+                } else {
+                    format!("mark it as known: known({number}).")
+                }
+            ));
+        }
+    }
+    out
+}
+
+/* ---------- the places words fill from the problem ---------- */
+
+const WRITTEN: &[&str] = &["text", "work", "hints", "solution", "steps", "key_steps", "look_for"];
+const KEPT_IN: &[&str] = &["hints", "solution", "steps", "key_steps"];
+
+pub fn place_notes(problem: &JsonValue, kept: Option<&Kept>) -> Vec<String> {
+    let mut out = Vec::new();
+    let open = problem.get("open").and_then(JsonValue::as_bool) == Some(true);
+    let given = problem.get("given");
+    let has_given = |name: &str| given.and_then(|g| g.get(name)).is_some();
+    let place = regex!(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}");
+    for field in WRITTEN {
+        let Some(JsonValue::Object(table)) = problem.get(*field) else { continue };
+        for value in table.values() {
+            for line in lines_of(Some(value)) {
+                // A 0 written in front of a letter or a bracket prints a term that is not there: 0x.
+                for math in regex!(r"\\\(([\s\S]*?)\\\)").captures_iter(&line) {
+                    let math = &math[1];
+                    for c in place.captures_iter(math) {
+                        let whole = c.get(0).unwrap();
+                        let zero = if &c[1] == "given" {
+                            given.and_then(|g| g.get(&c[2])).is_some_and(|v| {
+                                let t = match v {
+                                    JsonValue::String(s) => s.trim().to_string(),
+                                    other => other.to_string(),
+                                };
+                                regex!(r"^-?0+(?:\.0+)?$").is_match(&t)
+                            })
+                        } else {
+                            kept.and_then(|k| k.get(&c[2])).is_some_and(|k| k.formatted == "0")
+                        };
+                        let before = &math[..whole.start()];
+                        if zero && !grouped_at(before) && in_front_at(before, &math[whole.end()..]) {
+                            push_once(
+                                &mut out,
+                                format!(
+                                    "{{{}.{}}} is written in front of a letter or a bracket, and it is 0, so it prints a term \
+                                     that is not there, such as 0x. Leave that term out of what is written, or use another number.",
+                                    &c[1], &c[2]
+                                ),
+                            );
+                        }
+                    }
+                }
+                for c in place.captures_iter(&line) {
+                    let written = format!("{{{}.{}}}", &c[1], &c[2]);
+                    let where_ = format!("the problem's {field}");
+                    if &c[1] == "given" {
+                        if !has_given(&c[2]) {
+                            push_once(&mut out, format!("{written} is written in {where_}, and the problem's given has no {}.", &c[2]));
+                        }
+                    } else if !KEPT_IN.contains(field) && !(open && *field == "look_for") {
+                        push_once(&mut out, format!("{written} is written in {where_}. A value a check kept goes in the steps of a solution or in a hint."));
+                    } else if kept.is_some_and(|k| !k.contains_key(&c[2])) {
+                        push_once(
+                            &mut out,
+                            format!(
+                                "{written} is written in {where_}, and check keeps no value by that name. In check, write \
+                                 keep(\"{}\", value).",
+                                &c[2]
+                            ),
+                        );
+                    }
+                }
+            }
+        }
+    }
+    for (kind, name) in places_in_picture(problem.get("figure")) {
+        let written = format!("{{{kind}.{name}}}");
+        if kind == "given" {
+            if !has_given(&name) {
+                push_once(&mut out, format!("{written} is written in the problem's figure, and the problem's given has no {name}."));
+            }
+        } else {
+            push_once(
+                &mut out,
+                format!("{written} is written in the problem's figure. A value a check kept is printed on the key: write it in key_figure."),
+            );
+        }
+    }
+    // The key's picture may print a given and a value the check kept, as a number or words.
+    for (kind, name) in places_in_picture(problem.get("key_figure")) {
+        let written = format!("{{{kind}.{name}}}");
+        if kind == "given" {
+            if !has_given(&name) {
+                push_once(&mut out, format!("{written} is written in the problem's key_figure, and the problem's given has no {name}."));
+            }
+        } else if let Some(kept) = kept {
+            match kept.get(&name) {
+                None => push_once(
+                    &mut out,
+                    format!(
+                        "{written} is written in the problem's key_figure, and check keeps no value by that name. In check, \
+                         write keep(\"{name}\", value)."
+                    ),
+                ),
+                Some(entry) if entry.math => push_once(
+                    &mut out,
+                    format!(
+                        "{written} is written in the problem's key_figure, and {} is math. A picture's label prints a number \
+                         or words: keep a number for it.",
+                        entry.formatted
+                    ),
+                ),
+                Some(_) => {}
+            }
+        }
+    }
+    out
+}
+
+const OPEN_TIES: &str = "Write a number the words give as {given.name}, and one worked out as {kept.name}, kept by the \
+    problem's check. Where the problem has one answer, give it answer and check, and where any of several answers is \
+    right, varies = true with a check that tests one.";
+
+/// A number an open problem's look_for says that the problem does not state, nothing worked out and no equation that
+/// holds writes: typed in, and checked by nothing. kept: what its check kept; siblings: what the other parts answer.
+pub fn open_doubts(problem: &JsonValue, kept: &Kept, siblings: &[String], told: &Stated, numbers: Option<&JsonValue>, langs: &[String]) -> Vec<String> {
+    let mut vouched: HashSet<String> = HashSet::new();
+    for entry in kept.values() {
+        for token in numbers_in(&entry.formatted) {
+            vouched.insert(plain(&token));
+        }
+    }
+    for answer in siblings {
+        for token in numbers_in(answer) {
+            vouched.insert(plain(&token));
+        }
+    }
+    let Some(JsonValue::Object(lines)) = problem.get("look_for") else { return Vec::new() };
+    let mut odd: Vec<(String, Vec<String>)> = Vec::new();
+    for (language, said) in lines {
+        let marks = marks_in(numbers, language);
+        let given = given_for(problem.get("given"), language);
+        let mut mine: Vec<String> = Vec::new();
+        for line in lines_of(Some(said)) {
+            let mut text = unquoted(&fill(&line, given.as_ref(), kept, marks.as_ref()));
+            if let Some(m) = &marks {
+                text = from_local(&text, m);
+            }
+            let mut held: HashSet<String> = HashSet::new();
+            for written in typed_holding(&text, None) {
+                for token in numbers_in(&written) {
+                    held.insert(plain(&token));
+                }
+            }
+            let words: Vec<String> = segments(&text)
+                .into_iter()
+                .map(|(math, part)| {
+                    if math {
+                        let bare_of_commands = regex!(r"\\[A-Za-z]+").replace_all(&part, "");
+                        if bare_of_commands.chars().any(|c| c.is_ascii_alphabetic()) { " ".to_string() } else { part }
+                    } else {
+                        part
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+                .split_whitespace()
+                .filter(|word| {
+                    let w = regex!(r"\\(?:frac|dfrac|tfrac|times|cdot|div|sqrt)").replace_all(word, "");
+                    !w.chars().any(|c| c.is_ascii_alphabetic() || ('\u{c0}'..='\u{24f}').contains(&c))
+                })
+                .map(str::to_string)
+                .collect();
+            for token in numbers_in(&set_plain(&words.join(" "))) {
+                let key = plain(&token);
+                if told.numbers.contains(&key) || vouched.contains(&key) || held.contains(&key) || COUNTED_RE.is_match(&key) {
+                    continue;
+                }
+                if !mine.contains(&token) {
+                    mine.push(token);
+                }
+            }
+        }
+        if !mine.is_empty() {
+            odd.push((language.clone(), mine));
+        }
+    }
+    let many = lines.len() > 1 && langs.len() > 1;
+    odd.into_iter()
+        .map(|(language, tokens)| {
+            format!(
+                "look_for{} says {}, which the problem does not state, and nothing worked {} out. {OPEN_TIES}",
+                if many { format!(" ({language})") } else { String::new() },
+                listed(&tokens),
+                if tokens.len() > 1 { "them" } else { "it" }
+            )
+        })
+        .collect()
+}
+
+static COUNTED_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| re(r"^(0|1|2|10+|0\.0*1)$"));
+
+/// The ties that belong to a whole problem, its parts taken together: a given no check reads, a picture no check
+/// looks at, a picture that shows the answer, and two languages that state different numbers. working: the code of
+/// every check and second way it has; answers: every answer it states.
+pub fn shared_ties(
+    problem: &JsonValue,
+    working: &[&str],
+    answers: &[String],
+    told_without_figure: &Stated,
+    numbers: Option<&JsonValue>,
+    number_words: Option<&JsonValue>,
+    example: bool,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for doubt in [
+        unread_givens(problem, working),
+        picture_ignored(problem, working, told_without_figure),
+        picture_shows_answer(problem, working, answers, told_without_figure, example),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        out.push(doubt);
+    }
+    out.extend(languages_agree(problem, numbers, number_words));
+    out
+}
+
+/* ---------- all of it, for one problem ---------- */
+
+/// One problem as the words checks see it.
+pub struct Seen<'a> {
+    /// The problem as the pack writes it, with nothing left out.
+    pub raw: &'a JsonValue,
+    pub langs: &'a [String],
+    pub numbers: Option<&'a JsonValue>,
+    pub number_words: Option<&'a JsonValue>,
+    /// What check worked out, and what it kept. None where check did not run.
+    pub worked: Option<&'a Value>,
+    pub kept: Option<&'a Kept>,
+    /// check, cross_check and each trap, by name.
+    pub codes: Vec<(String, String)>,
+    /// Every number the problem states, and those it states without its picture.
+    pub told: &'a Stated,
+    pub told_without_figure: &'a Stated,
+    pub example: bool,
+    /// One part of a problem in parts: its lines and what the parts share are read once, for the whole problem.
+    pub part: bool,
+}
+
+#[derive(Default)]
+pub struct Said {
+    pub notes: Vec<String>,
+    pub doubts: Vec<String>,
+}
+
+pub fn problem_words(seen: &Seen) -> Said {
+    let mut said = Said::default();
+    let raw = seen.raw;
+    let empty = Kept::new();
+    let kept = seen.kept.unwrap_or(&empty);
+
+    // The equations of every line, with the line's given, kept values and answer written in.
+    let lines = texts_of(raw, "", seen.langs);
+    let answer = raw.get("answer").cloned();
+    let given = raw.get("given").cloned();
+    let numbers = seen.numbers.cloned();
+    let first = seen.langs.first().cloned().unwrap_or_else(|| "en".into());
+    if !seen.part { said.doubts.extend(typed_doubts(
+        &lines,
+        |line| {
+            let language = line.language.clone().unwrap_or_else(|| first.clone());
+            Fills {
+                given: given_for(given.as_ref(), &language),
+                kept,
+                answer: match &answer {
+                    Some(JsonValue::String(s)) => Some(s.clone()),
+                    Some(JsonValue::Object(by)) => by.get(&language).and_then(JsonValue::as_str).map(str::to_string),
+                    _ => None,
+                },
+            }
+        },
+        |language| marks_in(numbers.as_ref(), language.unwrap_or(&first)),
+    )); }
+
+    said.notes.extend(place_notes(raw, seen.kept));
+
+    let working: Vec<&str> = seen.codes.iter().filter(|(n, _)| n == "check" || n == "cross_check").map(|(_, c)| c.as_str()).collect();
+    if let Some((_, check)) = seen.codes.iter().find(|(n, _)| n == "check") {
+        if let Some(note) = count_out_note(raw, check, seen.numbers, seen.number_words) {
+            said.notes.push(note);
+        }
+        said.doubts.extend(fact_doubts(raw, &seen.codes, seen.told));
+        said.doubts.extend(unconverted_doubts(raw, check, seen.told));
+        for (name, code) in seen.codes.iter().filter(|(n, _)| n == "check" || n == "cross_check") {
+            if let Some(d) = place_doubt(raw, name, code) {
+                said.doubts.push(d);
+            }
+        }
+        said.doubts.extend(unit_doubts(raw));
+        if let Some(worked) = seen.worked {
+            said.doubts.extend(operation_doubts(raw, worked));
+        }
+        said.doubts.extend(printed_ties(raw, &seen.codes));
+        let answers: Vec<String> = match raw.get("answer") {
+            Some(JsonValue::String(s)) => vec![s.clone()],
+            Some(JsonValue::Object(by)) => by.values().filter_map(JsonValue::as_str).map(str::to_string).collect(),
+            _ => Vec::new(),
+        };
+        if !seen.part {
+            said.doubts.extend(shared_ties(raw, &working, &answers, seen.told_without_figure, seen.numbers, seen.number_words, seen.example));
+        }
+        if let Some(worked) = seen.worked {
+            for doubt in [dropped_solution(raw, worked), typed_sign(check, worked), verdict_doubt(worked)].into_iter().flatten() {
+                said.doubts.push(doubt);
+            }
+        }
+    }
+    let mut unique = Vec::new();
+    for d in said.doubts {
+        push_once(&mut unique, d);
+    }
+    said.doubts = unique;
+    said
+}
+
+/// The words a pack prints outside its problems: its title, focus and line for the adult, each activity and each
+/// page to print, and the lines of a lesson plan. Each holder with something to say is one result.
+pub fn pack_words(pack: &JsonValue, lines: Option<&JsonValue>, langs: &[String]) -> Vec<(String, Vec<String>)> {
+    let mut holders: Vec<(String, Vec<Line>)> = Vec::new();
+    let mut head = serde_json::Map::new();
+    for key in ["title", "focus", "for_adult"] {
+        if let Some(v) = pack.get(key) {
+            head.insert(key.to_string(), v.clone());
+        }
+    }
+    holders.push(("the pack".into(), texts_of(&JsonValue::Object(head), "", langs)));
+    for (key, id) in [("activity", "activity"), ("material", "material")] {
+        if let Some(JsonValue::Array(items)) = pack.get(key) {
+            for (at, item) in items.iter().enumerate() {
+                holders.push((format!("{id} {}", at + 1), texts_of(item, "", langs)));
+            }
+        }
+    }
+    if let Some(JsonValue::Array(planned)) = lines {
+        let mut all = Vec::new();
+        for one in planned {
+            let Some(text) = one.get("text") else { continue };
+            let wrap = serde_json::json!({ "text": text });
+            for mut line in texts_of(&wrap, "", langs) {
+                line.where_ = one.get("where").and_then(JsonValue::as_str).unwrap_or("A line").to_string();
+                line.place = "plan".into();
+                line.shown = one.get("shown").and_then(JsonValue::as_bool).unwrap_or(false);
+                all.push(line);
+            }
+        }
+        holders.push(("the lines".into(), all));
+    }
+    let numbers = pack.get("numbers").cloned();
+    let none = Kept::new();
+    let empty = &none;
+    let first = langs.first().cloned().unwrap_or_else(|| "en".into());
+    holders
+        .into_iter()
+        .filter_map(|(id, lines)| {
+            let doubts = typed_doubts(&lines, |_| Fills { given: None, kept: empty, answer: None }, |l| marks_in(numbers.as_ref(), l.unwrap_or(&first)));
+            (!doubts.is_empty()).then_some((id, doubts))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_pattern_compiles() {
+        let source = include_str!("words.rs");
+        let found = Regex::new(r#"(?:regex!|re)\((?:&format!\()?r"((?:[^"\\]|\\.)*)""#).unwrap();
+        let mut count = 0;
+        for caps in found.captures_iter(source) {
+            let pattern = caps[1].replace("{cut}", "if").replace("{}", "x");
+            if pattern.contains("(?:regex!") {
+                continue;
+            }
+            Regex::new(&pattern).unwrap_or_else(|e| panic!("{pattern}: {e}"));
+            count += 1;
+        }
+        assert!(count > 50, "{count}");
+    }
+
+    #[test]
+    fn questions_and_operations_are_read() {
+        assert_eq!(question_in("if each box holds 6, how many do 4 boxes hold?", "if"), "how many do 4 boxes hold?");
+        assert_eq!(operation_asked("a hall has 6 rows of 7 chairs. how many chairs are there?", "en").map(|a| a.0), Some("product"));
+        assert_eq!(operation_asked("12 cookies are shared equally by 3 friends. how many does each get?", "en").map(|a| a.0), Some("quotient"));
+        assert_eq!(steps_rounded("round(x * 3, 2)"), Some(vec!["0.01".to_string()]));
+        assert_eq!(steps_rounded("round(x)"), Some(vec!["1".to_string()]));
+        assert_eq!(steps_rounded("round(x, given.p)"), None);
+        assert_eq!(steps_rounded("rounded(given.n, 10) + rounded(x, 0.01) + rounded(y)"), Some(vec!["10".to_string(), "0.01".to_string(), "1".to_string()]));
+        assert_eq!(steps_rounded("rounded(x, given.step)"), None);
+        assert_eq!((places_of("100"), places_of("1"), places_of("0.01"), places_of("15"), places_of("200"), places_of("0.11")), (Some(-2), Some(0), Some(2), None, None, None));
+    }
+
+    #[test]
+    fn a_place_is_read_from_the_problem_and_a_choice_of_answers_is_not() {
+        let named = |text: &str| places_named(&serde_json::json!({"text": {"en": text}}));
+        assert_eq!(named("Round 38 to the nearest ten."), ["10"]);
+        assert_eq!(named("Round 38 to the nearest 5."), ["5"]);
+        assert_eq!(named("Round 3.14159 to two decimal places."), ["0.01"]);
+        assert_eq!(named("Which ten is 3 nearest: 0 or 10?"), [] as [&str; 0]);
+        assert_eq!(named("Which hundred is 260 nearest: 200 or 300?"), [] as [&str; 0]);
+        assert_eq!(named("Is 0.4 nearest 0?"), [] as [&str; 0]);
+        let doubt = |text: &str, check: &str| place_doubt(&serde_json::json!({"text": {"en": text}}), "check", check);
+        assert_eq!(doubt("Round 38 to the nearest hundred.", "rounded(given.n, 10)").as_deref(),
+            Some("The problem asks to round to 100, and check rounds to 10. Round to the place the problem names: rounded(value, 100)."));
+        assert_eq!(doubt("Round 38 to the nearest hundred.", "round(given.n, -1)").as_deref(),
+            Some("The problem asks to round to 100, and check rounds to 10. Round to the place the problem names: round(value, -2)."));
+        assert_eq!(doubt("Round 38 to the nearest 5.", "round(given.n, -1)").as_deref(),
+            Some("The problem asks to round to 5, and check rounds to 10. Round to the place the problem names: rounded(value, 5)."));
+        assert_eq!(doubt("Round 38 to the nearest ten.", "rounded(given.n, 10)"), None);
+        assert_eq!(doubt("Which ten is 3 nearest: 0 or 10?", "rounded(given.n, 10)"), None);
+    }
+}

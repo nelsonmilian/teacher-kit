@@ -19,7 +19,7 @@
 //
 // The math is worked out when the page is built, never as it plays. Beside its function, a story declares it as data:
 //   export const checked = {
-//     values: { half: "3/6", total: "4 * 6" },                 // an expression of the kit's checks (reference/rust-checks.md),
+//     values: { half: "3/6", total: "4 * 6" },                 // an expression in the math engine's language (reference/math-engine.md),
 //                                                              // or [expression, form], as ["7/5", "mixed"]
 //     facts: [["3/6 == 1/2", "3 of 6 bones is 1/2"]],          // each must be true, with the words that say it
 //   };

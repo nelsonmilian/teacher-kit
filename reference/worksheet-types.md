@@ -147,7 +147,7 @@ and lines, and a curve from the function itself: a function of x with its breaks
 equation in x and y, a path traced as t goes on, a polar curve; the region where inequalities hold, the area
 between two graphs, the rectangles of a Riemann sum and a slope field. The axes can count in fractions, in π or in
 powers of ten. It draws a polar grid, a unit circle with an angle and the exact coordinates of its point, a normal
-curve with regions shaded, a sign chart whose signs the kit works out, and x, y and z axes with points and vectors.
+curve with regions shaded, a sign chart whose signs the math engine works out, and x, y and z axes with points and vectors.
 Any of these can be one of several to pick from or to match. It draws an inequality on a number line, a protractor with
 an angle to read, and a diagram built from its measures: triangles and polygons, circles with their chords and tangents,
 marks for what is equal, parallel or square, and constructions. It draws a box of any size, a cylinder, cone, sphere,

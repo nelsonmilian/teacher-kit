@@ -6,8 +6,8 @@ JavaScript. Nothing is installed and no video is rendered. `scripts/build_page.p
 into the page with the worksheet and the key.
 
 The math is worked out when the page is built, never as it plays. Beside the function, `export const checked`
-declares it: the **values** the lesson writes or draws with, and the **facts** it claims, each an expression of
-the kit's checks ([rust-checks.md](rust-checks.md)). The Rust engine works out every value and every fact as the
+declares it: the **values** the lesson writes or draws with, and the **facts** it claims, each an expression in
+the math engine's language ([math-engine.md](math-engine.md)). The math engine works out every value and every fact as the
 page is built, and a fact that is not true stops the build. The build then plays the lesson through once with
 nothing drawn, reads every text it would show, and the page shows only those texts.
 

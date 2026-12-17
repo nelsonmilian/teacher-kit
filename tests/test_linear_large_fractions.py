@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REVERSE = {"=": "=", "<": ">", ">": "<", "<=": ">=", ">=": "<="}
 RUN = """
 import {readFileSync} from "node:fs";
-import {loadKitWasm} from "./src/kit_check.mjs";
-const kit = await loadKitWasm();
+import {loadMathEngineWasm} from "./src/math_engine.mjs";
+const kit = await loadMathEngineWasm();
 const rows = JSON.parse(readFileSync(0, "utf8")).map(statement => {
   const result = kit.solveLinear(statement);
   if (!result.ok) return result;

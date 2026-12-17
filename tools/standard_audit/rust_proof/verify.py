@@ -19,7 +19,7 @@ import threading
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-RUST = ROOT / "rust/crates/kit-math/src/school.rs"
+RUST = ROOT / "rust/crates/math-engine-core/src/school.rs"
 MODULES = (
     "arith.rs", "assignment.rs", "canonical.rs", "complex.rs", "data.rs", "decimal.rs",
     "divisibility.rs", "exponents.rs", "fraction.rs", "geometry.rs", "inverse.rs", "lesson.rs",
@@ -29,26 +29,26 @@ MODULES = (
 SOURCES = {RUST.name: RUST, **{name: RUST.with_suffix("") / name for name in MODULES}}
 # Capture the surrounding runtime separately. These files are not translated to Lean.
 RUNTIME = (
-    "rust/crates/kit-math/src/approx.rs", "rust/crates/kit-math/src/certify.rs",
-    "rust/crates/kit-math/src/clock.rs",
-    "rust/crates/kit-math/src/complex.rs", "rust/crates/kit-math/src/coordinates.rs",
-    "rust/crates/kit-math/src/geom.rs", "rust/crates/kit-math/src/linear.rs",
-    "rust/crates/kit-math/src/linear/numbers.rs", "rust/crates/kit-math/src/matrix.rs",
-    "rust/crates/kit-math/src/poly.rs", "rust/crates/kit-math/src/power.rs",
-    "rust/crates/kit-math/src/quotient.rs",
-    "rust/crates/kit-math/src/radical.rs", "rust/crates/kit-math/src/rational.rs",
-    "rust/crates/kit-math/src/region.rs", "rust/crates/kit-math/src/solver.rs",
-    "rust/crates/kit-math/src/stats.rs", "rust/crates/kit-math/src/unit.rs",
-    "rust/crates/kit-math/src/value.rs", "rust/crates/kit-math/src/writing.rs",
-    "rust/crates/kit-dsl/src/classroom.rs", "rust/crates/kit-dsl/src/data.rs",
-    "rust/crates/kit-dsl/src/eval.rs", "rust/crates/kit-dsl/src/lib.rs",
-    "rust/crates/kit-dsl/src/models.rs", "rust/crates/kit-dsl/src/notation.rs",
-    "rust/crates/kit-dsl/src/polynomial.rs", "rust/crates/kit-dsl/src/pyramid.rs",
-    "rust/crates/kit-dsl/src/shapes.rs", "rust/crates/kit-dsl/src/spatial.rs",
-    "rust/crates/kit-dsl/src/structure.rs",
-    "rust/crates/kit-schema/src/linear.rs", "rust/crates/kit-schema/src/verify.rs",
-    "rust/crates/kit-wasm/src/lib.rs", "src/kit_wasm.mjs", "src/kit_check.mjs", "web/core.js",
-    "web/wasm/kit_check.wasm",
+    "rust/crates/math-engine-core/src/approx.rs", "rust/crates/math-engine-core/src/certify.rs",
+    "rust/crates/math-engine-core/src/clock.rs",
+    "rust/crates/math-engine-core/src/complex.rs", "rust/crates/math-engine-core/src/coordinates.rs",
+    "rust/crates/math-engine-core/src/geom.rs", "rust/crates/math-engine-core/src/linear.rs",
+    "rust/crates/math-engine-core/src/linear/numbers.rs", "rust/crates/math-engine-core/src/matrix.rs",
+    "rust/crates/math-engine-core/src/poly.rs", "rust/crates/math-engine-core/src/power.rs",
+    "rust/crates/math-engine-core/src/quotient.rs",
+    "rust/crates/math-engine-core/src/radical.rs", "rust/crates/math-engine-core/src/rational.rs",
+    "rust/crates/math-engine-core/src/region.rs", "rust/crates/math-engine-core/src/solver.rs",
+    "rust/crates/math-engine-core/src/stats.rs", "rust/crates/math-engine-core/src/unit.rs",
+    "rust/crates/math-engine-core/src/value.rs", "rust/crates/math-engine-core/src/writing.rs",
+    "rust/crates/math-engine-dsl/src/classroom.rs", "rust/crates/math-engine-dsl/src/data.rs",
+    "rust/crates/math-engine-dsl/src/eval.rs", "rust/crates/math-engine-dsl/src/lib.rs",
+    "rust/crates/math-engine-dsl/src/models.rs", "rust/crates/math-engine-dsl/src/notation.rs",
+    "rust/crates/math-engine-dsl/src/polynomial.rs", "rust/crates/math-engine-dsl/src/pyramid.rs",
+    "rust/crates/math-engine-dsl/src/shapes.rs", "rust/crates/math-engine-dsl/src/spatial.rs",
+    "rust/crates/math-engine-dsl/src/structure.rs",
+    "rust/crates/math-engine-schema/src/linear.rs", "rust/crates/math-engine-schema/src/verify.rs",
+    "rust/crates/math-engine-wasm/src/lib.rs", "src/math_engine_wasm.mjs", "src/math_engine.mjs", "web/core.js",
+    "web/wasm/math_engine.wasm",
 )
 BASE = ("Linear", "Bounds", "Families")
 
