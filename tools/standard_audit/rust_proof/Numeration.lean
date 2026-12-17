@@ -1,7 +1,7 @@
 import Arithmetic
 
 /-! Exactness of the kit's standalone place-value, mixed-number, decimal-representation,
-count-sum, and equal-partition checkers (`school/numeration.rs`). -/
+count-sum, equal-partition and fraction word-form checkers (`school/numeration.rs`). -/
 
 namespace TeacherKit.Numeration
 open Aeneas Aeneas.Std Result school TeacherKit.Digits TeacherKit.Fractions TeacherKit.Arithmetic
@@ -393,9 +393,263 @@ theorem check_partition_ok {total share : fraction.Ratio} {parts : U128} {ok : B
         exact ⟨fun heq => ⟨hpnz, (eq_div_iff hpnzq).mpr heq⟩,
                fun ⟨_, hdiv⟩ => (eq_div_iff hpnzq).mp hdiv⟩
 
+/-! ### A fraction in words
+
+Florida's word form (`four-thirds`) and numeral-word form (`4 thirds`) of a fraction, checked byte by byte
+against the word tables in `numeration.rs`. -/
+/-- The words for the counts from 1 to 20. -/
+def countWords : List String :=
+  ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+   "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+
+/-- The name of one part and of more than one, for a whole cut into 2 to 12 equal parts. -/
+def partNames : List (String × String) :=
+  [("half", "halves"), ("third", "thirds"), ("fourth", "fourths"), ("fifth", "fifths"), ("sixth", "sixths"),
+   ("seventh", "sevenths"), ("eighth", "eighths"), ("ninth", "ninths"), ("tenth", "tenths"),
+   ("eleventh", "elevenths"), ("twelfth", "twelfths")]
+
+/-- The word for a count from 1 to 20, and none for any other number. -/
+def countWord (n : Nat) : Option String := if n = 0 then none else countWords[n - 1]?
+
+/-- The numeral for a count from 1 to 20, and none for any other number. -/
+def countNumeral (n : Nat) : Option String := (countWord n).map fun _ => toString n
+
+/-- The name of one part, or of more than one, of a whole cut into 2 to 12 equal parts, and none for any other. -/
+def partWord (bottom : Nat) (one : Bool) : Option String :=
+  if bottom < 2 then none else partNames[bottom - 2]?.map fun names => if one then names.1 else names.2
+
+/-- Florida's word form of `top/bottom`, as `four-thirds`, or with `numeral` its numeral-word form, as `4 thirds`:
+the count, a hyphen or a space, and the name of the parts, singular for one part. Tops from 1 to 20 and bottoms
+from 2 to 12; any other fraction has none. -/
+def fractionWords (top bottom : Nat) (numeral : Bool) : Option String :=
+  (if numeral then countNumeral top else countWord top).bind fun count =>
+    (partWord bottom (top = 1)).map fun part => count ++ (if numeral then " " else "-") ++ part
+
+/-- A slice of bytes spells a word, or is empty where there is no word. -/
+private def spells (s : Slice U8) : Option String → Prop
+  | none => s.val = []
+  | some w => s.val ≠ [] ∧ s.val.map (·.val) = w.toList.map Char.toNat
+
+private theorem count_word_ok (n : U128) :
+    ∃ s, numeration.count_word n = ok s ∧ spells s (countWord n.val) := by
+  unfold numeration.count_word
+  split
+  case h_21 =>
+    refine ⟨_, rfl, ?_⟩
+    have hv : n.val = 0 ∨ 20 < n.val := by
+      simp only [UScalar.eq_equiv, UScalar.val, BitVec.reduceToNat, imp_false] at *
+      omega
+    have hnone : countWord n.val = none := by
+      rcases hv with hv | hv
+      · simp [countWord, hv]
+      · simp only [countWord]
+        split
+        · rfl
+        · exact List.getElem?_eq_none (by simp [countWords]; omega)
+    rw [hnone]
+    simp [spells, numeration.NOTHING, Array.to_slice, Std.Array.empty]
+  all_goals
+    refine ⟨_, rfl, ?_⟩
+    simp [spells, countWord, countWords, Array.to_slice, Array.make, global_simps]
+    simp only [UScalar.val, BitVec.reduceToNat]
+    split <;> rename_i h <;> simp at h
+    subst h
+    decide
+
+private theorem count_numeral_ok (n : U128) :
+    ∃ s, numeration.count_numeral n = ok s ∧ spells s (countNumeral n.val) := by
+  unfold numeration.count_numeral
+  split
+  case h_21 =>
+    refine ⟨_, rfl, ?_⟩
+    have hv : n.val = 0 ∨ 20 < n.val := by
+      simp only [UScalar.eq_equiv, UScalar.val, BitVec.reduceToNat, imp_false] at *
+      omega
+    have hnone : countNumeral n.val = none := by
+      rcases hv with hv | hv
+      · simp [countNumeral, countWord, hv]
+      · simp only [countNumeral, countWord]
+        split
+        · rfl
+        · rw [List.getElem?_eq_none (by simp [countWords]; omega)]; rfl
+    rw [hnone]
+    simp [spells, numeration.NOTHING, Array.to_slice, Std.Array.empty]
+  all_goals
+    refine ⟨_, rfl, ?_⟩
+    simp [spells, countNumeral, countWord, countWords, Array.to_slice, Array.make, Array.repeat, global_simps]
+    simp only [UScalar.val, BitVec.reduceToNat]
+    split <;> rename_i h <;> simp at h
+    subst h
+    decide
+
+private theorem part_word_ok (b : U128) (one : Bool) :
+    ∃ s, numeration.part_word b one = ok s ∧ spells s (partWord b.val one) := by
+  unfold numeration.part_word
+  split
+  case h_12 =>
+    refine ⟨_, rfl, ?_⟩
+    have hv : b.val < 2 ∨ 12 < b.val := by
+      simp only [UScalar.eq_equiv, UScalar.val, BitVec.reduceToNat, imp_false] at *
+      omega
+    have hnone : partWord b.val one = none := by
+      rcases hv with hv | hv
+      · simp [partWord, hv]
+      · simp only [partWord]
+        split
+        · rfl
+        · rw [List.getElem?_eq_none (by simp [partNames]; omega)]; rfl
+    rw [hnone]
+    simp [spells, numeration.NOTHING, Array.to_slice, Std.Array.empty]
+  all_goals
+    cases one <;>
+    · refine ⟨_, rfl, ?_⟩
+      simp [spells, partWord, partNames, Array.to_slice, Array.make, global_simps]
+      simp only [UScalar.val, BitVec.reduceToNat]
+      split <;> rename_i h <;> simp at h
+      subst h
+      decide
+
+/-- `after` gives what follows `word` in `text` exactly when `text` begins with `word`. -/
+private theorem after_ok (ws : List U8) : ∀ (text word : Slice U8), word.val = ws →
+    ∃ r, numeration.after text word = ok r ∧ (r = none ↔ ¬ word.val <+: text.val) ∧
+      ∀ rest, r = some rest → text.val = word.val ++ rest.val := by
+  induction ws with
+  | nil =>
+    intro text word hw
+    refine ⟨some text, ?_, by simp [hw], ?_⟩
+    · rw [numeration.after.eq_def]
+      simp [core.slice.Slice.is_empty, hw]
+    · intro rest hr
+      cases hr
+      simp [hw]
+  | cons w ws ih =>
+    intro text word hw
+    rw [numeration.after.eq_def]
+    cases ht : text.val with
+    | nil =>
+      refine ⟨none, ?_, by simp [hw], fun rest h => by cases h⟩
+      simp [hw, ht]
+    | cons t ts =>
+      have ht0 : text.index_usize 0#usize = ok t := by simp [Slice.index_usize, ht]
+      have hw0 : word.index_usize 0#usize = ok w := by simp [Slice.index_usize, hw]
+      by_cases hwt : t = w
+      · subst hwt
+        have hdt : core.slice.index.Slice.index (core.slice.index.SliceIndexRangeFromUsizeSlice U8)
+            text { start := 1#usize } = .ok (text.drop 1#usize) := by
+          simp [core.slice.index.Slice.index, core.slice.index.SliceIndexRangeFromUsizeSlice.index, ht]
+        have hdw : core.slice.index.Slice.index (core.slice.index.SliceIndexRangeFromUsizeSlice U8)
+            word { start := 1#usize } = .ok (word.drop 1#usize) := by
+          simp [core.slice.index.Slice.index, core.slice.index.SliceIndexRangeFromUsizeSlice.index, hw]
+        obtain ⟨r, hr, hn, hs⟩ := ih (text.drop 1#usize) (word.drop 1#usize) (by simp [hw])
+        refine ⟨r, ?_, ?_, ?_⟩
+        · simp [hw, ht, ht0, hw0, hdt, hdw, hr]
+        · rw [hn]
+          simp [hw, ht, List.cons_prefix_cons]
+        · intro rest h
+          have := hs rest h
+          simp [hw, ht] at this ⊢
+          exact this
+      · refine ⟨none, ?_, by simp [hw, List.cons_prefix_cons, Ne.symm hwt], fun rest h => by cases h⟩
+        have hv : t.val ≠ w.val := fun e => hwt (UScalar.eq_of_val_eq e)
+        simp [hw, ht, ht0, hw0, hv]
+
+/-- Bytes are equal exactly when their values are. -/
+private theorem bytes_eq {xs ys : List U8} : xs = ys ↔ xs.map (·.val) = ys.map (·.val) :=
+  (List.map_injective_iff.mpr fun _ _ e => UScalar.eq_of_val_eq e).eq_iff.symm
+
+/-- Fraction word-form certificate: the checker approves `text` exactly when its bytes are Florida's word form of
+`top/bottom` (`four-thirds`), or with `numeral` its numeral-word form (`4 thirds`), for a top from 1 to 20 and a
+bottom from 2 to 12. -/
+theorem check_fraction_words_ok {top bottom : U128} {numeral : Bool} {text : Slice U8} {ok : Bool}
+    (h : numeration.check_fraction_words top bottom numeral text = .ok ok) :
+    ok = true ↔ ∃ w, fractionWords top.val bottom.val numeral = some w ∧
+      text.val.map (·.val) = w.toList.map Char.toNat := by
+  obtain ⟨c, hc, hcs⟩ : ∃ c, (if numeral then numeration.count_numeral top else numeration.count_word top) = Result.ok c ∧
+      spells c (if numeral then countNumeral top.val else countWord top.val) := by
+    cases numeral
+    · simpa using count_word_ok top
+    · simpa using count_numeral_ok top
+  have hone : decide (top = 1#u128) = decide (top.val = 1) := by
+    simp [UScalar.eq_equiv]
+  obtain ⟨p, hp, hps⟩ := part_word_ok bottom (decide (top = 1#u128))
+  rw [hone] at hps
+  obtain ⟨g, hg, hgs⟩ : ∃ g : Slice U8,
+      (if numeral then Result.ok (Array.to_slice numeration.SPACE) else Result.ok (Array.to_slice numeration.HYPHEN) :
+        Result (Slice U8)) = Result.ok g ∧
+      g.val.map (·.val) = (if numeral then " " else "-").toList.map Char.toNat := by
+    cases numeral
+    · exact ⟨_, rfl, by simp [Array.to_slice, Array.make, global_simps]⟩
+    · exact ⟨_, rfl, by simp [Array.to_slice, Array.make, global_simps]⟩
+  unfold numeration.check_fraction_words at h
+  unfold fractionWords
+  generalize hC : (if numeral then countNumeral top.val else countWord top.val) = C at hcs
+  generalize hP : partWord bottom.val (decide (top.val = 1)) = P at hps
+  rw [hc] at h
+  cases C with
+  | none =>
+    have hce : c.val = [] := hcs
+    simp [hp, core.slice.Slice.is_empty, hce] at h
+    subst h
+    simp
+  | some cw =>
+    obtain ⟨hcne, hcw⟩ := hcs
+    cases P with
+    | none =>
+      have hpe : p.val = [] := hps
+      simp [hp, core.slice.Slice.is_empty, hcne, hpe] at h
+      subst h
+      simp
+    | some pw =>
+      obtain ⟨hpne, hpw⟩ := hps
+      have hcl : c.val.length ≠ 0 := fun e => hcne (List.eq_nil_of_length_eq_zero e)
+      have hpl : p.val.length ≠ 0 := fun e => hpne (List.eq_nil_of_length_eq_zero e)
+      simp [hp, hg, core.slice.Slice.is_empty, Slice.length, hcne, hpne] at h
+      suffices key : ok = true ↔ text.val = c.val ++ g.val ++ p.val by
+        rw [key, bytes_eq]
+        simp only [Option.bind_some, Option.map_some, Option.some.injEq, exists_eq_left', List.map_append,
+          String.toList_append, hcw, hpw, hgs]
+      obtain ⟨r1, h1, n1, s1⟩ := after_ok c.val text c rfl
+      cases r1 with
+      | none =>
+        simp [h1] at h
+        subst h
+        simp only [Bool.false_eq_true, false_iff]
+        intro e
+        exact n1.mp rfl ⟨g.val ++ p.val, by rw [e, List.append_assoc]⟩
+      | some rest =>
+        have e1 := s1 rest rfl
+        obtain ⟨r2, h2, n2, s2⟩ := after_ok g.val rest g rfl
+        cases r2 with
+        | none =>
+          simp [h1, h2] at h
+          subst h
+          simp only [Bool.false_eq_true, false_iff]
+          intro e
+          rw [e1, List.append_assoc, List.append_cancel_left_eq] at e
+          exact n2.mp rfl ⟨p.val, e.symm⟩
+        | some rest1 =>
+          have e2 := s2 rest1 rfl
+          obtain ⟨r3, h3, n3, s3⟩ := after_ok p.val rest1 p rfl
+          cases r3 with
+          | none =>
+            simp [h1, h2, h3] at h
+            subst h
+            simp only [Bool.false_eq_true, false_iff]
+            intro e
+            rw [e1, e2, List.append_assoc, List.append_cancel_left_eq, List.append_cancel_left_eq] at e
+            exact n3.mp rfl ⟨[], by simp [e]⟩
+          | some fin =>
+            have e3 := s3 fin rfl
+            simp [h1, h2, h3] at h
+            subst h
+            rw [e1, e2, e3]
+            simp
+
+
 #print axioms check_place_value_ok
 #print axioms check_mixed_number_ok
 #print axioms check_decimal_rep_ok
 #print axioms check_count_sum_ok
 #print axioms check_partition_ok
+#print axioms check_fraction_words_ok
 end TeacherKit.Numeration

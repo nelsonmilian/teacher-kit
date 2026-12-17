@@ -1,5 +1,6 @@
 use super::{
-    check_count_sum, check_decimal_rep, check_mixed_number, check_partition, check_place_value,
+    check_count_sum, check_decimal_rep, check_fraction_words, check_mixed_number, check_partition,
+    check_place_value,
 };
 use crate::school::fraction::{from_u128_pair, Ratio};
 
@@ -53,4 +54,42 @@ fn partition_checks_equal_shares_and_rejects_zero_parts_and_invalid_ratios() {
     assert!(!check_partition(&invalid, 4, &from_u128_pair(3, 4)));
     assert!(!check_partition(&from_u128_pair(3, 1), 4, &invalid));
     assert!(!check_partition(&from_u128_pair(3, 1), 4, &from_u128_pair(1, 2)));
+}
+
+#[test]
+fn fraction_words_take_florida_forms_and_nothing_else() {
+    for (top, bottom, numeral, text) in [
+        (4, 3, false, "four-thirds"),
+        (4, 3, true, "4 thirds"),
+        (1, 2, false, "one-half"),
+        (3, 2, false, "three-halves"),
+        (1, 12, true, "1 twelfth"),
+        (20, 12, false, "twenty-twelfths"),
+        (13, 8, true, "13 eighths"),
+    ] {
+        assert!(
+            check_fraction_words(top, bottom, numeral, text.as_bytes()),
+            "{text}"
+        );
+    }
+    for (top, bottom, numeral, text) in [
+        (4, 3, false, "four thirds"),
+        (4, 3, false, "4 thirds"),
+        (4, 3, true, "four-thirds"),
+        (4, 3, false, "four-thirds "),
+        (4, 3, false, "four-third"),
+        (1, 2, false, "one-halves"),
+        (3, 2, false, "three-halfs"),
+        (4, 3, false, "Four-thirds"),
+        (21, 4, false, "twenty-one-fourths"),
+        (0, 4, false, "zero-fourths"),
+        (4, 1, false, "four-ones"),
+        (4, 13, false, "four-thirteenths"),
+        (4, 3, false, ""),
+    ] {
+        assert!(
+            !check_fraction_words(top, bottom, numeral, text.as_bytes()),
+            "{text}"
+        );
+    }
 }

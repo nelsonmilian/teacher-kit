@@ -62,6 +62,7 @@ theorem Kit.checked_mixed_number : Claims.checked_mixed_number := @TeacherKit.Nu
 theorem Kit.checked_decimal_rep : Claims.checked_decimal_rep := @TeacherKit.Numeration.check_decimal_rep_ok
 theorem Kit.checked_count_sum : Claims.checked_count_sum := @TeacherKit.Numeration.check_count_sum_ok
 theorem Kit.checked_partition : Claims.checked_partition := @TeacherKit.Numeration.check_partition_ok
+theorem Kit.checked_fraction_words : Claims.checked_fraction_words := @TeacherKit.Numeration.check_fraction_words_ok
 theorem Kit.subst_eval : Claims.subst_eval := @TeacherKit.SubstEval.eval_subst_ok
 theorem Kit.checked_relation_subst : Claims.checked_relation_subst := @TeacherKit.SubstEval.check_relation_subst_ok
 theorem Kit.checked_missing : Claims.checked_missing := @TeacherKit.SubstEval.check_missing_ok

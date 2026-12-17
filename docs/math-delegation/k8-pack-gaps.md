@@ -5,11 +5,11 @@ Every one of Florida’s 298 K–8 benchmarks has reviewed examples. [The review
 | Band | Benchmarks | Generated lessons | Packs checked in full | Packs with a rubric | Rubric alone | Problems code works out | Problems a reader judges |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | K–2 | 75 | 0 | 34 | 35 | 6 | 273 | 90 |
-| 3–5 | 109 | 0 | 28 | 75 | 6 | 386 | 162 |
+| 3–5 | 109 | 0 | 28 | 76 | 5 | 391 | 159 |
 | 6–8 | 114 | 5 | 28 | 72 | 9 | 395 | 173 |
-| **Total** | **298** | **5** | **90** | **182** | **21** | **1054** | **425** |
+| **Total** | **298** | **5** | **90** | **183** | **20** | **1059** | **422** |
 
-So 277 of the 298 link proved claims, and 21 rest on a reader’s judgment alone. No K–8 benchmark is without reviewed examples. A link covers only the problems its review names; each entry’s `remaining` says what is left.
+So 278 of the 298 link proved claims, and 20 rest on a reader’s judgment alone. No K–8 benchmark is without reviewed examples. A link covers only the problems its review names; each entry’s `remaining` says what is left.
 
 ## Benchmarks a reader judges in full
 
@@ -30,7 +30,6 @@ These packs link no proved claim. Each line says why no checked problem could ho
 
 | Benchmark | Why a reader judges it |
 |---|---|
-| MA.3.FR.1.3 | A reader judges every answer. Reading a fraction is spoken, and writing it in standard, numeral-word and word forms is a matter of the order of the parts, the hyphen, the plural and the spelling, which no proved checker of the kit covers, so the pack makes no machine claim. It asks for 4 thirds, 9 eighths and 3 halves, a fraction greater than one, and the word halves that does not follow the other denominators. Denominators 5, 6, 10 and 12 and fractions less than one stay open. |
 | MA.3.GR.1.3 | A reader judges every answer here, so no proved checker is linked: drawing a line of symmetry and folding paper so the halves match are both observed, and the engine's triangle and quadrilateral classifiers do not decide where a line of symmetry lies. The four figures show a rectangle with two lines, a triangle with one, a square with four and a slanted figure with none. Other figures, such as a letter shape or a curved figure, stay open. |
 | MA.4.NSO.1.1 | A reader judges every answer here, so no proved checker is linked: the child states how the value changes in words, and the engine has no checker that reads an equivalent wording or that takes the value of one digit out of a number. The problems cover a digit moved one place to the left, one place to the right, the two 5s in 5,500 compared, and a change worked back from two values, and each makes the child say ten times as great or one tenth. Digits in numbers with a zero in the place the digit moves to, and numbers up to 1,000,000, are not shown. |
 | MA.5.AR.2.1 | A reader judges every answer. Several wordings fit one expression and several expressions fit one story, so no proved check can say that a description or an expression is right, and the benchmark asks for the expression to be written and not worked out. The problems cover Florida's own expression with a decimal and a product in parentheses, a story with subtraction, a fraction and a sum that needs parentheses, and a division of a parenthesized difference. Descriptions of expressions with more than one grouping or with fractions on both sides stay open. |

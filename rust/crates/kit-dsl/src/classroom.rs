@@ -106,7 +106,7 @@ pub(crate) fn arity(name: &str) -> Option<(usize, Option<usize>)> {
         ".vertices" | ".odd" | ".total" | ".connected" | ".tree" | ".colors" | ".length"
         | ".critical" | ".majority" | ".plurality" | ".borda" | ".runoff" | ".pairwise"
         | ".condorcet" => 1,
-        ".degree" | ".value" | ".name" => return Some((1, Some(2))),
+        ".degree" | ".value" | ".name" | ".words" => return Some((1, Some(2))),
         ".quotient" | ".remainder" | ".div" | ".pow" => 2,
         ".leading" | ".constant" | ".termCount" | ".roots" | ".complexRoots" | ".neg" => 1,
         ".placed" | ".job" | ".start" | ".finish" | ".late" | ".slack" | ".first" | ".named" => 2,

@@ -62,6 +62,7 @@ theorem Kit.checked_mixed_number : Claims.checked_mixed_number := by sorry
 theorem Kit.checked_decimal_rep : Claims.checked_decimal_rep := by sorry
 theorem Kit.checked_count_sum : Claims.checked_count_sum := by sorry
 theorem Kit.checked_partition : Claims.checked_partition := by sorry
+theorem Kit.checked_fraction_words : Claims.checked_fraction_words := by sorry
 theorem Kit.subst_eval : Claims.subst_eval := by sorry
 theorem Kit.checked_relation_subst : Claims.checked_relation_subst := by sorry
 theorem Kit.checked_missing : Claims.checked_missing := by sorry

@@ -31,7 +31,7 @@ IMPLEMENTATION = {
     "percent": ["own fractions exact", "checked percent"],
     "round": ["own fractions exact", "checked round half away"],
     "place": ["checked place value"],
-    "represent": ["own fractions exact", "checked mixed number", "checked decimal rep"],
+    "represent": ["own fractions exact", "checked mixed number", "checked decimal rep", "checked fraction words"],
     "count": ["checked count sum"],
     "partition": ["own fractions exact", "checked partition"],
     "expr": ["own fractions exact", "arith grammar", "arith eval", "arith eval fractions", "subst eval"],

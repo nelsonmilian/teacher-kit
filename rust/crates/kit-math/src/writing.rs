@@ -95,6 +95,45 @@ fn decimal_digits(q: &Rational) -> Result<(u128, u8)> {
     }
 }
 
+/// The words for the counts from 1 to 20, and the names of one part and of more than one of a whole cut into 2 to 12
+/// equal parts, as Florida writes a fraction in words.
+const COUNTS: [&str; 20] = [
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
+    "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
+];
+const PARTS: [(&str, &str); 11] = [
+    ("half", "halves"), ("third", "thirds"), ("fourth", "fourths"), ("fifth", "fifths"), ("sixth", "sixths"),
+    ("seventh", "sevenths"), ("eighth", "eighths"), ("ninth", "ninths"), ("tenth", "tenths"),
+    ("eleventh", "elevenths"), ("twelfth", "twelfths"),
+];
+
+/// Florida's word form of `top/bottom`, four-thirds, or with `numeral` its numeral-word form, 4 thirds, for a top from
+/// 1 to 20 and a bottom from 2 to 12.
+fn fraction_words(top: u128, bottom: u128, numeral: bool) -> Option<String> {
+    let count = COUNTS.get(usize::try_from(top).ok()?.checked_sub(1)?)?;
+    let (one, more) = PARTS.get(usize::try_from(bottom).ok()?.checked_sub(2)?)?;
+    let part = if top == 1 { one } else { more };
+    Some(if numeral { format!("{top} {part}") } else { format!("{count}-{part}") })
+}
+
+/// The top and bottom of a fraction written in words, four-thirds or 4 thirds, held to the proved word-form check.
+fn read_fraction_words(text: &str) -> Option<(u128, u128)> {
+    let (numeral, (count, part)) = match text.split_once('-') {
+        Some(pair) => (false, pair),
+        None => (true, text.split_once(' ')?),
+    };
+    let top = if numeral { count.parse::<u128>().ok()? } else { COUNTS.iter().position(|w| *w == count)? as u128 + 1 };
+    let bottom = PARTS.iter().position(|(one, more)| *one == part || *more == part)? as u128 + 2;
+    if fraction_words(top, bottom, numeral)? != text {
+        return None;
+    }
+    crate::certified!(
+        crate::school::numeration::check_fraction_words(top, bottom, numeral, text.as_bytes()),
+        "fraction words failed proved check"
+    );
+    Some((top, bottom))
+}
+
 fn name(x: &Value) -> Result<&str> {
     if let Value::Text(s) = x {
         Ok(s.trim())
@@ -110,6 +149,18 @@ impl Writing {
                 clock: crate::clock::Clock::new(args)?,
             }),
             ("Fraction", [Value::Written(w @ Self::Fraction { .. })]) => Ok(w.clone()),
+            // A fraction written in words keeps its top and bottom as written: four-eighths is 4/8.
+            ("Fraction", [Value::Text(s)]) if Rational::parse(s).is_err() => {
+                let (top, bottom) = read_fraction_words(s.trim()).ok_or_else(|| {
+                    invalid("Write a fraction as 4/3, or in words as four-thirds or 4 thirds, with a top from 1 to 20 and a bottom from 2 to 12.")
+                })?;
+                Ok(Self::Fraction {
+                    negative: false,
+                    whole: None,
+                    top: integer(BigInt::from(top))?,
+                    bottom: integer(BigInt::from(bottom))?,
+                })
+            }
             ("Fraction", [v]) => {
                 let r = rat(v)?;
                 Ok(Self::Fraction {
@@ -251,6 +302,31 @@ impl Writing {
                             "decimal notation failed proved check"
                         );
                         return Ok(Value::Rational(before));
+                    }
+                    // The fraction in words as Florida writes it, four-thirds, or 4 thirds with "numeral", held to the
+                    // proved word-form check.
+                    ("words", []) | ("words", [_]) => {
+                        let numeral = match args {
+                            [] => false,
+                            [v] if name(v)? == "numeral" => true,
+                            _ => return Err(invalid("Write .words() for four-thirds or .words(\"numeral\") for 4 thirds.")),
+                        };
+                        let written = match (top.numer().to_u128(), bottom.numer().to_u128()) {
+                            (Some(t), Some(b)) if !*negative && whole.as_ref().is_none_or(|w| w.is_zero()) => {
+                                fraction_words(t, b, numeral).map(|text| (t, b, text))
+                            }
+                            _ => None,
+                        };
+                        let Some((t, b, text)) = written else {
+                            return Err(invalid(
+                                "Words are written for a fraction with a top from 1 to 20 and a bottom from 2 to 12.",
+                            ));
+                        };
+                        crate::certified!(
+                            crate::school::numeration::check_fraction_words(t, b, numeral, text.as_bytes()),
+                            "fraction word form failed proved check"
+                        );
+                        return Ok(Value::Text(text));
                     }
                     // Whether another fraction names the same amount, held to the proved equivalence check.
                     ("equivalent", [v]) => {

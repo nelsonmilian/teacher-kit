@@ -264,3 +264,27 @@ fn rewriting_a_fraction_names_the_proved_check_of_its_form() {
     // A third has no decimal that ends, so it has no decimal notation to check.
     assert!(kit_dsl::run("Fraction(1, 3).decimal()", None, None).is_err());
 }
+
+#[test]
+fn a_fraction_in_words_names_the_proved_word_form_check() {
+    // Writing a fraction in words, and reading one, each pass the proved word-form check.
+    for (source, gives) in [
+        ("Fraction(4, 3).words()", "four-thirds"),
+        ("Fraction(4, 3).words(\"numeral\")", "4 thirds"),
+        ("Fraction(1, 2).words()", "one-half"),
+        ("Fraction(\"four-eighths\")", "4/8"),
+        ("Fraction(\"1 twelfth\")", "1/12"),
+    ] {
+        let mut value = None;
+        let found = passes(|| value = Some(kit_dsl::run(source, None, None).unwrap().value));
+        assert!(names(&found, "check_fraction_words"), "{source}: {found:?}");
+        assert_eq!(value.unwrap().to_string(), gives, "{source}");
+    }
+    // A fraction written with numbers reads nothing in words.
+    let found = passes(|| kit_dsl::run("Fraction(\"4/3\")", None, None).unwrap());
+    assert!(!names(&found, "check_fraction_words"), "{found:?}");
+    // Outside Florida's tops and bottoms, and words that are not its form, are refused.
+    for source in ["Fraction(21, 4).words()", "Fraction(-4, 3).words()", "Fraction(\"one-thirds\")", "Fraction(\"four thirds\")"] {
+        assert!(kit_dsl::run(source, None, None).is_err(), "{source}");
+    }
+}
