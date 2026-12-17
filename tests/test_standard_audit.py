@@ -57,12 +57,14 @@ def test_standards_keep_action_requirements_and_untested_work_separate(monkeypat
     assert ["symbols","graph"] in rows["MA.912.AR.2.6"]["requires"]
     eight = rows["MA.8.AR.2.2"]["requires"]
     assert ["symbols"] in eight and ["graph"] in eight
-    assert rows["MA.6.AR.2.3"]["candidate"] and not rows["MA.6.AR.2.3"]["links"]
+    assert rows["MA.912.AR.2.1"]["candidate"] and not rows["MA.912.AR.2.1"]["links"]
+    assert rows["MA.6.AR.2.3"]["plan"]["linked"] == ["multiply"]
+    assert not rows["MA.6.AR.2.3"]["candidate"] and "linear.solve" not in rows["MA.6.AR.2.3"]["plan"]["linked"]
     assert rows["MA.6.AR.2.4"]["plan"]["linked"] == ["missing", "add", "multiply"]
     assert not rows["MA.6.AR.2.4"]["candidate"] and "linear.solve" not in rows["MA.6.AR.2.4"]["plan"]["linked"]
     # Five benchmarks are linked through lessons the engine generates. The rest each have their own pack.
-    assert len([r for r in rows.values() if r.get("links")]) == 271
-    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 266
+    assert len([r for r in rows.values() if r.get("links")]) == 272
+    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 267
     # Every benchmark says what the student hands in, within what limits, and what a check must still establish.
     for code, r in rows.items():
         actions = [a for group in r["requires"] for a in group]
@@ -104,7 +106,8 @@ def test_action_index_separates_checked_assignments_from_proof_records(tmp_path)
     assert index["runtime"]["wasm"] == files.digest(files.WASM)
     rows = {r["code"]: r for r in index["rows"]}
     assert rows["MA.8.AR.2.3"]["assignments"]["square"] == "x^2=225"
-    assert "assignments" not in rows["MA.6.AR.2.3"]
+    assert "assignments" not in rows["MA.912.AR.2.1"]
+    assert set(rows["MA.6.AR.2.3"]["assignments"]) == {"negative-factor", "variable-right", "dive", "sign-mistake"}
     assert set(rows["MA.6.AR.2.4"]["assignments"]) == {
         "minuend-fraction", "addend-decimal", "subtrahend-decimal",
         "factor-fraction", "dividend-decimal", "divisor-fraction",

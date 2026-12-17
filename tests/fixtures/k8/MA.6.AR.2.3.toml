@@ -8,6 +8,63 @@ langs = ["en"]
 en = "One-step equations with multiplication and division"
 
 [[problem]]
+id = "negative-factor"
+level = "practice"
+form = "direct"
+answer = "-8"
+given = { p = -3, q = 24 }
+check = 'given.q / given.p'
+cross_check = '-(given.q / -given.p)'
+trap = 'given.q * given.p'
+text = { en = 'Solve \({given.p}x = {given.q}\).' }
+work = { en = "Undo the multiplication on both sides, then check by substituting." }
+hints = { en = ["x is multiplied by -3. Which operation undoes multiplying?", "Divide both sides by -3.", "A positive divided by a negative is negative."] }
+solution = { en = ['\(-3x = 24\), so \(x = 24 \div (-3)\).', "The solution is \\(x = {}\\)."] }
+
+[[problem]]
+id = "variable-right"
+level = "practice"
+form = "backwards"
+answer = "-80"
+given = { p = -4, q = 20 }
+check = 'given.q * given.p'
+cross_check = 'given.q / (1 / given.p)'
+trap = 'given.q / given.p'
+text = { en = 'Solve \({given.q} = \frac{n}{{given.p}}\).' }
+work = { en = "The unknown is on the right side. Undo the division on both sides." }
+hints = { en = ["The equation reads the same from either side: n divided by -4 is 20.", "Multiplying by -4 undoes dividing by -4.", "Check: -80 divided by -4 is 20."] }
+solution = { en = ['\(20 = \frac{n}{-4}\), so \(n = 20 \times (-4)\).', "The solution is \\(n = {}\\)."] }
+
+[[problem]]
+id = "dive"
+level = "practice"
+form = "missing"
+answer = "-5"
+given = { minutes = 9, change = -45 }
+unit = { en = "meters each minute" }
+check = 'given.change / given.minutes'
+cross_check = '-(-given.change / given.minutes)'
+trap = 'given.minutes / given.change'
+text = { en = 'A submarine dives at a steady rate. In {given.minutes} minutes its depth changes by {given.change} meters. Let \(r\) be the change in depth each minute, so \({given.minutes}r = {given.change}\). Find \(r\).' }
+work = { en = "Solve the equation with the inverse operation, then say what the sign of r means." }
+hints = { en = ["The same change happens in each of the 9 minutes.", "Divide both sides by 9.", "A negative change means the submarine goes deeper."] }
+solution = { en = ['\(9r = -45\), so \(r = -45 \div 9\).', "The depth changes by \\({}\\) meters each minute: the submarine goes 5 meters deeper every minute."] }
+
+[[problem]]
+id = "sign-mistake"
+level = "stretch"
+form = "mistake"
+answer = "8"
+given = { p = -7, q = -56 }
+check = 'given.q / given.p'
+cross_check = '-(given.q / -given.p)'
+trap = 'given.q / -given.p'
+text = { en = 'Lee solves \({given.q} = {given.p}x\) and gets \(x = -8\). Find the correct solution.' }
+work = { en = "Divide both sides by the coefficient, watch the sign, and check Lee's answer by substituting it." }
+hints = { en = ["Put -8 in for x: what is -7 times -8?", "Divide both sides by -7.", "A negative divided by a negative is positive."] }
+solution = { en = ['\(-56 = -7x\), so \(x = -56 \div (-7)\).', "The solution is \\(x = {}\\). Lee's answer gives \\(-7 \\times (-8) = 56\\), not \\(-56\\)."] }
+
+[[problem]]
 id = "write-mult"
 level = "practice"
 form = "direct"
@@ -18,7 +75,7 @@ hints = { en = ["What is divided among the four friends?", "Division by 4 is und
 look_for = { en = ["Writes an equation that matches the story, such as c/4 = 7 (or 7 = c/4), with c the total cost.", "Solves by the inverse operation, multiplying both sides by 4, and finds a total that is four times one share.", "Checks that the solution works in the equation and says the answer is the cost of the whole gift, not one share."] }
 
 [[problem]]
-id = "write-div"
+id = "bar-model"
 level = "practice"
 form = "missing"
 open = true
@@ -26,16 +83,6 @@ text = { en = 'A pack of 6 markers costs $18. Let \(p\) be the price of one mark
 work = { en = "Solve the equation and draw the picture." }
 hints = { en = ["How many equal parts does the bar need?", "What is each part worth if the whole bar is 18?", "Dividing both sides by 6 undoes the multiplication."] }
 look_for = { en = ["Solves 6p = 18 by dividing both sides by 6 and writes the answer as the price of one marker.", "Draws a bar divided into 6 equal parts for a total of 18, or a table with 6 rows, so each part is one marker's price.", "Connects the picture to the inverse operation, saying that the same division finds the value of one part."] }
-
-[[problem]]
-id = "variable-right"
-level = "practice"
-form = "backwards"
-open = true
-text = { en = 'Solve each equation and check the answer. (a) \(-3x = 24\) (b) \(20 = \frac{n}{-4}\) (c) \(\frac{y}{5} = -6\)' }
-work = { en = "Say which inverse operation you use for each, and check by substituting." }
-hints = { en = ["Undo multiplication with division and division with multiplication.", "In part (b) the variable is on the right side.", "Watch the signs: a positive divided by a negative is negative."] }
-look_for = { en = ["Solves (a) by dividing both sides by -3, with the sign of the answer correct.", "Solves (b) by multiplying both sides by -4, and handles the variable on the right side.", "Solves (c) by multiplying by 5, and substitutes each answer to check it."] }
 
 [[problem]]
 id = "division-zero"

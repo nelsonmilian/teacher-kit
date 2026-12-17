@@ -24,7 +24,8 @@ def test_proof_dependencies_are_shared_between_grades_without_promoting_proposal
     assert "linear.ray" not in rows["MA.7.AR.2.2"]["plan"]["linked"]
     assert rows["MA.8.AR.2.3"]["plan"]["linked"] == ["roots.solve"]
     assert not rows["MA.912.AR.2.1"]["plan"]["linked"]
-    assert not rows["MA.6.AR.2.3"]["plan"]["linked"]
+    # A pack links MA.6.AR.2.3 through multiply; linear.solve, a whole lesson, stays a target it does not link.
+    assert rows["MA.6.AR.2.3"]["plan"]["linked"] == ["multiply"]
     assert rows["MA.6.AR.2.4"]["plan"]["linked"] == ["missing", "add", "multiply"]
     assert "linear.solve" not in rows["MA.6.AR.2.4"]["plan"]["linked"]
     from test_example_contract import LESSONS, PACKS
@@ -91,9 +92,12 @@ def test_offline_planner_expands_coverage_without_conferring_credit(tmp_path):
     assert len(rows) == data["benchmarks"]
     from test_example_contract import LESSONS, PACKS
     assert {r["code"] for r in rows.values() if r["links"]} == set(standards.REVIEW).intersection(LESSONS | set(PACKS))
-    # A pack links MA.6.AR.2.2 through add; linear.solve, a whole lesson, stays unlinked for it and for MA.6.AR.2.3.
-    assert "linear.solve" in rows["MA.6.AR.2.2"]["targets"] and "linear.solve" not in rows["MA.6.AR.2.2"]["links"]
-    assert "linear.solve" in rows["MA.6.AR.2.3"]["targets"] and not rows["MA.6.AR.2.3"]["links"]
+    # Packs link MA.6.AR.2.2 through add and MA.6.AR.2.3 through multiply; linear.solve, a whole lesson, stays unlinked
+    # for both. A benchmark with only a candidate, such as MA.912.AR.2.1, has no links at all.
+    for code in ("MA.6.AR.2.2", "MA.6.AR.2.3"):
+        assert "linear.solve" in rows[code]["targets"].split() and rows[code]["links"]
+        assert "linear.solve" not in rows[code]["links"].split()
+    assert "linear.solve" in rows["MA.912.AR.2.1"]["targets"].split() and not rows["MA.912.AR.2.1"]["links"]
     assert "calculations" not in rows["MA.6.AR.2.2"]
     with (tmp_path/"capabilities.csv").open() as f:
         caps = {r["id"]:r for r in csv.DictReader(f)}

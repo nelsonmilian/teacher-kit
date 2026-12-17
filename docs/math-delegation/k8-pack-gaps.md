@@ -6,10 +6,10 @@ Every one of Florida’s 298 K–8 benchmarks has reviewed examples. [The review
 |---|---:|---:|---:|---:|---:|---:|---:|
 | K–2 | 75 | 0 | 34 | 35 | 6 | 273 | 90 |
 | 3–5 | 109 | 0 | 28 | 70 | 11 | 371 | 173 |
-| 6–8 | 114 | 5 | 28 | 71 | 10 | 391 | 174 |
-| **Total** | **298** | **5** | **90** | **176** | **27** | **1035** | **437** |
+| 6–8 | 114 | 5 | 28 | 72 | 9 | 395 | 173 |
+| **Total** | **298** | **5** | **90** | **177** | **26** | **1039** | **436** |
 
-So 271 of the 298 link proved claims, and 27 rest on a reader’s judgment alone. No K–8 benchmark is without reviewed examples. A link covers only the problems its review names; each entry’s `remaining` says what is left.
+So 272 of the 298 link proved claims, and 26 rest on a reader’s judgment alone. No K–8 benchmark is without reviewed examples. A link covers only the problems its review names; each entry’s `remaining` says what is left.
 
 ## Benchmarks a reader judges in full
 
@@ -47,7 +47,6 @@ These packs link no proved claim. Each line says why no checked problem could ho
 | Benchmark | Why a reader judges it |
 |---|---|
 | MA.6.AR.1.2 | A reader judges every answer. Turning a sentence into an inequality is modelling in words, and a graph is drawn, so no proved checker applies to either. The problems cover Florida's pizza example and its opposite, the words at least, at most, more than and fewer than, a variable on the right and a graph with the right endpoint and direction. Compound inequalities and inequalities with more than one operation stay open. |
-| MA.6.AR.2.3 | A reader judges every answer. The benchmark is held as a candidate for `linear.solve`, whose proof covers a whole generated lesson and which no pack can bind, and the audit tests keep it unlinked until such a lesson links it, so the answers to the equations make no machine claim here. The problems cover an equation written from a story with division, an equation with a bar model, negative coefficients with the variable on either side, and why a divisor of 0 has no solution. Equations with fractions or decimals and equations with more than one step stay outside this benchmark. |
 | MA.6.DP.1.1 | A reader judges every answer. Whether a question is statistical turns on expected variability in the answers, and whether the data is numerical or categorical depends on the wording of the question, so no proved checker applies. The problems cover Florida's own homework example, sorting questions into statistical and not, a question with one numerical answer, and writing a new question. Choosing the kind of variable in a longer set of questions stays open. |
 | MA.6.DP.1.3 | A reader judges every answer. The five values are read from the plotted box plot against its scale, and a check on a box plot has no data list to run the summary carriers on, so no proved checker applies; the kept values only print what a correct reading gives. The problems cover reading the five values, the interquartile range, the range against the width of the box, the widest quarter and a description of spread and distribution in the language of halves and quarters. A box plot does not show how many values there are, and Florida's other box plots, with an outlier or a skewed shape, stay open. |
 | MA.7.AR.4.3 | A reader judges every answer here, so no proved checker is linked: a graph is a drawing and the engine checks values, not plots. The reader looks for the origin, the slope p read from the table, the equation or the description, the labels and scale on both axes, and whether the points are joined, which depends on whether the quantity is continuous. The problems cover a table, an equation and a written description, with a whole-number context, a fractional constant and a graph with a wrong intercept. |
