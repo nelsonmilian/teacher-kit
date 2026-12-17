@@ -25,7 +25,7 @@ The extra search covers polynomials through degree 16 with small coefficients. I
 
 ## Grading in an integration
 
-Follow `answerTyped` in `web/app.js`. Once a worksheet has passed its checks, use the result for the same problem or part, version and language. For the Rust checker, `reportToKitResults` in `src/math_engine.mjs` adapts its report.
+Follow `answerTyped` in `web/onscreen.js`, which only a page built to answer on screen carries ([the tiers](architecture-tiers.md)). Once a worksheet has passed its checks, use the result for the same problem or part, version and language. For the Rust checker, `reportToKitResults` in `src/math_engine.mjs` adapts its report.
 
 ```js
 function grade(pack, item, result, language, typed) {

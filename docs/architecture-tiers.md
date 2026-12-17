@@ -21,7 +21,7 @@ A teacher talks to the agent and gets artifacts: a page with a worksheet and its
 
 **Tier 1, the artifact as it opens:** [app.js](../web/app.js) switches its tabs and its language, and [typeset.js](../web/typeset.js) typesets its math. A lesson plays in [lesson.js](../web/lesson.js) and a story in [stage.js](../web/stage.js), each with the values its build worked out and only the texts its build read.
 
-**Tier 2:** in `build_page.py`, the `on_screen` flag, the whole pack it puts in the page (`kit-pack`) and the engine it adds for it. In `app.js`, the answering block (`labelTyped`, `entered`, `previewRay`, `answerTyped`, lines ~108–200). In `pages.js`, the box it draws (`typedBox`, ~670–790 and 1072) and its styles (~1683). In `view.js`, its flag (line 142). Then the tests and audits that ask the box, all behind [the switch](#the-answer-box-switch):
+**Tier 2:** in `build_page.py`, the `on_screen` flag and what it puts in the page alone: the whole pack (`kit-pack`), the engine and [onscreen.js](../web/onscreen.js), which reads the box as the page runs (`labelTyped`, `entered`, `previewRay`, `answerTyped`). [onscreen_draw.js](../web/onscreen_draw.js), which `check_answers.mjs` loads only for a pack built to answer on screen, draws the box (`box`, `lessonBox`), its styles, the steps and note of such a page, the words it says of a typed answer and the hints a wrong try shows. It plugs into `pages.js` through one hook (`answerOnScreen`), and `pages.js` and `view.js` ask that hook for a pack that wants a box (`Pages.onScreen(pack)`). Then the tests and audits that ask the box, all behind [the switch](#the-answer-box-switch):
 - in [test_pilot_in_browser.py](../tests/test_pilot_in_browser.py), the 293 tests that build each reviewed pack to answer on screen and type answers into it (its other 203, on the teacher's key, stay on);
 - in [examples.py](../tools/standard_audit/examples.py), the grades from [example_report.mjs](../tools/standard_audit/example_report.mjs): the key graded right, each trap not yet, and the answers in [responses.tsv](../tests/fixtures/k8/responses.tsv);
 - in [verify_cases.mjs](../tools/verify_cases.mjs), the 9–12 matrix's grades: the key taken, the wrong answer refused, and the other answers each case lists;
@@ -42,9 +42,7 @@ At build time it is tier 1, and stays until the Rust engine takes over checking.
 
 ## What is not yet so
 
-1. **Every page drawn by `app.js` carries the answering block, inert.** With no pack in the page and no engine, it never runs. This covers a teacher page, a printable sheet, a book, a lesson and a story. Step 3 ends this.
-
-Steps 2 and 4 are done: a lesson and a story get their math when they are built, and the gates ask the answer box only when it is switched on.
+Nothing that `tests/test_tiers.py` lists: its `NOT_YET` is empty. Steps 2, 3 and 4 are done: a lesson and a story get their math when they are built, answering on screen is in files only its own page loads, and the gates ask the answer box only when it is switched on.
 
 ## The plan
 
@@ -62,7 +60,14 @@ What the build does not read, and the guides ask of the author: a lesson's dry r
 
 A lesson or a story that needs what the Rust language lacks needs the language to grow, and that is a change to Rust: a full `check.py --release`.
 
-**Step 3: answering on screen in its own files.** The answering block of `app.js` moves to `web/onscreen.js`, and the box `pages.js` draws, with its styles, to a hook only an on-screen page loads. `build_page.py` adds them only with `--on-screen`. Taking answering on screen away then means deleting those files, the flag, the tests that ask the box, and the paragraph in the format guide. The step 3 lines of `NOT_YET` come out.
+**Step 3 (done, 2026-12-17): answering on screen in its own files.** What was built:
+
+- [onscreen.js](../web/onscreen.js) holds what `app.js` had for answering on screen: naming each box, the ray a student's endpoint draws on a number line, reading a typed answer with `core.js` against the key the build confirmed, the hints after a wrong try, and the events that start them. `app.js` reads no answer and no pack: where the page carries `onscreen.js`, it hands `KitOnScreen` the page's data and its own helpers, and tells it when a worksheet is in place. `build_page.py` adds the file, before `app.js`, only with `--on-screen`, as it adds the engine and the pack.
+- [onscreen_draw.js](../web/onscreen_draw.js) holds what the build drew for it: the box `pages.js` drew under each answer, the box of a problem solved step by step, a problem's hints written for showing one at a time, the sheet's classes and its 21 lines of styles, and, from `view.js`, the steps and note of such a page and the 36 words a page said of a typed answer. `check_answers.mjs` loads it only for a pack built to answer on screen. A pack that asks for a box is not drawn without it.
+- Every other page carries what it did, less those styles and words: about 11 KB a page. A page to answer on screen carries the same drawn page as before, with its one print rule for the box in a print block of its own.
+- `tests/test_tiers.py` has no `NOT_YET` lines, counts the box's words among what a teacher's artifact may not carry, and holds the marks of answering on screen to its two files and the two lines that load them.
+
+Taking answering on screen away now means deleting `onscreen.js` and `onscreen_draw.js`, the `on_screen` flag and what it adds in `build_page.py`, the line that loads the draw file in `check_answers.mjs`, the hook in `pages.js` and the places `view.js` asks it, the tests that ask the box, and the paragraph in the format guide.
 
 **Step 4 (done): the gates.** The answer box is off unless switched on.
 

@@ -667,42 +667,22 @@
     return '<div class="answer-line">' + both(languages, function (l) { return wordsFor(pack, l).answer; }) +
       '<span class="blank"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>" + typedBox(pack, problem, languages);
   }
-  // On a page for students to answer on screen (on_screen), a box for each answer a program can tell is right, a
-  // button, and room for what it says and for a hint. The page's own controls name them. None of it prints.
-  function lessonBox(pack, item, languages) {
-    var task = item.math, fields = [];
-    function field(name, label, choices) {
-      var control = choices ?
-        '<select class="typed-' + name + '"><option value="">—</option>' + choices.map(function (value) {
-          return '<option value="' + value + '" data-ui="' + (value === "right" ? "rightRay" : value) + '"></option>';
-        }).join("") + "</select>" :
-        '<input type="text" class="typed-' + name + '" autocomplete="off" spellcheck="false" maxlength="512">';
-      fields.push('<label><span data-ui="' + label + '"></span>' + control + "</label>");
-    }
-    if (task.prompt && task.prompt !== "symbols") { field("model", "writeModel"); }
-    field("answer", "writeAnswer");
-    if (task.prompt === "tickets") { field("meaning", "writeMeaning", ["totalCost","price","tickets"]); }
-    if (task.prompt === "temperature") { field("meaning", "writeMeaning", ["rate","hours","temperature"]); }
-    if (task.graph) {
-      field("at", "writeEndpoint");
-      field("direction", "writeDirection", ["left","right"]);
-      field("dot", "writeDot", ["open","closed"]);
-    }
-    return '<div class="on-screen linear-response" data-item="' + esc(item.id) + '">' +
-      '<div class="linear-fields">' + fields.join("") + "</div>" +
-      '<button type="button" class="check-typed"></button><span class="said" aria-live="polite"></span><div class="hints-shown"></div>' +
-      '<details hidden><summary data-ui="showMethod"></summary>' + solutionSteps(pack, item, languages, {}) + "</details></div>";
+  // Answering on screen (tier 2 in docs/architecture-tiers.md) is drawn by web/onscreen_draw.js, which the build loads
+  // only for a page built with --on-screen, and which plugs in here: the box under each answer, the sheet's classes
+  // and its styles. No other sheet has any of it, and a pack that asks for it is not drawn without that file.
+  var answering = null;
+  function answerOnScreen(plug) {
+    answering = plug({ esc: esc, writer: writer, solutionSteps: solutionSteps });
+    return answering;
+  }
+  function onScreen(pack) {
+    if (!pack || !pack.on_screen) { return null; }
+    if (!answering) { throw new Error("A page to answer on screen is drawn with web/onscreen_draw.js, which was not loaded."); }
+    return answering;
   }
   function typedBox(pack, item, languages) {
-    if (!pack.on_screen || item.open || item.proof || item.varies || item.answer === undefined) { return ""; }
-    if (item.math && ["isolate","power_roots"].includes(item.math.operation)) { return lessonBox(pack, item, languages); }
-    return '<div class="on-screen" data-item="' + esc(item.id) + '"><input type="text" autocomplete="off" spellcheck="false">' +
-      '<button type="button" class="check-typed"></button><span class="said" aria-live="polite"></span><div class="hints-shown"></div></div>';
-  }
-  // A problem's hints in one language, written as the sheet writes them, for a page that shows them one at a time.
-  function hintsOf(problem, l) {
-    var write = writer(problem);
-    return ((problem.hints || {})[l] || []).map(function (hint) { return write.rich(hint); });
+    var drawn = onScreen(pack);
+    return drawn ? drawn.box(pack, item, languages) : "";
   }
   // The choices of a problem, lettered A, B, C. A choice that is a number or math is the same in every language, and
   // words are printed in each. finished: on the key, where the letter of each choice that is the answer is filled in.
@@ -783,12 +763,8 @@
   }
   function sheetClasses(pack) {
     var cfg = layoutOf(pack), cls = [];
-    if (pack.on_screen && pack.problem.every(function (p) { return p.math && ["isolate","power_roots"].includes(p.math.operation); })) {
-      cls.push("linear-screen");
-      if (!(pack.langs || []).some(function (l) { return ((pack.words || {})[l] || {}).directions; })) {
-        cls.push("paper-directions");
-      }
-    }
+    var answers = onScreen(pack);
+    if (answers) { cls = cls.concat(answers.classes(pack)); }
     if (cfg.orientation === "landscape") { cls.push("landscape"); }
     if (cfg.one_per_page) { cls.push("one-per-page"); }
     if (cfg.work_space !== "grid") { cls.push("work-" + cfg.work_space); }
@@ -1069,7 +1045,7 @@
       var unit = problem.unit ? '<span class="unit">' + both(languages, function (l) { return unitOf(problem, l); }) + "</span>" : "";
       return '<li><span class="num">' + counted(index + 1) + '</span><span class="fact">' +
         (said.every(function (one) { return one === said[0]; }) ? said[0] : said.join(" / ")) + "</span>" +
-        (pack.on_screen ? typedBox(pack, problem) : '<span class="blank"></span>') + unit + "</li>";
+        (onScreen(pack) ? typedBox(pack, problem) : '<span class="blank"></span>') + unit + "</li>";
     }).join("");
     var tries = "", boxes = "";
     for (var n = 1; n <= 8; n++) { tries += "<td>" + counted(n) + "</td>"; boxes += '<td class="box"></td>'; }
@@ -1370,7 +1346,8 @@
   // paper: "letter" or "a4" where the pack names one. Otherwise a sheet prints on the printer's own paper, letter or
   // A4, and flows to fit it: its pictures shrink to the width there is.
   // layout: optional [layout] settings (orientation, style, frame, css_text).
-  function sheetCss(theme, paper, layout) {
+  function sheetCss(theme, paper, layout, pack) {
+    var answers = onScreen(pack);
     var vars = Themes.cssVariables(theme).replace(":root", ".kit-sheet");
     var cfg = layoutOf({ layout: layout }), isLandscape = cfg.orientation === "landscape";
     var pageSize = paper === "a4" ? ("A4" + (isLandscape ? " landscape" : "")) :
@@ -1674,26 +1651,7 @@
       "  .kit-sheet .banner img { max-height: 1.35in; }",
       "  .kit-sheet h1 { font-size: 19pt; }",
       "}",
-      ".kit-sheet .on-screen { display: flex; flex-wrap: wrap; align-items: center; gap: .08in; margin-top: .08in; }",
-      ".kit-sheet .on-screen input { font: 600 12pt/1.2 var(--body); width: 1.7in; padding: .05in .09in; border: 1.5px solid var(--ink); border-radius: 6px; }",
-      ".kit-sheet .linear-fields { display: flex; flex: 1 1 100%; align-items: flex-end; flex-wrap: wrap; gap: .1in; }",
-      ".kit-sheet .linear-fields label { display: grid; flex: 1 0 1.2in; min-width: 0; gap: .04in; font: 600 10pt/1.35 var(--body); }",
-      ".kit-sheet .linear-fields input, .kit-sheet .linear-fields select { font: 500 12pt/1.2 var(--body); color: var(--ink); background: white; width: 100%; min-width: 0; box-sizing: border-box; height: .4in; border: 1px solid var(--ink); border-radius: 6px; padding: 0 .07in; }",
-      ".kit-sheet .linear-fields label:has(.typed-meaning) { flex-basis: 2in; }",
-      ".kit-sheet .linear-response details { flex: 1 1 100%; font-size: 11pt; }",
-      ".kit-sheet .linear-response summary { color: var(--accent); cursor: pointer; font-weight: 600; }",
-      "@media screen { .kit-sheet .body:has(.linear-response) :is(.work, .answer-line) { display: none; } }",
-      "@media screen { .kit-sheet.linear-screen :is(.masthead,.strip,.who), .kit-sheet.linear-screen.paper-directions .directions { display: none; } }",
-      "@media print { .kit-sheet .student-ray { display: none; } }",
-      ".kit-sheet .on-screen button { font: 600 10pt/1 var(--body); padding: .07in .14in; border: 0; border-radius: 6px; background: var(--accent); color: #FFFFFF; cursor: pointer; }",
-      ".kit-sheet .on-screen .said { font: 600 10pt/1.2 var(--body); }",
-      ".kit-sheet .on-screen[data-right=yes] .said { color: #1D6B43; }",
-      ".kit-sheet .on-screen[data-right=no] .said { color: #A23B2A; }",
-      ".kit-sheet .on-screen .hints-shown { flex-basis: 100%; font-size: 10pt; color: var(--muted); }",
-      ".kit-sheet ol.drill .fact:has(+ .on-screen) { flex: none; white-space: nowrap; }",
-      ".kit-sheet ol.drill .on-screen { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; gap: .05in; margin: 0; }",
-      ".kit-sheet ol.drill .on-screen input { flex: 1 1 0; width: auto; min-width: .4in; }",
-      ".kit-sheet ol.drill .on-screen button { padding: .07in .09in; }",
+    ].concat(answers ? answers.css : [], [
       // One-problem-per-page worksheet and answer key layout: each page is its own sheet, with generous room to work.
       ".kit-sheet.one-per-page .sheet { max-width: none; background: none; padding: 0; box-shadow: none; border-radius: 0;",
       "  display: flex; flex-direction: column; align-items: center; gap: .28in; }",
@@ -1733,7 +1691,6 @@
       "  .kit-sheet.one-per-page .ws-page, .kit-sheet.one-per-page li.problem { min-height: auto; padding: .3in .22in; border-radius: 0; box-shadow: none; }",
       "}",
       "@media print {",
-      "  .kit-sheet .on-screen { display: none; }",
       "  .kit-sheet { background: #FFFFFF; padding: 0; }",
       "  .kit-sheet .sheet { margin: 0; padding: 0; max-width: none; border-radius: 0; box-shadow: none; }",
       "  .kit-sheet.one-per-page .sheet, .kit-sheet.one-per-page ol.problems { display: block; gap: 0; }",
@@ -1741,7 +1698,7 @@
       "}",
       theme.css,
       customCss
-    ].filter(Boolean).join("\n");
+    ]).filter(Boolean).join("\n");
   }
 
   // Florida codes high school benchmarks MA.912: one band for grades 9 to 12, called high school, not "grade 912".
@@ -1790,5 +1747,5 @@
   }
 
   return { worksheet: worksheet, answerKey: answerKey, planQuick: planQuick, planVisual: planVisual, sheetCss: sheetCss, themeOf: themeOf, gradeName: gradeName, answerValue: answerValue, fromChecks: fromChecks,
-    WORDS: WORDS, cited: cited, hintsOf: hintsOf, activityCards: activityCards, materials: materials, tabsOf: tabsOf, esc: esc, rich: rich, languages: languages, languagesOf: languagesOf, wordsFor: wordsFor, languageName: languageName, themeWord: themeWord };
+    WORDS: WORDS, cited: cited, answerOnScreen: answerOnScreen, onScreen: onScreen, activityCards: activityCards, materials: materials, tabsOf: tabsOf, esc: esc, rich: rich, languages: languages, languagesOf: languagesOf, wordsFor: wordsFor, languageName: languageName, themeWord: themeWord };
 });

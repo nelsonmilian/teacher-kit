@@ -1,7 +1,8 @@
 // What a pack's page shows, drawn when the page is built: its header, its guide, each of its tabs in each language
 // the page shows, and the report of its checks. The page itself (web/app.js) puts these in place and carries none of
 // the engine that drew them: only a page with a box to answer on screen carries the engine, to read what is typed. A
-// lesson or a story it plays had its math worked out and its texts read when the page was built.
+// lesson or a story it plays had its math worked out and its texts read when the page was built. A page to answer on
+// screen is drawn with web/onscreen_draw.js too, which the build loads for it alone.
 //
 //   KitView.page(pack, results, { lesson: true, layout: fn })   the page, from the pack and the results of its checks
 //   KitView.plan(data, results)                                 a lesson plan's quick check, pictures and answer
@@ -40,31 +41,11 @@
         "Print the drill sheet. Students write each answer on its line in the time given.", "Mark it with the answer key. Each student writes the score in the chart, to meet or beat it next time."],
       drillSheetNote: "Print one for each student. They write each answer on its line in the time given, then the score in the chart at the foot.",
       studentSteps: ["Watch the lesson.", "Work each problem, and show your work on paper. Your teacher has the answers.", ""],
-      onScreenSteps: ["Watch the lesson.", "Work each problem on paper, then type the answer in its box and press Check. A wrong try shows a hint, where there is one.", ""],
-      studentNote: "Show your work on paper, or print this page and work on it.", onScreenNote: "Type each answer in its box and press Check. A wrong try shows a hint, where there is one.",
-      decimal: "You have the right value. Write it as a decimal.",
-      money: "You have the right value. Write it as an amount of money, with its currency sign.",
-      fraction: "You have the right value. Write it as a fraction.",
-      scientific: "You have the right value. Use scientific notation and check the number of significant figures.",
-      mixed: "You have the right value. Write a whole number and a proper fraction.",
-      expanded: "You have the right value. Expand and combine like terms.",
-      writeModel: "Model", writeAnswer: "Solution", writeMeaning: "What does it represent?", showMethod: "See the steps",
-      rate: "Degrees Celsius per hour", hours: "Hours", temperature: "Degrees Celsius",
-      price: "Dollars per ticket", totalCost: "Total dollars", tickets: "Number of tickets",
-      writeEndpoint: "Endpoint", writeDirection: "Shade", writeDot: "Point", open: "Open", closed: "Closed", left: "Left", rightRay: "Right",
-      model: "Check your model. Write the original quantities on the two sides before solving.",
-      meaning: "Check which quantity the unknown represents.",
-      graph: "Check the endpoint, the direction and whether the point is included.",
-      isolated: "Write the letter alone on one side and a number on the other.",
-      factored: "You have the right value. Write it in factored form.",
-      simplify: "You have the right value. Simplify the fraction.",
-      denominator: "You have the right value. Use a denominator of {}.",
-      checkTyped: "Check", right: "Right!", notYet: "Not yet. Try again.", typedLabel: "Your answer to problem", hint: "Hint",
+      studentNote: "Show your work on paper, or print this page and work on it.",
       keyNote: "For the teacher. Every answer here was worked out by code and matched when this page was built.",
       allLook: "Every answer matched its check, but something in this pack was checked by nothing. Look again at:",
       lookKey: "Look again before you use this key. Each answer matched its check, but a number that went into the check or onto a picture was checked by nothing, or a line of the words does not add up. The Checks tab says which. Look again at:",
       lookExample: "the worked example", lookProblem: "problem", lookActivity: "activity card", lookMaterial: "page to print", lookPack: "the title or focus of the pack",
-      cannotCheck: "The answers could not be checked in this viewer, so the key is hidden. Open the page file in a browser to see it. The worksheet has no answers on it.",
       noMath: "The math on this page could not be drawn: the page draws it with a typesetter it loads from the internet, and could not reach it. Until it can, math shows as code, such as \\frac{1}{2}. Connect to the internet and open the page again before you print." },
     es: { lesson: "Lección", activity: "Tarjeta de actividad", materials: "Para imprimir", worksheet: "Hoja de trabajo", key: "Clave", checks: "Comprobaciones", play: "Reproducir", pause: "Pausa",
       activityStep: "Lea la tarjeta. Es para el adulto que dirige la actividad: qué reunir, qué hacer y qué observar.",
@@ -88,40 +69,17 @@
         "Imprima la hoja de práctica. Los estudiantes escriben cada respuesta en su línea en el tiempo dado.", "Corríjala con la clave. Cada estudiante anota su puntaje en la tabla, para igualarlo o superarlo la próxima vez."],
       drillSheetNote: "Imprima una para cada estudiante. Escriben cada respuesta en su línea en el tiempo dado y luego su puntaje en la tabla al pie.",
       studentSteps: ["Mira la lección.", "Resuelve cada problema y muestra tu trabajo en papel. Tu maestro tiene las respuestas.", ""],
-      onScreenSteps: ["Mira la lección.", "Resuelve cada problema en papel, escribe la respuesta en su casilla y pulsa Comprobar. Un intento fallido muestra una pista, si la hay.", ""],
-      studentNote: "Muestra tu trabajo en papel, o imprime esta página y trabaja en ella.", onScreenNote: "Escribe cada respuesta en su casilla y pulsa Comprobar. Un intento fallido muestra una pista, si la hay.",
-      decimal: "El valor es correcto. Escríbelo como decimal.",
-      money: "El valor es correcto. Escríbelo como una cantidad de dinero, con su signo de moneda.",
-      fraction: "El valor es correcto. Escríbelo como fracción.",
-      scientific: "El valor es correcto. Usa la notación científica y revisa las cifras significativas.",
-      mixed: "El valor es correcto. Escribe un número entero y una fracción propia.",
-      expanded: "El valor es correcto. Desarrolla y combina los términos semejantes.",
-      writeModel: "Modelo", writeAnswer: "Solución", writeMeaning: "¿Qué representa?", showMethod: "Ver los pasos",
-      rate: "Grados Celsius por hora", hours: "Horas", temperature: "Grados Celsius",
-      price: "Dólares por entrada", totalCost: "Costo total en dólares", tickets: "Número de entradas",
-      writeEndpoint: "Extremo", writeDirection: "Sombreado", writeDot: "Punto", open: "Abierto", closed: "Cerrado", left: "Izquierda", rightRay: "Derecha",
-      model: "Revisa tu modelo. Escribe las cantidades originales en ambos lados antes de resolver.",
-      meaning: "Revisa qué cantidad representa la incógnita.",
-      graph: "Revisa el extremo, la dirección y si se incluye el punto.",
-      isolated: "Escribe la letra sola en un lado y un número en el otro.",
-      factored: "El valor es correcto. Escribe la expresión factorizada.",
-      simplify: "El valor es correcto. Simplifica la fracción.",
-      denominator: "El valor es correcto. Usa {} como denominador.",
-      checkTyped: "Comprobar", right: "¡Correcto!", notYet: "Todavía no. Inténtalo otra vez.", typedLabel: "Tu respuesta al problema", hint: "Pista",
+      studentNote: "Muestra tu trabajo en papel, o imprime esta página y trabaja en ella.",
       keyNote: "Para el maestro. Un programa calculó y comprobó cada respuesta al crear esta página.",
       allLook: "Cada respuesta coincidió con su comprobación, pero nada comprobó algo de este material. Revise:",
       lookKey: "Revise antes de usar esta clave. Cada respuesta coincidió con su comprobación, pero nada comprobó un número que entró en la comprobación o en un dibujo, o una línea del texto no cuadra. La pestaña Comprobaciones dice cuál. Revise:",
       lookExample: "el ejemplo resuelto", lookProblem: "problema", lookActivity: "tarjeta de actividad", lookMaterial: "página para imprimir", lookPack: "el título o el enfoque del material",
-      cannotCheck: "No se pudieron comprobar las respuestas en este visor, así que la clave está oculta. Abra el archivo en un navegador para verla. La hoja de trabajo no tiene respuestas.",
       noMath: "No se pudieron dibujar las matemáticas de esta página: la página las dibuja con un programa que carga de internet, y no pudo alcanzarlo. Mientras tanto se ven como código, por ejemplo \\frac{1}{2}. Conéctese a internet y abra la página otra vez antes de imprimir." }
   };
 
-  // The words the page still says as it runs, once it is built: its lesson's buttons, what it says of an answer typed
-  // on screen, and that its math could not be drawn.
-  var LIVE = ["play", "pause", "back", "next", "restart", "step", "of", "checkTyped", "right", "notYet", "typedLabel", "hint", "cannotCheck",
-    "writeModel", "writeAnswer", "writeMeaning", "showMethod", "rate", "hours", "temperature", "price", "totalCost", "tickets",
-    "writeEndpoint", "writeDirection", "writeDot", "open", "closed", "left", "rightRay", "model", "meaning", "graph",
-    "noMath", "decimal", "money", "fraction", "scientific", "mixed", "expanded", "factored", "isolated", "simplify", "denominator"];
+  // The words the page still says as it runs, once it is built: its lesson's buttons, and that its math could not be
+  // drawn. A page to answer on screen adds what it says of a typed answer (web/onscreen_draw.js).
+  var LIVE = ["play", "pause", "back", "next", "restart", "step", "of", "noMath"];
 
   // The page, from its pack and the results of its checks. options.lesson: the page plays a lesson or a story.
   // options.layout: a book's own layout (layout.js). Each tab is drawn in each language the page shows, and side by
@@ -138,8 +96,9 @@
     // line for its answer, and the score goes on a chart.
     var young = pack.sheet === "young" || pack.sheet === "book", book = pack.sheet === "book", drill = pack.sheet === "drill";
     // A page for students: its worksheet with none of the pack's answers on the page, or a box to answer each problem
-    // on screen (on_screen). Neither has a key or the checks.
-    var forStudents = pack.for === "students", onScreen = !!pack.on_screen;
+    // on screen (on_screen, drawn by web/onscreen_draw.js, which the build loads for it alone). Neither has a key or the
+    // checks.
+    var forStudents = pack.for === "students", answering = Pages.onScreen(pack);
     var ok = checks.every(function (r) { return r.ok; });
     var found = Pages.fromChecks(checks);
     var modes = {};
@@ -150,22 +109,19 @@
       tabs: TABS, langs: langs, opening: opening,
       // "drawn": a page for students to work on paper, whose build confirmed every answer. "failed": an answer was not
       // confirmed. "look": every answer matched, and a person still has something to look at before the key is used.
-      status: forStudents && !onScreen ? "drawn" : !ok ? "failed" : doubted(langs[0]).length ? "look" : "ok",
+      status: forStudents && !answering ? "drawn" : !ok ? "failed" : doubted(langs[0]).length ? "look" : "ok",
       theme: { name: theme.name, emblem: theme.emblem, font: Themes.fontLink(theme), lesson: Themes.lessonColors(theme),
-               css: Themes.cssVariables(theme).replace(":root", ".kit-theme") + "\n" + Pages.sheetCss(theme, pack.paper, pack.layout) },
+               css: Themes.cssVariables(theme).replace(":root", ".kit-theme") + "\n" + Pages.sheetCss(theme, pack.paper, pack.layout, pack) },
       names: names(),
       modes: modes,
       ui: live(),
       order: pack.written_in
     };
-    if (onScreen) {
+    if (answering) {
       // What a typed answer is graded against, and the hints a wrong try shows, in each of the pack's languages.
-      out.results = checks;
-      out.hints = {};
-      langs.forEach(function (l) {
-        out.hints[l] = {};
-        (pack.problem || []).forEach(function (problem) { out.hints[l][problem.id] = Pages.hintsOf(problem, l); });
-      });
+      var typed = answering.data(pack, checks, langs);
+      out.results = typed.results;
+      out.hints = typed.hints;
     }
     return out;
 
@@ -177,6 +133,8 @@
       langs.forEach(function (l) {
         out[l] = {};
         LIVE.forEach(function (key) { out[l][key] = (UI[l] || UI.en)[key]; });
+        var more = answering ? answering.live(l) : {};
+        Object.keys(more).forEach(function (key) { out[l][key] = more[key]; });
       });
       return out;
     }
@@ -211,11 +169,9 @@
           var look = doubted(mode);
           // A key with a doubt in it does not say every answer was confirmed: it says where to look again.
           var note = kind === "key" && look.length ? '<p class="kit-sheet-note kit-look">' + Pages.esc(ui.lookKey + " " + look.join(", ") + ".") + "</p>" :
-            '<p class="kit-sheet-note">' + ui[kind !== "worksheet" ? "keyNote" : forStudents && !young ? (onScreen ? "onScreenNote" : "studentNote") :
+            kind === "worksheet" && answering ? answering.note(pack, l) :
+            '<p class="kit-sheet-note">' + ui[kind !== "worksheet" ? "keyNote" : forStudents && !young ? "studentNote" :
               book ? "bookNote" : young ? "youngSheetNote" : drill ? "drillSheetNote" : "sheetNote"] + "</p>";
-          if (kind === "worksheet" && onScreen && pack.problem.every(function (p) { return p.math && ["isolate","power_roots"].includes(p.math.operation); })) {
-            note = "";
-          }
           try {
             one[kind] = note + (kind !== "worksheet" ? Pages.answerKey(pack, mode, found.traps, found.kept) :
               Pages.worksheet(pack, mode, found.kept, options.layout ? { layout: options.layout } : undefined));
@@ -232,7 +188,8 @@
     function guide(mode) {
       // One step for each thing the pack has, in the order of its tabs: the lesson, the card, the pages, the sheet, the key.
       var ui = words(mode);
-      var all = ui[forStudents ? (onScreen ? "onScreenSteps" : "studentSteps") : book ? "bookSteps" : young ? "youngSteps" : drill ? "drillSteps" : "steps"], steps = [], tabsFor = [];
+      var all = answering ? answering.steps(first(mode)) :
+        ui[forStudents ? "studentSteps" : book ? "bookSteps" : young ? "youngSteps" : drill ? "drillSteps" : "steps"], steps = [], tabsFor = [];
       [["lesson", all[0]], ["activity", ui.activityStep], ["materials", ui.materialsStep], ["worksheet", all[1]], ["key", all[2]]].forEach(function (step) {
         if (TABS.indexOf(step[0]) >= 0) { tabsFor.push(step[0]); steps.push(step[1]); }
       });
