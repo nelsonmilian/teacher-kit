@@ -144,10 +144,11 @@ test("a story's kit works no math out, and the build reads its math and captions
   assert.deepEqual(Stage.storyTexts(spec, ["en"]), ["\\frac{2}{3} + \\frac{1}{3} = 1", "23 \\times 4 = 812", "23 \\times 4 = 812", "\\frac{1}{2", "So 2/3 + 1/3 = 3/6."]);
 });
 
-test("as it plays, a story shows only the math and the captions its build read", () => {
+test("as it plays, a story shows only the math and the captions its build read", async () => {
   const story = () => ({ beats: [{ dur: 2, en: "Half the tail." }], camera: [[0, 640, 360, 1]], math: { half: ["\\frac{1}{2}", "#000"] }, draw() {} });
   const stopped = new Stage.Player({ lesson: story, langs: ["en"], read: ["\\frac{1}{2}"], stage: {} });
-  assert.throws(() => stopped.start(), /The story was about to show a text the page's build did not read: "Half the tail."/);
+  // It refuses to start, and the page catches the refusal and says why (stage.test.mjs).
+  await assert.rejects(stopped.start(), /The story was about to show a text the page's build did not read: "Half the tail."/);
   assert.equal(stopped.state, "stopped");
 });
 
