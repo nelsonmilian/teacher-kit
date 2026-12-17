@@ -1,0 +1,108 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.GR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Naming and drawing figures by their sides"
+
+# A square turned onto a corner keeps its name.
+[[problem]]
+id = "turned"
+level = "practice"
+form = "mistake"
+answer = "square"
+show_as = "text"
+check = 'Shape(figure.shape).name'
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "square" } else { "rectangle" }'
+trap = 'if Shape(figure.shape).sides == known(4) { "diamond" } else { "square" }'
+figure = { shape = [[0, 2], [2, 0], [4, 2], [2, 4]] }
+text = { en = "Pat turned a square so it stands on a corner. Pat says it is now a diamond, not one of our figures. What is the name of this figure? Say triangle, rectangle, square, pentagon, hexagon or octagon." }
+work = { en = "Count the sides and check that they are all the same length." }
+hints = { en = ["Turning a figure does not change its sides.", "Count the sides, then look at the corners.", "Are all four sides the same length?"] }
+solution = { en = ["The figure has 4 equal sides and square corners. Turning it does not change that.", "The figure is a {}."] }
+
+# A rectangle that leans keeps its name.
+[[problem]]
+id = "tilted"
+level = "practice"
+form = "direct"
+answer = "rectangle"
+show_as = "text"
+check = 'Shape(figure.shape).name'
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "square" } else { "rectangle" }'
+trap = 'if Shape(figure.shape).sides == known(4) { "triangle" } else { "rectangle" }'
+figure = { shape = [[1, 0], [5, 4], [4, 5], [0, 1]] }
+text = { en = "This figure leans to one side. The sides that meet are not the same length. What is its name? Say triangle, rectangle, square, pentagon, hexagon or octagon." }
+work = { en = "Count the sides, then compare two sides that meet." }
+hints = { en = ["Leaning does not change how many sides a figure has.", "Count the straight sides and the corners.", "Are the four corners square corners, with unequal sides that meet?"] }
+solution = { en = ["The figure has 4 sides and 4 square corners, and two sides that meet have different lengths.", "The figure is a {}."] }
+
+# Three cards, named in order.
+[[problem]]
+id = "three-cards"
+level = "practice"
+form = "cases"
+answer = "triangle, square, rectangle"
+show_as = "text"
+check = '[Shape(figure.scene[0].polygon).name, Shape(figure.scene[1].polygon).name, Shape(figure.scene[2].polygon).name]'
+cross_check = '''
+let first = if len(figure.scene[0].polygon) == known(3) { "triangle" } else { "other" }
+let second = if dist(Point(figure.scene[1].polygon[0]), Point(figure.scene[1].polygon[1])) == dist(Point(figure.scene[1].polygon[1]), Point(figure.scene[1].polygon[2])) { "square" } else { "rectangle" }
+let third = if dist(Point(figure.scene[2].polygon[0]), Point(figure.scene[2].polygon[1])) == dist(Point(figure.scene[2].polygon[1]), Point(figure.scene[2].polygon[2])) { "square" } else { "rectangle" }
+[first, second, third]
+'''
+trap = '[Shape(figure.scene[2].polygon).name, Shape(figure.scene[1].polygon).name, Shape(figure.scene[0].polygon).name]'
+figure = { scene = [{ polygon = [[0, 0], [2, 4], [4, 0]] }, { polygon = [[7, 0], [9, 2], [7, 4], [5, 2]] }, { polygon = [[10, 0], [10, 3], [14, 3], [14, 0]] }] }
+text = { en = "Name each figure from left to right. Use the words triangle, rectangle, square, pentagon, hexagon or octagon with commas between them." }
+work = { en = "Count the sides of each figure and look at the corners." }
+hints = { en = ["Take one figure at a time.", "Count its straight sides.", "Four sides: are all the sides the same length?"] }
+solution = { en = ["The first figure has 3 sides. The second has 4 equal sides and square corners. The third has 4 sides in two lengths and square corners.", "From left to right they are {}."] }
+
+# More corners: a thin triangle or a leaning rectangle.
+[[problem]]
+id = "more-corners"
+level = "stretch"
+form = "compare"
+answer = "right"
+show_as = "text"
+figure = { scene = [{ polygon = [[0, 0], [1, 5], [4, 0]] }, { polygon = [[7, 0], [10, 3], [9, 4], [6, 1]] }] }
+check = 'if Shape(figure.scene[0].polygon).sides > Shape(figure.scene[1].polygon).sides { "left" } else { "right" }'
+cross_check = 'if len(figure.scene[1].polygon) < len(figure.scene[0].polygon) { "left" } else { "right" }'
+trap = 'if Shape(figure.scene[0].polygon).sides > Shape(figure.scene[1].polygon).sides { "right" } else { "left" }'
+text = { en = "A vertex is a corner. Which closed figure has more vertices, the one on the left or the one on the right? Say left or right." }
+work = { en = "Touch each corner once on each figure." }
+hints = { en = ["Start with the figure on the left.", "Count the corners of the other figure too.", "Which count is bigger?"] }
+solution = { en = ["The triangle has 3 vertices. The rectangle has 4.", "The figure on the {} has more vertices."] }
+
+# Draw with a ruler.
+[[problem]]
+id = "draw-hexagon"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Use a ruler or straight edge to draw a hexagon. Then write how many sides and how many corners your figure has." }
+work = { en = "Draw it on the page, then count the sides and corners." }
+hints = { en = ["Start with one straight side.", "Keep drawing straight sides that join end to end.", "Close the figure so it has no gap."] }
+look_for = { en = ["Draws a closed figure made only of straight sides, with no gaps.", "The figure has six sides and six vertices, and the child says so.", "Accepts a hexagon whose sides are different lengths or that is turned."] }
+
+[[problem]]
+id = "draw-rect"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = "Use a straight edge to draw a rectangle that is not a square. Then draw a square. Tell how the two figures are alike and how they are different." }
+work = { en = "Label each figure with its name." }
+hints = { en = ["A rectangle has four sides and four square corners.", "In a square all four sides are the same length.", "Compare the sides that meet at a corner."] }
+look_for = { en = ["Draws a four-sided closed figure with square corners for the rectangle and sides of two different lengths.", "Draws a second four-sided figure with square corners and four equal sides for the square.", "Says both have four sides and four square corners, and that the square has all sides equal."] }
+
+[[problem]]
+id = "draw-triangle"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = "Draw two triangles that look different from each other. Use a ruler for the sides. Explain why both are triangles." }
+work = { en = "Draw them side by side. Count the sides and corners of each." }
+hints = { en = ["A triangle has three straight sides.", "Sides can be long or short, and the figure can lean.", "Check that the figure is closed."] }
+look_for = { en = ["Draws two closed figures with three straight sides each, drawn with a ruler or straight edge.", "The two figures differ in size, shape or direction, and both still have three sides and three corners.", "Explains with the number of sides, not with how the figure looks."] }

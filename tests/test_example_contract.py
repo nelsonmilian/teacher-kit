@@ -21,39 +21,75 @@ LESSONS = {"MA.7.AR.2.1", "MA.7.AR.2.2", "MA.8.AR.2.1", "MA.8.AR.2.2", "MA.8.AR.
 # Linked through a pack of its own: the capabilities bound, each one a proposed target of the benchmark.
 PACKS = {
     # Kindergarten through grade 2
+    "MA.K.NSO.1.1": ["count"],
     "MA.K.NSO.1.2": ["count"],
     "MA.K.NSO.1.3": ["count"],
     "MA.K.NSO.1.4": ["count", "order"],
     "MA.K.NSO.2.1": ["count"],
+    "MA.K.NSO.2.2": ["place"],
+    "MA.K.NSO.2.3": ["order"],
     "MA.K.NSO.3.1": ["add"],
     "MA.K.NSO.3.2": ["add"],
     "MA.K.AR.1.1": ["missing", "add"],
+    "MA.K.AR.1.2": ["add"],
+    "MA.K.AR.1.3": ["add"],
+    "MA.K.AR.2.1": ["truth"],
     "MA.K.M.1.2": ["units"],
     "MA.K.GR.1.1": ["shape"],
     "MA.K.GR.1.2": ["shape"],
     "MA.K.GR.1.4": ["shape"],
+    "MA.K.DP.1.1": ["count"],
     "MA.1.NSO.1.1": ["count"],
+    "MA.1.NSO.1.2": ["place"],
+    "MA.1.NSO.1.3": ["place"],
+    "MA.1.NSO.1.4": ["order"],
     "MA.1.NSO.2.1": ["add"],
     "MA.1.NSO.2.2": ["add"],
     "MA.1.NSO.2.3": ["add"],
     "MA.1.NSO.2.4": ["add"],
     "MA.1.NSO.2.5": ["add"],
     "MA.1.FR.1.1": ["partition"],
+    "MA.1.AR.1.1": ["add"],
+    "MA.1.AR.1.2": ["add"],
+    "MA.1.AR.2.1": ["missing"],
+    "MA.1.AR.2.2": ["truth", "add"],
     "MA.1.AR.2.3": ["missing", "add"],
     "MA.1.M.1.1": ["units"],
+    "MA.1.M.1.2": ["order"],
+    "MA.1.M.2.1": ["time"],
+    "MA.1.M.2.2": ["money"],
+    "MA.1.M.2.3": ["money", "add"],
     "MA.1.GR.1.1": ["shape"],
+    "MA.1.GR.1.3": ["shape"],
     "MA.1.GR.1.4": ["shape"],
+    "MA.1.DP.1.1": ["plot.data"],
+    "MA.1.DP.1.2": ["add", "order"],
+    "MA.2.NSO.1.1": ["place"],
+    "MA.2.NSO.1.2": ["place"],
+    "MA.2.NSO.1.3": ["order"],
     "MA.2.NSO.1.4": ["round"],
     "MA.2.NSO.2.1": ["add"],
     "MA.2.NSO.2.2": ["place", "add"],
     "MA.2.NSO.2.3": ["add"],
     "MA.2.NSO.2.4": ["add"],
     "MA.2.FR.1.1": ["partition"],
+    "MA.2.FR.1.2": ["partition"],
+    "MA.2.AR.1.1": ["add"],
+    "MA.2.AR.2.1": ["truth", "add"],
     "MA.2.AR.2.2": ["missing", "add"],
+    "MA.2.AR.3.1": ["partition"],
+    "MA.2.AR.3.2": ["multiply"],
+    "MA.2.M.1.1": ["units"],
     "MA.2.M.1.2": ["units", "add"],
+    "MA.2.M.1.3": ["add", "units"],
+    "MA.2.M.2.1": ["time"],
+    "MA.2.M.2.2": ["money", "add"],
+    "MA.2.GR.1.1": ["shape"],
     "MA.2.GR.1.2": ["shape"],
     "MA.2.GR.1.3": ["transform"],
+    "MA.2.GR.2.1": ["perimeter"],
     "MA.2.GR.2.2": ["perimeter"],
+    "MA.2.DP.1.2": ["add"],
     # Grades 3–5
     "MA.3.NSO.1.4": ["round"],
     "MA.3.NSO.2.2": ["multiply"],
@@ -89,6 +125,7 @@ PACKS = {
     "MA.6.NSO.3.3": ["power"],
     "MA.6.NSO.4.1": ["add"],
     "MA.6.NSO.4.2": ["multiply"],
+    "MA.6.AR.1.4": ["rewrite"],
     "MA.6.AR.2.1": ["truth"],
     "MA.6.AR.2.4": ["missing", "add", "multiply"],
     "MA.6.GR.1.2": ["plane"],
@@ -102,6 +139,7 @@ PACKS = {
     "MA.8.NSO.1.5": ["add", "multiply"],
     "MA.8.AR.1.1": ["power"],
     "MA.8.AR.1.2": ["polynomial"],
+    "MA.8.AR.1.3": ["rewrite", "polynomial"],
     "MA.8.AR.3.1": ["ratio", "line"],
     "MA.8.AR.4.1": ["truth", "system"],
     "MA.8.GR.1.3": ["shape", "pythagoras"],
@@ -110,6 +148,17 @@ PACKS = {
     "MA.8.GR.2.1": ["transform"],
     "MA.8.GR.2.2": ["transform"],
     "MA.8.DP.2.2": ["probability"],
+}
+# Reviewed through a pack a reader judges in full: no checked problem, so no capability is bound and no claim
+# is linked. Each problem is open, with what to look for.
+RUBRIC_PACKS = {
+    # Kindergarten through grade 2
+    "MA.K.M.1.1",
+    "MA.K.M.1.3",
+    "MA.K.GR.1.3",
+    "MA.K.GR.1.5",
+    "MA.1.GR.1.2",
+    "MA.2.DP.1.1",
 }
 
 
@@ -134,29 +183,46 @@ def refused(row, bound, found, why):
 def test_the_pilot_binds_each_benchmark_to_what_its_pack_ran(index):
     rows = {r["code"]: r for r in index["rows"]}
     assert {c for c, r in rows.items() if r.get("links")} == LESSONS | set(PACKS)
-    reports = examples.reports(PACKS)
+    assert not set(PACKS) & RUBRIC_PACKS
+    reports = examples.reports(set(PACKS) | RUBRIC_PACKS)
     for code, bound in PACKS.items():
         row = rows[code]
         assert row["plan"]["linked"] == bound and set(bound) <= set(row["plan"]["targets"]), code
         assert row["fixture"] == f"tests/fixtures/k8/{code}.toml" and (examples.ROOT/row["fixture"]).is_file()
         named = [problem for ids in row["examples"].values() for problem in ids]
-        assert sorted(row["assignments"]) == sorted(named) and len(named) >= 3, code
+        assert sorted(row["assignments"]) == sorted(named) and named, code
         fixture = reports[code]
-        assert len({p["form"] for p in fixture["pack"]["problem"]}) >= 3, code
+        problems = {p["id"]: p for p in fixture["pack"]["problem"]}
+        assert len(problems) >= 3 and len({p["form"] for p in problems.values()}) >= 3, code
+        # Code checks every problem but the open ones, which a reader judges through the rubric and never types.
+        assert set(named) == {pid for pid, p in problems.items() if not p.get("open")}, code
         assert set(fixture["responses"]) == set(named), code
+        rubric = {pid for ids in row["rubric"].values() for pid in ids}
+        assert {pid for pid, p in problems.items() if p.get("open")} <= rubric, code
+        assert rubric or not row["plan"]["review"], code
+        assert row.get("criteria", {}).keys() == rubric and all(row.get("criteria", {}).values()), code
         # Every bound capability shows a proved checker of its own that a check passed, and no other name.
         assert row["exercised"].keys() == set(bound), code
         for capability, names in row["exercised"].items():
             assert names and {n.partition(":")[0] for n in names} <= examples.carriers(capability), code
         assert "readers" not in row
         assert index["runtime"]["fixtures"][f"k8/{code}.toml"]
+    # A pack a reader judges in full binds nothing and links no claim, however many capabilities it might touch.
+    for code in RUBRIC_PACKS:
+        row, fixture = rows[code], reports[code]
+        problems = {p["id"]: p for p in fixture["pack"]["problem"]}
+        assert row["fixture"] == f"tests/fixtures/k8/{code}.toml" and index["runtime"]["fixtures"][f"k8/{code}.toml"]
+        assert row["links"] == [] and row["plan"]["linked"] == [] and row["examples"] == {}, code
+        assert "assignments" not in row and "exercised" not in row and not fixture["responses"], code
+        assert all(p.get("open") for p in problems.values()) and len(problems) >= 3, code
+        assert {pid for ids in row["rubric"].values() for pid in ids} == set(problems) == row["criteria"].keys(), code
     assert index["runtime"]["fixtures"]["k8/responses.tsv"]
     # Every band of K-8 has a benchmark, and a lesson-linked benchmark keeps the evidence it had.
     grades = {rows[code]["grade"] for code in PACKS}
     assert grades & {0, 1, 2} and grades & {3, 4, 5} and grades & {6, 7, 8}
     assert rows["MA.8.AR.2.3"]["assignments"]["square"] == "x^2=225" and "exercised" not in rows["MA.8.AR.2.3"]
-    # A pack in the folder is evidence only when a review binds it.
-    assert {p.stem for p in examples.PACKS.glob("*.toml")} == set(PACKS)
+    # A pack in the folder is evidence only when a review names it.
+    assert {p.stem for p in examples.PACKS.glob("*.toml")} == set(PACKS) | RUBRIC_PACKS
     assert set(examples.responses()) == set(PACKS)
 
 
@@ -252,6 +318,114 @@ def test_the_answer_box_has_to_grade_each_response_as_the_review_expects(fractio
     refused(row, bound, asked, "sum asks for a form")
     asked["report"]["problems"]["sum"]["grades"]["avoid"]["10/8"] = "simplify"
     examples.check(row, bound, asked)
+
+
+@pytest.fixture
+def explained(index):
+    """A benchmark checked by code and read by a person: three checked problems and one open explanation."""
+    row = copy.deepcopy(next(r for r in index["rows"] if r["code"] == "MA.1.AR.2.2"))
+    found = copy.deepcopy(examples.reports(PACKS)["MA.1.AR.2.2"])
+    return row, ["truth", "add"], found
+
+
+def test_a_reader_judges_the_open_problem_and_code_checks_the_rest(explained):
+    row, bound, found = explained
+    assert row["plan"]["review"] == ["explain"]
+    assert row["rubric"] == {"explain": ["why"]} and row["criteria"]["why"][0].startswith("Shows that 6 and 4")
+    assignments, exercised = examples.check(row, bound, found)
+    # The open problem is no checked example: nothing was worked out for it, and no proved checker is credited to it.
+    assert sorted(assignments) == ["both-sides", "florida", "total-left"] and exercised.keys() == {"truth", "add"}
+    for change, why in [
+        (lambda r: r.update(rubric={}), "no example for the required action explain"),
+        (lambda r: r.update(rubric={"explain": []}), "no example for the required action explain"),
+        # A benchmark Florida asks a person to judge in part needs a reader's criteria, even where code covers each action.
+        (lambda r: (r.update(rubric={}), r["examples"].update({"explain": ["florida"]})),
+         "a review-tagged benchmark needs rubric evidence"),
+        (lambda r: r.update(rubric=["why"]), "rubric needs a table of actions and problem ids"),
+        (lambda r: r.update(rubric={"explain": ["why"], "draw": ["why"]}), "which the review does not require"),
+        (lambda r: r["examples"].update({"explain": ["why"]}), r"open problems \['why'\] belong in rubric"),
+        (lambda r: r.update(rubric={"classify as true or false": ["florida"]}), "no example for the required action explain"),
+        # A checked problem named only for a reader would escape every rule a checked example is held to.
+        (lambda r: (r["examples"].update({"classify as true or false": ["florida", "total-left"]}),
+                    r.update(rubric={"explain": ["why", "both-sides"]})),
+         r"checked problems \['both-sides'\] belong in examples"),
+        (lambda r: r.update(examples={}, rubric={"classify as true or false": ["florida", "total-left", "both-sides"],
+                                                 "explain": ["why"]}), "bound capabilities need checked examples"),
+    ]:
+        broken = copy.deepcopy(row)
+        change(broken)
+        refused(broken, bound, found, why)
+    # A checked problem may be named under a reader's action too, when a reader also judges its working.
+    both = copy.deepcopy(row)
+    both["rubric"] = {"explain": ["why", "total-left"]}
+    refused(both, bound, found, "total-left needs substantive look_for criteria")
+    looked = copy.deepcopy(found)
+    item = next(p for p in looked["pack"]["problem"] if p["id"] == "total-left")
+    item["look_for"] = {"en": ["Says that 12 is the same amount as 7 + 5, wherever the total stands."]}
+    examples.check(both, bound, looked)
+
+
+def test_an_open_problem_needs_what_to_look_for_and_takes_no_typed_answer(explained):
+    row, bound, found = explained
+    why = next(p for p in found["pack"]["problem"] if p["id"] == "why")
+    for change, reason in [
+        (lambda p: p.pop("look_for"), "why needs substantive look_for criteria"),
+        (lambda p: p.update(look_for={"en": ["Says it."]}), "why needs substantive look_for criteria"),
+        (lambda p: p.update(look_for={"en": ["Shows that 6 and 4 together make 10"]}), "why needs substantive look_for"),
+        (lambda p: p.update(look_for={"es": ["Muestra que 6 y 4 juntos hacen 10."]}), "why needs substantive look_for"),
+        (lambda p: p.pop("work"), "why needs a work line"),
+        (lambda p: p.update(hints={"en": []}), "why needs hints"),
+    ]:
+        broken = copy.deepcopy(found)
+        change(next(p for p in broken["pack"]["problem"] if p["id"] == "why"))
+        refused(row, bound, broken, reason)
+    typed = copy.deepcopy(found)
+    typed["responses"]["why"] = {"also": ["true"], "avoid": []}
+    refused(row, bound, typed, "open problem why has no answer to type")
+    # The shipped checker still reads the open problem's words and picture, and a doubt about them refuses the pack.
+    assert found["report"]["problems"]["why"]["ok"] and why["open"]
+    doubted = copy.deepcopy(found)
+    doubted["report"]["problems"]["why"]["doubts"] = ["The words writes 6 + 4 = 9."]
+    refused(row, bound, doubted, "why is not confirmed")
+
+
+def test_a_pack_a_reader_judges_in_full_links_no_claim(index):
+    row = copy.deepcopy(next(r for r in index["rows"] if r["code"] == "MA.K.GR.1.3"))
+    found = copy.deepcopy(examples.reports(RUBRIC_PACKS)["MA.K.GR.1.3"])
+    assert examples.check(row, [], found) == ({}, {})
+    assert row["links"] == [] and row["plan"]["linked"] == [] and row["plan"]["targets"] == ["shape"]
+    # Binding a capability needs a checked example that runs it: a rubric is never machine evidence.
+    refused(row, ["shape"], found, "bound capabilities need checked examples")
+    # Each problem is accounted for, each required action has one, and a pack of open problems still needs three forms.
+    for change, why in [
+        (lambda r, f: r.update(rubric={"compare": ["alike"], "sort": ["sort"]}), "the review names .* and the pack holds"),
+        (lambda r, f: r.update(rubric={"compare": ["alike", "where", "sort"]}), "no example for the required action sort"),
+        (lambda r, f: f["pack"].update(problem=f["pack"]["problem"][:2]), "at least three problems"),
+        (lambda r, f: [p.update(form="direct") for p in f["pack"]["problem"]], "at least three different forms"),
+    ]:
+        broken_row, broken = copy.deepcopy(row), copy.deepcopy(found)
+        change(broken_row, broken)
+        refused(broken_row, [], broken, why)
+    # A required graph is never a free check, and a reader may judge it.
+    row["requires"] = [["compare"], ["sort"], ["graph"]]
+    row["rubric"] = {"compare": ["alike"], "sort": ["sort"], "graph": ["where"]}
+    assert examples.check(row, [], found) == ({}, {})
+
+
+def test_the_review_table_keeps_rubric_evidence_apart_from_proof_links(monkeypatch):
+    review = dict(standards.REVIEW)
+    monkeypatch.setattr(standards, "REVIEW", review)
+    rows = {r["code"]: r for r in standards.build()["rows"]}
+    assert rows["MA.K.GR.1.3"]["rubric"] and rows["MA.K.GR.1.3"]["links"] == []
+    assert rows["MA.1.AR.2.2"]["rubric"] == {"explain": ["why"]} and rows["MA.1.AR.2.2"]["links"]
+    # Rubric evidence comes only with a pack of the benchmark's own.
+    assert all(r["rubric"] == {} for r in rows.values() if not isinstance(r.get("examples"), dict))
+    review["MA.K.GR.1.3"] = dict(review["MA.K.GR.1.3"], rubric=["alike"])
+    with pytest.raises(ValueError, match="Review required for MA.K.GR.1.3"):
+        standards.build()
+    review["MA.K.GR.1.3"] = dict(standards.REVIEW["MA.K.GR.1.3"], rubric={"compare": ["alike"]}, bound=["shape"])
+    with pytest.raises(ValueError, match="Review the evidence for MA.K.GR.1.3"):
+        standards.build()
 
 
 PERIMETER = '''checker = "dsl"
@@ -350,6 +524,8 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
     for code in PACKS:
         said = found[code]["report"]["problems"]
         for problem in found[code]["pack"]["problem"]:
+            if problem.get("open"):
+                continue
             where = f"{code} {problem['id']}"
             answer = read(problem["answer"])
             assert work(problem["check"], problem) == answer, where
@@ -359,12 +535,15 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
             assert wrong != answer, where
             assert [read(text) for text in said[problem["id"]]["grades"]["traps"]] == [wrong], where
             seen += 1
-    assert (len(found), seen) == (87, 363)
+    assert (len(found), seen) == (125, 511)
 
 
 # Temporary, until the Rust engine is the default: the page's JS engine on the same problems. Each DSL check is
 # rewritten as the JS check a pack without checker = "dsl" would carry, using that engine's own fractions, amounts
 # and points. Remove this test and as_js with the JS checker. The SymPy test above stays.
+# Differences recorded, not fixed: the page's JS engine has no histogram, so a problem whose checks count bins
+# with it has no JS twin. SymPy above still works every one of them.
+JS_LACKS = ("histogram(",)
 JS_ENGINE = """
 const K = require(process.argv[1]);
 let text = "";
@@ -380,15 +559,26 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
     read, _ = oracle()
     found = examples.reports(PACKS)
 
+    def lacking(problem):
+        return any(op in problem[key] for op in JS_LACKS for key in ("check", "cross_check", "trap"))
+
     def twins(wrong):
         packs = {}
         for code in PACKS:
             pack = json.loads(json.dumps(found[code]["pack"]))
             del pack["checker"]
+            pack["problem"] = [problem for problem in pack["problem"] if not problem.get("open") and not lacking(problem)]
             for problem in pack["problem"]:
+                if 'factored("common")' in problem["check"]:
+                    # A difference recorded, not fixed: the JS checker holds a stated factoring to the complete one,
+                    # so it refuses Florida's own 11x(9 - x^2). The answer box, which stays, grades it in the contract.
+                    problem.pop("response", None)
                 for key in ("check", "cross_check", "trap"):
                     problem[key] = as_js(problem[key])
                 if wrong:
+                    # The trap as Rust writes it may lack the answer's sign (8 for 8¢). Without the form asked for,
+                    # the JS engine compares the value itself, which is what this half of the test is about.
+                    problem.pop("response", None)
                     problem["answer"] = next(iter(found[code]["report"]["problems"][problem["id"]]["grades"]["traps"]))
             packs[code] = pack
         ran = subprocess.run(["node", "-e", JS_ENGINE, str(ROOT/"web/core.js")], input=json.dumps(packs),
@@ -398,7 +588,8 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
     seen = 0
     for code, results in twins(wrong=False).items():
         rust = found[code]["report"]["problems"]
-        assert [r["id"] for r in results] == list(rust), code
+        opened = {p["id"] for p in found[code]["pack"]["problem"] if p.get("open") or lacking(p)}
+        assert [r["id"] for r in results] == [pid for pid in rust if pid not in opened], code
         for result in results:
             where = f"{code} {result['id']}"
             # Both engines confirm the stated answer two ways, with nothing left to look at.
@@ -406,7 +597,7 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
             # Both follow the known mistake to the same wrong answer.
             assert [read(result["trap"])] == [read(t) for t in rust[result["id"]]["grades"]["traps"]], where
             seen += 1
-    assert seen == 363
+    assert seen == 508
     # With the mistake's answer stated in place of the right one, the JS engine refuses every problem, as Rust would.
     for code, results in twins(wrong=True).items():
         assert all(not r["ok"] and any("check gives" in note for note in r["notes"]) for r in results), (code, results)

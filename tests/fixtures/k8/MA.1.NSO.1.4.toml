@@ -1,0 +1,109 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.NSO.1.4"]
+langs = ["en"]
+
+[title]
+en = "Order and compare numbers to 100"
+
+# Florida's own example: 72, 35 and 58 in ascending order.
+[[problem]]
+id = "order-three"
+level = "practice"
+form = "direct"
+answer = "35, 58, 72"
+show_as = "text"
+given = { a = 72, b = 35, c = 58 }
+check = '''
+let low = min(given.a, given.b, given.c)
+let high = max(given.a, given.b, given.c)
+[low, given.a + given.b + given.c - low - high, high]
+'''
+cross_check = '[min(given.a, given.b, given.c), min(max(given.a, given.b), max(min(given.a, given.b), given.c)), max(given.a, given.b, given.c)]'
+trap = '''
+let low = min(given.a, given.b, given.c)
+let high = max(given.a, given.b, given.c)
+[high, given.a + given.b + given.c - low - high, low]
+'''
+text = { en = "Write {given.a}, {given.b} and {given.c} in order from least to greatest, with commas." }
+work = { en = "Compare the tens first, then the ones." }
+hints = { en = ["Look at the tens digit of each number.", "Which number has the fewest tens?", "Which has the most tens?"] }
+solution = { en = ["The least has 3 tens and the greatest has 7 tens.", "In order from least to greatest: {}."] }
+
+# Compare with the symbols: numbers that share a tens digit.
+[[problem]]
+id = "same-tens"
+level = "practice"
+form = "compare"
+answer = "true, false, false"
+show_as = "text"
+given = { a = 63, b = 68 }
+check = '[given.a == min(given.a, given.b) && given.a != given.b, given.a == max(given.a, given.b) && given.a != given.b, given.a == given.b]'
+cross_check = '[given.b - given.a > 0, given.a - given.b > 0, given.a - given.b == 0]'
+trap = '[given.a > given.b, given.a < given.b, given.a == given.b]'
+text = { en = 'Is each statement true or false? Write true or false for each, in order: "\({given.a} < {given.b}\)", "\({given.a} > {given.b}\)", "\({given.a} = {given.b}\)".' }
+work = { en = "Both numbers have the same tens. Compare the ones." }
+hints = { en = ["The tens are the same.", "Compare the ones digits: 3 and 8.", "Which number is less?"] }
+solution = { en = ["Both have 6 tens, and 3 ones is less than 8 ones.", "In order: {}."] }
+
+# Compare with the terms.
+[[problem]]
+id = "words"
+level = "practice"
+form = "direct"
+answer = "true, true, false"
+show_as = "text"
+given = { a = 41, b = 59 }
+check = '[given.b == max(given.a, given.b) && given.b != given.a, given.a == given.a, given.b == min(given.a, given.b) && given.b != given.a]'
+cross_check = '[given.b - given.a > 0, given.a - given.a == 0, given.a - given.b > 0]'
+trap = '[given.b < given.a, given.a == given.a, given.b > given.a]'
+text = { en = "Is each sentence true or false? Write true or false for each, in order: {given.b} is greater than {given.a}. {given.a} is equal to {given.a}. {given.b} is less than {given.a}." }
+work = { en = "Compare the tens, then the ones if the tens match." }
+hints = { en = ["Look at the tens digits, 4 and 5.", "Which number has more tens?", "Is 41 more or less than 59?"] }
+solution = { en = ["5 tens is more than 4 tens, so 59 is greater than 41.", "In order: {}."] }
+
+# A sum on one side, equal numbers.
+[[problem]]
+id = "equal"
+level = "practice"
+form = "mistake"
+answer = "false, true"
+show_as = "text"
+given = { a = 7, b = 4, c = 3 }
+check = '[given.a == max(given.a, given.b + given.c) && given.a != given.b + given.c, given.a == given.b + given.c]'
+cross_check = '[given.a - given.b - given.c > 0, given.a - given.b - given.c == 0]'
+trap = '[given.a > given.b + given.c, given.a < given.b + given.c]'
+text = { en = 'Leo wrote "\({given.a} > {given.b} + {given.c}\)". Is that true or false? Is "\({given.a} = {given.b} + {given.c}\)" true or false? Write true or false for each, in order.' }
+work = { en = "Work out {given.b} + {given.c} first, then compare." }
+hints = { en = ["What is 4 + 3?", "Is it the same as 7?", "Which symbol means the same amount?"] }
+solution = { en = ["{given.b} + {given.c} is 7, and 7 is the same amount as 7.", "In order: {}."] }
+
+# A number between two others.
+[[problem]]
+id = "between"
+level = "stretch"
+form = "most"
+answer = "58"
+given = { a = 72, b = 35, c = 58 }
+check = 'given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c)'
+cross_check = 'min(max(given.a, given.b), max(min(given.a, given.b), given.c))'
+trap = 'max(given.a, given.b, given.c)'
+text = { en = "Which of {given.a}, {given.b} and {given.c} is between the other two?" }
+work = { en = "Put the numbers in order. Which is in the middle?" }
+hints = { en = ["Find the least and the greatest.", "The number between them is neither one.", "Which number is left?"] }
+solution = { en = ["In order the numbers are 35, 58, 72.", "The number between the other two is {}."] }
+
+# Plot on a number line.
+[[problem]]
+id = "plot"
+level = "stretch"
+form = "cases"
+open = true
+given = { a = 35, b = 58, c = 72 }
+figure = { line = [0, 100], step = 10, labels = "all" }
+text = { en = "Plot {given.a}, {given.b} and {given.c} on the number line. Then tell which number is the least." }
+work = { en = "Mark each number with a dot on the line, between the right tens." }
+hints = { en = ["Find the two tens each number is between.", "Is it closer to the first ten or the second?", "Which dot is farthest to the left?"] }
+key_figure = { line = [0, 100], step = 10, labels = "all", points = [["{given.a}", "{given.a}"], ["{given.b}", "{given.b}"], ["{given.c}", "{given.c}"]] }
+look_for = { en = ["Places each dot where the number belongs on the line: each dot sits between the two tens marks on either side of its number, and the dots read in the order {given.a}, {given.b}, {given.c} from left to right.", "Says that the dot farthest to the left, {given.a}, is the least number.", "Accepts a dot that is near its place, as long as it sits between the right two tens."] }

@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.GR.2.1"]
+langs = ["en"]
+
+[title]
+en = "Perimeter: counting unit segments around a rectangle"
+
+# Count the unit segments once around the whole boundary of a drawn rectangle.
+[[problem]]
+id = "grid-rectangle"
+level = "practice"
+form = "direct"
+answer = "16"
+unit = { en = "unit segments" }
+figure = { shape = [[0, 0], [5, 0], [5, 3], [0, 3]], grid = true }
+check = 'polygon_perimeter([dist(Point(figure.shape[0]), Point(figure.shape[1])), dist(Point(figure.shape[1]), Point(figure.shape[2])), dist(Point(figure.shape[2]), Point(figure.shape[3])), dist(Point(figure.shape[3]), Point(figure.shape[0]))])'
+cross_check = '2 * (dist(Point(figure.shape[0]), Point(figure.shape[1])) + dist(Point(figure.shape[1]), Point(figure.shape[2])))'
+trap = 'dist(Point(figure.shape[0]), Point(figure.shape[1])) + dist(Point(figure.shape[1]), Point(figure.shape[2]))'
+text = { en = "Each side of a small square on the grid is one unit segment. Count the unit segments once around the outside of the rectangle. What is its perimeter?" }
+work = { en = "Mark the segment where you start, then go around once." }
+hints = { en = ["Perimeter is the distance around a figure.", "Count the unit segments along one side, then the next side.", "Do all four sides, and stop where you started."] }
+solution = { en = ["The sides have 5, 3, 5 and 3 unit segments.", "The perimeter is {} unit segments."] }
+
+# A real object: a picture frame, with the sides that are not labeled.
+[[problem]]
+id = "frame"
+level = "practice"
+form = "missing"
+answer = "14"
+unit = { en = "inches" }
+given = { long = 5, short = 2 }
+check = 'polygon_perimeter([given.long, given.short, given.long, given.short])'
+cross_check = '2 * given.long + 2 * given.short'
+trap = 'given.long + given.short'
+figure = { shape = [[0, 0], [5, 0], [5, 2], [0, 2]], sides = ["5 in", "2 in", "", ""] }
+text = { en = "A picture frame is a rectangle {given.long} inches long and {given.short} inches wide. Only two sides are labeled. Strips of tape one inch long go around the edge with no gaps or overlaps. How many strips does it take to go once around?" }
+work = { en = "Label the two sides that have no number, then count the strips on each side." }
+hints = { en = ["A rectangle has four sides.", "Opposite sides of a rectangle have the same length.", "Count the strips on all four sides: 5, 2, then the other two."] }
+solution = { en = ["The four sides take {given.long}, {given.short}, {given.long} and {given.short} strips.", "It takes {} strips of tape."] }
+
+# Mistake: skipping the two sides that have no label.
+[[problem]]
+id = "desktop"
+level = "stretch"
+form = "mistake"
+answer = "18"
+unit = { en = "unit segments" }
+given = { long = 6, short = 3 }
+check = 'polygon_perimeter([given.long, given.short, given.long, given.short])'
+cross_check = 'given.long + given.short + given.long + given.short'
+trap = 'given.long + given.short'
+text = { en = "A desktop is {given.long} unit segments long and {given.short} unit segments wide. Rosa counted the long side and the short side and got {given.long} + {given.short} = 9. How many unit segments are in the perimeter of the desktop?" }
+work = { en = "Say how many sides the desktop has and count each one." }
+hints = { en = ["Rosa counted only some of the sides.", "How many sides does a rectangle have?", "Count all four sides once."] }
+solution = { en = ["Rosa counted two sides. A rectangle has four, and opposite sides match: 6, 3, 6 and 3.", "The perimeter is {} unit segments."] }
+
+# Place segments: a reader watches.
+[[problem]]
+id = "place-segments"
+level = "practice"
+form = "direct"
+open = true
+figure = { shape = [[0, 0], [4, 0], [4, 2], [0, 2]], grid = true }
+text = { en = "Use toothpicks, craft sticks or a ruler to lay unit segments along the edge of the rectangle, or draw them. Leave no gaps and do not put one on top of another. Tell how many you used." }
+work = { en = "Start at one corner and go all the way around." }
+hints = { en = ["Every segment is the same length.", "Place the next segment where the last one ends.", "When you are back at the start, you have gone all the way around."] }
+look_for = { en = ["Lays or draws unit segments end to end along the whole edge, with no gaps and no overlaps.", "Goes once around the whole boundary and does not skip a side or lay a segment inside the figure.", "Tells the number of segments used, and it matches what is on the page."] }
+
+# Explore: perimeter is something a figure has, measured with the same unit.
+[[problem]]
+id = "desk-top"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = "Choose a book cover or a desktop in your classroom. Lay unit segments around its edge, or measure it with a unit you pick. Tell its perimeter and how you know you went around only once." }
+work = { en = "Say which unit you used and how many of them you used." }
+hints = { en = ["Pick one unit and use only that unit.", "Mark where you start.", "How can you tell when you have come all the way around?"] }
+look_for = { en = ["Uses one unit all the way around the object, with no gaps or overlaps.", "Gives a perimeter with its unit, with the name of the unit, and it is the count of the whole boundary.", "Explains how the start was marked so no side was skipped and no corner was counted twice."] }

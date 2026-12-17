@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.DP.1.2"]
+langs = ["en"]
+
+[title]
+en = "Reading tally marks and pictographs"
+
+# Total from a tally chart: add every category.
+[[problem]]
+id = "tally-total"
+level = "practice"
+form = "direct"
+answer = "16"
+check = 'given.dogs + given.cats + given.fish'
+cross_check = '(given.fish + given.dogs) + given.cats'
+trap = "max(max(given.dogs, given.cats), given.fish)"
+given = { dogs = 7, cats = 4, fish = 5 }
+figure = { tally = [["dogs", "{given.dogs}"], ["cats", "{given.cats}"], ["fish", "{given.fish}"]], title = "Our pets" }
+unit = { en = "children" }
+text = { en = "The tally chart shows the pet each child likes best. How many children chose a pet in all?" }
+work = { en = "Count each row, then add the three counts." }
+hints = { en = ["Count the tally marks in each row. A bundle of five is five.", "Write the three numbers.", "Add all three numbers, not just one row."] }
+solution = { en = ["Each row has a count, and the total is every row added together.", "{} children chose a pet."] }
+
+# Compare two categories in a pictograph: how many more.
+[[problem]]
+id = "pictograph-more"
+level = "practice"
+form = "compare"
+answer = "3"
+check = '''
+let red = given.red
+let blue = given.blue
+max(red, blue) - min(red, blue)
+'''
+cross_check = "abs(given.red - given.blue)"
+trap = "given.red + given.blue"
+given = { red = 8, blue = 5 }
+figure = { pictograph = [["red", "{given.red}"], ["blue", "{given.blue}"]], as = "star", title = "Favourite colour" }
+unit = { en = "children" }
+text = { en = "Each star is one child. How many more children like red than blue?" }
+work = { en = "Match the red stars to the blue stars, or subtract." }
+hints = { en = ["Count the red stars and the blue stars.", "Which colour has more stars?", "Take away the smaller number from the larger number."] }
+solution = { en = ["Red has the larger count and blue the smaller one.", "{} more children like red."] }
+
+# The fewest: the shortest row, not the longest.
+[[problem]]
+id = "fewest"
+level = "stretch"
+form = "mistake"
+answer = "2"
+check = '''
+let a = given.dogs
+let b = given.cats
+let c = given.fish
+min(min(a, b), c)
+'''
+cross_check = "min(given.dogs, min(given.cats, given.fish))"
+trap = "max(given.dogs, max(given.cats, given.fish))"
+given = { dogs = 6, cats = 4, fish = 2 }
+figure = { pictograph = [["dogs", "{given.dogs}"], ["cats", "{given.cats}"], ["fish", "{given.fish}"]], as = "star", title = "Favourite pet" }
+unit = { en = "children" }
+text = { en = "Each star is one child. Sam says the longest row shows the pet the fewest children like. How many children like the pet that the fewest children like?" }
+work = { en = "Count the stars in each row." }
+hints = { en = ["The longest row has the most stars.", "Look for the shortest row.", "Count the stars in the shortest row."] }
+solution = { en = ["The shortest row has the fewest stars.", "The fewest children like one pet, and that is {} children."] }
+
+# Connect to addition and subtraction in words.
+[[problem]]
+id = "sentences"
+level = "stretch"
+form = "direct"
+open = true
+figure = { tally = [["apples", 9], ["pears", 6]], title = "Fruit we like" }
+text = { en = "Look at the tally chart. Write a number sentence for how many children there are in all. Write another number sentence that tells how many more like apples than pears." }
+work = { en = "Write one adding sentence and one taking-away sentence." }
+hints = { en = ["Count the tally marks in each row.", "To find how many in all, put the two rows together.", "To find how many more, compare the two rows."] }
+look_for = { en = ["Writes an addition sentence that joins the two row counts to get the total number of children.", "Writes a subtraction sentence that takes the smaller row count from the larger row count.", "Uses the counts from the chart and not the number of rows."] }

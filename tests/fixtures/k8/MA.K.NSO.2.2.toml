@@ -1,0 +1,110 @@
+checker = "dsl"
+example = false
+grade = 0
+benchmarks = ["MA.K.NSO.2.2"]
+langs = ["en"]
+
+[title]
+en = "A ten and some ones"
+
+# Florida's own: 13 as 1 ten and 3 ones.
+[[problem]]
+id = "ones-left"
+level = "practice"
+form = "direct"
+answer = "3"
+given = { total = 13 }
+check = "expanded(figure.ten_frame).value() - 10"
+cross_check = "given.total - 10"
+trap = "given.total"
+figure = { ten_frame = 13 }
+text = { en = "The picture shows {given.total} counters, a full ten frame and some more. Fill in the missing number: \\({given.total} = 10 + ?\\)." }
+work = { en = "Count the counters outside the full frame." }
+hints = { en = ["The full frame is one ten.", "Count only the counters that are not in the full frame.", "Check: one ten and your ones together make the whole number."] }
+solution = { en = ["{given.total} is one ten and some ones. Take away the ten.", "There are {} ones."] }
+
+# Number from a ten and ones.
+[[problem]]
+id = "make"
+level = "practice"
+form = "backwards"
+answer = "16"
+given = { ones = 6 }
+check = "expanded(10 + given.ones).value()"
+cross_check = "count_groups([10, given.ones])"
+trap = "given.ones"
+text = { en = "A number is 1 ten and {given.ones} ones. Fill in the number: \\(10 + {given.ones} = ?\\)." }
+work = { en = "Start at ten and count on the ones." }
+hints = { en = ["One ten is ten ones.", "Start at 10 and count on one at a time.", "Count on {given.ones} ones from 10."] }
+solution = { en = ["Start at ten and count on {given.ones}.", "The number is {}."] }
+
+# Write the equation: the missing ones.
+[[problem]]
+id = "equation"
+level = "practice"
+form = "missing"
+answer = "7"
+given = { total = 17 }
+check = "expanded(given.total).value() - 10"
+cross_check = "count_groups([given.total, 1]) - 1 - 10"
+trap = "given.total + 10"
+text = { en = "Find the missing number: \\(10 + ? = {given.total}\\)." }
+work = { en = "How many ones go with the ten?" }
+hints = { en = ["Start at 10.", "Count on until you say the whole number.", "How many counts did you make?"] }
+solution = { en = ["{given.total} is 10 and some more ones.", "The missing number is {}."] }
+
+# Write the expression.
+[[problem]]
+id = "expression"
+level = "practice"
+form = "direct"
+answer = "10 + 4"
+show_as = "math"
+given = { total = 14 }
+check = "expanded(given.total)"
+cross_check = "Sum(10, given.total - 10)"
+trap = "Sum(1, given.total - 10)"
+text = { en = "Write {given.total} as a ten plus some ones, as an addition." }
+work = { en = "Write the ten first, then a plus sign, then the ones." }
+hints = { en = ["One ten is written 10.", "How many ones are left with the ten?", "Write the ten, a plus sign and the ones."] }
+solution = { en = ["{given.total} is one ten and some ones.", "We write {}."] }
+
+# Edge case: 20.
+[[problem]]
+id = "twenty"
+level = "stretch"
+form = "compare"
+answer = "10"
+given = { total = 20 }
+check = "expanded(given.total).value() - 10"
+cross_check = "given.total / 2"
+trap = "given.total - 10 - 10"
+text = { en = "Think of {given.total} as 1 ten and some ones. Fill in the missing number: \\({given.total} = 10 + ?\\)." }
+work = { en = "Draw a ten, then draw the rest as ones." }
+hints = { en = ["One ten is ten ones.", "What is left of 20 when you take away the one ten?", "Count the rest as ones."] }
+solution = { en = ["Take the one ten from {given.total}.", "There are {} ones left, which is another ten."] }
+
+# Objects: reader judges.
+[[problem]]
+id = "objects"
+level = "practice"
+form = "direct"
+open = true
+figure = { ten_frame = 0, frames = 2 }
+text = { en = "Show 14 with counters on the frames. Fill one frame all the way, then put the rest in the other frame. Tell how many tens and how many ones." }
+work = { en = "Use counters or small objects. Say the number out loud when you finish." }
+hints = { en = ["Fill the first frame until it is full.", "How many counters are left to put out?", "Put those in the second frame."] }
+look_for = { en = ["Fills one frame with ten counters and puts a group of ones in the other frame, with no extra or missing counters.", "Says 1 ten and some ones, giving the number of ones that makes 14.", "Accepts counters, cubes or other objects, so long as the ten is one clear group."] }
+
+# Drawing: reader judges.
+[[problem]]
+id = "drawing"
+level = "stretch"
+form = "always"
+open = true
+given = { total = 18 }
+check = 'keep("ones", given.total - 10)'
+text = { en = "Draw a picture of {given.total}. Show one ten and the ones. Write how many ones." }
+work = { en = "Draw a ten stick or a group of ten dots. Then draw the ones separately." }
+hints = { en = ["Draw the ten first, as one group.", "Then draw the ones to the side.", "Count the ones and check that the ten and the ones make 18."] }
+look_for = { en = ["Draws one group of ten that is clearly separate from a group of ones.", "Draws or states {kept.ones} ones, so that the ten and the ones make {given.total}.", "Accepts a ten stick, a circled group of ten dots or ten tally marks."] }

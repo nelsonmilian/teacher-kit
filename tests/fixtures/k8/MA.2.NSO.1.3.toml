@@ -1,0 +1,84 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.NSO.1.3"]
+langs = ["en"]
+
+[title]
+en = "Ordering and comparing numbers to 1,000"
+
+# Florida's own three numbers.
+[[problem]]
+id = "order"
+level = "practice"
+form = "direct"
+answer = "178, 424, 475"
+show_as = "text"
+given = { a = 424, b = 178, c = 475 }
+check = "[min(given.a, given.b, given.c), given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c), max(given.a, given.b, given.c)]"
+cross_check = "[given.b, given.a, given.c]"
+trap = "[given.a, given.b, given.c]"
+text = { en = "Write {given.a}, {given.b} and {given.c} in order from least to greatest. Put a comma between the numbers." }
+work = { en = "Look at the hundreds digits first." }
+hints = { en = ["Compare the hundreds digit of each number.", "Which number has the fewest hundreds?", "Two numbers have 4 hundreds or more. Compare their tens."] }
+solution = { en = ["{given.b} has 1 hundred, {given.a} has 4 hundreds and 2 tens, and {given.c} has 4 hundreds and 7 tens.", "From least to greatest: {}."] }
+
+# Same hundreds and tens: only the ones decide.
+[[problem]]
+id = "symbol"
+level = "practice"
+form = "compare"
+answer = "true, false, false"
+show_as = "text"
+given = { a = 436, b = 439 }
+check = "[min(given.a, given.b) == given.a && given.a != given.b, max(given.a, given.b) == given.a && given.a != given.b, given.a == given.b]"
+cross_check = "[given.b - given.a > 0, given.a - given.b > 0, given.a - given.b == 0]"
+trap = "[given.a > given.b, given.a < given.b, given.a == given.b]"
+text = { en = 'Is each statement true or false? Write true or false for each, in order: "\({given.a} < {given.b}\)", "\({given.a} > {given.b}\)", "\({given.a} = {given.b}\)".' }
+work = { en = "Find the first place where the two numbers are different." }
+hints = { en = ["Both numbers have 4 hundreds.", "Both numbers have 3 tens.", "Now compare the ones."] }
+solution = { en = ["The hundreds and the tens are the same, so the ones decide: 6 is less than 9.", "In order: {}."] }
+
+# A student looks at the ones digit first.
+[[problem]]
+id = "words"
+level = "stretch"
+form = "mistake"
+answer = "530"
+given = { a = 503, b = 530 }
+check = "max(given.a, given.b)"
+cross_check = "given.a + given.b - min(given.a, given.b)"
+trap = "min(given.a, given.b)"
+text = { en = "Ben says {given.a} is greater than {given.b} because 3 ones is more than 0 ones. Which number is greater, {given.a} or {given.b}?" }
+work = { en = "Compare the hundreds, then the tens, then the ones." }
+hints = { en = ["Start with the biggest place, not the ones.", "Both numbers have 5 hundreds. Look at the tens.", "Compare 0 tens with 3 tens."] }
+solution = { en = ["Both have 5 hundreds. {given.a} has 0 tens and {given.b} has 3 tens.", "The greater number is {}."] }
+
+# Between.
+[[problem]]
+id = "between"
+level = "stretch"
+form = "cases"
+answer = "true, false"
+show_as = "text"
+given = { x = 450, y = 480, low = 424, high = 475 }
+check = "[max(given.x, given.low) == given.x && given.x != given.low && given.x < given.high, max(given.y, given.low) == given.y && given.y != given.low && given.y < given.high]"
+cross_check = "[given.x - given.low > 0 && given.high - given.x > 0, given.y - given.low > 0 && given.high - given.y > 0]"
+trap = "[given.x > given.low, given.y > given.low]"
+text = { en = "Is {given.x} between {given.low} and {given.high}? Is {given.y} between {given.low} and {given.high}? Write true or false for each, in that order." }
+work = { en = "Say if each number is greater than the smaller number and less than the larger number." }
+hints = { en = ["Between means more than the smaller number and less than the larger one.", "Compare 450 with 424, then with 475.", "480 is greater than 475."] }
+solution = { en = ["{given.x} is greater than {given.low} and less than {given.high}. {given.y} is greater than {given.high}.", "In order: {}."] }
+
+# Plot on a number line.
+[[problem]]
+id = "plot"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 424, b = 178, c = 475 }
+figure = { line = [0, 500], step = 100, labels = "all" }
+text = { en = "Plot {given.a}, {given.b} and {given.c} on the number line. Mark each with a dot and write its number above the dot." }
+work = { en = "Decide which two hundreds each number is between." }
+hints = { en = ["Find the hundreds each number is between.", "Is the number closer to the first hundred or to the next one?", "Mark the dot, then check that the order along the line matches the order of the numbers."] }
+look_for = { en = ["Places {given.b} in the interval between its two hundreds, a little past the middle toward the greater hundred.", "Places {given.a} and {given.c} in the same interval, with {given.c} to the right of {given.a}.", "Labels each dot with its number so that the dots read in order from left to right."] }

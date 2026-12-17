@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.M.2.2"]
+langs = ["en"]
+
+[title]
+en = "Money stories with $ and ¢"
+
+# One step, dollars: put together.
+[[problem]]
+id = "saved"
+level = "practice"
+form = "direct"
+answer = "$84"
+response = { kind = "money" }
+given = { saved = 46, earned = 38 }
+check = "money(given.saved + given.earned)"
+cross_check = "(given.saved + 10) + (given.earned - 10)"
+trap = "given.saved - given.earned"
+figure = { money = [10, 10, 10, 10, 5, 1] }
+text = { en = "Ana has ${given.saved} saved in ten-dollar, five-dollar and one-dollar bills. She earns ${given.earned} more. How much money does she have now?" }
+work = { en = "Write a number sentence, then solve it." }
+hints = { en = ["Is Ana getting more money or spending it?", "Put the two amounts together.", "Add the tens, then the ones."] }
+solution = { en = ["Ana earns more money, so add: \\({given.saved} + {given.earned}\\).", "Ana has {} now."] }
+
+# One step, cents: take away.
+[[problem]]
+id = "spent"
+level = "practice"
+form = "missing"
+answer = "55¢"
+response = { kind = "money" }
+given = { had = 90, spent = 35 }
+check = "money((given.had - given.spent) / 100) * 100"
+cross_check = "(given.had - known(50)) - (given.spent - known(50))"
+trap = "given.had + given.spent"
+text = { en = "Leo has {given.had}¢. He buys a pencil for {given.spent}¢. How many cents does Leo have left?" }
+work = { en = "Write a number sentence, then solve it." }
+hints = { en = ["Is Leo spending money or getting money?", "Take the price away from what he had.", "Count back by tens, then by ones."] }
+solution = { en = ["Leo spends money, so subtract: \\({given.had} - {given.spent}\\).", "Leo has {} left."] }
+
+# Two steps, dollars: spend on two things.
+[[problem]]
+id = "two-buys"
+level = "stretch"
+form = "direct"
+answer = "$15"
+response = { kind = "money" }
+given = { had = 50, book = 27, pen = 8 }
+check = "money(given.had - (given.book + given.pen))"
+cross_check = "money(given.had - given.book - given.pen)"
+trap = "given.had - given.book + given.pen"
+text = { en = "Sam has ${given.had}. He buys a book for ${given.book} and a pen for ${given.pen}. How much money does Sam have left?" }
+work = { en = "Do the first step, write what you found, then do the second step." }
+hints = { en = ["Sam buys two things, so there are two steps.", "Find how much he spends in all.", "Take the total he spent away from what he had."] }
+solution = { en = ["Together the book and the pen cost \\({given.book} + {given.pen} = 35\\) dollars.", "Sam has {} left."] }
+
+# Two steps, cents: find some, then spend some.
+[[problem]]
+id = "found-spent"
+level = "stretch"
+form = "mistake"
+answer = "35¢"
+response = { kind = "money" }
+given = { had = 40, found = 25, spent = 30 }
+check = "money((given.had + given.found - given.spent) / 100) * 100"
+cross_check = "given.had - given.spent + given.found"
+trap = "given.had + given.found + given.spent"
+text = { en = "Mia has {given.had}¢. She finds {given.found}¢ on the floor. Then she spends {given.spent}¢ on a sticker. Dan says she has {given.had}¢ + {given.found}¢ + {given.spent}¢ now. How many cents does Mia have?" }
+work = { en = "Say whether each step puts money in or takes money out." }
+hints = { en = ["Finding money and spending money are different steps.", "First step: Mia finds money. Second step: she spends some.", "Add what she found, then take away what she spent."] }
+solution = { en = ["Finding money adds: \\({given.had} + {given.found} = 65\\). Spending takes away: \\(65 - {given.spent}\\).", "Mia has {} now."] }
+
+# Reader judges the model of a story.
+[[problem]]
+id = "model"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "Tom has 62¢. He gets 18¢ more and then buys a toy for 50¢. Draw or write a number sentence for each step. Tell why each step is adding or taking away. Then tell how many cents Tom has left." }
+work = { en = "Use ¢ in each amount. Do not use $ in this story." }
+hints = { en = ["What happens to Tom's money when he gets more?", "What happens to it when he buys the toy?", "Use the answer to the first step in the second step."] }
+look_for = { en = ["Shows one step that adds the money Tom gets and one step that takes away the price of the toy, in that order.", "Writes every amount with ¢ and does not mix in dollars or a decimal point.", "Gives a final answer that matches the steps shown and writes it with ¢."] }
+
+# Reader judges the story the child makes up.
+[[problem]]
+id = "make-story"
+level = "challenge"
+form = "always"
+open = true
+text = { en = "Make up a two-step money story that uses dollar bills and ends with $30. Write it, then write the number sentences that tell how you solved it." }
+work = { en = "Use $ in every amount. Keep every amount within $100." }
+hints = { en = ["Start with how much money the person has.", "Choose one step that adds money and one that takes money away.", "Work forward from the start to check that you end at $30."] }
+look_for = { en = ["Tells a story with two steps that uses only dollar amounts, each written with $.", "Gives number sentences that match the story and end at $30.", "Keeps every amount, and every total along the way, within $100."] }

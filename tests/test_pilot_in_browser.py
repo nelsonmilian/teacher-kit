@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 import build_page
-from test_example_contract import PACKS
+from test_example_contract import PACKS, RUBRIC_PACKS
 from test_pages_in_browser import CHROME, open_page
 
 ROOT = Path(__file__).parent.parent
@@ -24,6 +24,7 @@ import examples  # noqa: E402
 sys.path.pop(0)
 
 pytestmark = [pytest.mark.browser]
+REVIEWED = sorted(set(PACKS) | RUBRIC_PACKS)
 
 PROBE = """<script>
 const typed = %s;
@@ -44,13 +45,16 @@ document.documentElement.dataset.probe = JSON.stringify(results);
 </script>"""
 
 
-@pytest.mark.parametrize("code", sorted(PACKS))
+@pytest.mark.parametrize("code", REVIEWED)
 def test_the_page_grades_right_wrong_and_misconception_answers(tmp_path, code):
     if CHROME is None:
         pytest.fail(get_chrome.MISSING, pytrace=False)
-    found = examples.reports(PACKS)[code]
+    found = examples.reports(REVIEWED)[code]
+    opened = {p["id"] for p in found["pack"]["problem"] if p.get("open")}
     typed, expected, grades = {}, {}, {}
     for problem, said in found["report"]["problems"].items():
+        if problem in opened:
+            continue
         right = [said["answer"], *found["responses"][problem]["also"]]
         wrong = [*said["grades"]["traps"], *found["responses"][problem]["avoid"]]
         typed[problem] = wrong + right
@@ -75,3 +79,26 @@ def test_the_page_grades_right_wrong_and_misconception_answers(tmp_path, code):
             if grade in examples.FORMS:
                 assert ("alone" if grade == "isolated" else "right value") in said, (problem, text, grade, said)
     assert results.keys() == typed.keys()
+
+
+@pytest.mark.parametrize("code", [code for code in REVIEWED if any(
+    p.get("open") for p in examples.reports(REVIEWED)[code]["pack"]["problem"])])
+def test_the_key_shows_what_to_look_for_on_each_problem_a_reader_judges(tmp_path, code):
+    """A problem a reader judges has no answer to type: the teacher's key gives the criteria the review names."""
+    if CHROME is None:
+        pytest.fail(get_chrome.MISSING, pytrace=False)
+    found = examples.reports(REVIEWED)[code]
+    target = tmp_path / f"{code}.html"
+    target.write_text(build_page.build(examples.pack_path(code)), encoding="utf-8")
+    attrs, errors, dom = open_page(target.as_uri() + "#key")
+    assert not errors and attrs.get("checks") == "ok", (errors, attrs)
+    text = html.unescape(re.sub(r"<[^>]+>", " ", dom))
+    text = re.sub(r"\s+", " ", text)
+    opened = [p for p in found["pack"]["problem"] if p.get("open")]
+    assert text.count("What to look for") >= len(opened), code
+    for problem in opened:
+        for line in problem["look_for"]["en"]:
+            # Math is typeset and {given.a} or {kept.x} prints its value, so only the words around them read back as written.
+            for words in re.split(r"\\\(.*?\\\)|\{[^{}]*\}", line):
+                words = re.sub(r"\s+", " ", words).strip(" ,.;:")
+                assert len(words) < 4 or words in text, (code, problem["id"], words)

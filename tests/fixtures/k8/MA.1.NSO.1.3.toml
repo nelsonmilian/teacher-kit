@@ -1,0 +1,94 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.NSO.1.3"]
+langs = ["en"]
+
+[title]
+en = "Tens and ones in many ways"
+
+# Compose: 2 tens and 17 ones, as in Florida's example for 37.
+[[problem]]
+id = "compose-17"
+level = "practice"
+form = "direct"
+answer = "37"
+given = { tens = 2, ones = 17 }
+check = 'expanded(given.tens * 10 + given.ones).value()'
+cross_check = '(given.tens + floor(given.ones / 10)) * 10 + given.ones - floor(given.ones / 10) * 10'
+trap = 'given.tens * 10 + given.ones / 10'
+text = { en = "How many are there in all: {given.tens} tens and {given.ones} ones?" }
+work = { en = "Trade ten ones for a ten, then count the tens and the ones." }
+hints = { en = ["2 tens is 20.", "17 ones is more than ten ones.", "Count 20, then count on 17 more."] }
+solution = { en = ["{given.tens} tens is 20. Then 17 more ones make the whole.", "There are {} in all."] }
+
+# Decompose: 37 as 2 tens and some ones.
+[[problem]]
+id = "decompose-37"
+level = "practice"
+form = "missing"
+answer = "17"
+given = { n = 37, tens = 2 }
+check = 'expanded(given.n).value() - given.tens * 10'
+cross_check = 'given.n - given.tens * 10'
+trap = 'given.n - floor(given.n / 10) * 10'
+text = { en = '{given.n} = {given.tens} tens + \(\square\) ones. What number goes in the box?' }
+work = { en = "Take {given.tens} tens out of {given.n}. How many are left?" }
+hints = { en = ["2 tens is 20.", "How many are left after taking 20 from 37?", "Count on from 20 to 37."] }
+solution = { en = ["{given.tens} tens is 20, and {given.n} take away 20 leaves some ones.", "The box holds {}."] }
+
+# Which ways name the same number?
+[[problem]]
+id = "same-37"
+level = "practice"
+form = "compare"
+answer = "true, false, true, false"
+show_as = "text"
+given = { n = 37, a = 3, b = 7, c = 2, d = 15, e = 4 }
+check = '[expanded(given.a * 10 + given.b).value() == given.n, given.c * 10 + given.d == given.n, given.n == given.n, given.e * 10 + given.a == given.n]'
+cross_check = '[given.n - given.a * 10 == given.b, given.n - given.c * 10 == given.d, given.n - given.n == 0, given.n - given.e * 10 == given.a]'
+trap = '[given.a * 10 + given.b == given.n, given.c * 10 + given.d == given.n, given.n == given.n, given.e + given.a == given.b]'
+text = { en = 'The number is {given.n}. Is each way true or false? Write true or false for each, in order: {given.a} tens and {given.b} ones; {given.c} tens and {given.d} ones; {given.n} ones; {given.e} tens and {given.a} ones.' }
+work = { en = "Find the number each way makes and compare it with the number." }
+hints = { en = ["Find the number the first way makes.", "Trade each ten for 10 ones if it helps.", "Is it the same as the number every time?"] }
+solution = { en = ["The ways with 3 tens and 7 ones, and with 37 ones, make 37. Two tens and 15 ones make 35, and 4 tens and 3 ones make 43.", "In order: {}."] }
+
+# A mistake with the number of ones.
+[[problem]]
+id = "fix-ones"
+level = "stretch"
+form = "mistake"
+answer = "12"
+given = { n = 52, tens = 4 }
+check = 'expanded(given.n).value() - given.tens * 10'
+cross_check = 'given.n - given.tens * 10'
+trap = 'given.n - floor(given.n / 10) * 10'
+text = { en = 'Ana wrote {given.n} = {given.tens} tens + 2 ones. She left out some ones. How many ones go with {given.tens} tens to make {given.n}?' }
+work = { en = "Take {given.tens} tens out of {given.n} and count what is left." }
+hints = { en = ["4 tens is 40.", "How far is it from 40 to 52?", "Count on from 40 to 52."] }
+solution = { en = ["{given.tens} tens is 40, and 52 take away 40 leaves some ones.", "There are {} ones with the {given.tens} tens."] }
+
+# Show with objects.
+[[problem]]
+id = "show-objects"
+level = "stretch"
+form = "cases"
+open = true
+given = { n = 37 }
+figure = { blocks = [0, 3, 7] }
+text = { en = "Show the number {given.n} with tens and ones: a ten-stick is a ten and a cube is a one. Then show it a different way. Tell how many tens and ones you used each time." }
+work = { en = "Build the number with ten-sticks and cubes, then trade a ten-stick for 10 cubes." }
+hints = { en = ["Build the number with only tens and ones.", "Trade one ten-stick for 10 ones.", "How many tens are left? How many ones are there now?"] }
+look_for = { en = ["Shows {given.n} with objects, such as 3 tens and 7 ones, with every ten grouped as ten.", "Shows a second way, by trading a ten for ten ones so that there are more ones than nine, and says the number of tens and ones.", "Both ways show the same number, {given.n}, so the pieces add up to it."] }
+
+# Draw and write an expression.
+[[problem]]
+id = "draw-write"
+level = "challenge"
+form = "backwards"
+open = true
+given = { n = 46 }
+text = { en = "Draw the number {given.n} as tens and ones. Then write an expression or equation for your drawing. Make a second drawing that uses more ones." }
+work = { en = "Draw a stick for each ten and a dot for each one. Write what you drew as a sum." }
+hints = { en = ["Draw tens first.", "Draw dots for the ones.", "For a new way, trade a stick for ten dots."] }
+look_for = { en = ["Draws sticks for tens and dots for ones that show {given.n}, with each ten drawn as a group of ten.", "Writes an expression or equation that matches the drawing, such as tens plus ones equal to {given.n}.", "Makes a second drawing and expression, with one fewer ten and ten more ones, that still equals {given.n}."] }

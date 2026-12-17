@@ -1,0 +1,81 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.AR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Adding three numbers"
+
+# Florida's own example: 8 + 7 + 2.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "17"
+given = { a = 8, b = 7, c = 2 }
+check = 'given.a + given.b + given.c'
+cross_check = '(given.a + given.c) + given.b'
+trap = 'given.a + given.b'
+text = { en = 'Find \({given.a} + {given.b} + {given.c}\). You can add the numbers in any order.' }
+work = { en = "Add two numbers that make a ten first, then add the third." }
+hints = { en = ["Which two numbers make a ten?", "Add those two numbers first.", "Then add the number that is left."] }
+solution = { en = ["8 and 2 make a ten, and 10 + 7 is the rest.", "The sum is {}."] }
+
+# Four numbers.
+[[problem]]
+id = "four-numbers"
+level = "practice"
+form = "direct"
+answer = "18"
+given = { a = 6, b = 5, c = 4, d = 3 }
+check = 'given.a + given.b + given.c + given.d'
+cross_check = '(given.a + given.c) + (given.b + given.d)'
+trap = 'given.a + given.b + given.c'
+text = { en = 'Find \({given.a} + {given.b} + {given.c} + {given.d}\).' }
+work = { en = "Look for two numbers that make a ten." }
+hints = { en = ["Which two numbers make a ten?", "Add those two first.", "Add the other two numbers to the ten."] }
+solution = { en = ["6 and 4 make a ten, and 5 and 3 are the other two.", "The sum is {}."] }
+
+# A missing number in the middle.
+[[problem]]
+id = "missing-middle"
+level = "practice"
+form = "missing"
+answer = "5"
+given = { a = 6, b = 4, total = 15 }
+check = 'given.total - given.a - given.b'
+cross_check = 'given.total - (given.b + given.a)'
+trap = 'given.total - given.a'
+text = { en = 'What number goes in the box? \({given.a} + \square + {given.b} = {given.total}\).' }
+work = { en = "Add the numbers you know first." }
+hints = { en = ["6 and 4 make a ten.", "Together the known numbers are 10.", "What do you add to 10 to get 15?"] }
+solution = { en = ["6 + 4 is 10, and 15 take away 10 is what is left.", "The box holds {}."] }
+
+# A mistake: one number left out.
+[[problem]]
+id = "left-out"
+level = "stretch"
+form = "mistake"
+answer = "15"
+given = { a = 7, b = 5, c = 3 }
+check = 'given.a + given.b + given.c'
+cross_check = '(given.a + given.c) + given.b'
+trap = 'given.a + given.b'
+text = { en = 'Mia found \({given.a} + {given.b} + {given.c}\). She added only {given.a} and {given.b} and got 12. What is the sum of all three numbers?' }
+work = { en = "Make a ten first, then add the number that is left." }
+hints = { en = ["Mia used only two numbers.", "7 and 3 make a ten.", "Add the 5 to the ten."] }
+solution = { en = ["7 and 3 make a ten, and 5 more is the rest.", "The sum is {}."] }
+
+# The reordering itself is judged by a reader.
+[[problem]]
+id = "make-ten"
+level = "stretch"
+form = "always"
+open = true
+given = { a = 8, b = 7, c = 2 }
+figure = { ten_frame = [8, 2] }
+text = { en = 'Show how to add \({given.a} + {given.b} + {given.c}\) by making a ten. Write the numbers in the new order.' }
+work = { en = "Write the sum again with the two numbers that make a ten next to each other." }
+hints = { en = ["Which two numbers fill the ten frame?", "Write those two numbers side by side.", "What do you add to the ten?"] }
+look_for = { en = ["Reorders or regroups the numbers so that two of them make a ten, such as {given.a} + {given.c} or {given.c} + {given.a} first.", "Adds the third number, {given.b}, to the ten and gets the sum.", "Does not need to name the properties or use parentheses."] }

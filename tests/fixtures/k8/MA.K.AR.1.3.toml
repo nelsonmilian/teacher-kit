@@ -1,0 +1,97 @@
+checker = "dsl"
+example = false
+grade = 0
+benchmarks = ["MA.K.AR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Number stories: add and take away"
+
+# Add to: result unknown.
+[[problem]]
+id = "birds"
+level = "practice"
+form = "direct"
+answer = "7"
+given = { on = 4, come = 3 }
+check = "given.on + given.come"
+cross_check = "count_groups([given.on, given.come])"
+trap = "given.on"
+figure = { objects = [4, 3], as = ["duck", "duck"], alt = { en = "Two groups of ducks, one under the other." } }
+text = { en = "{given.on} ducks are on the grass. {given.come} more ducks come. How many ducks are there now?" }
+work = { en = "A grown-up reads the story aloud. Count the ducks in both groups together." }
+hints = { en = ["Start with the ducks that are there first.", "Count on one for each duck that comes.", "Say the last number you counted."] }
+solution = { en = ["Put the ducks together.", "There are {} ducks now."] }
+
+# Take from: result unknown.
+[[problem]]
+id = "cookies"
+level = "practice"
+form = "backwards"
+answer = "5"
+given = { all = 8, eaten = 3 }
+check = "given.all - given.eaten"
+cross_check = "len(range(given.eaten, given.all))"
+trap = "given.all + given.eaten"
+figure = { objects = 8, as = "cookie", alt = { en = "A group of cookies." } }
+text = { en = "There are {given.all} cookies. A child eats {given.eaten} of them. How many cookies are left?" }
+work = { en = "A grown-up reads the story aloud. Cross out the cookies that are eaten, then count the rest." }
+hints = { en = ["Start with all the cookies.", "Take away the ones that were eaten.", "Count the cookies that are left."] }
+solution = { en = ["Take the eaten cookies away from all the cookies.", "There are {} cookies left."] }
+
+# Put together, addend unknown.
+[[problem]]
+id = "flowers"
+level = "practice"
+form = "missing"
+answer = "3"
+given = { all = 7, red = 4 }
+check = "given.all - given.red"
+cross_check = "len(range(given.red, given.all))"
+trap = "given.all + given.red"
+text = { en = "There are {given.all} flowers. {given.red} are red and the rest are yellow. How many flowers are yellow?" }
+work = { en = "A grown-up reads the story aloud. Use counters for the red flowers, then add counters until there are all of the flowers." }
+hints = { en = ["Start with the red flowers.", "How many more make {given.all} in all?", "Count on from {given.red} to {given.all}."] }
+solution = { en = ["Some of the flowers are red and the rest are yellow.", "{} flowers are yellow."] }
+
+# Compare: how many more.
+[[problem]]
+id = "stickers"
+level = "stretch"
+form = "compare"
+answer = "3"
+given = { ana = 6, ben = 9 }
+check = "given.ben - given.ana"
+cross_check = "len(range(given.ana, given.ben))"
+trap = "given.ben + given.ana"
+text = { en = "Ana has {given.ana} stickers. Ben has {given.ben} stickers. How many more stickers does Ben have than Ana?" }
+work = { en = "A grown-up reads the story aloud. Line up Ana's stickers and Ben's stickers in two rows, one to one." }
+hints = { en = ["Line up the stickers one to one.", "Which stickers have no partner?", "Count the stickers with no partner."] }
+solution = { en = ["Match each of Ana's stickers with one of Ben's.", "Ben has {} more stickers."] }
+
+# Reader judges: model the story with objects or a drawing.
+[[problem]]
+id = "act-out"
+level = "practice"
+form = "direct"
+open = true
+figure = { objects = 6, as = "fish", alt = { en = "A group of fish." } }
+text = { en = "A fish bowl has {given.fish} fish. {given.away} fish swim away. Show the story with counters or a drawing. Tell how many fish are left." }
+work = { en = "A grown-up reads the story aloud. Use counters to act it out, or draw it." }
+hints = { en = ["Put out one counter for each fish.", "Move the fish that swim away to the side.", "Count the counters that are left."] }
+given = { fish = 6, away = 2 }
+check = 'keep("left", given.fish - given.away)'
+look_for = { en = ["Shows {given.fish} objects or drawn fish, then takes {given.away} away, with the same fish counted once.", "Gives {kept.left} as the number left.", "Matches the picture to a take-away story and not to an add-to story."] }
+
+# Reader judges: write the equation.
+[[problem]]
+id = "write-it"
+level = "stretch"
+form = "mistake"
+open = true
+given = { a = 5, b = 3 }
+check = 'keep("sum", given.a + given.b)'
+text = { en = "Mia has {given.a} red crayons and {given.b} blue crayons. Write an equation that matches the story. Tell what each number in your equation means." }
+work = { en = "A grown-up reads the story aloud. Write the equation and say what each number stands for." }
+hints = { en = ["Is the story about putting groups together?", "Write the two numbers you start with.", "Write what you get in all."] }
+look_for = { en = ["Writes an equation with {given.a}, {given.b} and {kept.sum} that matches putting the groups together, such as \\({given.a} + {given.b} = {kept.sum}\\).", "Can say what each number in the equation stands for in the story.", "Accepts the total on either side of the equal sign."] }

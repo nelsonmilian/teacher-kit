@@ -1,0 +1,120 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.GR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Putting shapes together and taking them apart"
+
+# Decompose a rectangle along a diagonal: the two parts have no gap or overlap.
+[[problem]]
+id = "cut-rectangle"
+level = "practice"
+form = "direct"
+answer = "3"
+check = '''
+let (a, b, c, d) = figure.shape
+Shape([a, b, c]).sides
+'''
+cross_check = '''
+let (a, b, c, d) = figure.shape
+Shape([a, c, d]).sides
+'''
+trap = '''
+let (a, b, c, d) = figure.shape
+Shape([a, b, c, d]).sides
+'''
+figure = { shape = [[0, 0], [4, 0], [4, 3], [0, 3]], dashed = [[0, 0, 4, 3, ""]] }
+text = { en = "A rectangle is cut along the dashed line into two parts with nothing left over. How many sides does each part have?" }
+work = { en = "Trace one of the two parts and count its sides." }
+hints = { en = ["Look at one part only.", "Trace around the part with your finger.", "Count each straight side."] }
+unit = { en = "sides" }
+solution = { en = ["The cut goes corner to corner, so each part has two sides of the rectangle and the cut.", "Each part has {} sides."] }
+
+# Compose: two parts put back together with no gap or overlap.
+[[problem]]
+id = "make-square"
+level = "practice"
+form = "missing"
+answer = "square"
+show_as = "text"
+check = '''
+Shape(figure.shape).name
+'''
+cross_check = '''
+if Shape(figure.shape).is("square") { "square" } else { "not a square" }
+'''
+trap = '''
+if Shape(figure.shape).is("square") { "triangle" } else { "square" }
+'''
+figure = { shape = [[0, 0], [3, 0], [3, 3], [0, 3]], dashed = [[0, 0, 3, 3, ""]] }
+text = { en = "Two triangles of the same size fit together along the dashed line with no gap and no overlap. What shape do they make together?" }
+work = { en = "Imagine sliding the two triangles together along the dashed line." }
+hints = { en = ["Look at the outside edge of the whole shape.", "Count the sides and look at the corners.", "Are all the sides the same length?"] }
+solution = { en = ["The two triangles together have 4 sides that are all the same length, with square corners.", "They make a {}."] }
+
+# Decompose a rectangle into two equal parts by a straight cut across the middle.
+[[problem]]
+id = "cut-squares"
+level = "stretch"
+form = "backwards"
+answer = "square"
+show_as = "text"
+check = '''
+let (a, b, c, d) = figure.shape
+let m = midpoint(Point(a[0], a[1]), Point(b[0], b[1]))
+let n = midpoint(Point(d[0], d[1]), Point(c[0], c[1]))
+Shape([a, [m.x, m.y], [n.x, n.y], d]).name
+'''
+cross_check = '''
+let (a, b, c, d) = figure.shape
+let m = midpoint(Point(a[0], a[1]), Point(b[0], b[1]))
+let n = midpoint(Point(d[0], d[1]), Point(c[0], c[1]))
+Shape([[m.x, m.y], b, c, [n.x, n.y]]).name
+'''
+trap = '''
+let (a, b, c, d) = figure.shape
+Shape([a, b, c, d]).name
+'''
+figure = { shape = [[0, 0], [6, 0], [6, 3], [0, 3]], dashed = [[3, 0, 3, 3, ""]] }
+text = { en = "A rectangle is cut along the dashed line into two parts the same size. What shape is each part?" }
+work = { en = "Trace one part and look at its sides." }
+hints = { en = ["Trace one of the two parts.", "How long is each side of one part?", "Are all four sides the same length?"] }
+solution = { en = ["Each part is 3 long and 3 tall, with square corners.", "Each part is a {}."] }
+
+# Compose a house from two shapes with no gap or overlap: a reader judges the model.
+[[problem]]
+id = "house"
+level = "practice"
+form = "direct"
+open = true
+figure = { scene = [{ thing = "square", at = [2, 1.2], size = 2 }, { thing = "triangle", at = [2, 2.55], size = 2 }], room = [4, 4.2], alt = { en = "A triangle sits on top of a square, with no gap between them, to make a house." } }
+text = { en = "Use a square and a triangle to make a house, like the picture. Tell which shape is the roof and which shape is the walls." }
+work = { en = "Cut or place the two shapes, then say what you made." }
+hints = { en = ["The roof has a point at the top.", "The walls have four sides.", "Put the shapes together with no gap."] }
+look_for = { en = ["Places a triangle and a square together with no gap and no overlap.", "Names the triangle as the roof and the square as the walls.", "Accepts other fair ways to put the two shapes together if the child says what they made."] }
+
+# Decompose a hexagon into triangles by cutting or placing tiles.
+[[problem]]
+id = "hexagon-triangles"
+level = "stretch"
+form = "cases"
+open = true
+figure = { shape = "hexagon" }
+text = { en = "Cut a paper hexagon into triangles, or cover it with triangles. Show one way. Then show a different way to cut it." }
+work = { en = "Draw lines on the hexagon to show your cuts." }
+hints = { en = ["Draw a line from one corner to the corner across.", "Try lines from the middle to every corner.", "Count your parts."] }
+look_for = { en = ["Splits the hexagon into parts that cover it with no gaps or overlaps, for example triangles from the center.", "Shows a second way that is different from the first, such as triangles from one corner or 2 parts from a line across.", "Accepts any decomposition that covers the whole figure, whether the parts are triangles or other shapes."] }
+
+# Solids: a reader judges the stack.
+[[problem]]
+id = "solids"
+level = "challenge"
+form = "compare"
+open = true
+figure = { scene = [{ thing = "cylinder", at = [2.5, 1.2], size = 2 }, { thing = "cone", at = [5.5, 1.2], size = 2 }, { thing = "cube", at = [8.5, 1.2], size = 2 }], room = [11, 2.6], alt = { en = "A cylinder, a cone and a cube stand in a row." } }
+text = { en = "Take a cube, a cylinder and a cone. Stack two of them so they do not fall. Tell which two you used and which one is on top." }
+work = { en = "Try it, then tell what you built." }
+hints = { en = ["Which solid has a flat top?", "Which solid has a flat bottom?", "Put a flat face on a flat face."] }
+look_for = { en = ["Stacks two of the solids so that a flat face rests on a flat face and the stack stays up.", "Names the two solids and tells which one is on top.", "Does not need to join a flat shape with a solid, because that is outside this benchmark."] }

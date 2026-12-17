@@ -12,12 +12,15 @@ def _expressions(source):
     for line in source.strip().splitlines():
         if not line.strip():
             continue
-        name, body = re.fullmatch(r"(?:let\s+(\w+)\s*=\s*)?(.*)", line.strip()).groups()
+        name, body = re.fullmatch(r"(?:let\s+(\w+|\([\w\s,]+\))\s*=\s*)?(.*)", line.strip()).groups()
+        if name and name.startswith("("):
+            # let (a, b, c) = list takes the list apart, one name to each item.
+            name = tuple(part.strip() for part in name.strip("()").split(","))
         if choice := re.fullmatch(r"if (.+) \{ (.+) \} else \{ (.+) \}", body):
             condition, yes, no = choice.groups()
             body = f"({yes} if {condition} else {no})"
-        # Python reserves 'in' and spells exponentiation with two stars.
-        body = body.replace(".in(", ".inverse(").replace("^", "**").replace("&&", "and")
+        # Python reserves 'in' and 'is' and spells exponentiation with two stars.
+        body = body.replace(".in(", ".inverse(").replace(".is(", ".is_(").replace("^", "**").replace("&&", "and")
         yield name, ast.parse(body, mode="eval").body
 
 
@@ -36,19 +39,25 @@ def oracle():
              "kg": u.kilogram, "g": u.gram, "in": u.inch, "cm": u.centimeter, "m": u.meter}
 
     def number(text):
-        """A written number as a rational: 5/4, 4 2/5, -2 1/2, 3.75, 35 ft."""
+        """A written number as a rational: 5/4, 4 2/5, -2 1/2, 3.75, 35 ft, $35, 47¢ (a count of cents)."""
+        text = str(text).strip().removeprefix("$").removesuffix("¢").strip()
         text = re.sub(r"\s+(?:" + "|".join(sizes) + ")$", "", str(text).replace("−", "-").replace(",", "").strip())
         whole, _, part = text.lstrip("-").strip().rpartition(" ")
         return (-1 if text.startswith("-") else 1) * ((R(whole) if whole else 0) + R(part))
 
     def clock(hour, minute=None, half=None):
+        # A clock face has no half of the day: 7:30 is read without a.m. or p.m.
         if minute is None:
             return datetime.strptime(hour, "%I:%M")
+        if half is None:
+            return datetime.strptime(f"{hour}:{int(minute):02}", "%I:%M")
         return datetime.strptime(f"{hour}:{int(minute):02} {half.replace('.', '')}", "%I:%M %p")
 
     def operation(name, *items):
-        # Commuting children preserves a written form. Folding the operation to its total would lose it.
-        return name, tuple(sorted(items, key=str))
+        # Commuting and regrouping children preserve a written form. Folding to the total would lose it.
+        flat = [part for item in items
+                for part in (item[1] if isinstance(item, tuple) and len(item) == 2 and item[0] == name else (item,))]
+        return name, tuple(sorted(flat, key=str))
 
     def written(node):
         match node:
@@ -89,7 +98,8 @@ def oracle():
         """Read the key, computed result or trap independently of the program that produced it."""
         text = str(text).strip().replace("−", "-").replace(r"\times", "×")
         if ":" in text:
-            return datetime.strptime(text.replace(".", ""), "%I:%M %p")
+            text = text.replace(".", "")
+            return datetime.strptime(text, "%I:%M %p" if text[-1] in "Mm" else "%I:%M")
         if "," in text and not re.fullmatch(r"-?\d{1,3}(,\d{3})+", text):
             parts = [v.strip() for v in text.split(",")]
             if all(v.rpartition(" ")[2] in sizes for v in parts):
@@ -187,12 +197,37 @@ def oracle():
         small = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
                  "fifteen sixteen seventeen eighteen nineteen").split()
         tens = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".split()
-        assert 0 <= n <= 100 and n.is_Integer
-        if n == 100:
-            return "one hundred"
+        n = int(n)
+        assert 0 <= n <= 1000
+        if n == 1000:
+            return "one thousand"
+        if n >= 100:
+            # American style: no "and" after the hundreds.
+            return small[n // 100] + " hundred" + (" " + words(n % 100) if n % 100 else "")
         if n < 20:
             return small[n]
         return tens[n // 10] + ("-" + small[n % 10] if n % 10 else "")
+
+    spoken = {words(n): R(n) for n in range(1001)}
+
+    def expanded(n):
+        """A whole number as the sum of its digits' place values, zeros left out: 709 is 700 + 9."""
+        assert n.is_Integer and 0 <= n, n
+        parts = [R(int(d)) * 10 ** at for at, d in enumerate(reversed(str(int(n)))) if d != "0"][::-1]
+        return parts[0] if len(parts) == 1 else operation("sum", *parts)
+
+    def histogram(data, low, high, step):
+        """Counts in bins of width step from low to high, each bin closed on the left; the last also on the right."""
+        bins = int((high - low) / step)
+        assert bins * step == high - low and all(low <= x <= high for x in data), (data, low, high, step)
+        return [R(sum(1 for x in data if low + i * step <= x < low + (i + 1) * step
+                      or (i == bins - 1 and x == high))) for i in range(bins)]
+
+    def family(shape, kind):
+        # A square is also a rectangle, a rhombus and a parallelogram.
+        wider = {"square": {"square", "rectangle", "rhombus", "parallelogram", "quadrilateral"},
+                 "rectangle": {"rectangle", "parallelogram", "quadrilateral"}, "triangle": {"triangle"}}
+        return kind in wider[shape["name"]]
 
     def picture(value):
         if isinstance(value, dict):
@@ -223,7 +258,9 @@ def oracle():
         Matrix=sp.Matrix, solve_linear=lambda A, b: list(A.LUsolve(sp.Matrix(b))),
         choose=sp.binomial,
         binomial_pmf=lambda n, k, p: R(0) if k > n else sp.binomial(n, k) * (p ** k) * ((1 - p) ** (n - k)),
-        known=lambda x: x, extra=lambda x: None, money=lambda x: x, sqrt=sp.sqrt, gcd=sp.gcd,
+        known=lambda x: x, extra=lambda x: None, money=lambda x: x, keep=lambda name, value, *form: value,
+        mod=sp.Mod, number=lambda text: spoken[str(text).strip().lower()], expanded=expanded, histogram=histogram,
+        midpoint=lambda p, q: sp.Point(p).midpoint(sp.Point(q)), sqrt=sp.sqrt, gcd=sp.gcd,
         primes=lambda n: sp.factorint(n, multiple=True), is_prime=sp.isprime, len=lambda x: R(len(x)), range=lambda *a: list(range(*a)),
         arith_seq=term, geom_seq=lambda *args: term(*args, geometric=True), Time=clock, P=make_poly,
         Product=lambda *a: operation("product", *a), Sum=lambda *a: operation("sum", *a), Equation=lambda a, b: (a, b))
@@ -271,14 +308,29 @@ def oracle():
                 return get(v)
             case ast.Call(func=ast.Attribute(value=obj, attr="add"), args=[minutes]):
                 return get(obj) + timedelta(minutes=int(get(minutes)))
+            case ast.Call(func=ast.Attribute(value=obj, attr="is_"), args=[kind]):
+                return family(get(obj), get(kind))
+            case ast.Call(func=ast.Attribute(value=obj, attr="factored"), args=_):
+                # A factoring is the same polynomial written another way: SymPy compares it by value.
+                return sp.expand(get(obj))
         raise ValueError(ast.dump(node))
 
     def work(source, problem):
-        env = {"given": {k: number(v) for k, v in problem.get("given", {}).items()},
+        def given(value):
+            if isinstance(value, list):
+                return list(map(given, value))
+            if isinstance(value, str) and not re.fullmatch(r"[-−$\d., /¢]+(?:\s+[a-z]+)?", value.strip()):
+                return value
+            return number(value)
+
+        env = {"given": {k: given(v) for k, v in problem.get("given", {}).items()},
                "figure": picture(problem.get("figure"))}
         for name, node in _expressions(source):
             value = evaluate(node, env)
-            if name:
+            if isinstance(name, tuple):
+                assert len(name) == len(value), (name, value)
+                env.update(zip(name, value))
+            elif name:
                 env[name] = value
         if isinstance(value, sp.Expr):
             value = sp.simplify(sp.together(value))
@@ -301,7 +353,8 @@ def as_js(source):
             case ast.Constant(value=number):
                 return f'F("{number}")'
             case ast.Attribute(value=ast.Name(id="given"), attr=name):
-                return f"F(given.{name})"
+                # A given in words or a clock time stays text, as the DSL keeps it.
+                return f"(/[a-z:]/i.test(String(given.{name})) ? given.{name} : F(given.{name}))"
             case ast.Attribute(value=ast.Name(id="figure"), attr=name):
                 return f"figure.{name}"
             case ast.Attribute(value=obj, attr=("polygon" | "name" | "x" | "y") as field):
@@ -317,14 +370,14 @@ def as_js(source):
             case ast.Subscript(value=ast.Subscript(value=ast.Attribute(attr="shape" | "measure" | "dashed") as obj,
                                                     slice=ast.Constant(value=i)), slice=ast.Constant(value=j)):
                 return f"F({js(obj)}[{i}][{j}])"
-            case ast.Subscript(value=ast.Attribute(attr="objects" | "measure") as obj, slice=ast.Constant(value=i)):
+            case ast.Subscript(value=ast.Attribute(attr="objects" | "measure" | "labels") as obj, slice=ast.Constant(value=i)):
                 return f"F({js(obj)}[{i}])"
             case ast.Subscript(value=obj, slice=ast.Constant(value=i)):
                 return f"{js(obj)}[{i}]"
             case ast.Subscript(value=obj, slice=index):
                 return f"{js(obj)}[Number({js(index)})]"
             case ast.Call(func=ast.Attribute(value=obj, attr=method), args=args):
-                name = {"inverse": "in", "value": "value", "add": "add"}[method]
+                name = {"inverse": "in", "value": "value", "add": "add", "factored": "factored", "is_": "is"}[method]
                 return f"{js(obj)}.{name}({', '.join(map(js, args))})"
             case ast.IfExp(test=condition, body=yes, orelse=no):
                 return f"({js(condition)} ? {js(yes)} : {js(no)})"
@@ -378,7 +431,14 @@ def as_js(source):
                     case "gcd":
                         return ("(function(a, b) { while (!b.eq(0)) { const r = mod(a, b); a = b; b = r; }"
                                 f" return a; }})({a[0]}, {a[1]})")
-                    case "abs" | "known" | "money" | "Point" | "P" | "Product" | "Sum" | "Equation" | "Time" | "Machine" | "expanded" | "Matrix":
+                    case "number":
+                        return f"F(number({a[0]}))"
+                    case "midpoint":
+                        return f"({a[0]}).midpoint({a[1]})"
+                    case "money":
+                        # The page engine holds an amount as a plain number and reads its sign from the answer.
+                        return f"({a[0]})"
+                    case "abs" | "known" | "Point" | "P" | "Product" | "Sum" | "Equation" | "Time" | "Machine" | "expanded" | "Matrix" | "mod" | "keep":
                         return f"{name}({', '.join(a)})"
                     case "poly_eval":
                         return f"(function(p, x) {{ return typeof p.at === 'function' ? p.at(x) : p; }})({a[0]}, {a[1]})"
@@ -436,5 +496,7 @@ def as_js(source):
             elif isinstance(node, ast.List) and node.elts and all(
                     isinstance(e, (ast.Compare, ast.BoolOp)) for e in node.elts):
                 code = f"({code}).map(String)"
+        if isinstance(name, tuple):
+            name = "[" + ", ".join(name) + "]"
         out.append(f"const {name} = {code};" if name else f"return {code};" if at == len(lines) - 1 else f"{code};")
     return " ".join(out)

@@ -1,0 +1,69 @@
+checker = "dsl"
+example = false
+grade = 0
+benchmarks = ["MA.K.M.1.3"]
+langs = ["en"]
+
+[title]
+en = "Measure with paper clips and cubes"
+
+# Florida's own: paper clips laid end to end.
+[[problem]]
+id = "paper"
+level = "practice"
+form = "direct"
+open = true
+check = 'keep("n", figure.span)'
+figure = { span = 6, of = "leaf", with = "paperclip", alt = { en = "A leaf with paper clips laid end to end below it." } }
+text = { en = "The paper clips are laid end to end with no gaps and no overlaps along the leaf. How many paper clips long is the leaf?" }
+work = { en = "Touch each paper clip once as you count them." }
+hints = { en = ["Start at one end of the leaf.", "Touch each paper clip one time.", "The last number you say is how long the leaf is."] }
+look_for = { en = ["Counts each paper clip once and says the leaf is {kept.n} paper clips long.", "Gives the length as a whole number of paper clips, with the unit named.", "Notices that the clips touch with no gaps or overlaps, which is why counting them tells the length."] }
+
+# A longer one, with cubes.
+[[problem]]
+id = "crayon-cubes"
+level = "practice"
+form = "backwards"
+open = true
+check = 'keep("n", figure.span)'
+figure = { span = 12, of = "crayon", with = "cube", alt = { en = "A crayon with cubes laid end to end below it." } }
+text = { en = "The cubes are laid end to end with no gaps and no overlaps along the crayon. How many cubes long is the crayon?" }
+work = { en = "Count the cubes. Do not skip one or count one twice." }
+hints = { en = ["Count the cubes from the left end.", "Touch each cube one time.", "Stop at the last cube under the crayon."] }
+look_for = { en = ["Counts each cube once and says the crayon is {kept.n} cubes long.", "Gives the length as a whole number of cubes, with the unit named.", "Does not skip a cube or count one twice."] }
+
+# A bar of 9 cubes.
+[[problem]]
+id = "bar"
+level = "stretch"
+form = "compare"
+open = true
+check = 'keep("n", figure.span)'
+figure = { span = 9, alt = { en = "A bar with cubes laid end to end below it." } }
+text = { en = "A bar is measured with cubes laid end to end with no gaps and no overlaps. How many cubes long is the bar?" }
+work = { en = "Touch each cube once as you count." }
+hints = { en = ["Start at one end of the bar.", "Touch each cube one time.", "Say the last number you counted."] }
+look_for = { en = ["Counts each cube once and says the bar is {kept.n} cubes long.", "Gives the length as a whole number of cubes, with the unit named.", "Does not skip a cube or count one twice."] }
+
+# Reader judges: laying real units without gaps or overlaps.
+[[problem]]
+id = "your-own"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Use paper clips or cubes. Lay them end to end along a pencil. Tell how long the pencil is in paper clips or cubes." }
+work = { en = "Start at the end of the pencil. Make sure the units touch, and none stick out past the end." }
+hints = { en = ["Start the first unit at the end of the pencil.", "Put the next unit right against the last one.", "Count all the units."] }
+look_for = { en = ["Lays identical units end to end along the object, touching, with no gaps or overlaps.", "States the length as a whole number of the unit, such as paper clips or cubes.", "Starts at one end of the object and stops at the other end."] }
+
+# Reader judges: spot the gap.
+[[problem]]
+id = "gap"
+level = "challenge"
+form = "mistake"
+open = true
+text = { en = "Sam put paper clips along a crayon, but left a space between two clips. Tell Sam what to fix and how many clips long the crayon is when the clips touch." }
+work = { en = "Say what is wrong. Then say how long the crayon is." }
+hints = { en = ["Do all the clips touch?", "What would happen to the count if there is a gap?", "Move the clips together and count again."] }
+look_for = { en = ["Says the paper clips must touch end to end, with no gaps and no overlaps.", "Says that a gap lets the count be wrong, since the clips are no longer the same length as the object.", "Gives the length as a whole number of paper clips, counting each clip once."] }

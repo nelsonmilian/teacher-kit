@@ -1,0 +1,108 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.NSO.1.2"]
+langs = ["en"]
+
+[title]
+en = "Reading and writing numbers to 100"
+
+# Florida's own example: seventy-five is 75 and 70 + 5.
+[[problem]]
+id = "ones-of-75"
+level = "practice"
+form = "missing"
+answer = "5"
+given = { n = 75, tens = 70 }
+check = 'expanded(given.n).value() - given.tens'
+cross_check = 'given.n - floor(given.n / 10) * 10'
+trap = 'floor(given.n / 10)'
+text = { en = 'The number {given.n} in expanded form is \({given.tens} + \square\). What number goes in the box?' }
+work = { en = "Say how many tens and how many ones are in the number." }
+hints = { en = ["The 70 is the tens part.", "What is left over after the tens?", "Count on from 70 to 75."] }
+solution = { en = ["{given.n} is 7 tens and some ones. Counting on from 70 to {given.n} takes some more.", "The box holds {}."] }
+
+# Standard form from expanded form.
+[[problem]]
+id = "standard-68"
+level = "practice"
+form = "backwards"
+answer = "68"
+given = { tens = 60, ones = 8 }
+check = 'expanded(given.tens + given.ones).value()'
+cross_check = 'given.ones + given.tens'
+trap = 'given.tens / 10 + given.ones'
+text = { en = 'Write \({given.tens} + {given.ones}\) as one number.' }
+work = { en = "Put the tens and the ones together." }
+hints = { en = ["The 60 is the tens.", "The 8 is the ones.", "How many tens and ones make the number?"] }
+solution = { en = ["60 is 6 tens and 8 is 8 ones.", "The number is {}."] }
+
+# A multiple of ten has no ones to write.
+[[problem]]
+id = "tens-in-80"
+level = "practice"
+form = "mistake"
+answer = "8"
+given = { n = 80 }
+check = 'floor(expanded(given.n).value() / 10)'
+cross_check = 'given.n / 10'
+trap = 'given.n - floor(given.n / 10) * 10'
+text = { en = 'Sam looked at {given.n} and wrote 0 for the tens, because the ones digit is 0. How many tens are in {given.n}?' }
+work = { en = "Say the tens digit, not the ones digit." }
+hints = { en = ["Which digit is in the tens place?", "Count by tens to 80.", "How many tens did you count?"] }
+solution = { en = ["Counting by tens to {given.n} is 10, 20, 30, 40, 50, 60, 70, 80.", "There are {} tens."] }
+
+# A one-digit number has no tens.
+[[problem]]
+id = "tens-in-9"
+level = "practice"
+form = "direct"
+answer = "0"
+given = { n = 9 }
+check = 'floor(expanded(given.n).value() / 10)'
+cross_check = 'if given.n < 10 { 0 } else { 1 }'
+trap = 'given.n'
+text = { en = "How many tens are in the number {given.n}?" }
+work = { en = "Think about whether {given.n} has a tens place." }
+hints = { en = ["Is {given.n} less than 10?", "Can you make a group of ten?", "How many groups of ten?"] }
+solution = { en = ["{given.n} is less than 10, so there are no groups of ten.", "There are {} tens."] }
+
+# The one number written with three digits.
+[[problem]]
+id = "tens-in-100"
+level = "stretch"
+form = "compare"
+answer = "10"
+given = { n = 100 }
+check = 'floor(expanded(given.n).value() / 10)'
+cross_check = 'given.n / 10'
+trap = 'floor(given.n / 100)'
+text = { en = "The number {given.n} is made of tens only. How many tens make {given.n}?" }
+work = { en = "Count by tens to {given.n}." }
+hints = { en = ["Count by tens: 10, 20, 30.", "Keep counting by tens.", "Stop when you say 100."] }
+solution = { en = ["Counting by tens to {given.n} gives ten groups.", "There are {} tens."] }
+
+# Read the number aloud in its three forms.
+[[problem]]
+id = "read-forms"
+level = "stretch"
+form = "always"
+open = true
+given = { n = 52, tens = 50, ones = 2 }
+figure = { blocks = [0, 5, 2] }
+text = { en = 'Read each one aloud: \({given.n}\), \({given.tens} + {given.ones}\) and fifty-two. Tell how you know they name the same number.' }
+work = { en = "Say each one out loud, then say how you know." }
+hints = { en = ["Say the number in the first one.", "Say how many tens and ones in the second.", "Do the blocks show the same number?"] }
+look_for = { en = ["Reads {given.n} as fifty-two, {given.tens} + {given.ones} as fifty plus two, and the words fifty-two as the number {given.n}.", "Says that all three show 5 tens and 2 ones, or counts the blocks, to explain why they match."] }
+
+# Write a number in standard and expanded form.
+[[problem]]
+id = "write-forms"
+level = "stretch"
+form = "cases"
+open = true
+given = { n = 64 }
+text = { en = 'Write {given.n} two ways: as one number and as tens plus ones.' }
+work = { en = "Write the number, then write the tens and the ones as a sum." }
+hints = { en = ["How many tens are in the number?", "How many ones are left?", "Write the tens first, then the ones."] }
+look_for = { en = ["Writes {given.n} in standard form and in expanded form as tens plus ones, where \\(60 + 4 = {given.n}\\), with the tens first.", "Accepts the addends in the other order, since \\(4 + 60 = {given.n}\\) is the same number."] }

@@ -1,0 +1,106 @@
+checker = "dsl"
+example = false
+grade = 0
+benchmarks = ["MA.K.DP.1.1"]
+langs = ["en"]
+
+[title]
+en = "Sort, count and compare"
+
+# Florida's own example: a bag of circles, triangles and rectangles, sorted by shape.
+[[problem]]
+id = "sort-bag"
+level = "practice"
+form = "cases"
+open = true
+figure = { objects = [4, 3, 3], as = ["red circle", "blue triangle", "green rectangle"], scatter = true }
+text = { en = "A bag holds 10 shapes. Sort the shapes into groups by their kind. Draw a ring around each group." }
+work = { en = "Sort real shapes from a bag if you have them, or ring the shapes on the page." }
+hints = { en = ["Look at the sides and corners of each shape.", "Which shapes are round?", "Which shapes have three sides, and which have four?"] }
+look_for = { en = ["Puts every shape in exactly one group by its kind, so circles, triangles and rectangles are in three groups.", "Sorts by the shapes' defining parts, such as round, three sides or four sides, and not by color or position, unless the child names the other rule.", "Accepts a different rule the child states and follows, such as sorting by color."] }
+
+# Count two categories together.
+[[problem]]
+id = "count-triangles"
+level = "practice"
+form = "direct"
+answer = "7"
+figure = { objects = [5, 2, 3], as = ["red circle", "blue triangle", "green rectangle"], scatter = true }
+check = 'count_groups([figure.objects[0], figure.objects[1]])'
+cross_check = 'figure.objects[0] + figure.objects[1] + figure.objects[2] - figure.objects[2]'
+trap = 'figure.objects[0] + figure.objects[2]'
+text = { en = "Some circles, triangles and rectangles are mixed together. How many circles and triangles are there together? Write the number." }
+work = { en = "Touch each circle and each triangle once as you count." }
+hints = { en = ["Find all the circles and all the triangles.", "Do not count the rectangles.", "Count the circles, then keep counting on with the triangles."] }
+solution = { en = ["Count the circles and the triangles, and leave out the rectangles.", "There are {} circles and triangles together."] }
+unit = { en = "shapes" }
+
+# Count the whole bag: the categories together make the collection.
+[[problem]]
+id = "count-all"
+level = "practice"
+form = "backwards"
+answer = "10"
+figure = { objects = [4, 3, 3], as = ["red circle", "blue triangle", "green rectangle"], scatter = true }
+check = 'count_groups([figure.objects[0], figure.objects[1], figure.objects[2]])'
+cross_check = 'figure.objects[0] + (figure.objects[1] + figure.objects[2])'
+trap = 'figure.objects[0] + figure.objects[1]'
+text = { en = "Circles, triangles and rectangles are mixed in a bag. How many shapes are in the whole bag? Write the number." }
+work = { en = "Count each group, then count them all together." }
+hints = { en = ["Count the circles.", "Now count the triangles and rectangles.", "Put the three counts together."] }
+solution = { en = ["Count each group, then put the counts together.", "There are {} shapes in the bag."] }
+unit = { en = "shapes" }
+
+# Compare two categories by counting.
+[[problem]]
+id = "compare-two"
+level = "practice"
+form = "compare"
+answer = "circles"
+show_as = "text"
+figure = { objects = [6, 4, 3], as = ["red circle", "blue triangle", "green rectangle"], scatter = true }
+check = '''
+let circles = count_groups([figure.objects[0]])
+let rectangles = count_groups([figure.objects[2]])
+if circles > rectangles { "circles" } else { "rectangles" }
+'''
+cross_check = 'if figure.objects[0] - figure.objects[2] > 0 { "circles" } else { "rectangles" }'
+trap = 'if figure.objects[0] > figure.objects[2] { "rectangles" } else { "circles" }'
+text = { en = "Count the circles and count the rectangles. Which group has more? Say circles or rectangles." }
+work = { en = "Count each group, then match them one to one." }
+hints = { en = ["Count the circles first.", "Count the rectangles next.", "Which count is the larger number?"] }
+solution = { en = ["Count each group and compare the numbers.", "The group with more is {}."] }
+
+# Find the largest category.
+[[problem]]
+id = "most-shapes"
+level = "stretch"
+form = "most"
+answer = "stars"
+show_as = "text"
+figure = { objects = [3, 5, 4], as = ["yellow heart", "blue star", "red diamond"], scatter = true }
+check = '''
+let hearts = count_groups([figure.objects[0]])
+let stars = count_groups([figure.objects[1]])
+let diamonds = count_groups([figure.objects[2]])
+let rest = if hearts > diamonds { "hearts" } else { "diamonds" }
+if stars > hearts && stars > diamonds { "stars" } else { rest }
+'''
+cross_check = 'if figure.objects[1] > max(figure.objects[0], figure.objects[2]) { "stars" } else { "not stars" }'
+trap = 'if figure.objects[0] > figure.objects[2] { "hearts" } else { "diamonds" }'
+text = { en = "The hearts, stars and diamonds are mixed together. Count each group. Which group has the most? Say hearts, stars or diamonds." }
+work = { en = "Count each group and write its number beside it." }
+hints = { en = ["Count the hearts, then the stars, then the diamonds.", "Write each count down.", "Which number is the biggest?"] }
+solution = { en = ["Count each group and compare the three numbers.", "The group with the most is {}."] }
+
+# Report the results.
+[[problem]]
+id = "report"
+level = "stretch"
+form = "direct"
+open = true
+figure = { objects = [2, 4, 3], as = ["red circle", "blue triangle", "green rectangle"], scatter = true }
+text = { en = "Tell a friend what you found. Say how many of each kind there are, or write the numbers, or draw a picture of each group." }
+work = { en = "Say it, write the numbers, or draw each group as a row of small pictures." }
+hints = { en = ["Sort the shapes first.", "Count each group.", "Say, write or draw how many are in each group."] }
+look_for = { en = ["Reports the count of each group correctly, aloud, with a written numeral or with a drawing, using one thing for each shape.", "Says which group has more or fewer than another, when asked, and counts to show it.", "Accepts a spoken report, written numerals or a drawing, and does not require a graph."] }

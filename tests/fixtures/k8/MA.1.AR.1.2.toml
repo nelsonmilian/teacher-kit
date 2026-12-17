@@ -1,0 +1,86 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.AR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Add and take away stories"
+
+# Add to, result unknown.
+[[problem]]
+id = "add-to"
+level = "practice"
+form = "direct"
+answer = "15"
+given = { a = 9, b = 6 }
+figure = { objects = [9, 6], as = ["red apple", "green apple"] }
+check = 'given.a + given.b'
+cross_check = 'given.b + given.a'
+trap = 'given.a - given.b'
+text = { en = "Mia has {given.a} red apples. Her friend gives her {given.b} green apples. How many apples does Mia have now?" }
+work = { en = "Count all the apples." }
+hints = { en = ["Start with the red apples.", "Count on the green apples.", "Say the last number you counted."] }
+solution = { en = ["Start at 9 and count on 6 more.", "Mia has {} apples."] }
+unit = { en = "apples" }
+
+# Take from, result unknown.
+[[problem]]
+id = "take-from"
+level = "practice"
+form = "direct"
+answer = "9"
+given = { a = 14, b = 5 }
+check = 'given.a - given.b'
+cross_check = 'Machine("+ 5").in(given.a)'
+trap = 'given.a + given.b'
+text = { en = "There are {given.a} balloons. {given.b} balloons fly away. How many balloons are left?" }
+work = { en = "Start with all the balloons, then take some away." }
+hints = { en = ["Start with 14.", "Take away 5.", "Count back from 14."] }
+solution = { en = ["14 take away 5 leaves some balloons.", "There are {} balloons left."] }
+unit = { en = "balloons" }
+
+# Compare, difference unknown.
+[[problem]]
+id = "how-many-more"
+level = "practice"
+form = "compare"
+answer = "5"
+given = { a = 12, b = 7 }
+check = 'given.a - given.b'
+cross_check = 'Machine("+ 7").in(given.a)'
+trap = 'given.a + given.b'
+text = { en = "Ana has {given.a} cookies. Ben has {given.b} cookies. How many more cookies does Ana have than Ben?" }
+work = { en = "Match each of Ben's cookies with one of Ana's." }
+hints = { en = ["Line up the cookies in pairs.", "Which cookies have no partner?", "Count the ones left over."] }
+solution = { en = ["Match 7 of Ana's cookies with Ben's. The rest of Ana's have no partner.", "Ana has {} more cookies."] }
+unit = { en = "cookies" }
+
+# Add to, start unknown.
+[[problem]]
+id = "start-unknown"
+level = "stretch"
+form = "backwards"
+answer = "7"
+given = { a = 6, total = 13 }
+check = 'given.total - given.a'
+cross_check = 'Machine("+ 6").in(given.total)'
+trap = 'given.total + given.a'
+text = { en = "Some ducks are in the pond. {given.a} more ducks swim in. Now there are {given.total} ducks. How many ducks were in the pond at first?" }
+work = { en = "Think about what you started with before the ducks came." }
+hints = { en = ["There are 13 ducks now.", "6 of them just swam in.", "Take those 6 away. How many are left?"] }
+solution = { en = ["13 ducks now, and 6 of them swam in, so take 6 away.", "There were {} ducks at first."] }
+unit = { en = "ducks" }
+
+# The representation is judged by a reader.
+[[problem]]
+id = "show-story"
+level = "stretch"
+form = "mistake"
+open = true
+given = { a = 8, b = 5 }
+figure = { objects = [8, 5], as = ["red ball", "blue ball"] }
+text = { en = "Tom had {given.a} balls. He got {given.b} more. Show the story with counters or a drawing, and write an equation. Tell how your drawing matches the story." }
+work = { en = "Draw or build the story, then write the equation." }
+hints = { en = ["Show the balls Tom had.", "Show the balls he got.", "Write an equation that matches what you showed."] }
+look_for = { en = ["Shows Tom's {given.a} balls and then {given.b} more with counters or a drawing, joined to make one group.", "Writes an equation that matches the story, such as \\({given.a} + {given.b} = \\square\\), with the total unknown.", "Tells what each part of the drawing or equation stands for in the story."] }

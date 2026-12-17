@@ -1,0 +1,82 @@
+checker = "dsl"
+example = false
+grade = 0
+benchmarks = ["MA.K.AR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Different ways to make a number"
+
+# The other addend for one pair.
+[[problem]]
+id = "partner"
+level = "practice"
+form = "missing"
+answer = "4"
+given = { total = 7, first = 3 }
+check = "given.total - given.first"
+cross_check = "len(range(given.first, given.total))"
+trap = "given.total + given.first"
+text = { en = "Here are {given.total} apples, some red and some green. {given.first} are red. How many are green? Fill in the missing number: \\({given.first} + ? = {given.total}\\)." }
+work = { en = "Count on from the red apples to the total." }
+hints = { en = ["Start at the number of red apples.", "Count on until you say the total.", "How many counts did you make?"] }
+solution = { en = ["The total is {given.total} and {given.first} are red.", "The missing number is {}."] }
+
+# Zero is an addend too.
+[[problem]]
+id = "with-zero"
+level = "practice"
+form = "backwards"
+answer = "0"
+given = { total = 9, first = 9 }
+check = "given.total - given.first"
+cross_check = "given.first - given.total"
+trap = "given.total"
+text = { en = "A box holds {given.total} toys. All {given.first} toys are red. How many are not red? Fill in the missing number: \\({given.first} + ? = {given.total}\\)." }
+work = { en = "Think about how many toys are left when all of them are red." }
+hints = { en = ["How many toys are red?", "Are any toys left?", "Adding nothing to a number keeps the number the same."] }
+solution = { en = ["All {given.first} toys are red, so none are left.", "The missing number is {}."] }
+
+# A pair that does not make the number.
+[[problem]]
+id = "wrong-pair"
+level = "stretch"
+form = "mistake"
+answer = "2"
+given = { total = 8, a = 5, b = 1 }
+check = "given.total - given.a - given.b"
+cross_check = "len(range(given.a + given.b, given.total))"
+trap = "given.total - given.a"
+text = { en = "Lin says that \\({given.a} + {given.b}\\) makes {given.total}. It does not. How many more must be added to \\({given.a} + {given.b}\\) to make {given.total}?" }
+work = { en = "Find what {given.a} and {given.b} make, then count on to {given.total}." }
+hints = { en = ["What do {given.a} and {given.b} make together?", "Count on from there until you say {given.total}.", "How many counts did you make?"] }
+solution = { en = ["{given.a} and {given.b} make less than {given.total}, so Lin's pair is wrong.", "The number still needed to make {given.total} is {}."] }
+
+# How many ways, with a stated convention.
+[[problem]]
+id = "how-many"
+level = "challenge"
+form = "cases"
+answer = "4"
+given = { total = 6 }
+check = "len(range(0, floor(given.total / 2) + 1))"
+cross_check = "count_groups([1, 1, 1, 1])"
+trap = "given.total + 1"
+text = { en = "How many different pairs of numbers make {given.total}? Count \\(0 + {given.total}\\) and also count \\(2 + 4\\) the same as \\(4 + 2\\). Write the number of pairs." }
+work = { en = "List the pairs in order, starting with 0. Stop when the pairs start to repeat." }
+hints = { en = ["Start with 0 and the whole number.", "Make the first number one bigger each time.", "Stop when the first number is bigger than the second, since that pair is already listed."] }
+solution = { en = ["The pairs go from 0 + {given.total} up to the pair with two equal or nearly equal numbers, and then they repeat.", "There are {} different pairs."] }
+
+# Reader judges: pairs with objects.
+[[problem]]
+id = "cubes"
+level = "practice"
+form = "direct"
+open = true
+given = { total = 5, a = 2, b = 3 }
+check = 'keep("whole", given.total)'
+figure = { objects = 5, as = "cube" }
+text = { en = "Use cubes of two colors to make {given.total}. Find as many different pairs as you can, and write each one as an addition. Tell if \\({given.a} + {given.b}\\) and \\({given.b} + {given.a}\\) are different ways." }
+work = { en = "Snap five cubes together. Split the cubes into two groups in different places." }
+hints = { en = ["Begin with all five cubes in one color.", "Change one cube to the other color. What pair is that?", "Keep changing one more cube."] }
+look_for = { en = ["Writes at least three different correct pairs that make {given.total}, such as one that uses 0 with {given.total}.", "Accepts a pair with 0, such as 0 + {given.total}, as a correct way.", "States whether {given.a} + {given.b} and {given.b} + {given.a} count as one way or two, and holds to that."] }

@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.1.4"]
+langs = ["en"]
+
+[title]
+en = "Equivalent expressions"
+
+[[problem]]
+id = "distribute"
+level = "practice"
+form = "direct"
+answer = "15x + 5"
+show_as = "math"
+response = { kind = "expanded" }
+given = { a = 5, b = 3, c = 1 }
+check = '''
+let start = given.a * (given.b * P("x") + given.c)
+let spread = given.a * given.b * P("x") + given.a * given.c
+if start == spread { spread } else { "not equivalent" }
+'''
+cross_check = '(given.b * P("x") + given.c) * given.a'
+trap = 'given.a * given.b * P("x") + given.c'
+text = { en = 'Write \({given.a}({given.b}x + {given.c})\) as an equivalent expression with no parentheses.' }
+work = { en = "Multiply each term inside the parentheses by 5." }
+hints = { en = ["The 5 multiplies the 3x and the 1.", "5 times 3x is 15x.", "5 times 1 is 5."] }
+solution = { en = ['\(5 \cdot 3x + 5 \cdot 1\).', "The expression is {}."] }
+
+[[problem]]
+id = "combine"
+level = "practice"
+form = "backwards"
+answer = "5x"
+show_as = "math"
+response = { kind = "expanded" }
+given = { a = 2, b = 3 }
+check = '''
+let start = given.a * P("x") + given.b * P("x")
+let shorter = (given.a + given.b) * P("x")
+if start == shorter { shorter } else { "not equivalent" }
+'''
+cross_check = 'P("x") * given.b + P("x") * given.a'
+trap = 'given.a * given.b * P("x")'
+text = { en = 'Cupcakes sell for ${given.a} each and brownies for ${given.b} each. The team sells x of each, so it makes \({given.a}x + {given.b}x\) dollars. Write a shorter expression for the same amount.' }
+work = { en = "Add the numbers in front of x." }
+hints = { en = ["Both terms count x.", "2 of x and 3 more of x.", "2 + 3 = 5."] }
+solution = { en = ['\(2x + 3x = (2 + 3)x\).', "The team makes {} dollars."] }
+
+[[problem]]
+id = "negative"
+level = "stretch"
+form = "mistake"
+answer = "-12x + 8"
+show_as = "math"
+response = { kind = "expanded" }
+given = { a = 4, b = 3, c = 2 }
+check = '''
+let start = -given.a * (given.b * P("x") - given.c)
+let spread = -given.a * given.b * P("x") + given.a * given.c
+if start == spread { spread } else { "not equivalent" }
+'''
+cross_check = '(given.b * P("x") - given.c) * (0 - given.a)'
+trap = '-given.a * given.b * P("x") - given.a * given.c'
+text = { en = 'Ben writes \(-{given.a}({given.b}x - {given.c}) = -12x - 8\). Write the correct equivalent expression with no parentheses.' }
+work = { en = "Multiply both terms by negative 4, and watch the sign of each product." }
+hints = { en = ["Negative 4 times 3x is negative 12x.", "Negative 4 times negative 2 is positive.", "Negative 4 times negative 2 is 8."] }
+solution = { en = ['\(-4 \cdot 3x + (-4)(-2) = -12x + 8\).', "The expression is {}."] }

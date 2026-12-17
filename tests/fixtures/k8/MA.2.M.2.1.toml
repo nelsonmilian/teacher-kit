@@ -1,0 +1,128 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.M.2.1"]
+langs = ["en"]
+
+[title]
+en = "Telling and writing time"
+
+# Write the time from an analog clock, with a.m. or p.m. chosen from the story.
+[[problem]]
+id = "after-school"
+level = "practice"
+form = "direct"
+answer = "3:35 p.m."
+show_as = "text"
+check = '''
+let face = Time(figure.clock)
+Time(face.hour, face.minute, "p.m.")
+'''
+cross_check = '''
+let face = Time(figure.clock)
+Time(face.hour, 0, "p.m.").add(face.minute)
+'''
+trap = '''
+let face = Time(figure.clock)
+Time(face.hour, face.minute, "a.m.")
+'''
+figure = { clock = "3:35" }
+text = { en = "School ends in the afternoon at the time on the clock. Write the time as a digital clock would, with a.m. or p.m." }
+work = { en = "Write the hour, then the minutes, then a.m. or p.m." }
+hints = { en = ["Look at the short hand to find the hour.", "Count the minutes by fives with the long hand.", "School ends after lunch, so it is not a.m."] }
+solution = { en = ["The short hand is past 3 and the long hand is on the 7, which is 35 minutes.", "The time is {}."] }
+
+# Quarter til names the next hour: 15 minutes before it.
+[[problem]]
+id = "quarter-til"
+level = "practice"
+form = "mistake"
+answer = "7:45 a.m."
+show_as = "text"
+given = { hour = 8 }
+check = '''
+Time(given.hour - 1, known(45), "a.m.")
+'''
+cross_check = '''
+Time(given.hour - 1, 0, "a.m.").add(known(60) - known(15))
+'''
+trap = '''
+Time(given.hour, known(45), "a.m.")
+'''
+text = { en = "The bus comes at quarter til {given.hour} in the morning. Mika wrote 8:45 a.m. Write the correct time with a.m. or p.m." }
+work = { en = "Show how many minutes before the hour a quarter of an hour is." }
+hints = { en = ["A quarter of an hour is 15 minutes.", "Quarter til means 15 minutes before the next hour.", "Count back 15 minutes from 8:00."] }
+solution = { en = ["A quarter of an hour is 15 minutes, and quarter til 8 is 15 minutes before 8:00.", "The bus comes at {}."] }
+
+# Half an hour later.
+[[problem]]
+id = "half-hour"
+level = "practice"
+form = "missing"
+answer = "4:30 p.m."
+show_as = "text"
+given = { hour = 4 }
+check = '''
+Time(given.hour, 0, "p.m.").add(known(60) / known(2))
+'''
+cross_check = '''
+Time(given.hour, 0, "p.m.").add(known(15) + known(15))
+'''
+trap = '''
+Time(given.hour, 0, "p.m.").add(known(15))
+'''
+figure = { clock = "4:00" }
+text = { en = "Nia starts reading at {given.hour} o'clock, as the clock shows. She stops half an hour later. What time does she stop? Write it with a.m. or p.m." }
+work = { en = "Count on by fives for half an hour." }
+hints = { en = ["There are 60 minutes in an hour.", "Half of 60 minutes is how many minutes?", "Count on that many minutes from 4:00."] }
+solution = { en = ["Half an hour is 30 minutes. 30 minutes after 4:00 p.m. is half past 4.", "She stops at {}."] }
+
+# Quarter after, across the hour on a digital display.
+[[problem]]
+id = "quarter-after"
+level = "stretch"
+form = "compare"
+answer = "9:15 p.m."
+show_as = "text"
+check = '''
+let face = Time(figure.clock)
+Time(face.hour, 0, "p.m.").add(known(60) / known(4))
+'''
+cross_check = '''
+let face = Time(figure.clock)
+Time(face.hour, known(15), "p.m.")
+'''
+trap = '''
+let face = Time(figure.clock)
+Time(face.hour, 0, "p.m.").add(known(60) / known(2))
+'''
+figure = { clock = "9:00", as = "digital" }
+text = { en = "The display shows when the movie starts, in the evening. Leo says it lets out a quarter of an hour later. Write the time, with a.m. or p.m., when a quarter of an hour has gone by." }
+work = { en = "Count on 15 minutes from the time on the display." }
+hints = { en = ["A quarter of an hour is 15 minutes.", "Count on by fives: three jumps of 5.", "It is evening, so it is p.m."] }
+solution = { en = ["A quarter of an hour is 15 minutes, so the time is quarter after 9.", "The time is {}."] }
+
+# Say the time: a reader hears it.
+[[problem]]
+id = "say-it"
+level = "practice"
+form = "direct"
+open = true
+figure = { clock = "6:15" }
+text = { en = "Tell a partner the time on the clock out loud. Say it two ways: with the hour and minutes, and with a word for part of an hour." }
+work = { en = "Say the time, then write it with a.m. or p.m. for an evening hour." }
+hints = { en = ["Find the hour with the short hand.", "The long hand is on the 3. How many minutes is that?", "Which part of an hour is 15 minutes?"] }
+look_for = { en = ["Says the time as 6:15, six fifteen or 15 minutes after 6.", "Also uses a part-of-an-hour word that fits, such as quarter after 6 or quarter past 6.", "Gives a.m. or p.m. that matches the story when asked to write it."] }
+
+# Show half past by drawing the hands.
+[[problem]]
+id = "draw-half"
+level = "stretch"
+form = "direct"
+open = true
+given = { hour = 2, minutes = 30 }
+figure = { clock = "" }
+text = { en = "Draw the hands on the clock to show half past {given.hour}, which is {given.minutes} minutes after {given.hour}. Then write the time two ways." }
+work = { en = "Draw the short hand first, then the long hand." }
+hints = { en = ["Half an hour is 30 minutes.", "On which number does the long hand point at 30 minutes?", "The short hand is halfway between the 2 and the 3."] }
+look_for = { en = ["Draws the long hand pointing straight down and the short hand halfway between the {given.hour} and the next number.", "Writes the time as {given.hour}:{given.minutes} and says it is half past {given.hour} or {given.minutes} minutes after {given.hour}.", "Makes the long hand longer than the short hand."] }
