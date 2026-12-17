@@ -271,6 +271,8 @@ def oracle():
     def plain(value):
         if isinstance(value, Measured):
             return value.count
+        if isinstance(value, Fraction):
+            return value.plain()
         return [plain(v) for v in value] if isinstance(value, list) else value
 
     def unit(amount, name):
@@ -439,12 +441,51 @@ def oracle():
         return Mixed((whole, top, bottom))
 
     class Fraction:
-        def __init__(self, top, bottom):
-            self.top, self.bottom = top, bottom
+        """A fraction as it is written: its wholes (if any), top and bottom. Its form is checked by the engine and the
+        page; here it is worked out on its own and compared by the amount it names, or as a mixed number."""
+
+        def __init__(self, top, bottom=None, whole=None):
+            if bottom is None:
+                amount = R(top)
+                top, bottom = amount.p, amount.q
+            assert R(top).is_Integer and R(bottom).is_Integer and bottom > 0, (top, bottom)
+            self.top, self.bottom, self.whole = R(top), R(bottom), whole
+
+        def __getitem__(self, field):
+            return {"top": self.top, "bottom": self.bottom, "whole": self.whole}[field]
+
+        def value(self):
+            return (self.whole or 0) + (-1 if self.whole is not None and self.whole < 0 else 1) * self.top / self.bottom
+
+        def over(self, bottom):
+            top = abs(self.value()) * bottom
+            assert top.is_Integer and bottom > 0, (self.value(), bottom)
+            return Fraction(sp.sign(self.value()) * top, bottom)
+
+        def simplest(self):
+            size = abs(self.top / self.bottom)
+            return Fraction(size.p, size.q, self.whole) if self.whole is not None else Fraction(self.value())
+
+        def improper(self):
+            return Fraction(self.value() * self.bottom, self.bottom)
 
         def mixed(self):
-            whole = sp.floor(self.top / self.bottom)
-            return mixed(whole, self.top - whole * self.bottom, self.bottom)
+            # The helper above writes a mixed number of a positive amount only, so a negative one is refused here.
+            amount = self.value()
+            assert amount >= 0, f"no oracle for the negative mixed number {amount}"
+            whole = sp.floor(amount)
+            return mixed(whole, amount * self.bottom - whole * self.bottom, self.bottom)
+
+        def decimal(self):
+            # A decimal that ends: the bottom in lowest terms has no prime factor but 2 and 5.
+            assert set(sp.factorint(int(self.value().q))) <= {2, 5}, self.value()
+            return self.value()
+
+        def equivalent(self, other):
+            return self.value() == (other.value() if isinstance(other, Fraction) else other)
+
+        def plain(self):
+            return mixed(self.whole, self.top, self.bottom) if self.whole is not None else self.value()
 
     class Numbers:
         """A set of numbers. Quartiles are the medians of the lower and upper halves, the middle left out of both."""
@@ -620,7 +661,8 @@ def oracle():
         arith_seq=term, geom_seq=lambda *args: term(*args, geometric=True), Time=clock, P=make_poly,
         Product=lambda *a: operation("product", *a), Sum=lambda *a: operation("sum", *a), Equation=equation,
         Data=Numbers, mean=lambda xs: Numbers(xs).mean(), median=lambda xs: Numbers(xs).median(),
-        Mixed=mixed, Fraction=Fraction, Ratio=lambda *parts: Ratio(parts), Relation=Relation,
+        Mixed=lambda whole, top, bottom: Fraction(top, bottom, whole), Fraction=Fraction,
+        divide=lambda a, b: {"quotient": sp.floor(a / b), "remainder": a - sp.floor(a / b) * b}, Ratio=lambda *parts: Ratio(parts), Relation=Relation,
         record=lambda *a: dict(zip(a[::2], a[1::2])), greatest=pick(max), least=pick(min), solid=solid,
         proportion=lambda a, b, c: b * c / a, factorial=sp.factorial,
         arrange=lambda n, k: sp.factorial(n) / sp.factorial(n - k), root=real_root, lcm=sp.ilcm,
@@ -753,7 +795,8 @@ def as_js(source):
                     return f"({js(a)}).mul(({js(d)}).pow({js(i)}))"
                 raise ValueError(kind)
             case ast.Attribute(value=obj, attr=("turn" | "hour" | "minute" | "sides" | "right" | "acute" | "obtuse"
-                                                | "parallel" | "faces" | "count") as field):
+                                                | "parallel" | "faces" | "count" | "quotient" | "remainder" | "top"
+                                                | "bottom") as field):
                 return f"F({js(obj)}.{field})"
             case ast.Subscript(value=ast.Subscript(value=ast.Attribute(attr="shape" | "measure" | "dashed") as obj,
                                                     slice=ast.Constant(value=i)), slice=ast.Constant(value=j)):
@@ -768,7 +811,8 @@ def as_js(source):
                 return f"{js(obj)}[Number({js(index)})]"
             case ast.Call(func=ast.Attribute(value=obj, attr=method), args=args):
                 # What the page's engine offers on what it makes. A method it lacks is a gap, not something to fake.
-                kept = ("inverse", "value", "add", "sub", "factored", "is_", "mixed", "simplest", "places", "function",
+                kept = ("inverse", "value", "add", "sub", "factored", "is_", "mixed", "simplest", "over", "improper",
+                        "places", "function",
                         "domain", "range", "inputs", "outputs", "sorted", "mean", "median", "mode", "iqr", "q1", "q3",
                         "five", "whiskers", "min", "max", "sum", "line", "at", "degree", "frequency", "until", "r")
                 is_data = isinstance(obj, ast.Call) and isinstance(obj.func, ast.Name) and obj.func.id == "Data"
@@ -837,7 +881,7 @@ def as_js(source):
                         # The pairs of numbers the page's engine reads are plain numbers, not exact fractions.
                         return (f"Relation(({a[0]}).map(function (p) {{ return p.map(function (v) "
                                 f"{{ return v instanceof F ? v.toNumber() : v; }}); }}))")
-                    case "Data" | "Mixed" | "Ratio" | "Fraction" | "solid":
+                    case "Data" | "Mixed" | "Ratio" | "Fraction" | "solid" | "divide":
                         return f"{name}({', '.join(a)})"
                     case "count_groups":
                         return f"F(sum({a[0]}))"

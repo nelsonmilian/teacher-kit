@@ -7,28 +7,42 @@ langs = ["en"]
 [title]
 en = "Division as a fraction"
 
-# A fraction greater than one.
+# A division whose answer is a fraction greater than one.
 [[problem]]
 id = "pizzas"
 level = "practice"
 form = "cases"
-open = true
+answer = "7/4"
 given = { a = 7, b = 4 }
+check = """
+let share = divide(given.a, given.b)
+Mixed(share.quotient, share.remainder, given.b).improper()
+"""
+cross_check = 'Fraction(given.a, given.b)'
+trap = 'Fraction(given.b, given.a)'
 text = { en = '\({given.a}\) pizzas are shared equally among \({given.b}\) children. Write the amount of pizza each child gets as a fraction. Do not simplify.' }
-work = { en = "Write pizzas divided by children as a fraction." }
-hints = { en = ["There are more pizzas than children, so each child gets more than one pizza.", "The pizzas go on top and the children go on the bottom.", "A fraction can be greater than 1."] }
-look_for = { en = ["Writes the fraction with {given.a} on top and {given.b} on the bottom, because the number of pizzas is the dividend and the number of children the divisor.", "Accepts a fraction greater than one, and accepts the same amount as a mixed number only when the fraction is also shown.", "Does not write the fraction upside down, with the children on top."] }
+work = { en = "Write the division first, then the fraction it makes." }
+hints = { en = ["What is being shared, and among how many?", "7 ÷ 4 gives each child 1 whole pizza, with 3 pizzas left to cut.", "The number shared goes on top and the number of children on the bottom."] }
+solution = { en = ["7 ÷ 4 is 1 with 3 left over, so each child gets 1 whole pizza and 3/4 of another.", "That is 7 fourths of a pizza, so the answer is \\({}\\)."] }
 
+# A fraction turned upside down, to put right.
 [[problem]]
 id = "reversed"
 level = "stretch"
 form = "mistake"
-open = true
+answer = "11/4"
 given = { a = 11, b = 4 }
-text = { en = 'Mei shares \({given.a}\) meters of ribbon equally among \({given.b}\) friends and writes that each friend gets \(\frac{4}{11}\) of a meter. Her fraction is upside down. Write the correct fraction and tell how you know.' }
-work = { en = "Which number is being shared, and which number tells how many shares?" }
-hints = { en = ["There are more meters than friends, so each friend gets more than 1 meter.", "The amount shared goes on top.", "A fraction bar means divide."] }
-look_for = { en = ["Writes the fraction with {given.a} on top and {given.b} on the bottom.", "Says that the amount being shared is the numerator and the number of shares is the denominator, or that each friend gets more than one meter so the fraction must be greater than one.", "Accepts any clear reason that connects the fraction bar to division."] }
+unit = { en = "meters" }
+check = """
+let share = divide(given.a, given.b)
+Mixed(share.quotient, share.remainder, given.b).improper()
+"""
+cross_check = 'Fraction(given.a, given.b)'
+trap = 'Fraction(given.b, given.a)'
+text = { en = 'Mei shares \({given.a}\) meters of ribbon equally among \({given.b}\) friends and writes that each friend gets \(\frac{4}{11}\) of a meter. Her fraction is upside down. Write the correct fraction.' }
+work = { en = "Ask whether each friend should get more or less than 1 meter." }
+hints = { en = ["Is 11 meters among 4 friends more or less than 1 meter each?", "4/11 is less than 1, so it cannot be right.", "The meters shared go on top and the friends on the bottom."] }
+solution = { en = ["11 ÷ 4 is 2 with 3 left over, so each friend gets more than 2 meters, not less than 1.", "That is 11 fourths of a meter, so the answer is \\({}\\)."] }
 
 # Florida's own example: the answer stays 2/20, not simplified, and a reader judges it with the model.
 [[problem]]

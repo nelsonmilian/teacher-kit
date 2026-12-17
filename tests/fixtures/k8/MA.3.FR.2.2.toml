@@ -7,29 +7,37 @@ langs = ["en"]
 [title]
 en = "Which fractions name the same amount?"
 
-# Florida's own pair: 1/1 and 3/3 on number lines.
+# Identify: a whole written two ways, on a number line in thirds.
 [[problem]]
 id = "whole"
 level = "practice"
 form = "direct"
-open = true
+answer = "yes"
+given = { a = 1, b = 1, c = 3, d = 3 }
 figure = { line = [0, 1], step = "1/3", labels = [0, 1] }
-text = { en = "A number line from 0 to 1 is marked in thirds. Are 1/1 and 3/3 equivalent fractions? Use the number line to say yes or no, and explain how you know." }
-work = { en = "Mark 1/1 and 3/3 on the number line and see where each lands." }
-hints = { en = ["1/1 means 1 part out of 1 part.", "Count 3 marks from 0 to find 3/3.", "Compare the two points you marked."] }
-look_for = { en = ["Marks 3/3 at the end of the number line, at the 1 mark, and 1/1 at the same point.", "Says yes, the fractions are equivalent.", "Explains that both name the whole, or the same point on the number line."] }
+check = 'if Fraction(given.a, given.b).equivalent(Fraction(given.c, given.d)) { "yes" } else { "no" }'
+cross_check = 'if given.a * given.d == given.c * given.b { "yes" } else { "no" }'
+trap = 'if given.a == given.c { "yes" } else { "no" }'
+text = { en = 'A number line from 0 to 1 is marked in thirds. Are \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.d}}\) equivalent fractions? Write yes or no.' }
+work = { en = "Find the point for each fraction on the number line." }
+hints = { en = ["Count 3 thirds from 0. Where do you land?", "1/1 means 1 whole.", "Fractions that name the same point are equivalent."] }
+solution = { en = ["3/3 is 3 jumps of a third from 0, which lands on 1.", "1/1 is one whole, which is also 1, the same point.", "So the answer is {}."] }
 
-# Florida's own pair that is not equivalent: 2/4 and 2/6 on bars.
+# Identify: Florida's pair that is not equivalent, on two bars of the same size.
 [[problem]]
 id = "not-equivalent"
 level = "practice"
 form = "compare"
-open = true
+answer = "no"
+given = { a = 2, b = 4, c = 2, d = 6 }
 figure = { shaded = ["2/4", "2/6"] }
-text = { en = "Two bars of the same size are shaded. Are 2/4 and 2/6 equivalent fractions? Use the picture to say yes or no, and explain how you know." }
-work = { en = "Compare how much of each bar is shaded." }
-hints = { en = ["The two bars are the same size.", "Compare the shaded part of each bar.", "Say what this tells you about the two fractions."] }
-look_for = { en = ["Says no, the fractions are not equivalent, because the shaded parts of the two bars are not the same length.", "Points to the picture to show that the parts of one bar are bigger than the parts of the other.", "Does not say they match because the numerators are the same."] }
+check = 'if Fraction(given.a, given.b).equivalent(Fraction(given.c, given.d)) { "yes" } else { "no" }'
+cross_check = 'if given.a * given.d == given.c * given.b { "yes" } else { "no" }'
+trap = 'if given.a == given.c { "yes" } else { "no" }'
+text = { en = 'Two bars of the same size are shaded. Are \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.d}}\) equivalent fractions? Write yes or no.' }
+work = { en = "Compare how much of each bar is shaded, not only the numbers." }
+hints = { en = ["Which bar has the bigger parts?", "Both have 2 parts shaded, but are the parts the same size?", "Equivalent fractions shade the same amount of bars of the same size."] }
+solution = { en = ["Both bars have 2 parts shaded, but fourths are bigger than sixths.", "So 2/4 shades more of the bar than 2/6, and the answer is {}."] }
 
 # Equivalent fractions on a number line scaled in sixths.
 [[problem]]
@@ -43,14 +51,18 @@ work = { en = "Mark both fractions on the number line and look at where they lan
 hints = { en = ["Count 3 marks from 0 to find 3/6.", "Half of the number line is the middle.", "Compare the two points you marked."] }
 look_for = { en = ["Marks 3/6 at the 3rd mark from 0, in the middle of the line.", "Marks 1/2 at the middle of the line, at the same point as 3/6.", "Explains that both fractions name the same point or the same amount of the whole, so they are equivalent."] }
 
-# A student matches the missing parts, not the amounts.
+# Identify: a claim that two fractions match because each is one part short of a whole.
 [[problem]]
 id = "one-short"
 level = "stretch"
 form = "mistake"
-open = true
+answer = "no"
+given = { a = 2, b = 3, c = 3, d = 4 }
 figure = { shaded = ["2/3", "3/4"] }
-text = { en = "Pam says 2/3 and 3/4 are equivalent because each is 1 part short of a whole. Use the two bars to decide whether Pam is right, and explain how you know." }
-work = { en = "Compare the size of the missing part of each bar." }
-hints = { en = ["The two bars are the same size.", "Look at the part of each bar that is not shaded.", "Are the two unshaded parts the same size?"] }
-look_for = { en = ["Says Pam is not right, because 2/3 and 3/4 shade different amounts of the bars.", "Points out that the missing part is a third in one bar and a fourth in the other, and the parts are not the same size.", "Uses the picture, not only the numbers, to support the answer."] }
+check = 'if Fraction(given.a, given.b).equivalent(Fraction(given.c, given.d)) { "yes" } else { "no" }'
+cross_check = 'if given.a * given.d == given.c * given.b { "yes" } else { "no" }'
+trap = 'if given.b - given.a == given.d - given.c { "yes" } else { "no" }'
+text = { en = 'Pam says \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.d}}\) are equivalent because each is 1 part short of a whole. Use the two bars. Is Pam right? Write yes or no.' }
+work = { en = "Look at the part that is missing from each bar." }
+hints = { en = ["Is the missing part the same size in both bars?", "One bar is missing a third, the other a fourth.", "A third is bigger than a fourth."] }
+solution = { en = ["The first bar is missing a third and the second a fourth, and a third is bigger.", "So the bars are not shaded the same amount, and the answer is {}."] }

@@ -35,28 +35,33 @@ work = { en = "Mark the point, cut each tenth, and write the fraction." }
 hints = { en = ["Count the tenths from 0.", "Each tenth is cut into 10 parts, so there are 100 parts in all.", "How many small parts do you pass to reach the point?"] }
 look_for = { en = ['Marks \(\frac{{given.n}}{{given.d}}\) at the {given.n}th tenth mark from 0.', 'Cuts each tenth into 10 equal parts and writes \(\frac{{kept.h}}{100}\) for the same point.', 'Says that the two fractions name the same point on the line, so they are equal.'] }
 
-# Write: a mixed number in tenths as a mixed number in hundredths.
+# Write: a mixed number in tenths as a fraction greater than one in hundredths.
 [[problem]]
 id = "write-mixed"
 level = "practice"
 form = "direct"
-open = true
-given = { w = 2, n = 4, d = 10 }
-check = 'keep("h", given.n * known(10))'
-text = { en = 'Write \({given.w}\frac{{given.n}}{{given.d}}\) as a mixed number whose fraction has denominator 100.' }
-work = { en = "Keep the whole part and change the fraction." }
-hints = { en = ["The 2 wholes stay as they are.", "Change four tenths into hundredths.", "Each tenth is 10 hundredths."] }
-look_for = { en = ['Keeps the whole part {given.w} and writes \({given.w}\frac{{kept.h}}{100}\).', 'Shows that \(\frac{{given.n}}{{given.d}}\) and \(\frac{{kept.h}}{100}\) are the same amount, by multiplying the top and the bottom by the same number, a model or a number line.', 'Accepts the answer written as one fraction greater than one, if it names the same amount.'] }
+answer = "240/100"
+given = { w = 2, n = 4, d = 10, h = 100 }
+check = 'Mixed(given.w, given.n, given.d).improper().over(given.h)'
+cross_check = 'Fraction((given.w * given.d + given.n) * (given.h / given.d), given.h)'
+trap = 'Fraction(given.w * given.h + given.n, given.h)'
+response = { kind = "fraction", denominator = 100 }
+text = { en = 'Write \({given.w}\frac{{given.n}}{{given.d}}\) as a fraction greater than one with the denominator {given.h}.' }
+work = { en = "Write the mixed number as tenths first, then write the tenths as hundredths." }
+hints = { en = ["2 wholes are 20 tenths.", "So 2 4/10 is 24 tenths.", "Each tenth is 10 hundredths."] }
+solution = { en = ['\(2\frac{4}{10} = \frac{24}{10}\), because 2 wholes are 20 tenths.', 'Each tenth is 10 hundredths, so \(\frac{24}{10} = \frac{240}{100}\).', "The answer is \\({}\\)."] }
 
 # Write: a fraction greater than one.
 [[problem]]
 id = "write-improper"
 level = "stretch"
 form = "missing"
-open = true
-given = { n = 13, d = 10 }
-check = 'keep("h", given.n * known(10))'
-text = { en = 'Fill in the blank: \(\frac{{given.n}}{{given.d}} = \frac{\square}{100}\). Show how you know.' }
-work = { en = "Find the number of hundredths and show how you know." }
-hints = { en = ["13 tenths is more than one whole.", "Each tenth is 10 hundredths.", "13 groups of 10 hundredths."] }
-look_for = { en = ['Writes {kept.h} in the blank, so the fraction is \(\frac{{kept.h}}{100}\).', 'Shows how, by multiplying the top and the bottom of \(\frac{{given.n}}{{given.d}}\) by the same number, or by a model.', 'Accepts any clear way to show it, such as 13 tenths with each tenth cut into 10 parts.'] }
+answer = "130"
+given = { n = 13, d = 10, h = 100 }
+check = 'Fraction(given.n, given.d).over(given.h).top'
+cross_check = 'given.n * (given.h / given.d)'
+trap = 'given.n + given.h - given.d'
+text = { en = 'Fill in the blank: \(\frac{{given.n}}{{given.d}} = \frac{\square}{{given.h}}\).' }
+work = { en = "Think of each tenth cut into 10 equal parts." }
+hints = { en = ["13 tenths is more than one whole.", "Each tenth is 10 hundredths.", "How many hundredths are 13 tenths?"] }
+solution = { en = ["Each tenth is 10 hundredths, so 13 tenths are 13 × 10 hundredths.", "The blank is {}."] }

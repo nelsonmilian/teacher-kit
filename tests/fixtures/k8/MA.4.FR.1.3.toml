@@ -7,35 +7,63 @@ langs = ["en"]
 [title]
 en = "Equivalent fractions"
 
-# Identify: pairs that look alike, with a non-example made by adding.
+# Identify: which of two fractions names the same amount, on bars.
 [[problem]]
 id = "identify"
 level = "practice"
 form = "compare"
-open = true
+answer = "4/6"
 given = { a = 2, b = 3, c = 4, d = 6, e = 5 }
-check = 'keep("diff", given.c - given.a)'
 figure = { shaded = ["2/3", "4/6", "4/5"] }
-text = { en = 'Look at the bars. Which pairs name the same amount: \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.d}}\), or \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.e}}\)? Explain how you know.' }
-work = { en = "Compare the shaded parts of the bars and say which pair is equivalent." }
-hints = { en = ["Look at how much of each bar is shaded.", "Do the shaded parts of two bars reach the same place?", "Fifths are bigger parts than sixths."] }
-look_for = { en = ['Says that \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.d}}\) are equivalent and that \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.e}}\) are not.', 'Gives a reason from the bars, a number line or the factor 2 applied to both the top and the bottom, and does not say only that the numerators grew.', 'Notices that adding {kept.diff} to the top and bottom of \(\frac{{given.a}}{{given.b}}\) does not give an equivalent fraction.'] }
+check = 'if Fraction(given.a, given.b).equivalent(Fraction(given.c, given.d)) { Fraction(given.c, given.d) } else { Fraction(given.c, given.e) }'
+cross_check = 'if given.a * given.e == given.b * given.c { Fraction(given.c, given.e) } else { Fraction(given.c, given.d) }'
+trap = 'Fraction(given.c, given.e)'
+text = { en = 'Look at the bars. Which fraction is equivalent to \(\frac{{given.a}}{{given.b}}\): \(\frac{{given.c}}{{given.d}}\) or \(\frac{{given.c}}{{given.e}}\)?' }
+work = { en = "Compare how much of each bar is shaded." }
+hints = { en = ["Which bar is shaded as far as the bar for 2/3?", "Adding 2 to the top and the bottom does not keep the amount the same.", "Multiplying the top and the bottom by 2 does."] }
+solution = { en = ['\(\frac{4}{6}\) shades the same amount as \(\frac{2}{3}\), because each third is cut into 2 sixths.', '\(\frac{4}{5}\) shades more.', "The answer is \\({}\\)."] }
 
-# Generate: equivalent fractions, including a fraction greater than one.
+# Generate: a fraction greater than one with a given denominator.
 [[problem]]
 id = "generate"
 level = "practice"
 form = "direct"
-open = true
+answer = "20/12"
 given = { n = 5, d = 3, e = 12 }
-check = '''
-keep("k", given.e / given.d)
-keep("top", given.n * given.e / given.d)
-'''
-text = { en = 'Write a fraction equivalent to \(\frac{{given.n}}{{given.d}}\) with denominator {given.e}. Then write one more equivalent fraction of your own, and show how you made each.' }
+check = 'Fraction(given.n, given.d).over(given.e)'
+cross_check = 'Fraction(given.n * (given.e / given.d), given.e)'
+trap = 'Fraction(given.n + given.e - given.d, given.e)'
+text = { en = 'Write a fraction equivalent to \(\frac{{given.n}}{{given.d}}\) with denominator {given.e}.' }
 work = { en = "Show the number you used on the top and the bottom." }
-hints = { en = ["How many times does 3 go into 12?", "Do the same to the top as you did to the bottom.", "Pick another number to multiply both parts by."] }
-look_for = { en = ['Writes \(\frac{{kept.top}}{{given.e}}\) for the fraction with denominator {given.e}, by multiplying the top and the bottom by {kept.k}.', 'Writes a second fraction that is equivalent to \(\frac{{given.n}}{{given.d}}\), made by multiplying the top and the bottom by the same number.', 'Accepts a model or a number line instead of the multiplication, if both fractions name the same amount.'] }
+hints = { en = ["How many times does 3 go into 12?", "Do the same to the top as you did to the bottom.", "Multiply 5 by that number."] }
+solution = { en = ["12 is 3 × 4, so multiply the top and the bottom by 4.", "5 × 4 is 20, so the answer is \\({}\\)."] }
+
+# Generate: an equivalent fraction with fewer, larger parts.
+[[problem]]
+id = "fewer-parts"
+level = "practice"
+form = "missing"
+answer = "2/3"
+given = { a = 8, b = 12, c = 3 }
+check = 'Fraction(given.a, given.b).over(given.c)'
+cross_check = 'Fraction(given.a / (given.b / given.c), given.c)'
+trap = 'Fraction(given.a, given.c)'
+text = { en = 'Write \(\frac{{given.a}}{{given.b}}\) as an equivalent fraction with denominator {given.c}.' }
+work = { en = "Find how many twelfths make one third." }
+hints = { en = ["12 is 3 × 4.", "4 twelfths make 1 third.", "Divide the top and the bottom by the same number."] }
+solution = { en = ["12 ÷ 4 is 3, so divide the top and the bottom by 4.", "8 ÷ 4 is 2, so the answer is \\({}\\)."] }
+
+# Generate: an equivalent fraction of the student's own.
+[[problem]]
+id = "own"
+level = "stretch"
+form = "always"
+open = true
+given = { n = 5, d = 3 }
+text = { en = 'Write two more fractions equivalent to \(\frac{{given.n}}{{given.d}}\) of your own, and show how you made each.' }
+work = { en = "Pick a number, and do the same to the top and the bottom." }
+hints = { en = ["Pick any whole number greater than 1.", "Multiply the top and the bottom by it.", "Try a different number for the second fraction."] }
+look_for = { en = ['Writes two fractions equivalent to \(\frac{{given.n}}{{given.d}}\), each made by multiplying the top and the bottom by the same number.', 'Shows the number used for each, or a model or number line where both fractions name the same amount.', 'Does not add the same number to the top and the bottom.'] }
 
 # Describe: how both parts change, and a change by adding.
 [[problem]]

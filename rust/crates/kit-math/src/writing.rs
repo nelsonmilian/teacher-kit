@@ -3,7 +3,7 @@
 use crate::{MathError, Rational, Value};
 use num_bigint::BigInt;
 use num_integer::Integer;
-use num_traits::One;
+use num_traits::{One, ToPrimitive, Zero};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -45,6 +45,56 @@ fn rat(x: &Value) -> Result<Rational> {
 fn integer(n: BigInt) -> Result<Rational> {
     Rational::new(n, BigInt::one())
 }
+/// The amount a fraction names as it is written: ±(whole + top/bottom).
+fn amount(negative: bool, whole: &Option<Rational>, top: &Rational, bottom: &Rational) -> Result<Rational> {
+    let n = whole.clone().unwrap_or_else(Rational::zero) * bottom.clone() + top.clone();
+    let q = n.checked_div(bottom)?;
+    Ok(if negative { -q } else { q })
+}
+
+/// Hold a mixed number's wholes and fraction to the proved check that together they name `out`. Parts too large for
+/// that check, or a top that is a whole or more, are held to the proved sum of the wholes and the fraction instead.
+fn held_mixed(negative: bool, whole: &Rational, top: &Rational, bottom: &Rational, out: &Rational) -> Result<()> {
+    if let (Some(w), Some(t), Some(b)) = (whole.numer().to_u128(), top.numer().to_u128(), bottom.numer().to_u128()) {
+        if t < b {
+            crate::certified!(
+                crate::school::numeration::check_mixed_number(negative, w, t, b, &out.to_ratio()),
+                "mixed number failed proved check"
+            );
+            return Ok(());
+        }
+    }
+    let part = top.checked_div(bottom)?;
+    crate::certified!(
+        crate::school::fraction::check_sum(&whole.to_ratio(), &part.to_ratio(), &out.abs().to_ratio()),
+        "mixed number failed proved sum check"
+    );
+    Ok(())
+}
+
+/// The digits and the number of decimal places that write `q` as a decimal that ends, when it has one.
+fn decimal_digits(q: &Rational) -> Result<(u128, u8)> {
+    let mut rest = q.denom().clone();
+    for p in [2u8, 5] {
+        let p = BigInt::from(p);
+        while (&rest % &p).is_zero() {
+            rest /= &p;
+        }
+    }
+    if !rest.is_one() {
+        return Err(invalid("Only a fraction whose bottom has no factor but 2 and 5 has a decimal that ends."));
+    }
+    let (mut digits, mut scale) = (q.abs(), 0u8);
+    while !digits.is_integer() {
+        digits = digits * Rational::from_i64(10);
+        scale += 1;
+    }
+    match (digits.numer().to_u128(), scale <= 38) {
+        (Some(d), true) => Ok((d, scale)),
+        _ => Err(invalid("That decimal has too many digits.")),
+    }
+}
+
 fn name(x: &Value) -> Result<&str> {
     if let Value::Text(s) = x {
         Ok(s.trim())
@@ -183,11 +233,39 @@ impl Writing {
                 bottom,
             } => {
                 let n = whole.clone().unwrap_or_else(Rational::zero) * bottom.clone() + top.clone();
+                let before = amount(*negative, whole, top, bottom)?;
                 let mut w = None;
                 let (t, d) = match (method, args) {
-                    ("value", []) => {
-                        let q = n.checked_div(bottom)?;
-                        return Ok(Value::Rational(if *negative { -q } else { q }));
+                    ("value", []) => return Ok(Value::Rational(before)),
+                    // The same amount in decimal notation, held to the proved check that its digits and places name
+                    // it. The number goes back as it is: a problem shows it as a decimal with show_as = "decimal".
+                    ("decimal", []) => {
+                        let (digits, scale) = decimal_digits(&before)?;
+                        crate::certified!(
+                            crate::school::numeration::check_decimal_rep(
+                                before.is_negative(),
+                                digits,
+                                scale,
+                                &before.to_ratio(),
+                            ),
+                            "decimal notation failed proved check"
+                        );
+                        return Ok(Value::Rational(before));
+                    }
+                    // Whether another fraction names the same amount, held to the proved equivalence check.
+                    ("equivalent", [v]) => {
+                        let other = match v {
+                            Value::Written(Self::Fraction { negative, whole, top, bottom }) => {
+                                amount(*negative, whole, top, bottom)?
+                            }
+                            v => rat(v)?,
+                        };
+                        let same = before == other;
+                        crate::certified!(
+                            crate::school::order::check_equiv(&before.to_ratio(), &other.to_ratio()) == same,
+                            "fraction equivalence failed proved check"
+                        );
+                        return Ok(Value::Bool(same));
                     }
                     ("over", [v]) => {
                         let d = rat(v)?;
@@ -213,6 +291,23 @@ impl Writing {
                     }
                     _ => return Err(bad()),
                 };
+                let after = amount(*negative, &w, &t, &d)?;
+                // A rewriting is held to a proved check only when it changes how the amount is written; a zero whole
+                // counts as none. Writing 7/100 over 100, or 3/4 as a mixed number, checks nothing.
+                let wholes = |x: &Option<Rational>| x.clone().filter(|q| !q.is_zero());
+                if (wholes(&w), &t, &d) != (wholes(whole), top, bottom) {
+                    match (method, wholes(&w), wholes(whole)) {
+                        // A new bottom or lowest terms writes the same amount: held to the proved equivalence check.
+                        ("over" | "simplest", _, _) => crate::certified!(
+                            crate::school::order::check_equiv(&before.to_ratio(), &after.to_ratio()),
+                            "equivalent fraction failed proved check"
+                        ),
+                        // The wholes taken out, or put back, name the same amount: held to the proved mixed-number check.
+                        ("mixed", Some(out), _) => held_mixed(*negative, &out, &t, &d, &before)?,
+                        ("improper", _, Some(back)) => held_mixed(*negative, &back, top, bottom, &after)?,
+                        _ => {}
+                    }
+                }
                 Ok(Value::Written(Self::Fraction {
                     negative: *negative,
                     whole: w,
