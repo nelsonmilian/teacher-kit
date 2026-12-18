@@ -532,3 +532,20 @@ def test_a_quick_check_may_say_its_letters_are_above_zero(tmp_path):
     p["check"]["letters"] = {"x": "whole"}
     with pytest.raises(PlanError, match='"positive", a number above zero'):
         lesson_plan.check(p)
+
+
+def test_quick_check_reads_givens_from_a_numeric_picture(tmp_path):
+    quick = {
+        "text": T("Find the total on the dice."),
+        "answer": "9",
+        "given": {"a": 4, "b": 5},
+        "figure": {"dice": ["{given.a}", "{given.b}"]},
+        "check": "sum(figure.dice)",
+    }
+    p = plan(check=quick)
+    run = plan_checks(p, tmp_path)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "ok    check" in run.stdout
+    page = page_of(p, tmp_path)
+    assert '"dice": [4, 5]' in page
+    assert "{given.a}" not in page and "{given.b}" not in page

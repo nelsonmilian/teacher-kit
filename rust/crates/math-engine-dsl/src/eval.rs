@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use math_engine_core::approx;
 use math_engine_core::rational::{subst_literal, CmpOp, RelOp};
@@ -87,12 +87,61 @@ pub struct EvalOutcome {
     /// triangle)" where the check says which fact it is.
     pub known: Vec<String>,
     pub steps_used: usize,
+    /// JSON pointers into the picture that were consumed by this run. Internal to the checker. A pointer whose
+    /// list was only counted starts with `#`.
+    #[serde(skip)]
+    pub figure_reads: BTreeSet<String>,
+}
+
+/// Keep a picture field's location through aliases and indexing. Selecting a table or list
+/// does not consume every member. A filter can return rows from nonconsecutive locations.
+#[derive(Clone, Debug)]
+enum Source {
+    Other,
+    Picture(String),
+    Rows(Vec<Source>),
+}
+
+impl Source {
+    fn field(self, name: &str) -> Self {
+        match self {
+            Self::Picture(path) => Self::Picture(format!("{path}/{}", name.replace('~', "~0").replace('/', "~1"))),
+            _ => Self::Other,
+        }
+    }
+
+    fn index(&self, i: usize) -> Self {
+        match self {
+            Self::Picture(path) => Self::Picture(format!("{path}/{i}")),
+            Self::Rows(rows) => rows[i].clone(),
+            Self::Other => Self::Other,
+        }
+    }
+
+    fn items(self, items: Vec<JsonValue>) -> Vec<EnvVal> {
+        items.into_iter().enumerate().map(|(i, v)| EnvVal::Json(v, self.index(i))).collect()
+    }
+
+    /// A count reads how many things a list holds, and none of the things in it.
+    fn record_count(&self, reads: &mut BTreeSet<String>) {
+        if let Self::Picture(path) = self {
+            reads.insert(format!("#{path}"));
+        }
+    }
+
+    fn record(self, reads: &mut BTreeSet<String>) {
+        match self {
+            Self::Picture(path) => { reads.insert(path); }
+            Self::Rows(rows) => rows.into_iter().for_each(|row| row.record(reads)),
+            Self::Other => {}
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
 enum EnvVal {
     Val(Value),
-    Json(JsonValue),
+    Json(JsonValue, Source),
 }
 
 /// The answer a check that tests answers is handed, where answers vary: its value, and the text it was read from with
@@ -106,6 +155,7 @@ pub struct Candidate {
 
 pub struct Evaluator {
     env: HashMap<String, EnvVal>,
+    figure_reads: BTreeSet<String>,
     candidate: Option<Candidate>,
     kept: Kept,
     known: Vec<String>,
@@ -125,10 +175,10 @@ impl Evaluator {
             EnvVal::Val(Value::Complex(Complex::imag_unit())),
         );
         if let Some(f) = figure {
-            env.insert("figure".to_string(), EnvVal::Json(given_in_picture(f, given)));
+            env.insert("figure".to_string(), EnvVal::Json(given_in_picture(f, given), Source::Picture(String::new())));
         }
         if let Some(g) = given {
-            env.insert("given".to_string(), EnvVal::Json(g.clone()));
+            env.insert("given".to_string(), EnvVal::Json(g.clone(), Source::Other));
         }
         if let Some(language) = crate::language() {
             env.insert("language".to_string(), EnvVal::Val(Value::Text(language)));
@@ -139,6 +189,7 @@ impl Evaluator {
             calculus: false,
             candidate: None,
             env,
+            figure_reads: BTreeSet::new(),
             kept: Kept::new(),
             known: Vec::new(),
             steps: 0,
@@ -190,6 +241,7 @@ impl Evaluator {
             kept: self.kept,
             known: self.known,
             steps_used: self.steps,
+            figure_reads: self.figure_reads,
         })
     }
 
@@ -230,19 +282,20 @@ impl Evaluator {
             EnvVal::Val(Value::Tuple(items) | Value::List(items)) => {
                 Ok(items.into_iter().map(EnvVal::Val).collect())
             }
-            EnvVal::Json(JsonValue::Array(arr)) => {
-                Ok(arr.into_iter().map(EnvVal::Json).collect())
-            }
+            EnvVal::Json(JsonValue::Array(arr), source) => Ok(source.items(arr)),
             other => Err(DslError::Runtime(format!(
                 "cannot destructure non-list value: {other:?}"
             ))),
         }
     }
 
-    fn into_value(&self, v: EnvVal) -> Result<Value, DslError> {
+    fn into_value(&mut self, v: EnvVal) -> Result<Value, DslError> {
         match v {
             EnvVal::Val(val) => Ok(val),
-            EnvVal::Json(j) => json_to_value(&j),
+            EnvVal::Json(j, source) => {
+                source.record(&mut self.figure_reads);
+                json_to_value(&j)
+            }
         }
     }
 
@@ -276,10 +329,10 @@ impl Evaluator {
                     other=>other
                 };
                 match obj {
-                    EnvVal::Json(JsonValue::Object(map)) => map
+                    EnvVal::Json(JsonValue::Object(map), source) => map
                         .get(name)
                         .cloned()
-                        .map(EnvVal::Json)
+                        .map(|value| EnvVal::Json(value, source.field(name)))
                         .ok_or_else(|| DslError::Runtime(format!("missing field '.{name}'"))),
                     EnvVal::Val(Value::Structured(s)) if matches!(name.as_str(),"left"|"right")=>{
                         let math_engine_core::Structured::Equation{left,right}=*s else{return Err(DslError::Runtime("Use an equation.".into()))};
@@ -347,7 +400,7 @@ impl Evaluator {
                 // A table is read by the name of a field, which the check may work out: record(...)[language].
                 if let Value::Text(field) = &idx_val {
                     return match seq {
-                        EnvVal::Json(JsonValue::Object(map)) => map.get(field).cloned().map(EnvVal::Json)
+                        EnvVal::Json(JsonValue::Object(map), source) => map.get(field).cloned().map(|v| EnvVal::Json(v, source.field(field)))
                             .ok_or_else(|| DslError::Runtime(format!("this table has no field \"{field}\""))),
                         EnvVal::Val(Value::Record(map)) if map.contains_key(field) =>
                             crate::models::field_of(map, field).map(EnvVal::Val),
@@ -358,10 +411,10 @@ impl Evaluator {
                 }
                 let idx = expect_nonneg_usize(&idx_val)?;
                 match seq {
-                    EnvVal::Json(JsonValue::Array(arr)) => arr
+                    EnvVal::Json(JsonValue::Array(arr), source) => arr
                         .get(idx)
                         .cloned()
-                        .map(EnvVal::Json)
+                        .map(|v| EnvVal::Json(v, source.index(idx)))
                         .ok_or_else(|| DslError::Runtime(format!("index {idx} out of bounds"))),
                     EnvVal::Val(Value::Matrix(m)) => m.data.get(idx)
                         .map(|row|EnvVal::Val(Value::List(row.iter().cloned().map(Value::Rational).collect())))
@@ -450,7 +503,8 @@ impl Evaluator {
         // A picture's list of things, each a table of its own, has a length though no thing in it is a number.
         if name == "len" && args.len() == 1 {
             let seq = self.eval_expr(&args[0])?;
-            if let EnvVal::Json(JsonValue::Array(things)) = &seq {
+            if let EnvVal::Json(JsonValue::Array(things), source) = &seq {
+                source.record_count(&mut self.figure_reads);
                 return Ok(EnvVal::Val(Value::Rational(Rational::from_i64(things.len() as i64))));
             }
             let value = self.into_value(seq)?;
@@ -466,8 +520,12 @@ impl Evaluator {
             let ev = self.eval_expr(arg)?;
             let value=match ev {
                 // A diagram's labels, and the word a fact is about ("£1", a coin, not the amount 1), are read as written.
-                EnvVal::Json(j) if matches!(name,"Tree"|"pairing"|"coin"|"sides"|"solid"|"cut")=>diagram_value(&j,0)?,
-                EnvVal::Json(JsonValue::Object(map)) if matches!(name,".at"|".value"|"greatest"|"least"|"study"|"sampling"|"Groups")=>{
+                EnvVal::Json(j, source) if matches!(name,"Tree"|"pairing"|"coin"|"sides"|"solid"|"cut")=>{
+                    source.record(&mut self.figure_reads);
+                    diagram_value(&j,0)?
+                }
+                EnvVal::Json(JsonValue::Object(map), source) if matches!(name,".at"|".value"|"greatest"|"least"|"study"|"sampling"|"Groups")=>{
+                    source.record(&mut self.figure_reads);
                     if map.len()>1024{return Err(DslError::Runtime("Record has too many fields.".into()))}
                     Value::Record(map.iter().map(|(k,v)| Ok((k.clone(),json_to_value(v)?)))
                         .collect::<Result<_,DslError>>()?)
@@ -493,7 +551,7 @@ impl Evaluator {
         };
         let seq = self.eval_expr(&args[0])?;
         let things: Vec<EnvVal> = match seq {
-            EnvVal::Json(JsonValue::Array(a)) => a.into_iter().map(EnvVal::Json).collect(),
+            EnvVal::Json(JsonValue::Array(a), source) => source.items(a),
             EnvVal::Val(Value::List(v) | Value::Tuple(v) | Value::Set(v)) => v.into_iter().map(EnvVal::Val).collect(),
             other => {
                 let value = self.into_value(other)?;
@@ -543,10 +601,12 @@ impl Evaluator {
             return Err(e);
         }
         // Things that are tables stay tables; anything else is a list of values.
-        if !out.is_empty() && out.iter().all(|v| matches!(v, EnvVal::Json(JsonValue::Object(_)))) {
-            return Ok(EnvVal::Json(JsonValue::Array(
-                out.into_iter().map(|v| match v { EnvVal::Json(j) => j, EnvVal::Val(_) => unreachable!() }).collect(),
-            )));
+        if !out.is_empty() && out.iter().all(|v| matches!(v, EnvVal::Json(JsonValue::Object(_), _))) {
+            let (rows, sources) = out.into_iter().map(|v| match v {
+                EnvVal::Json(j, source) => (j, source),
+                EnvVal::Val(_) => unreachable!(),
+            }).unzip();
+            return Ok(EnvVal::Json(JsonValue::Array(rows), Source::Rows(sources)));
         }
         let mut values = Vec::with_capacity(out.len());
         let mut room = MAX_ENTRIES;

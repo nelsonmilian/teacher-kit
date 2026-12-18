@@ -5716,3 +5716,110 @@ def test_letters_may_be_said_for_a_pack_a_problem_a_part_or_the_worked_example()
     said = pack_file.check_items({"letters": {"x": "positive", "θ": "positive"}, "item": [{"text": "Find x.", "answer": "x", "check": 'P("x")'}]})
     assert said["letters"] == {"x": "positive", "θ": "positive"}
     assert pack_file.schema()["letters"]["kinds"] == ["positive"]
+
+
+@pytest.mark.parametrize("two_examples", [False, True])
+def test_picture_givens_read_through_labels_confirm_in_student_build(tmp_path, two_examples):
+    import build_page
+
+    body = LABELS.read_text(encoding="utf-8")
+    reads = 'F(split(figure.sides[0], " ")[0]) * F(split(figure.sides[1], " ")[0])'
+    body = body.replace("given.long * given.wide", reads).replace(
+        'keep("around", 2 * (given.long + given.wide))',
+        'keep("around", 2 * (F(split(figure.sides[0], " ")[0]) + F(split(figure.sides[1], " ")[0])))')
+    if two_examples:
+        start, end = body.index("[example]"), body.index("[[problem]]")
+        example = body[start:end].replace("[example]", "[[example]]")
+        second = example.replace('answer = "6"', 'answer = "10"').replace("long = 3", "long = 5")
+        second = second.replace("How many square centimeters does the rectangle cover?", "What is the area of this rectangle?")
+        second = second.replace("6 square centimeters", "10 square centimeters")
+        body = body[:start] + example + second + body[end:]
+    path = write(tmp_path, body)
+    done = checked(path)
+    assert done.returncode == 0, done.stdout
+    count = 5 if two_examples else 4
+    assert f"{count} of {count} answers confirmed." in done.stdout
+    page = build_page.build(path, students=True)
+    assert "8 cm" in page and "7 cm" in page
+    assert "{given.long}" not in page and "{given.wide}" not in page
+
+
+@pytest.mark.parametrize("figure, check", [
+    ('dice = ["{given.a}", "{given.b}"]', "sum(figure.dice)"),
+    ('bond = ["?", "{given.a}", "{given.b}"]', "F(figure.bond[1]) + F(figure.bond[2])"),
+    ('bar_graph = [["A", "{given.a}"], ["B", "{given.b}"]], step = 1, top = 8',
+     "figure.bar_graph[0][1] + figure.bar_graph[1][1]"),
+])
+def test_chat_item_reads_givens_from_validated_numeric_figure(tmp_path, figure, check):
+    path = write(tmp_path, f"""
+[[item]]
+text = "Find the total."
+answer = "9"
+given = {{ a = 4, b = 5 }}
+figure = {{ {figure} }}
+check = '{check}'
+""")
+    done = node_checks("--items", path)
+    assert done.returncode == 0, done.stdout
+    assert "1 of 1 answers confirmed." in done.stdout
+
+
+def test_picture_givens_not_read_by_the_check_still_raise_a_doubt(tmp_path):
+    path = write(tmp_path, """
+[[item]]
+text = "Find the total on the first two dice."
+answer = "9"
+given = { a = 4, b = 5, spare = 6 }
+figure = { dice = ["{given.a}", "{given.b}", "{given.spare}"] }
+check = '''
+let dots = figure.dice
+dots[0] + dots[1]
+'''
+""")
+    done = node_checks("--items", path)
+    assert done.returncode == 1
+    assert "The problem gives spare, and no check reads it." in done.stdout, done.stdout
+    assert "The problem gives a" not in done.stdout
+
+
+def test_nested_chart_givens_do_not_credit_an_unused_scale_with_the_same_value(tmp_path):
+    path = write(tmp_path, """
+[[item]]
+text = "Find the total across the bars."
+answer = "12"
+given = { a = 4, b = 8, scale = 4 }
+figure = { bar_graph = [["A", "{given.a}"], ["B", "{given.b}"]], step = "{given.scale}", top = 12 }
+check = '''
+let bars = figure.bar_graph
+let i = 0
+bars[i][1] + bars[i + 1][1]
+'''
+""")
+    done = node_checks("--items", path)
+    assert done.returncode == 1
+    assert "The problem gives scale, and no check reads it." in done.stdout, done.stdout
+
+
+def test_multipart_checks_read_the_givens_in_the_shared_picture(tmp_path):
+    body = PARTS.replace('[problem.given]', 'figure = { shape = [[0, 0], [8, 0], [8, 5], [0, 5]], sides = ["{given.long}", "{given.wide}", "", ""] }\n[problem.given]')
+    body = body.replace('A garden is {given.long} m long and {given.wide} m wide.', 'A garden has the dimensions shown, in meters.')
+    body = body.replace('2 * (given.long + given.wide)', '2 * (F(figure.sides[0]) + F(figure.sides[1]))')
+    body = body.replace('given.long * given.wide', 'F(figure.sides[0]) * F(figure.sides[1])')
+    path = write(tmp_path, body)
+    done = checked(path)
+    assert done.returncode == 0, done.stdout
+
+
+def test_chat_figure_templates_preserve_label_normalization_and_validate_the_filled_picture():
+    item = {"text": "Find the total.", "answer": "9", "check": "F(figure.bond[1]) + F(figure.bond[2])",
+            "figure": {"bond": ["?", "{given.a}", "{given.b}"]}, "given": {"a": 4, "b": 5}}
+    result = pack_file.check_items({"item": [item]})["problem"][0]
+    assert result["figure"]["bond"] == ["?", "4", "5"]
+    assert result["_figure_template"] == item["figure"]
+    item["figure"] = {"dice": ["{given.a}", "{given.b}"]}
+    item["given"]["b"] = 7
+    with pytest.raises(pack_file.PackError, match="dice is the dots on a die"):
+        pack_file.check_items({"item": [item]})
+    item["_figure_template"] = {"dice": ["{given.a}", "{given.b}"]}
+    with pytest.raises(pack_file.PackError, match="_figure_template"):
+        pack_file.check_items({"item": [item]})

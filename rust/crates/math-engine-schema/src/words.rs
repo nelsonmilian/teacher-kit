@@ -610,16 +610,76 @@ fn places_in_picture(figure: Option<&JsonValue>) -> Vec<(String, String)> {
     out
 }
 
-fn strings_in(v: &JsonValue, out: &mut Vec<String>) {
-    match v {
-        JsonValue::String(s) => out.push(s.trim().to_string()),
-        JsonValue::Array(items) => items.iter().for_each(|i| strings_in(i, out)),
-        JsonValue::Object(map) => map.values().for_each(|i| strings_in(i, out)),
-        _ => {}
+/// Paths consumed by check and cross_check, with the source of an already filled picture.
+pub struct PictureReads<'a> {
+    pub template: Option<&'a JsonValue>,
+    pub paths: &'a BTreeSet<String>,
+}
+
+/// A check takes a given through the picture only where it reads the field that prints it.
+/// A whole list passed to sum reads all its members. A subscript reads only the selected one.
+fn read_picture(problem: &JsonValue, picture: &PictureReads, read: &mut HashSet<String>) {
+    let (Some(figure), Some(given)) = (problem.get("figure"), problem.get("given")) else { return };
+    let template = picture.template.unwrap_or(figure);
+    let mut held = HashSet::new();
+    fn visit(source: &JsonValue, shown: &JsonValue, given: &JsonValue, read: &mut HashSet<String>, held: &mut HashSet<String>) {
+        match (source, shown) {
+            (JsonValue::Array(a), JsonValue::Array(b)) => {
+                for (s, v) in a.iter().zip(b) {
+                    visit(s, v, given, read, held);
+                }
+            }
+            (JsonValue::Object(a), JsonValue::Object(b)) => {
+                for (k, s) in a {
+                    if let Some(v) = b.get(k) {
+                        visit(s, v, given, read, held);
+                    }
+                }
+            }
+            (JsonValue::String(s), _) if s.contains("{given.") => {
+                // Python's label validator writes a numeric label as a string. The evaluator
+                // must still receive the actual validated value, even if the source is stale.
+                let expected = math_engine_dsl::given_in_picture(source, Some(given));
+                if shown == source || shown == &expected || (expected.is_number() && shown.as_str() == Some(&expected.to_string())) {
+                    for (kind, name) in places_in_picture(Some(source)) {
+                        if kind == "given" {
+                            read.insert(name);
+                        }
+                    }
+                }
+            }
+            // A literal expression can also be held whole in a graph.
+            (JsonValue::String(s), _) if source == shown => { held.insert(s.trim().to_string()); }
+            _ => {}
+        }
+    }
+    for pointer in picture.paths {
+        // A list that was only counted reads a given where one placeholder filled the whole of it, and no label in it.
+        let (counted, mut path) = match pointer.strip_prefix('#') {
+            Some(path) => (true, path),
+            None => (false, pointer.as_str()),
+        };
+        // A single placeholder may have supplied a whole array, e.g. dice = "{given.rolls}".
+        while template.pointer(path).is_none() {
+            let Some((parent, _)) = path.rsplit_once('/') else { break };
+            path = parent;
+        }
+        if let (Some(source), Some(shown)) = (template.pointer(path), figure.pointer(path)) {
+            if !counted || source.is_string() {
+                visit(source, shown, given, read, &mut held);
+            }
+        }
+    }
+    for (name, value) in given.as_object().into_iter().flatten() {
+        if let Some(s) = value.as_str().map(str::trim) {
+            if s.chars().count() >= 3 && held.contains(s) {
+                read.insert(name.clone());
+            }
+        }
     }
 }
 
-fn unread_givens(problem: &JsonValue, working: &[&str]) -> Option<String> {
+fn unread_givens(problem: &JsonValue, working: &[&str], picture: &PictureReads) -> Option<String> {
     let JsonValue::Object(given) = problem.get("given")? else { return None };
     if working.is_empty() {
         return None;
@@ -642,25 +702,7 @@ fn unread_givens(problem: &JsonValue, working: &[&str]) -> Option<String> {
             }
         }
     }
-    // A given the picture prints is read by a check that reads the picture, and so is an expression it holds whole.
-    if mentions(working, "figure") {
-        for (kind, name) in places_in_picture(problem.get("figure")) {
-            if kind == "given" {
-                read.insert(name);
-            }
-        }
-        let mut held = Vec::new();
-        if let Some(f) = problem.get("figure") {
-            strings_in(f, &mut held);
-        }
-        for (name, value) in given {
-            if let JsonValue::String(s) = value {
-                if s.trim().chars().count() >= 3 && held.contains(&s.trim().to_string()) {
-                    read.insert(name.clone());
-                }
-            }
-        }
-    }
+    read_picture(problem, picture, &mut read);
     // So is one whose number a check writes out.
     let wrote = wrote_in(working);
     let unread: Vec<String> = given
@@ -2218,6 +2260,7 @@ static COUNTED_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| re(r
 pub fn shared_ties(
     problem: &JsonValue,
     working: &[&str],
+    picture: &PictureReads,
     answers: &[String],
     told_without_figure: &Stated,
     numbers: Option<&JsonValue>,
@@ -2226,7 +2269,7 @@ pub fn shared_ties(
 ) -> Vec<String> {
     let mut out = Vec::new();
     for doubt in [
-        unread_givens(problem, working),
+        unread_givens(problem, working, picture),
         picture_ignored(problem, working, told_without_figure),
         picture_shows_answer(problem, working, answers, told_without_figure, example),
     ]
@@ -2253,6 +2296,7 @@ pub struct Seen<'a> {
     pub kept: Option<&'a Kept>,
     /// check, cross_check and each trap, by name.
     pub codes: Vec<(String, String)>,
+    pub picture: PictureReads<'a>,
     /// Every number the problem states, and those it states without its picture.
     pub told: &'a Stated,
     pub told_without_figure: &'a Stated,
@@ -2322,7 +2366,7 @@ pub fn problem_words(seen: &Seen) -> Said {
             _ => Vec::new(),
         };
         if !seen.part {
-            said.doubts.extend(shared_ties(raw, &working, &answers, seen.told_without_figure, seen.numbers, seen.number_words, seen.example));
+            said.doubts.extend(shared_ties(raw, &working, &seen.picture, &answers, seen.told_without_figure, seen.numbers, seen.number_words, seen.example));
         }
         if let Some(worked) = seen.worked {
             for doubt in [dropped_solution(raw, worked), typed_sign(check, worked), verdict_doubt(worked)].into_iter().flatten() {

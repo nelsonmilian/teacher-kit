@@ -233,6 +233,8 @@ pub struct ExampleSpec {
     pub text: LangMap,
     pub steps: Option<LangListMap>,
     pub figure: Option<JsonValue>,
+    #[serde(skip)]
+    pub(crate) figure_template: Option<JsonValue>,
     pub method: Option<Vec<ExampleMethod>>,
     pub letters: Option<Letters>,
 }
@@ -304,6 +306,8 @@ pub struct ProblemSpec {
     pub key_steps: Option<LangListMap>,
     pub look_for: Option<LangListMap>,
     pub figure: Option<JsonValue>,
+    #[serde(skip)]
+    pub(crate) figure_template: Option<JsonValue>,
     pub key_figure: Option<JsonValue>,
     pub choices: Option<JsonValue>,
     pub varies: Option<bool>,
@@ -368,6 +372,34 @@ pub struct Pack {
 }
 
 impl Pack {
+    /// Python has already filled and validated the pictures. Retain their sources only on
+    /// this internal JSON path, leaving the authored TOML schema and serialized pack alone.
+    pub fn from_loaded_json(mut raw: JsonValue) -> Result<Self, serde_json::Error> {
+        fn take(item: &mut JsonValue) -> Option<JsonValue> {
+            item.as_object_mut()?.remove("_figure_template")
+        }
+        let examples = match raw.get_mut("example") {
+            Some(JsonValue::Array(items)) => items.iter_mut().map(take).collect(),
+            Some(item) => vec![take(item)],
+            None => Vec::new(),
+        };
+        let problems: Vec<_> = raw.get_mut("problem").and_then(JsonValue::as_array_mut)
+            .into_iter().flatten().map(take).collect();
+        let mut pack: Pack = serde_json::from_value(raw)?;
+        let items: &mut [ExampleSpec] = match &mut pack.example {
+            Some(ExampleField::Single(item)) => std::slice::from_mut(item.as_mut()),
+            Some(ExampleField::Many(items)) => items,
+            _ => &mut [],
+        };
+        for (item, source) in items.iter_mut().zip(examples) {
+            item.figure_template = source;
+        }
+        for (item, source) in pack.problem.iter_mut().zip(problems) {
+            item.figure_template = source;
+        }
+        Ok(pack)
+    }
+
     pub fn languages(&self) -> Vec<String> {
         self.langs
             .clone()

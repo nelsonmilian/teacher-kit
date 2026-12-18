@@ -156,7 +156,7 @@ pub unsafe extern "C" fn check_pack_json(ptr: *const u8, len: usize) -> u64 {
                     layout.remove("css_text");
                 }
             }
-            match serde_json::from_value::<math_engine_schema::Pack>(val) {
+            match math_engine_schema::Pack::from_loaded_json(val) {
                 Ok(pack) => guarded(|| math_engine_schema::check_pack_with(&pack, lines.as_ref()), refused_report),
                 Err(e) => math_engine_schema::PackCheckReport {
                     ok: false,

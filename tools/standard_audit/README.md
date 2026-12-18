@@ -23,15 +23,15 @@ python3 tools/standard_audit/standards.py --order
 python3 tools/standard_audit/standards.py --export dist/proof-map
 ```
 
-The first command checks the index and writes `dist/standard-audit/standards.json`. `--plan` gives the union of the work for the codes named. `--impact` lists every benchmark that uses one capability. `--order` ranks the unproved capabilities by how many benchmarks each next proof would complete. `--export` writes `capabilities.html`, `standards.json`, `benchmark-plan.csv` and `capabilities.csv`, a map that opens without the repository.
+The first command checks the index and writes `dist/standard-audit/standards.json`. To keep the implementation proof metadata in that file, add `--rust-report dist/standard-audit/rust-proof.json`. Without a report, the command writes an index with no implementation proof metadata. For a check that leaves the saved map alone, use `--plan`, `--impact` or `--order`. `--plan` gives the union of the work for the codes named. `--impact` lists every benchmark that uses one capability. `--order` ranks the unproved capabilities by how many benchmarks each next proof would complete. `--export` writes `capabilities.html`, `standards.json`, `benchmark-plan.csv` and `capabilities.csv`, a map that opens without the repository.
 
-A benchmark has a proof link only when [reviewed.py](reviewed.py) binds it to a capability and [capabilities.py](capabilities.py) binds that capability to named theorems. Of 635 benchmarks, **277 have links**. Five use lessons the engine generates and 272 use their own worksheet packs. Twenty-one more have a pack [a reader judges in full](#a-reader-judges-what-code-cannot), which links no claim. All 298 K–8 benchmarks have reviewed examples, and the [K–8 review](../../docs/math-delegation/k8-pack-gaps.md) gives the evidence by grade band and why each of the 21 rests on a reader. A proposed route in [capability_routes.tsv](capability_routes.tsv) earns no credit on its own.
+A benchmark has a proof link only when [reviewed.py](reviewed.py) binds it to a capability and [capabilities.py](capabilities.py) binds that capability to named theorems. Of 635 benchmarks, **278 have links**. Five use lessons the engine generates and 273 use their own worksheet packs (90 checked in full and 183 with a rubric). Twenty more have a pack [a reader judges in full](#a-reader-judges-what-code-cannot), which links no claim. Across these 293 packs, code works out 1,059 answers and a reader judges 422 open problems. All 298 K–8 benchmarks have reviewed examples, and the [K–8 review](../../docs/math-delegation/k8-pack-gaps.md) gives the evidence by grade band and why each of the 20 rests on a reader. A proposed route in [capability_routes.tsv](capability_routes.tsv) earns no credit on its own.
 
 ## Bind a benchmark through a worksheet pack
 
-A link says this much and no more: for the problems the review names, the answer the key prints was worked out by Rust code that passed a Lean-proved checker of the bound capability. With the answer box on, it also says the page students answer on screen graded the listed responses as the review expects. It does not say the benchmark is covered. Each entry’s `remaining` says what the examples leave open.
+A link says this much and no more: for the problems the review names, the answer the key prints was worked out by Rust code that passed a Lean-proved checker of the bound capability. With the answer box on, it also says the answer box’s grader takes or refuses the listed responses as the review expects. It does not say the benchmark is covered. Each entry’s `remaining` says what the examples leave open.
 
-The evidence is one pack for one benchmark, `tests/fixtures/k8/<code>.toml`, with `checker = "dsl"`, and a line for each problem in [responses.tsv](../../tests/fixtures/k8/responses.tsv) for the answer box. In `reviewed.py` the entry names the pack’s problems under each action Florida requires:
+The evidence is one pack for one benchmark, `tests/fixtures/k8/<code>.toml`, with `checker = "dsl"`, and a line for each checked problem in [responses.tsv](../../tests/fixtures/k8/responses.tsv) for the answer box. In `reviewed.py` the entry names the pack’s problems under the actions Florida requires:
 
 ```python
 bound=["add"], examples={"add": ["sum", "mixed-sum"], "subtract": ["difference", "regroup"]}
@@ -44,19 +44,20 @@ The answer box, the page students answer on screen, is kept as it is and off by 
 | Rule | What refuses it |
 |---|---|
 | The pack is the benchmark’s own | It cites another benchmark, or holds a problem the review does not name |
-| Every required action has a problem | A group under `requires` with no example, or an example under an action Florida does not require |
+| Every required action group has a problem | A group under `requires` with no checked or rubric example, or an example under an action Florida does not require |
+| The pack gives a range of examples | Fewer than three problems or three different forms, or a problem in parts |
 | The shipped checker confirms all of it | Any problem with an error or a doubt, in the WebAssembly binary the page ships |
-| Two ways reach the answer | A problem with no `cross_check` |
-| A known mistake leads elsewhere | A problem with no `trap`; with the box on, a trap value the answer box takes |
-| With the box on: the answer box grades as reviewed | No line in `responses.tsv`, a stated answer or an `also` response it does not take, or an `avoid` response it takes |
-| With the box on: a form that is asked for is enforced | A problem with `response` and no right value in another form among its `avoid` responses |
-| The check ran the capability | No proved checker of a bound capability among those the problem’s `check` passed |
+| Two ways reach the answer | A checked problem with no `cross_check` |
+| A known mistake leads elsewhere | A checked problem with no `trap`; with the box on, a trap value the answer box takes |
+| With the box on: the answer box grades as reviewed | A checked problem with no line in `responses.tsv`, a stated answer or an `also` response it does not take, or an `avoid` response it takes |
+| With the box on: a form that is asked for is enforced | A checked problem with `response` and no right value in another form among its `avoid` responses |
+| The check ran the capability | A checked problem whose `check` passes no proved checker of a bound capability, or a bound capability that no checked problem exercises |
 
-The last rule reads what the engine reports. As a check runs, the engine records each proved checker its work passes, by the name the Rust source calls it, and the report gives them for each problem under `certified`. A proved evaluator that works a whole expression names each operation it carried, as `eval_subst:add`. Reading a written number names nothing. A capability counts as exercised when one of its own checkers is there: the Rust function each of its claims is about, `check_same` left out because every value passes it on leaving the proved code.
+The last rule reads what the engine reports. As a check runs, the engine records each proved checker its work passes, by the name the Rust source calls it, and the report gives them for each problem under `certified`. A proved evaluator that works a whole expression names each operation it carried, as `eval_subst:add`. For a capability tied to a particular operation, the operation must appear in the trace. Reading a written number names nothing. A capability counts as exercised when one of its own checkers is there: the Rust function each of its claims is about, `check_same` left out because every value passes it on leaving the proved code.
 
 What a check passed is where a binding starts and never where it ends. A helper passes the checks of the sums it works with inside, so `rounded(65, 10)` names `check_sum` too. The names show the proved code ran. The reviewer still says what the problem is about, and binds nothing the problem is not about.
 
-Three more tests stand beside the contract, in [test_example_contract.py](../../tests/test_example_contract.py) and [test_pilot_in_browser.py](../../tests/test_pilot_in_browser.py). A `cross_check` is a second way to the answer in the same engine, so SymPy works every check, cross-check and trap again with its own numbers, units and geometry. Until the Rust engine is the default, the page’s JS engine checks a JS twin of every problem and must reach the same answers and the same wrong answers. And, with the box on, each pack is built into the page students use, where a browser types the right answers, the trap answers and the answers to refuse into the answer box. Beside them, for every pack, a browser opens the teacher's key and finds what to look for under each problem a reader judges. The browser gate runs these two for two packs; the rest, one test a pack, is the browser sweep, which `python3 tools/check.py --sweep` and `--release` run.
+Tests also stand beside the contract, in [test_example_contract.py](../../tests/test_example_contract.py) and [test_pilot_in_browser.py](../../tests/test_pilot_in_browser.py). A `cross_check` is a second way to the answer in the same engine, so SymPy works the check, cross-check and trap of every checked problem again with its own numbers, units and geometry. With the box on, each pack is built into the page students use, where a browser types the right answers, the trap answers and the answers to refuse into the answer box. For every pack with open problems, a browser opens the teacher's key and finds what to look for under each open problem. The browser gate covers two packs (one checked in full and one with a rubric). The remaining pack tests run in the browser sweep, which `python3 tools/check.py --sweep` and `--release` run.
 
 ### A reader judges what code cannot
 
@@ -66,7 +67,7 @@ Some of what Florida asks is not a value a check can work out: a drawing, a sort
 bound=["add"], examples={"solve": ["sum", "difference"]}, rubric={"explain": ["why"]}
 ```
 
-An open problem has no answer to type and no line in `responses.tsv`. In the pack's language it gives the `work` a student does, the `hints` and a `look_for` list of what a reader checks the answer against. `standards.py` copies those lines into the entry's `criteria`, and the key prints them under **What to look for**. An open problem may draw a graph, which a checked example may not.
+An open problem has no answer to type and no line in `responses.tsv`. In the pack's language it gives the `work` a student does, the `hints` and a `look_for` list of what a reader checks the answer against. `standards.py` copies those lines into the entry's `criteria`, and the key prints them under **What to look for**. An open problem may ask for a graph. Binding a required graph as a checked example needs a derivation. A checked problem may also be named in the rubric when a reader judges its working and it gives substantive criteria.
 
 Each benchmark's evidence takes one of four forms, and the [capability map](capability_map.html) keeps them apart:
 

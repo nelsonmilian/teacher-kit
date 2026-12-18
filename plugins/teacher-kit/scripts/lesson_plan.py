@@ -310,6 +310,7 @@ def check(plan, base_dir=None):
         text(mistake.get("move"), f"Mistake {number} (move)")
 
     quick = plan.get("check")
+    figure_template = None
     if not isinstance(quick, dict):
         wrong.append("The plan needs a [check]: the quick check at the end, with its text, answer and a check that works the answer out in code.")
     else:
@@ -332,12 +333,12 @@ def check(plan, base_dir=None):
             problem = {**quick, "id": "check", "level": "practice"}
             try:
                 pack_file._check_unit(problem, "The quick check", langs)
-                if "figure" in problem:
-                    pack_file._check_figure(problem["figure"], "The quick check", langs)
                 given = pack_file._check_given(problem, "The quick check", langs, written=("text",), kept_in=(), stated_in=("text",))
                 pack_file._write_given(problem, given, "The quick check")
                 if "figure" in problem:
+                    pack_file._check_figure(problem["figure"], "The quick check", langs)
                     quick["figure"] = problem["figure"]
+                    figure_template = problem.get("_figure_template")
             except pack_file.PackError as error:
                 wrong.append(str(error))
 
@@ -363,6 +364,8 @@ def check(plan, base_dir=None):
 
     if wrong:
         raise PlanError("\n".join(f"- {line}" for line in dict.fromkeys(wrong)))
+    if figure_template is not None:
+        quick["_figure_template"] = figure_template
     plan.setdefault("langs", ["en"])
     plan.setdefault("layout", "editorial")
     plan.setdefault("practices", [])
@@ -387,7 +390,7 @@ def quick_check(plan):
     # With its text, the checks can also say when the check uses a number the question does not state.
     if isinstance(quick.get("text"), dict):
         problem["text"] = quick["text"]
-    for key in ("show_as", "cross_check", "given", "figure", "unit", "letters"):
+    for key in ("show_as", "cross_check", "given", "figure", "unit", "letters", "_figure_template"):
         if key in quick:
             problem[key] = quick[key]
     out = {"langs": plan.get("langs", ["en"]), "problem": [problem], "lines": plan_lines(plan)}
@@ -981,6 +984,7 @@ def build(path, fragment=False, layout=None):
         **quick,
     }
     data["drawn"] = _drawn(data)
+    pack_file._forget_figure_templates(data)
     scripts = [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS]
     page_size = "11in 8.5in" if chosen == "guide" else "8.5in 11in"
     head = "\n".join([

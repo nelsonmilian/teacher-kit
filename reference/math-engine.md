@@ -682,7 +682,7 @@ To move a whole file, copy it first. Take out `checker = "js"`, change the check
 | `check gives true or false` | True or false is an answer only where answers vary. Where the problem asks whether something holds, choose the word with `if ... { "yes" } else { "no" }`; where the answer is the word itself, add `show_as = "text"`. |
 | `only writes the answer down` | The check has to work the answer out from the problem's numbers. |
 | `uses 7, which the problem does not state` | Read the number from `given`, work it out, or mark a known fact with `known(7)`. |
-| `gives each, and no check reads it` | Read `given.each` in the check, or say it is left out with `extra(given.each)`. |
+| `gives each, and no check reads it` | Read `given.each` in the check, or the picture's label that prints it, or say it is left out with `extra(given.each)`. |
 | `which is not in lowest terms` | State the fraction in lowest terms, or build the writing with `Fraction(...)`. |
 | `states 26 but check gives 24` | One of the two is wrong. Solve it a third way before changing either. |
 | `states 4 but check gives x = 4` | The check gives an equation and the file states a number. State `x = 4` with `show_as = "math"`, or take the number with `.right` or `solve`. |

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A given printed on a picture is read where a check reads the label that prints it.** A check that reads `figure.sides[0]`, labelled `"{given.long} cm"`, reads `given.long` in a problem, a worked example, a part of a question, an items file and a lesson plan's quick check, so the student sheet no longer refuses it as a given no check reads. Reading one label no longer counts every given the picture prints: a second label left unread is asked about. Counting a list, `len(figure.dice)`, reads the given that filled the whole list, `dice = "{given.rolls}"`, and none of the labels in it.
+
 - **The math engine checks every answer, and the JavaScript checker is gone.** A pack, a lesson plan or an items file is checked in Rust, and its checks are written in the math engine's language; a file with no `checker` line is read in it, and `checker = "js"` is refused with a pointer to the guide's table for moving a check. What went with the JavaScript checker:
   - the checker in `web/core.js`, about 5,400 lines, and sval, the interpreter that ran a check apart from the page; the page keeps what it draws, fills in and grades with (`show`, `tex`, the pictures, `drawnChecks`, `gradeTyped`);
   - `loops` and `everywhere`, the fixtures that tested only that checker, and the tests that ran each check both ways;

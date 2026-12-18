@@ -28,7 +28,7 @@ fn pack_with(top: Value, problem: Value) -> Pack {
     for (k, v) in top.as_object().unwrap() {
         whole[k] = v.clone();
     }
-    serde_json::from_value(whole).expect("a pack")
+    Pack::from_loaded_json(whole).expect("a pack")
 }
 
 fn result(pack: &Pack) -> ItemCheckResult {
@@ -996,6 +996,50 @@ fn a_picture_with_the_given_numbers_in_its_labels_is_read_as_the_sheet_prints_it
         "figure": {"shape": [[0, 0], [8, 0], [8, 7], [0, 7]], "sides": ["{given.long} cm", "{given.wide} cm", "", ""]},
         "check": "F(split(figure.sides[0], \" \")[0]) * F(split(figure.sides[1], \" \")[0])"
     })));
+}
+
+#[test]
+fn picture_reads_follow_the_selected_labels_and_not_every_given_in_the_picture() {
+    let mut problem = json!({
+        "text": {"en": "Double the first length."}, "answer": "16",
+        "given": {"left": 8, "spare": 8},
+        "figure": {"sides": ["{given.left} cm", "{given.spare} cm"]},
+        "check": "let labels = figure.sides\n2 * F(split(labels[0], \" \")[0])"
+    });
+    doubted(problem.clone(), "gives spare, and no check reads it");
+    problem["_figure_template"] = problem["figure"].clone();
+    problem["figure"] = json!({"sides": ["8 cm", "8 cm"]});
+    doubted(problem.clone(), "gives spare, and no check reads it");
+    problem["cross_check"] = json!("F(split(figure.sides[1], \" \")[0]) * 2");
+    passes(pack(problem));
+}
+
+#[test]
+fn picture_sources_must_agree_with_the_rendered_values() {
+    doubted(json!({
+        "text": {"en": "Find the sum."}, "answer": "9", "given": {"first": 4, "other": 6},
+        "figure": {"dice": [4, 5]}, "_figure_template": {"dice": ["{given.first}", "{given.other}"]},
+        "check": "sum(figure.dice)"
+    }), "gives other, and no check reads it");
+}
+
+/// Counting a picture's things reads how many there are: the given that filled the whole list, and none of the labels
+/// that fill it one by one.
+#[test]
+fn a_count_of_a_picture_list_reads_the_given_that_filled_it_and_not_the_labels_in_it() {
+    let mut whole = json!({
+        "text": {"en": "How many dice are there?"}, "answer": "3", "given": {"rolls": [2, 5, 6]},
+        "figure": {"dice": "{given.rolls}"}, "check": "len(figure.dice)"
+    });
+    passes(pack(whole.clone()));
+    whole["_figure_template"] = whole["figure"].clone();
+    whole["figure"] = json!({"dice": [2, 5, 6]});
+    passes(pack(whole));
+    doubted(json!({
+        "text": {"en": "How many dice are there?"}, "answer": "2", "given": {"first": 4, "other": 6},
+        "figure": {"dice": [4, 6]}, "_figure_template": {"dice": ["{given.first}", "{given.other}"]},
+        "check": "len(figure.dice)"
+    }), "gives first and other, and no check reads them");
 }
 
 #[test]

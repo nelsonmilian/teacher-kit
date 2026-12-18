@@ -353,6 +353,7 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     story = _story_script(story_path) if story_path else None
     plays = ["--lesson", str(Path(lesson_path).resolve())] if lesson else ["--story", str(Path(story_path).resolve())] if story else []
     found = drawn(pack, extra=plays + (["--layout", str(chosen_layout)] if compiled_layout else []))
+    pack_file._forget_figure_templates(pack)
     if found.get("plays"):
         kind = "lesson" if lesson else "story"
         raise PackError(f"The {kind} would show something untrue or that will not print, or its math could not be worked "
