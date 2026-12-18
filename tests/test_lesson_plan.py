@@ -44,7 +44,7 @@ GOOD = {
     "mistake": [{"seen": T("Adds tops and bottoms: 1/2 + 1/3 = 2/5."), "move": T("Ask whether 2/5 is more or less than 1/2.")}],
     "support": T("Keep the strips out."), "stretch": T("Three fractions at once."), "next": T("Subtracting."),
     "check": {"text": T("What is \\(\\frac{1}{2} + \\frac{1}{3}\\)?"), "answer": "5/6", "show_as": "fraction",
-              "check": "return F(1, 2).add(F(1, 3));"},
+              "check": "F(1, 2) + F(1, 3)"},
 }
 
 
@@ -283,16 +283,9 @@ def test_node_works_out_the_quick_check_the_same_way_the_page_does(tmp_path):
     source.write_text(toml_of(wrong), encoding="utf-8")
     run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
     assert run.returncode == 1 and "FAIL" in run.stdout
-    # The command line runs the quick check both ways, as it does a pack's: one that gives another answer in the
-    # interpreter is refused before a page is built.
-    apart = plan()
-    apart["check"]["check"] = "function half() { return typeof this === 'undefined' ? F(1, 2) : F(1, 3); }\nreturn half().add(F(1, 3));"
-    source.write_text(toml_of(apart), encoding="utf-8")
-    run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
-    assert run.returncode == 1 and "It gives 5/6 where the device runs the check itself and 2/3 in the interpreter" in run.stdout, run.stdout + run.stderr
     # A quick check is read against the operation its words name, as a pack's problem is.
     added = plan()
-    added["check"] = {"text": {"en": "A hall has 3 rows of 4 seats. How many seats are in the hall?"}, "answer": "7", "check": "return F(3).add(F(4));"}
+    added["check"] = {"text": {"en": "A hall has 3 rows of 4 seats. How many seats are in the hall?"}, "answer": "7", "check": "3 + 4"}
     source.write_text(toml_of(added), encoding="utf-8")
     run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
     assert run.returncode == 1 and 'The en words ask for a product ("3 rows of 4")' in run.stdout, run.stdout + run.stderr
@@ -452,7 +445,7 @@ def test_an_equation_of_numbers_in_a_plans_lines_is_worked_out_and_the_mistake_i
 
 
 ROPE = {"text": T("A rope is {given.long} m long. Cut it into {given.parts} equal pieces. How long is each piece?"), "answer": "3/4",
-        "show_as": "fraction", "unit": {"en": "m"}, "given": {"long": 3, "parts": 4}, "check": "return F(given.long, given.parts);",
+        "show_as": "fraction", "unit": {"en": "m"}, "given": {"long": 3, "parts": 4}, "check": "F(given.long, given.parts)",
         "figure": {"strip": [{"parts": [[1, "?"], [1, ""], [1, ""], [1, ""]], "total": "{given.long} m"}]}}
 
 
@@ -526,16 +519,15 @@ def test_plan_validates_and_inlines_cover_preview_and_visual_plates(tmp_path):
 @pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
 def test_a_quick_check_may_say_its_letters_are_above_zero(tmp_path):
     source = tmp_path / "plan.toml"
-    for checker, code in [("js", 'return root(P("x").pow(2));'), ("dsl", 'root(P("x")^2)')]:
-        for letters, ready in [(None, False), ({"x": "positive"}, True)]:
-            p = plan(checker=checker)
-            p["check"] = {"text": T("Simplify the square root of x squared."), "answer": "x", "show_as": "math", "check": code}
-            if letters:
-                p["check"]["letters"] = letters
-            assert lesson_plan.quick_check(lesson_plan.check(p))["problem"][0].get("letters") == letters
-            source.write_text(toml_of(p), encoding="utf-8")
-            run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
-            assert (run.returncode == 0) == ready, (checker, letters, run.stdout + run.stderr)
+    for letters, ready in [(None, False), ({"x": "positive"}, True)]:
+        p = plan()
+        p["check"] = {"text": T("Simplify the square root of x squared."), "answer": "x", "show_as": "math", "check": 'root(P("x")^2)'}
+        if letters:
+            p["check"]["letters"] = letters
+        assert lesson_plan.quick_check(lesson_plan.check(p))["problem"][0].get("letters") == letters
+        source.write_text(toml_of(p), encoding="utf-8")
+        run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
+        assert (run.returncode == 0) == ready, (letters, run.stdout + run.stderr)
     p = plan()
     p["check"]["letters"] = {"x": "whole"}
     with pytest.raises(PlanError, match='"positive", a number above zero'):

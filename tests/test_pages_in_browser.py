@@ -46,9 +46,6 @@ SHUT = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'
         "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:")
 # A viewer with no workers, put before the page's own scripts.
 NO_WORKER = "<script>window.Worker = undefined;</script>"
-# One check of the pack that is checked the same everywhere, made into one that never ends.
-STUCK = ("var inOrder = given.times.slice().sort(function (a, b) { return a - b; });",
-         "var inOrder = given.times.slice().sort(function (a, b) { return a - b; });\nwhile (inOrder.length) { inOrder.push(inOrder[0]); inOrder.shift(); }")
 
 pytestmark = [pytest.mark.browser]
 
@@ -166,16 +163,12 @@ def server(tmp_path_factory):
     # Logarithms: powers found exactly, and a decimal rounded as its problem asks.
     (guide / "logs.toml").write_text((ROOT / "tests" / "fixtures" / "logs_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     lazy("logs.html", lambda: build_page.build(guide / "logs.toml"))
-    # Pictures whose labels carry the problem's given numbers and what its check kept; and checks that make a
-    # function on each turn of a loop, which the interpreter runs wrongly unless the page rewrites the loop first.
-    for name in ("labels", "loops"):
-        (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-        lazy(f"{name}.html", lambda name=name: build_page.build(guide / f"{name}.toml"))
-    # The loops again, with a check that names things of its own after helpers.
-    loops = (ROOT / "tests" / "fixtures" / "loops_pack.toml").read_text(encoding="utf-8")
-    assert SHADOWED[0] in loops
-    (guide / "shadowed.toml").write_text(loops.replace(*SHADOWED), encoding="utf-8")
-    lazy("shadowed.html", lambda: build_page.build(guide / "shadowed.toml"))
+    # Pictures whose labels carry the problem's given numbers and what its check kept. Served also from /shut/, where
+    # the page may load nothing from the network, and with no worker.
+    (guide / "labels.toml").write_text((ROOT / "tests" / "fixtures" / "labels_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    lazy("labels.html", lambda: build_page.build(guide / "labels.toml"))
+    lazy("shut/labels.html", lambda: built("labels.html"))
+    lazy("no-worker.html", lambda: built("labels.html").replace("<script", NO_WORKER + "<script", 1))
     # Answers that are more than a number (a point, a set, an interval, a time, a matrix) and standard methods.
     (guide / "answers.toml").write_text((ROOT / "tests" / "fixtures" / "answers_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     lazy("answers.html", lambda: build_page.build(guide / "answers.toml"))
@@ -245,17 +238,6 @@ def server(tmp_path_factory):
     # Tools that are read, money, time and parts of a whole, set out from what a check reads.
     (guide / "tools.toml").write_text((ROOT / "tests" / "fixtures" / "tools_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     lazy("tools.html", lambda: build_page.build(guide / "tools.toml"))
-    # One answer everywhere: logarithms and sines, random numbers from a seed, dates, a sorted list and a long count.
-    # Served also from /shut/, where the page may load nothing from the network, and with no worker. Then the same
-    # pack with a check that never ends.
-    everywhere = (ROOT / "tests" / "fixtures" / "everywhere_pack.toml").read_text(encoding="utf-8")
-    assert everywhere.count(STUCK[0]) == 1
-    (guide / "everywhere.toml").write_text(everywhere, encoding="utf-8")
-    (guide / "stuck.toml").write_text(everywhere.replace(*STUCK), encoding="utf-8")
-    lazy("everywhere.html", lambda: build_page.build(guide / "everywhere.toml"))
-    lazy("shut/everywhere.html", lambda: built("everywhere.html"))
-    lazy("stuck.html", lambda: build_page.build(guide / "stuck.toml"))
-    lazy("no-worker.html", lambda: built("everywhere.html").replace("<script", NO_WORKER + "<script", 1))
     # A pack with math to draw, where the typesetter cannot be loaded.
     lazy("shut/ties.html", lambda: built("ties.html"))
     # Problems with more than one answer to them: choices, parts, several known mistakes, answers that vary or are
@@ -355,7 +337,7 @@ PICTURE_PACK = """langs = ["en", "es"]
 default_lang = "both"
 [example]
 answer = "5"
-check = "return 2 + 3;"
+check = "2 + 3"
 [example.text]
 en = "Two and three."
 es = "Dos y tres."
@@ -368,10 +350,9 @@ PICTURE_PROBLEM = """
 id = "p{n}"
 level = "practice"
 form = "{form}"
-answer = "{answer}"
-check = "return figure === undefined ? 0 : {n} + {n};"
-figure = {figure}
-[problem.text]
+{answer}
+{where} = {figure}
+{given}[problem.text]
 en = "Twice {n}.{shown}"
 es = "El doble de {n}.{shown}"
 [problem.hints]
@@ -456,63 +437,51 @@ MEASURE = """<script>
 
 # A check that reaches the right answer with numbers worked out in someone's head: 12 is 4 times 3.
 DOUBTED = ("check = 'root(given.area)'", "check = 'root(4) * root(3)'")
-# A check that gives things of its own the names of helpers: range, P and sum.
-SHADOWED = ("""var total = 0;
-for (let row = 1; row <= given.rows; row++) { total += given.seats; }
-return total;""", """const range = given.rows, P = given.seats;
-let sum = 0;
-for (let row = 1; row <= range; row++) { sum += P; }
-return sum;""")
 
 
-def hands_back(answer):
-    """A check for a problem that is here only for its picture to be measured: it hands the answer back, marked as
-    known, since the problem's few words do not state its numbers and the page would say to look again."""
-    written = f"String(known({answer}))" if re.fullmatch(r"\d+", str(answer)) else f"known('{answer}')"
+def answered(n, answer=None, figure=None):
+    """The answer and check of a problem that is here only for its picture to be measured: twice n, or the answer
+    its picture is drawn with, which the check hands back from a given its words print. The check names the sheet's
+    picture, as one that reads it does: one that never looks at it is asked why."""
+    first = re.match(r"\{\s*(\w+)", figure) if figure else None
+    reads = f"let drawn = figure.{first.group(1)}\n" if first else ""
+    if answer is None:
+        return f"answer = \"{2 * n}\"\ncheck = '''\n{reads}{n} + {n}\n'''", "", ""
     # An inequality is built, as a real check builds one: a check that types its sign is asked which way it points.
     unequal = re.fullmatch(r"([a-z]) ([<>]=?) (\d+)", str(answer))
-    if unequal:
-        return f"""check = "return figure === undefined ? '' : Inequality(P('{unequal.group(1)}'), '{unequal.group(2)}', known({unequal.group(3)}));\""""
-    # It names the picture, as a check that reads its picture does: one that never looks at it is asked why.
-    return f"""check = "return figure === undefined ? '' : {written}.split(', ').join(', ');\""""
+    worked = f'Inequality(P("{unequal.group(1)}"), "{unequal.group(2)}", given.drawn)' if unequal else "given.drawn"
+    drawn = unequal.group(3) if unequal else answer if re.fullmatch(r"\d+", str(answer)) else f'"{answer}"'
+    math = "show_as = \"math\"\n" if re.search(r"[a-z].*[=<>]", str(answer)) else ""
+    return (f"answer = \"{answer}\"\n{math}check = '''\n{reads}{worked}\n'''", f"[problem.given]\ndrawn = {drawn}\n", " {given.drawn}")
 
 
 def picture_pack():
-    from test_pack_file import pictures_in_the_guide
+    from test_pack_file import pictures_in_the_guide, answer_in_the_guide, answer_drawn_in
+    guide = pictures_in_the_guide()[0]
     shown = pictures_in_the_guide()[1] + ['{ strip = [{ name = "Omar WWW", parts = [[4, "MMMM WWWW"], [9, "9 white"]], total = "MMMM WWWW mmmm" }] }',
                                           '{ shape = [[0, 0], [6, 0], [6, 4], [0, 4]], sides = ["MMMM WWWW mm", "WWWW MMMM mm", "MMMM WWWW mm", "WWWW MMMM mm"] }',
                                           '{ line = [0, 1], points = [[0, "WWWW MMMM mm"], [1, "MMMM WWWW mm"]], hops = [[0, 1, "MMMM WWWW mm"]] }']
-    pack = PICTURE_PACK + "".join(PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form=("direct", "missing", "compare")[n % 3], shown="")
-                                  for n, figure in enumerate(shown, 1))
+    pack = PICTURE_PACK
     # A picture the child answers on comes with the answer that finishes it: the key circles, joins or draws it.
-    # Its check here only has to hand that answer back, since these problems are for measuring the pictures.
-    from test_pack_file import answer_in_the_guide
     for n, figure in enumerate(shown, 1):
-        answer = answer_in_the_guide(pictures_in_the_guide()[0], figure)
-        if answer is not None:
-            pack = pack.replace(f'answer = "{2 * n}"\ncheck = "return figure === undefined ? 0 : {n} + {n};"\nfigure = {figure}\n',
-                                f'answer = "{answer}"\n{hands_back(answer)}\nfigure = {figure}\n')
+        answer, given, says = answered(n, answer_in_the_guide(guide, figure), figure)
+        pack += PICTURE_PROBLEM.format(n=n, answer=answer, where="figure", figure=figure, given=given,
+                                       form=("direct", "missing", "compare")[n % 3], shown=says)
     # The pictures the guide shows for a key, each on a problem that has none on its worksheet.
-    finished = re.findall(r"^key_figure = (\{.*\})(?:\s+#.*)?$", pictures_in_the_guide()[0], re.M)
-    from test_pack_file import answer_drawn_in
+    finished = re.findall(r"^key_figure = (\{.*\})(?:\s+#.*)?$", guide, re.M)
     for n, figure in enumerate(finished, len(shown) + 1):
         # A number the key's picture shows is one its problem states, or the checks would say that nothing checked it.
         numbers = ", ".join(dict.fromkeys(re.findall(r"\d+(?:\.\d+)?", re.sub(r'"[^"]*[A-Za-z][^"]*"', "", figure))))
         # An expression the key's picture is drawn from is one the problem states too, as a problem about it does.
         stated = re.search(r'sign_chart = "([^"{}]+)"', figure)
-        problem = PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form="direct",
-                                         shown=(f" ({numbers})" if numbers else "") + (f" \\\\({stated.group(1)}\\\\)" if stated else ""))
-        problem = problem.replace("figure = ", "key_figure = ", 1)
         # A picture the key draws from the answer, with "{}" where a number goes, takes an answer that fits it.
-        answer = answer_drawn_in(figure)
-        if answer is not None:
-            problem = problem.replace(f'answer = "{2 * n}"\ncheck = "return figure === undefined ? 0 : {n} + {n};"',
-                                      f'answer = "{answer}"\n{hands_back(answer)}')
-            assert f'answer = "{answer}"' in problem, problem
-        pack += problem
+        answer, given, says = answered(n, answer_drawn_in(figure))
+        pack += PICTURE_PROBLEM.format(n=n, answer=answer, where="key_figure", figure=figure, given=given, form="direct",
+                                       shown=(f" ({numbers})" if numbers else "") + (f" \\\\({stated.group(1)}\\\\)" if stated else "") + says)
     # One problem whose check reads its own picture: the answer is the number of objects drawn.
-    counted = PICTURE_PROBLEM.format(n=0, figure="{ objects = 7 }", answer=7, form="direct", shown="")
-    return pack + counted.replace('id = "p0"', 'id = "counted"').replace('check = "return figure === undefined ? 0 : 0 + 0;"', 'check = "return F(figure.objects);"') + OPEN_PROBLEM
+    counted = PICTURE_PROBLEM.format(n=0, answer='answer = "7"\ncheck = "F(figure.objects)"', where="figure", figure="{ objects = 7 }",
+                                     given="", form="direct", shown="")
+    return pack + counted.replace('id = "p0"', 'id = "counted"') + OPEN_PROBLEM
 
 
 def fenced(name, language, after=""):
@@ -997,7 +966,7 @@ def test_a_pack_in_a_language_the_kit_does_not_ship_prints_its_own_words(server)
 
 @pytest.mark.sweep
 def test_the_key_says_what_answer_the_gap_gives_and_the_checks_name_each_form(server):
-    # The guide's example has traps on p1 and p2. Under the artifact-like rules the checks run in sval.
+    # The guide's example has traps on p1 and p2.
     attributes, errors, dom = open_page(f"{server}/guide-plain.html")
     assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "build", attributes
     assert not errors, errors
@@ -1090,34 +1059,6 @@ def test_a_pictures_labels_print_the_given_numbers_and_the_keys_print_what_the_c
     # The key's pictures carry the checked answer and what each check kept on the way.
     assert words(key) == ["8 cm", "7 cm", "30 around", "9 m", "6 m", "side", "9", "around", "36", "area", "81"], words(key)
     assert "The distance around, 30 cm, is another thing." in printed(key)
-
-
-@pytest.mark.sweep
-def test_a_function_made_on_each_turn_of_a_loop_keeps_its_own_turn(server):
-    # The interpreter gave every such function the loop's last turn, so the key printed other values than the
-    # command line had: 16 seats by the end of the first row, and a gap answer of 8.
-    attributes, errors, dom = open_page(f"{server}/loops.html#key")
-    assert errors == [], errors
-    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "build", attributes
-    key = printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
-    assert "By the end of the first row there are 4 seats, and by the end of the second, 8." in key, key[:1500]
-    assert "The rows have 2, 4, 6 and 8 seats." in key and "Together that is 20 seats." in key
-    checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
-    assert "<b>p1</b> · direct confirmed; the gap gives 7<" in checks, checks[:800]
-
-
-@pytest.mark.sweep
-def test_a_check_may_name_its_own_things_after_helpers(server):
-    # "const P = ..." in a check was an error only where the page runs code itself: there the helpers were the
-    # arguments of the very function the check's own names were declared in.
-    for path, how in (("shadowed.html", "build"),):
-        attributes, errors, dom = open_page(f"{server}/{path}#key")
-        assert errors == [], (path, errors)
-        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok", (path, attributes)
-        key = printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
-        assert "By the end of the first row there are 4 seats" in key and "Answer: 12 seats" in key, (path, key[:800])
-        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
-        assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the check with the names
 
 
 @pytest.mark.sweep
@@ -1541,42 +1482,6 @@ def test_diagrams_of_structure_are_set_out_from_what_a_check_reads(server):
     assert 'class="checked"' not in sheet and "Answer: 17" not in re.sub(r"\s+", " ", printed(sheet))
 
 
-@pytest.mark.sweep
-def test_what_a_device_once_did_its_own_way_comes_out_the_same_wherever_the_page_is_opened(server):
-    # Logarithms, a sine, random numbers from a seed, dates, a sorted list, a long count and a function that calls
-    # itself 100 deep, worked out when the page was built: the page shows them the same in a viewer with no workers.
-    said = {}
-    for path, how in (("everywhere.html", "build"), ("no-worker.html", "build")):
-        attributes, errors, dom = open_page(f"{server}/{path}#key")
-        assert errors == [], (path, errors)
-        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
-        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
-        assert checks.count('<li class="ok">') == 8 and "Look again" not in checks, (path, printed(checks)[:1500])
-        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
-        text = re.sub(r"\s+", " ", printed(key))
-        for words in ("Half of 9900 is 4950 cans.", "After 9 hours the colony is 512 times as large", "it is 1024 times as large: 10 hours.", "5 times the sine of 50°: 3.83 m.",
-                      "the first spin lands on 1 and the last on 6.", "Of the 30 spins, 4 land on 6.", "That is 121 days.",
-                      "the times start at 55", "The middle one is 59 seconds.", "3000 - 1400 = 1600 stay.", "Answer: 3.83 m", "Answer: 121 days"):
-            assert words in text, (path, words, text[:3000])
-        said[path] = (printed(checks), text)
-    assert len(set(said.values())) == 1, "one key and one list of checks, wherever the page is opened"
-
-
-@pytest.mark.sweep
-def test_a_check_that_never_ends_is_stopped_and_named_and_the_problems_around_it_are_still_checked(server):
-    # The build gives each check 2 seconds as the computer runs it, and counts its turns in the interpreter: either
-    # stops it, and the other problems are still checked.
-    for path, how, why in (("stuck.html", "build", "It was stopped after 2 seconds: it may never end. A loop needs a turn at which it stops."),):
-        attributes, errors, dom = open_page(f"{server}/{path}#checks")
-        assert errors == [], (path, errors)
-        assert attributes.get("checked-with") == how and attributes.get("checks") == "failed", (path, attributes)
-        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
-        assert checks.count('<li class="ok">') == 7 and checks.count('<li class="bad">') == 1, (path, printed(checks)[:1500])
-        assert re.search(r'<li class="bad"><b>p5</b>[^<]*' + re.escape(why), checks), (path, printed(checks)[:1500])
-        # The problems after the one that was stopped are confirmed, with what their checks kept.
-        assert re.search(r'<li class="ok"><b>p6</b>[^<]*confirmed', checks) and re.search(r'<li class="ok"><b>p7</b>[^<]*confirmed', checks) and re.search(r'<li class="ok"><b>p4</b>[^<]*confirmed; takes as known: 86400000', checks), path
-
-
 def test_a_page_runs_no_code_from_text_and_needs_no_worker_to_show_its_key(server):
     # A viewer that forbids a page to build code from text (the rules every page here is served under) and gives it
     # no worker: the page shows the key its build checked, and says nothing could not be checked.
@@ -1584,15 +1489,15 @@ def test_a_page_runs_no_code_from_text_and_needs_no_worker_to_show_its_key(serve
     assert errors == [], errors
     assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "build", attributes
     key = printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
-    assert "3.83" in key and "could not be checked" not in printed(dom), key[:800]
+    assert "The distance around, 30 cm, is another thing." in key and "could not be checked" not in printed(dom), key[:800]
 
 
 def test_a_page_with_no_network_still_shows_its_checked_answers_and_says_its_math_could_not_be_drawn(server):
     # The answers were checked when the page was built: nothing is downloaded to show them.
-    attributes, errors, dom = open_page(f"{server}/shut/everywhere.html#key")
+    attributes, errors, dom = open_page(f"{server}/shut/labels.html#key")
     assert all("Refused to load" in e for e in errors), errors
     assert attributes.get("checked-with") == "build" and attributes.get("checks") == "ok", attributes
-    assert "Of the 30 spins, 4 land on 6." in printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
+    assert "The distance around, 30 cm, is another thing." in printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
     assert "could not be drawn" not in printed(dom), "a sheet with no math on it has nothing to say about math"
     # A sheet with math: the typesetter is not there, and the page says so in place of saying its math is done.
     attributes, errors, dom = open_page(f"{server}/shut/ties.html#key")

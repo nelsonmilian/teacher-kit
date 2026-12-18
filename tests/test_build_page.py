@@ -21,7 +21,7 @@ en = "Game plan"
 es = "Plan de juego"
 [example]
 answer = "10"
-check = "return F(15, 3).mul(2);"
+check = "F(15, 3) * 2"
 [example.text]
 en = "2 passing plays for every 3 running plays. How many with 15 running plays?"
 es = "2 de pase por cada 3 de carrera. ¿Cuántas con 15 de carrera?"
@@ -33,7 +33,7 @@ id = "p1"
 level = "practice"
 form = "direct"
 answer = "15"
-check = "return F(20, 4).mul(3);"
+check = "F(20, 4) * 3"
 [problem.text]
 en = 'With 20 running plays, how many passing plays? \\(\\frac{3}{4} = \\frac{p}{20}\\) </script>'
 es = "Con 20 jugadas de carrera, ¿cuántas de pase?"
@@ -215,7 +215,7 @@ def test_command_line_writes_the_page(files):
 
 
 def test_command_line_exits_1_and_writes_nothing_for_a_broken_pack(files):
-    (files / "pack.toml").write_text(PACK.replace('check = "return F(20, 4).mul(3);"\n', ""), encoding="utf-8")
+    (files / "pack.toml").write_text(PACK.replace('check = "F(20, 4) * 3"\n', ""), encoding="utf-8")
     out = files / "page.html"
     done = subprocess.run([sys.executable, str(SCRIPT), str(files / "pack.toml"), "--out", str(out)], capture_output=True, text=True)
     assert done.returncode == 1 and "check" in done.stdout
@@ -337,7 +337,7 @@ image = "assets/elf.png"
 [[problem]]
 id = "count"
 answer = "3"
-check = "return figure.objects;"
+check = "figure.objects"
 figure = { objects = 3, as = "elf" }
 [problem.text]
 en = "Count the elves."
@@ -443,7 +443,7 @@ en = "Custom Layout Book"
 [[problem]]
 id = "apples"
 answer = "3"
-check = "return figure.objects;"
+check = "figure.objects"
 figure = { objects = 3, as = "apple" }
 text = { en = "Count the apples." }
 '''

@@ -15,10 +15,8 @@
 // build_page.py and lesson_plan.py hand it a pack or a plan on stdin with --page or --plan-page: it checks the
 // answers and draws the page's tabs from what they worked out, so the page itself runs no check.
 //
-// Each check is run twice: as this computer runs it, and in the interpreter (web/sval.min.js), which counts the
-// check's turns so that one that never ends is stopped the same way on every computer. Where the two differ, or the
-// interpreter cannot read the check or follow it to its end, the check is refused, so the key comes out the same
-// whichever computer builds the page. A check that never ends is stopped after 2 seconds.
+// Every check is written in the math engine's language and worked out by the Rust engine (web/wasm/math_engine.wasm).
+// What a page draws and typesets is checked by the code that draws it (web/core.js), and said beside the answers.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -33,8 +31,7 @@ let wasmKitPromise = null;
 const LESSON_HEAD = /^\s*export\s+default\s+async\s+function\s+lesson\s*\(\s*k\s*,\s*M\s*\)/m;
 const STORY_HEAD = /^\s*export\s+default\s+function\s+story\s*\(\s*S\s*\)/m;
 const CHECKED_HEAD = /^([ \t]*)export\s+(const\s+checked\s*=)/m;
-// A pack whose answers the Rust engine checks (checker = "dsl"): what its page draws and typesets is still checked
-// by the engine that draws it, and said beside the answers.
+// A pack's answers, checked by the Rust engine, with what its page draws and typesets checked beside them.
 async function checkWithWasm(text) {
   wasmKitPromise = wasmKitPromise || loadMathEngineWasm();
   const wasm = await wasmKitPromise;
@@ -42,47 +39,20 @@ async function checkWithWasm(text) {
   return JSON.parse(kit.drawn(text, JSON.stringify(results)));
 }
 
-// One sandbox holds the engine, the interpreter and every check, with nothing of Node in it. A check is handed its
-// names the way a page hands them, so it reads them as fast as it does there, and a list it makes is a list to the
-// engine: `instanceof Array` is true here as it is in a page.
+// One sandbox holds the code that draws the page, with nothing of Node in it.
 const context = vm.createContext({});
-for (const file of ["core.js", "sval.min.js"]) vm.runInContext(readFileSync(join(web, file), "utf8"), context, { filename: file });
+vm.runInContext(readFileSync(join(web, "core.js"), "utf8"), context, { filename: "core.js" });
 const kit = vm.runInContext(`KitRun = (function () {
-  var slot = { code: "", names: null, out: null }, interpreted = KitCore.interpreter(Sval);
   return {
-    slot: slot,
-    here: function () { slot.out = KitCore.runIn(slot.code, slot.names); },
-    there: function () { slot.out = interpreted(slot.code, slot.names); },
-    both: function (first, second) { return KitCore.bothWays(first, second); },
-    check: function (text, run) { return KitCore.checkPack(JSON.parse(text), run); },
     drawn: function (text, results) { var done = JSON.parse(results); return JSON.stringify(KitCore.withDrawn(done, KitCore.drawnChecks(JSON.parse(text), done))); },
     // A page, drawn from its pack and the results of its checks: each tab in each language it shows (web/view.js).
     page: function (text, results, plays, layoutFn) {
       return JSON.stringify(KitView.page(JSON.parse(text), results, { lesson: plays, layout: layoutFn || null }));
     },
     // A lesson plan's page: its quick check's words and picture, its teaching figures and its answer.
-    plan: function (text, results) { return JSON.stringify(KitView.plan(JSON.parse(text), results)); },
-    off: function () { KitCore.steadyOff(true); }
+    plan: function (text, results) { return JSON.stringify(KitView.plan(JSON.parse(text), results)); }
   };
 })()`, context);
-const HERE = new vm.Script("KitRun.here()"), THERE = new vm.Script("KitRun.there()");
-
-// One run of one check, stopped if it goes on too long. The interpreter counts a check's turns and stops it by the
-// count, the same on every computer: its limit here is for what no count sees.
-function timed(script, code, names, seconds) {
-  Object.assign(kit.slot, { code, names, out: null });
-  try {
-    script.runInContext(context, { timeout: seconds * 1000 });
-    return kit.slot.out;
-  } catch (error) {
-    kit.off();   // a check stopped where it stood put nothing back
-    return { error: error && error.code === "ERR_SCRIPT_EXECUTION_TIMEOUT"
-      ? `It was stopped after ${seconds} seconds${script === THERE ? " in the interpreter" : ""}: it may never end. A loop needs a turn at which it stops.`
-      : (error && error.message) || String(error) };
-  }
-}
-// names: what a check can use, from the core: F, range, sum, the problem's picture, its given numbers and the rest.
-const bothWays = kit.both((code, names) => timed(HERE, code, names, 2), (code, names) => timed(THERE, code, names, 30));
 
 // A lesson or a story the page plays: --lesson LESSON.js or --story STORY.js, anywhere after the pack.
 const shows = [];
@@ -117,7 +87,7 @@ if (process.argv[2] === "--page" || process.argv[2] === "--plan-page") {
   const text = readFileSync(0, "utf8");
   const parsed = JSON.parse(text);
   if (parsed.on_screen) vm.runInContext(readFileSync(join(web, "onscreen_draw.js"), "utf8"), context, { filename: "onscreen_draw.js" });
-  const results = parsed.checker === "dsl" ? await checkWithWasm(text) : kit.check(text, bothWays);
+  const results = await checkWithWasm(text);
   const said = results.filter((r) => !r.ok || (r.doubts || []).length).map((r) => `${r.id}: ${(r.ok ? r.doubts : r.notes).join(" ")}`);
   let out;
   try {
@@ -159,8 +129,7 @@ for (const path of named) {
     runs.push([`${path} (version ${letter})`, execFileSync("python3", [join(here, reader[0]), reader[1], "--version", letter, path], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 })]);
   }
   for (const [label, text] of runs) {
-    const parsedRun = JSON.parse(text);
-    const results = parsedRun.checker === "dsl" ? await checkWithWasm(text) : kit.check(text, bothWays);
+    const results = await checkWithWasm(text);
     console.log(label);
     // The words outside the problems, the pack's own, an activity card's, a page to print's or a plan's, come as results
     // of their own, marked words: they are not answers, and are not counted as answers.

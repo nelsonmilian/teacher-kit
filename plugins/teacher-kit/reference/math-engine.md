@@ -1,6 +1,6 @@
 # Checks in the math engine's language
 
-A pack, a lesson plan or an items file can have every answer worked out by the math engine, in Rust. Write `checker = "dsl"` at the top of the file. Its checks are then written in the small math language this guide teaches, and not in JavaScript. One file uses one engine: every `check`, `cross_check` and trap in it is in the same language.
+A pack, a lesson plan or an items file has every answer worked out by the math engine, in Rust. Its checks are written in the small math language this guide teaches: every `check`, `cross_check` and trap. `checker = "dsl"` at the top of the file names that language, and may be left out. JavaScript checks are no longer run, and `checker = "js"` is refused.
 
 Everything else in the file stays as `pack-format.md` says: its fields, givens, pictures, kept values, traps, hints and the rules on numbers.
 
@@ -157,7 +157,7 @@ qty(rounded(PI * 7, 0.1), "cm")             # gives 22 cm
 
 ### Expressions, equations and functions
 
-A letter is made with `P`. `P(given.e)` reads an expression as the problem prints it, `P("x")` is the letter itself, and `P(1, 5, 6)` is x² + 5x + 6 from its coefficients. A letter is one character: `P("ab")` is a times b, so an unknown is named `b` and not `bananas`. The signs work on expressions, and so do the methods a JavaScript check uses (`.add`, `.mul`, `.pow`, `.at`, `.factored()` and the rest).
+A letter is made with `P`. `P(given.e)` reads an expression as the problem prints it, `P("x")` is the letter itself, and `P(1, 5, 6)` is x² + 5x + 6 from its coefficients. A letter is one character: `P("ab")` is a times b, so an unknown is named `b` and not `bananas`. The signs work on expressions, and so do the methods `pack-format.md` names (`.add`, `.mul`, `.pow`, `.at`, `.factored()` and the rest).
 
 ```check
 P("3(2x - 4) + 5x")                                    # gives 11x - 12
@@ -282,7 +282,7 @@ A fraction in words is written as Florida writes it: `.words()` gives word form,
 
 ### Every helper
 
-The helpers have the names and take the arguments that `pack-format.md` gives for a JavaScript check, in "Math and checks" and in the list under "Checks in the DSL". When unsure of one, try it.
+The helpers have the names and take the arguments that `pack-format.md` gives, in "Math and checks" and in the list under "Checks in the DSL". When unsure of one, try it.
 
 ## How the answer is stated
 
@@ -656,7 +656,7 @@ Four things change in more than writing:
 - **Prime factors.** `primes(20)` is the list 2, 2, 5. For 2² × 5 as a book writes it, use `primePowers(20)`.
 - **A check that tests an answer.** With `varies = true` it reads the answer as `answer`, and `fits(value)` says whether the answer is that value in any writing.
 
-To move a whole file, copy it first and keep the copy until the two runs agree. Run `check_answers.mjs` on it and keep what it prints. Change `checker` and the checks, and leave every `answer`, every `given` and every word of the problems as it was. Run it again. The two runs have to print the same lines, problem for problem, with the same `the gap gives`, the same `keeps` and the same `takes as known`. A line that differs is a finding to report: the two engines are meant to print one key.
+To move a whole file, copy it first. Take out `checker = "js"`, change the checks, and leave every `answer`, every `given` and every word of the problems as it was. Run `check_answers.mjs` on it. Every answer has to be confirmed, and where the file's old key is kept, the run has to print what it printed, problem for problem, with the same `the gap gives`, the same `keeps` and the same `takes as known`. A line that differs is a finding to report: the two engines are meant to print one key.
 
 ## What a message means
 
@@ -694,4 +694,4 @@ To move a whole file, copy it first and keep the copy until the two runs agree. 
 - A unit beside π or a root.
 - Dates, random numbers and anything else of JavaScript's own.
 
-Where a check needs one of these and no helper does the work, keep the whole file in JavaScript, which is `checker = "js"` or no `checker` line at all. Never mix the two in one file.
+Where a check needs one of these and no helper does the work, the problem cannot be checked as it stands: write it another way, with numbers a helper can work out, or leave it out.

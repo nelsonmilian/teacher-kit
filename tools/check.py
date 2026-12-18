@@ -1,6 +1,6 @@
-"""Run all repository checks: skill sync, vendored hashes, Rust/WASM checks, parallel Python tests, Node tests, and optionally browser tests.
+"""Run all repository checks: skill sync, the WASM hash, Rust/WASM checks, parallel Python tests, Node tests, and optionally browser tests.
 
-    python3 tools/check.py             sync + vendored/WASM hashes + cargo test + parallel Python + Node tests
+    python3 tools/check.py             sync + WASM hash + cargo test + parallel Python + Node tests
     python3 tools/check.py --browser   also run the browser gate: a smoke test of built pages in headless Chrome
     python3 tools/check.py --sweep     also run the full browser sweep, pack by pack and page by page
     python3 tools/check.py --proof     also have Lean prove the Rust engine, with the tools a kept installation holds
@@ -42,8 +42,6 @@ def main(arguments):
     env = dict(os.environ, KIT_ANSWER_BOX="1" if on else "0")
     steps = [
         [sys.executable, "tools/sync_skills.py", "--check"],
-        [sys.executable, "tools/get_algebra.py", "--check"],
-        [sys.executable, "tools/get_interpreter.py", "--check"],
         [sys.executable, "tools/build_wasm.py", "--check"],
     ]
     if shutil.which("cargo"):
