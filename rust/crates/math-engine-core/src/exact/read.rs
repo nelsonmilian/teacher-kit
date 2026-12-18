@@ -179,21 +179,25 @@ impl<'a> Reader<'a> {
                 }
             }
         }
-        // A single integer under a root must not have a factor left to
-        // extract or an index left to reduce (√8 and ⁴√4 are unfinished).
-        if let [(p, c)] = arg.num.as_slice() {
-            if p.powers.is_empty() && c.is_integer() {
-                let [(key, coefficient)] = root.num.as_slice() else { return None };
-                if !coefficient.is_one() || key.powers.is_empty() {
+        // One term under a root has nothing whole left to come out of it, no number left below the line, and an
+        // index left to reduce: √8, ⁴√4, √(3π²) and √(1/2) are unfinished, as 2√2, √2, π√3 and √2/2 are not.
+        // √(2/π) is finished: half a π is left under it.
+        if arg.num.len() == 1 {
+            let mut index = 1u32;
+            for part in [&root.num, &root.den] {
+                let [(key, coefficient)] = part.as_slice() else { return None };
+                if !coefficient.is_one() {
                     return None;
                 }
-                let index = key
-                    .powers
-                    .iter()
-                    .try_fold(1u32, |acc, (_, exp)| Some(acc.lcm(&exp.denom().to_u32()?)))?;
-                if index != n {
-                    return None;
+                for (_, exp) in &key.powers {
+                    if exp.abs() >= Rational::one() {
+                        return None;
+                    }
+                    index = index.lcm(&exp.denom().to_u32()?);
                 }
+            }
+            if index != n {
+                return None;
             }
         }
         Some(root)
@@ -331,7 +335,20 @@ impl<'a> Reader<'a> {
                 break;
             }
             if self.take("/") {
-                let d = self.factor(depth)?;
+                // What stands under a slash is one factor, or a sum in brackets: 1/(π + 1).
+                let under = self.text;
+                let d = match self.factor(depth) {
+                    Some(d) => d,
+                    None if under.trim_start().starts_with('(') => {
+                        self.text = under;
+                        let d = self.group(depth)?;
+                        if self.text.trim_start().starts_with('^') {
+                            return None;
+                        }
+                        d
+                    }
+                    None => return None,
+                };
                 x = fraction(x, d)?;
                 break;
             }
@@ -461,7 +478,13 @@ pub(crate) fn matches(value: &Value, stated: &str) -> bool {
     if !expanded && stated.len() > 2048 {
         return false;
     }
-    let cleaned = text.replace('−', "-").replace(r"\,", " ").replace(r"\left(", "(").replace(r"\right)", ")");
+    let cleaned = text
+        .replace('−', "-")
+        .replace(r"\,", " ")
+        .replace(r"\left(", "(")
+        .replace(r"\right)", ")")
+        .replace(r"\dfrac", r"\frac")
+        .replace(r"\tfrac", r"\frac");
     let mut reader = Reader { text: &cleaned, left: if expanded { 2304 } else { 96 } };
     let Some(got) = reader.sum(0) else {
         return false;

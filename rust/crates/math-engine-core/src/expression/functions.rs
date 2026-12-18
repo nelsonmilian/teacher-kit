@@ -181,12 +181,13 @@ fn extract_power(p: &Terms) -> Option<(Terms, u32)> {
         }
         return Some((base, g));
     }
-    // Multiterm univariate rational polynomial: use squarefree radical via gcd(p, p').
-    let sp = p.rational()?;
+    // Multiterm univariate rational polynomial: use squarefree radical via gcd(p, p'). Any other, in several letters
+    // or with π or a root among its numbers, is a power where its root is found term by term: (x + y)^2 and
+    // (2πx + 1)^2. The greatest power is tried first, so (x - 1)^4 is a fourth power and not a square.
+    let Some(sp) = p.rational().filter(|sp| sp.variables().len() == 1) else {
+        return (2..=p.degree().min(16) as u32).rev().find_map(|k| p.exact_root(k).map(|base| (base, k)));
+    };
     let vars = sp.variables();
-    if vars.len() != 1 {
-        return None;
-    }
     let var = *vars.first()?;
     let poly = sp.univariate(var).ok()?;
     let deg = poly.degree()?;

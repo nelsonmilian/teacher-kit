@@ -18,8 +18,9 @@ pub enum Working {
     Unused,
 }
 
-/// The names that only wrap what is written: F(3, 4) is 3/4 written down, as P("x + 1") is x + 1.
-const WRAPS: &[&str] = &["F", "P", "known", "set", "Sum", "Product", "Difference", "Quotient", "Power", "Complex", "Point", "Vector", "Interval", "Matrix", "qty", "unit"];
+/// The names that only wrap what is written: F(3, 4) is 3/4 written down, as P("x + 1") is x + 1, and join(["x", "+ C"], " ")
+/// is one text typed in pieces.
+const WRAPS: &[&str] = &["F", "P", "known", "set", "Sum", "Product", "Difference", "Quotient", "Power", "Complex", "Point", "Vector", "Interval", "Matrix", "qty", "unit", "join"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Status {
@@ -44,7 +45,8 @@ fn status(e: &Expr, env: &HashMap<String, Status>) -> Status {
         Expr::Number(_) | Expr::Str(_) | Expr::Bool(_) => Fixed,
         Expr::Ident(name) => match name.as_str() {
             "figure" | "given" => Worked,
-            "PI" | "I" | "E" => Fixed,
+            // The language being checked says which answer to give, and nothing of the problem.
+            "PI" | "I" | "E" | "language" => Fixed,
             other => env.get(other).copied().unwrap_or(Worked),
         },
         Expr::Field { target, .. } => status(target, env),
@@ -89,12 +91,27 @@ fn status(e: &Expr, env: &HashMap<String, Status>) -> Status {
                 Worked
             }
         }
-        // `if true { 62 } else { ... }` is 62 written down; a condition worked out decides between answers.
+        // `if true { 62 } else { ... }` is 62 written down; a condition worked out decides between answers. The
+        // language being checked decides nothing of the problem: it picks between answers that may both be written down.
         Expr::If { cond, then_branch, else_branch } => match &**cond {
             Expr::Bool(true) => status(then_branch, env),
             Expr::Bool(false) => status(else_branch, env),
+            _ if on_language(cond) && status(then_branch, env) == Fixed && status(else_branch, env) == Fixed => Fixed,
             _ => Worked,
         },
+    }
+}
+
+/// Whether a condition asks only which language is being checked: language == "es", or several such joined.
+fn on_language(e: &Expr) -> bool {
+    match e {
+        Expr::Binary { op: BinOp::Eq | BinOp::Ne, left, right } => matches!(
+            (&**left, &**right),
+            (Expr::Ident(name), Expr::Str(_)) | (Expr::Str(_), Expr::Ident(name)) if name == "language"
+        ),
+        Expr::Binary { op: BinOp::And | BinOp::Or, left, right } => on_language(left) && on_language(right),
+        Expr::Unary { op: UnaryOp::Not, expr } => on_language(expr),
+        _ => false,
     }
 }
 
@@ -193,6 +210,8 @@ pub struct Written {
     pub range_end: Option<i64>,
     /// After a <: made < 5 counts to 4.
     pub after_lt: bool,
+    /// How the check writes a number it does not write as one: len("sevenss") is 7.
+    pub shown: Option<String>,
 }
 
 /// Every number and text the program writes, in order.
@@ -240,7 +259,9 @@ fn collect<'a>(
             _ => (None, *i),
         })
         .unwrap_or((None, 0));
-    let names_something = matches!((call, arg), (Some("keep"), 0) | (Some("qty" | "unit"), 1) | (Some("keep"), 2));
+    // The name of a field of a record is a name too: record("week 9", 7) names a part "week 9".
+    let names_something = matches!((call, arg), (Some("keep"), 0) | (Some("qty" | "unit"), 1) | (Some("keep"), 2))
+        || (call == Some("record") && arg % 2 == 0);
     match e {
         Expr::Number(r) => out.push(Written {
             token: literal_text(r),
@@ -249,6 +270,7 @@ fn collect<'a>(
             not_a_number: in_index,
             range_end: ends.iter().find(|(p, _)| *p == here).map(|(_, d)| *d),
             after_lt: lt_right.contains(&here),
+            shown: None,
         }),
         Expr::Str(s) => out.push(Written {
             token: s.clone(),
@@ -257,7 +279,22 @@ fn collect<'a>(
             not_a_number: names_something || in_index,
             range_end: None,
             after_lt: false,
+            shown: None,
         }),
+        // The length of a text written out is a number written down in letters: len("sevenss") is 7.
+        Expr::Call { name, args } if name == "len" => {
+            if let [Expr::Str(text)] = args.as_slice() {
+                out.push(Written {
+                    token: text.chars().count().to_string(),
+                    is_text: false,
+                    known,
+                    not_a_number: false,
+                    range_end: None,
+                    after_lt: false,
+                    shown: Some(format!("len({text:?})")),
+                });
+            }
+        }
         _ => {}
     }
     match e {

@@ -292,7 +292,7 @@ impl Value {
                 }
                 Value::Complex(got) => {
                     if let Ok(want) = Complex::parse(stated) {
-                        return Ok(got == &want);
+                        return Ok(got == &want && Complex::written_out(stated));
                     }
                     Ok(crate::exact::matches(self, stated))
                 }
@@ -356,6 +356,9 @@ impl Value {
     }
 
     pub fn format_as(&self, show_as: Option<ShowAs>) -> Result<String, MathError> {
+        if let Some(text) = self.with_decimals(show_as, false) {
+            return Ok(text);
+        }
         match self {
             Value::Rational(r) => match show_as {
                 Some(ShowAs::Decimal) => r.format_decimal(),
@@ -429,8 +432,24 @@ impl Value {
         }
     }
 
+    /// A polynomial or an equation in the decimal form, its numbers that end written as decimals: y = 2.5x + 10.
+    fn with_decimals(&self, show_as: Option<ShowAs>, tex: bool) -> Option<String> {
+        if show_as != Some(ShowAs::Decimal) {
+            return None;
+        }
+        match self {
+            Value::Poly(p) => Some(crate::Sparse::from_poly(p).format_decimal(tex)),
+            Value::Multi(p) => Some(p.format_decimal(tex)),
+            Value::Comparison(c) => Some(c.format_decimal(tex)),
+            _ => None,
+        }
+    }
+
     /// Format a value as LaTeX suitable for insertion inside `\(...\)` math spans.
     pub fn format_latex(&self, show_as: Option<ShowAs>) -> Result<String, MathError> {
+        if let Some(text) = self.with_decimals(show_as, true) {
+            return Ok(text);
+        }
         match self {
             Value::Rational(r) => match show_as {
                 Some(ShowAs::Decimal) => r.format_decimal(),
@@ -521,6 +540,8 @@ impl Value {
         }
     }
 
+    /// A number or an expression in letters, which a text may set inside other math, bracketed where it has to be:
+    /// a factored product before a power is ((x + 2)(x - 2))^2.
     pub fn is_expression_value(&self) -> bool {
         matches!(
             self,
@@ -529,7 +550,12 @@ impl Value {
                 | Value::Complex(_)
                 | Value::Pi(_)
                 | Value::Exact(_)
+                | Value::Algebraic(_)
                 | Value::Poly(_)
+                | Value::Multi(_)
+                | Value::Fraction(_)
+                | Value::Factored(_)
+                | Value::Function(_)
         )
     }
 }
@@ -673,7 +699,7 @@ fn either_sign(part: String) -> Vec<String> {
     if right.is_empty() || right.contains('±') || right.contains(r"\pm") {
         return vec![part];
     }
-    let plus = if left.is_empty() || left.ends_with(['{', '(']) { "" } else { "+" };
+    let plus = if left.is_empty() || left.ends_with(['{', '(', '=']) { "" } else { "+" };
     vec![format!("{left}{plus}{right}"), format!("{left}-{right}")]
 }
 
@@ -692,7 +718,8 @@ fn unordered(items: &[Value], stated: &str, expected_unit: Option<&str>) -> Resu
     }
     let numeric = distinct.iter().all(Value::is_number);
     let mut parts = split_items(stated, numeric);
-    if numeric && parts.len() < distinct.len() {
+    // One item with ± stands for two, a number or an equation: 2 ± √3, x = ±√2.
+    if parts.len() < distinct.len() {
         parts = parts.into_iter().flat_map(either_sign).collect();
     }
     if parts.len() != distinct.len() {

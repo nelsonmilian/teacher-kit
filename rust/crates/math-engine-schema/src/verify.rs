@@ -899,12 +899,51 @@ fn writing_hint(ctx: &Ctx, text: &str, fits: impl Fn(&str) -> bool) -> String {
     if ctx.numbers.and_then(|n| n.get(lang.as_str())).is_some() {
         return String::new();
     }
-    let comma = math_engine_core::NumberMarks { decimal: ",".into(), thousands: ".".into(), digits: None };
-    let plain = math_engine_core::from_local(text, &comma);
-    if plain == text || !fits(&plain) {
-        return String::new();
+    let marks = |decimal: &str, thousands: &str, digits: Option<&Vec<String>>| math_engine_core::NumberMarks {
+        decimal: decimal.into(),
+        thousands: thousands.into(),
+        digits: digits.cloned(),
+    };
+    let ways = match own_digits(text) {
+        None => vec![(marks(",", ".", None), "decimal = \",\"".to_string())],
+        Some(digits) => {
+            let said = format!("digits = \"{}\"", digits.concat());
+            vec![
+                (marks(".", ",", Some(&digits)), said.clone()),
+                (marks("٫", "٬", Some(&digits)), format!("{said}, decimal = \"٫\" and thousands = \"٬\"")),
+                (marks(",", ".", Some(&digits)), format!("{said} and decimal = \",\"")),
+            ]
+        }
+    };
+    ways.into_iter()
+        .find(|(way, _)| {
+            let plain = math_engine_core::from_local(text, way);
+            plain != text && fits(&plain)
+        })
+        .map(|(_, said)| {
+            format!(" If that is how the pack's language writes its numbers, the pack says so and they are read that way: [numbers.{lang}] with {said}.")
+        })
+        .unwrap_or_default()
+}
+
+/// The ten digits a text writes its numbers in, where they are not 0 to 9: ٤٢ is in ٠١٢٣٤٥٦٧٨٩. A language's digits
+/// stand ten in a row from its zero.
+fn own_digits(text: &str) -> Option<Vec<String>> {
+    let own = text.chars().find(|c| c.is_numeric() && !c.is_ascii_digit())?;
+    let numeric = |at: u32| char::from_u32(at).is_some_and(char::is_numeric);
+    let at = own as u32;
+    let (mut start, mut end) = (at, at);
+    while start > 0 && numeric(start - 1) {
+        start -= 1;
     }
-    format!(" If that is how the pack's language writes its numbers, the pack says so and they are read that way: [numbers.{lang}] with decimal = \",\".")
+    while numeric(end + 1) {
+        end += 1;
+    }
+    if (end - start + 1) % 10 != 0 {
+        return None;
+    }
+    let zero = at - (at - start) % 10;
+    (0..10).map(|i| char::from_u32(zero + i).map(|c| c.to_string())).collect()
 }
 
 /// Where the pack states a decimal and a check gives an exact number that is no fraction, within a unit of the
@@ -920,6 +959,18 @@ fn rounding_hint(worked: &Value, stated: &str) -> Option<String> {
     let written = format!("0.{}1", "0".repeat(places.len() - 1));
     (low > near.clone() - step.clone() && high < near + step).then(|| {
         format!(" It gives that number exactly, and the pack states it rounded. Where the problem asks for a rounded decimal, round it: rounded(value, {written}).")
+    })
+}
+
+/// A decimal asked for where the check gives a fraction with none that ends: 1/3 is 0.333…, so the key cannot print it
+/// as a decimal until the check rounds it.
+fn decimal_hint(worked: &Value, show_as: Option<ShowAs>) -> Option<String> {
+    let Value::Rational(r) = worked else { return None };
+    (show_as == Some(ShowAs::Decimal) && !r.is_terminating_decimal()).then(|| {
+        format!(
+            " The problem asks for a decimal (show_as = \"decimal\"), and {r} has none that ends. Round it in the check to the \
+             place the problem names, as rounded(value, 0.01) for hundredths, or write its digits repeating with show_as = \"repeating\"."
+        )
     })
 }
 
@@ -963,11 +1014,15 @@ fn not_lowest(answer: &str, show_as: Option<ShowAs>) -> Option<String> {
 
 /// Whether a stated answer is written in LaTeX that the key prints as its code where it is not typeset: a command
 /// or a raised or lowered group, \infty, \text{does not exist}, (\frac{1}{2}, 3), x^{2}. A number is not, nor a list
-/// of numbers, since the key prints each from its value: \frac{1}{2}, \frac{3}{4}.
-fn prints_its_code(answer: &str) -> bool {
+/// of numbers, since the key prints each from its value: \frac{1}{2}, \frac{3}{4}. Where the check keeps how a
+/// number is written (as_written), the number is code too: the key would print \frac{9}{12} from its value, 3/4.
+fn prints_its_code(answer: &str, as_written: bool) -> bool {
     let chars: Vec<char> = answer.chars().collect();
     let coded = chars.windows(2).any(|w| (w[0] == '\\' && w[1].is_ascii_alphabetic()) || (matches!(w[0], '^' | '_') && w[1] == '{'));
-    if !coded || Rational::parse_written(answer).is_ok() {
+    if !coded || as_written {
+        return coded;
+    }
+    if Rational::parse_written(answer).is_ok() {
         return false;
     }
     // The items between the commas that stand outside every bracket, as the key cuts a list.
@@ -985,6 +1040,15 @@ fn prints_its_code(answer: &str) -> bool {
     }
     parts.push(chars[from..].iter().collect::<String>());
     !(parts.len() > 1 && parts.iter().all(|part| Rational::parse_written(part.trim()).is_ok()))
+}
+
+/// Whether a check's value keeps how a number is written, as Fraction(9, 12) and text do, alone or in a list.
+fn as_written(worked: &Value) -> bool {
+    match worked {
+        Value::Written(_) | Value::Text(_) => true,
+        Value::List(items) | Value::Tuple(items) | Value::Set(items) => items.iter().any(as_written),
+        _ => false,
+    }
 }
 
 /// Whether a stated list of numbers has in it a fraction not in lowest terms that the check did not build as written.
@@ -1219,6 +1283,9 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
             }
         } else if matches!(item.response,Some(Response::Factored{})) && !matches!(worked,Value::Factored(_)){
             Ok(false)
+        } else if matches!(item.response, Some(Response::Set {})) && matches!(worked, Value::List(_) | Value::Tuple(_)) {
+            // The problem says the answers come in no order: they are stated in any order, each once.
+            worked.matches_answer(local, Some(ShowAs::Set), unit)
         } else {
             worked.matches_answer(local, item.show_as, unit)
         };
@@ -1226,7 +1293,8 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
             Ok(true) => continue,
             Err(e) => {
                 let writing = writing_hint(ctx, local, |plain| worked.matches_answer(plain, item.show_as, unit).unwrap_or(false));
-                unit_error_note(name, worked, raw, item.show_as, unit, lang, ctx.langs.len() > 1, &in_lang, &e) + &writing
+                let decimal = decimal_hint(worked, item.show_as).unwrap_or_default();
+                unit_error_note(name, worked, raw, item.show_as, unit, lang, ctx.langs.len() > 1, &in_lang, &e) + &decimal + &writing
             }
             Ok(false) => match worked {
                 Value::Text(t) if math_engine_core::text::as_read(raw) == math_engine_core::text::as_read(t) => format!(
@@ -1248,7 +1316,7 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
                         format!("The pack states about {raw}{in_lang}, and takes {ends}, but {name} gives {value}{conversion}. \
                                  State what {name} works out, rounded as the problem asks, or take answers further off with within.")
                     } else {
-                        let rounding = rounding_hint(worked, local).unwrap_or_default();
+                        let rounding = rounding_hint(worked, local).or_else(|| decimal_hint(worked, item.show_as)).unwrap_or_default();
                         let writing = writing_hint(ctx, local, |plain| worked.matches_answer(plain, item.show_as, unit).unwrap_or(false));
                         format!("The pack states {raw}{in_lang} but {name} gives {value}{conversion}.{rounding}{writing}")
                     }
@@ -1734,8 +1802,9 @@ fn each_language(item: &Item, ctx: &Ctx) -> ItemCheckResult {
 
 /// A checked number line for a single real half-line. The diagram's
 /// endpoint is read as a rational even when it is a quoted fraction.
-fn check_ray(raw: &JsonValue, value: &Value) -> bool {
+fn check_ray(raw: &JsonValue, given: Option<&JsonValue>, value: &Value) -> bool {
     let Some(figure) = raw.get("key_figure").filter(|f| f.get("line").is_some()) else { return true };
+    let figure = &math_engine_dsl::given_in_picture(figure, given);
     let Some(shade) = figure.get("shade") else { return true };
     let Value::Region(region) = value else { return true };
     let Some((bound, direction, closed)) = region.rational_ray() else { return true };
@@ -1885,7 +1954,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let mut kept = check.as_ref().map(|c| c.kept.clone()).unwrap_or_default();
     let mut check_ok = false;
     if let Some(Ran { value: Some(worked), kept: k, .. }) = &check {
-        if !check_ray(&item.raw, worked) {
+        if !check_ray(&item.raw, item.given, worked) {
             errors.push("The number-line answer must match the exact bound, direction and open or closed endpoint.".into());
         }
         computed = Some(shown(worked, item.show_as));
@@ -1897,7 +1966,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                     "The answer {} is math, with a letter, a root or π in it. Add show_as = \"math\", so the key typesets it.",
                     worked.format_latex(None).unwrap_or_else(|_| worked.to_string())
                 ));
-            } else if !matches!(item.show_as, Some(ShowAs::Math | ShowAs::Text)) && prints_its_code(local) {
+            } else if !matches!(item.show_as, Some(ShowAs::Math | ShowAs::Text)) && prints_its_code(local, as_written(worked)) {
                 errors.push(format!(
                     "The answer {} is written in LaTeX. Add show_as = \"math\", so the key typesets it.",
                     answer.trim()
@@ -2003,6 +2072,28 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                     "{the} gives the right answer, {}{converted}, so this problem cannot show the gap. Change the numbers so the gap \
                      leads somewhere else.",
                     shown(&wrong, item.show_as)
+                ));
+                continue;
+            }
+        }
+        // One mistake leads to one answer. A plain trap that gives a list of answers of the kind the one answer is, as
+        // 2/7, 1/6 where the answer is 7/12, is several mistakes, and which gives which is not said: each gets a table of
+        // its own, and the key prints each. A list where the answer is a word or a list is one wrong answer.
+        let one_answer = worked_value.filter(|w| !matches!(w, Value::List(_) | Value::Set(_) | Value::Tuple(_)));
+        if let (Some(JsonValue::String(_)), Value::List(items) | Value::Set(items), Some(w)) = (item.raw.get("trap"), &wrong, one_answer) {
+            if items.len() > 1 && items.iter().all(|one| one.type_name() == w.type_name()) {
+                let right = items.iter().any(|one| {
+                    one.matches_answer(local, item.show_as, target_unit.as_deref()).unwrap_or(false)
+                        || math_engine_dsl::eval::values_equal(one, w).unwrap_or(false)
+                });
+                errors.push(format!(
+                    "trap gives {} answers, {}, where the answer is one{}. One mistake leads to one answer. For several known \
+                     mistakes, give each a table of its own: [[problem.trap]] with gives, the code for what that mistake leads \
+                     to, and mistake, the words for it in each language. Where one mistake does lead to them all, as keeping a \
+                     root that should have been thrown out does, write it as one such table.",
+                    items.len(),
+                    shown_like(&wrong, item.show_as, answer),
+                    if right { ", and one of them is the right answer" } else { "" }
                 ));
                 continue;
             }

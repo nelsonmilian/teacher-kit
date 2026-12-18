@@ -1,13 +1,13 @@
 //! Decidable claims over real intervals, integer progressions and complete residue systems.
 use crate::classroom::{error, text};
-use math_engine_core::{roots, Interval, MathError, Poly, Rational, Value};
+use math_engine_core::{roots, Interval, MathError, Poly, Rational, Sparse, Value};
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 use std::cmp::Ordering;
 
 type Result<T> = std::result::Result<T, MathError>;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Integers {
     low: Option<i64>,
     high: Option<i64>,
@@ -30,6 +30,7 @@ fn bounds(a: &Value, b: &Value) -> Result<(i64, i64)> {
     }
     Ok((a, b))
 }
+#[derive(Clone)]
 enum Domain {
     Real(Interval),
     Discrete(Integers),
@@ -91,6 +92,162 @@ fn poly(v: &Value, var: char) -> Result<Poly> {
         return Err(error("The polynomial is too large for a claim."));
     }
     Ok(p)
+}
+
+/// A claim whose sides are in several letters, as one polynomial: the left side less the right. None for a claim in
+/// one letter, which is decided as it always was.
+fn in_letters(a: &Value, b: &Value) -> Result<Option<Sparse>> {
+    let several = match (a, b) {
+        (Value::Multi(_), _) | (_, Value::Multi(_)) => true,
+        (Value::Poly(p), Value::Poly(q)) => p.var != q.var && p.degree().unwrap_or(0) > 0 && q.degree().unwrap_or(0) > 0,
+        _ => false,
+    };
+    if !several {
+        return Ok(None);
+    }
+    let side = |v: &Value| Sparse::from_value(v).map_err(|_| error("Use polynomials with rational coefficients."));
+    Ok(Some(side(a)?.add(&side(b)?.neg())?))
+}
+
+fn relation(op: &Value) -> Result<fn(Ordering) -> bool> {
+    Ok(match text(op)?.trim() {
+        "=" | "==" => Ordering::is_eq,
+        "!=" | "≠" => Ordering::is_ne,
+        "<" => Ordering::is_lt,
+        ">" => Ordering::is_gt,
+        "≤" | "<=" => Ordering::is_le,
+        "≥" | ">=" => Ordering::is_ge,
+        _ => return Err(error("Unknown relation in claim.")),
+    })
+}
+
+fn within(d: &Domain, x: &Rational) -> bool {
+    match d {
+        Domain::Real(iv) => iv.contains(x),
+        Domain::Discrete(z) => {
+            x.is_integer()
+                && x.numer().to_i64().is_some_and(|k| {
+                    z.low.is_none_or(|a| k >= a) && z.high.is_none_or(|b| k <= b) && z.parity.is_none_or(|r| k.rem_euclid(2) == r)
+                })
+        }
+    }
+}
+
+/// A few numbers of the domain, nearest 0 first, to set letters to: never none, since a domain is never empty.
+fn samples(d: &Domain) -> Vec<Rational> {
+    let n = Rational::from_i64;
+    let (low, high) = match d {
+        Domain::Real(iv) => (iv.low.clone(), iv.high.clone()),
+        Domain::Discrete(z) => (z.low.map(n), z.high.map(n)),
+    };
+    let mut near: Vec<Rational> = [0, 1, -1, 2, -2, 3, -3].into_iter().map(n).collect();
+    if matches!(d, Domain::Real(_)) {
+        near.extend([Rational::from_ratio(1, 2), Rational::from_ratio(-1, 2)].into_iter().flatten());
+    }
+    for end in low.iter().chain(high.iter()) {
+        near.extend([end.clone(), end.clone() + n(1), end.clone() - n(1)]);
+    }
+    if let (Some(a), Some(b)) = (&low, &high) {
+        near.extend(Rational::from_ratio(1, 2).map(|half| (a.clone() + b.clone()) * half));
+    }
+    let mut out: Vec<Rational> = Vec::new();
+    for x in near {
+        if within(d, &x) && !out.contains(&x) && out.len() < 4 {
+            out.push(x);
+        }
+    }
+    out
+}
+
+/// Each term of a polynomial: its power of each letter, in the order of the letters, and its number.
+fn each_term(p: &Sparse, letters: &[char], powers: &mut Vec<usize>, out: &mut Vec<(Vec<usize>, Rational)>) {
+    match letters.split_first() {
+        None => {
+            let q = p.coefficient("");
+            if !q.is_zero() {
+                out.push((powers.clone(), q));
+            }
+        }
+        Some((&x, rest)) => {
+            for k in 0..=p.degree_in(x) {
+                let part = p.coefficient_in(x, k);
+                if part.term_count() > 0 {
+                    powers.push(k);
+                    each_term(&part, rest, powers, out);
+                    powers.pop();
+                }
+            }
+        }
+    }
+}
+
+/// The signs a polynomial can take on the domain, as its terms show them. Where each term with a letter is at least 0
+/// there (each letter to an even power, or a domain of no negative numbers) and has a positive number, the polynomial
+/// is at least its constant: above 0 where that is above 0, and 0 or above where it is 0. The same turned over for
+/// negative numbers. Otherwise it may take any sign.
+fn signs_shown(p: &Sparse, letters: &[char], d: &Domain) -> Vec<Ordering> {
+    let no_negatives = match d {
+        Domain::Real(iv) => iv.low.as_ref().is_some_and(|a| !a.is_negative()),
+        Domain::Discrete(z) => z.low.is_some_and(|a| a >= 0),
+    };
+    let mut terms = Vec::new();
+    each_term(p, letters, &mut Vec::new(), &mut terms);
+    let constant = terms.iter().find(|(powers, _)| powers.iter().all(|k| *k == 0)).map(|(_, q)| q.cmp(&Rational::zero()));
+    let others: Vec<_> = terms.iter().filter(|(powers, _)| powers.iter().any(|k| *k > 0)).collect();
+    let kept = others.iter().all(|(powers, _)| no_negatives || powers.iter().all(|k| k % 2 == 0));
+    for side in [Ordering::Greater, Ordering::Less] {
+        if kept && others.iter().all(|(_, q)| q.cmp(&Rational::zero()) == side) {
+            match constant {
+                None => return vec![Ordering::Equal, side],
+                Some(c) if c == side => return vec![side],
+                _ => {}
+            }
+        }
+    }
+    vec![Ordering::Less, Ordering::Equal, Ordering::Greater]
+}
+
+/// A claim in several letters, decided exactly. Each letter in turn runs over the whole domain with the others set
+/// to numbers of it, and the signs the polynomial takes there are found as for one letter: true in one place and false
+/// in another is "sometimes". Otherwise "always" or "never" holds only where the terms show every sign the polynomial
+/// can take, and the claim is refused where they do not.
+fn several_letters(gap: &Sparse, holds: fn(Ordering) -> bool, d: Domain, es: bool) -> Result<Value> {
+    let letters: Vec<char> = gap.variables().into_iter().collect();
+    let values = samples(&d);
+    let (mut yes, mut no) = (false, false);
+    for (i, &free) in letters.iter().enumerate() {
+        let others: Vec<char> = letters.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, c)| *c).collect();
+        let mut at = vec![0usize; others.len()];
+        for _ in 0..64 {
+            let mut line = gap.clone();
+            for (letter, k) in others.iter().zip(&at) {
+                line = line.replace_letter(*letter, &Sparse::constant(values[*k].clone()))?;
+            }
+            let one = poly(&Value::Poly(line.univariate(free)?), free)?;
+            for sign in attained(&one, d.clone())? {
+                yes |= holds(sign);
+                no |= !holds(sign);
+            }
+            if yes && no {
+                return verdict([true, false], es);
+            }
+            // The next setting of the other letters, until every one is tried.
+            let Some(turn) = at.iter().position(|k| k + 1 < values.len()) else { break };
+            at[turn] += 1;
+            at[..turn].iter_mut().for_each(|k| *k = 0);
+        }
+    }
+    let truths: Vec<bool> = signs_shown(gap, &letters, &d).into_iter().map(holds).collect();
+    if truths.iter().all(|t| *t == truths[0]) {
+        return verdict(truths, es);
+    }
+    let names = letters.iter().map(char::to_string).collect::<Vec<_>>().join(" and ");
+    Err(error(&format!(
+        "In {names}, the claim is {} in every case tried. That proves neither always nor never. In several letters, \
+         claim decides those only where the two sides are the same polynomial, or where every term keeps one sign, as in \
+         a^2 + b^2 + 1.",
+        if yes { "true" } else { "false" }
+    )))
 }
 
 fn verdict(truths: impl IntoIterator<Item = bool>, es: bool) -> Result<Value> {
@@ -170,23 +327,26 @@ pub fn decide(name: &str, args: &[Value]) -> Result<Value> {
             verdict((a..=b).map(|k| n % k == 0), es)
         }
         ("claim", [a, op, b, rest @ ..]) if rest.len() <= 1 => {
-            let mut left = poly(a, 'x')?;
-            let mut right = poly(b, left.var)?;
-            if left.degree().unwrap_or(0) == 0 {
-                left.var = right.var;
-            } else if right.degree().unwrap_or(0) == 0 {
-                right.var = left.var;
-            }
-            let gap = left.sub(&right)?;
-            let holds: fn(Ordering) -> bool = match text(op)?.trim() {
-                "=" | "==" => Ordering::is_eq,
-                "!=" | "≠" => Ordering::is_ne,
-                "<" => Ordering::is_lt,
-                ">" => Ordering::is_gt,
-                "≤" | "<=" => Ordering::is_le,
-                "≥" | ">=" => Ordering::is_ge,
-                _ => return Err(error("Unknown relation in claim.")),
+            let gap = match in_letters(a, b)? {
+                Some(gap) if gap.variables().len() > 1 => {
+                    return several_letters(&gap, relation(op)?, domain(rest.first(), "real")?, es)
+                }
+                Some(gap) => {
+                    let var = gap.variables().into_iter().next().unwrap_or('x');
+                    poly(&Value::Poly(gap.univariate(var)?), var)?
+                }
+                None => {
+                    let mut left = poly(a, 'x')?;
+                    let mut right = poly(b, left.var)?;
+                    if left.degree().unwrap_or(0) == 0 {
+                        left.var = right.var;
+                    } else if right.degree().unwrap_or(0) == 0 {
+                        right.var = left.var;
+                    }
+                    left.sub(&right)?
+                }
             };
+            let holds = relation(op)?;
             verdict(
                 attained(&gap, domain(rest.first(), "real")?)?
                     .into_iter()

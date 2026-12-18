@@ -33,9 +33,12 @@ impl Factored {
                 mode.unwrap_or_default()
             )));
         }
-        let (p, scale) = value
-            .proportional()?
-            .ok_or_else(|| bad("The coefficients have no common irrational factor."))?;
+        let Some((p, scale)) = value.proportional()? else {
+            if wide {
+                return Err(bad("The coefficients have no common irrational factor."));
+            }
+            return Self::with_exact_numbers(value, mode);
+        };
         let only_common = mode == Some("gcf") || mode == Some("common");
         let mut result = Self::of(p, only_common)?;
         if !wide && scale.as_scalar().is_some_and(|q| q.is_one()) {
@@ -100,6 +103,58 @@ impl Factored {
         Ok(result)
     }
 }
+impl Factored {
+    /// A polynomial whose numbers are not all one number times fractions, as 2πx + 4: what every term holds comes out,
+    /// 2(πx + 2). What is left is a factor that cannot be factored where it has a letter to the power 1 whose two
+    /// parts share nothing with a letter in it, for a factor of it would go into both parts. Past that it is refused,
+    /// as factoring beside a root or π is not worked out here.
+    fn with_exact_numbers(value: &Terms, mode: Option<&str>) -> Result<Self> {
+        let (front, letters, rest) = value.shared_parts()?;
+        let only_common = matches!(mode, Some("gcf" | "common"));
+        if !only_common && !rest.variables().iter().any(|&c| rest.degree_in(c) == 1 && apart(&rest, c)) {
+            return Err(bad(&format!(
+                "Cannot factor {} completely here: it has a root or π beside a letter, and factoring is worked out in \
+                 whole numbers and fractions. factored(\"gcf\") takes out what its terms share.",
+                rest.format()
+            )));
+        }
+        let mut factors: Vec<(Terms, u32)> = letters.iter().map(|&(c, k)| (Terms::variable(c), k)).collect();
+        if rest.degree() > 0 {
+            factors.push((rest, 1));
+        }
+        let product = Product { front, factors };
+        let mut check = Terms::number(product.front.clone());
+        for (part, k) in &product.factors {
+            check = check.mul(&part.pow(*k)?)?;
+        }
+        if check.add(&value.neg())?.count() != 0 {
+            return Err(bad("Factors do not reproduce the original polynomial."));
+        }
+        Ok(Self {
+            // The polynomial has no rational form to keep: the product is the whole of it.
+            value: crate::Sparse::default(),
+            only_common,
+            front: Q::one(),
+            factors: Vec::new(),
+            mode: mode.map(str::to_owned),
+            extended: Some(Box::new(product)),
+        })
+    }
+}
+
+/// Whether the two parts of a polynomial of degree 1 in a letter, what goes with the letter and what does not, share
+/// no factor with a letter in it: one is a number, or both are fractions times one number and share none.
+fn apart(p: &Terms, c: char) -> bool {
+    let (with, without) = (p.coefficient_in(c, 1), p.coefficient_in(c, 0));
+    if with.degree() == 0 || without.degree() == 0 {
+        return true;
+    }
+    match (with.proportional(), without.proportional()) {
+        (Ok(Some((a, _))), Ok(Some((b, _)))) => a.gcd(&b).is_ok_and(|g| g.degree() == 0),
+        _ => false,
+    }
+}
+
 impl Product {
     pub(super) fn format(&self) -> String {
         let mut out = match self.front.format_latex().as_str() {

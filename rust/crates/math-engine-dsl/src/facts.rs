@@ -2,6 +2,7 @@
 use super::classroom::{error, language, number, text};
 use math_engine_core::{MathError, Value};
 use num_traits::ToPrimitive;
+use std::collections::BTreeMap;
 
 const POLYGONS: [(&str, &str); 10] = [
     ("triangle", "triángulo"),
@@ -115,6 +116,10 @@ fn section(s: &str, how: &str, es: bool) -> Option<Value> {
         "slanted" if !slant.is_empty() => slant,
         _ => return None,
     };
+    named(shape, es)
+}
+/// The name of a flat shape a cut leaves, in English or Spanish.
+fn named(shape: &str, es: bool) -> Option<Value> {
     let label = if es {
         match shape {
             "circle" => "círculo",
@@ -131,7 +136,54 @@ fn section(s: &str, how: &str, es: bool) -> Option<Value> {
     };
     Some(Value::Text(label.into()))
 }
+/// The shape the cut in a picture of a solid leaves. Level with the base, a pyramid or a prism leaves its base: the
+/// polygon of its sides, a square or a rectangle of two lengths under a pyramid, the triangle or trapezoid a prism lies
+/// on. Square to the base through the middle, a pyramid leaves a triangle and a prism a rectangle. A picture of any
+/// other solid is read as the solid it names.
+fn drawn_cut(figure: &BTreeMap<String, Value>, es: bool) -> Result<Value, MathError> {
+    let how = text(figure.get("cut").ok_or_else(|| {
+        error(r#"cut(figure) names the shape the cut in the picture leaves, and this picture has no cut. Give it one, such as cut = "parallel", or name the solid: cut("cone", "parallel")."#)
+    })?)?;
+    let solid = match (figure.get("box"), figure.get("solid")) {
+        (Some(Value::List(_)), _) => "box",
+        (_, Some(kind)) => text(kind)?,
+        _ => return Err(error("cut(figure) reads the solid the picture draws, and this picture draws none.")),
+    };
+    let unknown = || error(&format!("No unambiguous cut result for {solid}."));
+    let pyramid = solid == "pyramid";
+    let sides = match figure.get("sides") {
+        None => None,
+        Some(n) => Some(
+            n.as_rational()
+                .filter(|n| n.is_integer())
+                .and_then(|n| n.numer().to_usize())
+                .filter(|n| (3..=12).contains(n))
+                .ok_or_else(|| error("A polygon needs a whole number of sides from 3 to 12."))?,
+        ),
+    };
+    let base = match (solid, figure.get("base"), sides) {
+        ("prism", ..) if matches!(figure.get("triangle"), Some(Value::List(_))) => "triangle",
+        ("prism", ..) if matches!(figure.get("trapezoid"), Some(Value::List(_))) => "trapezoid",
+        ("pyramid", Some(Value::List(edges)), None | Some(4)) => match edges.as_slice() {
+            [a, b] if a == b => "square",
+            _ => "rectangle",
+        },
+        ("pyramid" | "prism", _, Some(4)) | ("pyramid", _, None) => "square",
+        ("pyramid" | "prism", _, Some(n)) => POLYGONS[n - 3].0,
+        _ => return section(solid, how, es).ok_or_else(unknown),
+    };
+    let shape = match how {
+        "parallel" => base,
+        "perpendicular" if pyramid => "triangle",
+        "perpendicular" => "rectangle",
+        _ => return Err(unknown()),
+    };
+    named(shape, es).ok_or_else(unknown)
+}
 pub fn fact(name: &str, args: &[Value]) -> Result<Value, MathError> {
+    if let (Some(Value::Record(figure)), "cut") = (args.first(), name) {
+        return drawn_cut(figure, language(args.get(1))? == "es");
+    }
     if name == "polygon" {
         let n = args[0]
             .as_rational()
@@ -155,7 +207,8 @@ pub fn fact(name: &str, args: &[Value]) -> Result<Value, MathError> {
         .join(" ")
         .to_lowercase();
     let cut = if name == "cut" {
-        Some((text(&args[1])?, language(args.get(2))? == "es"))
+        let how = args.get(1).ok_or_else(|| error(r#"cut takes a solid and how it is cut: cut("cone", "parallel"), or a picture of a solid with a cut: cut(figure)."#))?;
+        Some((text(how)?, language(args.get(2))? == "es"))
     } else {
         None
     };

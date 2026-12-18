@@ -94,7 +94,7 @@ pub(crate) fn arity(name: &str) -> Option<(usize, Option<usize>)> {
         "inference" => return Some((2, Some(3))),
         "coin" | "sides" | "solid" => 1,
         "polygon" => return Some((1, Some(2))),
-        "cut" => return Some((2, Some(3))),
+        "cut" => return Some((1, Some(3))),
         "Mixed" => 3,
         "divide" | "nearest" => 2,
         "Ratio" => return Some((1, None)),

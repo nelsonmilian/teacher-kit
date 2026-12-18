@@ -35,7 +35,7 @@ pub mod restate;
 pub mod steps;
 
 pub use analyze::{alpha_normalize, ast_equivalent, ensure_nontrivial, validate_static};
-pub use eval::{Candidate, EvalOutcome, Evaluator, Kept, KeptEntry};
+pub use eval::{given_in_picture, Candidate, EvalOutcome, Evaluator, Kept, KeptEntry};
 pub use parser::parse;
 pub use restate::{literal_text, marked_known, same_working, writes_down, written, Working, Written};
 pub use parser::{pieces, Piece};

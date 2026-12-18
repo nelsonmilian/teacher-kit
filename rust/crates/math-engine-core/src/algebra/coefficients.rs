@@ -175,6 +175,76 @@ impl Terms {
             .map(|(_, c)| (*c).clone())
             .unwrap_or_else(|| n(0))
     }
+    /// What every term holds, taken out: the number, as the fraction that goes into each number of each coefficient
+    /// with the sign of the first term and π to the least power each has, and each letter to the least power each
+    /// term has; then what is left. 2πx + 4 holds 2, and 2πx^2y + 6π^2xy holds 2π, x and y.
+    pub(crate) fn shared_parts(&self) -> Result<(Exact, Vec<(char, u32)>, Self)> {
+        let (mut top, mut bottom) = (BigInt::zero(), BigInt::one());
+        let mut whole = true;
+        for c in self.0.values() {
+            whole &= c.written_size().is_some();
+            for q in c.scales() {
+                top = top.gcd(q.numer());
+                bottom = bottom.lcm(q.denom());
+            }
+        }
+        let mut front = if whole && !top.is_zero() { Exact::rational(Q::new(top, bottom)?) } else { n(1) };
+        if self.leading().sign()?.is_lt() {
+            front = front.neg();
+        }
+        let mut rest = self.divided(&front)?;
+        let pi = Exact::from_value(&Value::Pi(crate::PiExpr::pi()))?;
+        for _ in 0..8 {
+            if !rest.0.values().all(Exact::pi_in_every_term) {
+                break;
+            }
+            front = front.mul(&pi)?;
+            rest = rest.divided(&pi)?;
+        }
+        let mut letters = Vec::new();
+        for c in self.variables() {
+            let least = rest.0.keys().map(|k| k.matches(c).count()).min().unwrap_or(0);
+            if least > 0 {
+                letters.push((c, least as u32));
+                rest = Self(rest.0.into_iter().map(|(k, x)| (k.replacen(c, "", least), x)).collect());
+            }
+        }
+        Ok((front, letters, rest))
+    }
+    /// The polynomial whose k-th power this is, where there is one. Its terms are found from the first, in the order
+    /// that multiplying keeps (the highest degree first, then the most of the first letter): the first is the k-th
+    /// root of the first term here, and each next one the first term left over k times the first found to the power
+    /// k − 1. What is found is taken to the k-th power again, so nothing is taken on trust.
+    pub(crate) fn exact_root(&self, k: u32) -> Option<Self> {
+        let (key, c) = self.ordered().first().map(|(key, c)| ((*key).clone(), (*c).clone()))?;
+        let mut counts = BTreeMap::<char, usize>::new();
+        for x in key.chars() {
+            *counts.entry(x).or_default() += 1;
+        }
+        if k < 2 || counts.values().any(|n| n % k as usize != 0) || (k % 2 == 0 && !c.sign().ok()?.is_gt()) {
+            return None;
+        }
+        let first: String = counts.iter().flat_map(|(&x, &n)| std::iter::repeat_n(x, n / k as usize)).collect();
+        let top = Self(BTreeMap::from([(first, c.root(k).ok()?)]));
+        let times = top.pow(k - 1).ok()?.scale(&n(k as i64)).ok()?;
+        let (below, by) = times.ordered().first().map(|(key, c)| ((*key).clone(), (*c).clone()))?;
+        let mut found = top;
+        for _ in 0..self.count() + 1 {
+            let left = self.add(&found.pow(k).ok()?.neg()).ok()?;
+            let Some((key, c)) = left.ordered().first().map(|(key, c)| ((*key).clone(), (*c).clone())) else {
+                return Some(found);
+            };
+            // The next term's letters: the first term left's, less those of the first found to the power k − 1.
+            let mut letters = key.chars().collect::<Vec<_>>();
+            for x in below.chars() {
+                let at = letters.iter().position(|&y| y == x)?;
+                letters.remove(at);
+            }
+            let next = Self(BTreeMap::from([(letters.into_iter().collect(), c.div(&by).ok()?)]));
+            found = found.add(&next).ok()?;
+        }
+        None
+    }
     /// Factor a common scalar to reach rational coefficients, when possible.
     pub fn proportional(&self) -> Result<Option<(Sparse, Exact)>> {
         if let Some(p) = self.rational() {

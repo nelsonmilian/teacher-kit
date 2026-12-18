@@ -330,6 +330,14 @@ impl Sparse {
         out
     }
     pub fn format(&self, tex: bool) -> String {
+        self.written(tex, false)
+    }
+    /// Written with each number that ends as a decimal written as one, as a line of best fit is: 2.5x + 10. A number
+    /// that does not end, as 1/3, is written as a fraction still.
+    pub fn format_decimal(&self, tex: bool) -> String {
+        self.written(tex, true)
+    }
+    fn written(&self, tex: bool, decimal: bool) -> String {
         if self.0.is_empty() {
             return "0".into();
         }
@@ -341,10 +349,11 @@ impl Sparse {
                 out.push('-')
             }
             if k.is_empty() || !q.abs().is_one() {
-                out.push_str(&if tex {
-                    q.abs().format_latex(false)
-                } else {
-                    q.abs().to_string()
+                let size = q.abs();
+                out.push_str(&match size.format_decimal() {
+                    Ok(text) if decimal && !size.is_integer() => text,
+                    _ if tex => size.format_latex(false),
+                    _ => size.to_string(),
                 })
             }
             for ch in k.chars().collect::<BTreeSet<_>>() {
@@ -381,6 +390,11 @@ impl Sparse {
     pub fn expanded(&self, text: &str) -> bool {
         parse(text).is_ok_and(|x| x.expanded && x.combined && x.value == *self)
     }
+    /// Whether text is this written with nothing left to do, factored or not: like terms combined, a fraction in
+    /// lowest terms, no term that is 0, no 1 in front and no doubled sign. (2k + 1)π/2 is, and 2π/12 and 0 + πk are not.
+    pub fn written_out(&self, text: &str) -> bool {
+        parse(text).is_ok_and(|x| x.combined && x.value == *self)
+    }
 }
 impl fmt::Display for Sparse {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -396,6 +410,8 @@ struct Read {
     factors: Vec<(Sparse, u32)>,
     combined: bool,
     coefficient: Option<Q>,
+    // Whether it opens with a sign of its own, -5 or (-5) or \frac{-x}{2}: added or taken away, it is a doubled sign.
+    signed: bool,
 }
 impl Read {
     fn term(p: Sparse) -> Self {
@@ -411,6 +427,7 @@ impl Read {
             factors,
             combined: true,
             coefficient,
+            signed: false,
         }
     }
 }
@@ -477,16 +494,19 @@ impl Reader {
     }
     fn sum(&mut self) -> Result<Read> {
         let mut a = self.product()?;
+        let signed = a.signed;
         while matches!(self.peek(), b'+' | b'-') {
             let minus = self.peek() == b'-';
             self.i += 1;
             let b = self.product()?;
             let separate = a.value.0.keys().all(|k| !b.value.0.contains_key(k));
+            // What is added or taken away carries no sign of its own: 6x + -5 and 6x + (-5) are not written out.
             let expanded = a.expanded
                 && b.expanded
                 && a.combined
                 && b.combined
                 && separate
+                && !b.signed
                 && a.value.term_count() > 0
                 && b.value.term_count() > 0;
             let p = a.value.add(&if minus { b.value.neg() } else { b.value })?;
@@ -494,14 +514,18 @@ impl Reader {
             a.expanded = expanded;
             a.combined = expanded;
         }
+        a.signed = signed;
         Ok(a)
     }
     fn product(&mut self) -> Result<Read> {
         let mut a = self.unary()?;
         loop {
             let divide = self.eat(b'/');
+            // A number after a bracket multiplies it, as in (2x + 3y)6xy.
+            let after_bracket = self.i > 0 && self.s[self.i - 1] == b')' && self.peek().is_ascii_digit();
             if !divide
                 && !self.eat(b'*')
+                && !after_bracket
                 && self.peek().is_ascii()
                 && !self.peek().is_ascii_alphabetic()
                 && !matches!(self.peek(), b'(' | b'{' | b'\\')
@@ -514,6 +538,7 @@ impl Reader {
                 continue;
             }
             a.expanded &= b.expanded
+                && !b.signed
                 && a.value.0.len() <= 1
                 && b.value.0.len() <= 1
                 && !a
@@ -521,7 +546,9 @@ impl Reader {
                     .0
                     .keys()
                     .any(|k| k.chars().any(|c| b.value.0.keys().any(|m| m.contains(c))));
-            a.combined &= b.combined && (a.coefficient.is_none() || b.coefficient.is_none());
+            // One number at most in front, and not a 1: 2 \cdot 3x, 1x and x \cdot 1 are not written out.
+            let one = |r: &Read| r.coefficient.as_ref().is_some_and(|q| q.is_one());
+            a.combined &= b.combined && (a.coefficient.is_none() || b.coefficient.is_none()) && !one(&a) && !one(&b);
             a.coefficient = a.coefficient.or(b.coefficient);
             a.value = a.value.mul(&b.value)?;
             a.factors.extend(b.factors);
@@ -550,11 +577,17 @@ impl Reader {
     }
     fn unary(&mut self) -> Result<Read> {
         let mut negative = false;
+        let mut signs = 0;
         while matches!(self.peek(), b'+' | b'-') {
             negative ^= self.peek() == b'-';
+            signs += 1;
             self.i += 1;
         }
+        let bracket = self.peek() == b'(';
         let mut a = self.atom()?;
+        a.signed |= signs > 0;
+        // Two signs, or a minus in front of a bracket of terms, are left to work out: --x and -(5 - 6x).
+        a.expanded &= signs < 2;
         if self.eat(b'^') {
             let start = self.i;
             while self.peek().is_ascii_digit() {
@@ -577,6 +610,7 @@ impl Reader {
             a.value = a.value.pow(n)?;
         }
         if negative {
+            a.expanded &= !(bracket && a.value.term_count() > 1);
             a.value = a.value.neg();
         }
         Ok(a)
@@ -726,7 +760,8 @@ impl Comparison {
         )
     }
     pub fn matches(&self, text: &str) -> bool {
-        let mut s = text.replace("\\(", "").replace("\\)", "");
+        // \left and \right go before the signs are read, so that \left( is not read as \le.
+        let mut s = text.replace("\\(", "").replace("\\)", "").replace("\\left", "").replace("\\right", "");
         for (from, to) in [
             ("\\leq", "≤"),
             ("\\geq", "≥"),
@@ -759,13 +794,20 @@ impl Comparison {
         wanted == c.to_string()
     }
     pub fn format(&self, tex: bool) -> String {
+        self.written(tex, false)
+    }
+    /// Written with each number that ends as a decimal written as one: y = 2.5x + 10.
+    pub fn format_decimal(&self, tex: bool) -> String {
+        self.written(tex, true)
+    }
+    fn written(&self, tex: bool, decimal: bool) -> String {
         let op = match (self.op.as_str(), tex) {
             ("≤", true) => "\\le",
             ("≥", true) => "\\ge",
             ("≠", true) => "\\ne",
             _ => &self.op,
         };
-        format!("{} {op} {}", self.left.format(tex), self.right.format(tex))
+        format!("{} {op} {}", self.left.written(tex, decimal), self.right.written(tex, decimal))
     }
 }
 fn reverse(op: &str) -> &str {
@@ -799,8 +841,9 @@ impl Factored {
     }
 
     pub fn of(value: Sparse, only_common: bool) -> Result<Self> {
-        if !matches!(value.degree(), 1..=16) {
-            return Err(bad("Factor a polynomial of degree 1 to 16."));
+        // Past degree 1 no bound is set here: each letter's degree is bounded where it is factored.
+        if value.degree() == 0 {
+            return Err(bad("Factor a polynomial with a letter in it."));
         }
         let mut factors = Vec::new();
         let mut rest = value.clone();

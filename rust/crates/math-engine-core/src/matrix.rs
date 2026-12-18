@@ -288,9 +288,11 @@ impl Matrix {
                 .or_else(||s.strip_prefix('(').and_then(|v|v.strip_suffix(')')))
         }
         let text = stated.trim();
+        // A cell is a number written plainly, or in LaTeX in lowest terms: -\frac{3}{2}, and not \frac{6}{4}.
+        let cell = |s: &str| Rational::parse(s).ok().or_else(|| Rational::parse_coded(s).filter(|c| c.lowest).map(|c| c.value));
         let matches = |i:usize, cells:Vec<&str>| {
             cells.len()==self.cols && cells.iter().zip(&self.data[i]).all(|(s,q)| {
-                !s.contains(['$', '£', '€', '¢', '°', '%']) && Rational::parse(s.trim()).as_ref()==Ok(q)
+                !s.contains(['$', '£', '€', '¢', '°', '%']) && cell(s.trim()).as_ref()==Some(q)
             })
         };
         for style in ["matrix","bmatrix","pmatrix","Bmatrix","vmatrix","Vmatrix"] {

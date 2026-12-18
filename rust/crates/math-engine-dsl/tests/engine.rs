@@ -566,3 +566,21 @@ fn an_equation_written_as_a_model_is_the_same_however_it_is_arranged() {
     }
     assert_eq!(shown(r#"Equation(Sum(7, "n"), 56)"#), "7 + n = 56");
 }
+
+#[test]
+fn a_kept_expression_of_any_kind_can_be_set_inside_other_math() {
+    // A text sets a kept expression inside other math, bracketed where it must be: {kept.f}^2 is ((x + 2)(x - 2))^2.
+    for src in [
+        r#"keep("f", P("x^2 - 4").factored())"#,
+        r#"keep("f", P(1, 0, -9).div(P(1, 5, 6)))"#,
+        r#"keep("f", P("x") * P("y") + 1)"#,
+        r#"keep("f", sin(P("x")))"#,
+        r#"keep("f", P(1, 2))"#,
+        r#"keep("f", F(3, 4))"#,
+    ] {
+        let out = run(src, None, None).unwrap_or_else(|e| panic!("{src:?} was refused: {e}"));
+        assert!(out.kept["f"].expression, "{src:?} kept {:?} as no expression", out.kept["f"].value);
+    }
+    let out = run(r#"keep("f", "a word")"#, None, None).unwrap();
+    assert!(!out.kept["f"].expression);
+}

@@ -125,7 +125,7 @@ impl Evaluator {
             EnvVal::Val(Value::Complex(Complex::imag_unit())),
         );
         if let Some(f) = figure {
-            env.insert("figure".to_string(), EnvVal::Json(f.clone()));
+            env.insert("figure".to_string(), EnvVal::Json(given_in_picture(f, given)));
         }
         if let Some(g) = given {
             env.insert("given".to_string(), EnvVal::Json(g.clone()));
@@ -704,6 +704,12 @@ impl Evaluator {
                 vals[1].clone()
             }
             ".roots" if vals.len()==1 && matches!(vals[0],Value::Function(_)|Value::Fraction(_))=>crate::polynomial::solve(&vals[0])?,
+            // A polynomial with π or a root among its numbers is named by its degree and terms as any other is.
+            ".name" if matches!(vals[0],Value::Algebraic(_))=>{
+                let p=math_engine_core::Algebraic::from_value(&vals[0])?;
+                let p=p.as_polynomial()?;
+                crate::polynomial::name(p.degree(),p.count(),&vals[1..])?
+            }
             ".dividedBy"|".standard"|".vertexForm"|
             ".coef"|".multiplicity"|".turningPoints"|".minima"|".maxima"|".inflections"|
             ".at"|".leading"|".constant"|".termCount"|".name"|".degree"|".quotient"|".remainder"|".roots"|".complexRoots"
@@ -801,7 +807,15 @@ impl Evaluator {
                 let tex = val.format_latex(show_as)?;
                 let math = match (&val, show_as) {
                     (Value::Rational(_), Some(ShowAs::Decimal | ShowAs::Percent | ShowAs::Money | ShowAs::Integer)) => false,
+                    // A point is math, as a vector is: (3, 3) is set as math wherever it is printed.
+                    (Value::Point(_), _) => true,
                     _ => val.is_math_display(),
+                };
+                // Words are words inside math too: a time kept, 3:05 p.m., is \text{3:05 p.m.} where a line sets it in math.
+                let tex = if !math && !tex.contains('\\') && tex.chars().any(char::is_alphabetic) {
+                    format!("\\text{{{tex}}}")
+                } else {
+                    tex
                 };
                 let number = matches!(val, Value::Rational(_));
                 let expression = val.is_expression_value();
@@ -1083,7 +1097,7 @@ impl Evaluator {
                 let Value::Structured(item)=&vals[0] else{unreachable!()};
                 crate::structure::apply(item,".inDegrees",&[])?
             }
-            "inDegrees" if vals[0].is_real_number()=>{
+            "inDegrees" if vals[0].is_real_number() || crate::numeric::is_estimate(&vals[0])=>{
                 let numerator=eval_binary(BinOp::Mul,vals[0].clone(),crate::classroom::number(180))?;
                 eval_binary(BinOp::Div,numerator,Value::Pi(PiExpr::pi()))?
             }
@@ -1097,15 +1111,31 @@ impl Evaluator {
                     )))
                 }
             },
-            "sin" | "cos" | "tan" | "sec" | "csc" | "cot" => {
-                let angle=angle_as_degrees(&vals[0])?;
-                match trig::special_angle(name,&angle){
+            "sin" | "cos" | "tan" | "sec" | "csc" | "cot" => match angle_as_degrees(&vals[0]) {
+                Ok(angle) => match trig::special_angle(name,&angle){
                     Ok(v)=>v,
                     Err(_) if self.rounding && !angle.checked_div(&Rational::from_ratio(3,4)?)?.is_integer()=>crate::numeric::trig(name,&angle)?,
-                    Err(e)=>return Err(e.into()),
-                }
-            }
-            "asin" | "acos" | "atan" => simplify_pi_value(trig::inverse_angle(name, &vals[0])?),
+                    Err(e)=>return Err(round_for_a_decimal(e,self.rounding,&format!("rounded({name}({}), 0.001)",vals[0])).into()),
+                },
+                // Any other real angle in degrees, as inDegrees(1) (one radian), has a value only as a decimal.
+                Err(_) if self.rounding && vals[0].is_real_number() => crate::numeric::trig_in_degrees(name,&vals[0])?,
+                Err(_) if crate::numeric::is_estimate(&vals[0]) => return Err(DslError::Runtime(
+                    "An angle known only as a decimal is not read as an angle here: round it first, or give it exactly.".into())),
+                Err(_) if vals[0].is_real_number() => return Err(DslError::Runtime(format!(
+                    "{name} of this angle has no exact value here; for a decimal, round it, as rounded({name}(…), 0.001)"))),
+                Err(e) => return Err(e),
+            },
+            // Out of its domain there is no angle at all; any other number that is not a special angle's has one only
+            // as a decimal, in radians.
+            "asin" | "acos" | "atan" => match trig::inverse_angle(name, &vals[0]) {
+                Ok(angle) => simplify_pi_value(angle),
+                Err(e) => match crate::numeric::inverse(name, &vals[0]) {
+                    Ok(estimate) if self.rounding => estimate,
+                    Ok(_) => return Err(round_for_a_decimal(e,false,&format!("rounded(inDegrees({name}({})), 0.1)",vals[0])).into()),
+                    Err(why) if vals[0].is_real_number() || crate::numeric::is_estimate(&vals[0]) => return Err(why.into()),
+                    Err(_) => return Err(e.into()),
+                },
+            },
             // ---------- Polynomials & Solvers & Intervals ----------
             "P" => {
                 // P(given.e): the expression a given holds, read as the problem prints it.
@@ -1682,6 +1712,14 @@ fn principal_root(v:&Value)->Result<Value,DslError>{
     Ok(Exact::complex(&real,&if b.sign()?.is_lt(){imag.neg()}else{imag})?.into_value())
 }
 
+/// A refusal of an exact value that has one as a decimal says how to get it.
+fn round_for_a_decimal(e: MathError, rounding: bool, example: &str) -> MathError {
+    match e {
+        MathError::DomainError(why) if !rounding => MathError::DomainError(format!("{why}; for a decimal, round it, as {example}")),
+        e => e,
+    }
+}
+
 fn angle_as_degrees(v: &Value) -> Result<Rational, DslError> {
     match v {
         Value::Rational(deg) => Ok(deg.clone()),
@@ -1719,6 +1757,69 @@ fn parse_show_as(s: &str) -> Result<ShowAs, DslError> {
         "scientific" => Ok(ShowAs::Scientific),
         "repeating" => Ok(ShowAs::Repeating),
         other => Err(DslError::Runtime(format!("unknown format {other:?}"))),
+    }
+}
+
+/// A picture as the sheet prints it, with the problem's given numbers written in, as the pack's reader writes them
+/// (src/pack_file.py, _given_in): a setting that is "{given.name}" alone is the given itself, and inside a label the
+/// number is written among the words, so "{given.long} cm" is "8 cm". A place with no given, a word given in each
+/// language and {kept.name} are left as they are.
+pub fn given_in_picture(figure: &JsonValue, given: Option<&JsonValue>) -> JsonValue {
+    fn label(v: &JsonValue) -> Option<String> {
+        Some(match v {
+            JsonValue::String(s) => s.clone(),
+            JsonValue::Number(n) => match n.as_i64().filter(|k| k.unsigned_abs() >= 10_000) {
+                Some(k) => {
+                    let digits = k.unsigned_abs().to_string();
+                    let mut out = String::from(if k < 0 { "-" } else { "" });
+                    for (i, c) in digits.chars().enumerate() {
+                        if i > 0 && (digits.len() - i) % 3 == 0 {
+                            out.push(',');
+                        }
+                        out.push(c);
+                    }
+                    out
+                }
+                None => n.to_string(),
+            },
+            JsonValue::Array(items) => items.iter().map(label).collect::<Option<Vec<_>>>()?.join(", "),
+            JsonValue::Bool(b) => b.to_string(),
+            _ => return None,
+        })
+    }
+    let named = |name: &str| given.and_then(|g| g.get(name)).filter(|v| !v.is_object());
+    match figure {
+        JsonValue::Object(map) => JsonValue::Object(map.iter().map(|(k, v)| (k.clone(), given_in_picture(v, given))).collect()),
+        JsonValue::Array(items) => JsonValue::Array(items.iter().map(|v| given_in_picture(v, given)).collect()),
+        JsonValue::String(s) if s.contains("{given.") => {
+            let place = |name: &str| !name.is_empty() && name.starts_with(|c: char| c.is_ascii_lowercase())
+                && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+            if let Some(name) = s.strip_prefix("{given.").and_then(|r| r.strip_suffix('}')).filter(|n| place(n)) {
+                if let Some(v) = named(name) {
+                    return v.clone();
+                }
+            }
+            let mut out = String::new();
+            let mut rest = s.as_str();
+            while let Some(at) = rest.find("{given.") {
+                out.push_str(&rest[..at]);
+                let after = &rest[at + 7..];
+                let filled = after.find('}').map(|end| &after[..end]).filter(|n| place(n)).and_then(|n| named(n).and_then(label).map(|t| (n.len(), t)));
+                match filled {
+                    Some((len, text)) => {
+                        out.push_str(&text);
+                        rest = &after[len + 1..];
+                    }
+                    None => {
+                        out.push_str("{given.");
+                        rest = after;
+                    }
+                }
+            }
+            out.push_str(rest);
+            JsonValue::String(out)
+        }
+        other => other.clone(),
     }
 }
 

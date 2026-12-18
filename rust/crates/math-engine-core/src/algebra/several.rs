@@ -1,14 +1,21 @@
 //! Factoring in several letters over the rationals, each way exact. Letters that always come together are read as
-//! one; terms that share one degree are read with the last letter set to 1, and each factor is made whole again;
-//! otherwise each letter after the first is read as a power of the first (Kronecker's way), the polynomial is
-//! factored in that one letter, and each product of those factors, read back into the letters, is tried by dividing.
+//! one; terms that share one degree are read with the last letter set to 1, and each factor is made whole again; what
+//! a letter's coefficients share is a factor (grouping), and a polynomial of degree 1 in a letter whose two parts
+//! share nothing has none; otherwise each letter after the first is read as a power of the first (Kronecker's way),
+//! the polynomial is factored in that one letter, and each product of those factors, read back into the letters, is
+//! tried by dividing. One too large for that has no factor where, with the other letters set to whole numbers, what is
+//! left in one letter has none.
 use super::{bad, Result, Sparse, Q};
 use crate::{solver, Poly};
 use num_integer::Integer;
 
-/// Read as one letter, the polynomial would pass the degree the factoring in one letter proves its factors in.
+/// The most the polynomial in one letter that Kronecker's way reads it as is factored at.
+const MOST_DEGREE: usize = 160;
+
+/// Read as one letter, the polynomial would pass the degree the factoring in one letter proves its factors in, and
+/// no setting of its other letters showed it has no factor.
 const TOO_LARGE: &str = "This polynomial has too many letters, or too high a power of them, to be factored: read as \
-                         one letter, it would pass degree 16.";
+                         one letter, it would pass degree 160, and it could not be shown to have no factor.";
 
 impl Sparse {
     /// The factors of a polynomial no letter divides, each as often as it divides it, each up to a number.
@@ -21,7 +28,10 @@ impl Sparse {
                 Some(found) => Ok(found),
                 None => match self.dehomogenized(&letters)? {
                     Some(found) => Ok(found),
-                    None => self.kronecker(&letters),
+                    None => match self.grouped(&letters)? {
+                        Some(found) => Ok(found),
+                        None => self.kronecker(&letters),
+                    },
                 },
             },
         }
@@ -90,6 +100,78 @@ impl Sparse {
         Ok(Some(out))
     }
 
+    /// A letter's coefficients, each a polynomial in the other letters: what they all share is a factor, as grouping
+    /// finds a^2x + a^2y - b^2x - b^2y is (a^2 - b^2)(x + y), and the rest is factored again. A polynomial of degree 1
+    /// in a letter whose two parts share nothing has no factor, for one factor would hold no such letter and so go into
+    /// both parts. A letter whose shared part could not be worked out within the work limit says nothing.
+    fn grouped(&self, letters: &[char]) -> Result<Option<Vec<Sparse>>> {
+        for &c in letters {
+            let degree = self.degree_in(c);
+            let Some(shared) = self.content_in(c) else { continue };
+            if shared.degree() > 0 {
+                let mut out = self.exact_div(&shared)?.factors_in_letters()?;
+                out.extend(shared.factors_in_letters()?);
+                return Ok(Some(out));
+            }
+            if degree == 1 {
+                return Ok(Some(vec![self.clone()]));
+            }
+        }
+        Ok(None)
+    }
+
+    /// What every coefficient of a letter shares, a polynomial in the other letters; `None` past the work limit.
+    fn content_in(&self, c: char) -> Option<Sparse> {
+        let mut shared = Sparse::default();
+        for k in 0..=self.degree_in(c) {
+            let part = self.coefficient_in(c, k);
+            if part.0.is_empty() {
+                continue;
+            }
+            shared = shared.gcd(&part).ok()?;
+            if shared.degree() == 0 {
+                break;
+            }
+        }
+        Some(shared)
+    }
+
+    /// Whether, with every letter but one set to a small whole number, what is left in that one letter has no factor,
+    /// keeps its degree, and the polynomial shares nothing across that letter's coefficients. Then the polynomial has
+    /// no factor: a factor would hold that letter, as nothing goes into every coefficient, and set to the numbers it
+    /// would keep a degree of it, as the first coefficient does not vanish there, so it would be a factor of what is
+    /// left. The numbers are only a way to find such a setting; what is left is proved to have no factor exactly.
+    fn irreducible_at_numbers(&self, letters: &[char]) -> Result<bool> {
+        for &x in letters {
+            if self.content_in(x).is_none_or(|shared| shared.degree() > 0) {
+                continue;
+            }
+            let degree = self.degree_in(x);
+            for attempt in 0..6i64 {
+                let at = |c: char| {
+                    let j = letters.iter().position(|&l| l == c).unwrap_or(0) as i64;
+                    Q::from_i64((attempt * 7 + j * 3) % 11 - 5)
+                };
+                let mut coeffs = vec![Q::zero(); degree + 1];
+                for (k, q) in &self.0 {
+                    let mut value = q.clone();
+                    for c in k.chars().filter(|&c| c != x) {
+                        value = value * at(c);
+                    }
+                    coeffs[k.matches(x).count()] = coeffs[k.matches(x).count()].clone() + value;
+                }
+                let one = Poly::new(x, coeffs);
+                if one.degree() != Some(degree) {
+                    continue;
+                }
+                if solver::has_no_factor(&one) {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
     /// Each letter after the first read as a power of the first, high enough that no two terms land on one power: a
     /// factor in the letters is then a factor in the one letter. Each product of the factors found there is read back
     /// into the letters and tried by dividing, the lowest degree first, so what divides does not come apart.
@@ -100,8 +182,8 @@ impl Sparse {
             places.push(places[places.len() - 1] * size);
         }
         let total = places[places.len() - 1] * sizes[sizes.len() - 1];
-        if total > 17 {
-            return Err(bad(TOO_LARGE));
+        if total > MOST_DEGREE + 1 {
+            return if self.irreducible_at_numbers(letters)? { Ok(vec![self.clone()]) } else { Err(bad(TOO_LARGE)) };
         }
         let mut coeffs = vec![Q::zero(); total];
         for (k, q) in &self.0 {
@@ -220,8 +302,27 @@ mod tests {
     }
 
     #[test]
-    fn a_polynomial_too_large_to_read_as_one_letter_is_refused() {
-        let refused = p("a^3b^3c^3 + a + b + c + 1").factors_in_letters().unwrap_err();
-        assert!(refused.to_string().contains("pass degree 16"), "{refused}");
+    fn what_a_letters_coefficients_share_is_a_factor() {
+        factors_into("a^2x + a^2y - b^2x - b^2y", &["a - b", "a + b", "x + y"]);
+        factors_into("x^2y^3 + y^3 + x^2 + 1", &["x^2 + 1", "y + 1", "y^2 - y + 1"]);
+        // Of degree 1 in a letter, with nothing its two parts share: no factor.
+        factors_into("x^6y + x^5 + 1", &["x^6y + x^5 + 1"]);
+    }
+
+    #[test]
+    fn letters_read_as_one_past_degree_16_still_factor() {
+        factors_into("x^4y^2 - z^6", &["x^2y - z^3", "x^2y + z^3"]);
+        factors_into("a^3b^3c^3 + a + b + c + 1", &["a^3b^3c^3 + a + b + c + 1"]);
+        factors_into("x^6y^6z^6 + x^5 + 1", &["x^6y^6z^6 + x^5 + 1"]);
+        factors_into("x^8y^8 - 1", &["xy - 1", "xy + 1", "x^2y^2 + 1", "x^4y^4 + 1"]);
+    }
+
+    #[test]
+    fn one_too_large_to_read_as_one_letter_is_shown_to_have_no_factor_or_refused() {
+        // Set y = z = 1 or so, what is left in x has no factor and keeps its degree.
+        factors_into("x^6 + y^6 + z^6 + x^5y + 1", &["x^6 + y^6 + z^6 + x^5y + 1"]);
+        // A product of two such is not guessed at.
+        let refused = p("(x^6 + y^6 + z^6 + x^5y + 1)(x^6 + y^6 + z^6 + y^5z + 2)").factors_in_letters().unwrap_err();
+        assert!(refused.to_string().contains("pass degree 160"), "{refused}");
     }
 }

@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 use crate::{trig, Exact, MathError, Poly, RadicalSum, Rational, Value};
 
 mod factors;
-pub(crate) use factors::rational_parts;
+mod zassenhaus;
+pub(crate) use factors::{has_no_factor, rational_parts};
 
 /// Exact real interval `(low, high)` with optional open/closed endpoints and ±infinity.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -136,11 +137,16 @@ impl Interval {
     /// An interval as a stated answer writes it: an inequality in one letter, x > 3, 3 < x, -2 \le x < 2 or x \geq 3,
     /// interval notation, (3, \infty) or [-2, 2), or every number, all real numbers. None where it is none of these.
     pub fn read(stated: &str) -> Option<Self> {
+        if let Some(chain) = crate::region::and_chain(stated) {
+            return Self::read(&chain);
+        }
+        // \left and \right go before the signs are read, so that \left[ is not read as \le.
         let mut s = stated.trim().replace("\\(", "").replace("\\)", "").replace('$', "");
         for (from, to) in [
+            ("\\left", ""), ("\\right", ""),
             ("\\geqslant", ">="), ("\\leqslant", "<="), ("\\geq", ">="), ("\\leq", "<="), ("\\ge", ">="), ("\\le", "<="),
             ("\\gt", ">"), ("\\lt", "<"), ("≥", ">="), ("≤", "<="), ("\\infty", "inf"), ("∞", "inf"), ("−", "-"),
-            ("\\left", ""), ("\\right", ""), ("\\,", ""),
+            ("\\,", ""),
         ] {
             s = s.replace(from, to);
         }

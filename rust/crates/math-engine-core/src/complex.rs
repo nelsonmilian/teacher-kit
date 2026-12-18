@@ -216,23 +216,7 @@ impl Complex {
         if !s.contains('i') {
             return Ok(Self::from_real(Rational::parse(&s)?));
         }
-        // The sign that joins the two parts: a + or - after the first character whose last non-space character
-        // before it ends a number or the i.
-        let chars: Vec<(usize, char)> = s.char_indices().collect();
-        let mut split_at = None;
-        for (n, (idx, c)) in chars.iter().enumerate() {
-            if n == 0 || !(*c == '+' || *c == '-') {
-                continue;
-            }
-            let before = chars[..n].iter().rev().map(|(_, c)| *c).find(|c| !c.is_whitespace());
-            if matches!(before, Some(b) if b.is_ascii_digit() || b == 'i' || b == ')') {
-                split_at = Some(*idx);
-            }
-        }
-        let (first, second) = match split_at {
-            Some(pos) => (s[..pos].trim(), s[pos..].trim()),
-            None => (s.as_str(), ""),
-        };
+        let (first, second) = parts(&s);
         let imag = |part: &str| -> Option<Result<Rational, MathError>> {
             let compact: String = part.chars().filter(|c| !c.is_whitespace()).collect();
             let coeff = compact.strip_suffix('i')?;
@@ -265,6 +249,41 @@ impl Complex {
             return Ok(Self::new(re, im?));
         }
         Err(MathError::ParseError(format!("invalid complex number: {raw:?}")))
+    }
+
+    /// Whether a complex number read by `parse` is written out: no 1 written in front of i, and no part that is 0.
+    /// 5 - i, -i and 2i are; 5 - 1i, -1i, 0 + 2i and 3 + 0i are not.
+    pub fn written_out(raw: &str) -> bool {
+        let s = raw.trim().replace('−', "-");
+        let (first, second) = parts(&s);
+        let written_out = [first, second].into_iter().filter(|part| !part.is_empty()).all(|part| {
+            let compact: String = part.chars().filter(|c| !c.is_whitespace() && !matches!(c, '+' | '-' | '(' | ')')).collect();
+            let number = compact.strip_suffix('i').unwrap_or(&compact);
+            let one = compact.ends_with('i') && Rational::parse(number).is_ok_and(|q| q.is_one());
+            let nothing = !second.is_empty() && Rational::parse(number).is_ok_and(|q| q.is_zero());
+            !one && !nothing
+        });
+        written_out
+    }
+}
+
+/// The two parts of a complex number as it is written: the sign that joins them is a + or - after the first
+/// character whose last non-space character before it ends a number or the i.
+fn parts(s: &str) -> (&str, &str) {
+    let chars: Vec<(usize, char)> = s.char_indices().collect();
+    let mut split_at = None;
+    for (n, (idx, c)) in chars.iter().enumerate() {
+        if n == 0 || !(*c == '+' || *c == '-') {
+            continue;
+        }
+        let before = chars[..n].iter().rev().map(|(_, c)| *c).find(|c| !c.is_whitespace());
+        if matches!(before, Some(b) if b.is_ascii_digit() || b == 'i' || b == ')') {
+            split_at = Some(*idx);
+        }
+    }
+    match split_at {
+        Some(pos) => (s[..pos].trim(), s[pos..].trim()),
+        None => (s, ""),
     }
 }
 

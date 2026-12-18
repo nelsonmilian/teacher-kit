@@ -227,6 +227,8 @@ impl Region {
             ("\\text{ or }", " or "),
             ("\\text{or}", " or "),
             ("\\text{ o }", " o "),
+            ("\\text{ and }", " and "),
+            ("\\text{and}", " and "),
             ("\\leq", "≤"),
             ("\\geq", "≥"),
             ("\\le", "≤"),
@@ -282,6 +284,7 @@ impl Region {
         let s = s.replace(" or ", "∪").replace(" o ", "∪").replace(';', "∪");
         let mut todo: Vec<_> = self.pieces.iter().collect();
         for part in s.split('∪') {
+            let part = and_chain(part).unwrap_or_else(|| part.to_owned());
             let Some(i) = todo.iter().position(|b| b.matches(part.trim(), &letter)) else {
                 return false;
             };
@@ -290,6 +293,47 @@ impl Region {
         todo.is_empty()
     }
 }
+/// Two bounds on one letter joined by "and", as the one inequality they say together: x > -2 and x < 2 is
+/// -2 < x < 2, and x \le 5 \text{ and } x \ge 0 is 0 ≤ x ≤ 5. None where it is not one bound from below and one from
+/// above, each a letter against a number.
+pub(crate) fn and_chain(stated: &str) -> Option<String> {
+    let mut s = stated.replace("\\left", "").replace("\\right", "");
+    for (from, to) in [
+        ("\\text{ and }", " and "), ("\\text{and}", " and "), ("\\land", " and "), ("\\wedge", " and "), ("∧", " and "),
+        ("\\geqslant", "≥"), ("\\leqslant", "≤"), ("\\geq", "≥"), ("\\leq", "≤"), ("\\ge", "≥"), ("\\le", "≤"),
+        (">=", "≥"), ("<=", "≤"), ("\\gt", ">"), ("\\lt", "<"),
+    ] {
+        s = s.replace(from, to);
+    }
+    let clauses: Vec<&str> = s.split(" and ").map(str::trim).collect();
+    let [one, other] = clauses.as_slice() else { return None };
+    // A clause as its letter, its number, whether it bounds from below, and whether it takes in its number.
+    let read = |clause: &str| -> Option<(String, String, bool, bool)> {
+        let at: Vec<(usize, char)> = clause.char_indices().filter(|(_, c)| "<>≤≥".contains(*c)).collect();
+        let [(i, sign)] = at.as_slice() else { return None };
+        let (a, b) = (clause[..*i].trim(), clause[i + sign.len_utf8()..].trim());
+        let letter = |t: &str| t.chars().count() == 1 && t.chars().all(char::is_alphabetic);
+        let less = matches!(sign, '<' | '≤');
+        let closed = matches!(sign, '≤' | '≥');
+        if letter(a) && !letter(b) && !b.is_empty() {
+            Some((a.to_owned(), b.to_owned(), !less, closed))
+        } else if letter(b) && !letter(a) && !a.is_empty() {
+            Some((b.to_owned(), a.to_owned(), less, closed))
+        } else {
+            None
+        }
+    };
+    let (x, a, a_below, a_closed) = read(one)?;
+    let (y, b, b_below, b_closed) = read(other)?;
+    if x != y || a_below == b_below {
+        return None;
+    }
+    let ((low, low_closed), (high, high_closed)) =
+        if a_below { ((a, a_closed), (b, b_closed)) } else { ((b, b_closed), (a, a_closed)) };
+    let mark = |closed: bool| if closed { "≤" } else { "<" };
+    Some(format!("{low} {} {x} {} {high}", mark(low_closed), mark(high_closed)))
+}
+
 impl Band {
     fn matches(&self, part: &str, letter: &str) -> bool {
         let end = |v: &Option<Value>, s: &str, lo: bool| {

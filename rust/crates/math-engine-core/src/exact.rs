@@ -387,6 +387,11 @@ impl Exact {
         shared.is_one() && least.is_some_and(|l| l < Rational::one()) && !rooted
     }
 
+    /// Whether a root of a number is in this number: √2 and 2 + ∛(3π) have one, and 2, π and ln 2 have none.
+    pub(crate) fn has_root(&self) -> bool {
+        self.num.iter().chain(&self.den).any(|(p, _)| p.powers.iter().any(|(atom, _)| matches!(atom, Atom::Prime(_) | Atom::Radicand(_))))
+    }
+
     /// Whether this number has no function in it: made of whole numbers, their roots and π, with no e and no log.
     pub(crate) fn plain(&self) -> bool {
         self.num.iter().chain(&self.den).all(|(p, _)| {
@@ -801,6 +806,58 @@ impl Exact {
         Some(candidate)
     }
 
+    /// The number whose n-th power this is, as a sum, where it is one: π^2 + 2π + 1 is the square of π + 1, and
+    /// ∛4 + 2∛6 + ∛9 the square of ∛2 + ∛3. Its terms are found one at a time from the first in an order that
+    /// multiplying keeps, each power of π or a root standing as a letter would: the first is the root of the first
+    /// term, and each next one the first term left over n times the first found to the power n − 1. A root's power
+    /// that passes 1 when multiplied is a whole number out in front and can upset that order, so each thing is tried
+    /// first in turn. What is found is taken to the n-th power again, so nothing is taken on trust; an even root is the
+    /// one above zero. `None` where no such sum is found.
+    fn power_root(&self, n: u32) -> Option<Self> {
+        if !is_unit(&self.den) || !self.is_real() || self.num.is_empty() {
+            return None;
+        }
+        if self.num.len() == 1 {
+            return self.root(n).ok();
+        }
+        let atoms: std::collections::BTreeSet<&Atom> = self.num.iter().flat_map(|(p, _)| p.powers.iter().map(|(a, _)| a)).collect();
+        let atoms: Vec<&Atom> = atoms.into_iter().collect();
+        (0..atoms.len().min(8)).find_map(|i| {
+            let mut order = vec![atoms[i]];
+            order.extend(atoms.iter().copied().filter(|a| *a != atoms[i]));
+            self.power_root_in(n, &order)
+        })
+    }
+
+    /// The root `power_root` finds with its terms ordered by the powers of these things, the first thing first.
+    fn power_root_in(&self, n: u32, atoms: &[&Atom]) -> Option<Self> {
+        let power = |p: &Product, x: &Atom| p.powers.iter().find(|(y, _)| y == x).map_or_else(Rational::zero, |(_, k)| k.clone());
+        let order = |a: &Product, b: &Product| {
+            atoms.iter().map(|x| power(a, x).cmp(&power(b, x))).find(|o| o.is_ne()).unwrap_or(std::cmp::Ordering::Equal)
+        };
+        let first = |s: &Sum| -> Option<(Product, Rational)> { s.iter().max_by(|(a, _), (b, _)| order(a, b)).cloned() };
+        let lead = first(&self.num)?;
+        let top = Self::sum(vec![lead]).root(n).ok()?;
+        let times = Self::rational(Rational::from_i64(n.into())).mul(&top.pow(n as i32 - 1).ok()?).ok()?;
+        let mut found = top;
+        for _ in 0..self.num.len() + 2 {
+            let left = self.add(&found.pow(n as i32).ok()?.neg()).ok()?;
+            if left.is_zero() {
+                return match found.sign().ok()? {
+                    std::cmp::Ordering::Less if n.is_multiple_of(2) => Some(found.neg()),
+                    _ => Some(found),
+                };
+            }
+            // A term outside the things ordered, as a root of a sum the powers brought in, ends the search.
+            if !is_unit(&left.den) || left.num.iter().any(|(p, _)| p.powers.iter().any(|(a, _)| !atoms.contains(&a))) {
+                return None;
+            }
+            let next = Self::sum(vec![first(&left.num)?]).div(&times).ok()?;
+            found = found.add(&next).ok()?;
+        }
+        None
+    }
+
     pub fn root(&self, n: u32) -> Result<Self> {
         if !(1..=64).contains(&n) {
             return Err(domain("root takes n from 1 to 64"));
@@ -810,6 +867,18 @@ impl Exact {
         }
         if self.den.len() == 1 && !is_unit(&self.den) {
             return Self::sum(self.num.clone()).root(n)?.div(&Self::sum(self.den.clone()).root(n)?);
+        }
+        if self.den.len() > 1 && self.is_real() {
+            let (top, bottom) = (Self::sum(self.num.clone()), Self::sum(self.den.clone()));
+            // Above and below each a power, the root is the root of each: √(1/(π + 1)^2) is 1/(π + 1).
+            if let (Some(a), Some(b)) = (top.power_root(n), bottom.power_root(n)) {
+                return a.div(&b);
+            }
+            // Otherwise the root of the top times the bottom n − 1 times, over the bottom: over its size for an even
+            // root, as a bottom such as π^2 − 23 is below zero.
+            let under = top.mul(&bottom.pow(n as i32 - 1)?)?;
+            let below = if n.is_multiple_of(2) && bottom.sign()?.is_lt() { bottom.neg() } else { bottom };
+            return under.root(n)?.div(&below);
         }
         let power = Rational::from_ratio(1, n.into())?;
         if self.num.len() != 1 {
@@ -823,6 +892,9 @@ impl Exact {
                 if let Some(simpler) = self.denest_sum(&mut 24) {
                     return simpler.root(n / 2);
                 }
+            }
+            if let Some(found) = self.power_root(n) {
+                return Ok(found);
             }
             let nested = |radicand| {
                 let factor = (Atom::Radicand(Box::new(radicand)), power.clone());
@@ -855,6 +927,9 @@ impl Exact {
             }
         }
         let (p, c) = &self.num[0];
+        if !p.imag && is_unit(&self.den) && c.is_negative() && n.is_multiple_of(2) {
+            return Err(domain("even root of negative number is not real"));
+        }
         if !is_unit(&self.den) || p.imag || (c.is_negative() && n.is_multiple_of(2)) {
             return Err(domain("expected a real root of a single term"));
         }

@@ -397,6 +397,28 @@ fn the_unit_of_the_answer_is_the_one_asked_for_and_worked_into() {
     );
 }
 
+#[test]
+fn a_key_signed_in_another_unit_than_the_question_asks_for_is_doubted() {
+    let sum = |text: &str, answer: &str| json!({"text": {"en": text}, "answer": answer, "check": "given.a + given.b", "given": {"a": 25, "b": 22}});
+    for (text, good, bad, doubt) in [
+        ("How many cents are {given.a} cents and {given.b} cents?", "47¢", "$47", "asks for ¢ and the answer uses $"),
+        ("How many dollars are {given.a} dollars and {given.b} dollars?", "$47", "47¢", "asks for $ and the answer uses ¢"),
+        ("An angle measures {given.a} degrees plus {given.b} degrees. What is its measure?", "47°", "$47", "asks for ° and the answer uses $"),
+    ] {
+        passes(pack(sum(text, good)));
+        doubted(sum(text, bad), &format!("The en question {doubt}. Check the unit."));
+    }
+    // Each language is read in its own words, with its own key.
+    doubted(
+        json!({"text": {"en": "How many cents in all?", "es": "¿Cuántos centavos hay en total?"}, "answer": {"en": "47¢", "es": "47 $"},
+               "check": "given.a + given.b", "given": {"a": 25, "b": 22}}),
+        "The es question asks for ¢ and the answer uses $. Check the unit.",
+    );
+    // An angle with a price is about money, and a unit the pack declares is checked where the check is compared.
+    passes(pack(sum("A protractor that measures an angle in degrees costs {given.a} dollars and {given.b} dollars of tax. What is the price?", "$47")));
+    fails(json!({"text": {"en": "How many cents in all?"}, "answer": "$47", "unit": {"en": "cents"}, "check": "given.a + given.b", "given": {"a": 25, "b": 22}}), "Check the unit");
+}
+
 fn board_problem(extra: Value) -> Value {
     let mut p = json!({
         "text": {"en": "A board is 3 ft long. How long is it in inches?"},
@@ -963,4 +985,191 @@ fn a_set_a_trap_gives_is_written_in_braces_as_the_answer_is() {
     assert_eq!(r.traps, vec![json!(r"\{2\}")]);
     let r = result(&sets("1, 2, 3, 4, 5, 8"));
     assert_eq!(r.traps, vec![json!("2")]);
+}
+
+#[test]
+fn a_picture_with_the_given_numbers_in_its_labels_is_read_as_the_sheet_prints_it() {
+    passes(pack(json!({
+        "text": {"en": "Find the area."},
+        "answer": "56",
+        "given": {"long": 8, "wide": 7},
+        "figure": {"shape": [[0, 0], [8, 0], [8, 7], [0, 7]], "sides": ["{given.long} cm", "{given.wide} cm", "", ""]},
+        "check": "F(split(figure.sides[0], \" \")[0]) * F(split(figure.sides[1], \" \")[0])"
+    })));
+}
+
+#[test]
+fn a_trap_that_gives_several_mistakes_as_one_list_is_refused() {
+    let sum = |trap: Value| json!({"text": {"en": "Add {given.a} and {given.b}."}, "answer": "7/12", "given": {"a": "1/4", "b": "1/3"},
+                                   "check": "F(given.a) + F(given.b)", "trap": trap});
+    let tops = "let a = Fraction(given.a)\nlet b = Fraction(given.b)\n(a.top + b.top) / (a.bottom + b.bottom)";
+    let product = "let a = Fraction(given.a)\nlet b = Fraction(given.b)\n(a.top + b.top) / (a.bottom * b.bottom)";
+    fails(
+        sum(json!("let a = Fraction(given.a)\nlet b = Fraction(given.b)\n[(a.top + b.top) / (a.bottom + b.bottom), (a.top + b.top) / (a.bottom * b.bottom)]")),
+        "trap gives 2 answers, 2/7, 1/6, where the answer is one. One mistake leads to one answer. For several known mistakes, \
+         give each a table of its own: [[problem.trap]]",
+    );
+    fails(sum(json!("[F(given.b) + F(given.a), F(given.a) * F(given.b)]")), "where the answer is one, and one of them is the right answer.");
+    // Each mistake in a table of its own is what the key prints.
+    let two = result(&pack(sum(json!([{"gives": tops, "mistake": {"en": "adds the tops and adds the bottoms"}},
+                                      {"gives": product, "mistake": {"en": "adds the tops over the product of the bottoms"}}]))));
+    assert!(two.ok && two.doubts.is_empty(), "{:?} {:?}", two.errors, two.doubts);
+    assert_eq!(two.traps, vec![json!("2/7"), json!("1/6")]);
+    // One mistake that leads to several answers is one table, and an answer of several takes a trap of as many.
+    passes(pack(json!({"text": {"en": "Solve x^2 - {given.b}x = 0, where x is not 0."}, "given": {"b": 5}, "answer": "5",
+                       "check": "filter(P(1, -given.b, 0).roots(), \"x\", x != 0)[0]",
+                       "trap": [{"gives": "P(1, -given.b, 0).roots()", "mistake": {"en": "keeps the solution that is ruled out"}}]})));
+    passes(pack(json!({"text": {"en": "Solve x^2 - {given.b}x = 0."}, "given": {"b": 5}, "answer": "0, 5",
+                       "check": "P(1, -given.b, 0).roots()", "trap": "[0, -given.b]"})));
+}
+
+#[test]
+fn an_answer_typed_in_each_language_or_in_pieces_is_written_down() {
+    let day = |check: &str| {
+        pack_with(
+            json!({"langs": ["en", "es"]}),
+            json!({"text": {"en": "Today is Monday. What day is it in {given.more} days?", "es": "Hoy es lunes. ¿Qué día será en {given.more} días?"},
+                   "given": {"more": 4}, "show_as": "text", "answer": {"en": "Friday", "es": "viernes"}, "check": check}),
+        )
+    };
+    fails_in(day(r#"if language == "es" { "viernes" } else { "Friday" }"#), "check only writes the answer down");
+    fails_in(day("extra(given.more)\nif language == \"es\" { \"viernes\" } else { \"Friday\" }"), "check works something out and then returns something else");
+    fails_in(day(r#"["Friday", "viernes"][if language == "es" { 1 } else { 0 }]"#), "check only writes the answer down");
+    // Each language's list of days, read with the problem's number, is work.
+    passes(day(
+        "let days = if language == \"es\" { [\"domingo\", \"lunes\", \"martes\", \"miércoles\", \"jueves\", \"viernes\", \"sábado\"] } \
+         else { [\"Sunday\", \"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\"] }\ndays[mod(1 + given.more, known(7))]",
+    ));
+    // A comparison of the problem's own numbers decides between words: that is work.
+    passes(pack(json!({"text": {"en": "Lila completes 18 of her 30 passes. Omar completes 20 of his 35 passes. Who has the better rate?"},
+                       "answer": "Lila", "check": r#"if 18 / 30 > 20 / 35 { "Lila" } else { "Omar" }"#, "given": null})));
+    let typed = |text: &str, answer: &str, check: &str| json!({"text": {"en": text}, "answer": answer, "show_as": "text", "check": check, "given": null});
+    fails(typed("Integrate 3x^2 - 4x + 4.", "x^3 - 2x^2 + 4x + C", r#"join(["x^3 - 2x^2 + 4x", "+ C"], " ")"#), "only writes the answer down");
+    fails(typed("Is 7 odd?", "yes", r#"join(["", "yes"], "")"#), "only writes the answer down");
+    passes(pack(json!({"text": {"en": "A line has slope {given.m} and passes through (0, 7). Write its equation."}, "given": {"m": 2},
+                       "answer": "y = 2x + 7", "show_as": "text", "check": r#"join(["y = ", given.m, "x + ", 7], "")"#})));
+}
+
+#[test]
+fn several_of_the_problems_own_numbers_asked_for_in_another_form_are_handed_back_as_a_list() {
+    let each = |text: Value, answer: &str, check: &str| json!({"text": text, "answer": answer, "check": check, "given": null});
+    for (text, answer, check) in [
+        ("Write each as a decimal: 1/2, 3/4 and 5/8.", "0.5, 0.75, 0.625", "[F(1, 2), F(3, 4), F(5, 8)]"),
+        ("Write 0.35 and 0.6 as fractions.", "7/20, 3/5", r#"[F("0.35"), F("0.6")]"#),
+        ("What are 1/4 and 1/2 as percents?", "25%, 50%", "[F(1, 4), F(1, 2)]"),
+        ("Write these 3 fractions in simplest form: 2/4, 3/5, 6/8.", "1/2, 3/5, 3/4", "[F(2, 4), F(3, 5), F(6, 8)]"),
+    ] {
+        passes(pack(each(json!({"en": text}), answer, check)));
+    }
+    passes(pack_with(json!({"langs": ["en", "es"]}),
+        each(json!({"en": "Write 1/2 and 3/4 as decimals.", "es": "Escribe 1/2 y 3/4 como decimales."}), "0.5, 0.75", "[F(1, 2), F(3, 4)]")));
+    // The same writing back, another number in the problem, a number it does not state, something to work out, a
+    // list that leaves one out, and a language that states others are the answer written down.
+    for (text, answer, check) in [
+        ("Write each as a decimal: 1/2, 3/4 and 5/8.", "1/2, 3/4, 5/8", "[F(1, 2), F(3, 4), F(5, 8)]"),
+        ("Ana has 1/2 of a pie and Ben has 3/4. Each eats 5 slices. Write each as a decimal.", "0.5, 0.75", "[F(1, 2), F(3, 4)]"),
+        ("Write each as a decimal: 1/2 and 3/4.", "0.5, 0.8", "[F(1, 2), F(4, 5)]"),
+        ("Add 1/4 to 1/4, and 1/4 to 1/2.", "1/2, 3/4", "[F(1, 2), F(3, 4)]"),
+        ("Two numbers add to 10 and differ by 4.", "7, 3", "[7, 3]"),
+        ("Write each as a decimal: 1/2, 3/4 and 5/8.", "0.5, 0.75", "[F(1, 2), F(3, 4)]"),
+    ] {
+        fails(each(json!({"en": text}), answer, check), "check only writes the answer down");
+    }
+    fails_in(pack_with(json!({"langs": ["en", "es"]}),
+        each(json!({"en": "Write 1/2 and 3/4 as decimals.", "es": "Escribe 1/2 y 3/5 como decimales."}), "0.5, 0.75", "[F(1, 2), F(3, 4)]")),
+        "check only writes the answer down");
+}
+
+#[test]
+fn a_number_hidden_in_a_texts_length_is_used_and_a_fields_name_is_not() {
+    let weeks = |check: &str| json!({"text": {"en": "How many days are in {given.w} weeks?"}, "given": {"w": 3}, "answer": "21", "check": check});
+    doubted(weeks(r#"given.w * len("sevenss")"#), r#"check uses 7 (written len("sevenss")), which the problem does not state"#);
+    // The name of a field is a name, as the place a list is read at is: only the 7 is a number the check uses.
+    let r = result(&pack(weeks("let table = record(\"week 9\", 7)\ngiven.w * table[\"week 9\"]")));
+    assert!(r.ok, "{:?}", r.errors);
+    assert_eq!(r.doubts.len(), 1, "{:?}", r.doubts);
+    assert!(r.doubts[0].starts_with("check uses 7, which the problem does not state."), "{:?}", r.doubts);
+    passes(pack(weeks("let table = record(\"week 9\", known(7))\ngiven.w * table[\"week 9\"]")));
+}
+
+#[test]
+fn a_known_fact_the_kit_holds_is_held_to_what_it_says() {
+    let each = |text: &str, answer: &str, check: &str| json!({"text": {"en": text}, "given": {"n": 4}, "answer": answer, "check": check});
+    fails(
+        each("How many cents is {given.n} nickels?", "40", r#"given.n * known(10, "cents in a nickel")"#),
+        r#"known(10, "cents in a nickel"): a nickel is 5 cents. The kit looks it up: coin("nickel")."#,
+    );
+    fails(
+        each("How many ounces are in {given.n} pounds?", "56", r#"given.n * known(14, "ounces in a pound")"#),
+        r#"known(14, "ounces in a pound"): 1 lb is 16 oz. Use that number, or have the kit turn one into the other: unit(qty(1, "lb"), "oz")."#,
+    );
+    // The fact as the kit holds it, or turned over, and a fact the kit does not hold, are taken as said.
+    passes(pack(each("How many cents is {given.n} nickels?", "20", r#"given.n * known(5, "cents in a nickel")"#)));
+    passes(pack(each("How many ounces are in {given.n} pounds?", "64", r#"given.n * known(16, "ounces in a pound")"#)));
+    passes(pack(each("How many pounds are {given.n} ounces?", "1/4", r#"given.n * known(1/16, "pounds in an ounce")"#)));
+    passes(pack(each("How many legs do {given.n} spiders have?", "32", r#"given.n * known(8, "legs on a spider")"#)));
+}
+
+#[test]
+fn a_statement_of_logic_typed_apart_from_the_printed_one_is_doubted() {
+    let always = |answer: &str, check: &str| {
+        json!({"text": {"en": r"Is \((p \land q) \to p\) true whatever p and q are?"}, "answer": answer, "show_as": "text", "check": check, "given": null})
+    };
+    doubted(
+        always("no", r#"if Logic("(p or q) -> p").always() { "yes" } else { "no" }"#),
+        "check writes (p or q) -> p, and the problem prints (p ∧ q) → p: another statement. Give it once, in a given, and the words \
+         and the check read the same one: {given.s} in the text and Logic(given.s) in the check.",
+    );
+    // The same statement typed with words, or one in other letters, which is something else, is left as it is.
+    passes(pack(always("yes", r#"if Logic("(p and q) -> p").always() { "yes" } else { "no" }"#)));
+    passes(pack(always("no", r#"if Logic("(p and r) -> r").always() { "no" } else { "no" }"#)));
+}
+
+#[test]
+fn a_decimal_asked_for_where_the_check_gives_one_that_never_ends_says_to_round_it() {
+    let share = |answer: &str| {
+        json!({"text": {"en": "Share {given.a} pizza among {given.b} friends. Write each share as a decimal."}, "given": {"a": 1, "b": 3},
+               "answer": answer, "show_as": "decimal", "check": "F(given.a, given.b)"})
+    };
+    let says = "The problem asks for a decimal (show_as = \"decimal\"), and 1/3 has none that ends. Round it in the check to the place \
+                the problem names, as rounded(value, 0.01) for hundredths, or write its digits repeating with show_as = \"repeating\".";
+    fails(share("1/3"), says);
+    fails(share("0.33"), says);
+    passes(pack(json!({"text": {"en": "Share {given.a} pizza among {given.b} friends. Write each share as a decimal."}, "given": {"a": 1, "b": 3},
+                       "answer": "0.33", "show_as": "decimal", "check": "rounded(F(given.a, given.b), 0.01)"})));
+}
+
+#[test]
+fn an_answer_in_a_languages_own_digits_says_how_the_pack_reads_them() {
+    let hall = |numbers: Value| {
+        pack_with(
+            json!({"langs": ["ar"], "numbers": numbers}),
+            json!({"text": {"ar": "في القاعة {given.rows} صفوف من {given.per_row} كراسي. كم كرسيًا؟"}, "answer": "٤٢"}),
+        )
+    };
+    fails_in(
+        hall(json!({})),
+        "If that is how the pack's language writes its numbers, the pack says so and they are read that way: [numbers.ar] with \
+         digits = \"٠١٢٣٤٥٦٧٨٩\".",
+    );
+    passes(hall(json!({"ar": {"digits": "٠١٢٣٤٥٦٧٨٩"}})));
+}
+
+#[test]
+fn a_written_fraction_stated_in_latex_is_typeset_or_refused() {
+    let over = |answer: &str, show_as: Option<&str>| {
+        json!({"text": {"en": "Write 3/4 with denominator {given.d}."}, "given": {"d": 12}, "answer": answer, "show_as": show_as,
+               "check": "Fraction(3, 4).over(given.d)"})
+    };
+    fails(over(r"\frac{9}{12}", None), r#"The answer \frac{9}{12} is written in LaTeX. Add show_as = "math", so the key typesets it."#);
+    fails(over(r"\frac{9}{12}", Some("fraction")), r#"The answer \frac{9}{12} is written in LaTeX."#);
+    passes(pack(over(r"\frac{9}{12}", Some("math"))));
+    passes(pack(over("9/12", None)));
+    // Text a check puts together is the answer as it is written.
+    let coded = json!({"text": {"en": "Write 3/4 with denominator {given.d}."}, "given": {"d": 12}, "answer": r"\frac{9}{12}",
+                       "check": r#"join(["\\frac{", 3 * 3, "}{", given.d, "}"], "")"#});
+    fails(coded.clone(), r#"The answer \frac{9}{12} is written in LaTeX."#);
+    // A number the check works out is printed from its value, however it is stated.
+    passes(pack(json!({"text": {"en": "Write {given.a}/{given.b} in simplest form."}, "given": {"a": 9, "b": 12}, "answer": r"\frac{3}{4}",
+                       "check": "F(given.a, given.b)"})));
 }
