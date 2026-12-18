@@ -299,6 +299,8 @@ The battery is `tools/random_battery.mjs`, kept in the repo since 2026-12-07. A 
 
 The batteries of the earlier batches are in it too, each as one kind with one file in `tools/battery/`. `node tools/random_battery.mjs` runs all six in about four minutes, and `--list` says what each asks.
 
+**Removed on 2026-12-17**, with the JavaScript checker: the battery ran the JavaScript engine against the library, and both are gone. A battery for the Rust engine would be new work.
+
 | Kind | What it makes at random | What the engine is set beside |
 |---|---|---|
 | `numbers` | numbers with roots and π, of ordinary size and large | the library's digits, to 40 places |
@@ -348,6 +350,8 @@ This is what a check that calls the library would have needed. Since 2026-12-14 
 
 ### How the library reaches the command line
 
+So it stood until 2026-12-17, when these files were removed at the cutover.
+
 Decided on 2026-12-06: the repo carries it, compressed.
 
 - `web/vendor/compute-engine-0.212.0.tgz` is the release's own built files, 26 modules and its licence: 5.9 MB, 1.8 MB compressed.
@@ -362,6 +366,8 @@ A page does not load it, from the CDN or anywhere else (decided 2026-12-14).
 Parts 1 and 2 are closed: 35 gaps, every one built in the JavaScript math engine.
 
 **Decided (2026-12-14):** Keep Compute Engine (`web/vendor/compute-engine-0.212.0.tgz`) and SymPy strictly as independent test and oracle checkers. Neither is loaded by generated pages or bundled into the skills; both stay in the repository's verification harness (tests, `tools/random_battery.mjs`, `tools/oracle_sympy.py`, and `tools/oracle_classroom.py`) as an independent second opinion against both the JavaScript and Rust/WASM engines.
+
+**Decided (2026-12-16), done 2026-12-17:** the Compute Engine and the tests that compare the engines go at the cutover, after parity. They are gone: the library, `web/algebra.mjs`, `tools/get_algebra.py`, the battery and the parity tools. SymPy stays, in `tools/oracle_sympy.py`, `tools/oracle_classroom.py` and the Python tests, as the second opinion on the Rust engine.
 
 What could come next in algebra, if it is wanted: a call that finds every zero of a function of a letter exactly. It is the one thing in this batch a problem set would ask for that has no single call.
 

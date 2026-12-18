@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **The math engine checks every answer, and the JavaScript checker is gone.** A pack, a lesson plan or an items file is checked in Rust, and its checks are written in the math engine's language; a file with no `checker` line is read in it, and `checker = "js"` is refused with a pointer to the guide's table for moving a check. What went with the JavaScript checker:
+  - the checker in `web/core.js`, about 5,400 lines, and sval, the interpreter that ran a check apart from the page; the page keeps what it draws, fills in and grades with (`show`, `tex`, the pictures, `drawnChecks`, `gradeTyped`);
+  - `loops` and `everywhere`, the fixtures that tested only that checker, and the tests that ran each check both ways;
+  - the Compute Engine with `web/algebra.mjs` and `tools/get_algebra.py`, the random battery, and the parity tools (`function_parity`, `check_trig_parity`), which compared the two engines. SymPy stays as the second opinion;
+  - the JavaScript column of the verification matrix: each case now passes in Rust alone, and every case that passed in both still passes.
+  The answer box still grades a typed answer in the page, off unless switched on. The skills, the guides and the docs say checks are in the math engine's language.
+
+- **What the JavaScript checker did and Rust did not, Rust now does.** Moving the checker's tests to the Rust engine found 38 things it did that Rust did not, and each is closed with a test of its own; what is left is listed in [the cutover's page](docs/cutover-parity.md#found-at-the-cutover-still-open).
+  - Factoring has no bound on the degree: a polynomial in one letter or several is factored exactly, (a + b)(a − b)(x + y) and (x²y + z³)(x²y − z³), or shown to have no factor. A shared factor with π in it comes out in front, 2(πx + 2).
+  - The root of a square is its size, √((π − 4)²) = 4 − π and √((x + y)²) = |x + y|. A function at a point where it has no real value, ln(cos 2), is refused.
+  - An angle with no exact value is a decimal when rounded: `rounded(inDegrees(atan(3 / 4)), 0.1)` is 36.9. `Every(0.34, 2 * PI)` and `asin.all(2)`, which is no solution, work.
+  - A claim in several letters is always, sometimes or never; a cut is read from the picture of its solid; a picture's `{given.long} cm` is filled in before a check reads it.
+  - The checker refuses or asks about: a key in dollars where the question asks for cents or degrees, a wrong fact in `known` ("10 cents in a nickel"), a trap that gives several mistakes as one, a check that only types the answer in each language or joins written text, a number hidden in a word's length, a statement of logic typed apart from the one printed, and a fraction in LaTeX with no `show_as = "math"` whose key would lose how it was written.
+  - A stated answer is read in `\dfrac`, "7:45 A.M.", "x > −2 and x < 2", "+ 2πk for any integer k", a matrix of fractions, "three hundred and twenty-five", "x = ±√2, y = 0", pieces on one line, `\left(x − 3\right)^2`, vertex form with its number first, "(2x + 3y)6xy", and points in any order where the problem says so. It is held to its finished form: "6x + −5", "5 − 1i", √(3π²), √(1/2), 2π/12 and x/(√2 y) are refused.
+  - A sum whose terms have a letter under the line, as a Riemann sum's k²/n³, adds up to one fraction in n, and its limit is the area.
+  - A kept factored product, fraction of polynomials or function sets inside other math in brackets, ((x + 2)(x − 2))², as a kept polynomial does.
+  - The page labels each part of a problem, Problem 1a, from the Rust engine's results, and compares the worksheet's own shaded ray with the answer where there is no key picture.
+
 - **Every sample and test fixture checks in the math engine's language,** but the two that test the JavaScript checker itself. `answers`, `factoring` and `structure` were the last:
   - `.factored()` factors a polynomial in any number of letters over the whole numbers: `(3a - 2b)(x + 2y)`, `(a + b + c)^2`, `(xy + 4ab)(xy - 4ab)`.
   - `Equation` keeps a side written as a model writes it, `Equation(Product(7, "n"), 56)`, and takes `56 ÷ n = 7` as the same equation.

@@ -179,11 +179,11 @@ def test_the_plugins_copy_tries_a_line_and_checks_a_file_as_the_math_engine_skil
 
 
 def test_every_skill_that_writes_checks_names_the_skill_that_teaches_the_math_engines_language():
-    told = [skill.name for skill in SKILLS if 'checker = "dsl"' in (skill / "SKILL.md").read_text(encoding="utf-8")]
-    assert len(told) == 8 and "math-engine" in told
+    said = "Every check is written in the math engine's language"
+    told = [skill.name for skill in SKILLS if said in (skill / "SKILL.md").read_text(encoding="utf-8")]
+    assert len(told) == 7 and "math-engine" not in told and any(skill.name == "math-engine" for skill in SKILLS)
     for name in told:
-        if name != "math-engine":
-            assert "The `math-engine` skill teaches that language in full." in (PLUGIN / "skills" / name / "SKILL.md").read_text(encoding="utf-8"), name
+        assert "the `math-engine` skill teaches it in full." in (PLUGIN / "skills" / name / "SKILL.md").read_text(encoding="utf-8"), name
     assert "The `math-engine` skill teaches this language in full" in (ROOT / "reference" / "pack-format.md").read_text(encoding="utf-8")
 
 

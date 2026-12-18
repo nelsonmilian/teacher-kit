@@ -617,6 +617,8 @@ Three limits. A page that runs code itself does not count turns or depth: it giv
 
 **Since 2026-12-14, a page runs no check.** The build runs every check, both ways as above, and draws each tab in each language the page shows; the page carries what was drawn. So the parts of this section that happened in the page are gone with it: the interpreter it carried, the 5 seconds and 2 minutes, the worker and the page with none, and the page that said its answers could not be checked. The command line, the strictest of the three places, is now the one that makes the page, and the first of the three limits goes: no check runs where its turns are not counted. A page with answers typed on screen carries the engine's arithmetic (`core.js`, 1.2 MB) to read what is typed, and no interpreter. A page with a lesson or a story carried it too until 2026-12-17; now their math is worked out by the Rust engine, and every text they show read, when the page is built ([the tiers](architecture-tiers.md)). Any other page is about 0.1 to 0.3 MB with its pictures, where every page was over 2 MB. Building a page now needs Node.
 
+**Since 2026-12-17, no check is JavaScript.** The Rust engine checks every pack ([the cutover](cutover-parity.md)), and the interpreter, the count of turns and the device's own JavaScript are gone with the JavaScript checker. A check in the math engine's language has no loop, no date, no randomness and no arithmetic of the device's own, and it runs once, in one engine, so the gaps below cannot come back.
+
 | | Gap | Verdict | How often | Grades |
 |---|---|---|---|---|
 | G200 | Local names that shadow a check helper break the page when eval is allowed | Fixed | common | 3-12 |

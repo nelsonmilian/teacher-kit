@@ -46,14 +46,12 @@ Run from the repository root. After Rust changes, first rebuild with `python3 to
 ```sh
 node src/check_answers.mjs tests/fixtures/domain_pack.toml
 node src/check_answers.mjs tests/fixtures/exact_numbers_pack.toml
-node --test web/test/exact_parity.test.mjs
-node tools/check_trig_parity.mjs --keys
+node --test web/test/exact_answers.test.mjs
 uv run python -m pytest -q tests/test_math_contract.py tests/test_rust_oracle.py
 uv run python tools/oracle_sympy.py --seed 20261213 --rounds 120
-node tools/random_battery.mjs letters 2021 164
 python3 tools/check.py --browser
 ```
 
 The domain test uses SymPy to solve the numerator and exclusions separately. It supplies matching but incorrect keys and calculations to test whether the statement catches them. The display oracle also checks batch completeness, units, printed results, LaTeX and ascending real roots. Student answers can give a solution set in either order.
 
-The parity test reads each engine's printed answers in the other engine and tries incorrect keys. The slower trig sweep compares both engines at eight decimal places with an independent numerical calculation across one turn, including the undefined angles. It checks the principal inverse angles exactly in Rust. With `--keys` it also compares the exact printed answers for every defined value. The Rust tests and SymPy oracle check exact identities separately.
+The exact-answers test holds each key the Rust engine prints, in either writing and in the writings the JavaScript checker printed before the cutover, as the answer to its own check, and refuses it changed by one: special angles included. The Rust tests and SymPy oracle check exact identities separately.

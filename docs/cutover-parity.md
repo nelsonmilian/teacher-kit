@@ -1,10 +1,17 @@
-# What the math engine's language lacks before the cutover
+# How the math engine replaced the JavaScript checker
 
-The owner's rule for the cutover: the JavaScript checker, sval, the Compute Engine and the tests that compare the engines go only after parity and the flip. On 2026-12-17 every sample and test fixture still checked in JavaScript was ported to `checker = "dsl"` where the port printed the same key, line for line, as [the guide](../reference/math-engine.md#from-a-javascript-check) asks. 18 of the 48 moved that day: 13 samples and 5 fixtures. A second pass the same day closed the gaps below and moved 25 more: 4 samples and 21 fixtures. This page is what the rest wait on.
+The owner's rule for the cutover: the JavaScript checker, sval, the Compute Engine and the tests that compare the engines go only after parity and the flip. Both came on 2026-12-17, and so did the removal (see "The cutover" below). On 2026-12-17 every sample and test fixture still checked in JavaScript was ported to `checker = "dsl"` where the port printed the same key, line for line, as [the guide](../reference/math-engine.md#from-a-javascript-check) asks. 18 of the 48 moved that day: 13 samples and 5 fixtures. A second pass the same day closed the gaps below and moved 25 more: 4 samples and 21 fixtures. A third pass moved the last three, `answers`, `factoring` and `structure`.
 
-## Still in JavaScript
+## The cutover
 
-- **Tests of the JavaScript checker itself:** `loops` and `everywhere`. They go with it. Every other sample and fixture checks in the math engine's language: `answers`, `factoring` and `structure` were ported in the third pass.
+Every check now runs in the math engine. A file that says `checker = "js"` is refused with a pointer to [the guide](../reference/math-engine.md#from-a-javascript-check), and a file with no `checker` line is read in the math engine's language. Gone with the JavaScript checker:
+
+- the checker in `web/core.js`, with sval, the interpreter that ran a check apart from the page;
+- `loops` and `everywhere`, the two fixtures that tested only that checker;
+- the Compute Engine, which compared the two engines, and the battery and parity tools built on it;
+- the tests that compared the engines, and the JavaScript column of the verification matrix.
+
+The page still draws, fills in and grades in JavaScript: the answer box grades a typed answer with `Core.gradeTyped` against the key the math engine wrote, and the pictures a key draws are page logic. SymPy stays, as an oracle independent of both.
 
 ## Closed in the second pass
 
@@ -32,3 +39,17 @@ Each is a general rule or helper with its own test, never a branch for one probl
 ## Left out on purpose
 
 - **`(2x + 3y)6xy` for `6xy(2x + 3y)`.** The engine's reader stops at a number right after a bracket, where `(x + 1)2` could be a power typed without its sign. The pack test that held JavaScript to reading it was deleted.
+
+## Found at the cutover, still open
+
+Moving the JavaScript checker's tests to the Rust engine found what the checker did and Rust did not. Most of it was closed the same day, each with its own test: the sum in a Riemann sum, a key signed in another unit than the question asks for, a claim in several letters, a cut read from its solid, figure text filled from the givens, a trap that gives several mistakes as one, checks that only type the answer in each language or join written text, a number hidden in a word's length, wrong known facts, kept points and words as math, a statement of logic typed apart from the printed one, `\dfrac`, "A.M.", "x > −2 and x < 2", "for any integer k", fractions in a matrix, number words with "and", ±√2 in a list, pieces on one line, `\left(` in an equation, vertex form with its number first, "(2x + 3y)6xy", points in any order where the problem says so, and the unfinished forms "6x + −5", "5 − 1i", √(3π²), √(1/2), 2π/12 and x/(√2 y). What is left, for the next pass:
+
+- **Read wrong:** `P("\theta")` reads `\t` as a tab, so the letters are a, e, h and t.
+- **Taken where the checker refused:** true or false as an answer with no `varies`; a list kept with `keep`; an empty list as an answer; a list of lists, flattened, with a note that contradicts itself; "6/12" or the numeral 101101 with no `show_as = "text"`, though the key may print them as numbers; rounding a number already written rounded counted as work; a `Logic(...)` or `Inequality(...)` that only writes the answer down; `choose(3, 5)` and a sum from 5 down to 2 give 0.
+- **Refused where the checker took it:** `d/t = 60` against `Equation("d", 60t)`; a rule in terms of `a_{n-1}`; (π² − 1)/(π + 1) left unreduced; `\text{all real numbers}` and `\text{no solution}` in LaTeX; named groups written without a colon; the loan rate by `zero(...)` past the work limit; a difference quotient at h = 0, and `limit` in two letters; `factorial(n) * 3`; the antiderivative of sin⁴x; `nthTerm` of a list that is neither arithmetic nor geometric says "division by zero"; `(2r + πr).termCount()` is 1.
+- **Printed shorter than a book writes it:** `\sin(-x)`, `(3)(x + 2)`, `-4\pi + \pi^{3}`, and `3\frac{1}{2\sqrt{x}}`, which reads as a mixed number.
+- **Refusals that lost their hint:** what to write instead for a number built as text, `F("2,5")`, `x = 5` that is not an `Equation`, a list in another order, `known(6)` for a hexagon, `sqrt(-4)`, the inverse sines out of range, `Every` and `.all`, a vertical slope, the names `sides`, `solid`, `coin` and `cut` know, and a tie that names its items.
+- **A set stated without braces** is taken where the value is a set a check built. The engine holds a set it built and an answer in any order as one kind of value, so telling them apart needs a mark on the value: the owner's call.
+- **The command line:** `try` prints without the pack's `letters`, and gives no LaTeX for ±∞.
+
+Not gaps: what the checker did that the language means not to. sin x cot x is not cos x, √x · x^{3/2} is not x², and 1/tan x is not cot x, each where the left side has no value; `log(0.1 + 0.2)` is exact; `/` between two polynomials refuses a remainder, as the guide says, where `.div` gives the fraction; 47 + 0 · 12 writes 47 down; and an answer in words that is every number, with a check that gives an interval, is math and says `show_as = "math"`.

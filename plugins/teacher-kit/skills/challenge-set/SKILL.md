@@ -10,7 +10,7 @@ Replace `<kit>` with the plugin folder, `../..` from this `SKILL.md`'s directory
 
 1. Ask once for missing inputs (content topic/benchmark + content grade, language, theme—disambiguate American football vs soccer—count, default 6). Never ask for or write student names.
 2. Look up Florida codes via `python3 "<kit>/scripts/lookup.py" benchmark WORDS --grade N` (non-Florida standards go in `[[standard]]` from teacher wording, never memory). Run `python3 "<kit>/scripts/pack_file.py" --schema` (examples in `<kit>/reference/pack-format.md`).
-3. Write strictly original problems (never copy/reword MATHCOUNTS, AMC 8, Math Kangaroo, textbooks, or websites; never imply contest endorsement). Omit `[focus]`; give every `challenge` problem an independent `cross_check` and 3 progressive hints that never give the answer. Checks are JavaScript unless the file says otherwise. Where every check fits the math engine's language, put `checker = "dsl"` at the top of the file and write the checks in it: `<kit>/reference/pack-format.md`, "Checks in the DSL", lists what that language has and what it lacks. The `math-engine` skill teaches that language in full.
+3. Write strictly original problems (never copy/reword MATHCOUNTS, AMC 8, Math Kangaroo, textbooks, or websites; never imply contest endorsement). Omit `[focus]`; give every `challenge` problem an independent `cross_check` and 3 progressive hints that never give the answer. Every check is written in the math engine's language: `<kit>/reference/pack-format.md`, "Checks in the DSL", lists what that language has and what it lacks, and the `math-engine` skill teaches it in full.
 4. Validate & build:
    ```sh
    python3 "<kit>/scripts/pack_file.py" pack.toml
