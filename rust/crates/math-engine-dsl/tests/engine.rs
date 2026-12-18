@@ -384,6 +384,27 @@ fn a_greek_letter_spelled_out_is_refused_with_its_spelling() {
     assert_eq!(shown(r#"P("ab + 1")"#), "ab + 1");
 }
 
+/// In a string a backslash comes only before another backslash or a quote. Any other is refused, not read: "\theta"
+/// once gave a tab and the letters h, e, t and a, and "\pi" stood only because p is not an escape. The refusal says
+/// how to write the command, and gives the letter itself where it is one.
+#[test]
+fn a_backslash_before_anything_but_a_backslash_or_a_quote_is_refused() {
+    refused(r#"P("\theta")"#, r#"\theta in a string"#);
+    refused(r#"P("\theta")"#, r#"takes two, "\\theta", or the letter itself, "θ""#);
+    refused(r#"P("2\tau + 1")"#, r#"takes two, "\\tau", or the letter itself, "τ""#);
+    refused(r#"P("\nu")"#, r#"\nu in a string"#);
+    refused(r#"P("\pi * r")"#, r#"takes two, "\\pi""#);
+    refused(r#"P("x \cdot y")"#, r#"\cdot in a string"#);
+    refused(r#"join(["a", "b"], "\n")"#, r#"\n in a string"#);
+    refused(r#"len("a\1")"#, r#"\1 in a string"#);
+    refused(r#"len("a\é")"#, r#"\é in a string"#);
+    // What a backslash escapes is read: itself and each quote.
+    assert_eq!(shown(r#"P("\\theta")"#), shown(r#"P("θ")"#));
+    assert_eq!(shown(r#"len("a\\b")"#), "3");
+    assert_eq!(shown(r#"len("say \"yes\"")"#), "9");
+    assert_eq!(shown(r#"len('it\'s')"#), "4");
+}
+
 /// An answer that writes one letter twice in a product is not finished: x^{1/3}x^{5/3} restates the question whose
 /// answer is x^2. A root beside the letter is written as it is, x√x.
 #[test]
