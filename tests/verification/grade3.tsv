@@ -1,35 +1,35 @@
-code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review
-MA.3.NSO.1.1	direct	Number words	Write four thousand six hundred nine in digits.	4609	4690	number("four thousand six hundred nine")	=
-MA.3.NSO.1.2	missing	Regrouping	What digit belongs in the tens place of 4027 when expressed as 4 thousands, no hundreds, some tens and 7 ones?	2	0	(4027-4*1000-7)/10	=
-MA.3.NSO.1.3	compare	Ordering	Find the largest of 4098, 4089 and 4908.	4908	4098	greatest([4098,4089,4908])	=
-MA.3.NSO.1.4	direct	Rounding	An orchard has 428 apple trees and 228 peach trees. Round the total to the nearest hundred.	700	600	rounded(428+228,100)	round(428+228,-2)
-MA.3.NSO.2.1	direct	Subtraction	Subtract 478 from 1302.	824	924	1302-478	=
-MA.3.NSO.2.2	missing	Equal groups	There are 7 equal rows of tiles. Fill the blank in 7 × □ = 84 to find the number of tiles per row.	12	11	84/7	=
-MA.3.NSO.2.3	direct	Multiplying tens	Multiply 8 by 70.	560	56	8*70	=
-MA.3.NSO.2.4	direct	Division facts	What is 132 divided by 12?	11	12	132/12	=
-MA.3.FR.1.1	direct	Unit fractions	A strip has 8 equal parts. What fraction is 1 part?	1/8	1/7	F(1,8).mul(1)	1/8					Ask for a diagram showing equal lengths.
-MA.3.FR.1.2	direct	Iterating fractions	What fraction is 7 copies of one fifth, as an improper fraction?	7/5	5/7	F(1,5).mul(7)	7*(1/5)	fraction		fraction
-MA.3.FR.1.3	direct	Fraction words	Write nine fourths as a fraction.	9/4	4/9	F(number("nine"),4)	number("nine")/4	fraction		fraction
-MA.3.FR.2.1	compare	Compare fractions	Which is greater, 3/5 or 3/8?	3/5	3/8	greatest([F(3,5),F(3,8)])	greatest([3/5,3/8])		0.6
-MA.3.FR.2.2	missing	Equivalent fractions	Write 3/4 with denominator 12.	9/12	8/12	Fraction(3,4).over(12)	=	fraction			3/4	Check how each quarter became three twelfths.
-MA.3.AR.1.1	direct	Distributive property	Multiply 7 by 23 by splitting 23 into 20 and 3.	161	141	7*20+7*3	=
-MA.3.AR.1.2	direct	Two-step story	6 boxes contain 8 markers each. Give away 14 markers. How many remain?	34	48	6*8-14	=
-MA.3.AR.2.1	missing	Inverse operations	Rewrite 54 divided by 6 as a missing factor. Which factor is missing?	9	8	54/6	=
-MA.3.AR.2.2	mistake	Equality	Rae thinks 7 times 8 is 54. Give the correct product.	56	54	7*8	=					Ask for an array or related fact that explains the correction.
-MA.3.AR.2.3	missing	Unknown dividend	What number divided by 9 gives 8?	72	17	9*8	=
-MA.3.AR.3.1	direct	Parity	Is 738 even or odd?	even	odd	divides(2,738)?"even":"odd"	if divides(2,738) {"even"} else {"odd"}	text
-MA.3.AR.3.2	direct	Divisibility	Is 117 a multiple of 9? Answer yes or no.	yes	no	divides(9,117)?"yes":"no"	if divides(9,117) {"yes"} else {"no"}	text
-MA.3.AR.3.3	pattern	Arithmetic sequences	Add the same number each time in 6, 11, 16, 21. What comes next?	26	25	21+(11-6)	=
-MA.3.M.1.1	direct	Measure volume	Choose a tool to measure the water in a beaker. Take and record a reading.									Check correct units, an appropriate scale and a reading at eye level.
-MA.3.M.1.2	direct	Measure division	Divide 240 mL equally among 6 containers. How many milliliters per container?	40	36	240/6	=
-MA.3.M.2.1	direct	Clock reading	Draw the minute and hour hands for 6:17 in the evening. Write the time using a.m. or p.m.									Check the seventeenth minute mark, hour hand just past six and p.m. label.
-MA.3.M.2.2	direct	Elapsed time	A practice ends at 5:15 p.m. after starting at 4:40 p.m. How many minutes did it last?	35	75	Time("4:40 p.m.").until("5:15 p.m.")	=
-MA.3.GR.1.1	direct	Line relationships	Draw a ray from a point on a segment so that the ray is perpendicular to the segment.									Check a common point, one arrowhead and a right angle.
-MA.3.GR.1.2	always	Shape inclusion	Is a square always, sometimes or never a rhombus?	always	sometimes	always("square","rhombus")	=	text
-MA.3.GR.1.3	cases	Reflection symmetry	Find the number of lines of symmetry of a regular hexagon.	6	3	Shape("hexagon").symmetry	=					Check axes through opposite sides as well as vertices.
-MA.3.GR.2.1	direct	Unit squares	A rectangle has 4 rows of 6 unit squares. How many squares cover it?	24	20	6+6+6+6	=
-MA.3.GR.2.2	direct	Rectangle area	A rectangle is 8 cm long and 5 cm wide. Find its area in square centimeters.	40	26	8*5	=
-MA.3.GR.2.3	backwards	Rectangle perimeter	A garden has perimeter 34 m and length 10 m. Find its width in meters.	7	14	34/2-10	=
-MA.3.GR.2.4	direct	Composite area	An L-shaped floor is made of nonoverlapping rectangles measuring 8 by 3 and 5 by 2. Find its area in square units.	34	18	8*3+5*2	=
-MA.3.DP.1.1	direct	Scaled chart	Survey a class about library visits. Display the counts in a scaled bar graph.									Check the title, equal scale intervals, axis labels and agreement with the table.
-MA.3.DP.1.2	compare	Pictograph scale	Each picture stands for 4 books. One class has 7 pictures and another 5. How many more books did the first read?	8	2	(7-5)*4	=
+code	form	family	prompt	answer	reject	dsl	show	also	rule	avoid	review
+MA.3.NSO.1.1	direct	Number words	Write four thousand six hundred nine in digits.	4609	4690	number("four thousand six hundred nine")
+MA.3.NSO.1.2	missing	Regrouping	What digit belongs in the tens place of 4027 when expressed as 4 thousands, no hundreds, some tens and 7 ones?	2	0	(4027-4*1000-7)/10
+MA.3.NSO.1.3	compare	Ordering	Find the largest of 4098, 4089 and 4908.	4908	4098	greatest([4098,4089,4908])
+MA.3.NSO.1.4	direct	Rounding	An orchard has 428 apple trees and 228 peach trees. Round the total to the nearest hundred.	700	600	round(428+228,-2)
+MA.3.NSO.2.1	direct	Subtraction	Subtract 478 from 1302.	824	924	1302-478
+MA.3.NSO.2.2	missing	Equal groups	There are 7 equal rows of tiles. Fill the blank in 7 × □ = 84 to find the number of tiles per row.	12	11	84/7
+MA.3.NSO.2.3	direct	Multiplying tens	Multiply 8 by 70.	560	56	8*70
+MA.3.NSO.2.4	direct	Division facts	What is 132 divided by 12?	11	12	132/12
+MA.3.FR.1.1	direct	Unit fractions	A strip has 8 equal parts. What fraction is 1 part?	1/8	1/7	1/8					Ask for a diagram showing equal lengths.
+MA.3.FR.1.2	direct	Iterating fractions	What fraction is 7 copies of one fifth, as an improper fraction?	7/5	5/7	7*(1/5)	fraction		fraction
+MA.3.FR.1.3	direct	Fraction words	Write nine fourths as a fraction.	9/4	4/9	number("nine")/4	fraction		fraction
+MA.3.FR.2.1	compare	Compare fractions	Which is greater, 3/5 or 3/8?	3/5	3/8	greatest([3/5,3/8])		0.6
+MA.3.FR.2.2	missing	Equivalent fractions	Write 3/4 with denominator 12.	9/12	8/12	Fraction(3,4).over(12)	fraction			3/4	Check how each quarter became three twelfths.
+MA.3.AR.1.1	direct	Distributive property	Multiply 7 by 23 by splitting 23 into 20 and 3.	161	141	7*20+7*3
+MA.3.AR.1.2	direct	Two-step story	6 boxes contain 8 markers each. Give away 14 markers. How many remain?	34	48	6*8-14
+MA.3.AR.2.1	missing	Inverse operations	Rewrite 54 divided by 6 as a missing factor. Which factor is missing?	9	8	54/6
+MA.3.AR.2.2	mistake	Equality	Rae thinks 7 times 8 is 54. Give the correct product.	56	54	7*8					Ask for an array or related fact that explains the correction.
+MA.3.AR.2.3	missing	Unknown dividend	What number divided by 9 gives 8?	72	17	9*8
+MA.3.AR.3.1	direct	Parity	Is 738 even or odd?	even	odd	if divides(2,738) {"even"} else {"odd"}	text
+MA.3.AR.3.2	direct	Divisibility	Is 117 a multiple of 9? Answer yes or no.	yes	no	if divides(9,117) {"yes"} else {"no"}	text
+MA.3.AR.3.3	pattern	Arithmetic sequences	Add the same number each time in 6, 11, 16, 21. What comes next?	26	25	21+(11-6)
+MA.3.M.1.1	direct	Measure volume	Choose a tool to measure the water in a beaker. Take and record a reading.								Check correct units, an appropriate scale and a reading at eye level.
+MA.3.M.1.2	direct	Measure division	Divide 240 mL equally among 6 containers. How many milliliters per container?	40	36	240/6
+MA.3.M.2.1	direct	Clock reading	Draw the minute and hour hands for 6:17 in the evening. Write the time using a.m. or p.m.								Check the seventeenth minute mark, hour hand just past six and p.m. label.
+MA.3.M.2.2	direct	Elapsed time	A practice ends at 5:15 p.m. after starting at 4:40 p.m. How many minutes did it last?	35	75	Time("4:40 p.m.").until("5:15 p.m.")
+MA.3.GR.1.1	direct	Line relationships	Draw a ray from a point on a segment so that the ray is perpendicular to the segment.								Check a common point, one arrowhead and a right angle.
+MA.3.GR.1.2	always	Shape inclusion	Is a square always, sometimes or never a rhombus?	always	sometimes	always("square","rhombus")	text
+MA.3.GR.1.3	cases	Reflection symmetry	Find the number of lines of symmetry of a regular hexagon.	6	3	Shape("hexagon").symmetry					Check axes through opposite sides as well as vertices.
+MA.3.GR.2.1	direct	Unit squares	A rectangle has 4 rows of 6 unit squares. How many squares cover it?	24	20	6+6+6+6
+MA.3.GR.2.2	direct	Rectangle area	A rectangle is 8 cm long and 5 cm wide. Find its area in square centimeters.	40	26	8*5
+MA.3.GR.2.3	backwards	Rectangle perimeter	A garden has perimeter 34 m and length 10 m. Find its width in meters.	7	14	34/2-10
+MA.3.GR.2.4	direct	Composite area	An L-shaped floor is made of nonoverlapping rectangles measuring 8 by 3 and 5 by 2. Find its area in square units.	34	18	8*3+5*2
+MA.3.DP.1.1	direct	Scaled chart	Survey a class about library visits. Display the counts in a scaled bar graph.								Check the title, equal scale intervals, axis labels and agreement with the table.
+MA.3.DP.1.2	compare	Pictograph scale	Each picture stands for 4 books. One class has 7 pictures and another 5. How many more books did the first read?	8	2	(7-5)*4

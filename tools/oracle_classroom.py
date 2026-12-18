@@ -3,7 +3,7 @@
     uv run --frozen python tools/oracle_classroom.py --seed 42 --rounds 40
 
 Seeds generate mathematical examples, independently worked answers and wrong
-responses. They exercise the same two paths as the curriculum matrix, without
+responses. They exercise the same path as the curriculum matrix, without
 claiming any new curriculum links. All computation is local.
 """
 from __future__ import annotations
@@ -62,13 +62,12 @@ def graph_oracle(edges):
 def generate(rng, index):
     rows = []
 
-    def case(family, js, answer, reject=None, *, dsl=None, show="", rule="", also="", avoid=""):
+    def case(family, dsl, answer, reject=None, *, show="", rule="", also="", avoid=""):
         if reject is None:
             reject = Fraction(answer) + 1
         row = dict.fromkeys(matrix.FIELDS, "")
-        expr = dsl or js
         row.update(code="oracle", family=family, form="direct", answer=str(answer), reject=str(reject),
-                   prompt=f"Use the given inputs for {family}. {js.replace(',', ', ')}", js=js, dsl=expr, show=show,
+                   prompt=f"Use the given inputs for {family}. {dsl.replace(',', ', ')}", dsl=dsl, show=show,
                    rule=rule, also=also, avoid=avoid, source=f"round {index} / {family}")
         assert row["answer"] != row["reject"]
         rows.append(row)
@@ -80,8 +79,7 @@ def generate(rng, index):
              show="decimal")
 
     a, b, c, d = rng.sample(range(3, 20), 4)
-    case("Rational arithmetic", f"F({a},{b}).add(F({c},{d}))", Fraction(a, b) + Fraction(c, d),
-         dsl=f"{a}/{b}+{c}/{d}")
+    case("Rational arithmetic", f"{a}/{b}+{c}/{d}", Fraction(a, b) + Fraction(c, d))
     case("Function machines", f'Machine(["+ {b}","× {c}","- {d}"]).in({a})',
          Fraction(a + d, c) - b)
     case("Pairing", f'pairing([["{a}x+{a*b}", "{c}/{d}"],["{c*2}/{d*2}", "{a}(x+{b})"]])',
@@ -129,8 +127,7 @@ def generate(rng, index):
     assert factor.subs(environment) != 0 and denominator.subs(environment) != 0
     obs = {str(k):v for k,v in environment.items() if k in numerator.free_symbols | denominator.free_symbols}
     record = ",".join(f'"{name}",{value}' for name,value in obs.items())
-    case("Multi-input substitution", f'{frac}.at({compact(obs)})', reduced.subs(environment),
-         dsl=f'{frac}.at(record({record}))')
+    case("Multi-input substitution", f'{frac}.at(record({record}))', reduced.subs(environment))
     e = (a*x + b*y + 1)/(x-d*y+c)
     expression = f'P("{poly(sp.numer(e))}").div(P("{poly(sp.denom(e))}"))'
     value = sp.cancel(sp.diff(e, y))
@@ -144,8 +141,7 @@ def generate(rng, index):
     case("Isolate a variable", f'Equation(P("x"),P("{poly(a*y+b)}").div(P("y-{c}"))).solvedFor("y")',
          f"y=({poly(num)})/({poly(den)})", f"y=({poly(num+1)})/({poly(den)})", show="math",
          also=f"y=({poly(-num)})/({poly(-den)})")
-    case("Indexed coordinates", f'P("x_1").mul({a}).add(P("x_2").mul({b})).at({{"x_1":{c},"x_2":{d}}})', a*c+b*d,
-         dsl=f'P("{a}x_1+{b}x_2").at(record("x_1",{c},"x_2",{d}))')
+    case("Indexed coordinates", f'P("{a}x_1+{b}x_2").at(record("x_1",{c},"x_2",{d}))', a*c+b*d)
     # Irrational coefficients must cancel before comparison. Neither
     # exact identity uses floating-point inputs, approximations or tolerances.
     radical = (2, 3, 5, 7, 11)[index % 5]
@@ -179,8 +175,7 @@ def generate(rng, index):
     height = Fraction(a+b,a-c)
     case("Removable discontinuity", f'holes(P("{poly(p)}"),P("{poly((x-a)*(x-c))}"))',
          f"({a}, {height})", f"({c}, {height})", show="math")
-    case("One-sided limit", f'limit(P("{polynomial}").div(P("x-{a}")),{a})',
-         sp.limit(p/(x-a), x, a, dir="+"), dsl=f'limit(P("{polynomial}")/P("x-{a}"),{a})')
+    case("One-sided limit", f'limit(P("{polynomial}")/P("x-{a}"),{a})', sp.limit(p/(x-a), x, a, dir="+"))
     case("Piecewise boundary", f'Piecewise([P("x+{b}"),P("x").where("<",{a})],'
          f'[P("x-{c}"),P("x").where(">=",{a})]).at({a})', a-c, a+b)
     case("Periodic solutions", f'Every({a},{b}).within(0,{b*4})',
@@ -208,13 +203,11 @@ def generate(rng, index):
 
     k = rng.randrange(a+1)
     prob = Fraction(b, b+c)
-    case("Binomial mass", f"binomial({a},F({b},{b+c})).exactly({k})",
-         math.comb(a,k)*prob**k*(1-prob)**(a-k), dsl=f"binomial({a},{b}/{b+c}).exactly({k})")
-    branch = [{"to":"R","p":str(prob)}, {"to":"B","p":str(1-prob)}]
-    tree = [{**item, "then":branch} for item in branch]
-    case("Conditional paths", f'Tree({compact(tree)}).chance("R","B")',prob*(1-prob),
-         dsl=f'let b=[record("to","R","p",{prob}), record("to","B","p",{1-prob})];'
-             f'Tree([record("to","R","p",{prob},"then",b),record("to","B","p",{1-prob},"then",b)]).chance("R","B")')
+    case("Binomial mass", f"binomial({a},{b}/{b+c}).exactly({k})", math.comb(a,k)*prob**k*(1-prob)**(a-k))
+    case("Conditional paths",
+         f'let b=[record("to","R","p",{prob}), record("to","B","p",{1-prob})];'
+         f'Tree([record("to","R","p",{prob},"then",b),record("to","B","p",{1-prob},"then",b)]).chance("R","B")',
+         prob*(1-prob))
     z = mp.mpf(a)/10
     rounded("Normal CDF", f"normal().below({a/10})", (1+mp.erf(z/mp.sqrt(2)))/2)
     rounded("Student t tail", f"tDist({b}).above({a/10})", mp.betainc(mp.mpf(b)/2, mp.mpf("0.5"), 0, b/(b+z*z), regularized=True)/2)
@@ -255,12 +248,11 @@ def generate(rng, index):
          b, a, avoid=f"{a},{b}")
     case("Rational arithmetic precedence", f'P("x").div({a*b})', f"x/{a*b}", f"{b}x/{a}",
          show="math", also=f"x/{a}/{b}", avoid=f"x/({a}/{b})")
-    case("Multivariate antiderivative", f'P("{poly(r)}").antiderivative("y").derivative("y").at({{x:{a},y:{d}}})',
-         r.subs({x:a,y:d}), dsl=f'P("{poly(r)}").antiderivative("y").derivative("y").at(record("x",{a},"y",{d}))')
+    case("Multivariate antiderivative", f'P("{poly(r)}").antiderivative("y").derivative("y").at(record("x",{a},"y",{d}))',
+         r.subs({x:a,y:d}))
     lo, hi = sorted((a,b))
     case("Finite polynomial series", f'sigma(P("k^2+{d}"),"k",{lo},{hi})', sum(i*i+d for i in range(lo,hi+1)))
-    case("Infinite geometric series", f'sigma(pow(F(1,{b}),P("j")).mul({a}),"j",0,Infinity)',
-         Fraction(a*b,b-1), dsl=f'sigma({a}*(1/{b})^P("j"),"j",0,"inf")')
+    case("Infinite geometric series", f'sigma({a}*(1/{b})^P("j"),"j",0,"inf")', Fraction(a*b,b-1))
     case("Factorial ratio", f'factorial(P("n+3")).div(factorial(P("n"))).at({b})', math.factorial(b+3)//math.factorial(b))
     case("Symbolic combinations", f'choose(P("n"),3).at({b})', math.comb(b,3))
     case("Symbolic permutations", f'arrange(P("n"),3).at({c})', math.perm(c,3))
@@ -283,7 +275,7 @@ def generate(rng, index):
     case("Variable rounding step",f'rounded(zero(P("x^2-{a}"),0,{b+5}),0.05)',
          Fraction(int(mp.floor(mp.sqrt(a)*20+mp.mpf("0.5"))),20))
     # Exact elementary identities and domain controls. Values at special
-    # angles are generated from definitions, separately from both engines.
+    # angles are generated from definitions, separately from the engine.
     case("Chain rule", f'asin(P("{a}x")).derivative().at(0)', a)
     case("Inverse tangent derivative",f'atan(P("{a}x")).derivative().at({b})',
          Fraction(a,1+(a*b)**2))
@@ -292,8 +284,7 @@ def generate(rng, index):
     case("Logarithm derivative", f'log(P("x"),{a}).derivative().at({b}).mul(ln({a}))',
          Fraction(1,b), Fraction(1,a))
     case("Exponential second derivative",f'exp(P("{a}x")).derivative().derivative().at(0)',a*a,a)
-    case("Parameter in a derivative", f'exp(P("x").mul(P("t"))).derivative("x").at({{t:{a},x:0}})',
-         a,1,dsl=f'exp(P("xt")).derivative("x").at(record("t",{a},"x",0))')
+    case("Parameter in a derivative", f'exp(P("xt")).derivative("x").at(record("t",{a},"x",0))', a, 1)
     case("Derivative grouping",f'P("x^{a}").mul(sin(P("x"))).derivative()',
          f'{a}x^{a-1} sin(x)+x^{a} cos(x)', f'{a}x^{a-1} cos(x)',show="math",
          also=f'x^{a-1}*({a}sin(x)+x*cos(x))',avoid=f'x^{a-1}*({a}sin(x)+x*cos(x))+0/x')
@@ -333,8 +324,8 @@ def generate(rng, index):
          also=f'(x-i√{radical})(x+i√{radical})',avoid=f'x^2+{radical}')
     case("Exact common factor", f'P("x^2+{a}x").mul(PI).factored()',
          f'πx(x+{a})', f'πx(x-{a})', show="math",rule="factored",avoid=f'πx²+{a}πx')
-    case("Strict inequality membership", f'P("{a}x").where(">",{a*b}).has({b})?"yes":"no"',
-         "no","yes",dsl=f'if P("{a}x").where(">",{a*b}).has({b}) {{ "yes" }} else {{ "no" }}',show="text")
+    case("Strict inequality membership", f'if P("{a}x").where(">",{a*b}).has({b}) {{ "yes" }} else {{ "no" }}',
+         "no","yes",show="text")
     case("Point and displacement", f'Point({a},{b}).add(Vector(-{c},{d}))',
          f"({a-c}, {b+d})",f"({a+c}, {b+d})",show="math",avoid=f"({b+d}, {a-c})" if b+d!=a-c else "")
     case("Parameter interval", f'Interval({a},{a+b},"()").and(Interval({a-1},{a+c},"[]"))',
@@ -393,8 +384,7 @@ def main():
     totals = []
     for family in families:
         cases = [r for r in results if r["family"]==family]
-        totals.append(dict(family=family,cases=len(cases),both=sum(c["state"]=="both" for c in cases),
-                           js=sum(c["jsCheck"]["pass"] for c in cases),rust=sum(c["rust"]["pass"] for c in cases)))
+        totals.append(dict(family=family,cases=len(cases),passed=sum(c["state"]=="pass" for c in cases)))
     print(f"Seed {args.seed}, {args.rounds} rounds, {len(families)} families, {len(results)} cases")
     print("Results",dict(Counter(item["state"] for item in results)))
     if args.out:

@@ -1,6 +1,6 @@
-// Compare the two real problem checkers, then, with the answer box on (KIT_ANSWER_BOX=1), feed serialized results to
-// the same grader the box calls. The box is off by default (docs/architecture-tiers.md), and then no grade is asked.
-// No trusted answer is taken from an engine.
+// Check each case with the math engine, then, with the answer box on (KIT_ANSWER_BOX=1), feed the serialized result
+// to the same grader the box calls. The box is off by default (docs/architecture-tiers.md), and then no grade is asked.
+// No trusted answer is taken from the engine.
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {loadMathEngineWasm, reportToKitResults} from "../src/math_engine.mjs";
@@ -8,12 +8,8 @@ const Core = createRequire(import.meta.url)("../web/core.js");
 const wasm = await loadMathEngineWasm();
 const answerBox = process.env.KIT_ANSWER_BOX === "1";
 
-function verify(c, checker) {
-  const js = checker === "js";
-  const item = {
-    id: "verify", form: c.form, text: {en: c.prompt}, answer: c.answer,
-    check: js ? "return " + c.js + ";" : c.dsl,
-  };
+function verify(c) {
+  const item = {id: "verify", form: c.form, text: {en: c.prompt}, answer: c.answer, check: c.dsl};
   if (c.show) item.show_as = c.show;
   if (c.given) item.given = JSON.parse(c.given);
   if (c.rule) {
@@ -23,8 +19,8 @@ function verify(c, checker) {
     else if (figures) item.response.figures = Number(figures);
   }
   function check(answer) {
-    const pack = {checker, langs:["en"], problem:[{...item, answer}]};
-    const results = js ? Core.checkPack(pack) : reportToKitResults(wasm.checkPackJson(pack));
+    const pack = {checker: "dsl", langs:["en"], problem:[{...item, answer}]};
+    const results = reportToKitResults(wasm.checkPackJson(pack));
     if (results.length !== 1 || results[0].id !== item.id) {
       throw new Error(results.flatMap(r => r.notes || []).join(" ") || "No individual result");
     }
@@ -58,17 +54,17 @@ function verify(c, checker) {
   return {...tests, pass: broken.length === 0, notes};
 }
 
-function attempt(c, checker) {
+function attempt(c) {
   try {
-    return verify(c, checker);
+    return verify(c);
   } catch (error) {
     return {pass:false, notes:[String(error.message || error)]};
   }
 }
 
 const output = JSON.parse(readFileSync(0, "utf8")).map(c => {
-  if (c.review && !c.js) return {state:"review"};
-  const js = attempt(c,"js"), rust = attempt(c,"dsl");
-  return {jsCheck:js, rust, state:js.pass ? rust.pass ? "both" : "js" : rust.pass ? "rust" : "failed"};
+  if (c.review && !c.dsl) return {state:"review"};
+  const rust = attempt(c);
+  return {rust, state: rust.pass ? "pass" : "failed"};
 });
 process.stdout.write(JSON.stringify(output));

@@ -17,22 +17,22 @@ def test_matrix_is_complete_and_only_attributes_tests_to_their_actual_cell(tmp_p
     assert [row["code"] for row in data["rows"]] == [item["code"] for item in codes]
     assert len(data["forms"]) == 9
     assert len(data["rows"]) * len(data["forms"]) == 5715
-    assert {case["form"] for case in data["cases"] if case["state"] == "both"} == set(data["forms"])
-    assert {str(row["grade"]) for row in data["rows"] if "both" in row["cells"].values()} == {
+    assert {case["form"] for case in data["cases"] if case["state"] == "pass"} == set(data["forms"])
+    assert {str(row["grade"]) for row in data["rows"] if "pass" in row["cells"].values()} == {
         "K", *map(str, range(1, 9)), "9–12"
     }
     failures = list(matrix.failures(data))
     assert not failures, "\n".join(failures[:20])
-    assert all(row["examples"] and "both" in row["cells"].values() for row in data["rows"])
+    assert all(row["examples"] and "pass" in row["cells"].values() for row in data["rows"])
     assert sum(g["benchmarks"] for g in data["grades"]) == len(data["rows"])
-    assert all(g["paired"] == g["benchmarks"] for g in data["grades"])
+    assert all(g["passed"] == g["benchmarks"] for g in data["grades"])
     for g in data["grades"]:
         rows = [r for r in data["rows"] if r["grade"] == g["grade"]]
-        assert all(g[f] == sum(r["cells"][f] == "both" for r in rows) > 0 for f in data["forms"])
+        assert all(g[f] == sum(r["cells"][f] == "pass" for r in rows) > 0 for f in data["forms"])
         assert g["withReview"] == sum(bool(r["reviewForms"]) for r in rows)
-    assert all(case["review"] or case["state"] == "both" for case in data["cases"])
+    assert all(case["review"] or case["state"] == "pass" for case in data["cases"])
     assert len(data["fingerprints"]["wasm"]) == 64
-    assert "MA.4.AR.1.3" in {c["code"] for c in data["cases"] if c["state"] == "both"}
+    assert "MA.4.AR.1.3" in {c["code"] for c in data["cases"] if c["state"] == "pass"}
     matrix.export(data, tmp_path)
     assert json.loads((tmp_path / "evidence.json").read_text()) == data
     import csv
@@ -67,10 +67,10 @@ def test_matrix_is_complete_and_only_attributes_tests_to_their_actual_cell(tmp_p
             assert state == matrix.cell(linked, row.get("naReasons", {}).get(form))
     assert matrix.cell([]) == "untested"
     assert matrix.cell([], "Not naturally applicable to this benchmark.") == "na"
-    assert matrix.cell([{"state": "both"}], "Ignored when evidence exists.") == "both"
+    assert matrix.cell([{"state": "pass"}], "Ignored when evidence exists.") == "pass"
     assert matrix.cell([{"state": "review"}]) == "review"
-    assert matrix.cell([{"state": "both"}, {"state": "failed"}]) == "failed"
-    assert matrix.cell([{"state": "js"}, {"state": "rust"}]) != "both"
+    assert matrix.cell([{"state": "pass"}, {"state": "failed"}]) == "failed"
+    assert matrix.cell([{"state": "failed"}, {"state": "review"}]) == "failed"
     with (tmp_path / "not_applicable.csv").open(encoding="utf-8-sig") as fp:
         assert len(list(csv.DictReader(fp))) == len(data["notApplicable"])
 
@@ -78,12 +78,12 @@ def test_matrix_is_complete_and_only_attributes_tests_to_their_actual_cell(tmp_p
 def test_bad_key_or_false_positive_is_exposed():
     item = dict(code="MA.6.AR.1.4", form="direct", family="expressions",
                 prompt="Find an expression for x + x + 2.", answer="2x+2", reject="2x+3",
-                js='P("x").add(P("x")).add(2)', dsl='P("x")+P("x")+2', show="math", also="2(x+1)")
-    # A wrong key, a right answer given as the wrong one, and a check that gives another answer are each exposed
-    # by the two engines alone.
-    cases = [item, dict(item, dsl='P("x")+P("x")+3'), dict(item, reject="2+2x"), dict(item, js='P("x").add(3)')]
+                dsl='P("x")+P("x")+2', show="math", also="2(x+1)")
+    # A check that gives another answer and a right answer given as the wrong one are each exposed by the engine
+    # alone.
+    cases = [item, dict(item, dsl='P("x")+P("x")+3'), dict(item, reject="2+2x")]
     rows = matrix.execute(cases)
-    assert [c["state"] for c in rows] == ["both", "js", "failed", "rust"]
+    assert [c["state"] for c in rows] == ["pass", "failed", "failed"]
     assert rows[2]["rust"]["wrongKey"] is False
     assert rows[1]["rust"]["key"] is False
     assert rows[1]["rust"]["wrongKey"] is False
@@ -93,16 +93,16 @@ def test_bad_key_or_false_positive_is_exposed():
 def test_with_the_answer_box_on_a_false_positive_it_grades_is_exposed():
     item = dict(code="MA.6.AR.1.4", form="direct", family="expressions",
                 prompt="Find an expression for x + x + 2.", answer="2x+2", reject="2x+3",
-                js='P("x").add(P("x")).add(2)', dsl='P("x")+P("x")+2', show="math", also="2(x+1)")
+                dsl='P("x")+P("x")+2', show="math", also="2(x+1)")
     rows = matrix.execute([item, dict(item, reject="2+2x"), dict(item, also="x-2")])
-    assert [c["state"] for c in rows] == ["both", "failed", "failed"]
+    assert [c["state"] for c in rows] == ["pass", "failed", "failed"]
     assert rows[1]["rust"]["rejected"] is False and rows[2]["rust"]["equivalent"] is False
 
 
 def test_invalid_evidence_is_rejected(tmp_path):
     file = tmp_path / "cases.tsv"
-    file.write_text("code\tform\tfamily\tprompt\tanswer\treject\tjs\tdsl\n"
-                    "MA.9.BAD.99\tinvented\tx\tWhat?\t2\t0\t1+1\t1+1\n")
+    file.write_text("code\tform\tfamily\tprompt\tanswer\treject\tdsl\n"
+                    "MA.9.BAD.99\tinvented\tx\tWhat?\t2\t0\t1+1\n")
     with pytest.raises(ValueError, match="cases.tsv"):
         matrix.load_cases(tmp_path, {"MA.6.AR.1.4"})
 
@@ -157,16 +157,16 @@ def test_matrix_filters_and_offline_evidence_in_chrome(tmp_path):
       check(document.querySelector("#helper").selectedOptions[0].parentNode.label === "Methods" &&
         document.querySelector("#example").textContent.includes("[[1,4],[2,5],[3,6]]"), "method");
       find("status", "mixed");
-      check(table.rows.length > 0 && table.querySelector("button.both.mixed:not(.dim)"), "partial");
+      check(table.rows.length > 0 && table.querySelector("button.pass.mixed:not(.dim)"), "partial");
       find("status", "rubric");
       check(table.rows.length === Number(document.getElementById("rubric").innerText.trim()) &&
-        table.querySelector("button.review:not(.dim)") && table.querySelector("button.both.mixed:not(.dim)"), "rubric");
+        table.querySelector("button.review:not(.dim)") && table.querySelector("button.pass.mixed:not(.dim)"), "rubric");
       find("status", "");
       find("grade", "6");
       find("search", "MA.6.AR.1.4");
       find("form", "direct");
-      find("status", "both");
-      check(table.rows.length === 1 && table.querySelector("button").matches(".both:not(.dim)"), "filter");
+      find("status", "pass");
+      check(table.rows.length === 1 && table.querySelector("button").matches(".pass:not(.dim)"), "filter");
       const start = table.querySelector("button");
       start.focus();
       start.dispatchEvent(new KeyboardEvent("keydown", {key:"ArrowRight", bubbles:true}));
@@ -215,16 +215,17 @@ def test_math_helper_index_counts_only_matched_executable_examples(tmp_path):
     assert not list(matrix.failures(data))
     math = [e for e in data["operations"] if e["group"] == "math"]
     assert len(math) == 120
-    assert all(e["paired"] > 0 and e["paired"] == e["examples"] for e in math)
-    assert all(e["js"] and e["dsl"] and e["source"] for e in math)
+    assert all(e["passed"] > 0 and e["passed"] == e["examples"] for e in math)
+    assert all(e["dsl"] and e["source"] for e in math)
     assert {e["helper"] for e in data["operations"] if e["group"] != "math"} == {
-        "Math","random","Date","given","figure","keep","known","extra","tex","show"
+        "given","figure","keep","known","extra"
     }
-    # A bare global, a method or a word inside a string isn't a tested call.
-    assert matrix.js_names('P("zero").sum(1).exp().add(I).mul(PI)') == {"P","I","PI"}
-    assert matrix.js_names('F(2).add(given.a) + Math.sin(PI)') == {"F","given","Math","PI"}
-    assert matrix.js_names('0 /* fDist(5) */ + "abs(42)" + sum') == set()
-    assert data["controls"] and all(c["state"]=="both" for c in data["controls"])
+    # A bare global, a method or a word inside a string or a comment isn't a tested call.
+    assert matrix.names_in('P("zero").sum(1).exp().add(I).mul(PI)') == {"P","I","PI"}
+    assert matrix.names_in('F(2).add(given.a) + sin(PI)') == {"F","given","sin","PI"}
+    assert matrix.names_in('0 /* fDist(5) */ + "abs(42)" + sum') == set()
+    assert matrix.names_in('0 # fDist(5)\n+ "abs(42)" + sum') == set()
+    assert data["controls"] and all(c["state"]=="pass" for c in data["controls"])
     assert all(c["code"].startswith("MA.") for c in data["cases"])
     assert all(c["code"] in (*CHECK_NAMES, *matrix.METHODS) for c in data["controls"])
     matrix.export(data,tmp_path)
@@ -232,7 +233,7 @@ def test_math_helper_index_counts_only_matched_executable_examples(tmp_path):
         assert [r["helper"] for r in csv.DictReader(fp)]==list(CHECK_NAMES)
     data["controls"][0]["rust"]["pass"]=False
     assert any(data["controls"][0]["source"] in f for f in matrix.failures(data))
-    math[0]["paired"]=0
+    math[0]["passed"]=0
     assert any(math[0]["helper"] in f for f in matrix.failures(data))
 
 
@@ -251,11 +252,11 @@ def test_parent_summary_counts_benchmarks_once_and_keeps_review_visible(tmp_path
         rows = [b for b in data["rows"] if b["standard"] == group["standard"]]
         assert group["summary"] == standards[group["standard"]]
         assert group["benchmarks"] == len(rows)
-        assert group["paired"] == sum("both" in r["cells"].values() for r in rows)
+        assert group["passed"] == sum("pass" in r["cells"].values() for r in rows)
         assert group["reviewOnly"] == sum(all(data["cases"][i]["state"] == "review" for i in r["examples"]) for r in rows)
         assert group["withReview"] == sum(any(data["cases"][i]["review"] for i in r["examples"]) for r in rows)
         for form in data["forms"]:
-            assert group[form] == sum(r["cells"][form] == "both" for r in rows)
+            assert group[form] == sum(r["cells"][form] == "pass" for r in rows)
     assert any(r["withReview"] > r["reviewOnly"] for r in summaries)
     matrix.export(data, tmp_path)
     with (tmp_path / "standards.csv").open(encoding="utf-8-sig") as fp:
@@ -267,25 +268,25 @@ def test_method_pairs_are_attributed_to_the_receiver_and_not_an_argument(tmp_pat
 
     # Look only at actual receiver calls in checked programs. A shared
     # method name alone cannot transfer a pass between mathematical types.
-    assert matrix.js_methods('Point(1,2).add(Vector(2,3)).length()') == {"Point.add"}
-    assert matrix.js_methods('P("Data([1]).median()").div(P("x-1")).top()') == {"P.div", "P.div.top"}
-    assert matrix.js_methods('/* Matrix([[1]]).rank() */ Data([F(1).add(2)]).mean()') == {"Data.mean","F.add"}
-    assert matrix.js_methods('asin.all(0).within(0,PI)') == {"asin.all"}
-    assert matrix.js_methods('Data([1,2]).mean + 1') == set()
+    assert matrix.methods_in('Point(1,2).add(Vector(2,3)).length()') == {"Point.add"}
+    assert matrix.methods_in('P("Data([1]).median()").div(P("x-1")).top()') == {"P.div", "P.div.top"}
+    assert matrix.methods_in('/* Matrix([[1]]).rank() */ Data([F(1).add(2)]).mean()') == {"Data.mean","F.add"}
+    assert matrix.methods_in('asin.all(0).within(0,PI)') == {"asin.all"}
+    assert matrix.methods_in('Data([1,2]).mean + 1') == set()
     data = matrix.build()
     methods = {r["helper"]:r for r in data["methods"]}
     assert set(methods) == set(matrix.METHODS)
     assert len(methods) >= 150
-    assert all(r["paired"] == r["examples"] > 0 for r in methods.values())
+    assert all(r["passed"] == r["examples"] > 0 for r in methods.values())
     for name, row in methods.items():
-        assert name in matrix.js_methods(row["js"])
+        assert name in matrix.methods_in(row["dsl"])
         assert row["dsl"] and row["answer"] != row["reject"]
     matrix.export(data, tmp_path)
     with (tmp_path / "methods.csv").open(encoding="utf-8-sig") as fp:
         assert [r["helper"] for r in csv.DictReader(fp)] == list(methods)
     with (tmp_path / "controls.csv").open(encoding="utf-8-sig") as fp:
         assert [r["code"] for r in csv.DictReader(fp)] == [c["code"] for c in data["controls"]]
-    methods["Matrix.transpose"]["paired"] = 0
+    methods["Matrix.transpose"]["passed"] = 0
     assert any("Matrix.transpose" in f for f in matrix.failures(data))
 
 
@@ -296,7 +297,7 @@ def test_ma7_ar2_pairs_use_both_solvers_and_require_a_finished_answer():
     assert {r["form"] for r in new if r["code"] == "MA.7.AR.2.2"} == {"direct", "missing", "backwards", "compare", "mistake"}
     assert all("isolate(" in r["dsl"] or "solve_ineq(" in r["dsl"] for r in new)
     results = matrix.execute(new)
-    assert all(r["state"] == "both" for r in results), results
+    assert all(r["state"] == "pass" for r in results), results
     solved = [r for r in results if r["rule"].startswith("isolated:")]
     assert len(solved) >= 8
     assert not any(r["review"] for r in new)
@@ -307,4 +308,4 @@ def test_with_the_answer_box_on_ma7_ar2_refuses_an_unfinished_answer():
     entries = matrix.load_cases(matrix.FIXTURES, {b["code"] for b in json.loads((ROOT / "reference/best-math.json").read_text())["benchmarks"]})
     solved = [r for r in entries if r["source"].startswith("g7-linear.tsv#") and r["rule"].startswith("isolated:")]
     results = matrix.execute(solved)
-    assert len(results) >= 8 and all(r["rust"]["exclusions"] and r["jsCheck"]["exclusions"] for r in results), results
+    assert len(results) >= 8 and all(r["rust"]["exclusions"] for r in results), results

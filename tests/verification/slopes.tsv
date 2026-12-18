@@ -1,10 +1,10 @@
-code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review	given
-MA.912.C.2.4	mistake	Absolute value	For f(x) = abs(2x − 4), a student reports slope 2 at x = 1. Give the corrected slope.	-2	2	abs(P("2x-4")).derivative().at(1)	=					Ask why the slope changes sign at x = 2 and why f has no derivative there.
-MA.912.C.2.6	missing	Inverse sine	Find the missing value f′(0) if f(x) = arcsin(3x) in radians.	3	1	asin(P("3x")).derivative().at(0)	=
-MA.912.C.2.6	mistake	Inverse tangent	A student says the slope of arctan x at x = 2 is 1/3. Correct the slope.	1/5	1/3	atan(P("x")).derivative().at(2)	=	fraction	0.2		-1/5	Listen for the missing square in the denominator.
-MA.912.C.2.6	compare	Slope of an inverse	Compare x³ at x = −2 and its inverse at −8. What is the slope of the inverse at −8?	1/12	12	root(P("x"),3).derivative().at(-8)	=	fraction			-1/12	Ask how the two slopes are related.
-MA.912.C.2.4	compare	Logarithm bases	Compare log base 3 and natural log. For f(x) = log base 3 of x, what is f′(5) times ln(3)?	1/5	1/3	log(P("x"),3).derivative().at(5).mul(ln(3))	=	fraction	0.2
-MA.912.C.2.4	missing	Chain rule parameter	For f(x) = exp(tx) with t constant, find the missing rate f′(0) when t = 2.	2	1	exp(P("x").mul(P("t"))).derivative("x").at({x:0,t:2})	exp(P("xt")).derivative("x").at(record("x",0,"t",2))
-MA.912.C.4.6	compare	Adding a constant	Compare sin x to sin x + t on [0, π] for fixed t. Give the integral of sin x + t from 0 to π when t = 2.	2 + 2π	2 + π	sin(P("x")).add(P("t")).integral(0,PI,"x").at(2)	=	math	2pi+2¦2(1+pi)		2¦2+2x
-MA.912.C.4.4	missing	Constant multiple	Find the missing area under t exp(x) from 0 to ln 2 with t held fixed at 3.	3	6	exp(P("x")).mul(P("t")).integral(0,ln(2),"x").at(3)	=
-MA.912.C.4.7	backwards	Linear substitution	Give the general antiderivative of cos(2x).	\frac{\sin(2x)}{2} + C	\sin(2x) + C	cos(P("2x")).integral("x")	=	math	sin(2x)/2+C¦0.5sin(2x)+K		sin(2x)/2¦sin(2x)+C¦sin(x)/2+C	Check the factor from the change of variable.
+code	form	family	prompt	answer	reject	dsl	show	also	rule	avoid	review	given
+MA.912.C.2.4	mistake	Absolute value	For f(x) = abs(2x − 4), a student reports slope 2 at x = 1. Give the corrected slope.	-2	2	abs(P("2x-4")).derivative().at(1)					Ask why the slope changes sign at x = 2 and why f has no derivative there.
+MA.912.C.2.6	missing	Inverse sine	Find the missing value f′(0) if f(x) = arcsin(3x) in radians.	3	1	asin(P("3x")).derivative().at(0)
+MA.912.C.2.6	mistake	Inverse tangent	A student says the slope of arctan x at x = 2 is 1/3. Correct the slope.	1/5	1/3	atan(P("x")).derivative().at(2)	fraction	0.2		-1/5	Listen for the missing square in the denominator.
+MA.912.C.2.6	compare	Slope of an inverse	Compare x³ at x = −2 and its inverse at −8. What is the slope of the inverse at −8?	1/12	12	root(P("x"),3).derivative().at(-8)	fraction			-1/12	Ask how the two slopes are related.
+MA.912.C.2.4	compare	Logarithm bases	Compare log base 3 and natural log. For f(x) = log base 3 of x, what is f′(5) times ln(3)?	1/5	1/3	log(P("x"),3).derivative().at(5).mul(ln(3))	fraction	0.2
+MA.912.C.2.4	missing	Chain rule parameter	For f(x) = exp(tx) with t constant, find the missing rate f′(0) when t = 2.	2	1	exp(P("xt")).derivative("x").at(record("x",0,"t",2))
+MA.912.C.4.6	compare	Adding a constant	Compare sin x to sin x + t on [0, π] for fixed t. Give the integral of sin x + t from 0 to π when t = 2.	2 + 2π	2 + π	sin(P("x")).add(P("t")).integral(0,PI,"x").at(2)	math	2pi+2¦2(1+pi)		2¦2+2x
+MA.912.C.4.4	missing	Constant multiple	Find the missing area under t exp(x) from 0 to ln 2 with t held fixed at 3.	3	6	exp(P("x")).mul(P("t")).integral(0,ln(2),"x").at(3)
+MA.912.C.4.7	backwards	Linear substitution	Give the general antiderivative of cos(2x).	\frac{\sin(2x)}{2} + C	\sin(2x) + C	cos(P("2x")).integral("x")	math	sin(2x)/2+C¦0.5sin(2x)+K		sin(2x)/2¦sin(2x)+C¦sin(x)/2+C	Check the factor from the change of variable.

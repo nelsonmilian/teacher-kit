@@ -1,27 +1,27 @@
-code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review
-MA.912.NSO.1.1	direct	Rational exponents	Evaluate 27 raised to the 2/3 power.	9	18	pow(27,F(2,3))	27^(2/3)
-MA.912.NSO.1.2	direct	Exponent laws	Simplify (x²y³)³ in expanded form.	x^6y^9	x^5y^6	P("x").pow(2).mul(P("y").pow(3)).pow(3)	(P("x")^2*P("y")^3)^3	math	y^9*x^6	expanded
-MA.912.NSO.1.3	direct	Simplify radicals	For x ≥ 0, simplify √(x⁶).	x^3	x^6	P("x").pow(6/2)	P("x")^(6/2)	math	x³			Ask why the sign restriction matters when taking an even root.
-MA.912.NSO.1.4	direct	Radical arithmetic	Simplify √50 − √8.	3√2	√42	root(50).sub(root(8))	sqrt(50)-sqrt(8)	math	3\sqrt{2}
-MA.912.NSO.1.5	direct	Radical expressions	Find the product (x + √5)(x − √5) in expanded form.	x^2-5	x^2+5	P("x").pow(2).sub(root(5).mul(root(5)))	P("x")^2-sqrt(5)*sqrt(5)	math	-5+x²	expanded		Check the conjugate factors and cancellation of the two radical terms.
-MA.912.NSO.1.6	direct	Logarithm laws	Find log base 2 of 32 plus log base 2 of 8.	8	2	log(32,2).add(log(8,2))	log(32,2)+log(8,2)
-MA.912.NSO.1.7	direct	Logarithm laws	For x positive, combine 2 ln x + ln(x³) into one natural logarithm. Give its argument.	x^5	x^6	P("x").pow(2).mul(P("x").pow(3))	P("x")^2*P("x")^3	math	x²*x³			Ask the student to justify both logarithm rules and the domain.
-MA.912.NSO.2.1	direct	Complex product	Multiply (2 + 3i)(4 − i).	11 + 10i	5 + 10i	Complex(2,3).mul(Complex(4,-1))	Complex(2,3)*Complex(4,-1)	math	10i+11
-MA.912.NSO.2.2	direct	Complex conjugate	Find the reflection of 3 − 5i across the real axis.	3 + 5i	-3 - 5i	Complex(3,-5).conj()	conj(Complex(3,-5))	math				Ask for the corresponding points and line of reflection.
-MA.912.NSO.2.3	direct	Complex distance	Find the distance between 1 + 2i and 4 + 6i.	5	7	Complex(4,6).sub(Complex(1,2)).abs()	abs(Complex(4,6)-Complex(1,2))
-MA.912.NSO.2.4	direct	Complex magnitude	A circuit has impedance 5 + 12i ohms. Find the magnitude in ohms.	13	17	Complex(5,12).abs()	abs(Complex(5,12))
-MA.912.NSO.2.5	direct	Plot complex numbers	Plot −3 + 3i and give polar coordinates of the point.									Check the second quadrant, radius 3√2 and an angle coterminal with 135 degrees.
-MA.912.NSO.2.6	direct	Polar product	Two complex numbers have moduli 2 and 5 and arguments 30 and 60 degrees. Give the modulus and argument of the product in that order.	10, 90	7, 90	[2*5,30+60]	=			list		Check the product in trigonometric form and its location on the imaginary axis.
-MA.912.NSO.3.1	direct	Vector length	Find the length of vector ⟨5, 12⟩.	13	17	Vector(5,12).length()	=					Check the arrow and direction measured from the positive horizontal axis.
-MA.912.NSO.3.2	direct	Vector components	Give the component vector for 3i − 4j using unit vectors i = ⟨1,0⟩, j = ⟨0,1⟩.	<3, -4>	<-4, 3>	Vector(1,0).times(3).sub(Vector(0,1).times(4))	3*Vector(1,0)-4*Vector(0,1)	math
-MA.912.NSO.3.3	direct	Velocity	A boat moves east at 8 knots in water moving north at 6 knots. Find its speed over ground in knots.	10	14	Vector(8,0).add(Vector(0,6)).length()	abs(Vector(8,0)+Vector(0,6))
-MA.912.NSO.3.4	direct	Dot product	Find the dot product of ⟨1, 2⟩ and ⟨3, 4⟩.	11	-2	Vector(1,2).dot(Vector(3,4))	dot(Vector(1,2),Vector(3,4))
-MA.912.NSO.3.5	direct	Cross product	Find ⟨1, 2, 3⟩ cross ⟨4, 5, 6⟩.	<-3, 6, -3>	<3, -6, 3>	Vector(1,2,3).cross(Vector(4,5,6))	cross(Vector(1,2,3),Vector(4,5,6))	math
-MA.912.NSO.3.6	direct	Vector scaling	Multiply ⟨2, −5⟩ by −3.	<-6, 15>	<-6, -15>	Vector(2,-5).times(-3)	Vector(2,-5)*(-3)	math
-MA.912.NSO.3.7	direct	Scaled magnitude	Find the length of −4 times ⟨3, 4⟩.	20	-20	Vector(3,4).times(-4).length()	abs(-4*Vector(3,4))					Check that the direction reverses.
-MA.912.NSO.3.8	direct	Vector subtraction	Subtract ⟨1, 5⟩ from ⟨4, 2⟩.	<3, -3>	<-3, 3>	Vector(4,2).sub(Vector(1,5))	Vector(4,2)-Vector(1,5)	math
-MA.912.NSO.3.9	direct	Resultant vector	One vector points east with length 6 and another north with length 8. Find the length of their sum.	10	14	Vector(6,0).add(Vector(0,8)).length()	abs(Vector(6,0)+Vector(0,8))					Ask how to find its direction from the component ratio.
-MA.912.NSO.4.1	direct	Matrix data	Matrix rows [5, 3] and [2, 4] give the counts of two book types in each room. How many books of the second type are there in all?	7	8	Matrix([[5,3],[2,4]]).entry(1,2).add(Matrix([[5,3],[2,4]]).entry(2,2))	let counts=Matrix([[5,3],[2,4]]); counts.entry(1,2)+counts.entry(2,2)
-MA.912.NSO.4.2	direct	Matrix system	Solve x + y = 10 and x − y = 2 by matrices. Give x and y in order.	6, 4	4, 6	solve([[1,1,10],[1,-1,2]])	=			list
-MA.912.NSO.4.3	direct	Matrix product	Find the top left entry of the product of matrices [[1,2],[3,4]] and [[5,6],[7,8]] in that order.	19	23	Matrix([[1,2],[3,4]]).mul(Matrix([[5,6],[7,8]])).entry(1,1)	let a=Matrix([[1,2],[3,4]])*Matrix([[5,6],[7,8]]); a[0][0]
-MA.912.NSO.4.4	direct	Determinant	Find the determinant of the matrix with rows [3, 4] and [2, 5].	7	23	Matrix([[3,4],[2,5]]).det()	det(Matrix([[3,4],[2,5]]))
+code	form	family	prompt	answer	reject	dsl	show	also	rule	avoid	review
+MA.912.NSO.1.1	direct	Rational exponents	Evaluate 27 raised to the 2/3 power.	9	18	27^(2/3)
+MA.912.NSO.1.2	direct	Exponent laws	Simplify (x²y³)³ in expanded form.	x^6y^9	x^5y^6	(P("x")^2*P("y")^3)^3	math	y^9*x^6	expanded
+MA.912.NSO.1.3	direct	Simplify radicals	For x ≥ 0, simplify √(x⁶).	x^3	x^6	P("x")^(6/2)	math	x³			Ask why the sign restriction matters when taking an even root.
+MA.912.NSO.1.4	direct	Radical arithmetic	Simplify √50 − √8.	3√2	√42	sqrt(50)-sqrt(8)	math	3\sqrt{2}
+MA.912.NSO.1.5	direct	Radical expressions	Find the product (x + √5)(x − √5) in expanded form.	x^2-5	x^2+5	P("x")^2-sqrt(5)*sqrt(5)	math	-5+x²	expanded		Check the conjugate factors and cancellation of the two radical terms.
+MA.912.NSO.1.6	direct	Logarithm laws	Find log base 2 of 32 plus log base 2 of 8.	8	2	log(32,2)+log(8,2)
+MA.912.NSO.1.7	direct	Logarithm laws	For x positive, combine 2 ln x + ln(x³) into one natural logarithm. Give its argument.	x^5	x^6	P("x")^2*P("x")^3	math	x²*x³			Ask the student to justify both logarithm rules and the domain.
+MA.912.NSO.2.1	direct	Complex product	Multiply (2 + 3i)(4 − i).	11 + 10i	5 + 10i	Complex(2,3)*Complex(4,-1)	math	10i+11
+MA.912.NSO.2.2	direct	Complex conjugate	Find the reflection of 3 − 5i across the real axis.	3 + 5i	-3 - 5i	conj(Complex(3,-5))	math				Ask for the corresponding points and line of reflection.
+MA.912.NSO.2.3	direct	Complex distance	Find the distance between 1 + 2i and 4 + 6i.	5	7	abs(Complex(4,6)-Complex(1,2))
+MA.912.NSO.2.4	direct	Complex magnitude	A circuit has impedance 5 + 12i ohms. Find the magnitude in ohms.	13	17	abs(Complex(5,12))
+MA.912.NSO.2.5	direct	Plot complex numbers	Plot −3 + 3i and give polar coordinates of the point.								Check the second quadrant, radius 3√2 and an angle coterminal with 135 degrees.
+MA.912.NSO.2.6	direct	Polar product	Two complex numbers have moduli 2 and 5 and arguments 30 and 60 degrees. Give the modulus and argument of the product in that order.	10, 90	7, 90	[2*5,30+60]			list		Check the product in trigonometric form and its location on the imaginary axis.
+MA.912.NSO.3.1	direct	Vector length	Find the length of vector ⟨5, 12⟩.	13	17	Vector(5,12).length()					Check the arrow and direction measured from the positive horizontal axis.
+MA.912.NSO.3.2	direct	Vector components	Give the component vector for 3i − 4j using unit vectors i = ⟨1,0⟩, j = ⟨0,1⟩.	<3, -4>	<-4, 3>	3*Vector(1,0)-4*Vector(0,1)	math
+MA.912.NSO.3.3	direct	Velocity	A boat moves east at 8 knots in water moving north at 6 knots. Find its speed over ground in knots.	10	14	abs(Vector(8,0)+Vector(0,6))
+MA.912.NSO.3.4	direct	Dot product	Find the dot product of ⟨1, 2⟩ and ⟨3, 4⟩.	11	-2	dot(Vector(1,2),Vector(3,4))
+MA.912.NSO.3.5	direct	Cross product	Find ⟨1, 2, 3⟩ cross ⟨4, 5, 6⟩.	<-3, 6, -3>	<3, -6, 3>	cross(Vector(1,2,3),Vector(4,5,6))	math
+MA.912.NSO.3.6	direct	Vector scaling	Multiply ⟨2, −5⟩ by −3.	<-6, 15>	<-6, -15>	Vector(2,-5)*(-3)	math
+MA.912.NSO.3.7	direct	Scaled magnitude	Find the length of −4 times ⟨3, 4⟩.	20	-20	abs(-4*Vector(3,4))					Check that the direction reverses.
+MA.912.NSO.3.8	direct	Vector subtraction	Subtract ⟨1, 5⟩ from ⟨4, 2⟩.	<3, -3>	<-3, 3>	Vector(4,2)-Vector(1,5)	math
+MA.912.NSO.3.9	direct	Resultant vector	One vector points east with length 6 and another north with length 8. Find the length of their sum.	10	14	abs(Vector(6,0)+Vector(0,8))					Ask how to find its direction from the component ratio.
+MA.912.NSO.4.1	direct	Matrix data	Matrix rows [5, 3] and [2, 4] give the counts of two book types in each room. How many books of the second type are there in all?	7	8	let counts=Matrix([[5,3],[2,4]]); counts.entry(1,2)+counts.entry(2,2)
+MA.912.NSO.4.2	direct	Matrix system	Solve x + y = 10 and x − y = 2 by matrices. Give x and y in order.	6, 4	4, 6	solve([[1,1,10],[1,-1,2]])			list
+MA.912.NSO.4.3	direct	Matrix product	Find the top left entry of the product of matrices [[1,2],[3,4]] and [[5,6],[7,8]] in that order.	19	23	let a=Matrix([[1,2],[3,4]])*Matrix([[5,6],[7,8]]); a[0][0]
+MA.912.NSO.4.4	direct	Determinant	Find the determinant of the matrix with rows [3, 4] and [2, 5].	7	23	det(Matrix([[3,4],[2,5]]))

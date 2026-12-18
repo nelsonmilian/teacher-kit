@@ -1,37 +1,37 @@
-code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review	given
-MA.5.NSO.1.1	compare	Decimal place value	How many times as great is 0.8 as 0.008?	100	10	F("0.8").div("0.008")	0.8/0.008
-MA.5.NSO.1.2	direct	Decimal words	Write 0.125 in words using thousandths.	one hundred twenty-five thousandths	one hundred twenty-five hundredths	words("0.125")	=	text
-MA.5.NSO.1.3	missing	Decomposition	What value must be added to 3 and 0.4 to make 3.407?	0.007	0.07	F("3.407").sub(3).sub("0.4")	3.407-3-0.4	decimal
-MA.5.NSO.1.4	compare	Ordering	Find the smallest of 1.105, 1.15 and 1.051.	1.051	1.105	least([F("1.105"),F("1.15"),F("1.051")])	least([1.105,1.15,1.051])	decimal
-MA.5.NSO.1.5	direct	Decimal rounding	Round the sum of 2.304 and 1.111 to the nearest 0.01.	3.42	3.41	rounded(F("2.304").add("1.111"),0.01)	rounded(2.304+1.111,0.01)	decimal
-MA.5.NSO.2.1	direct	Multiplication	Find 1084 times 37.	40108	39108	1084*37	=
-MA.5.NSO.2.2	direct	Long division	Compute 15624 divided by 24.	651	641	15624/24	=
-MA.5.NSO.2.3	direct	Decimal subtraction	Find 12.406 minus 3.879.	8.527	9.527	F("12.406").sub("3.879")	12.406-3.879	decimal
-MA.5.NSO.2.4	direct	Decimal estimation	Round 6.8 and 3.1 to whole numbers and multiply to estimate their product.	21	18	rounded(6.8,1)*rounded(3.1,1)	=
-MA.5.NSO.2.5	direct	Decimal scaling	Divide 4.2 by 0.01.	420	0.042	F("4.2").div("0.01")	4.2/0.01
-MA.5.FR.1.1	direct	Fair shares	Divide 7 pizzas equally among 4 friends. How many pizzas per friend as a fraction?	7/4	4/7	F(7).div(4)	7/4	fraction		fraction
-MA.5.FR.2.1	direct	Fraction addition	Add 1/2 and 1/3.	5/6	2/5	F(1,2).add(F(1,3))	1/2+1/3		10/12
-MA.5.FR.2.2	direct	Fraction multiplication	Multiply 5/4 and 2/3.	5/6	7/7	F(5,4).mul(F(2,3))	(5/4)*(2/3)		10/12
-MA.5.FR.2.3	compare	Fraction scaling	Without multiplying, say whether 3/4 of a positive length is greater or less than the original. Explain.									Check that three fourths lies below one, so scaling a positive length shortens it.
-MA.5.FR.2.4	direct	Divide a unit fraction	Divide one fifth by 3.	1/15	3/5	F(1,5).div(3)	(1/5)/3
-MA.5.AR.1.1	most	Interpret a remainder	A shop gets 8 boxes of 12 pens and sells 13 pens. How many complete bundles of 6 remain?	13	14	floor(F(8*12-13,6))	floor((8*12-13)/6)
-MA.5.AR.1.2	direct	Fraction story	A tank holds 24 liters when full. It is 5/8 full. How many liters are in it?	15	3	F(5,8).mul(24)	24*5/8
-MA.5.AR.1.3	direct	Unit fraction story	How many 1/4 cup servings are in 3 cups?	12	3/4	F(3).div(F(1,4))	3/(1/4)
-MA.5.AR.2.1	direct	Write an expression	Write a numerical expression for this instruction. Divide the sum of 6 and 9 by 3. Explain your grouping.	(6+9)÷3	6+9/3	Quotient(Sum(given.a,given.b),given.c)	=	math	(9+6)/3¦\frac{6+9}{3}		5¦15/3	Ask why the parentheses or fraction bar must group the sum.	{"a":6,"b":9,"c":3}
-MA.5.AR.2.2	direct	Order of operations	Evaluate 6 + 4 × (12 − 7).	26	50	6+4*(12-7)	=
-MA.5.AR.2.3	mistake	Order of operations	A student adds first in 8 plus 2 times 5 and gets 50. Give the correct value.	18	50	8+2*5	=					Ask which operation must be performed first.
-MA.5.AR.2.4	missing	Unknown factor	A coach has 100 players. After forming 8 equal teams, 4 players are left. Write an equation with a variable and solve. How many players are on each team?	12	13	(100-4)/8	=					Ask for an equation that represents the situation.
-MA.5.AR.3.1	pattern	Pattern rule	An arithmetic pattern starts 5, 8, 11. Write its nth term using n, starting at 1.	3n + 2	3n + 5	P("n").sub(1).mul(8-5).add(5)	(P("n")-1)*(8-5)+5	math	5+3(n-1)
-MA.5.AR.3.2	pattern	Input-output table	Complete a table by multiplying each input by 3 and adding 2. List the outputs for inputs 1, 2 and 3.	5, 8, 11	3, 6, 9	[3*1+2,3*2+2,3*3+2]	=
-MA.5.M.1.1	direct	Unit conversion	A runner covers 2 km and 350 m, then another 600 m. Find the total in meters.	2950	950	Amount(2,"km",350,"m",600,"m").to("m")	=
-MA.5.M.2.1	backwards	Money	After buying 3 pens at $1.25 each you have $4.60. How much did you start with?	$8.35	$5.85	F("1.25").mul(3).add("4.60")	1.25*3+4.60	money
-MA.5.GR.1.1	always	Shape inclusion	Is a rectangle always, sometimes or never a square?	sometimes	always	always("rectangle","square")	=	text
-MA.5.GR.1.2	direct	Solid attributes	How many faces does a cube have?	6	8	solid("cube").faces	=
-MA.5.GR.2.1	direct	Decimal area	A rectangle measures 3.5 by 2.4 meters. Find the area in square meters.	8.4	11.8	F("3.5").mul("2.4")	3.5*2.4	decimal
-MA.5.GR.3.1	direct	Volume by counting	Pack a rectangular prism with unit cubes. There are 2 rows of 3 stacks, each 2 cubes high. How many cubes fill the prism?	12	6	building([[2,2,2],[2,2,2]]).cubes	=					Check for gaps and overlaps in both layers.
-MA.5.GR.3.2	direct	Prism volume	A box measures 7 by 5 by 3 inches. Find its volume in cubic inches.	105	35	7*5*3	=
-MA.5.GR.3.3	backwards	Prism volume	A box has volume 180 cubic feet and base 6 by 5 feet. How tall is it in feet?	6	30	180/(6*5)	=
-MA.5.GR.4.1	direct	Plot a point	Plot and label (2,5) on a grid. Mark the origin and name both axes.									Check movement right by two and up by five from the origin and correctly labeled axes.
-MA.5.GR.4.2	direct	Interpret coordinates	Starting at 0 miles, you walk 2 miles per hour. Plot the distances after 1, 2 and 3 hours. Use hours on the horizontal axis and miles on the vertical axis. Explain the last point.									Look for time on the horizontal axis, distance on the vertical axis and the point (3,6) interpreted in context.
-MA.5.DP.1.1	direct	Line graph	Display daily rainfall of 0.5, 1.25 and 0.75 inches over three days.									Check equal day spacing, scale, labeled units and the three values.
-MA.5.DP.1.2	direct	Mean	Find the mean of 13, 9, 7 and 11.	10	9	Data([13,9,7,11]).mean()	=
+code	form	family	prompt	answer	reject	dsl	show	also	rule	avoid	review	given
+MA.5.NSO.1.1	compare	Decimal place value	How many times as great is 0.8 as 0.008?	100	10	0.8/0.008
+MA.5.NSO.1.2	direct	Decimal words	Write 0.125 in words using thousandths.	one hundred twenty-five thousandths	one hundred twenty-five hundredths	words("0.125")	text
+MA.5.NSO.1.3	missing	Decomposition	What value must be added to 3 and 0.4 to make 3.407?	0.007	0.07	3.407-3-0.4	decimal
+MA.5.NSO.1.4	compare	Ordering	Find the smallest of 1.105, 1.15 and 1.051.	1.051	1.105	least([1.105,1.15,1.051])	decimal
+MA.5.NSO.1.5	direct	Decimal rounding	Round the sum of 2.304 and 1.111 to the nearest 0.01.	3.42	3.41	rounded(2.304+1.111,0.01)	decimal
+MA.5.NSO.2.1	direct	Multiplication	Find 1084 times 37.	40108	39108	1084*37
+MA.5.NSO.2.2	direct	Long division	Compute 15624 divided by 24.	651	641	15624/24
+MA.5.NSO.2.3	direct	Decimal subtraction	Find 12.406 minus 3.879.	8.527	9.527	12.406-3.879	decimal
+MA.5.NSO.2.4	direct	Decimal estimation	Round 6.8 and 3.1 to whole numbers and multiply to estimate their product.	21	18	rounded(6.8,1)*rounded(3.1,1)
+MA.5.NSO.2.5	direct	Decimal scaling	Divide 4.2 by 0.01.	420	0.042	4.2/0.01
+MA.5.FR.1.1	direct	Fair shares	Divide 7 pizzas equally among 4 friends. How many pizzas per friend as a fraction?	7/4	4/7	7/4	fraction		fraction
+MA.5.FR.2.1	direct	Fraction addition	Add 1/2 and 1/3.	5/6	2/5	1/2+1/3		10/12
+MA.5.FR.2.2	direct	Fraction multiplication	Multiply 5/4 and 2/3.	5/6	7/7	(5/4)*(2/3)		10/12
+MA.5.FR.2.3	compare	Fraction scaling	Without multiplying, say whether 3/4 of a positive length is greater or less than the original. Explain.								Check that three fourths lies below one, so scaling a positive length shortens it.
+MA.5.FR.2.4	direct	Divide a unit fraction	Divide one fifth by 3.	1/15	3/5	(1/5)/3
+MA.5.AR.1.1	most	Interpret a remainder	A shop gets 8 boxes of 12 pens and sells 13 pens. How many complete bundles of 6 remain?	13	14	floor((8*12-13)/6)
+MA.5.AR.1.2	direct	Fraction story	A tank holds 24 liters when full. It is 5/8 full. How many liters are in it?	15	3	24*5/8
+MA.5.AR.1.3	direct	Unit fraction story	How many 1/4 cup servings are in 3 cups?	12	3/4	3/(1/4)
+MA.5.AR.2.1	direct	Write an expression	Write a numerical expression for this instruction. Divide the sum of 6 and 9 by 3. Explain your grouping.	(6+9)÷3	6+9/3	Quotient(Sum(given.a,given.b),given.c)	math	(9+6)/3¦\frac{6+9}{3}		5¦15/3	Ask why the parentheses or fraction bar must group the sum.	{"a":6,"b":9,"c":3}
+MA.5.AR.2.2	direct	Order of operations	Evaluate 6 + 4 × (12 − 7).	26	50	6+4*(12-7)
+MA.5.AR.2.3	mistake	Order of operations	A student adds first in 8 plus 2 times 5 and gets 50. Give the correct value.	18	50	8+2*5					Ask which operation must be performed first.
+MA.5.AR.2.4	missing	Unknown factor	A coach has 100 players. After forming 8 equal teams, 4 players are left. Write an equation with a variable and solve. How many players are on each team?	12	13	(100-4)/8					Ask for an equation that represents the situation.
+MA.5.AR.3.1	pattern	Pattern rule	An arithmetic pattern starts 5, 8, 11. Write its nth term using n, starting at 1.	3n + 2	3n + 5	(P("n")-1)*(8-5)+5	math	5+3(n-1)
+MA.5.AR.3.2	pattern	Input-output table	Complete a table by multiplying each input by 3 and adding 2. List the outputs for inputs 1, 2 and 3.	5, 8, 11	3, 6, 9	[3*1+2,3*2+2,3*3+2]
+MA.5.M.1.1	direct	Unit conversion	A runner covers 2 km and 350 m, then another 600 m. Find the total in meters.	2950	950	Amount(2,"km",350,"m",600,"m").to("m")
+MA.5.M.2.1	backwards	Money	After buying 3 pens at $1.25 each you have $4.60. How much did you start with?	$8.35	$5.85	1.25*3+4.60	money
+MA.5.GR.1.1	always	Shape inclusion	Is a rectangle always, sometimes or never a square?	sometimes	always	always("rectangle","square")	text
+MA.5.GR.1.2	direct	Solid attributes	How many faces does a cube have?	6	8	solid("cube").faces
+MA.5.GR.2.1	direct	Decimal area	A rectangle measures 3.5 by 2.4 meters. Find the area in square meters.	8.4	11.8	3.5*2.4	decimal
+MA.5.GR.3.1	direct	Volume by counting	Pack a rectangular prism with unit cubes. There are 2 rows of 3 stacks, each 2 cubes high. How many cubes fill the prism?	12	6	building([[2,2,2],[2,2,2]]).cubes					Check for gaps and overlaps in both layers.
+MA.5.GR.3.2	direct	Prism volume	A box measures 7 by 5 by 3 inches. Find its volume in cubic inches.	105	35	7*5*3
+MA.5.GR.3.3	backwards	Prism volume	A box has volume 180 cubic feet and base 6 by 5 feet. How tall is it in feet?	6	30	180/(6*5)
+MA.5.GR.4.1	direct	Plot a point	Plot and label (2,5) on a grid. Mark the origin and name both axes.								Check movement right by two and up by five from the origin and correctly labeled axes.
+MA.5.GR.4.2	direct	Interpret coordinates	Starting at 0 miles, you walk 2 miles per hour. Plot the distances after 1, 2 and 3 hours. Use hours on the horizontal axis and miles on the vertical axis. Explain the last point.								Look for time on the horizontal axis, distance on the vertical axis and the point (3,6) interpreted in context.
+MA.5.DP.1.1	direct	Line graph	Display daily rainfall of 0.5, 1.25 and 0.75 inches over three days.								Check equal day spacing, scale, labeled units and the three values.
+MA.5.DP.1.2	direct	Mean	Find the mean of 13, 9, 7 and 11.	10	9	Data([13,9,7,11]).mean()
