@@ -250,15 +250,8 @@ impl<'a> Lexer<'a> {
                                 DslError::Parse("unterminated string escape".into())
                             })?;
                             match esc {
-                                b'n' => s.push(b'\n'),
-                                b't' => s.push(b'\t'),
-                                b'\\' => s.push(b'\\'),
-                                b'"' => s.push(b'"'),
-                                b'\'' => s.push(b'\''),
-                                other => {
-                                    s.push(b'\\');
-                                    s.push(other);
-                                }
+                                b'\\' | b'"' | b'\'' => s.push(esc),
+                                _ => return Err(unknown_escape(&self.bytes[self.pos - 1..])),
                             }
                         } else {
                             s.push(c);
@@ -327,6 +320,26 @@ impl<'a> Lexer<'a> {
         out.push(Token::Eof);
         Ok(out)
     }
+}
+
+/// A backslash in a string before anything but itself or a quote: refused, not read. "\theta" would otherwise be a
+/// tab and the letters h, e, t and a, and "\pi" would stand only because p is not an escape. The message names
+/// what was written, how to write a LaTeX command, and the letter itself where it is one.
+fn unknown_escape(after: &[u8]) -> DslError {
+    let text = String::from_utf8_lossy(&after[..after.len().min(32)]);
+    let word: String = match text.chars().next() {
+        Some(c) if c.is_ascii_alphabetic() => text.chars().take_while(|c| c.is_ascii_alphabetic()).collect(),
+        Some(c) => c.to_string(),
+        None => String::new(),
+    };
+    let letter = math_engine_core::symbols::one(&format!("\\{word}"))
+        .filter(|c| !c.is_ascii())
+        .map(|c| format!(", or the letter itself, \"{c}\""))
+        .unwrap_or_default();
+    DslError::Parse(format!(
+        "\\{word} in a string: a backslash there comes only before another backslash or a quote. A LaTeX command \
+         takes two, \"\\\\{word}\"{letter}"
+    ))
 }
 
 /// A check this long or this deeply nested is not a school problem's working, and past it the parser and the

@@ -43,7 +43,7 @@ baked - given.eaten
 - **Only `keep(...)` and `extra(...)` stand alone.** Any other line before the last is a `let`.
 - **A comment** starts with `#`.
 - **A choice** is `if a > b { a } else { b }`. The `else` is always given, and `else if` chains. It is a value, so it can be named: `let each = if given.w < given.limit { given.low } else { given.high }`.
-- **Text** is in double or single quotes. `true` and `false` are written so.
+- **Text** is in double or single quotes. `true` and `false` are written so. In text a backslash comes only before another backslash or a quote, so a LaTeX command takes two, `P("\\theta")`, or is the letter itself, `P("θ")`. One backslash before anything else, as in `"\theta"`, is refused with the way to write it.
 
 Signs, from the one that binds loosest: `||`, `&&`, the comparisons `== != < <= > >=`, `+ -`, `* /`, a minus sign or `!` in front, `^`. Multiplying is always written: `2 * (3 + 4)` and `2 * PI`.
 

@@ -9,6 +9,8 @@
   - the JavaScript column of the verification matrix: each case now passes in Rust alone, and every case that passed in both still passes.
   The answer box still grades a typed answer in the page, off unless switched on. The skills, the guides and the docs say checks are in the math engine's language.
 
+- **A backslash in a check's text comes only before another backslash or a quote.** `P("\theta")` read `\t` as a tab, so θ became the letters a, e, h and t. Now one backslash before anything else is refused with the way to write it: `P("\\theta")`, or the letter itself, `P("θ")`. No pack in the kit wrote one.
+
 - **What the JavaScript checker did and Rust did not, Rust now does.** Moving the checker's tests to the Rust engine found 38 things it did that Rust did not, and each is closed with a test of its own; what is left is listed in [the cutover's page](docs/cutover-parity.md#found-at-the-cutover-still-open).
   - Factoring has no bound on the degree: a polynomial in one letter or several is factored exactly, (a + b)(a − b)(x + y) and (x²y + z³)(x²y − z³), or shown to have no factor. A shared factor with π in it comes out in front, 2(πx + 2).
   - The root of a square is its size, √((π − 4)²) = 4 − π and √((x + y)²) = |x + y|. A function at a point where it has no real value, ln(cos 2), is refused.
