@@ -1,7 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 const K = createRequire(import.meta.url)("../core.js");
+const wasm = await loadMathEngineWasm();
+
+// One problem checked as a pack is, by the math engine: "ok" or its notes.
+function run(problem) {
+  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem }] };
+  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
+  const result = K.withDrawn(results, K.drawnChecks(pack, results))[0];
+  return result.ok ? "ok" : result.notes.join(" ");
+}
 
 test("an expression passed to P cannot erase a hole before solving", () => {
   for (const expr of ["x^2/x", "(x-3)^2/(x-3)", "1/(1/x)", "x*(1/x)", "(x^-1)^-1"]) {
@@ -14,9 +24,9 @@ test("an expression passed to P cannot erase a hole before solving", () => {
 
 test("infinite endpoints keep their direction and must be open", () => {
   for (const [op, correct, wrong] of [[">", "(3, ∞)", ["(3, -∞)", "(3, ∞]"]], ["<", "(-∞, 3)", ["(∞, 3)", "[-∞, 3)"]]]) {
-    const interval = K.P("x").where(op, 3);
-    assert.equal(K.same(correct, interval, "math"), true);
-    for (const s of wrong) assert.equal(K.same(s, interval, "math"), false, s);
+    const problem = { text: { en: "Solve \\(x " + op + " 3\\) and write the numbers as an interval." }, given: { a: 3 }, show_as: "math", check: 'P("x").where("' + op + '", given.a)' };
+    assert.equal(run({ ...problem, answer: correct }), "ok", correct);
+    for (const s of wrong) assert.match(run({ ...problem, answer: s }), /The pack states/, s);
   }
 });
 

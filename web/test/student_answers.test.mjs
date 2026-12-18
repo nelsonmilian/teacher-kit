@@ -2,7 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 const K = createRequire(import.meta.url)("../core.js");
+const wasm = await loadMathEngineWasm();
+// The results the Rust engine gives a pack, as the page reads them.
+const checked = pack => reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
 
 function grades(item, attempts, options) {
   return attempts.map(text => K.typedFits(item, text, options));
@@ -27,8 +31,8 @@ test("range comparisons are exact, ordered, and use one tolerance per item", () 
 });
 
 test("a set keeps every distinct answer and a list keeps its order", () => {
-  const item = { id: "roots", text: {en: "Solve x² = 3x."}, answer: "0, 3", check: 'return P(1, -3, 0).roots();' };
-  const result = K.checkPack({ problem: [item] })[0];
+  const item = { id: "roots", text: {en: "Solve x² = 3x."}, answer: "0, 3", check: "P(1, -3, 0).roots()" };
+  const result = checked({ checker: "dsl", langs: ["en"], problem: [item] })[0];
   assert.ok(result.ok);
   const attempts = ["0, 3", "3, 0", "0, 0", "3", "3, 0, 3"];
   for (const options of [{result}, {result: {worked: {kind: "set"}}}]) {
@@ -70,10 +74,12 @@ test("value, requested form, and wrong answer lead to different feedback", () =>
 
 test("the checker catches a key that conflicts with the requested response or an explicit unit", () => {
   function check(answer, response, text = "Find 25 + 22.") {
-    return K.checkPack({problem: [{id: "test", text: {en: text}, answer, response, check: "return 25 + 22;"}]})[0];
+    return checked({checker: "dsl", langs: ["en"], problem: [{id: "test", text: {en: text}, answer, ...(response ? {response} : {}), check: "25 + 22"}]})[0];
   }
   assert.equal(check("47.0", {kind: "decimal"}).ok, true);
-  assert.equal(check("47", {kind: "decimal"}).ok, false);
+  const plain = check("47", {kind: "decimal"});
+  assert.equal(plain.ok, false);
+  assert.match(plain.notes.join(" "), /Write the key in the requested response form/);
   assert.equal(check("47", {kind: "unknown"}).ok, false);
   for (const [text, good, bad] of [
     ["How many cents are 25 cents and 22 cents?", "47¢", "$47"],
@@ -88,8 +94,8 @@ test("the checker catches a key that conflicts with the requested response or an
 
 test("a checked Fraction records its denominator for the student, with no inspection of the code", () => {
   const problem = { id: "q", answer: "9/12", text: {en: "Write 3/4 in twelfths."},
-    check: "return Fraction(3, 4).over(12);" };
-  const [result] = K.checkPack({problem: [problem]});
+    check: "Fraction(3, 4).over(12)" };
+  const [result] = checked({checker: "dsl", langs: ["en"], problem: [problem]});
   assert.ok(result.ok);
   const options = {result: JSON.parse(JSON.stringify(result))};
   assert.deepEqual(grades(problem, ["9/12", "3/4", "0.75", "3/12"], options), [true, false, false, false]);
@@ -104,16 +110,16 @@ test("sets with braces and equivalent numeric spellings preserve their type", ()
 
 test("a conflicting mark is not a second correct option and cannot be silently substituted", () => {
   const item = { id: "q", answer: "47¢", text: {en: "How many cents are 25 cents and 22 cents?"},
-    check: "return 25+22;", choices: ["47¢", "$47", "48¢"] };
-  assert.equal(K.checkPack({problem: [item]})[0].ok, true);
+    check: "25 + 22", choices: ["47¢", "$47", "48¢"] };
+  assert.equal(checked({checker: "dsl", langs: ["en"], problem: [item]})[0].ok, true);
   assert.deepEqual(grades(item, ["A","B","C","$47"]), [true,false,false,false]);
-  assert.equal(K.checkPack({problem: [{...item,choices:["$47","48¢"]}]})[0].ok, false);
+  assert.equal(checked({checker: "dsl", langs: ["en"], problem: [{...item,choices:["$47","48¢"]}]})[0].ok, false);
 });
 
 test("a requested response must be well formed even for invalid numeric input", () => {
   for (const bad of [{answer: "1/0", response: {kind: "fraction"}}, {answer: "3/4", response: {kind: "fraction", denominator: -1}},
-                     {answer: "2, 2", response: {kind: "set"}, check: "return [1+1, 1+1];"}]) {
-    const out = K.checkPack({problem: [{id: "a", text: {en: "Use 1, 2 and 3."}, check: "return 1+2;", ...bad}]});
+                     {answer: "2, 2", response: {kind: "set"}, check: "[1 + 1, 1 + 1]"}]) {
+    const out = checked({checker: "dsl", langs: ["en"], problem: [{id: "a", text: {en: "Use 1, 2 and 3."}, check: "1 + 2", ...bad}]});
     assert.equal(out[0].ok, false);
   }
 });
@@ -170,11 +176,11 @@ test("one choice that is a sequence keeps its order", () => {
 
 test("a percentage cannot stand in for currency or an angle in the list of choices", () => {
   for (const answer of ["$0.40", "0.4°"]) {
-    const q = {id: "q", answer, text: {en:"Take 4 divided by 10."}, check: "return F(4).div(10);"};
+    const q = {id: "q", answer, text: {en:"Take 4 divided by 10."}, check: "4 / 10"};
     const absent = {...q, choices: ["40%", "0.5"]};
     const present = {...q, choices: ["40%", answer, "0.5"]};
-    assert.equal(K.checkPack({problem: [absent]})[0].ok, false);
-    assert.equal(K.checkPack({problem: [present]})[0].ok, true);
+    assert.equal(checked({checker: "dsl", langs: ["en"], problem: [absent]})[0].ok, false);
+    assert.equal(checked({checker: "dsl", langs: ["en"], problem: [present]})[0].ok, true);
     assert.deepEqual(grades(absent, ["40%", "A"]), [false, false]);
     assert.deepEqual(grades(present, ["40%", "A", "B", "0.4"]), [false, false, true, true]);
   }
@@ -182,8 +188,8 @@ test("a percentage cannot stand in for currency or an angle in the list of choic
 
 test("an inherited unit cannot hide a repeated key in a set", () => {
   for (const answer of ["47¢, 47", "47, 47¢"]) {
-    const q = {id:"s", text: {en:"Combine 25 and 22."}, answer, response:{kind:"set"}, check:"return [25+22, 22+25];"};
-    assert.equal(K.checkPack({problem: [q]})[0].ok, false);
+    const q = {id:"s", text: {en:"Combine 25 and 22."}, answer, response:{kind:"set"}, check:"[25 + 22, 22 + 25]"};
+    assert.equal(checked({checker: "dsl", langs: ["en"], problem: [q]})[0].ok, false);
     assert.deepEqual(grades(q, ["47, 47", "47¢, 47"]), [false, false]);
   }
 });

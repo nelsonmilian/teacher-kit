@@ -4,9 +4,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 const require = createRequire(import.meta.url);
 const K = require("../core.js");
 const Figures = require("../figures.js");
+const wasm = await loadMathEngineWasm();
 
 const draw = (figure, answer) => Figures.draw(figure, null, ["en"], answer).html;
 const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
@@ -14,10 +16,14 @@ const all = (html, name, css) => [...html.matchAll(new RegExp("<" + name + "\\b[
   .filter((a) => css.split(" ").every((word) => (a.class || "").split(" ").includes(word)));
 const texts = (html) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 const SVG = /^<svg class="figure figure-\w+" viewBox="[-\d. ]+" width="[\d.]+in" role="img" aria-label="[^"]+">[\s\S]*<\/svg>$/;
-const value = (code, figure) => { const out = K.runCheck("return " + code + ";", figure || null, null); return out.error ? "ERROR " + out.error : String(out.value); };
+// One line of the language, reading a picture's values: the value as the key prints it, or why it is refused.
+const value = (code, figure) => { const out = wasm.evalDsl(code, figure ? { figure } : {}); return out.ok ? out.formatted : "ERROR " + out.error; };
 function said(result) { return !result.ok ? result.notes.join(" ") : result.doubts.length ? "look: " + result.doubts.join(" ") : "ok"; }
+// A problem checked as a pack is: its answer by the math engine, and what its pictures draw beside it.
 function run(problem) {
-  return said(K.checkPack({ problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] })[0]);
+  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] };
+  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
+  return said(K.withDrawn(results, K.drawnChecks(pack, results))[0]);
 }
 // The size of a drawing on the page, [wide, high], from its viewBox.
 const sizeOf = (html) => /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/.exec(html).slice(1).map(Number);
@@ -147,16 +153,17 @@ test("the shape a cut leaves is a fact the kit owns, read from the picture or na
   assert.equal(value("cut(figure)", { solid: "pyramid", base: 6, height: 4, cut: "perpendicular" }), "triangle");
   assert.equal(value("cut(figure)", { solid: "prism", trapezoid: [8, 4, 3], length: 10, cut: "parallel" }), "trapezoid");
   assert.equal(value("cut(figure)", { solid: "prism", sides: 5, base: 3, height: 8, cut: "perpendicular" }), "rectangle");
-  assert.match(value('cut("hemisphere", "slanted")'), /^ERROR cut takes a solid and how it is cut.*depends on where it runs/);
-  assert.match(value('cut("blob", "parallel")'), /^ERROR cut does not know "blob"/);
-  assert.match(value("cut(figure)", { solid: "cone", radius: 3, height: 4 }), /^ERROR cut\(figure\) names the shape the cut in the picture leaves, and this picture has no cut/);
-  assert.match(value('cut("cone", "parallel", "fr")'), /^ERROR cut gives a name in "en" or "es"/);
+  // A slanted cut of a hemisphere leaves a shape that depends on where it runs, and the kit does not guess.
+  assert.match(value('cut("hemisphere", "slanted")'), /^ERROR .*No unambiguous cut result for hemisphere/);
+  assert.match(value('cut("blob", "parallel")'), /^ERROR .*No unambiguous cut result for blob/);
+  assert.match(value("cut(figure)", { solid: "cone", radius: 3, height: 4 }), /^ERROR .*cut\(figure\) names the shape the cut in the picture leaves, and this picture has no cut/);
+  assert.match(value('cut("cone", "parallel", "fr")'), /^ERROR .*Use en or es/);
   const cone = { solid: "cone", radius: 4, height: 9, cut: "parallel" };
-  assert.equal(run({ text: "A flat sheet cuts a cone level with its base. What shape does the cut leave?", answer: "circle", check: "return cut(figure);", figure: cone }), "ok");
-  assert.match(run({ text: "A flat sheet cuts a cone level with its base. What shape does the cut leave?", answer: "triangle", check: "return cut(figure);", figure: cone }), /The pack states triangle but check gives circle/);
+  assert.equal(run({ text: "A flat sheet cuts a cone level with its base. What shape does the cut leave?", answer: "circle", check: "cut(figure)", figure: cone }), "ok");
+  assert.match(run({ text: "A flat sheet cuts a cone level with its base. What shape does the cut leave?", answer: "triangle", check: "cut(figure)", figure: cone }), /The pack states triangle but check gives circle/);
   // A check still reads a solid's measures, with the new ones among them.
   assert.equal(run({ text: "Water stands 12 cm deep in a cylinder of radius 5 cm. How much water is that, in terms of π?", show_as: "math", answer: "300\\pi",
-    check: "return PI.mul(figure.radius * figure.radius * figure.water);", figure: { solid: "cylinder", radius: 5, height: 20, water: 12, unit: "cm" } }), "ok");
+    check: "PI * figure.radius * figure.radius * figure.water", figure: { solid: "cylinder", radius: 5, height: 20, water: 12, unit: "cm" } }), "ok");
 });
 
 /* ---------- solids of unit cubes ---------- */
@@ -195,11 +202,11 @@ test("a check counts a solid of unit cubes, its surface and each of its views", 
   assert.equal(value("building([[1, 1]]).surface"), "10");
   assert.equal(value("building([[3]]).surface"), "14");
   assert.equal(value("building([[2, 1, 1]]).surface"), "18");
-  assert.match(value("building([[2, 1], [1]])"), /^ERROR building takes the layout of a solid of unit cubes/);
-  assert.match(value("building(4)"), /^ERROR building takes the layout/);
+  assert.match(value("building([[2, 1], [1]])"), /^ERROR .*building takes the layout of a solid of unit cubes/);
+  assert.match(value("building(4)"), /^ERROR .*building takes the layout/);
   const figure = { cubes: [[2, 1, 1]] };
-  assert.equal(run({ text: "How many cubes make this solid?", answer: "4", check: "return building(figure.cubes).cubes;", figure }), "ok");
-  assert.match(run({ text: "How many cubes make this solid?", answer: "5", check: "return building(figure.cubes).cubes;", figure }), /The pack states 5 but check gives 4/);
+  assert.equal(run({ text: "How many cubes make this solid?", answer: "4", check: "building(figure.cubes).cubes", figure }), "ok");
+  assert.match(run({ text: "How many cubes make this solid?", answer: "5", check: "building(figure.cubes).cubes", figure }), /The pack states 5 but check gives 4/);
 });
 
 /* ---------- nets ---------- */
@@ -238,7 +245,7 @@ test("a net is laid out from the solid's own measures, with a dashed line at eac
 });
 
 test("the kit says whether squares fold into a cube", () => {
-  const folds = (layout) => value("folds(" + JSON.stringify(layout) + ') ? "yes" : "no"');
+  const folds = (layout) => value("if folds(" + JSON.stringify(layout) + ') { "yes" } else { "no" }');
   // Three of the eleven nets of a cube.
   assert.equal(folds([[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]]), "yes");
   assert.equal(folds([[1, 1, 1, 0, 0], [0, 0, 1, 1, 1]]), "yes");
@@ -248,11 +255,11 @@ test("the kit says whether squares fold into a cube", () => {
   assert.equal(folds([[1, 1, 0], [1, 1, 1], [0, 0, 1]]), "no");
   assert.equal(folds([[0, 1, 0], [1, 1, 1], [0, 1, 0]]), "no");
   assert.equal(folds([[1, 1, 1, 0], [0, 0, 0, 0], [0, 1, 1, 1]]), "no");
-  assert.match(value("folds([[1, 2]])"), /^ERROR folds takes a net of squares/);
+  assert.match(value("folds([[1, 2]])"), /^ERROR .*folds takes a net of squares/);
   const figure = { net: [[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]] };
-  assert.equal(run({ text: "Do these squares fold into a cube? Answer yes or no.", answer: "yes", check: 'return folds(figure.net) ? "yes" : "no";', figure }), "ok");
+  assert.equal(run({ text: "Do these squares fold into a cube? Answer yes or no.", answer: "yes", check: 'if folds(figure.net) { "yes" } else { "no" }', figure }), "ok");
   // The surface area a net shows is worked out from the solid's own measures.
-  assert.equal(run({ text: "The net folds into a box. What is its surface area?", answer: "52", check: "const [l, w, h] = figure.edges; return 2 * (l * w + l * h + w * h);",
+  assert.equal(run({ text: "The net folds into a box. What is its surface area?", answer: "52", check: "let (l, w, h) = figure.edges\n2 * (l * w + l * h + w * h)",
     figure: { net: "box", edges: [2, 3, 4] } }), "ok");
 });
 
@@ -296,8 +303,8 @@ test("tiles that overlap, leave a gap or lie apart are refused, unless they are 
   assert.match(outline([{ tile: "hexagon" }, { tile: "triangle", join: [1, 7] }]), /tile 1 has sides 1 to 6, counted anticlockwise from its first corner, and no side 7/);
   assert.match(outline([{ tile: "rectangle" }]), /a rectangle takes its size, \[across, up\], as size = \[2, 1\]/);
   const figure = { tiles: [{ tile: "small triangle" }, { tile: "small triangle", join: [1, 2, 2] }], show: "outline" };
-  assert.equal(run({ text: "How many of the small triangles make this square?", answer: "2", check: "return figure.tiles.length;", figure }), "ok");
-  assert.match(run({ text: "How many of the small triangles make this square?", answer: "2", check: "return figure.tiles.length;", figure: { tiles: apart, show: "outline" } }),
+  assert.equal(run({ text: "How many of the small triangles make this square?", answer: "2", check: "len(figure.tiles)", figure }), "ok");
+  assert.match(run({ text: "How many of the small triangles make this square?", answer: "2", check: "len(figure.tiles)", figure: { tiles: apart, show: "outline" } }),
     /The worksheet's picture: the tiles of the picture do not make one shape/);
 });
 
@@ -330,12 +337,12 @@ test("the plane draws the cell about each of its points, and a check finds the n
   assert.equal(all(draw({ ...wells, cells: undefined }), "polygon", "cell").length, 0);
   assert.equal(value("nearest(figure.points, [7, 4])[2]", wells), "B");
   assert.equal(value("nearest(figure.points, [5, 7])[2]", wells), "C");
-  assert.match(value("nearest(figure.points, [5, 3])", wells), /^ERROR nearest: two sites are equally near \(5, 3\), which is on the edge between their cells/);
+  assert.match(value("nearest(figure.points, [5, 3])", wells), /^ERROR .*nearest: two sites are equally near \(5, 3\), which is on the edge between their cells/);
   assert.equal(value("voronoi(figure.points).vertices[0]", wells), "5, 17/4");
-  assert.equal(value("voronoi([[0, 0], [4, 0], [0, 4], [4, 4]]).vertices.length"), "1");
-  assert.equal(value("voronoi([[0, 0], [1, 0], [2, 0]]).vertices.length"), "0");
-  assert.match(value("voronoi([[0, 0]])"), /^ERROR voronoi takes two to twelve sites/);
-  assert.equal(run({ text: "Wells stand at A(2, 2), B(8, 2) and C(5, 8). Which well is nearest the house at (7, 4)?", answer: "B", check: "return nearest(figure.points, [7, 4])[2];", figure: wells }), "ok");
+  assert.equal(value("len(voronoi([[0, 0], [4, 0], [0, 4], [4, 4]]).vertices)"), "1");
+  assert.equal(value("len(voronoi([[0, 0], [1, 0], [2, 0]]).vertices)"), "0");
+  assert.match(value("voronoi([[0, 0]])"), /^ERROR .*voronoi takes two to twelve sites/);
+  assert.equal(run({ text: "Wells stand at A(2, 2), B(8, 2) and C(5, 8). Which well is nearest the house at (7, 4)?", answer: "B", check: "nearest(figure.points, [7, 4])[2]", figure: wells }), "ok");
 });
 
 /* ---------- a region turned about a line, and a solid of slices ---------- */
@@ -392,7 +399,7 @@ test("a slice or a strip that stands clear of what is shaded is a note, and one 
   assert.equal(K.plot.closed((x) => x + 1, (x) => x, 0, 3), null);
   const turned = { plane: [[0, 5], [-3, 3]], curves: [{ fn: "sqrt(x)" }], shade: [{ between: ["sqrt(x)", 0], from: 0, to: 4 }], revolve: "x-axis", slice: 9 };
   assert.match(run({ text: "The region under \\(y = \\sqrt{x}\\) from 0 to 4 is turned about the x axis. What is the volume of the solid, in terms of π?", show_as: "math", answer: "8\\pi",
-    check: 'return PI.mul(P("x").integral(0, 4));', figure: turned }), /The worksheet's picture has slice = 9, and nothing that is shaded lies there/);
+    check: 'PI * P("x").integral(0, 4)', figure: turned }), /The worksheet's picture has slice = 9, and nothing that is shaded lies there/);
 });
 
 test("a solid of slices stands on the region between two graphs, and one that cannot be read is a note", () => {
@@ -407,7 +414,7 @@ test("a solid of slices stands on the region between two graphs, and one that ca
   assert.match(draw({ solid: "slices" }), SVG);
   const figure = { solid: "slices", between: ["sqrt(x)", 0], from: 0, to: 4, slice: "square" };
   assert.equal(run({ text: "A solid stands on the region under \\(y = \\sqrt{x}\\) from 0 to 4. Every slice across the x axis is a square. What is its volume?", answer: "8",
-    check: 'return integral(P("x"), figure.from, figure.to);', figure }), "ok");
-  assert.match(run({ text: "A solid stands on a region from 0 to 4. What is its volume?", answer: "8", check: 'return integral(P("x"), figure.from, figure.to);',
+    check: 'integral(P("x"), figure.from, figure.to)', figure }), "ok");
+  assert.match(run({ text: "A solid stands on a region from 0 to 4. What is its volume?", answer: "8", check: 'integral(P("x"), figure.from, figure.to)',
     figure: { ...figure, between: ["sqrt(x", 0] } }), /The worksheet's picture draws a solid from "sqrt\(x", and it cannot be read as math\./);
 });

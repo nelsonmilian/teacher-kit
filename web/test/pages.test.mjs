@@ -2,9 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 const require = createRequire(import.meta.url);
 require("../core.js"); require("../themes.js");
 const P = require("../pages.js");
+const wasm = await loadMathEngineWasm();
 
 const EXAMPLE = {
   answer: "1", unit: { en: "mile", es: "milla" }, check: "return F(2, 5).add(F(3, 5));",
@@ -887,19 +889,22 @@ test("a theme banner prints on the worksheet and activity card, not on the key o
 const Core = require("../core.js");
 const GIVEN = {
   ...PACK, langs: ["en"],
-  example: { answer: "6", given: { each: 2, bags: 3 }, check: 'return keep("total", given.each * given.bags);',
+  example: { answer: "6", given: { each: 2, bags: 3 }, check: 'let total = given.each * given.bags\nkeep("total", total)\ntotal',
     text: { en: "{given.bags} bags hold {given.each} apples each. How many apples?" },
     steps: { en: ["There are {given.bags} equal groups.", "\\({given.bags} \\times {given.each} = {kept.total}\\)."] } },
   problem: [
     { id: "p1", level: "practice", answer: "8/15", show_as: "fraction", given: { opposite: 8, hypotenuse: 17 },
-      check: 'var adjacent = keep("adjacent", root(keep("difference", given.hypotenuse * given.hypotenuse - given.opposite * given.opposite))); return F(given.opposite).div(adjacent);',
+      check: 'let difference = given.hypotenuse * given.hypotenuse - given.opposite * given.opposite\nkeep("difference", difference)\n' +
+        'let adjacent = root(difference)\nkeep("adjacent", adjacent)\ngiven.opposite / adjacent',
       text: { en: "An angle has \\(\\sin\\theta = \\frac{given.opposite}{given.hypotenuse}\\), with opposite side {given.opposite}. What is \\(\\tan\\theta\\)?" },
       work: { en: "Draw the triangle with hypotenuse {given.hypotenuse}." },
       hints: { en: ["The hypotenuse is {given.hypotenuse}.", "Find the third side.", "It is {kept.adjacent}."] },
       solution: { en: ["\\({given.hypotenuse}^2 - {given.opposite}^2 = {kept.difference}\\), and \\(\\sqrt{kept.difference} = {kept.adjacent}\\).", "So \\(\\tan\\theta = {}\\)."] } }
   ]
 };
-const keptBy = (pack) => Object.fromEntries(Core.checkPack(pack).map((result) => [result.id, result.kept]));
+// The results the math engine gives a pack, as the page reads them.
+const checked = (pack) => { pack = { ...pack, checker: "dsl" }; return reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack); };
+const keptBy = (pack) => Object.fromEntries(checked(pack).map((result) => [result.id, result.kept]));
 
 test("the numbers a problem gives are written into its text, on the worksheet and on the key", () => {
   for (const page of [P.worksheet(GIVEN, "en"), P.answerKey(GIVEN, "en")]) {
@@ -927,7 +932,7 @@ test("the worked example on the worksheet prints what its check kept", () => {
 
 test("a kept value that is math is typeset where it stands in a sentence", () => {
   const pack = { ...GIVEN, example: false, problem: [{ ...GIVEN.problem[0], answer: "2\\sqrt{3}", show_as: "math", given: { square: 12 },
-    check: 'return keep("side", root(given.square));', text: { en: "A square has area {given.square}. How long is a side?" },
+    check: 'let side = root(given.square)\nkeep("side", side)\nside', text: { en: "A square has area {given.square}. How long is a side?" },
     work: { en: "Show it." }, hints: { en: ["A.", "B.", "C."] }, solution: { en: ["The side is {kept.side}, so it is {}."] } }] };
   const key = P.answerKey(pack, "en", {}, keptBy(pack));
   assert.ok(key.includes("The side is " + '<span class="tex" ' + tex("2\\sqrt{3}") + ">"));
@@ -935,11 +940,11 @@ test("a kept value that is math is typeset where it stands in a sentence", () =>
 
 test("an answer stated as math is typeset on the key, and so is what the gap gives", () => {
   const pack = { ...GIVEN, example: false, problem: [{ id: "p1", level: "practice", answer: "\\frac{9\\pi}{2}", show_as: "math",
-    check: "return PI.mul(3 * 3).div(2);", trap: "return PI.mul(3 * 3);", text: { en: "A half circle has radius 3. What is its area?" },
+    check: "PI * 3 * 3 / 2", trap: "PI * 3 * 3", text: { en: "A half circle has radius 3. What is its area?" },
     work: { en: "Show it." }, hints: { en: ["A.", "B.", "C."] }, solution: { en: ["Half of \\(\\pi r^2\\) is \\({}\\)."] } }] };
-  const result = Core.checkPack(pack)[0];
+  const results = checked(pack), result = results[0];
   assert.ok(result.ok, result.notes.join(" "));
-  const key = P.answerKey(pack, "en", { p1: result.trap });
+  const key = P.answerKey(pack, "en", P.fromChecks(results).traps);
   assert.ok(key.includes("Answer: " + '<span class="tex" ' + tex("\\frac{9\\pi}{2}") + ">9π/2</span>"), key.slice(key.indexOf("Answer:"), key.indexOf("Answer:") + 200));
   assert.ok(key.includes("The gap gives: " + '<span class="tex" ' + tex("9\\pi") + ">9π</span>"));
   assert.ok(!P.worksheet(pack, "en").includes("9\\pi"));
@@ -948,14 +953,14 @@ test("an answer stated as math is typeset on the key, and so is what the gap giv
 test("a picture's labels print the problem's given numbers, and the key's print what its check kept", () => {
   const Core = require("../core.js");
   const problem = { id: "p1", level: "practice", form: "direct", answer: "56", unit: { en: "square cm", es: "cm cuadrados" },
-    given: { long: 8, wide: 7 }, check: 'keep("around", 2 * (given.long + given.wide)); return given.long * given.wide;',
+    given: { long: 8, wide: 7 }, check: 'keep("around", 2 * (given.long + given.wide))\ngiven.long * given.wide',
     figure: { shape: [[0, 0], [8, 0], [8, 7], [0, 7]], sides: ["{given.long} cm", "{given.wide} cm", "", ""] },
     key_figure: { shape: [[0, 0], [8, 0], [8, 7], [0, 7]], sides: ["{given.long} cm", "{given.wide} cm", "{kept.around} around", "{}"] },
     text: { en: "Find the area of the rectangle.", es: "Halla el área del rectángulo." },
     hints: { en: ["A.", "B.", "C."], es: ["A.", "B.", "C."] }, work: { en: "Multiply.", es: "Multiplica." },
     solution: { en: ["Multiply the sides.", "That is {}."], es: ["Multiplica los lados.", "Eso es {}."] } };
-  const pack = { ...PACK, problem: [problem] };
-  const kept = Object.fromEntries(Core.checkPack(pack).map((r) => [r.id, r.kept]));
+  const pack = { ...PACK, example: { ...EXAMPLE, check: "2 / 5 + 3 / 5" }, problem: [problem] };
+  const kept = Object.fromEntries(checked(pack).map((r) => [r.id, r.kept]));
   const words = (page) => [...page.split('<li class="problem">')[1].matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
   assert.deepEqual(words(P.worksheet(pack, "en", kept)), ["8 cm", "7 cm"]);
   assert.deepEqual(words(P.answerKey(pack, "en", {}, kept)), ["8 cm", "7 cm", "30 around", "56"]);
