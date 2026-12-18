@@ -55,6 +55,30 @@ impl Shape {
         v.sort_unstable();
         Some(if sum { Self::Sum(v) } else { Self::Product(v) })
     }
+    /// A term taken away as the minus written before its number, so that a term is one shape however its minus is
+    /// written: the 2(x - 1)^2 taken away in 3 - 2(x - 1)^2 is -2(x - 1)^2.
+    fn signed(self) -> Self {
+        let all = |v: Vec<Self>, sum: bool| Self::group(v.into_iter().map(Self::signed).collect(), sum);
+        match self {
+            Self::Neg(x) => match x.signed() {
+                Self::Product(mut v) if v.iter().any(|f| matches!(f, Self::Number(_))) => {
+                    if let Some(at) = v.iter().position(|f| matches!(f, Self::Number(_))) {
+                        let n = v.remove(at);
+                        v.push(Self::Neg(Box::new(n)));
+                    }
+                    Self::group(v, false).unwrap_or(Self::Product(Vec::new()))
+                }
+                x => Self::Neg(Box::new(x)),
+            },
+            Self::Sum(v) => all(v, true).unwrap_or(Self::Sum(Vec::new())),
+            Self::Product(v) => all(v, false).unwrap_or(Self::Product(Vec::new())),
+            Self::Root(n, x) => Self::Root(n, Box::new(x.signed())),
+            Self::Call(f, x) => Self::Call(f, Box::new(x.signed())),
+            Self::Division(a, b) => Self::Division(Box::new(a.signed()), Box::new(b.signed())),
+            Self::Power(a, b) => Self::Power(Box::new(a.signed()), Box::new(b.signed())),
+            x => x,
+        }
+    }
 }
 
 struct Reader<'a> {
@@ -657,8 +681,9 @@ impl Shape {
             }
             Self::Division(a, b) => {
                 let (a, b) = (a.algebraic_at(names, strict, false, work)?, b.algebraic_at(names, strict, true, work)?);
-                // In lowest terms: no number or π left in every term above and below.
-                if strict && share_a_number(&a, &b) {
+                // In lowest terms: no number or π left in every term above and below, and no root of a number
+                // below, \frac{x}{\sqrt{2}y} being \frac{\sqrt{2}x}{2y}.
+                if strict && (share_a_number(&a, &b) || b.as_polynomial().is_ok_and(|p| p.terms().any(|(_, c)| c.has_root()))) {
                     return None;
                 }
                 a.combine("/", b).ok()
@@ -925,6 +950,12 @@ pub fn polynomial_family(p: &Sparse, s: &str) -> bool {
 }
 pub fn same_shape(expected: &str, s: &str) -> bool {
     parse(expected, true).is_some_and(|wanted| parse(s, true).is_some_and(|x| x == wanted))
+}
+
+/// The same shape, where a term's minus is written before its number or the term is taken away: -2(x - 1)^2 + 3 and
+/// 3 - 2(x - 1)^2. A number in brackets, (-2)(x - 1)^2 + 3, is no such writing.
+pub fn same_terms(expected: &str, s: &str) -> bool {
+    parse(expected, true).is_some_and(|wanted| parse(s, true).is_some_and(|x| x.signed() == wanted.signed()))
 }
 
 /// Read a complete product, matching every base up to sign exactly once

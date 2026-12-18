@@ -136,7 +136,47 @@ fn try_split(p: &Poly, complete: &mut bool) -> Option<(Poly, Poly)> {
     None
 }
 
-/// Rational factors with multiplicities. No numerical root estimates are used.
+/// A polynomial's coefficients as whole numbers that share nothing, the first above zero.
+fn whole_numbers(p: &Poly) -> Option<Vec<BigInt>> {
+    let scale = p.coeffs.iter().fold(BigInt::from(1), |d, c| d.lcm(c.denom()));
+    let mut whole: Vec<BigInt> = p.coeffs.iter().map(|c| c.numer() * (&scale / c.denom())).collect();
+    let shared = whole.iter().fold(BigInt::from(0), |g, c| g.gcd(c));
+    let sign = if whole.last()?.is_negative() { -shared } else { shared };
+    for c in &mut whole {
+        *c = &*c / &sign;
+    }
+    Some(whole)
+}
+
+/// The factors over the whole numbers of a polynomial with no repeated factor, each as a polynomial in its letter,
+/// from the factoring that carries factors modulo a prime up (Zassenhaus's way). `None` past its work limit.
+fn whole_factors(p: &Poly) -> Option<Vec<Poly>> {
+    let mut found = super::zassenhaus::irreducibles(&whole_numbers(p)?)?;
+    // In the order a book writes them: the lowest degree first, a factor with a root from the least root, and others
+    // by their numbers from the first: (x + 1)(x - 1)(x^2 - x + 1)(x^2 + x + 1).
+    found.sort_by(|a, b| {
+        let from_top = |g: &Vec<BigInt>| g.iter().rev().cloned().collect::<Vec<_>>();
+        a.len().cmp(&b.len()).then_with(|| if a.len() == 2 { from_top(b).cmp(&from_top(a)) } else { from_top(a).cmp(&from_top(b)) })
+    });
+    Some(found.into_iter().map(|g| Poly::new(p.var, g.into_iter().map(|c| Rational::new(c, BigInt::from(1)).expect("whole")).collect())).collect())
+}
+
+/// Whether a polynomial in one letter is shown to have no factor over the fractions: one of degree 1, or one a small
+/// prime shows has no repeated factor and the factoring modulo a prime finds whole. `false` says only that it was not
+/// shown.
+pub(crate) fn has_no_factor(p: &Poly) -> bool {
+    match p.degree() {
+        Some(1) => true,
+        Some(n) if n > 1 => whole_numbers(p).is_some_and(|w| {
+            super::zassenhaus::surely_square_free(&w) && super::zassenhaus::irreducibles(&w).is_some_and(|g| g.len() == 1)
+        }),
+        _ => false,
+    }
+}
+
+/// Rational factors with multiplicities. No numerical root estimates are used. The letter itself, a repeated factor
+/// and a fraction root come out at any degree; what is left is split by a small search up to degree 16 and otherwise
+/// factored modulo a prime and carried up, each factor divided out exactly.
 pub(crate) fn rational_parts(p: &Poly) -> Result<Vec<Poly>,MathError> {
     let incomplete=||MathError::DomainError("Could not prove a complete factorization over the rationals within the work limit.".into());
     let mut todo=vec![p.clone()];
@@ -145,8 +185,15 @@ pub(crate) fn rational_parts(p: &Poly) -> Result<Vec<Poly>,MathError> {
         let n=p.degree().ok_or_else(incomplete)?;
         if n==0{continue}
         if n==1{out.push(p);continue}
-        if n>16 || p.coeffs.iter().any(|c|c.bits()>128){return Err(incomplete())}
-        let factor=if p.coeffs[0].is_zero(){
+        if n>160 || p.coeffs.iter().any(|c|c.bits()>512){return Err(incomplete())}
+        let large=n>16;
+        let factor=if p.coeffs[0].is_zero() && large{
+            // Past degree 16 each power of the letter comes off at once, by moving the coefficients down.
+            let k=p.coeffs.iter().take_while(|c|c.is_zero()).count();
+            out.extend(std::iter::repeat_n(Poly::variable(p.var),k));
+            todo.push(Poly::new(p.var,p.coeffs[k..].to_vec()));
+            continue;
+        }else if p.coeffs[0].is_zero(){
             Some(Poly::variable(p.var))
         }else if n==2{
             let (a,b,c)=(&p.coeffs[2],&p.coeffs[1],&p.coeffs[0]);
@@ -156,20 +203,34 @@ pub(crate) fn rational_parts(p: &Poly) -> Result<Vec<Poly>,MathError> {
                 Some(Poly::new(p.var,vec![minus_root,Rational::one()]))
             }else{None}
         }else{
-            let repeated=p.gcd(&p.derivative())?;
+            // A small prime shows most polynomials have no repeated factor before the longer division over fractions.
+            let single=whole_numbers(&p).is_some_and(|w|super::zassenhaus::surely_square_free(&w));
+            let repeated=if single{Poly::constant(p.var,Rational::one())}else{p.gcd(&p.derivative())?};
             if repeated.degree().unwrap_or(0)>0 {Some(repeated)}
             else{
                 let monic=p.monic()?;
                 let scale=monic.coeffs.iter().fold(BigInt::from(1),|d,c|d.lcm(c.denom()));
-                if scale>BigInt::from(1_000_000) ||
-                    (monic.coeffs[0].numer()*(&scale/monic.coeffs[0].denom())).abs()>BigInt::from(1_000_000){return Err(incomplete())}
-                if let Some(root)=find_rational_root(&monic){
+                // Every fraction root is tried only where its ends are small enough to list; past that the factoring
+                // modulo a prime finds the factor it gives with the rest.
+                let listed=scale<=BigInt::from(1_000_000) &&
+                    (monic.coeffs[0].numer()*(&scale/monic.coeffs[0].denom())).abs()<=BigInt::from(1_000_000);
+                let mut complete=false;
+                if large{
+                    // Past degree 16 every factor, a fraction root's too, comes from the factoring modulo a prime.
+                    let found=whole_factors(&p).ok_or_else(incomplete)?;
+                    out.extend(found);
+                    continue;
+                }else if let Some(root)=find_rational_root(&monic).filter(|_|listed){
                     Some(Poly::new(p.var,vec![-root,Rational::one()]))
-                }else if n==3{None}
+                }else if n==3 && listed{None}
+                else if let Some((f,_))=try_split(&monic,&mut complete).filter(|_|listed){Some(f)}
+                else if complete && listed{None}
                 else{
-                    let mut complete=false;
-                    if let Some((f,_))=try_split(&monic,&mut complete){Some(f)}
-                    else if complete{None}else{return Err(incomplete())}
+                    let found=whole_factors(&p).ok_or_else(incomplete)?;
+                    if found.len()==1{None}else{
+                        out.extend(found);
+                        continue;
+                    }
                 }
             }
         };

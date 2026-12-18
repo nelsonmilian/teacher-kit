@@ -18,7 +18,7 @@ pub fn interval(a: Q, b: Q) -> Result<Value> {
         args: vec![Value::Rational(a), Value::Rational(b)],
     })
 }
-fn bounds(v: &Value) -> Result<(Q, Q)> {
+pub(crate) fn bounds(v: &Value) -> Result<(Q, Q)> {
     if let Value::Model { name, args } = v {
         if name == "estimate" {
             if let [Value::Rational(a), Value::Rational(b)] = args.as_slice() {
@@ -46,12 +46,17 @@ fn bounds(v: &Value) -> Result<(Q, Q)> {
                     interval(Q::zero(), (-lo).max(hi))?
                 }
             }
-            ("ln", [a]) => {
+            ("ln", [a]) => ln(a)?,
+            ("log", [a, base]) => binary(BinOp::Div, &ln(a)?, &ln(base)?)?,
+            ("sqrt", [a]) => {
                 let (lo, hi) = bounds(a)?;
-                let (lo, hi) = approx::ln_bounds(&lo, &hi, 45)
-                    .ok_or_else(|| error("A log takes a number above zero."))?;
-                interval(lo, hi)?
+                root(&lo, &hi, 2)?
             }
+            ("exp", [a]) => {
+                let (lo, hi) = bounds(a)?;
+                interval(exp_end(&lo, false)?, exp_end(&hi, true)?)?
+            }
+            (op @ ("asin" | "acos" | "atan"), [a]) => inverse(op, a)?,
             _ => return Err(error("Give each variable a value before rounding.")),
         };
         return bounds(&measured);
@@ -133,10 +138,205 @@ pub fn binary(op: BinOp, x: &Value, y: &Value) -> Result<Value> {
             };
             interval(low, u.max(v))
         }
+        // A power whose exponent is a fraction, as x^(1/2): the root, then the power.
+        Pow if c == d && c.denom().to_u32().is_some_and(|n| n <= 64) => {
+            let n = c.denom().to_u32().expect("small");
+            let (lo, hi) = bounds(&root(&a, &b, n)?)?;
+            let top = Q::new(c.numer().clone(), 1.into())?;
+            binary(Pow, &interval(lo, hi)?, &Value::Rational(top))
+        }
         _ => Err(error(
             "Round an approximate value before using this operation.",
         )),
     }
+}
+
+fn ln(a: &Value) -> Result<Value> {
+    let (lo, hi) = bounds(a)?;
+    let (lo, hi) = approx::ln_bounds(&lo, &hi, 45).ok_or_else(|| error("A log takes a number above zero."))?;
+    interval(lo, hi)
+}
+
+/// The n-th root of every number from lo to hi, between two rationals. An even root takes no number below zero.
+fn root(lo: &Q, hi: &Q, n: u32) -> Result<Value> {
+    if n % 2 == 0 && lo.is_negative() {
+        return Err(error(if hi.is_negative() {
+            "An even root takes a number that is not below zero."
+        } else {
+            "The number under an even root is too near zero to tell whether it is below zero."
+        }));
+    }
+    // A smaller scale for a higher root keeps the number whose root is taken small.
+    let scale = num_bigint::BigInt::from(10).pow((192 / n).clamp(8, 48));
+    let end = |x: &Q, up: bool| -> Result<Q> {
+        let size = x.abs() * Q::new(scale.pow(n), 1.into())?;
+        let whole = if up != x.is_negative() { size.ceil() } else { size.floor() };
+        let mut r = whole.nth_root(n);
+        if up != x.is_negative() && r.pow(n) != whole {
+            r += 1;
+        }
+        let r = Q::new(r, scale.clone())?;
+        Ok(if x.is_negative() { -r } else { r })
+    };
+    interval(end(lo, false)?, end(hi, true)?)
+}
+
+/// e to the power x, a bound below it or above it. x is halved until it is at most 1/2, the series of positive terms
+/// is summed with each term rounded the way of the bound, and the result squared back.
+fn exp_end(x: &Q, up: bool) -> Result<Q> {
+    if x.abs() > Q::from_i64(100) {
+        return Err(error("Numerical result outside the supported range."));
+    }
+    if x.is_negative() {
+        return Q::one().checked_div(&exp_end(&-x.clone(), !up)?);
+    }
+    let scale = Q::from_i64(10).pow_i32(60)?;
+    let truncate = |r: Q| -> Result<Q> {
+        let v = r * scale.clone();
+        Q::new(if up { v.ceil() } else { v.floor() }, scale.numer().clone())
+    };
+    let (mut r, mut halvings) = (x.clone(), 0);
+    while r > Q::from_ratio(1, 2)? {
+        r = r.checked_div(&Q::from_i64(2))?;
+        halvings += 1;
+    }
+    let (mut term, mut total) = (Q::one(), Q::one());
+    for k in 1..=60 {
+        term = truncate((term * r.clone()).checked_div(&Q::from_i64(k))?)?;
+        total = total + term.clone();
+    }
+    // Each later term is at most half the one before, so the rest is at most the last term.
+    if up {
+        total = total + term;
+    }
+    for _ in 0..halvings {
+        total = truncate(total.clone() * total)?;
+    }
+    Ok(total)
+}
+
+/// asin, acos or atan of every number a value may be, in radians, between two rationals.
+pub fn inverse(name: &str, x: &Value) -> Result<Value> {
+    let (a, b) = bounds(x)?;
+    let one = Q::one();
+    if name != "atan" && (b < -one.clone() || a > one) {
+        return Err(error(&format!("{name} takes a number from -1 to 1, so it has no value at a number outside them.")));
+    }
+    if name != "atan" && (a < -one.clone() || b > one) {
+        return Err(error(&format!("The number {name} is taken of is too near -1 or 1 to tell whether {name} has a value.")));
+    }
+    let (lo, hi) = match name {
+        // acos is falling: its least value is at the greatest number.
+        "acos" => (arc(name, &b, true)?, arc(name, &a, false)?),
+        _ => (arc(name, &a, true)?, arc(name, &b, false)?),
+    };
+    interval(lo, hi)
+}
+
+/// A bound below (or above) asin, acos or atan of one rational, in radians.
+fn arc(name: &str, y: &Q, low: bool) -> Result<Q> {
+    let (pi_l, pi_h) = approx::bounds(&Value::Pi(PiExpr::pi()), 60).ok_or_else(|| error("Could not bound π."))?;
+    let half = Q::from_ratio(1, 2)?;
+    let pick = |(l, h): (Q, Q), low: bool| if low { l } else { h };
+    Ok(match name {
+        "asin" => pick(angle_of(y, false)?, low),
+        // acos y = π/2 − asin y.
+        "acos" => {
+            if low {
+                pi_l * half - arc("asin", y, false)?
+            } else {
+                pi_h * half - arc("asin", y, true)?
+            }
+        }
+        _ if y.abs() <= Q::one() => pick(angle_of(y, true)?, low),
+        // atan y = π/2 − atan(1/y) above 1, and −π/2 − atan(1/y) below −1.
+        _ => {
+            let flip = Q::one().checked_div(y)?;
+            let rest = arc("atan", &flip, !low)?;
+            let quarter = if low == (*y > Q::zero()) { pi_l } else { pi_h } * half;
+            if *y > Q::zero() {
+                quarter - rest
+            } else {
+                -quarter - rest
+            }
+        }
+    })
+}
+
+/// The angle in radians from −π/2 to π/2 whose sine is y, or from −π/4 to π/4 whose tangent is y (|y| at most 1),
+/// between two rationals. It is found by halving, and an end moves only where the bounds show the angle is past it.
+/// The halving is done in whole numbers over a fixed scale, as `sin_cos` sums its series.
+fn angle_of(y: &Q, tangent: bool) -> Result<(Q, Q)> {
+    use num_bigint::BigInt;
+    use num_integer::Integer;
+    use num_traits::Signed;
+    let scale = BigInt::from(10).pow(48);
+    let (_, pi_h) = approx::bounds(&Value::Pi(PiExpr::pi()), 60).ok_or_else(|| error("Could not bound π."))?;
+    let edge = (pi_h * Q::new(scale.clone(), if tangent { 4 } else { 2 }.into())?).ceil();
+    let (mut lo, mut hi) = (-edge.clone(), edge);
+    // y between two whole numbers over the scale.
+    let (y_lo, y_hi) = {
+        let v = y.clone() * Q::new(scale.clone(), 1.into())?;
+        (v.floor(), v.ceil())
+    };
+    // sin or cos of t over the scale, t from 0 to 2 times the scale, as two whole numbers over the scale.
+    let series = |t: &BigInt, cosine: bool| -> (BigInt, BigInt) {
+        let square = t * t;
+        let (sq_lo, sq_hi) = (square.div_floor(&scale), square.div_ceil(&scale));
+        let one = if cosine { scale.clone() } else { t.clone() };
+        let (mut l, mut h) = (one.clone(), one.clone());
+        let (mut total_l, mut total_h) = (one.clone(), one);
+        for j in 1..=28i64 {
+            let n = 2 * j + i64::from(!cosine);
+            let under = &scale * BigInt::from(n * (n - 1));
+            l = (l * &sq_lo).div_floor(&under);
+            h = (h * &sq_hi).div_ceil(&under);
+            if j % 2 == 1 {
+                total_l -= &h;
+                total_h -= &l;
+            } else {
+                total_l += &l;
+                total_h += &h;
+            }
+        }
+        (total_l - h, total_h)
+    };
+    let sine = |t: &BigInt| {
+        let (l, h) = series(&t.abs(), false);
+        if t.sign() == num_bigint::Sign::Minus { (-h, -l) } else { (l, h) }
+    };
+    for _ in 0..200 {
+        if &hi - &lo <= BigInt::from(1) {
+            break;
+        }
+        let mid: BigInt = (&lo + &hi).div_floor(&BigInt::from(2));
+        let (s_lo, s_hi) = sine(&mid);
+        // Past the angle sin θ − y is above zero; for the tangent sin θ − y·cos θ is, as cos θ is above zero here.
+        let (g_lo, g_hi) = if tangent {
+            let (c_lo, c_hi) = series(&mid.abs(), true);
+            let ends = [&y_lo * &c_lo, &y_lo * &c_hi, &y_hi * &c_lo, &y_hi * &c_hi];
+            let least = ends.iter().min().expect("four").div_floor(&scale);
+            let most = ends.iter().max().expect("four").div_ceil(&scale);
+            (s_lo - most, s_hi - least)
+        } else {
+            (s_lo - &y_hi, s_hi - &y_lo)
+        };
+        if g_lo.sign() == num_bigint::Sign::Plus {
+            hi = mid;
+        } else if g_hi.sign() == num_bigint::Sign::Minus {
+            lo = mid;
+        } else {
+            break;
+        }
+    }
+    Ok((Q::new(lo, scale.clone())?, Q::new(hi, scale)?))
+}
+
+/// sin, cos or another of an angle in degrees that is any real number, as 180/π (one radian), between two rationals.
+pub fn trig_in_degrees(name: &str, degrees: &Value) -> Result<Value> {
+    let (p, q) = approx::bounds(&Value::Pi(PiExpr::pi()), 60).ok_or_else(|| error("Could not bound π."))?;
+    let per_degree = interval(p.checked_div(&Q::from_i64(180))?, q.checked_div(&Q::from_i64(180))?)?;
+    radians(name, &binary(BinOp::Mul, degrees, &per_degree)?)
 }
 
 // On [0, π/2] the alternating Taylor remainders are bounded by the

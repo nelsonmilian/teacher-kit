@@ -160,11 +160,18 @@ fn matches_pieces(pieces: &[(Value, Region)], s: &str) -> bool {
     let mut open = pieces.iter().collect::<Vec<_>>();
     let mut rest = None;
     for row in rows {
+        // In a line the rule and where it holds stand apart with a word, or a comma: 3x if 0 <= x <= 5, 3x, 0 ≤ x ≤ 5,
+        // and 3x otherwise.
+        let otherwise = ["otherwise", "\\text{otherwise}", "en otro caso", "de lo contrario"]
+            .iter()
+            .find_map(|word| row.trim().strip_suffix(word).map(|rule| (rule, "otherwise")));
         let Some((rule, domain)) = [
             "&", " if ", " when ", " for ", " where ", " si ", " cuando ", " para ",
         ]
         .iter()
-        .find_map(|separator| row.split_once(separator)) else {
+        .find_map(|separator| row.split_once(separator))
+        .or(otherwise)
+        .or_else(|| row.rsplit_once(',')) else {
             return false;
         };
         // x^2 - 1, & \text{if } x > 0: the comma after a rule and the word before its condition are words.
@@ -249,7 +256,7 @@ impl Structured {
                 series
                     .starts
                     .iter()
-                    .map(|q| q.bits())
+                    .map(|(a, b)| a.bits().max(b.bits()))
                     .max()
                     .unwrap_or(0)
                     .max(series.period.bits())
@@ -380,7 +387,7 @@ impl Structured {
             Self::Standard { whole } => crate::presentation::standard(whole, s),
             Self::Equation { left, right } => crate::equation::matches(left, right, s),
             Self::Equivalent { whole } => crate::expression::equivalent(whole, s),
-            Self::Vertex { .. } => crate::expression::same_shape(&self.format(true), s),
+            Self::Vertex { .. } => crate::expression::same_terms(&self.format(true), s),
             Self::Divided {
                 quotient,
                 remainder,

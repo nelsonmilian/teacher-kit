@@ -32,7 +32,7 @@ pub fn as_read(text: &str) -> String {
     out
 }
 
-/// 7:45 AM, 7:45 a.m. and 7:45am are all "7:45 am".
+/// 7:45 AM, 7:45 a.m., 7:45 A.M. and 7:45am are all "7:45 am".
 fn normalize_ampm(s: &str) -> String {
     let chars: Vec<char> = s.chars().collect();
     let mut out = String::new();
@@ -44,8 +44,8 @@ fn normalize_ampm(s: &str) -> String {
             while j < chars.len() && chars[j] == ' ' {
                 j += 1;
             }
-            if j < chars.len() && (chars[j] == 'a' || chars[j] == 'p') {
-                let ap = chars[j];
+            if j < chars.len() && matches!(chars[j].to_ascii_lowercase(), 'a' | 'p') {
+                let ap = chars[j].to_ascii_lowercase();
                 let mut k = j + 1;
                 if k < chars.len() && chars[k] == '.' {
                     k += 1;
@@ -53,7 +53,10 @@ fn normalize_ampm(s: &str) -> String {
                 if k < chars.len() && chars[k] == ' ' {
                     k += 1;
                 }
-                if k < chars.len() && chars[k] == 'm' && chars.get(k + 1).is_none_or(|c| !c.is_alphanumeric()) {
+                if k < chars.len()
+                    && chars[k].eq_ignore_ascii_case(&'m')
+                    && chars.get(k + 1).is_none_or(|c| !c.is_alphanumeric())
+                {
                     k += 1;
                     if k < chars.len() && chars[k] == '.' {
                         k += 1;
@@ -105,8 +108,9 @@ fn usual(word: &str) -> bool {
 /// and ML. A whole word may be written small, with a capital first or all in capitals: Odd is odd and YES is yes. So
 /// may the word a text of several words opens with (A triangle and a triangle), and the T and F of a truth table.
 pub fn capitals_agree(one: &str, other: &str) -> bool {
-    let a = words(one);
-    let b = words(other);
+    // How a.m. and p.m. are written after a time changes nothing: 7:45 A.M. is 7:45 a.m.
+    let a = words(&normalize_ampm(one));
+    let b = words(&normalize_ampm(other));
     if a.len() != b.len() {
         return true;
     }
@@ -158,6 +162,58 @@ fn said(stated: &str, commands: &[&str]) -> String {
     unwrapped(stated, commands).split_whitespace().collect::<String>().to_lowercase()
 }
 
+/// The words that say a whole number in English or in Spanish, without their accents, and the places of a decimal.
+const NUMBER_WORDS: &[&str] = &[
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
+    "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty",
+    "seventy", "eighty", "ninety", "hundred", "thousand", "million", "billion", "trillion", "cero", "un", "uno", "una",
+    "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce",
+    "quince", "dieciseis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiun", "veintiuno", "veintidos",
+    "veintitres", "veinticuatro", "veinticinco", "veintiseis", "veintisiete", "veintiocho", "veintinueve", "treinta",
+    "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa", "cien", "ciento", "doscientos", "trescientos",
+    "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos", "mil", "millon",
+    "millones", "y",
+];
+const PLACE_WORDS: &[&str] = &["tenth", "hundredth", "thousandth", "millionth"];
+
+/// A number said in words, as its words: small, without accents, hyphens or a full stop at the end. None where a word
+/// in it says no number, or "and" stands where no number word does.
+fn spoken(text: &str) -> Option<Vec<String>> {
+    let plain: String = text
+        .trim()
+        .trim_end_matches('.')
+        .to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' => 'a',
+            'é' => 'e',
+            'í' => 'i',
+            'ó' => 'o',
+            'ú' => 'u',
+            '-' | '\u{2010}' | '\u{2011}' => ' ',
+            c => c,
+        })
+        .collect();
+    let said: Vec<String> = plain.split_whitespace().map(str::to_owned).collect();
+    let number = |w: &str| NUMBER_WORDS.contains(&w) || PLACE_WORDS.iter().any(|p| w.strip_suffix('s').unwrap_or(w) == *p);
+    let fine = said.iter().all(|w| w == "and" || number(w)) && said.iter().any(|w| w != "y" && number(w));
+    // "and" joins two number words: none at either end, and never two together.
+    let joined = said.first().is_some_and(|w| w != "and")
+        && said.last().is_some_and(|w| w != "and")
+        && !said.windows(2).any(|pair| pair[0] == "and" && pair[1] == "and");
+    (fine && joined).then_some(said)
+}
+
+/// Whether a stated answer says the number a check said in words: three hundred and twenty five is three hundred
+/// twenty-five, and veintitres is veintitrés. The "and" English may put after hundred is left out where the number is
+/// whole; in one with a part below one, three and forty-five hundredths, it is the point, and it counts.
+fn same_number_said(stated: &str, worked: &str) -> Option<bool> {
+    let (mine, theirs) = (spoken(worked)?, spoken(stated)?);
+    let whole = !mine.iter().any(|w| PLACE_WORDS.iter().any(|p| w.strip_suffix('s').unwrap_or(w) == *p));
+    let key = |words: Vec<String>| words.into_iter().filter(|w| !(whole && w == "and")).collect::<Vec<_>>();
+    Some(key(mine) == key(theirs))
+}
+
 pub fn same_text(stated: &str, worked: &str) -> bool {
     // As web/core.js reads them: \infty, ∞, inf and infinity with or without a sign, also inside \text{…} or $…$,
     // and does not exist, DNE or no existe, also inside \text{…} and with a full stop.
@@ -172,6 +228,9 @@ pub fn same_text(stated: &str, worked: &str) -> bool {
     if worked == "does not exist" {
         let words = said(stated, &["text"]);
         return matches!(words.strip_suffix('.').unwrap_or(&words), "doesnotexist" | "dne" | "noexiste");
+    }
+    if let Some(same) = same_number_said(stated, worked) {
+        return same;
     }
     as_read(stated) == as_read(worked) && capitals_agree(stated, worked)
 }

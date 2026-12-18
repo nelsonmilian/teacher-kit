@@ -118,9 +118,15 @@ pub fn unary(s: &str, x: Value) -> Result<Value> {
         "exp" => Exact::from_value(&x)?.exp()?.into_value(),
         "ln" => Exact::from_value(&x)?.ln()?.into_value(),
         "sqrt" => Exact::from_value(&x)?.root(2)?.into_value(),
-        "asin" | "acos" | "atan" => {
-            crate::eval::simplify_pi_value(math_engine_core::trig::inverse_angle(s, &x)?)
-        }
+        "asin" | "acos" | "atan" => match math_engine_core::trig::inverse_angle(s, &x) {
+            Ok(angle) => crate::eval::simplify_pi_value(angle),
+            // Any other number where the function has values has its angle kept exact, as sin 1 is, until a
+            // caller rounds it; one outside them is refused.
+            Err(_) => {
+                crate::numeric::inverse(s, &x)?;
+                node(s, vec![x])?
+            }
+        },
         "abs" => {
             if approx::compare(&x, &number(0))?.is_lt() {
                 neg(x)?
@@ -372,18 +378,93 @@ pub fn at(f: &Value, x: &Value) -> Result<Value> {
             let u = at(&f.args[0], x)?;
             if let Some(b) = f.args.get(1) {
                 let z = at(b, x)?;
+                in_domain(&f.op, &u, Some(&z))?;
                 if f.op == "log" {
                     crate::formulas::log(u, z)
                 } else {
                     eval_binary(op(&f.op)?, u, z)
                 }
             } else {
+                in_domain(&f.op, &u, None)?;
                 unary(&f.op, u)
             }
         }
         x if x.is_real_number() => Ok(x.clone()),
         _ => Err(bad("Expected a function.")),
     }
+}
+
+/// Whether a function has a real value where what it is taken of is a number known only as an expression, as ln at
+/// cos 2: that number is placed between bounds and set against where the function has values. A plain number is left
+/// to the exact arithmetic, which refuses one outside them itself, and an expression with a letter still in it waits.
+fn in_domain(op: &str, u: &Value, z: Option<&Value>) -> Result<()> {
+    use num_integer::Integer;
+    let undecided = || bad("Whether there is a real value at this point cannot be told: what a function is taken of is too near the edge of where it has one.");
+    let place = |v: &Value| -> Result<Option<(Q, Q)>> {
+        if !matches!(v, Value::Function(_)) || !crate::formulas::variables(v)?.is_empty() {
+            return Ok(None);
+        }
+        crate::numeric::bounds(v).map(Some).map_err(|_| undecided())
+    };
+    let named = if matches!(op, "sqrt" | "^") { "an even root" } else { op };
+    let no_value = |needs: &str| bad(&format!("There is no real value at this point: {named} takes {needs}, and what it is taken of here is not one."));
+    // Each rule: the least and greatest the number may be, the side it must be on, and what the function takes.
+    let above = |v: &Value, strictly: bool, needs: &str| -> Result<()> {
+        if let Some((lo, hi)) = place(v)? {
+            let out = if strictly { hi <= Q::zero() } else { hi.is_negative() };
+            let unsure = if strictly { lo <= Q::zero() } else { lo.is_negative() };
+            if out {
+                return Err(no_value(needs));
+            }
+            if unsure {
+                return Err(undecided());
+            }
+        }
+        Ok(())
+    };
+    match (op, z) {
+        ("ln", None) | ("log", Some(_)) => above(u, true, "a number above zero")?,
+        ("sqrt", None) => above(u, false, "a number not below zero")?,
+        ("^", Some(Value::Rational(p))) => {
+            if p.denom().is_even() {
+                above(u, false, "a number not below zero")?;
+            }
+            if p.is_negative() {
+                if let Some((lo, hi)) = place(u)? {
+                    if lo.is_zero() && hi.is_zero() {
+                        return Err(bad("There is no value at this point: it divides by zero."));
+                    }
+                    if lo <= Q::zero() && !hi.is_negative() {
+                        return Err(undecided());
+                    }
+                }
+            }
+        }
+        ("/", Some(d)) => {
+            if let Some((lo, hi)) = place(d)? {
+                if lo <= Q::zero() && !hi.is_negative() {
+                    return Err(bad("There is no telling here whether it divides by zero at this point."));
+                }
+            }
+        }
+        ("asin" | "acos", None) => {
+            if let Some((lo, hi)) = place(u)? {
+                let one = Q::one();
+                if hi < -one.clone() || lo > one {
+                    return Err(no_value("a number from -1 to 1"));
+                }
+                if lo < -one.clone() || hi > one {
+                    return Err(undecided());
+                }
+            }
+        }
+        // A tangent, secant and the rest have values only where a cosine or a sine is not zero.
+        ("tan" | "sec" | "cot" | "csc", None) if place(u)?.is_some() => {
+            crate::numeric::bounds(&node(op, vec![u.clone()])?).map_err(|_| undecided())?;
+        }
+        _ => {}
+    }
+    Ok(())
 }
 pub(crate) fn infinity(v: &Value) -> Option<i32> {
     if let Value::Text(s) = v {
@@ -466,6 +547,20 @@ pub fn extremum(name: &str, vals: &[Value]) -> Result<Value> {
 }
 pub fn sigma(f: &Value, letter: &Value, start: &Value, end: &Value) -> Result<Value> {
     let var = named(letter)?;
+    // A term over a bottom the counting letter is not in, as a Riemann sum's k²/n³: the tops are added up, and the
+    // sum is over that bottom.
+    if let Value::Fraction(term) = f {
+        let apart = |p: &math_engine_core::Sparse| !p.variables().contains(&var);
+        if apart(&term.bottom) && term.excluded.iter().all(apart) {
+            let tops = sigma(&Value::Multi(term.top.clone()), letter, start, end)?;
+            let over = math_engine_core::Fraction {
+                top: math_engine_core::Sparse::constant(Q::one()),
+                bottom: term.bottom.clone(),
+                excluded: term.excluded.clone(),
+            };
+            return Ok(math_engine_core::Fraction::from_value(&tops)?.combine("*", over)?.into_value()?);
+        }
+    }
     let formula = matches!(end, Value::Poly(_) | Value::Multi(_))
         || matches!(start, Value::Poly(_) | Value::Multi(_));
     if (formula || matches!(f, Value::Multi(_)))

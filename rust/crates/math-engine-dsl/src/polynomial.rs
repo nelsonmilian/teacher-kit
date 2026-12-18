@@ -280,45 +280,7 @@ pub fn method(name: &str, vals: &[Value]) -> Result<Value> {
         }
         (".termCount", []) => return Ok(number(p.term_count() as i64)),
         (".constant", []) => return Ok(Value::Rational(p.coefficient(""))),
-        (".name", _) => {
-            let es = crate::classroom::language(args.first())? == "es";
-            let count = p.term_count();
-            if count == 0 {
-                return Err(bad("The zero polynomial has no name by degree."));
-            }
-            let degree = p.degree();
-            let labels = if es {
-                [
-                    "constante",
-                    "lineal",
-                    "cuadrático",
-                    "cúbico",
-                    "cuártico",
-                    "quíntico",
-                ]
-            } else {
-                [
-                    "constant",
-                    "linear",
-                    "quadratic",
-                    "cubic",
-                    "quartic",
-                    "quintic",
-                ]
-            };
-            let terms = if es {
-                ["", "monomio", "binomio", "trinomio", "polinomio"]
-            } else {
-                ["", "monomial", "binomial", "trinomial", "polynomial"]
-            };
-            let label = terms[count.min(4)];
-            return Ok(Value::Text(match labels.get(degree) {
-                None if es => format!("{label} de grado {degree}"),
-                None => format!("{label} of degree {degree}"),
-                Some(d) if es => format!("{label} {d}"),
-                Some(d) => format!("{d} {label}"),
-            }));
-        }
+        (".name", _) => return self::name(p.degree(), p.term_count(), args),
         (".at", [Value::Record(values)]) => {
             let left = p.substitute(values)?;
             return Ok(if left.degree() == 0 {
@@ -517,4 +479,44 @@ pub fn factorial_ratio(a: &Value, b: &Value) -> Result<Value> {
     }
     let denominator = falling(&b, n.unsigned_abs())?.into_value('n');
     crate::analysis::combine(crate::ast::BinOp::Div, number(1), denominator)
+}
+
+/// A polynomial's name by its degree and its number of terms: a quadratic binomial, or in Spanish binomio cuadrático.
+/// The numbers in it do not matter, so πx^2 + π is named as x^2 + 1 is.
+pub fn name(degree: usize, count: usize, args: &[Value]) -> Result<Value> {
+    let es = crate::classroom::language(args.first())? == "es";
+    if count == 0 {
+        return Err(bad("The zero polynomial has no name by degree."));
+    }
+    let labels = if es {
+        [
+            "constante",
+            "lineal",
+            "cuadrático",
+            "cúbico",
+            "cuártico",
+            "quíntico",
+        ]
+    } else {
+        [
+            "constant",
+            "linear",
+            "quadratic",
+            "cubic",
+            "quartic",
+            "quintic",
+        ]
+    };
+    let terms = if es {
+        ["", "monomio", "binomio", "trinomio", "polinomio"]
+    } else {
+        ["", "monomial", "binomial", "trinomial", "polynomial"]
+    };
+    let label = terms[count.min(4)];
+    Ok(Value::Text(match labels.get(degree) {
+        None if es => format!("{label} de grado {degree}"),
+        None => format!("{label} of degree {degree}"),
+        Some(d) if es => format!("{label} {d}"),
+        Some(d) => format!("{d} {label}"),
+    }))
 }

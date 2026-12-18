@@ -784,12 +784,17 @@ pub fn unstated(program: &Program, stated: &Stated, known: &[String]) -> Vec<Str
         }
     }
     let mut out: Vec<String> = Vec::new();
-    let mut weigh = |token: &str| {
+    let mut seen: Vec<String> = Vec::new();
+    let mut weigh = |token: &str, shown: Option<&str>| {
         let number = plain(token);
-        if stated.has(&number) || apart.contains(&number) || taken.contains(&number) || counting_number(&number) || out.contains(&number) {
+        if stated.has(&number) || apart.contains(&number) || taken.contains(&number) || counting_number(&number) || seen.contains(&number) {
             return;
         }
-        out.push(number);
+        seen.push(number.clone());
+        out.push(match shown {
+            Some(how) => format!("{number} (written {how})"),
+            None => number,
+        });
     };
     for w in &all {
         if w.known || w.not_a_number {
@@ -797,7 +802,7 @@ pub fn unstated(program: &Program, stated: &Stated, known: &[String]) -> Vec<Str
         }
         if w.is_text {
             for t in written_in(&w.token) {
-                weigh(&t);
+                weigh(&t, None);
             }
             continue;
         }
@@ -814,7 +819,7 @@ pub fn unstated(program: &Program, stated: &Stated, known: &[String]) -> Vec<Str
             }
         }
         // A negative number is its digits, with the sign the check writes as a minus.
-        weigh(w.token.trim_start_matches('-'));
+        weigh(w.token.trim_start_matches('-'), w.shown.as_deref());
     }
     out
 }
@@ -836,6 +841,9 @@ pub fn unstated_doubt(name: &str, odd: &[String]) -> String {
 /// 0.35 as a fraction. Its check hands the number back, and that is not the answer written down where the number is
 /// the only one the problem states, in every language, and the answer is written another way.
 pub fn restated(program: &Program, text: &[(&str, Vec<&str>)], answer: &str) -> bool {
+    if let Some(tokens) = handed_back(program) {
+        return restated_list(&tokens, text, answer);
+    }
     let wrote: Vec<Written> = math_engine_dsl::written(program);
     let token = match wrote.as_slice() {
         [one] => one.token.trim().to_string(),
@@ -871,6 +879,60 @@ pub fn restated(program: &Program, text: &[(&str, Vec<&str>)], answer: &str) -> 
         })
     });
     alone && found > 0
+}
+
+/// The numbers of a check that is a list and nothing else, each as it is written: [F(1, 2), F("0.75"), 5] gives 1/2,
+/// 0.75 and 5. None for a check of any other shape.
+fn handed_back(program: &Program) -> Option<Vec<String>> {
+    use math_engine_dsl::ast::Expr;
+    let Expr::List(items) = &program.result else { return None };
+    if !program.statements.is_empty() || items.len() < 2 {
+        return None;
+    }
+    items
+        .iter()
+        .map(|item| {
+            let token = match item {
+                Expr::Number(n) => math_engine_dsl::literal_text(n),
+                Expr::Call { name, args } if name == "F" => match args.as_slice() {
+                    [Expr::Number(n)] => math_engine_dsl::literal_text(n),
+                    [Expr::Str(t)] => t.trim().to_string(),
+                    [Expr::Number(a), Expr::Number(b)] => format!("{}/{}", math_engine_dsl::literal_text(a), math_engine_dsl::literal_text(b)),
+                    _ => return None,
+                },
+                _ => return None,
+            };
+            Rational::parse(&token).is_ok().then_some(token)
+        })
+        .collect()
+}
+
+/// The same for several numbers: "Write each as a decimal: 1/2, 3/4 and 5/8." The check hands each back as the
+/// problem writes it, [F(1, 2), F(3, 4), F(5, 8)], each language states those numbers and no other (how many there
+/// are may be said), and the answer writes at least one of them another way.
+fn restated_list(tokens: &[String], text: &[(&str, Vec<&str>)], answer: &str) -> bool {
+    let said = math_engine_core::value::answer_items(answer);
+    if text.is_empty() || said.len() != tokens.len() || said.iter().any(|one| Rational::parse(one).is_err()) {
+        return false;
+    }
+    let read = |t: &str| math_engine_core::text::as_read(t.trim());
+    if said.iter().all(|one| tokens.iter().any(|t| read(t) == read(one))) {
+        return false;
+    }
+    let mut longest = tokens.to_vec();
+    longest.sort_by(|a, b| b.len().cmp(&a.len()).then(a.cmp(b)));
+    longest.dedup();
+    let count = tokens.len().to_string();
+    text.iter().all(|(_, lines)| {
+        let mut rest = set_plain(&lines.join(" \n "));
+        let mut seen = 0;
+        for token in &longest {
+            let (cut, n) = cut_number(&rest, token);
+            rest = cut;
+            seen += usize::from(n > 0);
+        }
+        seen == longest.len() && numbers_in(&rest).iter().all(|n| plain(n) == count)
+    })
 }
 
 /// The text with each place `number` stands alone taken out, and how many there were.

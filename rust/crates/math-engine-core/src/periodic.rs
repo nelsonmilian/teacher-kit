@@ -1,5 +1,5 @@
-//! A finite union of translates of a one-dimensional lattice. Store a
-//! rational coefficient (possibly of π) so no angle comparisons use floats.
+//! A finite union of translates of a one-dimensional lattice. Store rational
+//! coefficients (a number and a multiple of π) so no angle comparisons use floats.
 use crate::{trig, MathError, PiExpr, Rational as Q, Sparse, Value};
 use num_integer::Integer;
 use num_traits::ToPrimitive;
@@ -13,24 +13,134 @@ fn bad() -> MathError {
     )
 }
 
+/// A stated family with what says its letter is a whole number taken off its end, where it is said: ", k ∈ ℤ",
+/// "\\quad k \\in \\mathbb{Z}", "\\text{ for any integer } k" and ", \\text{where k is a whole number}".
+fn whole_k_said(stated: &str) -> &str {
+    let s = stated.trim_end();
+    // Words that say it: an integer, a whole number or un entero, with the letter after them or inside.
+    if let Some(at) = s.rfind("\\text") {
+        let said = s[at + 5..].trim_start().strip_prefix('{').and_then(|rest| rest.split_once('}'));
+        if let Some((words, after)) = said {
+            let words = words.to_lowercase();
+            let after = after.trim().trim_end_matches('.').trim_end();
+            let letter = after.is_empty() || (after.len() == 1 && after.as_bytes()[0].is_ascii_lowercase());
+            if letter && !words.contains('{') && ["integer", "whole number", "entero"].iter().any(|w| words.contains(w)) {
+                return s[..at].trim_end().trim_end_matches(',').trim_end();
+            }
+        }
+    }
+    // The letter in the integers, after a comma, a space or words.
+    let compact = |t: &str| t.split_whitespace().collect::<String>();
+    for z in ["\\mathbb{Z}", "\\mathbb Z", "\\Z", "ℤ"] {
+        let Some(rest) = s.strip_suffix(z) else { continue };
+        let rest = rest.trim_end();
+        let Some(rest) = rest.strip_suffix("\\in").or_else(|| rest.strip_suffix('∈')) else { break };
+        let rest = rest.trim_end();
+        let Some(letter) = rest.chars().last().filter(char::is_ascii_lowercase) else { break };
+        let mut rest = rest[..rest.len() - letter.len_utf8()].trim_end();
+        loop {
+            let before = rest;
+            for apart in [",", ";", "\\quad", "\\qquad", "\\;", "\\,"] {
+                rest = rest.strip_suffix(apart).unwrap_or(rest).trim_end();
+            }
+            if let Some(open) = rest.strip_suffix('}').and_then(|t| t.rfind("\\text")) {
+                if !compact(&rest[open..]).trim_start_matches("\\text{").contains('{') {
+                    rest = rest[..open].trim_end();
+                }
+            }
+            if rest == before {
+                break;
+            }
+        }
+        if rest != s && !rest.is_empty() {
+            return rest;
+        }
+        break;
+    }
+    s
+}
+
+/// A number a + bπ, as (a, b): the number beside π, then the multiple of π. In a family without π, b is 0.
+type Point = (Q, Q);
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Periodic {
-    pub starts: Vec<Q>,
+    /// Where each family starts, from 0 up to the period, the least first.
+    pub starts: Vec<Point>,
+    /// The step: a multiple of π where `pi` is set, otherwise the number itself.
     pub period: Q,
     pi: bool,
     degrees: bool,
     letter: char,
 }
 
-fn coefficient(x: &Value, pi: bool) -> Result<Q> {
+/// A step: a multiple of π, or a number where there is no π.
+fn step(x: &Value, pi: bool) -> Result<Q> {
     match x {
         Value::Pi(p) if pi && p.rational.is_zero() => Ok(p.pi_coeff.clone()),
         Value::Rational(q) if !pi || q.is_zero() => Ok(q.clone()),
         _ => Err(bad()),
     }
 }
-fn residue(x: &Q, p: &Q) -> Result<Q> {
-    Ok(x.clone() - p.clone() * Q::new(x.checked_div(p)?.floor(), 1.into())?)
+/// A start: beside a step of π it may be any number a + bπ, as 0.34 or π/6 + 1.
+fn point(x: &Value, pi: bool) -> Result<Point> {
+    match x {
+        Value::Pi(p) if pi => Ok((p.rational.clone(), p.pi_coeff.clone())),
+        Value::Rational(q) => Ok((q.clone(), Q::zero())),
+        _ => Err(bad()),
+    }
+}
+/// The whole number at or below (a + bπ)/(cπ), or a/c without π: π is bounded more closely until the two bounds have
+/// the same whole number below them, which they come to as the number is not whole where a is not 0.
+fn floor_of(x: &Point, c: &Q, pi: bool) -> Result<Q> {
+    let whole = |q: Q| Q::new(q.floor(), 1.into());
+    if !pi {
+        return whole(x.0.checked_div(c)?);
+    }
+    let turns = x.1.checked_div(c)?;
+    if x.0.is_zero() {
+        return whole(turns);
+    }
+    for places in [20, 40, 80, 160, 210] {
+        let (lo, hi) = crate::approx::pi_bounds(places);
+        let ends = [x.0.checked_div(&(c.clone() * lo))?, x.0.checked_div(&(c.clone() * hi))?];
+        let (least, most) = if ends[0] <= ends[1] { (&ends[0], &ends[1]) } else { (&ends[1], &ends[0]) };
+        let (low, high) = (whole(least.clone() + turns.clone())?, whole(most.clone() + turns.clone())?);
+        if low == high {
+            return Ok(low);
+        }
+    }
+    Err(bad())
+}
+/// How a + bπ stands to c + dπ: by the sign of their difference, decided with π bounded as closely as it needs, up to
+/// the 210 places the kit holds; a fraction nearer π than that is refused.
+fn order(x: &Point, y: &Point) -> Result<std::cmp::Ordering> {
+    let (a, b) = (x.0.clone() - y.0.clone(), x.1.clone() - y.1.clone());
+    if b.is_zero() {
+        return Ok(a.cmp(&Q::zero()));
+    }
+    // a + bπ has the sign of b where −a/b is below π, and the other sign where it is above.
+    let at = (-a).checked_div(&b)?;
+    for places in [40, 160, 210] {
+        let (lo, hi) = crate::approx::pi_bounds(places);
+        if at < lo || at > hi {
+            let above = (at < lo) == (b > Q::zero());
+            return Ok(if above { std::cmp::Ordering::Greater } else { std::cmp::Ordering::Less });
+        }
+    }
+    Err(bad())
+}
+/// Points from the least.
+fn sorted(points: impl IntoIterator<Item = Point>) -> Result<Vec<Point>> {
+    let mut out: Vec<Point> = vec![];
+    for x in points {
+        let mut at = out.len();
+        while at > 0 && order(&out[at - 1], &x)?.is_gt() {
+            at -= 1;
+        }
+        out.insert(at, x);
+    }
+    Ok(out)
 }
 fn integer(x: i64) -> Q {
     Q::from_i64(x)
@@ -47,13 +157,9 @@ impl Periodic {
         if pi && degrees {
             return Err(bad());
         }
-        Self::new(
-            vec![(coefficient(&args[0], pi)?, coefficient(&args[1], pi)?)],
-            pi,
-            degrees,
-            'k',
-        )
+        Self::new(vec![(point(&args[0], pi)?, step(&args[1], pi)?)], pi, degrees, 'k')
     }
+    /// Every angle whose sine, cosine or tangent is one of the values: none for a sine or cosine past 1 or −1.
     pub fn inverse(name: &str, value: &Value) -> Result<Self> {
         let values = match value {
             Value::List(v) | Value::Set(v) => v.as_slice(),
@@ -62,22 +168,43 @@ impl Periodic {
         if values.len() > 180 {
             return Err(bad());
         }
+        let one = Value::Rational(Q::one());
         let mut families = Vec::new();
         for v in values {
+            if name != "atan" && v.is_real_number() {
+                let size = if crate::approx::compare(v, &Value::Rational(Q::zero()))?.is_lt() {
+                    crate::approx::compare(&Value::Rational(-Q::one()), v)?
+                } else {
+                    crate::approx::compare(v, &one)?
+                };
+                if size.is_gt() {
+                    continue;
+                }
+            }
             let b = trig::inverse_angle(name, v)?.pi_coeff;
+            let at = |x: Q| (Q::zero(), x);
             match name {
-                "asin" => families.extend([(b.clone(), integer(2)), (Q::one() - b, integer(2))]),
-                "acos" => families.extend([(b.clone(), integer(2)), (-b, integer(2))]),
-                "atan" => families.push((b, Q::one())),
+                "asin" => families.extend([(at(b.clone()), integer(2)), (at(Q::one() - b), integer(2))]),
+                "acos" => families.extend([(at(b.clone()), integer(2)), (at(-b), integer(2))]),
+                "atan" => families.push((at(b), Q::one())),
                 _ => return Err(bad()),
             }
         }
         Self::new(families, true, false, 'k')
     }
-    fn new(families: Vec<(Q, Q)>, pi: bool, degrees: bool, letter: char) -> Result<Self> {
+    /// x moved by a number of steps: along π where there is π.
+    fn moved(&self, x: &Point, by: Q) -> Point {
+        if self.pi { (x.0.clone(), x.1.clone() + by) } else { (x.0.clone() + by, x.1.clone()) }
+    }
+    /// x less every whole period it holds: from 0 up to the period.
+    fn residue(&self, x: &Point, period: &Q) -> Result<Point> {
+        let turns = floor_of(x, period, self.pi)?;
+        Ok(self.moved(x, -(turns * period.clone())))
+    }
+    fn new(families: Vec<(Point, Q)>, pi: bool, degrees: bool, letter: char) -> Result<Self> {
         let mut period = Q::one();
         for (i, (b, p)) in families.iter().enumerate() {
-            if p.is_zero() || p.bits().max(b.bits()) > 512 {
+            if p.is_zero() || p.bits().max(b.0.bits()).max(b.1.bits()) > 512 {
                 return Err(bad());
             }
             period = if i == 0 {
@@ -89,6 +216,7 @@ impl Periodic {
                 return Err(bad());
             }
         }
+        let empty = Self { starts: vec![], period: period.clone(), pi, degrees, letter };
         let mut starts = BTreeSet::new();
         for (b, p) in families {
             let step = p.abs();
@@ -99,7 +227,7 @@ impl Periodic {
                 .filter(|x| *x <= 360)
                 .ok_or_else(bad)?;
             for j in 0..count {
-                starts.insert(residue(&(b.clone() + integer(j) * step.clone()), &period)?);
+                starts.insert(empty.residue(&empty.moved(&b, integer(j) * step.clone()), &period)?);
                 if starts.len() > 360 {
                     return Err(bad());
                 }
@@ -113,22 +241,22 @@ impl Periodic {
             }
             let step = period.checked_div(&integer(k as i64))?;
             if starts.iter().all(|x| {
-                residue(&(x.clone() + step.clone()), &period).is_ok_and(|r| starts.contains(&r))
+                empty.residue(&empty.moved(x, step.clone()), &period).is_ok_and(|r| starts.contains(&r))
             }) {
                 period = step;
                 break;
             }
         }
-        let starts = starts.into_iter().take_while(|x| x < &period).collect();
-        Ok(Self {
-            starts,
-            period,
-            pi,
-            degrees,
-            letter,
-        })
+        let end = empty.moved(&(Q::zero(), Q::zero()), period.clone());
+        let mut kept = vec![];
+        for x in starts {
+            if order(&x, &end)?.is_lt() {
+                kept.push(x);
+            }
+        }
+        Ok(Self { starts: sorted(kept)?, period, pi, degrees, letter })
     }
-    fn families(&self) -> impl Iterator<Item = (Q, Q)> + '_ {
+    fn families(&self) -> impl Iterator<Item = (Point, Q)> + '_ {
         self.starts.iter().map(|x| (x.clone(), self.period.clone()))
     }
     pub fn transform(&self, method: &str, args: &[Value]) -> Result<Self> {
@@ -162,51 +290,56 @@ impl Periodic {
             );
         }
         let (mut pi, mut degrees) = (self.pi, self.degrees);
-        let (scale, shift) = match (method, args) {
-            ("add", [v]) => (Q::one(), coefficient(v, pi)?),
-            ("sub", [v]) => (Q::one(), -coefficient(v, pi)?),
-            ("mul", [Value::Rational(v)]) => (v.clone(), Q::zero()),
+        // Each family's start and step taken to the new ones.
+        let scaled = |k: &Q| -> Vec<(Point, Q)> {
+            self.families().map(|((a, b), p)| ((a * k.clone(), b * k.clone()), p * k.clone())).collect()
+        };
+        // Into or out of π: only starts that are all a multiple of π, or have none, are carried.
+        let pure = self.starts.iter().all(|x| x.0.is_zero());
+        let families = match (method, args) {
+            ("add" | "sub", [v]) => {
+                let (a, b) = point(v, pi)?;
+                let sign = if method == "add" { Q::one() } else { -Q::one() };
+                self.families()
+                    .map(|(x, p)| ((x.0 + sign.clone() * a.clone(), x.1 + sign.clone() * b.clone()), p))
+                    .collect()
+            }
+            ("mul", [Value::Rational(v)]) => scaled(v),
             ("mul", [Value::Pi(v)]) if !pi && !degrees && v.rational.is_zero() => {
                 pi = true;
-                (v.pi_coeff.clone(), Q::zero())
+                self.families()
+                    .map(|((a, _), p)| ((Q::zero(), a * v.pi_coeff.clone()), p * v.pi_coeff.clone()))
+                    .collect()
             }
-            ("div", [Value::Rational(v)]) => (Q::one().checked_div(v)?, Q::zero()),
-            ("div", [Value::Pi(v)]) if pi && !degrees && v.rational.is_zero() => {
+            ("div", [Value::Rational(v)]) => scaled(&Q::one().checked_div(v)?),
+            ("div", [Value::Pi(v)]) if pi && pure && !degrees && v.rational.is_zero() => {
                 pi = false;
-                (Q::one().checked_div(&v.pi_coeff)?, Q::zero())
+                let k = Q::one().checked_div(&v.pi_coeff)?;
+                self.families().map(|((_, b), p)| ((b * k.clone(), Q::zero()), p * k.clone())).collect()
             }
             ("inDegrees", []) if degrees => return Ok(self.clone()),
-            ("inDegrees", []) if pi => {
+            ("inDegrees", []) if pi && pure => {
                 pi = false;
                 degrees = true;
-                (integer(180), Q::zero())
+                let k = integer(180);
+                self.families().map(|((_, b), p)| ((b * k.clone(), Q::zero()), p * k.clone())).collect()
             }
             _ => return Err(bad()),
         };
-        if scale.is_zero() {
+        if families.iter().any(|(_, p): &(Point, Q)| p.is_zero()) {
             return Err(bad());
         }
-        Self::new(
-            self.families()
-                .map(|(x, p)| (x * scale.clone() + shift.clone(), p * scale.clone()))
-                .collect(),
-            pi,
-            degrees,
-            self.letter,
-        )
+        Self::new(families, pi, degrees, self.letter)
     }
-    fn amount(&self, q: Q) -> Value {
-        if self.pi && !q.is_zero() {
-            Value::Pi(PiExpr::pi_multiple(q))
+    fn amount(&self, (a, b): Point) -> Value {
+        if self.pi && !b.is_zero() {
+            Value::Pi(PiExpr { rational: a, pi_coeff: b })
         } else {
-            Value::Rational(q)
+            Value::Rational(a)
         }
     }
     pub fn within(&self, args: &[Value]) -> Result<Value> {
-        let (a, b) = (
-            coefficient(&args[0], self.pi)?,
-            coefficient(&args[1], self.pi)?,
-        );
+        let (a, b) = (point(&args[0], self.pi)?, point(&args[1], self.pi)?);
         let bounds = match args.get(2) {
             None => "[)",
             Some(Value::Text(s)) if matches!(s.as_str(), "[]" | "[)" | "(]" | "()") => s,
@@ -214,12 +347,15 @@ impl Periodic {
         };
         let mut results = vec![];
         for start in &self.starts {
-            let k = (a.clone() - start.clone())
-                .checked_div(&self.period)?
-                .floor();
-            let mut x = start.clone() + Q::new(k, 1.into())? * self.period.clone();
-            while x < b || x == b && bounds.ends_with(']') {
-                if x > a || x == a && bounds.starts_with('[') {
+            let gap = (a.0.clone() - start.0.clone(), a.1.clone() - start.1.clone());
+            let k = floor_of(&gap, &self.period, self.pi)?;
+            let mut x = self.moved(start, k * self.period.clone());
+            loop {
+                let (to_a, to_b) = (order(&x, &a)?, order(&x, &b)?);
+                if !(to_b.is_lt() || to_b.is_eq() && bounds.ends_with(']')) {
+                    break;
+                }
+                if to_a.is_gt() || to_a.is_eq() && bounds.starts_with('[') {
                     results.push(x.clone())
                 }
                 if results.len() > 1000 {
@@ -227,10 +363,10 @@ impl Periodic {
                         "More than 1000 solutions in this interval.".into(),
                     ));
                 }
-                x = x + self.period.clone();
+                x = self.moved(&x, self.period.clone());
             }
         }
-        results.sort();
+        let results = sorted(results)?;
         // The solutions in a stretch have no order of their own: they are a set, written from the least.
         Ok(Value::Set(
             results.into_iter().map(|x| self.amount(x)).collect(),
@@ -240,7 +376,7 @@ impl Periodic {
         if self.starts.is_empty() {
             return "∅".into();
         }
-        let show = |x: &Q| {
+        let show = |x: &Point| {
             let v = self.amount(x.clone());
             let mark = if !self.degrees {
                 ""
@@ -260,7 +396,7 @@ impl Periodic {
         let p = if !self.degrees && !self.pi && self.period.is_one() {
             String::new()
         } else {
-            show(&self.period)
+            show(&self.moved(&(Q::zero(), Q::zero()), self.period.clone()))
         };
         // A command runs into the letter after it, \circk or \pik, unless a space ends it.
         let apart = if tex && (p.ends_with("\\pi") || p.ends_with("\\circ")) { " " } else { "" };
@@ -268,7 +404,7 @@ impl Periodic {
         self.starts
             .iter()
             .map(|b| {
-                if b.is_zero() {
+                if b.0.is_zero() && b.1.is_zero() {
                     step.clone()
                 } else {
                     format!("{} + {step}", show(b))
@@ -290,19 +426,7 @@ impl Periodic {
         if self.starts.is_empty() {
             return matches!(s.as_str(), "∅" | "no solution" | "none" | "\\emptyset");
         }
-        if let Some((expr, tail)) = s.rsplit_once(',') {
-            let suffix = tail
-                .split_whitespace()
-                .collect::<String>()
-                .replace("\\in", "∈")
-                .replace("\\mathbb{Z}", "ℤ");
-            if suffix.chars().count() == 3
-                && suffix.ends_with("∈ℤ")
-                && suffix.starts_with(|c: char| c.is_ascii_lowercase())
-            {
-                s = expr.to_owned();
-            }
-        }
+        s = whole_k_said(&s).to_owned();
         let mut families = vec![];
         for field in s.split([',', ';']) {
             let mut part = field.trim();
@@ -345,15 +469,22 @@ impl Periodic {
                 vec![part]
             };
             for term in terms {
+                // Each family is written out: 2π/12 + 2πk and 0 + πk are not.
                 let Ok(p) = Sparse::read(&term) else {
                     return false;
                 };
-                let prefix = if self.pi { "Z" } else { "" };
-                let start = p.coefficient(prefix);
-                let step = p.coefficient(&format!("{prefix}{k}"));
-                if step.is_zero() || p.term_count() != 1 + usize::from(!start.is_zero()) {
+                if !p.written_out(&term) {
                     return false;
                 }
+                let prefix = if self.pi { "Z" } else { "" };
+                let start = p.coefficient(prefix);
+                // Beside a step of π a start may have a number of its own, as 0.34 + 2πk.
+                let beside = if self.pi { p.coefficient("") } else { Q::zero() };
+                let step = p.coefficient(&format!("{prefix}{k}"));
+                if step.is_zero() || p.term_count() != 1 + usize::from(!start.is_zero()) + usize::from(!beside.is_zero()) {
+                    return false;
+                }
+                let start = if self.pi { (beside, start) } else { (start, Q::zero()) };
                 families.push((start, step));
                 if families.len() > 360 {
                     return false;

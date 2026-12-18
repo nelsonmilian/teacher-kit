@@ -10,6 +10,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::OnceLock;
 
 use math_engine_dsl::{Kept, bare, pieces, plain_math, read_poly, segments, solutions, typed_holding, typed_wrong, unquoted, Piece};
+use math_engine_core::rational::written_unit;
+use math_engine_core::unit::Unit;
 use math_engine_core::{from_local, NumberMarks, Poly, Rational, ShowAs, Value};
 use regex_lite::Regex;
 use serde_json::Value as JsonValue;
@@ -814,8 +816,53 @@ fn unit_asked(words: &str, language: &str) -> Option<(UnitRow, String, u8)> {
     None
 }
 
-fn unit_doubts(problem: &JsonValue) -> Vec<String> {
+/// The sign a word for money or an angle stands for: cents ¢, dollars $, degrees °.
+fn sign_named(word: &str) -> Option<&'static str> {
+    match bare(word).as_str() {
+        "¢" | "cent" | "cents" | "centavo" | "centavos" => Some("¢"),
+        "$" | "dollar" | "dollars" | "dolar" | "dolares" => Some("$"),
+        "°" | "degree" | "degrees" | "grado" | "grados" => Some("°"),
+        _ => None,
+    }
+}
+
+/// The sign a question asks for in its words: "How many cents", "in dollars", "¿Cuántos centavos", or degrees in a
+/// question about an angle that names no price.
+fn sign_asked(words: &str) -> Option<&'static str> {
+    if let Some(caps) = regex!(r"\b(?:how many|cuantos|in|en) (cents?|centavos?|dollars?|dolares?)\b").captures(words) {
+        return sign_named(&caps[1]);
+    }
+    let angle = regex!(r"\b(?:angle|angulo)\b").is_match(words)
+        && regex!(r"(?:°|\bdegrees?\b|\bgrados?\b)").is_match(words)
+        && !regex!(r"(?:price|cost|precio|cuesta)").is_match(words);
+    angle.then_some("°")
+}
+
+/// A key written with ¢, $ or ° where the question asks for another of them: "How many cents" with the key "$47".
+/// A unit the pack declares and the engine reads is set beside the key's sign where the check is compared.
+fn sign_doubts(problem: &JsonValue) -> Vec<String> {
     let mut out = Vec::new();
+    for language in text_langs(problem) {
+        let answer = match problem.get("answer") {
+            Some(JsonValue::Object(by)) => by.get(&language),
+            other => other,
+        };
+        let Some(sign) = answer.and_then(JsonValue::as_str).and_then(written_unit) else { continue };
+        let declared = unit_in(problem, &language);
+        if !declared.is_empty() && Unit::parse(&declared).is_ok() {
+            continue;
+        }
+        let words = bare(&text_in(problem, &language).join(" "));
+        let Some(asked) = sign_named(&declared).or_else(|| sign_asked(&words)) else { continue };
+        if asked != sign {
+            out.push(format!("The {language} question asks for {asked} and the answer uses {sign}. Check the unit."));
+        }
+    }
+    out
+}
+
+fn unit_doubts(problem: &JsonValue) -> Vec<String> {
+    let mut out = sign_doubts(problem);
     if problem.get("unit").is_none() {
         return out;
     }
@@ -1086,8 +1133,39 @@ fn poly_plain(p: &Poly) -> String {
     plain_math(&p.format_latex())
 }
 
+/// A statement of logic as the kit reads it, with its letters in order, or None for words that are not one or for a
+/// letter alone: (p \land q) \to p and (p and q) -> p are both read.
+fn statement(written: &str) -> Option<String> {
+    let Ok(Value::List(letters)) = math_engine_core::logic::logic(written, "letters", &[]) else { return None };
+    let letters: Vec<String> = letters.iter().map(Value::to_string).collect();
+    let lone = letters.len() == 1 && written.trim() == letters[0];
+    (!lone).then(|| letters.join(","))
+}
+
+/// A statement of logic printed in LaTeX, written with its signs: (p \land q) \to p is (p ∧ q) → p.
+fn statement_plain(written: &str) -> String {
+    let signed = regex!(r"\\(leftrightarrow|Leftrightarrow|iff|rightarrow|Rightarrow|implies|to|land|wedge|lor|vee|lnot|neg|oplus)\b")
+        .replace_all(written, |caps: &regex_lite::Captures| {
+            match &caps[1] {
+                "leftrightarrow" | "Leftrightarrow" | "iff" => "↔ ",
+                "rightarrow" | "Rightarrow" | "implies" | "to" => "→ ",
+                "land" | "wedge" => "∧ ",
+                "lor" | "vee" => "∨ ",
+                "oplus" => "⊕ ",
+                _ => "¬",
+            }
+        });
+    plain_math(&signed).replace("¬ ", "¬")
+}
+
+fn same_statement(one: &str, other: &str) -> bool {
+    matches!(math_engine_core::logic::logic(one, "matches", &[Value::Text(other.to_string())]), Ok(Value::Bool(true)))
+}
+
 fn printed_ties(problem: &JsonValue, codes: &[(String, String)]) -> Vec<String> {
     let mut printed: Vec<(Poly, String)> = Vec::new();
+    // Statements of logic printed, each with its letters: a check that types another one is asked about it.
+    let mut statements: Vec<(String, String)> = Vec::new();
     let mut seen = HashSet::new();
     for language in text_langs(problem) {
         let given = given_for(problem.get("given"), &language);
@@ -1095,6 +1173,10 @@ fn printed_ties(problem: &JsonValue, codes: &[(String, String)]) -> Vec<String> 
             let filled = fill(&line, given.as_ref(), &Kept::new(), None);
             for (math, inner) in segments(&filled) {
                 if !math || !seen.insert(inner.clone()) {
+                    continue;
+                }
+                if let Some(letters) = statement(&inner) {
+                    statements.push((letters, inner.trim().to_string()));
                     continue;
                 }
                 for side in regex!(r"=|<|>|≤|≥|≠|\\(?:le|ge|lt|gt|leq|geq|neq?|to|rightarrow|approx)\b|, |;").split(&inner) {
@@ -1106,13 +1188,36 @@ fn printed_ties(problem: &JsonValue, codes: &[(String, String)]) -> Vec<String> 
         }
     }
     let mut out = Vec::new();
-    if printed.is_empty() {
+    if printed.is_empty() && statements.is_empty() {
         return out;
     }
     for (name, code) in codes {
         let all = pieces(code);
         for (i, piece) in all.iter().enumerate() {
-            if piece.word() != Some("P") || all.get(i + 1).and_then(Piece::mark) != Some("(") || (i > 0 && all[i - 1].mark() == Some(".")) {
+            if let (Some("Logic"), Some("("), Some(Piece::Text(typed)), Some(")"), false) = (
+                piece.word(),
+                all.get(i + 1).and_then(Piece::mark),
+                all.get(i + 2),
+                all.get(i + 3).and_then(Piece::mark),
+                i > 0 && all[i - 1].mark() == Some("."),
+            ) {
+                let Some(letters) = statement(typed) else { continue };
+                if statements.iter().any(|(_, written)| same_statement(typed, written)) {
+                    continue;
+                }
+                if let Some((_, written)) = statements.iter().find(|(other, _)| *other == letters) {
+                    push_once(
+                        &mut out,
+                        format!(
+                            "{name} writes {typed}, and the problem prints {}: another statement. Give it once, in a given, \
+                             and the words and the check read the same one: {{given.s}} in the text and Logic(given.s) in the check.",
+                            statement_plain(written)
+                        ),
+                    );
+                }
+                continue;
+            }
+            if printed.is_empty() || piece.word() != Some("P") || all.get(i + 1).and_then(Piece::mark) != Some("(") || (i > 0 && all[i - 1].mark() == Some(".")) {
                 continue;
             }
             let (mut numbers, mut sign, mut fine) = (Vec::new(), "", true);
@@ -1843,6 +1948,76 @@ fn fact_doubts(problem: &JsonValue, codes: &[(String, String)], told: &Stated) -
     out
 }
 
+/// A fact a check names is checked where the kit holds it: known(14, "ounces in a pound") is refused, since a pound is
+/// 16 ounces, and known(10, "cents in a nickel"), since a nickel is 5 cents. A name with no unit or coin the kit
+/// holds, or with units of more than one pair, is left as it is said.
+fn named_fact_notes(codes: &[(String, String)]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (_, code) in codes {
+        let all = pieces(code);
+        for at in 0..all.len() {
+            let (Some("known"), Some("("), Some(Piece::Number(number)), Some(","), Some(Piece::Text(name)), Some(")")) = (
+                all[at].word(),
+                all.get(at + 1).and_then(Piece::mark),
+                all.get(at + 2),
+                all.get(at + 3).and_then(Piece::mark),
+                all.get(at + 4),
+                all.get(at + 5).and_then(Piece::mark),
+            ) else {
+                continue;
+            };
+            let (Ok(value), true) = (Rational::parse(number), at == 0 || all[at - 1].mark() != Some(".")) else { continue };
+            let words: Vec<String> = regex!(r"[^a-z]+").split(&bare(name)).map(str::to_string).collect();
+            let mut units: BTreeMap<&'static str, BTreeMap<&'static str, UnitRow>> = BTreeMap::new();
+            for word in &words {
+                if unit_words("en").contains(&word.as_str()) || unit_words("es").contains(&word.as_str()) {
+                    if let Some(unit) = unit_named(word) {
+                        units.entry(unit.family).or_default().entry(unit.name).or_insert(unit);
+                    }
+                }
+            }
+            let mut pairs = Vec::new();
+            for named in units.values() {
+                let mut list: Vec<&UnitRow> = named.values().collect();
+                list.sort_by(|a, b| b.size.cmp(&a.size));
+                for (i, big) in list.iter().enumerate() {
+                    for small in &list[i + 1..] {
+                        if big.size % small.size == 0 {
+                            pairs.push((big.name, small.name, big.size / small.size));
+                        }
+                    }
+                }
+            }
+            let said = format!("known({number}, \"{name}\")");
+            if let [(big, small, each)] = pairs.as_slice() {
+                let each_q = Rational::from_i64(*each);
+                if value != each_q && value.clone() * each_q != Rational::from_i64(1) {
+                    push_once(&mut out, format!(
+                        "{said}: 1 {big} is {each} {small}. Use that number, or have the kit turn one into the other: \
+                         unit(qty(1, \"{big}\"), \"{small}\")."
+                    ));
+                }
+                continue;
+            }
+            let coin = words.iter().find_map(|w| {
+                let worth = match w.as_str() {
+                    "nickel" | "nickels" => 5,
+                    "dime" | "dimes" => 10,
+                    "quarter" | "quarters" => 25,
+                    _ => return None,
+                };
+                Some((w.trim_end_matches('s').to_string(), worth))
+            });
+            if let (true, Some((coin, worth))) = (pairs.is_empty() && words.iter().any(|w| w == "cent" || w == "cents"), coin) {
+                if value != Rational::from_i64(worth) {
+                    push_once(&mut out, format!("{said}: a {coin} is {worth} cents. The kit looks it up: coin(\"{coin}\")."));
+                }
+            }
+        }
+    }
+    out
+}
+
 /* ---------- the places words fill from the problem ---------- */
 
 const WRITTEN: &[&str] = &["text", "work", "hints", "solution", "steps", "key_steps", "look_for"];
@@ -2128,6 +2303,7 @@ pub fn problem_words(seen: &Seen) -> Said {
         if let Some(note) = count_out_note(raw, check, seen.numbers, seen.number_words) {
             said.notes.push(note);
         }
+        said.notes.extend(named_fact_notes(&seen.codes));
         said.doubts.extend(fact_doubts(raw, &seen.codes, seen.told));
         said.doubts.extend(unconverted_doubts(raw, check, seen.told));
         for (name, code) in seen.codes.iter().filter(|(n, _)| n == "check" || n == "cross_check") {

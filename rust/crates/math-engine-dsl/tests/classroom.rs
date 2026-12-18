@@ -118,6 +118,18 @@ fn classroom_tables() {
 }
 
 #[test]
+fn a_sum_over_a_bottom_without_the_counting_letter_adds_its_tops() {
+    // A Riemann sum: k²/n³ for k from 1 to n is (n + 1)(2n + 1)/(6n²), and far out it is the area, 1/3.
+    answer(r#"limit(sigma(P("k")^2/P("n")^3,"k",1,P("n")),"inf")"#, "1/3");
+    answer(r#"sigma(P("k")/P("n"),"k",1,4)"#, &run(r#"10/P("n")"#, None, None).unwrap().value.format_as(None).unwrap());
+    let sum = run(r#"sigma((P("k")/P("n"))^2*(1/P("n")),"k",1,P("n"))"#, None, None).unwrap().value;
+    let formula = run(r#"((P("n")+1)*(2*P("n")+1)).div(6*P("n")^2)"#, None, None).unwrap().value;
+    assert_eq!(sum.format_as(None).unwrap(), formula.format_as(None).unwrap());
+    // A letter under the line that is the counting letter is not added up this way.
+    reject(r#"sigma(1/P("k"),"k",1,P("n"))"#);
+}
+
+#[test]
 fn classroom_analysis() {
     answer("round(sin(17),3)", "73/250");
     answer("round(normal().below(1.23),4)", "8907/10000");
@@ -2786,4 +2798,94 @@ fn factored_exact_log_sums_and_ascii_pi_keys() {
         &[r"(6, 2\pi/3)", "(6, 2pi/3)", "(6, 2π/3)", r"\left(6, \frac{2\pi}{3}\right)"],
         &["(2pi/3, 6)", "(6, pi/3)"],
     );
+}
+
+#[test]
+fn a_cut_is_read_from_the_picture_of_the_solid() {
+    let drawn = |figure: serde_json::Value, src: &str| run(src, Some(&figure), None).map(|out| out.value.to_string());
+    for (figure, want) in [
+        (serde_json::json!({"solid": "pyramid", "sides": 6, "base": 4, "height": 9, "cut": "parallel"}), "hexagon"),
+        (serde_json::json!({"solid": "pyramid", "base": [8, 6], "height": 4, "cut": "parallel"}), "rectangle"),
+        (serde_json::json!({"solid": "pyramid", "base": [6, 6], "height": 4, "cut": "parallel"}), "square"),
+        (serde_json::json!({"solid": "pyramid", "base": 6, "height": 7, "cut": "parallel"}), "square"),
+        (serde_json::json!({"solid": "pyramid", "base": 6, "height": 4, "cut": "perpendicular"}), "triangle"),
+        (serde_json::json!({"solid": "pyramid", "sides": 7, "base": 2, "height": 5, "cut": "parallel"}), "heptagon"),
+        (serde_json::json!({"solid": "prism", "trapezoid": [8, 4, 3], "length": 10, "cut": "parallel"}), "trapezoid"),
+        (serde_json::json!({"solid": "prism", "triangle": [6, 5, 5], "length": 10, "cut": "parallel"}), "triangle"),
+        (serde_json::json!({"solid": "prism", "sides": 5, "base": 3, "height": 8, "cut": "perpendicular"}), "rectangle"),
+        (serde_json::json!({"solid": "prism", "sides": 4, "base": 3, "height": 8, "cut": "parallel"}), "square"),
+        (serde_json::json!({"box": [4, 3, 2], "cut": "parallel"}), "rectangle"),
+        (serde_json::json!({"solid": "cone", "radius": 4, "height": 9, "cut": "parallel"}), "circle"),
+        (serde_json::json!({"solid": "frustum", "radius": 5, "top": 3, "height": 6, "cut": "perpendicular"}), "trapezoid"),
+    ] {
+        assert_eq!(drawn(figure.clone(), "cut(figure)").unwrap(), want, "{figure}");
+    }
+    let hexagon = serde_json::json!({"solid": "pyramid", "sides": 6, "base": 4, "height": 9, "cut": "parallel"});
+    assert_eq!(drawn(hexagon, r#"cut(figure, "es")"#).unwrap(), "hexágono");
+    // A picture with no cut, a cut the solid leaves no one shape for, and a solid named with no cut are refused.
+    let no_cut = drawn(serde_json::json!({"solid": "cone", "radius": 3, "height": 4}), "cut(figure)").unwrap_err().to_string();
+    assert!(no_cut.contains("this picture has no cut"), "{no_cut}");
+    assert!(drawn(serde_json::json!({"solid": "pyramid", "base": 6, "height": 7, "cut": "slanted"}), "cut(figure)").is_err());
+    reject(r#"cut("cone")"#);
+}
+
+#[test]
+fn a_claim_in_several_letters_is_decided_exactly_or_refused() {
+    for (src, want) in [
+        (r#"claim(P("(a + b)^2"), "=", P("a^2 + b^2"))"#, "sometimes"),
+        (r#"claim(P("(a + b)^2"), "=", P("a^2 + 2a*b + b^2"))"#, "always"),
+        (r#"claim(P("(a + b)^2"), "!=", P("a^2 + 2a*b + b^2"))"#, "never"),
+        (r#"claim(P("(a + b)^2"), "=", P("a^2 + b^2"), "real", "es")"#, "a veces"),
+        // A zero no whole number reaches is found where one letter runs over the line: a = 0, b = √3.
+        (r#"claim(P("a^2 + b^2 - 3"), "=", 0)"#, "sometimes"),
+        (r#"claim(P("a^2 + b^2"), "=", 0)"#, "sometimes"),
+        (r#"claim(P("x"), "<", P("y"))"#, "sometimes"),
+        // Terms that each keep one sign show every sign the sides can take.
+        (r#"claim(P("a^2 + b^2 + 1"), "=", 0)"#, "never"),
+        (r#"claim(P("a^2 + b^2 + 1"), ">", 0)"#, "always"),
+        (r#"claim(P("a^2 + b^2"), ">=", 0)"#, "always"),
+        (r#"claim(P("-a^4 - b^2 - 2"), "<", 0, "integer")"#, "always"),
+        (r#"claim(P("a*b"), ">=", 0, "nonnegative")"#, "always"),
+        (r#"claim(P("a*b + 1"), "<=", 0, "whole")"#, "never"),
+    ] {
+        answer(src, want);
+    }
+    // No case found either way, and nothing to prove it: refused, not guessed.
+    let refused = run(r#"claim(P("a^2 - 2b^2"), "=", 0, "counting")"#, None, None).unwrap_err().to_string();
+    assert!(refused.contains("In a and b, the claim is false in every case tried"), "{refused}");
+    reject(r#"claim(P("(a^2 - 2)^2 + (b^2 - 2)^2"), "=", 0)"#);
+}
+
+#[test]
+fn a_check_reads_the_picture_with_the_given_numbers_written_in() {
+    let figure = serde_json::json!({"shape": [[0, 0], [8, 0], [8, 7], [0, 7]], "sides": ["{given.long} cm", "{given.wide} cm", "{kept.around} around", "{given.tall}"], "side": "{given.long}"});
+    let given = serde_json::json!({"long": 8, "wide": "7 1/2", "big": 12000});
+    let read = |src: &str| run(src, Some(&figure), Some(&given)).unwrap().value.to_string();
+    assert_eq!(read("figure.sides[0]"), "8 cm");
+    assert_eq!(read("figure.sides[1]"), "7 1/2 cm");
+    // A place a check keeps, or one the given has no number for, is left for the page to report.
+    assert_eq!(read("figure.sides[2]"), "{kept.around} around");
+    assert_eq!(read("figure.sides[3]"), "{given.tall}");
+    // A setting that is a place alone is the number itself.
+    assert_eq!(read("figure.side * 2"), "16");
+    assert_eq!(read(r#"F(split(figure.sides[0], " ")[0]) * 7"#), "56");
+    let big = serde_json::json!({"label": "{given.big} people"});
+    assert_eq!(run("figure.label", Some(&big), Some(&given)).unwrap().value.to_string(), "12,000 people");
+}
+
+#[test]
+fn a_kept_point_is_math_and_kept_words_are_words_in_math() {
+    let out = run(
+        "let a = Point(1, 2)\nlet b = Point(5, 4)\nkeep(\"middle\", a.midpoint(b))\nkeep(\"left\", Time(\"3:05 p.m.\"))\nkeep(\"n\", 30)\na.slope(b)",
+        None,
+        None,
+    )
+    .unwrap();
+    let kept = |name: &str| {
+        let k = out.kept.get(name).unwrap();
+        (k.formatted.clone(), k.tex.clone(), k.math)
+    };
+    assert_eq!(kept("middle"), ("(3, 3)".into(), "(3, 3)".into(), true));
+    assert_eq!(kept("left"), ("3:05 p.m.".into(), r"\text{3:05 p.m.}".into(), false));
+    assert_eq!(kept("n"), ("30".into(), "30".into(), false));
 }
