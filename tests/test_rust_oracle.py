@@ -245,7 +245,7 @@ def test_polynomial_solver_proves_empty_sets_and_never_drops_a_real_root():
         count = int(p.sqf_part().count_roots(-s.oo, s.oo))
         if not reply["ok"]:
             # A hard cubic can be refused, but emptiness is decidable here.
-            assert count > 0 and "cannot find all roots" in reply["error"], (p, reply)
+            assert count > 0 and "Cannot find these roots exactly" in reply["error"], (p, reply)
             continue
         kind, values = oracle_sympy.wasm_value_to_sympy(reply["value"])
         assert kind == "SET" and len(values) == count, (p, values)

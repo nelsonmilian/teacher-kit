@@ -35,6 +35,33 @@ const GREEK: &[(&str, char)] = &[
     ("Psi", 'Ψ'),
     ("Omega", 'Ω'),
 ];
+/// A Greek letter's name spelled out in a run of plain letters, "theta" in "2theta", which reads as t·h·e·t·a unless
+/// it is written \\theta or θ. π is a constant, read either way, and is left out.
+pub fn spelled_greek(text: &str) -> Option<&str> {
+    let bytes = text.as_bytes();
+    let mut at = 0;
+    while at < bytes.len() {
+        if !bytes[at].is_ascii_alphabetic() {
+            at += 1;
+            continue;
+        }
+        let start = at;
+        while at < bytes.len() && bytes[at].is_ascii_alphabetic() {
+            at += 1;
+        }
+        let word = &text[start..at];
+        if (start == 0 || bytes[start - 1] != b'\\') && word != "pi" && word.len() > 1 && greek(word).is_some() {
+            return Some(word);
+        }
+    }
+    None
+}
+
+/// Whether a command names a Greek letter: theta in \\theta.
+pub fn is_greek(command: &str) -> bool {
+    greek(command).is_some()
+}
+
 fn greek(command: &str) -> Option<char> {
     let name = match command {
         "varepsilon" => "epsilon",

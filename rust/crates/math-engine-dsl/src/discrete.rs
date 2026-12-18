@@ -1217,6 +1217,31 @@ impl Plan {
         Ok(Value::Record(out))
     }
 
+    /// Every chain of jobs, each from a job with none before it to one with none after it, as a class lists them to
+    /// find the longest by hand.
+    fn paths(&self) -> Result<Value, MathError> {
+        let mut next = vec![Vec::new(); self.jobs.len()];
+        for (id, job) in self.jobs.iter().enumerate() {
+            for &before in &job.after {
+                next[before].push(id);
+            }
+        }
+        let mut todo: Vec<Vec<usize>> =
+            (0..self.jobs.len()).rev().filter(|&id| self.jobs[id].after.is_empty()).map(|id| vec![id]).collect();
+        let mut out = Vec::new();
+        while let Some(chain) = todo.pop() {
+            let last = chain[chain.len() - 1];
+            if !next[last].is_empty() {
+                todo.extend(next[last].iter().rev().map(|&id| [chain.as_slice(), &[id]].concat()));
+            } else if out.len() == 4096 {
+                return Err(MathError::DomainError("This schedule has more than 4096 chains of jobs to list.".into()));
+            } else {
+                out.push(Value::List(chain.iter().map(|&id| Value::Text(self.jobs[id].name.clone())).collect()));
+            }
+        }
+        Ok(Value::List(out))
+    }
+
     fn critical(&self) -> Result<Value, MathError> {
         let zero = Rational::zero();
         let mut tight: Vec<usize> = self
@@ -1355,6 +1380,10 @@ pub fn schedule(rows: &[Value], method: &str, args: &[Value]) -> Result<Value, M
         "critical" => {
             require_arity("Schedule", method, args, 0)?;
             plan.critical()
+        }
+        "paths" => {
+            require_arity("Schedule", method, args, 0)?;
+            plan.paths()
         }
         _ => Err(MathError::DomainError(format!(
             "Schedule has no method named \"{method}\"."

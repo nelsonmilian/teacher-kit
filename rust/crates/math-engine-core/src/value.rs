@@ -236,6 +236,16 @@ impl Value {
     ) -> Result<bool, MathError> {
         if matches!(self, Value::Record(_) | Value::Model { .. }) { return Ok(false); }
         if let Value::Quantity { .. } = self {
+            // An answer with no unit of its own to be read in may write one after its number: 12 square cm, 1 1/2 cups.
+            if expected_unit.is_none() {
+                let text = stated.trim();
+                let split = text.match_indices(' ').map(|(at, _)| (text[..at].trim(), text[at..].trim())).find(|(amount, unit)| {
+                    Rational::parse_written(amount).is_ok() && crate::unit::Unit::parse(unit).is_ok()
+                });
+                if let Some((amount, unit)) = split {
+                    return self.in_unit(Some(unit))?.matches_answer(amount, show_as, None);
+                }
+            }
             return self.in_unit(expected_unit)?.matches_answer(stated, show_as, None);
         }
 
@@ -481,6 +491,12 @@ impl Value {
                 Ok(values.iter().map(|v| v.format_latex(show_as))
                     .collect::<Result<Vec<_>, _>>()?.join(", "))
             }
+            // A list is written item by item, as it is in text: \frac{\pi}{6}, \frac{\pi}{3}.
+            Value::List(items) | Value::Tuple(items) if !items.is_empty() => Ok(items
+                .iter()
+                .map(|v| v.format_latex(show_as))
+                .collect::<Result<Vec<_>, _>>()?
+                .join(", ")),
             _ => self.format_as(show_as),
         }
     }

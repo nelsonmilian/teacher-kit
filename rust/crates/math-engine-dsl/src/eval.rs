@@ -130,6 +130,9 @@ impl Evaluator {
         if let Some(g) = given {
             env.insert("given".to_string(), EnvVal::Json(g.clone()));
         }
+        if let Some(language) = crate::language() {
+            env.insert("language".to_string(), EnvVal::Val(Value::Text(language)));
+        }
         Self {
             work: 0,
             rounding: false,
@@ -343,6 +346,16 @@ impl Evaluator {
                 let seq = self.eval_expr(target)?;
                 let idx_ev = self.eval_expr(index)?;
                 let idx_val = self.into_value(idx_ev)?;
+                // A table is read by the name of a field, which the check may work out: record(...)[language].
+                if let Value::Text(field) = &idx_val {
+                    return match seq {
+                        EnvVal::Json(JsonValue::Object(map)) => map.get(field).cloned().map(EnvVal::Json)
+                            .ok_or_else(|| DslError::Runtime(format!("this table has no field \"{field}\""))),
+                        EnvVal::Val(Value::Record(mut map)) => map.remove(field).map(EnvVal::Val)
+                            .ok_or_else(|| DslError::Runtime(format!("this record has no field \"{field}\""))),
+                        _ => Err(DslError::Runtime(format!("a list is read by a place, list[0], and \"{field}\" is a word"))),
+                    };
+                }
                 let idx = expect_nonneg_usize(&idx_val)?;
                 match seq {
                     EnvVal::Json(JsonValue::Array(arr)) => arr
@@ -431,6 +444,18 @@ impl Evaluator {
     /// large: so a call nested in a call holds only the small frames while it recurses, and a check nested a hundred
     /// levels deep stays well inside the wasm module's stack.
     fn eval_call(&mut self, name: &str, args: &[Expr]) -> Result<EnvVal, DslError> {
+        if matches!(name, "map" | "filter") && args.len() == 3 {
+            return self.each(name, args);
+        }
+        // A picture's list of things, each a table of its own, has a length though no thing in it is a number.
+        if name == "len" && args.len() == 1 {
+            let seq = self.eval_expr(&args[0])?;
+            if let EnvVal::Json(JsonValue::Array(things)) = &seq {
+                return Ok(EnvVal::Val(Value::Rational(Rational::from_i64(things.len() as i64))));
+            }
+            let value = self.into_value(seq)?;
+            return self.apply(name, vec![value]);
+        }
         let outer=self.rounding;
         let outer_calculus=self.calculus;
         self.calculus |= matches!(name,"derivative"|".derivative"|"poly_deriv"|"poly_anti"|".antiderivative"|"integral"|".integral"|"limit"|"sigma"|"solve"|"asymptotes"|"maximum"|"minimum"|"zeros"|"zero"|"ln"|"log"|"exp"|"sin"|"cos"|"tan"|"cot"|"sec"|"csc"|"asin"|"acos"|"atan"|"sqrt"|"root"|"abs"|"pow");
@@ -440,7 +465,8 @@ impl Evaluator {
         for arg in args {
             let ev = self.eval_expr(arg)?;
             let value=match ev {
-                EnvVal::Json(j) if matches!(name,"Tree"|"pairing")=>diagram_value(&j,0)?,
+                // A diagram's labels, and the word a fact is about ("£1", a coin, not the amount 1), are read as written.
+                EnvVal::Json(j) if matches!(name,"Tree"|"pairing"|"coin"|"sides"|"solid"|"cut")=>diagram_value(&j,0)?,
                 EnvVal::Json(JsonValue::Object(map)) if matches!(name,".at"|".value"|"greatest"|"least"|"study"|"sampling"|"Groups")=>{
                     if map.len()>1024{return Err(DslError::Runtime("Record has too many fields.".into()))}
                     Value::Record(map.iter().map(|(k,v)| Ok((k.clone(),json_to_value(v)?)))
@@ -454,6 +480,82 @@ impl Evaluator {
         self.rounding=outer;
         self.calculus=outer_calculus;
         self.apply(name, vals)
+    }
+
+    /// map(list, "x", body) works body out once for each item, with x naming the item, and lists what it gives;
+    /// filter(list, "x", test) keeps the items for which test is true. A thing in a picture stays a table, so
+    /// map(figure.pick, "group", group.objects) reads a field of each. The name is the check's only while it runs.
+    fn each(&mut self, name: &str, args: &[Expr]) -> Result<EnvVal, DslError> {
+        let Expr::Str(var) = &args[1] else {
+            return Err(DslError::Runtime(format!(
+                "{name} names each item in quotes: {name}(list, \"x\", ...), and then x is the item"
+            )));
+        };
+        let seq = self.eval_expr(&args[0])?;
+        let things: Vec<EnvVal> = match seq {
+            EnvVal::Json(JsonValue::Array(a)) => a.into_iter().map(EnvVal::Json).collect(),
+            EnvVal::Val(Value::List(v) | Value::Tuple(v) | Value::Set(v)) => v.into_iter().map(EnvVal::Val).collect(),
+            other => {
+                let value = self.into_value(other)?;
+                return Err(DslError::Runtime(format!("{name} goes through a list, not {}", value.type_name())));
+            }
+        };
+        if things.len() > MAX_ENTRIES {
+            return Err(DslError::Runtime(format!("{name} goes through at most {MAX_ENTRIES} items")));
+        }
+        let outer = self.env.remove(var);
+        let mut out: Vec<EnvVal> = Vec::with_capacity(things.len());
+        let mut failed = None;
+        for thing in things {
+            self.env.insert(var.clone(), thing.clone());
+            match self.eval_expr(&args[2]) {
+                Err(e) => {
+                    failed = Some(e);
+                    break;
+                }
+                Ok(got) if name == "map" => out.push(got),
+                Ok(got) => match self.into_value(got) {
+                    Ok(Value::Bool(true)) => out.push(thing),
+                    Ok(Value::Bool(false)) => {}
+                    Ok(other) => {
+                        failed = Some(DslError::Runtime(format!(
+                            "filter keeps an item where its test is true or false, and this test gives {}",
+                            other.type_name()
+                        )));
+                        break;
+                    }
+                    Err(e) => {
+                        failed = Some(e);
+                        break;
+                    }
+                },
+            }
+        }
+        match outer {
+            Some(v) => {
+                self.env.insert(var.clone(), v);
+            }
+            None => {
+                self.env.remove(var);
+            }
+        }
+        if let Some(e) = failed {
+            return Err(e);
+        }
+        // Things that are tables stay tables; anything else is a list of values.
+        if !out.is_empty() && out.iter().all(|v| matches!(v, EnvVal::Json(JsonValue::Object(_)))) {
+            return Ok(EnvVal::Json(JsonValue::Array(
+                out.into_iter().map(|v| match v { EnvVal::Json(j) => j, EnvVal::Val(_) => unreachable!() }).collect(),
+            )));
+        }
+        let mut values = Vec::with_capacity(out.len());
+        let mut room = MAX_ENTRIES;
+        for v in out {
+            let value = self.into_value(v)?;
+            charge(&value, &mut room, 1)?;
+            values.push(value);
+        }
+        Ok(EnvVal::Val(self.guard(Value::List(values))?))
     }
 
     #[inline(never)]
@@ -478,6 +580,11 @@ impl Evaluator {
             ".floor"|".ceil"|".abs"|".conj"|".im"|".re"|".mod"=>&name[1..],
             _=>name,
         };
+        if name == "contains" || crate::lists::arity(name).is_some() {
+            if let Some(value) = crate::lists::apply(name, &vals)? {
+                return Ok(EnvVal::Val(self.guard(value)?));
+            }
+        }
         let result = match name {
             "select"=>crate::finite::select(&vals)?,
             "rounded" if matches!(&vals[0],Value::Model{name,..} if matches!(name.as_str(),"zeros"|"zero"|"zeros_at"))=>{
@@ -817,8 +924,15 @@ impl Evaluator {
                 }
                 v => nth_root(v, 2)?,
             },
-            "gcd" => Value::Rational(expect_rational(&vals[0])?.gcd_int(&expect_rational(&vals[1])?)?),
-            "lcm" => Value::Rational(expect_rational(&vals[0])?.lcm_int(&expect_rational(&vals[1])?)?),
+            // gcd(12, 18, 30) and lcm(2, 3, 4): two numbers at a time, as a child finds them.
+            "gcd" | "lcm" => {
+                let mut acc = expect_rational(&vals[0])?;
+                for v in &vals[1..] {
+                    let next = expect_rational(v)?;
+                    acc = if name == "gcd" { acc.gcd_int(&next)? } else { acc.lcm_int(&next)? };
+                }
+                Value::Rational(acc)
+            }
             "mod" => {
                 let (a,b)=(expect_rational(&vals[0])?,expect_rational(&vals[1])?);
                 // Whole numbers leave the remainder the proved division check confirms.
@@ -996,6 +1110,10 @@ impl Evaluator {
             "P" => {
                 // P(given.e): the expression a given holds, read as the problem prints it.
                 if let [Value::Text(text)] = vals.as_slice() {
+                    if let Some(name) = math_engine_core::symbols::spelled_greek(text) {
+                        return Err(DslError::Runtime(format!(
+                            "A Greek letter is written with a backslash or as itself: P(\"\\\\{name}\").")));
+                    }
                     math_engine_core::expression::read_given(text)?
                 } else if vals.iter().any(crate::coefficients::exact) {
                     if vals.len()>33{return Err(DslError::Runtime("Use at most 33 exact coefficients.".into()))}
@@ -1074,6 +1192,10 @@ impl Evaluator {
             },
             ".vertex"=>match &vals[0]{
                 Value::Poly(p)=>crate::polynomial::vertex(p)?,
+                // A quadratic with π or a root in it, πr² - 50, is one: its vertex is what is past the engine.
+                Value::Algebraic(f) => return Err(DslError::Runtime(format!(
+                    "Cannot find the vertex of {} here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter.",
+                    f.format()))),
                 _=>return Err(DslError::Runtime("A vertex requires a quadratic.".into())),
             },
             "holes"=>crate::polynomial::holes(&vals[0],&vals[1])?,
@@ -2170,7 +2292,7 @@ fn fractional_power(base: Value, exp: &Rational) -> Result<Value, DslError> {
 }
 
 /// The order of two values: numbers of any exact kind, or quantities in units of one kind.
-fn order_of(a: &Value, b: &Value) -> Result<std::cmp::Ordering, DslError> {
+pub(crate) fn order_of(a: &Value, b: &Value) -> Result<std::cmp::Ordering, DslError> {
     match (a, b) {
         (Value::Quantity { amount: x, unit: ux }, Value::Quantity { amount: y, unit: uy }) => {
             let k = uy.conversion_to(ux, "compare")?;

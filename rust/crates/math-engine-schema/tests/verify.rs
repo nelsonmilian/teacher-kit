@@ -172,7 +172,7 @@ fn every_language_is_checked_with_its_own_answer_marks_and_unit() {
         })
     };
     passes(pack_with(two.clone(), liters(json!({"en": "7.5", "es": "7,5"}))));
-    fails_in(pack_with(two.clone(), liters(json!({"en": "7.5", "es": "8,5"}))), "The pack states 8,5 (in es)");
+    fails_in(pack_with(two.clone(), liters(json!({"en": "7.5", "es": "8,5"}))), "In es: The pack states 8,5 but check gives 7.5.");
     // In English a comma groups thousands: 7,5 is not 7.5.
     fails_in(pack_with(json!({}), liters(json!("7,5"))), "7,5");
     // A given written the language's way is read that way.
@@ -268,6 +268,14 @@ fn the_words_are_read_beside_the_check() {
     );
     // A picture that prints the answer.
     doubted(json!({"figure": {"tally": 42, "label": "42 chairs"}}), "and that is the answer, so the picture gives it away");
+    // A number the picture holds but does not print: one it leaves blank, where it lands, how tall a bar stands.
+    let quiet = |figure: Value, text: &str, check: &str, answer: &str| {
+        let report = result(&pack(json!({"text": {"en": text}, "answer": answer, "check": check, "figure": figure})));
+        assert!(report.ok, "{:?}", report.errors);
+        assert!(!report.doubts.iter().any(|d| d.contains("gives it away")), "{:?}", report.doubts);
+    };
+    quiet(json!({"line": [0, 10], "labels": "all", "hops": [[4, 7, "+3"]], "blank": [7]}), "Pip is at 4 and hops 3. Where does Pip land?", "figure.hops[0][0] + 3", "7");
+    quiet(json!({"bar_graph": [["tomato", 12], ["bean", 6]], "step": 2}), "How many more tomato plants are there than bean plants?", "figure.bar_graph[0][1] - figure.bar_graph[1][1]", "6");
     // Rounding to another place than the words name.
     doubted(
         json!({"text": {"en": "A rope 7.25 m long is cut in 3. How long is each piece, to the nearest tenth?"},
@@ -307,6 +315,13 @@ fn the_words_are_read_beside_the_check() {
         json!({"text": {"en": "Simplify \\({given.zero}x + 6 \\times 7\\)."}, "given": {"rows": 6, "per_row": 7, "zero": 0}, "check": "extra(given.zero)\ngiven.rows * given.per_row"}),
         "{given.zero} is written in front of a letter",
     );
+    // A Greek letter is a letter too, written \\theta or θ.
+    for angle in ["\\theta", "θ"] {
+        fails(
+            json!({"text": {"en": format!("Simplify \\({{given.zero}}{angle} + 6 \\times 7\\).")}, "given": {"rows": 6, "per_row": 7, "zero": 0}, "check": "extra(given.zero)\ngiven.rows * given.per_row"}),
+            "{given.zero} is written in front of a letter",
+        );
+    }
     fails(json!({"check": "given.rows * given.seats"}), "check reads given.seats, and the problem's given has no seats");
 }
 
@@ -744,7 +759,7 @@ fn a_fraction_in_latex_is_held_to_lowest_terms_as_a_plain_one_is() {
     for show_as in [Value::Null, json!("math"), json!("fraction")] {
         for answer in ["6/8", "\\frac{6}{8}", "\\dfrac{6}{8}", "\\left(\\frac{6}{8}\\right)", "(6/8)"] {
             let r = result(&three_fourths(answer, show_as.clone()));
-            assert!(!r.ok && r.errors.iter().any(|e| e.contains("not in lowest terms") && e.contains("State 3/4.")), "{answer} as {show_as}: {r:?}");
+            assert!(!r.ok && r.errors.iter().any(|e| e.contains("not in lowest terms") && e.contains("Fraction(3, 4).over(12)") && e.contains("state 3/4.")), "{answer} as {show_as}: {r:?}");
         }
     }
     // Asked for as a decimal, the key prints the number, 0.75, and the writing says nothing.
@@ -767,13 +782,13 @@ fn a_fraction_in_latex_is_held_to_lowest_terms_as_a_plain_one_is() {
     ] {
         let r = result(&rope(answer, show_as.clone()));
         match lowest {
-            Some(lowest) => assert!(!r.ok && r.errors.iter().any(|e| e.contains(&format!("State {lowest}."))), "{answer} as {show_as}: {r:?}"),
+            Some(lowest) => assert!(!r.ok && r.errors.iter().any(|e| e.contains(&format!("state {lowest}."))), "{answer} as {show_as}: {r:?}"),
             None => assert!(r.ok, "{answer} as {show_as}: {:?}", r.errors),
         }
     }
     // A whole number over 1, or over what divides it, is a way of writing it too.
     for answer in ["\\frac{42}{1}", "\\frac{84}{2}", "84/2"] {
-        fails(json!({"answer": answer}), "State 42.");
+        fails(json!({"answer": answer}), "state 42.");
     }
     for answer in ["{42}", "(42)", "\\text{42}"] {
         let r = result(&pack(json!({"answer": answer, "show_as": "math"})));
@@ -868,4 +883,84 @@ fn an_answer_in_latex_that_is_no_number_has_to_be_typeset() {
         let r = result(&limit(check, answer, Value::Null));
         assert!(r.ok, "{answer}: {:?}", r.errors);
     }
+}
+
+/// An answer given in each language is worked out in each where one run cannot stand for both: a given that is a
+/// different word in each, or a check that says a word each language's way. A note that holds in one says where.
+#[test]
+fn an_answer_in_words_is_worked_out_in_each_language() {
+    let two = json!({"langs": ["en", "es"]});
+    let day = |answer: Value| {
+        json!({
+            "text": {"en": "Today is Monday. What day is it in 3 days?", "es": "Hoy es lunes. ¿Qué día es en 3 días?"},
+            "answer": answer,
+            "show_as": "text",
+            "check": "given.days[given.today + given.later]",
+            "given": {
+                "days": {"en": ["Monday", "Tuesday", "Wednesday", "Thursday"], "es": ["lunes", "martes", "miércoles", "jueves"]},
+                "today": 0,
+                "later": 3
+            }
+        })
+    };
+    passes(pack_with(two.clone(), day(json!({"en": "Thursday", "es": "jueves"}))));
+    fails_in(pack_with(two.clone(), day(json!({"en": "Thursday", "es": "martes"}))), "In es: The pack states martes but check gives jueves.");
+    let more = |answer: Value| {
+        json!({
+            "text": {"en": "Is 7 more than 5?", "es": "¿Es 7 más que 5?"},
+            "answer": answer,
+            "show_as": "text",
+            "check": "if given.a > given.b { record(\"en\", \"yes\", \"es\", \"sí\")[language] } else { \"no\" }",
+            "given": {"a": 7, "b": 5}
+        })
+    };
+    passes(pack_with(two.clone(), more(json!({"en": "yes", "es": "sí"}))));
+    fails_in(pack_with(two, more(json!({"en": "no", "es": "sí"}))), "In en: The pack states no but check gives yes.");
+    // One language, or one answer for both: the check has no language to name, and says where it comes from.
+    fails(more(json!("yes")), "in each language");
+}
+
+/// A decimal the pack states that is a check's exact number rounded is told to round it, and the place to round to.
+#[test]
+fn a_decimal_left_unrounded_is_told_how_to_round_it() {
+    let loud = |answer: &str, check: &str| json!({"text": {"en": "How loud is a sound 350 times as strong, in decibels?"},
+        "answer": answer, "check": check, "given": {"times": 350}});
+    fails(loud("25.4", "10 * log(given.times, 10)"), "round it: rounded(value, 0.1).");
+    fails(loud("25.44", "10 * log(given.times, 10)"), "round it: rounded(value, 0.01).");
+    // Far from the number, or a fraction, it is only a different answer.
+    let r = result(&pack(loud("26.4", "10 * log(given.times, 10)")));
+    assert!(!r.ok && !r.errors.iter().any(|e| e.contains("rounded(value")), "{:?}", r.errors);
+    let r = result(&pack(json!({"answer": "42.5"})));
+    assert!(!r.ok && !r.errors.iter().any(|e| e.contains("rounded(value")), "{:?}", r.errors);
+}
+
+/// A pack that writes its numbers with a comma for the decimal, and has not said so, is told how to say so: on an
+/// answer that matches read that way, and on a given the check cannot read.
+#[test]
+fn a_pack_that_writes_numbers_another_way_is_told_to_say_so() {
+    let how = "[numbers.es] with decimal = \",\".";
+    let liters = |answer: &str, given: Value| json!({"text": {"es": "Una jarra tiene 2,5 litros. ¿Cuántos litros hay en 3 jarras?"},
+        "answer": answer, "check": "given.litros * 3", "given": {"litros": given}});
+    let spanish = |problem: Value| pack_with(json!({"langs": ["es"]}), problem);
+    fails_in(spanish(liters("7,5", json!(2.5))), how);
+    fails_in(spanish(liters("7,5", json!("2,5"))), "given.litros is 2,5, which check cannot read as a number.");
+    fails_in(spanish(liters("7,5", json!("2,5"))), how);
+    let r = result(&spanish(liters("8,5", json!(2.5))));
+    assert!(!r.ok && !r.errors.iter().any(|e| e.contains(how)), "{:?}", r.errors);
+    // Said, it is read that way and confirmed.
+    let said = pack_with(json!({"langs": ["es"], "numbers": {"es": {"decimal": ","}}}), liters("7,5", json!("2,5")));
+    assert!(result(&said).ok, "{:?}", result(&said).errors);
+}
+
+/// What a trap gives is written as the pack writes its answer: a set in braces where the answer is in braces.
+#[test]
+fn a_set_a_trap_gives_is_written_in_braces_as_the_answer_is() {
+    let sets = |answer: &str| pack(json!({"text": {"en": "Red holds 1, 2 and 4, and blue holds 2, 3, 5 and 8. What is the union?"},
+        "answer": answer, "show_as": "math", "check": "SetOf(given.red).union(SetOf(given.blue))",
+        "trap": "SetOf(given.red).intersect(SetOf(given.blue))", "given": {"red": [1, 2, 4], "blue": [2, 3, 5, 8]}}));
+    let r = result(&sets(r"\{1, 2, 3, 4, 5, 8\}"));
+    assert!(r.ok, "{:?}", r.errors);
+    assert_eq!(r.traps, vec![json!(r"\{2\}")]);
+    let r = result(&sets("1, 2, 3, 4, 5, 8"));
+    assert_eq!(r.traps, vec![json!("2")]);
 }

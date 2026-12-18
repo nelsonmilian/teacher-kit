@@ -319,3 +319,250 @@ fn a_check_written_as_javascript_is_told_what_this_language_writes_instead() {
     refused("2 (3 + 4) # 50% off", "side by side");
     refused("keep(\"té\" 3) // return", "expected");
 }
+
+/// A number before a root of a fraction is their product: 5√(2/π) is the radius of a pool of 50 m², as the engine
+/// writes it, (5√2)/√π. A fraction after a number is still a mixed number, and a root of another number is not it.
+#[test]
+fn a_number_before_a_root_of_a_fraction_is_read_as_their_product() {
+    let radius = math_engine_dsl::run("root(F(50).div(PI))", None, None).unwrap().value;
+    for (stated, right) in [
+        (r"5\sqrt{\frac{2}{\pi}}", true),
+        (r"\frac{5\sqrt{2}}{\sqrt{\pi}}", true),
+        (r"\frac{5\sqrt{2\pi}}{\pi}", true),
+        (r"\sqrt{\frac{2}{\pi}}", false),
+        (r"5\sqrt{\frac{3}{\pi}}", false),
+    ] {
+        assert_eq!(radius.matches_answer(stated, Some(math_engine_core::ShowAs::Math), None).unwrap(), right, "{stated}");
+    }
+    let mixed = math_engine_dsl::run("F(7, 3)", None, None).unwrap().value;
+    assert!(mixed.matches_answer("2 1/3", None, None).unwrap());
+}
+
+/// A quantity's answer may write its unit after its number, where the problem gives none to read it in: 12 square cm
+/// and 12 cm² are the area of 3 cm by 4 cm, 1 1/2 cups is a mixed number of cups, and 12 cm is no area.
+#[test]
+fn a_unit_written_after_the_number_is_read() {
+    let area = value(r#"qty(3, "cm") * qty(4, "cm")"#);
+    for stated in ["12 square cm", "12 sq cm", "12 cm²", "12 square centimeters"] {
+        assert!(area.matches_answer(stated, None, None).unwrap(), "{stated}");
+    }
+    assert!(!area.matches_answer("13 square cm", None, None).unwrap());
+    assert!(area.matches_answer("12 cm", None, None).is_err());
+    assert!(value(r#"qty(F(3, 2), "cup")"#).matches_answer("1 1/2 cups", None, None).unwrap());
+}
+
+/// How values are written for the key. A number before a letter or a bracket stands beside it, 3(x + 2)^2 and 6n, and a
+/// product of numbers keeps its sign; a rule in pieces says where each piece holds as an inequality; arithmetic written
+/// out with numbers alone is not math; a list of angles is LaTeX item by item.
+#[test]
+fn values_are_written_as_the_key_prints_them() {
+    let tex = |src: &str| value(src).format_latex(None).unwrap();
+    assert_eq!(shown(r#"Sum(Product(3, Power(Sum("x", 2), 2)), 7)"#), "3(x + 2)^{2} + 7");
+    assert_eq!(shown(r#"Product(6, "n")"#), "6n");
+    assert_eq!(shown("Product(2, Sum(8, 7))"), "2 × (8 + 7)");
+    let rule = r#"Piecewise([P("2 - x"), P("x").where("<=", 0)], [P("x^2 - 1"), P("x").where(">", 0)])"#;
+    assert_eq!(shown(rule), "-x + 2 if x ≤ 0; x^2 - 1 if x > 0");
+    assert_eq!(tex(rule), r"\begin{cases}-x + 2 & x \le 0 \\ x^{2} - 1 & x > 0\end{cases}");
+    assert_eq!(tex(r#"P("x").where("<", -1).or(P("x").where(">", 3))"#), r"(-\infty, -1) \cup (3, \infty)");
+    assert!(!value("expanded(325)").is_math());
+    assert!(value(r#"Sum(300, "n")"#).is_math());
+    assert_eq!(tex("[PI / 6, PI / 3]"), r"\frac{\pi}{6}, \frac{\pi}{3}");
+}
+
+/// A vertex past the engine says why: one with π or a root beside a letter, and one of something not a quadratic.
+#[test]
+fn a_vertex_says_what_it_takes() {
+    refused(r#"(PI * P("r") ^ 2 - 50).vertex()"#, r"Cannot find the vertex of \pi r^2 - 50 here");
+    refused(r#"(P("x") * P("y")).vertex()"#, "A vertex requires a quadratic.");
+}
+
+/// A Greek letter spelled out in P reads as a product of letters, so it is refused with the way to write it.
+#[test]
+fn a_greek_letter_spelled_out_is_refused_with_its_spelling() {
+    refused(r#"P("2theta + 1")"#, r#"P("\\theta")"#);
+    assert_eq!(shown(r#"P("2\\theta + 1")"#), shown(r#"P("2θ + 1")"#));
+    assert_eq!(shown(r#"P("ab + 1")"#), "ab + 1");
+}
+
+/// An answer that writes one letter twice in a product is not finished: x^{1/3}x^{5/3} restates the question whose
+/// answer is x^2. A root beside the letter is written as it is, x√x.
+#[test]
+fn a_letter_twice_in_a_product_is_not_finished() {
+    let square = value(r#"P("x") ^ F(1, 3) * P("x") ^ F(5, 3)"#);
+    assert!(square.matches_answer("x^2", Some(math_engine_core::ShowAs::Math), None).unwrap());
+    assert!(!square.matches_answer("x^{1/3}x^{5/3}", Some(math_engine_core::ShowAs::Math), None).unwrap());
+    assert!(!square.matches_answer("x \\cdot x", Some(math_engine_core::ShowAs::Math), None).unwrap());
+    let half = value(r#"P("x") ^ F(3, 2)"#);
+    assert!(half.matches_answer("x\\sqrt{x}", Some(math_engine_core::ShowAs::Math), None).unwrap());
+}
+
+/// A rule in pieces may be written with words: a comma after a rule, "if" before its condition, and "otherwise" for
+/// the piece that holds where no other does.
+#[test]
+fn a_rule_in_pieces_is_read_with_its_words() {
+    let rule = value(r#"Piecewise([P("2 - x"), P("x").where("<=", 0)], [P("x^2 - 1"), P("x").where(">", 0)])"#);
+    let math = Some(math_engine_core::ShowAs::Math);
+    for stated in [
+        r"\begin{cases} 2 - x & x \le 0 \\ x^2 - 1 & x > 0 \end{cases}",
+        r"\begin{cases} x^2 - 1, & \text{if } x > 0 \\ 2 - x, & \text{otherwise} \end{cases}",
+    ] {
+        assert!(rule.matches_answer(stated, math, None).unwrap(), "{stated}");
+    }
+    let wrong = r"\begin{cases} x^2 - 1, & \text{if } x > 0 \\ x - 2, & \text{otherwise} \end{cases}";
+    assert!(!rule.matches_answer(wrong, math, None).unwrap());
+}
+
+/// An area out to no end has a value where it closes, and says it diverges where it grows without end.
+#[test]
+fn an_area_out_to_no_end_has_a_value_or_diverges() {
+    assert_eq!(shown(r#"(3 / P("x") ^ 2).integral(2, "inf")"#), "3/2");
+    refused(r#"(3 / P("x")).integral(2, "inf")"#, "grows without end, so the integral diverges");
+}
+
+/// The solutions of an equation in a stretch are a set: given in any order, they are the answer.
+#[test]
+fn solutions_in_a_stretch_are_taken_in_any_order() {
+    let found = value("asin.all(root(3).div(2)).within(0, PI.mul(2))");
+    assert!(matches!(found, math_engine_core::Value::Set(_)));
+    let math = Some(math_engine_core::ShowAs::Math);
+    assert!(found.matches_answer(r"\frac{\pi}{3}, \frac{2\pi}{3}", math, None).unwrap());
+    assert!(found.matches_answer(r"\frac{2\pi}{3}, \frac{\pi}{3}", math, None).unwrap());
+    assert!(!found.matches_answer(r"\frac{\pi}{3}", math, None).unwrap());
+}
+
+/// A root of a sum is finished when nothing is left to take out from under it: 2√(2 - √2), not √(8 - 4√2).
+#[test]
+fn a_root_of_a_sum_has_nothing_left_to_take_out() {
+    let side = value("root(8 - 4 * root(2))");
+    let math = Some(math_engine_core::ShowAs::Math);
+    assert!(side.matches_answer(r"2\sqrt{2 - \sqrt{2}}", math, None).unwrap());
+    assert!(!side.matches_answer(r"\sqrt{8 - 4\sqrt{2}}", math, None).unwrap());
+    assert!(!side.matches_answer(r"\sqrt{4(2 - \sqrt{2})}", math, None).unwrap());
+    assert!(value("root(2 + root(2))").matches_answer(r"\sqrt{2 + \sqrt{2}}", math, None).unwrap());
+}
+
+/// Past degree 16 the roots in a stretch are counted by Descartes' rule of signs: one sign change is one root. A
+/// loan's yearly rate is such a root.
+#[test]
+fn a_root_past_degree_sixteen_is_found_where_it_is_proved_alone() {
+    let x = r#"let x = P("x")"#;
+    assert_eq!(shown(&format!("{x}\nrounded(zero(x ^ 24 - 2, 1, 2), 0.0001)")), "10293/10000");
+    assert_eq!(shown(&format!("{x}\nrounded(zeros(x ^ 17 - 2 * x, -2, 2), 0.01)")), "-26/25, 0, 26/25");
+    let rate = r#"let grown = 1 + P("y") / 12
+let paid = 110 * sum(map(range(24), "k", grown ^ k))
+rounded(zero(paid - 2400 * grown ^ 24, 0.0012, 12), 0.0001)"#;
+    assert_eq!(shown(rate), "233/2500");
+}
+
+/// A repeated root past degree 16 never counts down to one, and is found once the polynomial takes each root once, as
+/// it is below degree 16.
+#[test]
+fn a_repeated_root_past_degree_sixteen_is_one_root() {
+    assert_eq!(shown("let x = P(\"x\")\nrounded(zero((x - F(1, 3)) ^ 2 * (x ^ 15 - 3), 0, 1), 0.01)"), "33/100");
+}
+
+/// A region is read back as the engine writes it: two stretches joined by \text{ or }, in LaTeX, are one answer.
+#[test]
+fn a_region_is_read_as_the_key_writes_it() {
+    let between = value(r#"P(1, 0, -5, 0, 6).where("<", 0)"#);
+    let math = Some(math_engine_core::ShowAs::Math);
+    for stated in [
+        r"-\sqrt{3} < x < -\sqrt{2} \text{ or } \sqrt{2} < x < \sqrt{3}",
+        r"-\sqrt{3} < x < -\sqrt{2} or \sqrt{2} < x < \sqrt{3}",
+        &between.format_latex(math).unwrap(),
+    ] {
+        assert!(between.matches_answer(stated, math, None).unwrap(), "{stated}");
+    }
+    assert!(!between.matches_answer(r"\sqrt{2} < x < \sqrt{3}", math, None).unwrap());
+}
+
+/// A product is written as a book writes it: two brackets with letters in them side by side, and a number before a
+/// bracket beside it, while a product of numbers keeps its sign.
+#[test]
+fn a_written_product_puts_brackets_side_by_side() {
+    let x = r#"let x = P("x")"#;
+    assert_eq!(value(&format!("{x}\nProduct(x - 2, x + 2)")).format_latex(None).unwrap(), "(x - 2)(x + 2)");
+    assert_eq!(value(&format!("{x}\nProduct(3, x + 2)")).format_latex(None).unwrap(), "3(x + 2)");
+    assert_eq!(value("Product(Sum(2, 3), Sum(4, 5))").format_latex(None).unwrap(), r"(2 + 3) \times (4 + 5)");
+}
+
+/// A degree sign in LaTeX ends with a space before the letter after it, as \pi does: 135^\circ k, never \circk.
+#[test]
+fn a_degree_sign_is_kept_apart_from_the_letter_after_it() {
+    let latex = value("atan.all(-1).inDegrees()").format_latex(None).unwrap();
+    assert!(latex.contains(r"^\circ k") && !latex.contains(r"\circk"), "{latex}");
+}
+
+/// A polynomial in several letters is factored completely, and the answer is matched in any order of its factors.
+#[test]
+fn a_polynomial_in_several_letters_is_factored() {
+    let math = Some(math_engine_core::ShowAs::Math);
+    for (check, answer) in [
+        (r#"let a = P("a")
+let b = P("b")
+let x = P("x")
+let y = P("y")
+(3 * a * x + 6 * a * y - 2 * b * x - 4 * b * y).factored()"#, "(3a - 2b)(x + 2y)"),
+        (r#"let a = P("a")
+let b = P("b")
+let c = P("c")
+(a ^ 2 + b ^ 2 + c ^ 2 + 2 * a * b + 2 * b * c + 2 * a * c).factored()"#, "(a + b + c)^2"),
+        (r#"let a = P("a")
+let b = P("b")
+let x = P("x")
+let y = P("y")
+(x ^ 2 * y ^ 2 - 16 * a ^ 2 * b ^ 2).factored()"#, "(xy + 4ab)(xy - 4ab)"),
+    ] {
+        let factored = value(check);
+        assert!(factored.matches_answer(answer, math, None).unwrap(), "{answer}: {}", factored.format_latex(math).unwrap());
+        assert!(!factored.matches_answer("x^2y^2 - 16a^2b^2", math, None).unwrap());
+    }
+}
+
+/// A network's roads have no order of their own, so a set of them is a network too, and each set of roads can be
+/// tried: the least tree is the least total of the sets that join every town with one road fewer than the towns.
+#[test]
+fn a_network_is_made_of_a_set_of_roads() {
+    assert_eq!(value(r#"Network(SetOf(["AB 4", "BC 2", "AC 5"])).total()"#), value("11"));
+    let least = r#"let roads = ["AB 4", "BC 2", "AC 5", "CD 1", "BD 7"]
+let towns = Network(roads).vertices()
+let trees = filter(SetOf(roads).subsets(), "some", len(some) == len(towns) - 1 && Network(some).connected() && Network(some).vertices() == towns)
+min(map(trees, "some", Network(some).total()))"#;
+    assert_eq!(value(least), value(r#"Network(["AB 4", "BC 2", "AC 5", "CD 1", "BD 7"]).tree().weight"#));
+    assert_eq!(value(least), value("7"));
+}
+
+/// A schedule lists every chain of jobs, from a job with none before it to one with none after it, and the longest
+/// chain is the schedule's length.
+#[test]
+fn a_schedule_lists_every_chain_of_jobs() {
+    let jobs = r#"Schedule(["A 3", "B 2", "C 4 A", "D 1 A B", "E 5 C D"])"#;
+    assert_eq!(shown(&format!("{jobs}.paths()")), shown(r#"[["A", "C", "E"], ["A", "D", "E"], ["B", "D", "E"]]"#));
+    let longest = format!("let jobs = {jobs}\nmax(map(jobs.paths(), \"chain\", sum(map(chain, \"name\", jobs.job(name).time))))");
+    assert_eq!(value(&longest), value(&format!("{jobs}.length()")));
+    assert_eq!(value(&longest), value("12"));
+}
+
+/// Two columns to match: a thing with no match, or with more than one, is named as the first column writes it.
+#[test]
+fn a_pairing_names_the_thing_it_cannot_match() {
+    assert_eq!(shown(r#"pairing([["2(x + 3)", "x + x", "3/4"], ["2x", "0.75", "2x + 6"]])"#), shown("[3, 1, 2]"));
+    refused(r#"pairing([["2(x + 3)", "x + x", "3/4"], ["2x", "0.8", "2x + 6"]])"#,
+        r#"nothing in the second column is equal to thing 3 of the first, "3/4"."#);
+    refused(r#"pairing([["x + x", "3"], ["2x", "x * 2"]])"#, r#"more than one thing in the second column is equal to thing 1 of the first, "x + x"."#);
+}
+
+/// An equation with a side written as a model writes it is printed as written (a number beside its letter, 7n), and
+/// is the same equation stated another way when it says the same of its letter.
+#[test]
+fn an_equation_written_as_a_model_is_the_same_however_it_is_arranged() {
+    let model = value(r#"Equation(Product(7, "n"), 56)"#);
+    assert_eq!(model.format_as(None).unwrap(), "7n = 56");
+    for same in ["7 × n = 56", "56 = 7 × n", "56 ÷ n = 7", "n × 7 = 56", "7n = 56"] {
+        assert!(model.matches_answer(same, None, None).unwrap(), "{same}");
+    }
+    for other in ["7 + n = 56", "56 ÷ n = 8", "7 × m = 56", "7 × n"] {
+        assert!(!model.matches_answer(other, None, None).unwrap(), "{other}");
+    }
+    assert_eq!(shown(r#"Equation(Sum(7, "n"), 56)"#), "7 + n = 56");
+}

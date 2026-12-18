@@ -139,6 +139,6 @@ mistake = { en = "Subtracted volumes instead of surface areas." }
         assert!(report.ok, "{report:#?}");
         assert_eq!(report.results.len(), 2);
         assert_eq!(report.results[0].computed.as_deref(), Some("94 sq ft"));
-        assert_eq!(report.results[1].traps, vec!["0"]);
+        assert_eq!(report.results[1].traps, vec![serde_json::json!("0")]);
     }
 }

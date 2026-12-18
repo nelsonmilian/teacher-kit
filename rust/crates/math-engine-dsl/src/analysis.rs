@@ -540,8 +540,10 @@ pub fn integral(f: &Value, l: &Value, r: &Value) -> Result<Value> {
         }
     }
     if let Ok(primitive) = anti(f) {
-        if let Ok(value) = crate::integration::definite(f, &primitive, l, r) {
-            return Ok(value);
+        match crate::integration::definite(f, &primitive, l, r) {
+            Ok(value) => return Ok(value),
+            Err(DslError::Runtime(why)) if why == crate::integration::DIVERGES => return Err(DslError::Runtime(why)),
+            Err(_) => {}
         }
     }
     crate::quadrature::integrate(f, l, r)

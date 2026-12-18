@@ -374,10 +374,17 @@ impl Bounds {
     }
 }
 
+/// What an area out to no end says where it grows without end.
+pub(crate) const DIVERGES: &str = "This area has no value: it grows without end, so the integral diverges.";
+
 fn tail(g: &Value, x: &Value) -> Result<Value> {
     if let Ok(value) = crate::analysis::limit(g, x, None) {
         if value.is_real_number() {
             return Ok(value);
+        }
+        // An antiderivative that grows without end at an end that has none: the area there has no value.
+        if infinity(&value).is_some() {
+            return Err(DslError::Runtime(DIVERGES.into()));
         }
     }
     let Value::Function(f) = g else {

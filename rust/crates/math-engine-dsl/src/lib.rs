@@ -2,6 +2,7 @@
 
 pub mod analyze;
 mod classroom;
+mod lists;
 mod models;
 mod structure;
 mod notation;
@@ -162,6 +163,25 @@ fn eval_given_rational(
     })
 }
 
+thread_local! {
+    static LANGUAGE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Run `f` with `language` naming the language a problem's answer is read in, "en" or "es": a problem whose answer
+/// is given in each language is checked in each, and its check can say a word each language's way,
+/// record("en", "yes", "es", "sí")[language].
+pub fn in_language<T>(language: &str, f: impl FnOnce() -> T) -> T {
+    let outer = LANGUAGE.with(|l| l.replace(Some(language.to_string())));
+    let out = f();
+    LANGUAGE.with(|l| *l.borrow_mut() = outer);
+    out
+}
+
+/// The language a check is being run in, where it is run in each.
+pub(crate) fn language() -> Option<String> {
+    LANGUAGE.with(|l| l.borrow().clone())
+}
+
 /// Parse, statically check, and evaluate a DSL program against optional `figure` and `given` JSON,
 /// reporting whether the Lean-proved arithmetic evaluator handled the expression directly.
 pub fn run_with_engine(
@@ -193,6 +213,9 @@ pub fn run_with_engine(
     }
     if given.is_some() {
         roots.push("given");
+    }
+    if language().is_some() {
+        roots.push("language");
     }
     validate_static(&program, &roots)?;
     if let Some(g) = given {
@@ -239,6 +262,9 @@ pub fn run_testing(
     }
     if given.is_some() {
         roots.push("given");
+    }
+    if language().is_some() {
+        roots.push("language");
     }
     validate_static(&program, &roots)?;
     Evaluator::new(figure, given).with_candidate(candidate).eval_program(&program)

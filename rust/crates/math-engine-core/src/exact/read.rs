@@ -171,6 +171,14 @@ impl<'a> Reader<'a> {
         if arg.num.len() > 1 && root.depth() == 0 {
             return None;
         }
+        // Nor a sum with a factor left to take out: √(8 - 4√2) is 2√(2 - √2).
+        if arg.num.len() > 1 {
+            if let [(_, coefficient)] = root.num.as_slice() {
+                if !coefficient.is_one() || !is_unit(&root.den) {
+                    return None;
+                }
+            }
+        }
         // A single integer under a root must not have a factor left to
         // extract or an index left to reduce (√8 and ⁴√4 are unfinished).
         if let [(p, c)] = arg.num.as_slice() {
@@ -365,10 +373,13 @@ impl<'a> Reader<'a> {
             // even when it is a single factor in the printed key.
             let token = self.text.trim_start();
             let log = token.starts_with(r"\log") || token.starts_with("log");
+            // So is a root of a fraction, 5\sqrt{\frac{2}{\pi}}: a fraction after a number is a mixed number,
+            // 2\frac{1}{3}, and a fraction under a root is not.
+            let root = token.starts_with(r"\sqrt") || token.starts_with('√') || token.starts_with("sqrt");
             let y = self.factor(depth)?;
             // Do not turn ππ, ii or repeated roots into a simplified key.
             if !is_unit(&x.den)
-                || (!is_unit(&y.den) && !log)
+                || (!is_unit(&y.den) && !log && !root)
                 || x.is_zero()
                 || y.is_zero()
                 || is_unit(&x.num)

@@ -231,7 +231,8 @@ impl Periodic {
             }
         }
         results.sort();
-        Ok(Value::List(
+        // The solutions in a stretch have no order of their own: they are a set, written from the least.
+        Ok(Value::Set(
             results.into_iter().map(|x| self.amount(x)).collect(),
         ))
     }
@@ -254,9 +255,6 @@ impl Periodic {
                 v.to_string()
             };
             s.push_str(mark);
-            if tex && s.ends_with("\\pi") {
-                s.push(' ')
-            }
             s
         };
         let p = if !self.degrees && !self.pi && self.period.is_one() {
@@ -264,7 +262,9 @@ impl Periodic {
         } else {
             show(&self.period)
         };
-        let step = format!("{p}{}", self.letter);
+        // A command runs into the letter after it, \circk or \pik, unless a space ends it.
+        let apart = if tex && (p.ends_with("\\pi") || p.ends_with("\\circ")) { " " } else { "" };
+        let step = format!("{p}{apart}{}", self.letter);
         self.starts
             .iter()
             .map(|b| {

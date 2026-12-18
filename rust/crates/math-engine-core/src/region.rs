@@ -181,6 +181,36 @@ impl Region {
             .collect::<Vec<_>>()
             .join(if tex { " \\cup " } else { " ∪ " })
     }
+    /// The region as inequalities in its letter, the way a piece's condition and an answer stated so are written:
+    /// x < 0, x ≥ 0, -1 < x < 3, x < -1 or x > 3.
+    pub fn format_inequality(&self, tex: bool) -> String {
+        if self.pieces.is_empty() {
+            return if tex { "\\emptyset" } else { "∅" }.into();
+        }
+        let x = self.letter;
+        let end = |q: &Value| if tex { q.format_latex(None).unwrap_or_else(|_| q.to_string()) } else { q.to_string() };
+        let mark = |closed: bool| match (closed, tex) {
+            (true, true) => "\\le",
+            (true, false) => "≤",
+            (false, _) => "<",
+        };
+        let more = |closed: bool| match (closed, tex) {
+            (true, true) => "\\ge",
+            (true, false) => "≥",
+            (false, _) => ">",
+        };
+        self.pieces
+            .iter()
+            .map(|b| match (&b.low, &b.high) {
+                (Some(l), Some(h)) if l == h => format!("{x} = {}", end(l)),
+                (Some(l), Some(h)) => format!("{} {} {x} {} {}", end(l), mark(b.low_in), mark(b.high_in), end(h)),
+                (Some(l), None) => format!("{x} {} {}", more(b.low_in), end(l)),
+                (None, Some(h)) => format!("{x} {} {}", mark(b.high_in), end(h)),
+                (None, None) => if tex { format!("{x} \\in \\mathbb{{R}}") } else { format!("{x} ∈ ℝ") },
+            })
+            .collect::<Vec<_>>()
+            .join(if tex { " \\text{ or } " } else { " or " })
+    }
     pub fn matches(&self, raw: &str) -> bool {
         if raw.len() > 4096 {
             return false;
@@ -192,7 +222,11 @@ impl Region {
             .replace("\\left", "")
             .replace("\\right", "")
             .replace('−', "-");
+        // The word between two pieces, as format_inequality writes it in LaTeX: x < -1 \text{ or } x > 1.
         for (from, to) in [
+            ("\\text{ or }", " or "),
+            ("\\text{or}", " or "),
+            ("\\text{ o }", " o "),
             ("\\leq", "≤"),
             ("\\geq", "≥"),
             ("\\le", "≤"),

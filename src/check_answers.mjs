@@ -179,8 +179,9 @@ for (const path of named) {
       if (r.ok && kept.length) console.log(`        keeps ${kept.map(([name, value]) => `${name} = ${value.text}`).join(", ")}`);
       if (r.ok && (r.known || []).length) console.log(`        takes as known: ${r.known.join(", ")}`);
     }
-    // An open problem states no answer, so it is not counted among the answers confirmed.
-    const checked = answers.filter((r) => !r.open), open = answers.length - checked.length;
+    // An open problem states no answer, so it is not counted among the answers confirmed, unless something it draws
+    // or prints fails: then it is counted among the answers, and fails.
+    const checked = answers.filter((r) => !r.open || !r.ok), open = answers.length - checked.length;
     const wrong = checked.filter((r) => !r.ok).length;
     const doubted = checked.filter((r) => r.ok && (r.doubts || []).length).length;
     const openLook = answers.filter((r) => r.open && r.ok && (r.doubts || []).length).length;
