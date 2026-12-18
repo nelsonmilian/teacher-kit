@@ -10,7 +10,7 @@ use serde_json::Value as JsonValue;
 
 use crate::statement::Statement;
 use crate::stated::{marks_in, reads_off, restated, stated_in, unstated, unstated_doubt, Says};
-use crate::words::{pack_words, problem_words, Seen};
+use crate::words::{pack_words, problem_words, PictureReads, Seen};
 use crate::types::{AnswerValue, LangListMap, LangMap, LetterKind, Letters, Level, Pack, Plan, ProblemSpec, Response, TrapField, UnitSpec};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -19,6 +19,9 @@ pub struct ItemCheckResult {
     pub ok: bool,
     pub computed: Option<String>,
     pub kept: Kept,
+    /// Parts may read different fields of the one picture they share.
+    #[serde(skip)]
+    pub(crate) figure_reads: BTreeSet<String>,
     pub traps: Vec<JsonValue>,
     /// What each trap gives where it is a plain number, "3/20", or a list of them, beside its writing in `traps`: the
     /// page writes it the way the stated answer is written, 15% beside 75%, in the marks of each language.
@@ -230,6 +233,7 @@ struct Item<'a> {
     show_as: Option<ShowAs>,
     unit: Option<&'a BTreeMap<String, UnitSpec>>,
     figure: Option<&'a JsonValue>,
+    figure_template: Option<&'a JsonValue>,
     given: Option<&'a JsonValue>,
     text: &'a LangMap,
     /// Steps a problem prints on the sheet: they state numbers.
@@ -380,6 +384,7 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
                 show_as: ex.show_as,
                 unit: ex.unit.as_ref(),
                 figure: ex.figure.as_ref(),
+                figure_template: ex.figure_template.as_ref(),
                 given: ex.given.as_ref(),
                 text: &ex.text,
                 printed: methods.as_ref().or(ex.steps.as_ref()),
@@ -488,6 +493,7 @@ fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, sib
         show_as: prob.show_as,
         unit: prob.unit.as_ref(),
         figure: prob.figure.as_ref(),
+        figure_template: prob.figure_template.as_ref(),
         given: prob.given.as_ref(),
         text: &prob.text,
         printed: prob.steps.as_ref(),
@@ -517,6 +523,7 @@ fn words_alone(raw: &JsonValue, ctx: &Ctx, kept: Option<&Kept>, part: bool) -> c
         worked: None,
         kept,
         codes: Vec::new(),
+        picture: PictureReads { template: None, paths: &BTreeSet::new() },
         told: &told,
         told_without_figure: &told,
         example: false,
@@ -726,7 +733,12 @@ fn check_parts(prob: &ProblemSpec, raw: &JsonValue, parts: &[JsonValue], ctx: &C
         numbers: ctx.numbers,
         number_words: ctx.number_words,
     });
-    let ties = crate::words::shared_ties(&whole, &working, &answers, &told_without_figure, ctx.numbers, ctx.number_words, false);
+    let mut paths = BTreeSet::new();
+    for result in &mut results {
+        paths.append(&mut result.figure_reads);
+    }
+    let picture = PictureReads { template: prob.figure_template.as_ref(), paths: &paths };
+    let ties = crate::words::shared_ties(&whole, &working, &picture, &answers, &told_without_figure, ctx.numbers, ctx.number_words, false);
     let lead = results.iter().position(|r| !r.kept.is_empty() || r.computed.is_some()).unwrap_or(0);
     for doubt in ties {
         if !results[lead].doubts.contains(&doubt) {
@@ -773,6 +785,7 @@ pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
             show_as: chk.show_as,
             unit: chk.unit.as_ref(),
             figure: chk.figure.as_ref(),
+            figure_template: None,
             given: chk.given.as_ref(),
             text: &chk.text,
             printed: None,
@@ -1109,6 +1122,7 @@ fn run_code(
     is_trap: bool,
     stated: &crate::stated::Stated,
     errors: &mut Vec<String>,
+    figure_reads: &mut BTreeSet<String>,
 ) -> Option<Ran> {
     if code.trim().is_empty() {
         errors.push(format!(
@@ -1177,7 +1191,11 @@ fn run_code(
             }
         }
     }
-    match run(code, item.figure, item.given) {
+    let outcome = run(code, item.figure, item.given);
+    if let Ok(out) = &outcome {
+        figure_reads.extend(out.figure_reads.iter().cloned());
+    }
+    match outcome {
         Ok(out) => match no_answer(&out.value, item.show_as) {
             Some(why) => {
                 errors.push(format!("{name} {why}"));
@@ -1646,10 +1664,13 @@ fn candidate(item: &Item, text: &str) -> Candidate {
 }
 
 /// Where answers vary, a check tests the answer it is handed and says whether it is right.
-fn tested(code: &str, item: &Item, handed: Candidate) -> Result<(bool, Kept, Vec<String>), String> {
+fn tested(code: &str, item: &Item, handed: Candidate, figure_reads: &mut BTreeSet<String>) -> Result<(bool, Kept, Vec<String>), String> {
     match run_testing(code, item.figure, item.given, handed) {
         Ok(out) => match out.value {
-            Value::Bool(b) => Ok((b, out.kept, out.known)),
+            Value::Bool(b) => {
+                figure_reads.extend(out.figure_reads);
+                Ok((b, out.kept, out.known))
+            }
             _ => Err("Where answers vary (varies = true) a check tests the answer it is handed and returns true or false: \
                       answer > 1/3 && answer < 1/2."
                 .to_string()),
@@ -1660,7 +1681,7 @@ fn tested(code: &str, item: &Item, handed: Candidate) -> Result<(bool, Kept, Vec
 
 /// Where answers vary: each check takes the answer the pack states as an example, and refuses each one the pack lists
 /// as wrong, so that it is seen to tell them apart. What check keeps comes back, with the facts it takes as known.
-fn vary(name: &str, code: &str, item: &Item, answer: &str, errors: &mut Vec<String>) -> Option<(Kept, Vec<String>)> {
+fn vary(name: &str, code: &str, item: &Item, answer: &str, errors: &mut Vec<String>, figure_reads: &mut BTreeSet<String>) -> Option<(Kept, Vec<String>)> {
     let looks = math_engine_dsl::pieces(code).iter().any(|p| matches!(p.word(), Some("answer" | "fits")));
     if !looks {
         errors.push(format!(
@@ -1687,7 +1708,7 @@ fn vary(name: &str, code: &str, item: &Item, answer: &str, errors: &mut Vec<Stri
         );
         return None;
     }
-    let kept = match tested(code, item, candidate(item, answer)) {
+    let kept = match tested(code, item, candidate(item, answer), figure_reads) {
         Err(e) => {
             errors.push(format!("{name} could not be used. {e}"));
             return None;
@@ -1699,7 +1720,7 @@ fn vary(name: &str, code: &str, item: &Item, answer: &str, errors: &mut Vec<Stri
         Ok((true, kept, known)) => (kept, known),
     };
     for text in &wrong {
-        match tested(code, item, candidate(item, text)) {
+        match tested(code, item, candidate(item, text), figure_reads) {
             Err(e) => errors.push(format!("{name} could not be used on {text}, which the pack lists as wrong. {e}")),
             Ok((true, ..)) => errors.push(format!("{name} takes {text}, which the pack lists as wrong. It has to refuse every answer that is not right.")),
             Ok((false, ..)) => {}
@@ -1983,6 +2004,7 @@ fn each_language(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         }
     }
     for (_, result) in &each[1..] {
+        out.figure_reads.extend(result.figure_reads.iter().cloned());
         for fact in &result.known {
             if !out.known.contains(fact) {
                 out.known.push(fact.clone());
@@ -2114,12 +2136,13 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     // Where answers vary, each check tests the answer it is handed: it is run on the stated answer and on each wrong
     // one, and not compared with anything.
     // The checkers named are the ones check itself passed: a second way, a trap and the key's writing run outside.
+    let mut figure_reads = BTreeSet::new();
     let ran = math_engine_core::certify::scope(|| {
         if item.varies {
-            let (kept, known) = vary("check", item.check, item, answer, &mut errors).unwrap_or_default();
+            let (kept, known) = vary("check", item.check, item, answer, &mut errors, &mut figure_reads).unwrap_or_default();
             parse(item.check).ok().map(|program| Ran { program, value: None, kept, known })
         } else {
-            let ran = run_code("check", item.check, item, false, &told, &mut errors);
+            let ran = run_code("check", item.check, item, false, &told, &mut errors, &mut figure_reads);
             // A given written 2,5 is text, which a check cannot work with: where it is a number in the pack's writing,
             // say so.
             if ran.as_ref().is_some_and(|r| r.value.is_none()) {
@@ -2207,10 +2230,10 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
             }
         }
         let cross = if item.varies {
-            let (kept, known) = vary("cross_check", cross_src, item, answer, &mut errors).unwrap_or_default();
+            let (kept, known) = vary("cross_check", cross_src, item, answer, &mut errors, &mut figure_reads).unwrap_or_default();
             parse(cross_src).ok().map(|program| Ran { program, value: None, kept, known })
         } else {
-            run_code("cross_check", cross_src, item, false, &told, &mut errors)
+            run_code("cross_check", cross_src, item, false, &told, &mut errors, &mut figure_reads)
         };
         if let Some(cross) = cross {
             for fact in &cross.known {
@@ -2243,7 +2266,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let before = errors.len();
     let worked_value = check.as_ref().and_then(|c| c.value.as_ref());
     for (name, code) in &item.traps {
-        let Some(ran) = run_code(name, code, item, true, &told, &mut errors) else { continue };
+        let Some(ran) = run_code(name, code, item, true, &told, &mut errors, &mut BTreeSet::new()) else { continue };
         programs.push((name.clone(), ran.program));
         let Some(wrong) = ran.value else { continue };
         let unit = unit_in(item, primary);
@@ -2253,7 +2276,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
             // Whether the key takes it as right is what check says of it.
             let text = shown_like(&wrong, item.show_as, answer);
             let handed = Candidate { value: wrong.clone(), text: text.clone(), show_as: item.show_as };
-            if matches!(tested(item.check, item, handed), Ok((true, ..))) {
+            if matches!(tested(item.check, item, handed, &mut BTreeSet::new()), Ok((true, ..))) {
                 errors.push(format!("{the} gives {text}, and check takes that as a right answer, so this problem cannot show the gap."));
                 continue;
             }
@@ -2377,6 +2400,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         worked,
         kept: check.as_ref().filter(|c| c.value.is_some()).map(|_| &kept),
         codes,
+        picture: PictureReads { template: item.figure_template, paths: &figure_reads },
         told: &told,
         told_without_figure: &no_figure,
         example: item.example,
@@ -2434,6 +2458,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         ok: errors.is_empty(),
         computed,
         kept,
+        figure_reads,
         traps: trap_outputs.into_iter().map(JsonValue::String).collect(),
         trap_numbers: if trap_numbers.iter().all(JsonValue::is_null) { Vec::new() } else { trap_numbers },
         known,

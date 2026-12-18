@@ -35,8 +35,20 @@ const CHECKED_HEAD = /^([ \t]*)export\s+(const\s+checked\s*=)/m;
 async function checkWithWasm(text) {
   wasmKitPromise = wasmKitPromise || loadMathEngineWasm();
   const wasm = await wasmKitPromise;
-  const results = reportToKitResults(wasm.checkPackJson(text), JSON.parse(text));
-  return JSON.parse(kit.drawn(text, JSON.stringify(results)));
+  const renderPack = forRendering(JSON.parse(text));
+  const results = reportToKitResults(wasm.checkPackJson(text), renderPack);
+  return JSON.parse(kit.drawn(JSON.stringify(renderPack), JSON.stringify(results)));
+}
+
+// Only the math engine needs the original figure templates. All drawing uses the filled,
+// validated figures, including any label normalization done by the Python reader.
+function forRendering(pack) {
+  const examples = Array.isArray(pack.example) ? pack.example : [pack.example];
+  const problems = Array.isArray(pack.problem) ? pack.problem : [];
+  for (const item of [...examples, ...problems]) {
+    if (item && typeof item === "object") delete item._figure_template;
+  }
+  return pack;
 }
 
 // One sandbox holds the code that draws the page, with nothing of Node in it.
@@ -91,7 +103,8 @@ if (process.argv[2] === "--page" || process.argv[2] === "--plan-page") {
   const said = results.filter((r) => !r.ok || (r.doubts || []).length).map((r) => `${r.id}: ${(r.ok ? r.doubts : r.notes).join(" ")}`);
   let out;
   try {
-    const drawn = process.argv[2] === "--plan-page" ? kit.plan(text, results) : kit.page(text, results, shows.length > 0, layoutFn);
+    const renderText = JSON.stringify(forRendering(parsed));
+    const drawn = process.argv[2] === "--plan-page" ? kit.plan(renderText, results) : kit.page(renderText, results, shows.length > 0, layoutFn);
     out = { ok: !said.length, said, results, page: JSON.parse(drawn) };
   } catch (error) { out = { ok: false, said: said.concat([error.message]), results }; }
   if (out.page && shows.length) {

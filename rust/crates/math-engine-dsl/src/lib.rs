@@ -203,6 +203,7 @@ pub fn run_with_engine(
                 kept: Kept::default(),
                 known: Vec::new(),
                 steps_used: 1,
+                figure_reads: Default::default(),
             },
             ArithEngine::Proved,
         ));
@@ -228,6 +229,7 @@ pub fn run_with_engine(
                     kept: Kept::default(),
                     known: Vec::new(),
                     steps_used: 1,
+                    figure_reads: Default::default(),
                 },
                 ArithEngine::Proved,
             ));

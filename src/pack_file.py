@@ -3902,6 +3902,11 @@ def _write_given(problem, given, who):
     kept = {name for check in _checks_of(problem) for name in _KEEPS.findall(check)}
     for name in ("figure", "key_figure"):
         if name in problem:
+            if name == "figure" and any(kind == "given" for _, text in _strings(problem[name], "")
+                                        for kind, _ in _PLACE.findall(text)):
+                # The checker needs to know which given each picture field came from.
+                # Keep the original alongside the filled, validated picture used for drawing.
+                problem["_figure_template"] = problem[name]
             problem[name] = _given_in(problem[name], given, who, kept if name == "key_figure" else None)
 
 
@@ -4515,6 +4520,12 @@ def _examples(pack):
     """The worked examples of a pack: one [example] table, or [[example]] given once or twice."""
     example = pack.get("example")
     return [one for one in (example if isinstance(example, list) else [example]) if isinstance(one, dict)]
+
+
+def _forget_figure_templates(pack):
+    """Discard checker-only figure sources before embedding page data."""
+    for item in _examples(pack) + pack.get("problem", []):
+        item.pop("_figure_template", None)
 
 
 def _check_examples(example, langs):
@@ -5324,10 +5335,10 @@ def check_items(items, name="items"):
         problem = {**{key: value for key, value in entry.items() if key != "text"}, "id": pid, "level": "practice", "text": text}
         _check_answered(problem, who, langs, False, problem.get("figure"), generated=_generated_lesson(problem))
         _check_unit(problem, who, langs)
-        if "figure" in problem:
-            _check_figure(problem["figure"], who, langs)
         given = _check_given(problem, who, langs)
         _write_given(problem, given, who)
+        if "figure" in problem:
+            _check_figure(problem["figure"], who, langs)
         problems.append(problem)
     written = []
     for number, line in enumerate(lines, 1):
