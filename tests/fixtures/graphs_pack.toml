@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.T.1.1", "MA.912.AR.5.4", "MA.912.F.3.7", "MA.912.C.2.4", "MA.912.C.3.1"]
 
@@ -12,7 +13,7 @@ en = "Reads a graph by its look and not by what it stands for: takes where it cr
 # check reads the picture it is about, and on the key "{}" in an expression draws the checked answer.
 [example]
 answer = "-1, 3"
-check = 'return P(figure.curves[0].fn).roots();'
+check = 'P(figure.curves[0].fn).roots()'
 figure = { plane = [[-4, 6], [-5, 5]], curves = [{ fn = "{given.f}" }] }
 [example.given]
 f = "x^2 - 2x - 3"
@@ -27,8 +28,8 @@ level = "practice"
 form = "direct"
 answer = 'y = 2x - 3'
 show_as = "math"
-check = 'return Line(Point(0, given.cut), given.steep);'
-trap = 'return Line(Point(0, given.steep), given.cut);'   # swaps the slope and where the line crosses
+check = 'Line(Point(0, given.cut), given.steep)'
+trap = 'Line(Point(0, given.steep), given.cut)'   # swaps the slope and where the line crosses
 figure = { plane = [[-5, 5], [-5, 5]] }
 key_figure = { plane = [[-5, 5], [-5, 5]], curves = [{ fn = "{}" }] }
 [problem.given]
@@ -49,8 +50,14 @@ level = "practice"
 form = "missing"
 answer = 'x^2 + y^2 = 25'
 show_as = "math"
-check = 'var at = figure.points[0]; return Equation(P("x^2 + y^2"), at[0] * at[0] + at[1] * at[1]);'
-trap = 'var at = figure.points[0]; return Equation(P("x^2 + y^2"), Math.abs(at[0]) + Math.abs(at[1]));'   # adds the two numbers and does not square them
+check = '''
+let at = figure.points[0]
+Equation(P("x^2 + y^2"), at[0] ^ 2 + at[1] ^ 2)
+'''
+trap = '''
+let at = figure.points[0]
+Equation(P("x^2 + y^2"), abs(at[0]) + abs(at[1]))
+'''   # adds the two numbers and does not square them
 figure = { plane = [[-6, 6], [-6, 6]], points = [[3, -4, "P"]] }
 key_figure = { plane = [[-6, 6], [-6, 6]], points = [[3, -4, "P"]], curves = [{ relation = "{}" }] }
 [problem.text]
@@ -67,8 +74,8 @@ id = "jump"
 level = "stretch"
 form = "compare"
 answer = "1"
-check = 'return P(figure.curves[1].fn).at({ x: given.at });'
-trap = 'return P(figure.curves[0].fn).at({ x: given.at });'   # reads the piece that ends in a hollow dot
+check = 'P(figure.curves[1].fn).at(given.at)'
+trap = 'P(figure.curves[0].fn).at(given.at)'   # reads the piece that ends in a hollow dot
 figure = { plane = [[-4, 4], [-2, 6]], curves = [{ fn = "x + 3", to = 1, ends = ["arrow", "open"] }, { fn = "x^2", from = 1, ends = ["closed", "arrow"] }] }
 [problem.given]
 at = 1
@@ -87,8 +94,20 @@ level = "stretch"
 form = "direct"
 answer = '\begin{cases} 2 - x & x \le 0 \\ x^2 - 1 & x > 0 \end{cases}'
 show_as = "math"
-check = 'var x = P("x"), line = figure.curves[0], curve = figure.curves[1]; return Piecewise([P(line.fn), x.where(line.ends[1] === "open" ? "<" : "<=", line.to)], [P(curve.fn), x.where(curve.ends[0] === "open" ? ">" : ">=", curve.from)]);'
-trap = 'var x = P("x"), line = figure.curves[0], curve = figure.curves[1]; return Piecewise([P(line.fn), x.where(line.ends[1] === "open" ? "<=" : "<", line.to)], [P(curve.fn), x.where(curve.ends[0] === "open" ? ">=" : ">", curve.from)]);'   # the hollow dot taken for the filled one
+check = '''
+let x = P("x")
+let line = figure.curves[0]
+let curve = figure.curves[1]
+Piecewise([P(line.fn), x.where(if line.ends[1] == "open" { "<" } else { "<=" }, line.to)],
+  [P(curve.fn), x.where(if curve.ends[0] == "open" { ">" } else { ">=" }, curve.from)])
+'''
+trap = '''
+let x = P("x")
+let line = figure.curves[0]
+let curve = figure.curves[1]
+Piecewise([P(line.fn), x.where(if line.ends[1] == "open" { "<=" } else { "<" }, line.to)],
+  [P(curve.fn), x.where(if curve.ends[0] == "open" { ">=" } else { ">" }, curve.from)])
+'''   # the hollow dot taken for the filled one
 figure = { plane = [[-4, 4], [-2, 6]], curves = [{ fn = "2 - x", to = 0, ends = ["arrow", "closed"] }, { fn = "x^2 - 1", from = 0, ends = ["open", "arrow"] }] }
 [problem.text]
 en = 'The graph shows a function made of a piece of the line \(y = 2 - x\) and a piece of the curve \(y = x^2 - 1\). Write its rule in pieces.'
@@ -105,8 +124,8 @@ level = "practice"
 form = "direct"
 answer = 'y \le 2x + 1'
 show_as = "math"
-check = 'return Inequality(Line(Point(0, given.b), given.m), given.side);'
-trap = 'return Inequality(Line(Point(0, given.b), given.m), ">=");'   # the other side of the line
+check = 'Inequality(Line(Point(0, given.b), given.m), given.side)'
+trap = 'Inequality(Line(Point(0, given.b), given.m), ">=")'   # the other side of the line
 figure = { plane = [[-5, 5], [-5, 5]], shade = [{ where = ["y {given.side} {given.m}x + {given.b}"] }] }
 [problem.given]
 m = 2
@@ -127,8 +146,8 @@ level = "stretch"
 form = "direct"
 answer = '5x + 3y \le 60'
 show_as = "math"
-check = 'return Inequality(P("x").mul(given.adult).add(P("y").mul(given.child)), "<=", given.most);'
-trap = 'return Inequality(P("x").mul(given.adult).add(P("y").mul(given.child)), "<", given.most);'   # at most read as less than
+check = 'Inequality(P("x") * given.adult + P("y") * given.child, "<=", given.most)'
+trap = 'Inequality(P("x") * given.adult + P("y") * given.child, "<", given.most)'   # at most read as less than
 figure = { plane = [[0, 14], [0, 22]], step = [2, 2], axes = ["Adult tickets", "Child tickets"] }
 key_figure = { plane = [[0, 14], [0, 22]], step = [2, 2], axes = ["Adult tickets", "Child tickets"], shade = [{ where = ["{}"] }] }
 [problem.given]
@@ -150,8 +169,14 @@ level = "practice"
 form = "direct"
 answer = '\left(-\frac{\sqrt{3}}{2}, \frac{1}{2}\right)'
 show_as = "math"
-check = 'var turn = degrees(given.angle); return Point(cos(turn), sin(turn));'
-trap = 'var turn = degrees(given.angle); return Point(sin(turn), cos(turn));'   # the sine first
+check = '''
+let turn = degrees(given.angle)
+Point(cos(turn), sin(turn))
+'''
+trap = '''
+let turn = degrees(given.angle)
+Point(sin(turn), cos(turn))
+'''   # the sine first
 figure = { unit_circle = "150°" }
 key_figure = { unit_circle = "150°", coordinates = true, triangle = true, name = "P" }
 [problem.given]
@@ -170,8 +195,8 @@ id = "share"
 level = "practice"
 form = "direct"
 answer = "0.136"
-check = 'return rounded(normal(figure.normal_curve[0], figure.normal_curve[1]).between(figure.shade[0][0], figure.shade[0][1]), 0.001);'
-trap = 'return rounded(normal(figure.normal_curve[0], figure.normal_curve[1]).below(figure.shade[0][1]), 0.001);'   # everything below the upper end
+check = 'rounded(normal(figure.normal_curve[0], figure.normal_curve[1]).between(figure.shade[0][0], figure.shade[0][1]), 0.001)'
+trap = 'rounded(normal(figure.normal_curve[0], figure.normal_curve[1]).below(figure.shade[0][1]), 0.001)'   # everything below the upper end
 figure = { normal_curve = [70, 4], shade = [74, 78] }
 key_figure = { normal_curve = [70, 4], shade = [[74, 78, "{}"]] }
 [problem.text]
@@ -189,8 +214,8 @@ level = "stretch"
 form = "compare"
 answer = 'x < -1 or x > 3'
 show_as = "math"
-check = 'return P(given.slope).where(">", 0);'
-trap = 'return P(given.slope).where("<", 0);'   # where it falls
+check = 'P(given.slope).where(">", 0)'
+trap = 'P(given.slope).where("<", 0)'   # where it falls
 figure = { sign_chart = "{given.slope}", at = [-1, 3], name = "f′(x)", signs = false }
 key_figure = { sign_chart = "{given.slope}", at = [-1, 3], name = "f′(x)", arrows = true }
 [problem.given]
@@ -209,8 +234,15 @@ id = "drop"
 level = "practice"
 form = "direct"
 answer = "9"
-check = 'var prices = figure.line_graph.map(function (row) { return row[1]; }); return Math.max.apply(null, prices) - Math.min.apply(null, prices);'
-trap = 'var prices = figure.line_graph.map(function (row) { return row[1]; }); return prices[prices.length - 1] - prices[0];'   # the last less the first
+check = '''
+# The price of each month is the second item of its row.
+let prices = map(figure.line_graph, "month", month[1])
+greatest(prices) - least(prices)
+'''
+trap = '''
+let (jan, feb, mar, apr) = figure.line_graph
+apr[1] - jan[1]
+'''   # the last less the first
 figure = { line_graph = [["Jan", 12], ["Feb", 15], ["Mar", 9], ["Apr", 18]], step = 3, title = "Price ($)", axes = ["Month", "Dollars"] }
 [problem.text]
 en = 'The line graph shows the price of a ticket over four months. How many dollars are there between the highest price and the lowest?'
@@ -226,8 +258,8 @@ id = "twice"
 level = "stretch"
 form = "compare"
 answer = "20"
-check = 'return figure.bar_graph[1][1] - figure.bar_graph[0][1];'
-trap = 'return (figure.bar_graph[1][1] - figure.from) / (figure.bar_graph[0][1] - figure.from);'   # reads the bars by how tall they look: twice as tall
+check = 'figure.bar_graph[1][1] - figure.bar_graph[0][1]'
+trap = '(figure.bar_graph[1][1] - figure.from) / (figure.bar_graph[0][1] - figure.from)'   # reads the bars by how tall they look: twice as tall
 figure = { bar_graph = [["2020", 520], ["2021", 540]], from = 500, step = 10, top = 550, title = "Tickets sold" }
 [problem.text]
 en = 'The second bar looks twice as tall as the first. How many more tickets were sold in 2021 than in 2020?'
@@ -245,19 +277,23 @@ form = "missing"
 answer = "7"
 # The second way: the rectangles on the right, less what the first and the last differ by.
 cross_check = '''
-var slabs = figure.rectangles, f = P(slabs.fn), wide = F(slabs.to - slabs.from, slabs.count), sum = F(0);
-for (var i = 1; i <= slabs.count; i++) { sum = sum.add(f.at({ x: wide.mul(i).add(slabs.from) }).mul(wide)); }
-return sum.sub(f.at({ x: slabs.to }).sub(f.at({ x: slabs.from })).mul(wide));
+let slabs = figure.rectangles
+let f = P(slabs.fn)
+let wide = (slabs.to - slabs.from) / slabs.count
+let right = sigma(f.at(wide * P("i") + slabs.from) * wide, "i", 1, slabs.count)
+right - (f.at(slabs.to) - f.at(slabs.from)) * wide
 '''
 check = '''
-var slabs = figure.rectangles, f = P(slabs.fn), wide = F(slabs.to - slabs.from, slabs.count), sum = F(0);
-for (var i = 0; i < slabs.count; i++) { sum = sum.add(f.at({ x: wide.mul(i).add(slabs.from) }).mul(wide)); }
-return sum;
+let slabs = figure.rectangles
+let f = P(slabs.fn)
+let wide = (slabs.to - slabs.from) / slabs.count
+sigma(f.at(wide * P("i") + slabs.from) * wide, "i", 0, slabs.count - 1)
 '''
 trap = '''
-var slabs = figure.rectangles, f = P(slabs.fn), wide = F(slabs.to - slabs.from, slabs.count), sum = F(0);
-for (var i = 1; i <= slabs.count; i++) { sum = sum.add(f.at({ x: wide.mul(i).add(slabs.from) }).mul(wide)); }
-return sum;
+let slabs = figure.rectangles
+let f = P(slabs.fn)
+let wide = (slabs.to - slabs.from) / slabs.count
+sigma(f.at(wide * P("i") + slabs.from) * wide, "i", 1, slabs.count)
 '''
 figure = { plane = [[0, 4], [0, 8]], curves = [{ fn = "x^2/2" }], rectangles = { fn = "x^2/2", from = 0, to = 4, count = 4, at = "left" } }
 [problem.text]
@@ -275,8 +311,9 @@ level = "practice"
 form = "compare"
 answer = "3"
 check = '''
-var want = P(given.f);
-for (var i = 0; i < figure.pick.length; i++) { if (P(figure.pick[i].curves[0].fn).eq(want)) { return i + 1; } }
+# The curve of each graph, in turn. The graphs are numbered from 1: the number of the one that draws given.f.
+let curves = map(figure.pick, "graph", P(graph.curves[0].fn))
+positionOf(curves, P(given.f)) + 1
 '''
 figure = { pick = [{ plane = [[-4, 4], [-4, 4]], curves = [{ fn = "x^2 + 2" }] }, { plane = [[-4, 4], [-4, 4]], curves = [{ fn = "2 - x^2" }] }, { plane = [[-4, 4], [-4, 4]], curves = [{ fn = "x^2 - 2" }] }, { plane = [[-4, 4], [-4, 4]], curves = [{ fn = "(x - 2)^2" }] }] }
 [problem.given]
@@ -296,8 +333,14 @@ level = "stretch"
 form = "missing"
 answer = '\sqrt{29}'
 show_as = "math"
-check = 'var p = figure.points[0]; return root(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);'
-trap = 'var p = figure.points[0]; return root(p[0] * p[0] + p[1] * p[1]);'   # leaves the height out
+check = '''
+let p = figure.points[0]
+root(p[0] ^ 2 + p[1] ^ 2 + p[2] ^ 2)
+'''
+trap = '''
+let p = figure.points[0]
+root(p[0] ^ 2 + p[1] ^ 2)
+'''   # leaves the height out
 figure = { space = [4, 5, 4], points = [[2, 3, 4, "P"]] }
 [problem.text]
 en = 'How far is the point P from the origin? Give the exact distance.'

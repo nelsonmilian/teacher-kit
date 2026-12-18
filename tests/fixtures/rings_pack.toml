@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = "K"
 sheet = "young"
 benchmarks = ["MA.K.AR.1.2"]
@@ -8,7 +9,7 @@ en = "Find the part that repeats"
 [[problem]]
 id = "unit"
 answer = "star, heart, heart"
-check = 'return Pattern(figure.pattern).unit;'
+check = 'Pattern(figure.pattern).unit'
 figure = { pattern = ["star", "heart", "heart", "star", "heart", "heart", "star", "heart", "heart"], ask = "unit" }
 [problem.text]
 en = "Ring the part that repeats."
@@ -16,7 +17,7 @@ en = "Ring the part that repeats."
 [[problem]]
 id = "oops"
 answer = "5"
-check = 'return Pattern(figure.pattern).mistake;'
+check = 'Pattern(figure.pattern).mistake'
 figure = { pattern = ["red circle", "blue square", "red circle", "blue square", "blue square", "blue square", "red circle", "blue square"], ask = "mistake" }
 [problem.text]
 en = "One thing does not fit the pattern. Circle it."
@@ -24,7 +25,7 @@ en = "One thing does not fit the pattern. Circle it."
 [[problem]]
 id = "next"
 answer = "heart"
-check = 'return Pattern(figure.pattern).missing;'
+check = 'Pattern(figure.pattern).missing'
 figure = { pattern = ["star", "heart", "heart", "star", "heart", "?"], ring = "unit" }
 [problem.text]
 en = "The ring shows the part that repeats. Draw what comes next."

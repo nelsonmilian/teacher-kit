@@ -1,3 +1,4 @@
+checker = "dsl"
 langs = ["en", "es"]
 default_lang = "both"
 grade = 8
@@ -15,7 +16,7 @@ es = "Las palabras, el dibujo y la comprobación dicen un solo problema"
 [example]
 answer = '13x - 10'
 show_as = "math"
-check = 'return P(given.e);'
+check = 'P(given.e)'
 [example.given]
 e = "5(2x - 2) + 3x"
 [example.text]
@@ -31,8 +32,8 @@ level = "practice"
 form = "direct"
 answer = '11x - 12'
 show_as = "math"
-check = 'return P(given.e);'
-trap = 'var x = P("x"); return x.mul(3 * 2).sub(4).add(x.mul(5));'   # multiplies only the first term of the bracket by 3
+check = 'P(given.e)'
+trap = 'P("x") * (3 * 2) - 4 + P("x") * 5'   # multiplies only the first term of the bracket by 3
 [problem.given]
 e = "3(2x - 4) + 5x"
 [problem.text]
@@ -54,8 +55,8 @@ level = "practice"
 form = "missing"
 answer = 'x > 3'
 show_as = "math"
-check = 'return P("x").mul(given.a).where(">", given.b);'
-trap = 'return P("x").mul(given.a).where("<", given.b);'   # turns the sign for no reason
+check = '(P("x") * given.a).where(">", given.b)'
+trap = '(P("x") * given.a).where("<", given.b)'   # turns the sign for no reason
 figure = { line = [-5, 5], labels = "all" }
 key_figure = { line = [-5, 5], labels = "all", shade = [[3, "right", "open"]] }
 [problem.given]
@@ -79,8 +80,11 @@ id = "spare"
 level = "practice"
 form = "compare"
 answer = "$40.00"
-check = 'extra(given.blue); return F(given.shirts).mul(given.price);'
-trap = 'return F(given.shirts).mul(given.price).add(given.blue);'   # uses every number it sees
+check = '''
+extra(given.blue)
+given.shirts * given.price
+'''
+trap = 'given.shirts * given.price + given.blue'   # uses every number it sees
 [problem.given]
 shirts = 2
 price = 20
@@ -103,8 +107,8 @@ id = "area"
 level = "stretch"
 form = "direct"
 answer = "28"
-check = 'return given.long * given.wide;'
-trap = 'return 2 * (given.long + given.wide);'   # the distance round it
+check = 'given.long * given.wide'
+trap = '2 * (given.long + given.wide)'   # the distance round it
 figure = { shape = [[0, 0], [7, 0], [7, 4], [0, 4]], sides = ["{given.long} cm", "{given.wide} cm", "", ""] }
 [problem.unit]
 en = "cm²"
@@ -132,11 +136,11 @@ form = "missing"
 answer = '(1, 3)'
 show_as = "math"
 check = '''
-// Where x + 2 is 3x: the 2 is what two more x make.
-var x = F(given.up).div(given.steep - 1);
-return Point(x, x.mul(given.steep));
+# Where x + 2 is 3x: the 2 is what two more x make.
+let x = given.up / (given.steep - 1)
+Point(x, x * given.steep)
 '''
-trap = 'return Point(given.up, given.steep);'   # reads the two numbers off the equations
+trap = 'Point(given.up, given.steep)'   # reads the two numbers off the equations
 figure = { plane = [[-5, 5], [-5, 5]] }
 key_figure = { plane = [[-5, 5], [-5, 5]], lines = [[0, 2, 1, 3], [0, 0, 1, 3]], points = [[1, 3, "{}"]] }
 [problem.given]
@@ -161,8 +165,8 @@ level = "stretch"
 form = "compare"
 answer = 'y = 2x + 1'
 show_as = "math"
-check = 'return Line(Point(given.x1, given.y1), Point(given.x2, given.y2));'
-trap = 'return Line(Point(given.x1, given.y1), F(given.x2 - given.x1, given.y2 - given.y1));'   # run over rise
+check = 'Line(Point(given.x1, given.y1), Point(given.x2, given.y2))'
+trap = 'Line(Point(given.x1, given.y1), F(given.x2 - given.x1, given.y2 - given.y1))'   # run over rise
 figure = { plane = [[-5, 5], [-5, 5]], points = [[0, 1], [2, 5]] }
 key_figure = { plane = [[-5, 5], [-5, 5]], points = [[0, 1], [2, 5]], lines = [[0, 1, 2, 5]] }
 [problem.given]
@@ -188,7 +192,7 @@ id = "always"
 level = "stretch"
 form = "direct"
 show_as = "text"
-check = 'return Logic(given.s).always() ? { en: "yes", es: "sí" }[language] : "no";'
+check = 'if Logic(given.s).always() { record("en", "yes", "es", "sí")[language] } else { "no" }'
 [problem.answer]
 en = "yes"
 es = "sí"
@@ -213,14 +217,17 @@ level = "challenge"
 form = "direct"
 answer = "70, 84"
 check = '''
-var five = Data(given.times).five();
-keep("least", five[0]); keep("median", five[2]); keep("greatest", five[4]);
-return [five[1], five[3]];
+let five = Data(given.times).five()
+keep("least", five[0])
+keep("median", five[2])
+keep("greatest", five[4])
+[five[1], five[3]]
 '''
 cross_check = '''
-// The other way: put them in order and take the middle of each half by hand.
-var sorted = Data(given.times).sorted(), half = Math.floor(sorted.length / 2);
-return [Data(sorted.slice(0, half)).median(), Data(sorted.slice(sorted.length - half)).median()];
+# The other way: put them in order and take the middle of each half by hand.
+let sorted = Data(given.times).sorted()
+let half = floor(len(sorted) / 2)
+[Data(slice(sorted, 0, half)).median(), Data(slice(sorted, len(sorted) - half)).median()]
 '''
 key_figure = { box_plot = [61, 70, 75, 84, 90], scale = [60, 90], step = 5 }
 [problem.given]

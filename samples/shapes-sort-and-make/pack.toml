@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = "PK"
 sheet = "young"                    # the sheet for children who do not read yet: an adult reads each direction aloud
 langs = ["en", "es"]
@@ -164,9 +165,12 @@ es = "Recorte cada figura por su propio borde."
 id = "triangles"
 answer = "1, 4; 2, 5"
 check = '''
-// The triangles are circled and the circles are crossed out: two lists of places, in that order.
-function places(name) { return figure.pick.map(function (shape, place) { return shape.indexOf(name) >= 0 ? place + 1 : 0; }).filter(Boolean).join(", "); }
-return places("triangle") + "; " + places("circle");
+# The triangles are circled and the circles are crossed out: two lists of places, in that order.
+let shapes = figure.pick
+let places = range(1, len(shapes) + 1)
+let triangles = join(filter(places, "place", contains(shapes[place - 1], "triangle")), ", ")
+let circles = join(filter(places, "place", contains(shapes[place - 1], "circle")), ", ")
+join([triangles, circles], "; ")
 '''
 figure = { pick = ["red triangle", "blue circle", "yellow square", "small green triangle", "orange circle"], mark = ["circle", "cross"] }
 [problem.text]
@@ -180,9 +184,12 @@ es = ["Un triángulo tiene 3 lados rectos. Pasa el dedo por ellos."]
 id = "colors"
 answer = "1, 3; 2, 4"
 check = '''
-// The squares are colored blue and the triangles red, wherever they are and however they are turned.
-function places(name) { return figure.scene.map(function (item, place) { return item.thing === name ? place + 1 : 0; }).filter(Boolean).join(", "); }
-return places("square") + "; " + places("triangle");
+# The squares are colored blue and the triangles red, wherever they are and however they are turned.
+let things = figure.scene
+let places = range(1, len(things) + 1)
+let squares = join(filter(places, "place", things[place - 1].thing == "square"), ", ")
+let triangles = join(filter(places, "place", things[place - 1].thing == "triangle"), ", ")
+join([squares, triangles], "; ")
 '''
 figure = { scene = [{ thing = "square", at = [1.5, 1.5], size = 2 }, { thing = "triangle", at = [4.5, 1.5], size = 2, turn = 180 }, { thing = "square", at = [7.5, 1.5], size = 1.4, turn = 20 }, { thing = "triangle", at = [10.5, 1.5], size = 2.4 }], mark = ["blue", "red"] }
 [problem.text]
@@ -196,10 +203,9 @@ es = ["Gira la hoja. ¿Sigue siendo la misma figura?"]
 id = "same"
 answer = "3, 1, 2"
 check = '''
-// Each shape above is joined to the one below with the same name, whatever its size and color.
-return figure.match[0].map(function (shape) {
-  return figure.match[1].map(function (other) { return other.split(" ").pop(); }).indexOf(shape) + 1;
-}).join(", ");
+# Each shape above is joined to the one below with the same name, whatever its size and color.
+let names = map(figure.match[1], "other", lastWord(other))
+join(map(figure.match[0], "shape", positionOf(names, shape) + 1), ", ")
 '''
 figure = { match = [["triangle", "circle", "square"], ["big blue circle", "small red square", "green triangle"]] }
 [problem.text]

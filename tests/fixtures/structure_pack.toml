@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.LT.2.1", "MA.912.LT.5.5", "MA.912.LT.4.4", "MA.912.DP.4.8", "MA.912.F.1.1"]
 
@@ -12,7 +13,7 @@ en = "Reads a diagram for the wrong thing: adds the chances along a tree where t
 # of a mapping, the rules of a machine, the statement of a circuit, the bricks of a pyramid and Pascal's triangle.
 [example]
 answer = "3/10"
-check = 'return Tree(figure.tree).chance("R", "R");'
+check = 'Tree(figure.tree).chance("R", "R")'
 figure = { tree = [{ to = "R", p = "3/5", then = [{ to = "R", p = "2/4" }, { to = "B", p = "2/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }] }
 [example.text]
 en = 'A bag holds 3 red marbles and 2 blue ones. Two are drawn, one after the other, and not put back. The tree shows the chances. What is the chance that both are red?'
@@ -23,17 +24,17 @@ en = ["Follow the branch to R, and then the branch to R after it.", 'Multiply th
 id = "differ"
 level = "practice"
 form = "direct"
-answer = "3/5"
-check = 'return Tree(figure.tree).chance(function (path) { return path[0] !== path[1]; });'
-trap = 'return Tree(figure.tree).chance("R", "B");'   # one of the two ways only
-figure = { tree = [{ to = "R", p = "3/5", then = [{ to = "R", p = "2/4" }, { to = "B", p = "2/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }] }
-key_figure = { tree = [{ to = "R", p = "3/5", then = [{ to = "R", p = "2/4" }, { to = "B", p = "2/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }], ends = true }
+answer = "8/15"
+check = 'sum(map(filter(Tree(figure.tree).paths(), "way", way.path[0] != way.path[1]), "way", way.chance))'
+trap = 'Tree(figure.tree).chance("R", "B")'   # one of the two ways only
+figure = { tree = [{ to = "R", p = "4/6", then = [{ to = "R", p = "3/5" }, { to = "B", p = "2/5" }] }, { to = "B", p = "2/6", then = [{ to = "R", p = "4/5" }, { to = "B", p = "1/5" }] }] }
+key_figure = { tree = [{ to = "R", p = "4/6", then = [{ to = "R", p = "3/5" }, { to = "B", p = "2/5" }] }, { to = "B", p = "2/6", then = [{ to = "R", p = "4/5" }, { to = "B", p = "1/5" }] }], ends = true }
 [problem.text]
-en = 'Two marbles are drawn from a bag of 3 red and 2 blue, and not put back. The tree shows the chances. What is the chance that the two marbles are of different colours?'
+en = 'Two marbles are drawn from a bag of 4 red and 2 blue, and not put back. The tree shows the chances. What is the chance that the two marbles are of different colours?'
 [problem.hints]
 en = ["Which ways through the tree end with one marble of each colour?", "Multiply the chances along each of those ways.", "Add the chances of the ways."]
 [problem.solution]
-en = ['Red then blue: \(\frac{3}{5} \times \frac{2}{4} = \frac{3}{10}\).', 'Blue then red: \(\frac{2}{5} \times \frac{3}{4} = \frac{3}{10}\).', 'Together: \(\frac{3}{10} + \frac{3}{10} = {}\).']
+en = ['Red then blue: \(\frac{4}{6} \times \frac{2}{5} = \frac{8}{30}\).', 'Blue then red: \(\frac{2}{6} \times \frac{4}{5} = \frac{8}{30}\).', 'Together: \(\frac{8}{30} + \frac{8}{30} = {}\).']
 [problem.work]
 en = "Write the chance of each way you count."
 
@@ -42,8 +43,14 @@ id = "neither"
 level = "practice"
 form = "missing"
 answer = "7"
-check = 'const v = figure.inside; return given.all - v.A - v.AB - v.B;'
-trap = 'const v = figure.inside; return given.all - (v.A + v.AB) - (v.B + v.AB);'   # takes the shared part away twice
+check = '''
+let v = figure.inside
+given.all - v.A - v.AB - v.B
+'''
+trap = '''
+let v = figure.inside
+given.all - (v.A + v.AB) - (v.B + v.AB)
+'''   # takes the shared part away twice
 figure = { venn = ["Soccer", "Basketball"], inside = { A = 15, AB = 7, B = 11, none = "?" } }
 key_figure = { venn = ["Soccer", "Basketball"], inside = { A = 15, AB = 7, B = 11, none = "{}" } }
 [problem.given]
@@ -62,8 +69,14 @@ id = "shaded"
 level = "stretch"
 form = "direct"
 answer = "25"
-check = 'const v = figure.inside; return v.A + v.AB + v.B;'
-trap = 'const v = figure.inside; return v.A + v.AB + v.B + v.AC + v.BC + v.ABC;'   # every part of the two circles
+check = '''
+let v = figure.inside
+v.A + v.AB + v.B
+'''
+trap = '''
+let v = figure.inside
+v.A + v.AB + v.B + v.AC + v.BC + v.ABC
+'''   # every part of the two circles
 figure = { venn = ["Math", "Art", "Music"], inside = { A = 12, B = 9, C = 5, AB = 4, AC = 3, BC = 2, ABC = 1, none = 6 }, shade = "(A or B) and not C" }
 [problem.text]
 en = 'The diagram shows the clubs the students of one grade are in. How many students are in the shaded part?'
@@ -79,21 +92,12 @@ id = "tree"
 level = "challenge"
 form = "direct"
 answer = "33"
-check = 'return Network(figure.network).tree().weight;'
+check = 'Network(figure.network).tree().weight'
+# Every set of roads, one fewer than the towns, that joins every town is a tree: the least of their lengths.
 cross_check = '''
-// Grow the tree from A: take the shortest road that reaches a new town, again and again.
-var roads = figure.network.map(function (road) { var parts = road.split(" "); return [parts[0][0], parts[0][1], Number(parts[1])]; }), reached = ["A"], total = 0;
-while (reached.length < 6) {
-  var best = null;
-  roads.forEach(function (road) {
-    var a = reached.indexOf(road[0]) >= 0, b = reached.indexOf(road[1]) >= 0;
-    if (a !== b && (best === null || road[2] < best[1])) { best = [a ? road[1] : road[0], road[2]]; }
-  });
-  reached.push(best[0]);
-  total += best[1];
-}
-return total;
-'''
+let towns = Network(figure.network).vertices()
+let trees = filter(SetOf(figure.network).subsets(), "some", len(some) == len(towns) - 1 && Network(some).connected() && Network(some).vertices() == towns)
+min(map(trees, "some", Network(some).total()))'''
 figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"] }
 key_figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"], highlight = "tree" }
 [problem.text]
@@ -110,8 +114,8 @@ id = "way"
 level = "stretch"
 form = "direct"
 answer = "20"
-check = 'return Network(figure.network).shortest("A", "E").length;'
-trap = 'return known(14) + known(9);'   # the way with the fewest roads, A to F to E
+check = 'Network(figure.network).shortest("A", "E").length'
+trap = 'known(14) + known(9)'   # the way with the fewest roads, A to F to E
 figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"] }
 key_figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"], shortest = ["A", "E"] }
 [problem.text]
@@ -128,8 +132,14 @@ id = "chips"
 level = "practice"
 form = "direct"
 answer = "-2"
-check = 'return figure.chips[0] - figure.chips[1];'
-trap = 'return figure.chips[1] - figure.chips[0];'   # the size without its sign
+check = '''
+let (yellow, red) = figure.chips
+yellow - red
+'''
+trap = '''
+let (yellow, red) = figure.chips
+red - yellow
+'''   # the size without its sign
 figure = { chips = [4, 6] }
 key_figure = { chips = [4, 6], pairs = 4 }
 [problem.text]
@@ -147,8 +157,11 @@ level = "practice"
 form = "missing"
 answer = "x^2 + 5x + 6"
 show_as = "math"
-check = 'return P(figure.algebra_tiles[0]).mul(P(figure.algebra_tiles[1]));'
-trap = 'return P("x^2").add(known(6));'   # the squares and the units only
+check = '''
+let (across, down) = figure.algebra_tiles
+P(across) * P(down)
+'''
+trap = 'P("x^2") + known(6)'   # the squares and the units only
 figure = { algebra_tiles = ["x + 2", "x + 3"], as = "product", inside = false }
 key_figure = { algebra_tiles = ["x + 2", "x + 3"], as = "product" }
 [problem.text]
@@ -165,7 +178,7 @@ id = "pairs"
 level = "practice"
 form = "compare"
 answer = "3, 1, 2"
-check = 'return pairing(figure.match);'
+check = 'pairing(figure.match)'
 figure = { match = [["2(x + 3)", "x + x", "3/4"], ["2x", "0.75", "2x + 6"]], as = "text" }
 [problem.text]
 en = 'Draw a line from each thing on the left to the thing on the right that is equal to it.'
@@ -182,7 +195,7 @@ level = "practice"
 form = "direct"
 answer = "2^2 × 3 × 7"
 show_as = "math"
-check = 'return primes(figure.factor_tree);'
+check = 'primePowers(figure.factor_tree)'
 figure = { factor_tree = 84, blank = "all" }
 key_figure = { factor_tree = 84 }
 [problem.text]
@@ -199,7 +212,7 @@ id = "function"
 level = "practice"
 form = "cases"
 answer = "no"
-check = 'return Relation(figure.mapping).function() ? "yes" : "no";'
+check = 'if Relation(figure.mapping).function() { "yes" } else { "no" }'
 figure = { mapping = [[1, 4], [2, 5], [1, 6]], names = ["Input", "Output"] }
 [problem.text]
 en = 'Does the mapping diagram show a function? Write yes or no.'
@@ -215,8 +228,8 @@ id = "machine"
 level = "stretch"
 form = "backwards"
 answer = "4"
-check = 'return Machine(figure.machine).in(figure.out);'
-trap = 'return Machine(figure.machine).out(figure.out);'   # runs the machine forwards
+check = 'Machine(figure.machine).in(figure.out)'
+trap = 'Machine(figure.machine).out(figure.out)'   # runs the machine forwards
 figure = { machine = ["× 3", "+ 2"], in = "?", out = 14 }
 key_figure = { machine = ["× 3", "+ 2"], in = "{}", out = 14 }
 [problem.text]
@@ -233,8 +246,8 @@ id = "circuit"
 level = "practice"
 form = "direct"
 answer = "1"
-check = 'return Logic(figure.circuit).value(figure.inputs) ? 1 : 0;'
-trap = 'return Logic("(p and q) or r").value(figure.inputs) ? 1 : 0;'   # reads the last gate as OR
+check = 'if Logic(figure.circuit).value(figure.inputs) { 1 } else { 0 }'
+trap = 'if Logic("(p and q) or r").value(figure.inputs) { 1 } else { 0 }'   # reads the last gate as OR
 figure = { circuit = "(p and q) nor r", inputs = { p = 1, q = 0, r = 0 }, out = "?", names = true }
 key_figure = { circuit = "(p and q) nor r", inputs = { p = 1, q = 0, r = 0 }, out = "{}", names = true }
 [problem.text]
@@ -251,8 +264,8 @@ id = "top"
 level = "practice"
 form = "missing"
 answer = "17"
-check = 'return bricks(figure.number_pyramid)[0][0];'
-trap = 'const row = figure.number_pyramid[2]; return row[0] + row[1] + row[2];'   # adds the bottom row
+check = 'bricks(figure.number_pyramid)[0][0]'
+trap = 'sum(figure.number_pyramid[2])'   # adds the bottom row
 figure = { number_pyramid = [["?"], ["", ""], [3, 5, 4]] }
 key_figure = { number_pyramid = [[""], ["", ""], [3, 5, 4]], solved = true }
 [problem.text]
@@ -269,8 +282,14 @@ id = "pascal"
 level = "practice"
 form = "pattern"
 answer = "10"
-check = 'const at = figure.blank[0]; return choose(at[0], at[1]);'
-trap = 'const at = figure.blank[0]; return choose(at[0] - 1, at[1]);'   # copies the number above it
+check = '''
+let (row, place) = figure.blank[0]
+choose(row, place)
+'''
+trap = '''
+let (row, place) = figure.blank[0]
+choose(row - 1, place)
+'''   # copies the number above it
 figure = { pascal = 6, blank = [[5, 2]] }
 key_figure = { pascal = 6, highlight = [[5, 2]] }
 [problem.text]
@@ -287,18 +306,11 @@ id = "project"
 level = "challenge"
 form = "direct"
 answer = "13"
-check = 'return Schedule(figure.network).length();'
+check = 'Schedule(figure.network).length()'
+# The longest chain of jobs, each chain's times added up.
 cross_check = '''
-// The longest chain of jobs: each job ends its own time after the latest end of the jobs before it.
-var ends = {}, most = 0;
-figure.network.forEach(function (job) {
-  var parts = job.split(" "), start = 0;
-  parts.slice(2).forEach(function (before) { start = Math.max(start, ends[before]); });
-  ends[parts[0]] = start + Number(parts[1]);
-  most = Math.max(most, ends[parts[0]]);
-});
-return most;
-'''
+let jobs = Schedule(figure.network)
+max(map(jobs.paths(), "chain", sum(map(chain, "name", jobs.job(name).time))))'''
 figure = { network = ["A 3", "B 2", "C 4 A", "D 1 A B", "E 5 C D", "F 2 D", "G 1 E F"], as = "jobs" }
 key_figure = { network = ["A 3", "B 2", "C 4 A", "D 1 A B", "E 5 C D", "F 2 D", "G 1 E F"], as = "jobs", critical = true }
 [problem.text]

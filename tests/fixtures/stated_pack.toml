@@ -1,3 +1,4 @@
+checker = "dsl"
 benchmarks = ["MA.6.NSO.3.5", "MA.7.AR.3.1", "MA.1.GR.1.1"]
 
 [title]
@@ -9,7 +10,7 @@ en = "Checks that are right, written the plain way"
 [example]
 answer = "75%"
 show_as = "percent"
-check = 'return F(3, 4);'              # the problem's one number, handed back for the kit to write as a percent
+check = 'F(3, 4)'              # the problem's one number, handed back for the kit to write as a percent
 [example.text]
 en = "Write 3/4 as a percent."
 [example.steps]
@@ -19,9 +20,9 @@ en = ["A percent is a number of hundredths.", "3/4 is the same as 75/100.", "So 
 id = "sale"
 level = "practice"
 form = "direct"
-trap = 'return F(80).sub(25);'         # takes 25% for 25 dollars
+trap = 'F(80).sub(25)'         # takes 25% for 25 dollars
 answer = "$60.00"
-check = 'return F(80).mul(F("0.75"));'
+check = 'F(80).mul(F("0.75"))'
 [problem.text]
 en = "A jacket costs $80 and is 25% off. What is the sale price?"
 [problem.hints]
@@ -36,7 +37,7 @@ id = "town"
 level = "stretch"
 form = "direct"
 answer = "232"
-check = 'return rounded(F(200).mul(F("1.05").pow(3)));'
+check = 'rounded(F(200).mul(F("1.05").pow(3)))'
 [problem.text]
 en = "A town of 200 people grows by 5% each year. How many people live there after 3 years, to the nearest whole number?"
 [problem.hints]
@@ -51,7 +52,7 @@ id = "pentagon"
 level = "stretch"
 form = "missing"
 answer = "108"
-check = 'return F(5 - 2).mul(known(180)).div(5);'
+check = 'F(5 - 2).mul(known(180)).div(5)'
 [problem.text]
 en = "What is the size of each interior angle of a regular pentagon, in degrees?"
 [problem.hints]
@@ -66,7 +67,7 @@ id = "hall"
 level = "practice"
 form = "missing"
 answer = "30"
-check = 'return 120 / 4;'
+check = '120 / 4'
 [problem.text]
 en = "A hall has one hundred twenty seats in 4 equal rows. How many seats are in each row?"
 [problem.hints]
@@ -81,7 +82,7 @@ id = "twelfths"
 level = "practice"
 form = "direct"
 answer = "7/12"
-check = 'return F(5, 12).add(F(2, 12));'
+check = 'F(5, 12).add(F(2, 12))'
 [problem.text]
 en = "What is five twelfths plus two twelfths?"
 [problem.hints]
@@ -96,7 +97,7 @@ id = "flour"
 level = "practice"
 form = "direct"
 answer = "7½"
-check = 'return F("2 1/2").mul(3);'
+check = 'F("2 1/2").mul(3)'
 [problem.text]
 en = "A recipe takes 2½ cups of flour. How many cups go into 3 batches?"
 [problem.hints]
@@ -111,7 +112,7 @@ id = "stadium"
 level = "practice"
 form = "direct"
 answer = "13 000"
-check = 'return 12500 + 500;'
+check = '12500 + 500'
 [problem.text]
 en = "A stadium holds 12 500 people, and 500 seats are added. How many people does it hold now?"
 [problem.hints]
@@ -127,7 +128,7 @@ level = "stretch"
 form = "direct"
 answer = 'x^3 + 3x^2 + 3x + 1'
 show_as = "math"
-check = 'return P("x").add(1).pow(3);'
+check = 'P("x").add(1).pow(3)'
 [problem.text]
 en = "Multiply out (x + 1)³."
 [problem.hints]
@@ -142,7 +143,7 @@ id = "area"
 level = "practice"
 form = "direct"
 answer = "12 square cm"
-check = 'return `${3 * 4} square cm`;'
+check = 'qty(3, "cm") * qty(4, "cm")'
 [problem.text]
 en = "A rectangle is 3 cm long and 4 cm wide. Write its area with its unit."
 [problem.hints]
@@ -157,7 +158,7 @@ id = "expanded"
 level = "practice"
 form = "backwards"
 answer = "300+20+5"
-check = 'var n = 325; return (n - n % 100) + " + " + (n % 100 - n % 10) + " + " + (n % 10);'
+check = 'expanded(325)'
 [problem.text]
 en = "Write 325 in expanded form."
 [problem.hints]
@@ -173,7 +174,7 @@ level = "practice"
 form = "backwards"
 answer = "0.625"
 show_as = "decimal"
-check = 'return F(5, 8);'
+check = 'F(5, 8)'
 [problem.text]
 en = "Write 5/8 as a decimal."
 [problem.hints]
@@ -188,7 +189,7 @@ id = "simplest"
 level = "practice"
 form = "backwards"
 answer = "3/4"
-check = 'return F(6, 8);'
+check = 'F(6, 8)'
 [problem.text]
 en = "Write 6/8 in simplest form."
 [problem.hints]
@@ -202,10 +203,13 @@ en = "Divide the top and the bottom by the same number."
 id = "order"
 level = "stretch"
 form = "compare"
-trap = 'return Ordered([F("0.45"), F("0.5"), F("0.405")].sort(function (a, b) { return b.cmp(a); }));'   # greatest first
+trap = '''
+let up = Data([0.45, 0.5, 0.405]).sorted()
+Ordered([up[2], up[1], up[0]])
+'''   # greatest first
 answer = "0.405, 0.45, 0.5"
 show_as = "decimal"
-check = 'return Ordered([F("0.45"), F("0.5"), F("0.405")].sort(function (a, b) { return a.cmp(b); }));'
+check = 'Ordered(Data([0.45, 0.5, 0.405]).sorted())'
 [problem.text]
 en = "Order 0.45, 0.5 and 0.405 from least to greatest."
 [problem.hints]
@@ -220,7 +224,7 @@ id = "hexagon"
 level = "practice"
 form = "direct"
 answer = "6"
-check = 'return sides("hexagon");'
+check = 'sides("hexagon")'
 [problem.text]
 en = "How many sides does a hexagon have?"
 [problem.hints]
@@ -235,7 +239,9 @@ id = "coins"
 level = "practice"
 form = "direct"
 answer = "41"
-check = 'return sum(figure.money.map(function (name) { return coin(name); }));'
+check = '''
+sum(map(figure.money, "piece", coin(piece)))
+'''
 figure = { money = ["quarter", "dime", "nickel", "penny"] }
 [problem.text]
 en = "How many cents are these coins worth in all?"
@@ -251,7 +257,7 @@ id = "faces"
 level = "stretch"
 form = "direct"
 answer = "96"
-check = 'return solid("cube").faces * 4 * 4;'
+check = 'solid("cube").faces * 4 * 4'
 [problem.text]
 en = "A cube has edges 4 cm long. What is the total area of its faces, in square centimetres?"
 [problem.hints]
@@ -267,8 +273,8 @@ level = "challenge"
 form = "direct"
 answer = "0.0000000715"
 show_as = "decimal"
-check = 'return significant(F(1, 13983816), 3);'
-cross_check = 'return rounded(F(1).div(13983816), F(10).pow(-10));'
+check = 'significant(F(1, 13983816), 3)'
+cross_check = 'rounded(F(1).div(13983816), F(10).pow(-10))'
 [problem.text]
 en = "One ticket wins with a chance of 1 in 13,983,816. Write the chance as a decimal to 3 significant figures."
 [problem.hints]
@@ -282,11 +288,14 @@ en = "Divide, then count three figures from the first that is not zero."
 id = "shifted"
 level = "challenge"
 form = "mistake"
-trap = 'return P(1, 3, 0).at(P("a")).add(1);'   # adds the 1 after, in place of putting a + 1 in
+trap = 'P(1, 3, 0).at(P("a")).add(1)'   # adds the 1 after, in place of putting a + 1 in
 answer = 'a^2 + 5a + 4'
 show_as = "math"
-check = 'return P(1, 3, 0).at(P("a").add(1));'
-cross_check = 'var a = P("a"); return a.add(1).pow(2).add(a.add(1).mul(3));'
+check = 'P(1, 3, 0).at(P("a").add(1))'
+cross_check = '''
+let a = P("a")
+a.add(1).pow(2).add(a.add(1).mul(3))
+'''
 [problem.text]
 en = 'For \(f(x) = x^2 + 3x\), a student wrote \(f(a + 1) = a^2 + 3a + 1\). Write \(f(a + 1)\) multiplied out.'
 [problem.hints]
@@ -301,7 +310,10 @@ id = "cube"
 level = "practice"
 form = "direct"
 answer = "1/2"
-check = 'var faces = range(1, 7); return F(faces.filter(function (n) { return n % 2 === 0; }).length, faces.length);'
+check = '''
+let faces = range(1, 7)
+len(select(faces, "mod", 2, 0)) / len(faces)
+'''
 [problem.text]
 en = "A number cube has faces 1 to 6. What is the chance of rolling an even number?"
 [problem.hints]
@@ -316,7 +328,7 @@ id = "weeks"
 level = "practice"
 form = "direct"
 answer = "21"
-check = 'return Amount(3, "weeks").to("days");'
+check = 'Amount(3, "weeks").to("days")'
 [problem.text]
 en = "How many days are in 3 weeks?"
 [problem.hints]

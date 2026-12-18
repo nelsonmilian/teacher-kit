@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.AR.1.7", "MA.912.AR.6.1"]
 
@@ -15,7 +16,11 @@ en = "Stops factoring part of the way, leaves out what the terms share, and keep
 [example]
 answer = '6xy(2x + 3y)'
 show_as = "math"
-check = 'var x = P("x"), y = P("y"); return x.pow(2).mul(y).mul(given.a).add(x.mul(y.pow(2)).mul(given.b)).factored();'
+check = '''
+let x = P("x")
+let y = P("y")
+(given.a * x ^ 2 * y + given.b * x * y ^ 2).factored()
+'''
 [example.given]
 a = 12
 b = 18
@@ -28,10 +33,18 @@ en = ['The numbers 12 and 18 share 6, and every term has an \(x\) and a \(y\).',
 id = "shared"
 level = "practice"
 form = "direct"
-trap = 'var a = P("a"), b = P("b"); return a.pow(2).mul(b).mul(given.p).sub(a.mul(b.pow(2)).mul(given.q)).factored();'   # loses the term that is the common factor itself
+trap = '''
+let a = P("a")
+let b = P("b")
+(given.p * a ^ 2 * b - given.q * a * b ^ 2).factored()
+'''   # loses the term that is the common factor itself
 answer = '5ab(3a - 2b + 1)'
 show_as = "math"
-check = 'var a = P("a"), b = P("b"); return a.pow(2).mul(b).mul(given.p).sub(a.mul(b.pow(2)).mul(given.q)).add(a.mul(b).mul(given.r)).factored();'
+check = '''
+let a = P("a")
+let b = P("b")
+(given.p * a ^ 2 * b - given.q * a * b ^ 2 + given.r * a * b).factored()
+'''
 [problem.given]
 p = 15
 q = 10
@@ -49,10 +62,18 @@ en = "Take out what every term shares, and leave a 1 where a whole term came out
 id = "squares"
 level = "practice"
 form = "direct"
-trap = 'var x = P("x"), y = P("y"); return x.mul(root(given.p)).sub(y.mul(root(given.q))).pow(2).factored();'   # writes a difference of squares as a square
+trap = '''
+let x = P("x")
+let y = P("y")
+((root(given.p) * x - root(given.q) * y) ^ 2).factored()
+'''   # writes a difference of squares as a square
 answer = '(2x + 5y)(2x - 5y)'
 show_as = "math"
-check = 'var x = P("x"), y = P("y"); return x.pow(2).mul(given.p).sub(y.pow(2).mul(given.q)).factored();'
+check = '''
+let x = P("x")
+let y = P("y")
+(given.p * x ^ 2 - given.q * y ^ 2).factored()
+'''
 [problem.given]
 p = 4
 q = 25
@@ -69,10 +90,18 @@ en = "Write each term as a square, then use sum times difference."
 id = "trinomial"
 level = "practice"
 form = "direct"
-trap = 'var x = P("x"), y = P("y"); return x.pow(2).add(x.mul(y).mul(given.b)).sub(y.pow(2).mul(given.c)).factored();'   # gives the larger number the wrong sign
+trap = '''
+let x = P("x")
+let y = P("y")
+(x ^ 2 + given.b * x * y - given.c * y ^ 2).factored()
+'''   # gives the larger number the wrong sign
 answer = '(x + 3y)(x - 5y)'
 show_as = "math"
-check = 'var x = P("x"), y = P("y"); return x.pow(2).sub(x.mul(y).mul(given.b)).sub(y.pow(2).mul(given.c)).factored();'
+check = '''
+let x = P("x")
+let y = P("y")
+(x ^ 2 - given.b * x * y - given.c * y ^ 2).factored()
+'''
 [problem.given]
 b = 2
 c = 15
@@ -91,7 +120,12 @@ level = "practice"
 form = "direct"
 answer = '(3a - 2b)(x + 2y)'
 show_as = "math"
-check = 'var a = P("a"), b = P("b"), x = P("x"), y = P("y"); return a.mul(x).mul(given.p).add(a.mul(y).mul(given.q)).sub(b.mul(x).mul(given.r)).sub(b.mul(y).mul(given.s)).factored();'
+check = '''
+let a = P("a")
+let b = P("b")
+let x = P("x")
+let y = P("y")
+(given.p * a * x + given.q * a * y - given.r * b * x - given.s * b * y).factored()'''
 [problem.given]
 p = 3
 q = 6
@@ -110,10 +144,18 @@ en = "Take a factor out of each pair, then out of both."
 id = "cubes"
 level = "stretch"
 form = "direct"
-trap = 'var x = P("x"), y = P("y"); return x.mul(root(given.p, 3)).add(y.mul(root(given.q, 3))).pow(3).factored();'   # takes a sum of cubes for the cube of a sum
+trap = '''
+let x = P("x")
+let y = P("y")
+((root(given.p, 3) * x + root(given.q, 3) * y) ^ 3).factored()
+'''   # takes a sum of cubes for the cube of a sum
 answer = '(2x + 3y)(4x^2 - 6xy + 9y^2)'
 show_as = "math"
-check = 'var x = P("x"), y = P("y"); return x.pow(3).mul(given.p).add(y.pow(3).mul(given.q)).factored();'
+check = '''
+let x = P("x")
+let y = P("y")
+(given.p * x ^ 3 + given.q * y ^ 3).factored()
+'''
 [problem.given]
 p = 8
 q = 27
@@ -132,7 +174,11 @@ level = "stretch"
 form = "pattern"
 answer = '(a + b + c)^2'
 show_as = "math"
-check = 'var a = P("a"), b = P("b"), c = P("c"); return a.pow(2).add(b.pow(2)).add(c.pow(2)).add(a.mul(b).mul(given.n)).add(b.mul(c).mul(given.n)).add(a.mul(c).mul(given.n)).factored();'
+check = '''
+let a = P("a")
+let b = P("b")
+let c = P("c")
+(a ^ 2 + b ^ 2 + c ^ 2 + given.n * a * b + given.n * b * c + given.n * a * c).factored()'''
 [problem.given]
 n = 2
 [problem.text]
@@ -150,7 +196,12 @@ level = "stretch"
 form = "direct"
 answer = '(xy + 4ab)(xy - 4ab)'
 show_as = "math"
-check = 'var a = P("a"), b = P("b"), x = P("x"), y = P("y"); return x.pow(2).mul(y.pow(2)).sub(a.pow(2).mul(b.pow(2)).mul(given.q)).factored();'
+check = '''
+let a = P("a")
+let b = P("b")
+let x = P("x")
+let y = P("y")
+(x ^ 2 * y ^ 2 - given.q * a ^ 2 * b ^ 2).factored()'''
 [problem.given]
 q = 16
 [problem.text]
@@ -166,10 +217,13 @@ en = "Write each term as a square."
 id = "quartic"
 level = "practice"
 form = "direct"
-trap = 'var u = P(1, -given.b, given.c).roots(); return "(x^2 - " + u[0] + ")(x^2 - " + u[1] + ")";'   # stops with two factors that still factor
+trap = 'Product(map(P(1, -given.b, given.c).roots(), "u", P("x") ^ 2 - u))'   # stops with two factors that still factor
 answer = '(x + 3)(x + 2)(x - 2)(x - 3)'
 show_as = "math"
-check = 'var x = P("x"); return x.pow(4).sub(x.pow(2).mul(given.b)).add(given.c).factored();'
+check = '''
+let x = P("x")
+(x ^ 4 - given.b * x ^ 2 + given.c).factored()
+'''
 [problem.given]
 b = 13
 c = 36
@@ -188,7 +242,10 @@ level = "stretch"
 form = "direct"
 answer = '(x + 1)(x - 1)(x^2 + 4)'
 show_as = "math"
-check = 'var x = P("x"); return x.pow(4).add(x.pow(2).mul(given.b)).sub(given.c).factored();'
+check = '''
+let x = P("x")
+(x ^ 4 + given.b * x ^ 2 - given.c).factored()
+'''
 [problem.given]
 b = 3
 c = 4
@@ -207,20 +264,19 @@ level = "challenge"
 form = "direct"
 answer = '(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)'
 show_as = "math"
-check = 'var x = P("x"); return x.pow(6).sub(given.c).factored();'
+check = '''
+let x = P("x")
+(x ^ 6 - given.c).factored()
+'''
 cross_check = '''
-// Find the zeros by trying whole numbers and divide them out. Then try whole numbers p and q until
-// (x^2 + px + q)(x^2 - px + q) is what is left. The factors found are multiplied back to see they come to it.
-var whole = P("x").pow(6).sub(given.c), left = whole, parts = [];
-for (var r = -known(8); r <= known(8); r++) {
-  if (left.at(r).eq(0)) { parts.push(P(1, -r)); left = P(left.quotient(P(1, -r))); }
-}
-for (var q = 1; q <= known(20); q++) {
-  for (var p = 1; p <= known(20); p++) {
-    if (P(1, p, q).mul(P(1, -p, q)).eq(left)) { parts.push(P(1, p, q), P(1, -p, q)); }
-  }
-}
-return whole.as(Product(parts));
+# Find the zeros by trying whole numbers and divide them out. Then try whole numbers p and q until
+# (x^2 + px + q)(x^2 - px + q) is what is left. The factors found are multiplied back to see they come to it.
+let whole = P("x") ^ 6 - given.c
+let linear = map(filter(range(-known(8), known(8) + 1), "r", whole.at(r) == 0), "r", P(1, -r))
+let left = whole.quotient(prod(linear))
+let tries = flat(map(range(1, known(20) + 1), "q", map(range(1, known(20) + 1), "p", [P(1, p, q), P(1, -p, q)])))
+let pairs = filter(tries, "two", prod(two) == left)
+whole.as(Product(flat([linear, flat(pairs)])))
 '''
 [problem.given]
 c = 64
@@ -239,16 +295,15 @@ level = "challenge"
 form = "pattern"
 answer = '(x^2 + 2x + 2)(x^2 - 2x + 2)'
 show_as = "math"
-check = 'var x = P("x"); return x.pow(4).add(given.c).factored();'
+check = '''
+let x = P("x")
+(x ^ 4 + given.c).factored()
+'''
 cross_check = '''
-// Try whole numbers p and q until (x^2 + px + q)(x^2 - px + q) multiplies out to it.
-var whole = P("x").pow(4).add(given.c);
-for (var q = 1; q <= known(20); q++) {
-  for (var p = 1; p <= known(20); p++) {
-    if (P(1, p, q).mul(P(1, -p, q)).eq(whole)) { return whole.as(Product(P(1, p, q), P(1, -p, q))); }
-  }
-}
-return "none";
+# Try whole numbers p and q until (x^2 + px + q)(x^2 - px + q) multiplies out to it.
+let whole = P("x") ^ 4 + given.c
+let tries = flat(map(range(1, known(20) + 1), "q", map(range(1, known(20) + 1), "p", [P(1, p, q), P(1, -p, q)])))
+whole.as(Product(flat(filter(tries, "two", prod(two) == whole))))
 '''
 [problem.given]
 c = 4
@@ -267,7 +322,10 @@ level = "practice"
 form = "direct"
 answer = '6x(x^2 - 4)'
 show_as = "math"
-check = 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("gcf");'
+check = '''
+let x = P("x")
+(given.a * x ^ 3 - given.b * x).factored("gcf")
+'''
 [problem.given]
 a = 6
 b = 24
@@ -286,7 +344,7 @@ level = "stretch"
 form = "direct"
 answer = '(x + 2\sqrt{3})(x - 2\sqrt{3})'
 show_as = "math"
-check = 'return P(1, 0, -given.c).factored("reals");'
+check = 'P(1, 0, -given.c).factored("reals")'
 [problem.given]
 c = 12
 [problem.text]
@@ -304,12 +362,14 @@ level = "challenge"
 form = "direct"
 answer = '(x + 3 + 2i)(x + 3 - 2i)'
 show_as = "math"
-check = 'return P(1, given.b, given.c).factored("complex");'
+check = 'P(1, given.b, given.c).factored("complex")'
 cross_check = '''
-// Complete the square: (x + h)^2 + k, with k above zero, is zero at -h + i root k and at -h - i root k.
-// The two factors are multiplied back, by their value, to see that they come to the polynomial.
-var h = F(given.b, known(2)), k = F(given.c).sub(h.mul(h)), zero = Complex(h.neg(), root(k));
-return P(1, given.b, given.c).as(Product(Difference("x", zero), Difference("x", zero.conj())));
+# Complete the square: (x + h)^2 + k, with k above zero, is zero at -h + i root k and at -h - i root k.
+# The two factors are multiplied back, by their value, to see that they come to the polynomial.
+let h = given.b / known(2)
+let k = given.c - h * h
+let z = Complex(-h, root(k))
+P(1, given.b, given.c).as(Product(Difference("x", z), Difference("x", conj(z))))
 '''
 [problem.given]
 b = 6
@@ -327,10 +387,10 @@ en = "Find the two zeros, then write x less each one."
 id = "four"
 level = "practice"
 form = "cases"
-trap = 'return P(1, 0, -given.b, 0, given.c).roots().filter(function (r) { return r.gt(0); });'   # keeps only the positive root of each square
+trap = 'filter(P(1, 0, -given.b, 0, given.c).roots(), "r", r > 0)'   # keeps only the positive root of each square
 answer = '-\sqrt{5}, -\sqrt{2}, \sqrt{2}, \sqrt{5}'
 show_as = "math"
-check = 'return P(1, 0, -given.b, 0, given.c).roots();'
+check = 'P(1, 0, -given.b, 0, given.c).roots()'
 [problem.given]
 b = 7
 c = 10
@@ -349,7 +409,7 @@ level = "stretch"
 form = "direct"
 answer = '3\sqrt[3]{2}'
 show_as = "math"
-check = 'return P(1, 0, 0, -given.c).roots();'
+check = 'P(1, 0, 0, -given.c).roots()'
 [problem.given]
 c = 54
 [problem.text]
@@ -365,15 +425,14 @@ en = "Take the cube root, and take out the cube that goes into it."
 id = "every"
 level = "challenge"
 form = "cases"
-trap = 'return P(1, 0, 0, -given.c).roots();'   # stops at the one real solution
+trap = 'P(1, 0, 0, -given.c).roots()'   # stops at the one real solution
 answer = '2, -1 + i\sqrt{3}, -1 - i\sqrt{3}'
 show_as = "math"
-check = 'return P(1, 0, 0, -given.c).complexRoots();'
+check = 'P(1, 0, 0, -given.c).complexRoots()'
 cross_check = '''
-// The cube roots of a number stand a third of a turn apart, each as far from zero as its real cube root.
-var far = root(given.c, 3), out = [];
-for (var k = 0; k < 3; k++) { out.push(Complex.polar(far, PI.mul(known(2) * k).div(3))); }
-return AnyOrder(out);   // solutions come in no order
+# The cube roots of a number stand a third of a turn apart, each as far from zero as its real cube root.
+let far = root(given.c, 3)
+AnyOrder(map(range(0, 3), "k", Complex.polar(far, PI * known(2) * k / 3)))   # solutions come in no order
 '''
 [problem.given]
 c = 8
@@ -391,7 +450,7 @@ id = "fifth"
 level = "practice"
 form = "backwards"
 answer = "-2"
-check = 'var x = P("x"); return x.pow(5).add(given.c).roots();'
+check = '(P("x") ^ 5 + given.c).roots()'
 [problem.given]
 c = 32
 [problem.text]
@@ -409,18 +468,14 @@ level = "challenge"
 form = "direct"
 answer = '\sqrt{3} + \sqrt{2}, \sqrt{3} - \sqrt{2}, \sqrt{2} - \sqrt{3}, -\sqrt{2} - \sqrt{3}'
 show_as = "math"
-check = 'return P(1, 0, -given.b, 0, given.c).roots();'
+check = 'P(1, 0, -given.b, 0, given.c).roots()'
 cross_check = '''
-// Try sums of two square roots of whole numbers, and keep the pair that is a solution. The other three
-// solutions are the same two roots with their signs changed.
-var p = P(1, 0, -given.b, 0, given.c);
-for (var a = 1; a <= given.b; a++) {
-  for (var b = a + 1; b <= given.b; b++) {
-    var plus = root(a).add(root(b));
-    if (p.at(plus).eq(0)) { return AnyOrder([plus, plus.neg(), root(b).sub(root(a)), root(a).sub(root(b))]); }   // solutions come in no order
-  }
-}
-return "none";
+# Try sums of two square roots of whole numbers, and keep the pair that is a solution. The other three
+# solutions are the same two roots with their signs changed.
+let p = P(1, 0, -given.b, 0, given.c)
+let tries = flat(map(range(1, given.b + 1), "a", map(range(a + 1, given.b + 1), "b", [root(a), root(b)])))
+let (s, t) = filter(tries, "two", p.at(sum(two)) == 0)[0]
+AnyOrder([s + t, -s - t, t - s, s - t])   # solutions come in no order
 '''
 [problem.given]
 b = 10
@@ -440,13 +495,12 @@ level = "challenge"
 form = "direct"
 answer = '-\sqrt{3} < x < -\sqrt{2} \text{ or } \sqrt{2} < x < \sqrt{3}'
 show_as = "math"
-check = 'return P(1, 0, -given.b, 0, given.c).where("<", 0);'
+check = 'P(1, 0, -given.b, 0, given.c).where("<", 0)'
 cross_check = '''
-// With u for x squared it is u^2 - 5u + 6, below zero between its two zeros, found by trying whole numbers.
-// So x squared is between them, and x is between their roots on either side of zero.
-var ends = [];
-for (var u = 0; u <= given.c; u++) { if (u * u - given.b * u + given.c === 0) { ends.push(u); } }
-return Interval(root(ends[0]), root(ends[1])).or(Interval(root(ends[1]).neg(), root(ends[0]).neg())).of("x");
+# With u for x squared it is u^2 - 5u + 6, below zero between its two zeros, found by trying whole numbers.
+# So x squared is between them, and x is between their roots on either side of zero.
+let (low, high) = filter(range(0, given.c + 1), "u", u * u - given.b * u + given.c == 0)
+Interval(root(low), root(high)).or(Interval(-root(high), -root(low))).of("x")
 '''
 [problem.given]
 b = 5

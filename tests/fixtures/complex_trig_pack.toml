@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.NSO.2.1", "MA.912.AR.3.2", "MA.912.T.2.3", "MA.912.T.1.8"]
 
@@ -14,7 +15,7 @@ en = "Treats i squared as 1, stops at the first angle a calculator gives, and ro
 [example]
 answer = '2 - i'
 show_as = "math"
-check = 'return Complex(given.a, given.b).div(Complex(given.c, given.d));'
+check = 'Complex(given.a, given.b).div(Complex(given.c, given.d))'
 [example.given]
 a = 4
 b = 3
@@ -29,10 +30,10 @@ en = ['Multiply the top and the bottom by \(1 - 2i\), the conjugate of the botto
 id = "product"
 level = "practice"
 form = "direct"
-trap = 'return Complex(given.a * given.c - given.b * given.d, given.b * given.c - given.a * given.d);'   # takes i squared as 1
+trap = 'Complex(given.a * given.c - given.b * given.d, given.b * given.c - given.a * given.d)'   # takes i squared as 1
 answer = '23 + 2i'
 show_as = "math"
-check = 'return Complex(given.a, given.b).mul(Complex(given.c, -given.d));'
+check = 'Complex(given.a, given.b).mul(Complex(given.c, -given.d))'
 [problem.given]
 a = 2
 b = 3
@@ -53,7 +54,7 @@ level = "practice"
 form = "direct"
 answer = '\frac{7}{25} + \frac{26}{25}i'
 show_as = "math"
-check = 'return Complex(given.a, given.b).div(Complex(given.c, -given.d));'
+check = 'Complex(given.a, given.b).div(Complex(given.c, -given.d))'
 [problem.given]
 a = 5
 b = 2
@@ -73,7 +74,7 @@ id = "power"
 level = "practice"
 form = "pattern"
 answer = "-1"
-check = 'return I.pow(given.n);'
+check = 'I.pow(given.n)'
 [problem.given]
 n = 2026
 [problem.text]
@@ -89,10 +90,10 @@ en = "Divide the power by 4 and use what is left over."
 id = "root"
 level = "practice"
 form = "direct"
-trap = 'return root(-given.n);'   # drops the i
+trap = 'root(-given.n)'   # drops the i
 answer = '4i\sqrt{3}'
 show_as = "math"
-check = 'return Complex.root(given.n);'
+check = 'Complex.root(given.n)'
 [problem.given]
 n = -48
 [problem.text]
@@ -109,13 +110,13 @@ id = "quadratic"
 level = "practice"
 form = "direct"
 trap = '''
-// takes the root of 36 where the root of -36 goes
-var inside = 4 * given.c - given.b * given.b;
-return [F(given.b).sub(root(inside)).div(2), F(given.b).add(root(inside)).div(2)];
+# takes the root of 36 where the root of -36 goes
+let inside = 4 * given.c - given.b * given.b
+[F(given.b).sub(root(inside)).div(2), F(given.b).add(root(inside)).div(2)]
 '''
 answer = '2 \pm 3i'
 show_as = "math"
-check = 'return P(1, -given.b, given.c).complexRoots();'
+check = 'P(1, -given.b, given.c).complexRoots()'
 [problem.given]
 b = 4
 c = 13
@@ -133,7 +134,7 @@ id = "distance"
 level = "practice"
 form = "direct"
 answer = "5"
-check = 'return Complex(given.a, given.b).sub(Complex(given.c, -1)).abs();'
+check = 'Complex(given.a, given.b).sub(Complex(given.c, -1)).abs()'
 [problem.given]
 a = 5
 b = 2
@@ -151,10 +152,10 @@ en = "Subtract, then find how far the difference is from zero."
 id = "circle"
 level = "practice"
 form = "direct"
-trap = 'return cos(PI.sub(PI.mul(given.top).div(given.bottom)));'   # the angle in the first quarter, with no sign
+trap = 'cos(PI.sub(PI.mul(given.top).div(given.bottom)))'   # the angle in the first quarter, with no sign
 answer = '-\frac{\sqrt{3}}{2}'
 show_as = "math"
-check = 'return cos(PI.mul(given.top).div(given.bottom));'
+check = 'cos(PI.mul(given.top).div(given.bottom))'
 [problem.given]
 top = 5
 bottom = 6
@@ -171,10 +172,10 @@ en = "Find the reference angle, then give the cosine its sign."
 id = "sum"
 level = "stretch"
 form = "mistake"
-trap = 'return sin(degrees(given.a)).add(sin(degrees(given.b)));'   # adds the two sines
+trap = 'sin(degrees(given.a)).add(sin(degrees(given.b)))'   # adds the two sines
 answer = '\frac{\sqrt{6} + \sqrt{2}}{4}'
 show_as = "math"
-check = 'return sin(degrees(given.a + given.b));'
+check = 'sin(degrees(given.a + given.b))'
 [problem.given]
 a = 45
 b = 30
@@ -192,7 +193,7 @@ id = "angle"
 level = "practice"
 form = "backwards"
 answer = "135"
-check = 'return inDegrees(acos(root(given.n).div(-given.n)));'
+check = 'inDegrees(acos(root(given.n).div(-given.n)))'
 [problem.given]
 n = 2
 [problem.unit]
@@ -213,8 +214,8 @@ form = "direct"
 answer = '\langle -6\sqrt{3}, 6 \rangle'
 show_as = "math"
 check = '''
-var angle = degrees(given.angle);
-return Vector(cos(angle).mul(given.speed), sin(angle).mul(given.speed));
+let angle = degrees(given.angle)
+Vector(cos(angle).mul(given.speed), sin(angle).mul(given.speed))
 '''
 [problem.given]
 speed = 12
@@ -232,10 +233,10 @@ en = "Multiply the speed by the cosine and by the sine of the angle."
 id = "interval"
 level = "practice"
 form = "cases"
-trap = 'return acos(F(-given.b, given.a));'   # stops at the one angle a calculator gives
+trap = 'acos(F(-given.b, given.a))'   # stops at the one angle a calculator gives
 answer = '\frac{2\pi}{3}, \frac{4\pi}{3}'
 show_as = "math"
-check = 'return acos.all(F(-given.b, given.a)).within(0, PI.mul(2));'
+check = 'acos.all(F(-given.b, given.a)).within(0, PI.mul(2))'
 [problem.given]
 a = 2
 b = 1
@@ -252,10 +253,13 @@ en = "Get cos x alone, find the reference angle, then use both quarters."
 id = "double"
 level = "stretch"
 form = "cases"
-trap = 'return asin.all(root(given.n).div(2)).within(0, PI.mul(2)).map(function (x) { return x.div(2); });'   # halves only the angles of one turn
+trap = '''
+let turn = asin.all(root(given.n) / 2).within(0, PI * 2)
+[turn[0] / 2, turn[1] / 2]
+'''   # halves only the angles of one turn
 answer = '\frac{\pi}{6}, \frac{\pi}{3}, \frac{7\pi}{6}, \frac{4\pi}{3}'
 show_as = "math"
-check = 'return asin.all(root(given.n).div(2)).div(2).within(0, PI.mul(2));'
+check = 'asin.all(root(given.n).div(2)).div(2).within(0, PI.mul(2))'
 [problem.given]
 n = 3
 [problem.text]
@@ -273,7 +277,7 @@ level = "stretch"
 form = "direct"
 answer = '-3\sqrt{2} + 3i\sqrt{2}'
 show_as = "math"
-check = 'return Complex.polar(given.r, degrees(given.a)).mul(Complex.polar(given.s, degrees(given.b)));'
+check = 'Complex.polar(given.r, degrees(given.a)).mul(Complex.polar(given.s, degrees(given.b)))'
 [problem.given]
 r = 2
 a = 45
@@ -294,7 +298,7 @@ level = "stretch"
 form = "always"
 answer = '135° + 180°k'
 show_as = "math"
-check = 'return atan.all(given.value).inDegrees();'
+check = 'atan.all(given.value).inDegrees()'
 [problem.given]
 value = -1
 [problem.text]
@@ -312,15 +316,11 @@ level = "challenge"
 form = "cases"
 answer = '\frac{\pi}{6}, \frac{\pi}{2}, \frac{5\pi}{6}'
 show_as = "math"
-check = 'return asin.all(P(given.a, -given.b, 1).roots()).within(0, PI.mul(2));'
+check = 'asin.all(P(given.a, -given.b, 1).roots()).within(0, PI.mul(2))'
 cross_check = '''
-// Try every angle of the unit circle in one turn, and keep the ones that make the left side nothing.
-var found = [];
-for (var k = 0; k < known(24); k++) {
-  var x = PI.mul(k).div(known(12)), s = sin(x);
-  if (s.mul(s).mul(given.a).sub(s.mul(given.b)).add(1).eq(0)) { found.push(x); }
-}
-return found;
+# Try every angle of the unit circle in one turn, and keep the ones that make the left side nothing.
+let angles = map(range(known(24, "steps of a twelfth of π in one turn")), "k", PI * k / known(12, "steps of a twelfth of π in π"))
+filter(angles, "x", given.a * sin(x) * sin(x) - given.b * sin(x) + 1 == 0)
 '''
 [problem.given]
 a = 2
@@ -340,15 +340,12 @@ level = "challenge"
 form = "always"
 answer = 'x = \frac{\pi}{3} + 2\pi k, x = \frac{2\pi}{3} + 2\pi k'
 show_as = "math"
-check = 'return asin.all(root(given.n).div(given.a));'
+check = 'asin.all(root(given.n).div(given.a))'
 cross_check = '''
-// Try every angle of the unit circle in one turn. Each one that works comes round again every full turn.
-var all = null;
-for (var k = 0; k < known(24); k++) {
-  var x = PI.mul(k).div(known(12));
-  if (sin(x).mul(given.a).sub(root(given.n)).eq(0)) { all = all ? all.and(Every(x, PI.mul(2))) : Every(x, PI.mul(2)); }
-}
-return all;
+# Try every angle of the unit circle in one turn. Each one that works comes round again every full turn.
+let angles = map(range(known(24, "steps of a twelfth of π in one turn")), "k", PI * k / known(12, "steps of a twelfth of π in π"))
+let found = filter(angles, "x", sin(x) * given.a - root(given.n) == 0)
+Every(found[0], PI * 2).and(Every(found[1], PI * 2))
 '''
 [problem.given]
 a = 2
@@ -368,11 +365,11 @@ level = "challenge"
 form = "direct"
 answer = '2, -1 \pm i\sqrt{3}'
 show_as = "math"
-check = 'return P(1, 0, 0, -given.n).complexRoots();'
+check = 'P(1, 0, 0, -given.n).complexRoots()'
 cross_check = '''
-// The three numbers with size 2 whose angles are thirds of a full turn.
-var size = root(given.n, 3);
-return AnyOrder([0, 1, 2].map(function (k) { return Complex.polar(size, PI.mul(2 * k).div(3)); }));   // solutions come in no order
+# The three numbers with size 2 whose angles are thirds of a full turn.
+let size = root(given.n, 3)
+set(Complex.polar(size, 0), Complex.polar(size, PI * 2 / 3), Complex.polar(size, PI * 2 * 2 / 3))   # a set: solutions come in no order
 '''
 [problem.given]
 n = 8

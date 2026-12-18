@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.NSO.1.4", "MA.912.NSO.1.1", "MA.912.GR.6.4"]
 
@@ -14,8 +15,10 @@ en = "Adds the numbers under two roots, leaves a root that still simplifies, and
 answer = '5 + \sqrt{41} + \sqrt{26}'
 show_as = "math"
 check = '''
-function side(x, y, toX, toY) { return root((toX - x) * (toX - x) + (toY - y) * (toY - y)); }
-return side(given.ax, given.ay, given.bx, given.by).add(side(given.bx, given.by, given.cx, given.cy)).add(side(given.cx, given.cy, given.ax, given.ay));
+let a = Point(given.ax, given.ay)
+let b = Point(given.bx, given.by)
+let c = Point(given.cx, given.cy)
+dist(a, b) + dist(b, c) + dist(c, a)
 '''
 [example.given]
 ax = 1
@@ -34,16 +37,18 @@ id = "perimeter"
 level = "practice"
 form = "direct"
 trap = '''
-// adds the numbers under the two roots
-var across = (given.bx - given.cx) * (given.bx - given.cx) + (given.by - given.cy) * (given.by - given.cy);
-var up = (given.cx - given.ax) * (given.cx - given.ax) + (given.cy - given.ay) * (given.cy - given.ay);
-return root(across + up).add(given.bx - given.ax);
+# adds the numbers under the two roots
+let across = (given.bx - given.cx) * (given.bx - given.cx) + (given.by - given.cy) * (given.by - given.cy)
+let up = (given.cx - given.ax) * (given.cx - given.ax) + (given.cy - given.ay) * (given.cy - given.ay)
+root(across + up).add(given.bx - given.ax)
 '''
 answer = '4 + 3\sqrt{2} + \sqrt{10}'
 show_as = "math"
 check = '''
-function side(x, y, toX, toY) { return root((toX - x) * (toX - x) + (toY - y) * (toY - y)); }
-return side(given.ax, given.ay, given.bx, given.by).add(side(given.bx, given.by, given.cx, given.cy)).add(side(given.cx, given.cy, given.ax, given.ay));
+let a = Point(given.ax, given.ay)
+let b = Point(given.bx, given.by)
+let c = Point(given.cx, given.cy)
+dist(a, b) + dist(b, c) + dist(c, a)
 '''
 [problem.given]
 ax = 1
@@ -65,10 +70,10 @@ en = "Find each side, simplify each root, then add."
 id = "unlike"
 level = "practice"
 form = "mistake"
-trap = 'return root(given.a + given.b);'   # adds the numbers under the roots
+trap = 'root(given.a + given.b)'   # adds the numbers under the roots
 answer = '2\sqrt{3} + 5\sqrt{2}'
 show_as = "math"
-check = 'return root(given.a).add(root(given.b));'
+check = 'root(given.a).add(root(given.b))'
 [problem.given]
 a = 12
 b = 50
@@ -85,10 +90,10 @@ en = "Simplify each root, then see whether they combine."
 id = "cube"
 level = "practice"
 form = "direct"
-trap = 'return root(given.a + given.b, 3);'   # adds the numbers under the roots
+trap = 'root(given.a + given.b, 3)'   # adds the numbers under the roots
 answer = '5\sqrt[3]{2}'
 show_as = "math"
-check = 'return root(given.a, 3).add(root(given.b, 3));'
+check = 'root(given.a, 3).add(root(given.b, 3))'
 [problem.given]
 a = 16
 b = 54
@@ -105,10 +110,10 @@ en = "Take the cube out of each root, then add."
 id = "power"
 level = "practice"
 form = "backwards"
-trap = 'return F(given.base).pow(F(given.bottom, given.top));'   # turns the fraction over
+trap = 'F(given.base).pow(F(given.bottom, given.top))'   # turns the fraction over
 answer = '\sqrt[4]{125}'
 show_as = "math"
-check = 'return F(given.base).pow(F(given.top, given.bottom));'
+check = 'F(given.base).pow(F(given.top, given.bottom))'
 [problem.given]
 base = 5
 top = 3
@@ -127,7 +132,7 @@ id = "whole"
 level = "practice"
 form = "direct"
 answer = "8"
-check = 'return F(given.base).pow(F(given.top, given.bottom));'
+check = 'F(given.base).pow(F(given.top, given.bottom))'
 [problem.given]
 base = 16
 top = 3
@@ -148,9 +153,7 @@ form = "compare"
 answer = '3.14, \pi, \frac{22}{7}, \sqrt{10}'
 show_as = "math"
 check = '''
-var numbers = [PI, root(given.under), F(given.top, given.bottom), F(given.decimal)];
-numbers.sort(function (a, b) { return a.cmp(b); });
-return Ordered(numbers);
+Ordered(sort([PI, root(given.under), given.top / given.bottom, given.decimal]))
 '''
 [problem.given]
 under = 10
@@ -170,10 +173,10 @@ en = "Write each as a decimal, then order them."
 id = "cone"
 level = "practice"
 form = "direct"
-trap = 'return PI.mul(given.r).mul(given.h);'   # uses the height in place of the slant
+trap = 'PI.mul(given.r).mul(given.h)'   # uses the height in place of the slant
 answer = '3\pi\sqrt{34}'
 show_as = "math"
-check = 'return PI.mul(given.r).mul(root(given.r * given.r + given.h * given.h));'
+check = 'PI.mul(given.r).mul(root(given.r * given.r + given.h * given.h))'
 [problem.given]
 r = 3
 h = 5
@@ -190,10 +193,10 @@ en = "Find the slant height, then multiply."
 id = "radius"
 level = "practice"
 form = "backwards"
-trap = 'return F(given.around).div(PI);'   # divides by π and not by 2π
+trap = 'F(given.around).div(PI)'   # divides by π and not by 2π
 answer = '\frac{5}{\pi}'
 show_as = "math"
-check = 'return F(given.around).div(PI.mul(2));'
+check = 'F(given.around).div(PI.mul(2))'
 [problem.given]
 around = 10
 [problem.text]
@@ -211,7 +214,7 @@ level = "stretch"
 form = "backwards"
 answer = '5\sqrt{\frac{2}{\pi}}'
 show_as = "math"
-check = 'return root(F(given.area).div(PI));'
+check = 'root(F(given.area).div(PI))'
 [problem.given]
 area = 50
 [problem.text]
@@ -230,8 +233,9 @@ form = "compare"
 answer = '\frac{\pi + 2}{\pi}'
 show_as = "math"
 check = '''
-var curved = PI.mul(given.r), whole = curved.add(2 * given.r);
-return whole.div(curved);
+let curved = PI.mul(given.r)
+let whole = curved.add(2 * given.r)
+whole.div(curved)
 '''
 [problem.given]
 r = 6
@@ -248,14 +252,14 @@ en = "Find the two lengths, divide, then simplify."
 id = "segment"
 level = "stretch"
 form = "direct"
-trap = 'return PI.mul(given.r * given.r).mul(F(given.angle, known(360)));'   # the whole sector, with the triangle left in
+trap = 'PI.mul(given.r * given.r).mul(F(given.angle, known(360)))'   # the whole sector, with the triangle left in
 answer = '\frac{8\pi}{3} - 4\sqrt{3}'
 show_as = "math"
 check = '''
-var sector = PI.mul(given.r * given.r).mul(F(given.angle, known(360)));
-// Two sides of 4 with 60° between them: all three sides are 4, and such a triangle's area is √3 over 4 of its side squared.
-var triangle = root(known(3)).div(known(4)).mul(given.r * given.r);
-return sector.sub(triangle);
+let sector = PI.mul(given.r * given.r).mul(F(given.angle, known(360)))
+# Two sides of 4 with 60° between them: all three sides are 4, and such a triangle's area is √3 over 4 of its side squared.
+let triangle = root(known(3)).div(known(4)).mul(given.r * given.r)
+sector.sub(triangle)
 '''
 [problem.given]
 r = 4
@@ -275,7 +279,7 @@ level = "stretch"
 form = "direct"
 answer = '1 + \sqrt{2}'
 show_as = "math"
-check = 'return root(F(given.a).add(root(given.c).mul(given.b)));'
+check = 'root(F(given.a).add(root(given.c).mul(given.b)))'
 [problem.given]
 a = 3
 b = 2
@@ -295,11 +299,11 @@ level = "challenge"
 form = "direct"
 answer = '\frac{3\sqrt{2} + 2\sqrt{3} - \sqrt{30}}{2}'
 show_as = "math"
-check = 'return F(given.top).div(root(given.a).add(root(given.b)).add(root(given.c)));'
+check = 'F(given.top).div(root(given.a).add(root(given.b)).add(root(given.c)))'
 cross_check = '''
-// By hand: times √2 + √3 − √5 above and below. Below, (√2 + √3)² − 5 is 2√6.
-var top = root(given.a).add(root(given.b)).sub(root(given.c)).mul(given.top);
-return top.div(root(given.a * given.b).mul(2));
+# By hand: times √2 + √3 − √5 above and below. Below, (√2 + √3)² − 5 is 2√6.
+let top = root(given.a).add(root(given.b)).sub(root(given.c)).mul(given.top)
+top.div(root(given.a * given.b).mul(2))
 '''
 [problem.given]
 top = 6
@@ -322,14 +326,15 @@ form = "direct"
 answer = '2\sqrt{2 - \sqrt{2}}'
 show_as = "math"
 check = '''
-// The law of cosines, with two sides of r and the angle between them. The cosine of 45° is √2 over 2.
-var both = 2 * given.r * given.r;
-return root(F(both).sub(cos(degrees(given.angle)).mul(both)));
+# The law of cosines, with two sides of r and the angle between them. The cosine of 45° is √2 over 2.
+let both = 2 * given.r * given.r
+root(F(both).sub(cos(degrees(given.angle)).mul(both)))
 '''
 cross_check = '''
-// With coordinates: one corner at (r, 0), the next at r(√2/2, √2/2), as far up as it is along.
-var along = cos(degrees(given.angle)).mul(given.r), up = sin(degrees(given.angle)).mul(given.r);
-return root(F(given.r).sub(along).pow(2).add(up.pow(2)));
+# With coordinates: one corner at (r, 0), the next at r(√2/2, √2/2), as far up as it is along.
+let along = cos(degrees(given.angle)).mul(given.r)
+let up = sin(degrees(given.angle)).mul(given.r)
+root(F(given.r).sub(along).pow(2).add(up.pow(2)))
 '''
 [problem.given]
 r = 2

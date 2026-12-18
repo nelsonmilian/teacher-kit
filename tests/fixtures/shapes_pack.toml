@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.GR.4.5", "MA.912.GR.4.6", "MA.912.GR.6.1", "MA.912.T.1.2", "MA.912.C.5.7"]
 
@@ -13,7 +14,10 @@ en = "Reads a measure off the wrong part of a figure: takes the full height of a
 # picture it is about, and looks up what a cut leaves, how many cubes there are and whether squares fold into a cube.
 [example]
 answer = "13"
-check = 'const [a, b] = figure.geometry[0].sides; return Math.sqrt(a * a + b * b);'
+check = '''
+let legs = figure.geometry[0].sides
+sqrt(legs[0] ^ 2 + legs[1] ^ 2)
+'''
 figure = { geometry = [{ triangle = "ABC", sides = [5, 12, 13] }, { right = "ABC" }, { segment = "AB", label = "5 cm" }, { segment = "BC", label = "12 cm" }, { segment = "CA", label = "?" }] }
 [example.text]
 en = 'Triangle ABC has a right angle at B. How long is the side AC, in centimeters?'
@@ -25,8 +29,14 @@ id = "third"
 level = "practice"
 form = "missing"
 answer = "65"
-check = 'const [p, q] = figure.geometry[0].angles; return known(180) - p - q;'
-trap = 'const [p, q] = figure.geometry[0].angles; return p + q;'   # adds the two angles and stops
+check = '''
+let (p, q) = figure.geometry[0].angles
+known(180) - p - q
+'''
+trap = '''
+let (p, q) = figure.geometry[0].angles
+p + q
+'''   # adds the two angles and stops
 figure = { geometry = [{ triangle = "ABC", side = 6, angles = [40, 75] }, { angle = "BAC", label = "40°" }, { angle = "ABC", label = "75°" }, { angle = "ACB", label = "?" }] }
 [problem.text]
 en = 'How many degrees is the angle at C?'
@@ -42,8 +52,16 @@ id = "tangent"
 level = "practice"
 form = "direct"
 answer = "4"
-check = 'const circle = figure.geometry[0], far = figure.geometry[1].at[0]; return Math.sqrt(far * far - circle.radius * circle.radius);'
-trap = 'const circle = figure.geometry[0], far = figure.geometry[1].at[0]; return far - circle.radius;'   # the gap from P to the circle, not the tangent
+check = '''
+let circle = figure.geometry[0]
+let far = figure.geometry[1].at[0]
+sqrt(far ^ 2 - circle.radius ^ 2)
+'''
+trap = '''
+let circle = figure.geometry[0]
+let far = figure.geometry[1].at[0]
+far - circle.radius
+'''   # the gap from P to the circle, not the tangent
 figure = { geometry = [{ circle = "O", radius = 3 }, { point = "P", at = [5, 0] }, { point = "T", tangent = ["P", "O"], which = 1 }, { segment = "OT", label = "3" }, { segment = "OP", label = "5" }, { segment = "PT", label = "?" }, { right = "OTP" }] }
 [problem.text]
 en = 'PT touches the circle at T. The radius of the circle is 3 and P is 5 from its center O. How long is PT?'
@@ -60,8 +78,16 @@ level = "stretch"
 form = "direct"
 answer = '16 - \pi'
 show_as = "math"
-check = 'const side = figure.geometry[0].side, r = figure.geometry[2].radius; return F(side * side).sub(PI.mul(r * r));'
-trap = 'const side = figure.geometry[0].side, r = figure.geometry[2].radius; return F(side * side).sub(PI.mul(2 * r));'   # takes away the way round the circle
+check = '''
+let side = figure.geometry[0].side
+let r = figure.geometry[2].radius
+side ^ 2 - PI * r ^ 2
+'''
+trap = '''
+let side = figure.geometry[0].side
+let r = figure.geometry[2].radius
+side ^ 2 - PI * (2 * r)
+'''   # takes away the way round the circle
 figure = { geometry = [{ regular = "ABCD", side = 4 }, { point = "O", mid = "AC" }, { circle = "O", radius = 1 }, { polygon = "ABCD", fill = true, less = ["circle O"] }, { segment = "AB", label = "4" }] }
 [problem.text]
 en = 'A circle of radius 1 is cut out of a square with sides of 4. What is the exact area of the shaded part that is left?'
@@ -77,8 +103,11 @@ id = "tank"
 level = "practice"
 form = "direct"
 answer = "3600"
-check = 'const [long, wide] = figure.box; return long * wide * figure.water;'
-trap = 'const [long, wide, high] = figure.box; return long * wide * high;'   # fills the tank to the top
+check = 'figure.box[0] * figure.box[1] * figure.water'
+trap = '''
+let (long, wide, high) = figure.box
+long * wide * high
+'''   # fills the tank to the top
 figure = { box = [20, 15, 30], water = 12, unit = "cm" }
 [problem.text]
 en = 'Water stands 12 cm deep in the tank. How many cubic centimeters of water are in it?'
@@ -94,7 +123,11 @@ id = "packed"
 level = "practice"
 form = "direct"
 answer = "60"
-check = 'const edge = F(figure.cube); return figure.box.map((side) => F(side).div(edge)).reduce((a, b) => a.mul(b));'
+check = '''
+# How many small cubes fit along each edge of the box, multiplied together.
+let (l, w, h) = figure.box
+(l / figure.cube) * (w / figure.cube) * (h / figure.cube)
+'''
 figure = { box = ["2 1/2", "1 1/2", 2], cube = "1/2", unit = "in" }
 [problem.text]
 en = 'The box is packed with cubes that are half an inch on an edge. How many cubes fill it?'
@@ -110,8 +143,14 @@ id = "corner"
 level = "stretch"
 form = "direct"
 answer = "13"
-check = 'const [l, w, h] = figure.box; return Math.sqrt(l * l + w * w + h * h);'
-trap = 'const [l, w, h] = figure.box; return Math.sqrt(l * l + w * w) + h;'   # adds the height to the line across the floor
+check = '''
+let (l, w, h) = figure.box
+sqrt(l ^ 2 + w ^ 2 + h ^ 2)
+'''
+trap = '''
+let (l, w, h) = figure.box
+sqrt(l ^ 2 + w ^ 2) + h
+'''   # adds the height to the line across the floor
 figure = { box = [4, 3, 12], diagonal = "?", floor_diagonal = "5" }
 [problem.text]
 en = 'A box is 4 long, 3 wide and 12 high. How long is the line from one corner to the corner furthest from it?'
@@ -128,8 +167,14 @@ level = "stretch"
 form = "direct"
 answer = '84\pi'
 show_as = "math"
-check = 'const [can, cone] = figure.stack; return PI.mul(can.radius * can.radius * can.height).add(PI.mul(F(cone.radius * cone.radius * cone.height, 3)));'
-trap = 'const [can, cone] = figure.stack; return PI.mul(can.radius * can.radius * can.height).add(PI.mul(cone.radius * cone.radius * cone.height));'   # leaves out the third of the cone
+check = '''
+let (can, cone) = figure.stack
+PI * (can.radius ^ 2 * can.height) + PI * (cone.radius ^ 2 * cone.height / 3)
+'''
+trap = '''
+let (can, cone) = figure.stack
+PI * (can.radius ^ 2 * can.height) + PI * (cone.radius ^ 2 * cone.height)
+'''   # leaves out the third of the cone
 figure = { solid = "stack", stack = [{ solid = "cylinder", radius = 3, height = 8 }, { solid = "cone", radius = 3, height = 4 }], unit = "m" }
 [problem.text]
 en = 'A silo is a cylinder with a cone on it. What is its exact volume, in cubic meters?'
@@ -145,8 +190,15 @@ id = "twice"
 level = "practice"
 form = "compare"
 answer = "8"
-check = 'const [small, large] = figure.row, size = (one) => one.radius * one.radius * one.height; return size(large) / size(small);'
-trap = 'const [small, large] = figure.row; return large.height / small.height;'   # twice as high, so twice the volume
+check = '''
+# The size of each cylinder: the square of its radius times its height.
+let (small, large) = figure.row
+(large.radius ^ 2 * large.height) / (small.radius ^ 2 * small.height)
+'''
+trap = '''
+let (small, large) = figure.row
+large.height / small.height
+'''   # twice as high, so twice the volume
 figure = { solid = "row", row = [{ solid = "cylinder", radius = 2, height = 4 }, { solid = "cylinder", radius = 4, height = 8 }], unit = "cm" }
 [problem.text]
 en = 'The large cylinder is twice as wide and twice as high as the small one. How many times the volume of the small cylinder is its volume?'
@@ -162,8 +214,11 @@ id = "sliced"
 level = "practice"
 form = "direct"
 answer = "hexagon"
-check = 'return cut(figure);'
-trap = 'return cut("pyramid", "perpendicular");'   # the shape of a face, not of the cut
+check = '''
+# A cut level with the base of a pyramid leaves the shape of its base: a polygon of figure.sides sides.
+if figure.cut == "parallel" { polygon(figure.sides) } else { cut(figure.solid, figure.cut) }
+'''
+trap = 'cut("pyramid", "perpendicular")'   # the shape of a face, not of the cut
 figure = { solid = "pyramid", sides = 6, base = 4, height = 9, cut = "parallel" }
 [problem.text]
 en = 'A flat sheet cuts the pyramid level with its base. What shape does the cut leave?'
@@ -179,8 +234,8 @@ id = "built"
 level = "practice"
 form = "direct"
 answer = "5"
-check = 'return building(figure.cubes).cubes;'
-trap = 'return building(figure.cubes).seen.front;'   # counts only the squares seen from the front
+check = 'building(figure.cubes).cubes'
+trap = 'building(figure.cubes).seen.front'   # counts only the squares seen from the front
 figure = { cubes = [[2, 1, 1], [1, 0, 0]] }
 [problem.text]
 en = 'How many cubes make this solid? Some of them may be hidden.'
@@ -196,8 +251,8 @@ id = "above"
 level = "practice"
 form = "direct"
 answer = "3"
-check = 'return building(figure.cubes).seen.top;'
-trap = 'return building(figure.cubes).cubes;'   # counts every cube and not the squares seen
+check = 'building(figure.cubes).seen.top'
+trap = 'building(figure.cubes).cubes'   # counts every cube and not the squares seen
 figure = { cubes = [[2, 1], [0, 1]], view = "top" }
 [problem.text]
 en = 'A solid of cubes has 2 cubes at the back left, 1 at the back right and 1 at the front right. The picture is its view from above. How many squares does that view show?'
@@ -213,8 +268,14 @@ id = "wrap"
 level = "practice"
 form = "direct"
 answer = "52"
-check = 'const [l, w, h] = figure.edges; return 2 * (l * w + l * h + w * h);'
-trap = 'const [l, w, h] = figure.edges; return l * w * h;'   # the volume, not the area of the faces
+check = '''
+let (l, w, h) = figure.edges
+2 * (l * w + l * h + w * h)
+'''
+trap = '''
+let (l, w, h) = figure.edges
+l * w * h
+'''   # the volume, not the area of the faces
 figure = { net = "box", edges = [2, 3, 4], unit = "cm" }
 [problem.text]
 en = 'The net folds into a box. What is the surface area of the box, in square centimeters?'
@@ -230,7 +291,7 @@ id = "folds"
 level = "stretch"
 form = "always"
 answer = "no"
-check = 'return folds(figure.net) ? "yes" : "no";'
+check = 'if folds(figure.net) { "yes" } else { "no" }'
 figure = { net = [[1, 1, 0], [1, 1, 1], [0, 0, 1]] }
 [problem.text]
 en = 'Do these six squares fold into a cube? Answer yes or no.'
@@ -246,7 +307,11 @@ id = "blocks"
 level = "practice"
 form = "direct"
 answer = "6"
-check = 'const worth = { trapezoid: 3, rhombus: 2, triangle: 1 }; return figure.tiles.reduce((sum, one) => sum + worth[one.tile], 0);'
+check = '''
+# How many triangles cover each block: 3 a trapezoid, 2 a rhombus and 1 the triangle itself.
+let tiles = [figure.tiles[0].tile, figure.tiles[1].tile, figure.tiles[2].tile]
+3 * len(select(tiles, "=", "trapezoid")) + 2 * len(select(tiles, "=", "rhombus")) + len(select(tiles, "=", "triangle"))
+'''
 figure = { tiles = [{ tile = "trapezoid" }, { tile = "rhombus", join = [1, 1] }, { tile = "triangle", join = [2, 2] }], show = "outline" }
 key_figure = { tiles = [{ tile = "trapezoid" }, { tile = "rhombus", join = [1, 1] }, { tile = "triangle", join = [2, 2] }] }
 [problem.text]
@@ -263,7 +328,7 @@ id = "wells"
 level = "practice"
 form = "compare"
 answer = "B"
-check = 'return nearest(figure.points, [7, 4])[2];'
+check = 'nearest(figure.points, [7, 4])[2]'
 figure = { plane = [[0, 10], [0, 10]], points = [[2, 2, "A"], [8, 2, "B"], [5, 8, "C"]], cells = true }
 [problem.text]
 en = 'Wells stand at A, B and C, and each cell holds the places nearest its well. A house is at (7, 4). Which well is nearest the house?'
@@ -280,9 +345,15 @@ level = "challenge"
 form = "direct"
 answer = '8\pi'
 show_as = "math"
-check = 'const part = figure.shade[0]; return PI.mul(P("x").integral(part.from, part.to));'
-trap = 'const part = figure.shade[0]; return P("x").integral(part.from, part.to);'   # leaves out π
-cross_check = 'return PI.mul(P("2x(4 - x^2)").integral(0, 2));'   # by shells: a strip at height x is 4 - x^2 long and turns in a ring 2πx round
+check = '''
+let part = figure.shade[0]
+PI * P("x").integral(part.from, part.to)
+'''
+trap = '''
+let part = figure.shade[0]
+P("x").integral(part.from, part.to)
+'''   # leaves out π
+cross_check = 'PI * P("2x(4 - x^2)").integral(0, 2)'   # by shells: a strip at height x is 4 - x^2 long and turns in a ring 2πx round
 figure = { plane = [[0, 5], [-3, 3]], curves = [{ fn = "sqrt(x)" }], shade = [{ between = ["sqrt(x)", 0], from = 0, to = 4 }], revolve = "x-axis", slice = 3 }
 [problem.text]
 en = 'The region under \(y = \sqrt{x}\) from 0 to 4 is turned about the x axis. What is the exact volume of the solid it sweeps out?'
@@ -299,8 +370,14 @@ level = "challenge"
 form = "direct"
 answer = "16/3"
 show_as = "fraction"
-check = 'const side = P(figure.between[0]); return side.mul(side).integral(figure.from, figure.to);'
-cross_check = 'const base = P(figure.between[0]).at(figure.from); return F(1, known(3)).mul(base).mul(base).mul(figure.to - figure.from);'   # it is a pyramid on its side: a third of its base times how far it runs
+check = '''
+let side = P(figure.between[0])
+(side * side).integral(figure.from, figure.to)
+'''
+cross_check = '''
+let base = P(figure.between[0]).at(figure.from)
+1 / known(3) * base * base * (figure.to - figure.from)
+'''   # it is a pyramid on its side: a third of its base times how far it runs
 figure = { solid = "slices", between = ["2 - x/2", 0], from = 0, to = 4, slice = "square" }
 [problem.text]
 en = 'A solid stands on the region under \(y = 2 - \frac{x}{2}\) from 0 to 4. Every slice across the x axis is a square. What is its volume?'

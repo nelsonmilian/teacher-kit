@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.DP.1.1", "MA.912.DP.1.2", "MA.912.DP.2.1", "MA.912.DP.3.1"]
 
@@ -13,7 +14,7 @@ en = "Reads a display for the wrong thing: takes the height of a bar for its cou
 # unequal parts. A check reads the data the picture is drawn from.
 [example]
 answer = "52"
-check = 'return Data(figure.stem_leaf).median();'
+check = 'Data(figure.stem_leaf).median()'
 figure = { stem_leaf = [34, 41, 45, 52, 58, 58, 63], title = "Points scored" }
 [example.text]
 en = 'The plot shows the points a team scored in each of its games. What is the median number of points?'
@@ -25,8 +26,8 @@ id = "walkers"
 level = "practice"
 form = "direct"
 answer = "3/5"
-check = 'const t = figure.table; return F(t[2][1], t[3][1]);'
-trap = 'const t = figure.table; return F(t[2][1], t[2][3]);'   # of the grade, not of those who walk
+check = 'figure.table[2][1] / figure.table[3][1]'
+trap = 'figure.table[2][1] / figure.table[2][3]'   # of the grade, not of those who walk
 figure = { table = [["", "Walk", "Bus", "Total"], ["Grade 9", 18, 42, 60], ["Grade 10", 27, 33, 60], ["Total", 45, 75, 120]], headers = "both" }
 [problem.text]
 en = 'The table shows how the students of two grades get to school. What fraction of the students who walk are in grade 10?'
@@ -42,8 +43,14 @@ id = "segment"
 level = "practice"
 form = "direct"
 answer = "45"
-check = 'const row = figure.bar_graph[1]; return F(row[1], row[1] + row[2]).mul(known(100));'
-trap = 'const rows = figure.bar_graph; return F(rows[1][1], rows[0][1] + rows[0][2] + rows[1][1] + rows[1][2]).mul(known(100));'   # of both grades together
+check = '''
+let row = figure.bar_graph[1]
+row[1] / (row[1] + row[2]) * known(100)
+'''
+trap = '''
+let rows = figure.bar_graph
+rows[1][1] / sum(map(rows, "row", row[1] + row[2])) * known(100)
+'''   # of both grades together
 figure = { bar_graph = [["Grade 9", 18, 42], ["Grade 10", 27, 33]], step = 10, legend = ["Walk", "Bus"], stacked = true, axes = ["Grade", "Students"] }
 [problem.text]
 en = 'Each bar shows the students of one grade, split into those who walk and those who ride the bus. What percent of the grade 10 students walk? Write the number.'
@@ -59,8 +66,8 @@ id = "below"
 level = "practice"
 form = "direct"
 answer = "9"
-check = 'const g = figure.bar_graph; return g[3][1] - g[2][1];'
-trap = 'const g = figure.bar_graph; return g[3][1] + g[2][1];'   # adds the two numbers with their signs
+check = 'figure.bar_graph[3][1] - figure.bar_graph[2][1]'
+trap = 'figure.bar_graph[3][1] + figure.bar_graph[2][1]'   # adds the two numbers with their signs
 figure = { bar_graph = [["Mon", 3], ["Tue", -2], ["Wed", -5], ["Thu", 4]], unit = "°C", title = "Lowest temperature" }
 [problem.text]
 en = 'The graph shows the lowest temperature of four days. How many degrees warmer was it on Thursday than on Wednesday?'
@@ -76,8 +83,8 @@ id = "heads"
 level = "practice"
 form = "direct"
 answer = "1/2"
-check = 'const g = figure.bar_graph; return F(g[2][1]).add(F(g[3][1]));'
-trap = 'const g = figure.bar_graph; return F(g[2][1]);'   # exactly 2 heads
+check = 'figure.bar_graph[2][1] + figure.bar_graph[3][1]'
+trap = 'figure.bar_graph[2][1]'   # exactly 2 heads
 figure = { bar_graph = [["0", "1/8"], ["1", "3/8"], ["2", "3/8"], ["3", "1/8"]], step = "1/8", joined = true, axes = ["Heads", "Probability"] }
 [problem.text]
 en = 'Three coins are flipped. The graph shows the probability of each number of heads. What is the probability of at least 2 heads?'
@@ -93,8 +100,12 @@ id = "classes"
 level = "practice"
 form = "direct"
 answer = "25"
-check = 'const from = figure.edges.indexOf(given.least); return figure.histogram.slice(from).reduce((a, b) => a + b, 0);'
-trap = 'return figure.histogram[figure.edges.indexOf(given.least)];'   # only the class that starts there
+check = '''
+# The class that starts at given.least comes after every edge below it. Add its count and those of the classes after it.
+let from = len(select(figure.edges, Interval("-inf", given.least, "()")))
+sum(slice(figure.histogram, from))
+'''
+trap = 'figure.histogram[len(select(figure.edges, Interval("-inf", given.least, "()")))]'   # only the class that starts there
 given = { least = 150 }
 figure = { histogram = [3, 7, 12, 9, 4], edges = [140, 145, 150, 155, 160, 165], step = 2, axes = ["Height (cm)", "Students"] }
 [problem.text]
@@ -111,8 +122,16 @@ id = "bar"
 level = "practice"
 form = "missing"
 answer = "12"
-check = 'const drawn = figure.histogram.filter((count) => count !== "").reduce((a, b) => a + b, 0); return given.all - drawn;'
-trap = 'return figure.histogram.filter((count) => count !== "").reduce((a, b) => a + b, 0);'   # adds the bars that are drawn and stops
+check = '''
+let h = figure.histogram
+let blank = positionOf(h, "")   # the bar that is not drawn is blank
+given.all - (sum(slice(h, 0, blank)) + sum(slice(h, blank + 1)))
+'''
+trap = '''
+let h = figure.histogram
+let blank = positionOf(h, "")
+sum(slice(h, 0, blank)) + sum(slice(h, blank + 1))
+'''   # adds the bars that are drawn and stops
 given = { all = 35 }
 figure = { histogram = [3, 7, "", 9, 4], edges = [140, 145, 150, 155, 160, 165], step = 2, top = 12, axes = ["Height (cm)", "Students"] }
 key_figure = { histogram = [3, 7, "{}", 9, 4], edges = [140, 145, 150, 155, 160, 165], step = 2, top = 12, axes = ["Height (cm)", "Students"] }
@@ -130,8 +149,8 @@ id = "density"
 level = "stretch"
 form = "backwards"
 answer = "40"
-check = 'return figure.histogram[1];'
-trap = 'return F(figure.histogram[1], figure.edges[2] - figure.edges[1]);'   # reads the height of the bar as its count
+check = 'figure.histogram[1]'
+trap = 'figure.histogram[1] / (figure.edges[2] - figure.edges[1])'   # reads the height of the bar as its count
 figure = { histogram = [30, 40, 25], edges = [0, 10, 30, 35], density = true, axes = ["Minutes", "Calls for each minute"] }
 [problem.text]
 en = 'The histogram shows how long the calls to a help desk lasted. Its classes are not all as wide as one another, so the area of a bar is the number of calls in it. How many calls lasted from 10 to 30 minutes?'
@@ -147,9 +166,13 @@ id = "whisker"
 level = "challenge"
 form = "direct"
 answer = "60"
-check = 'return Data(given.scores).whiskers()[1];'
-cross_check = 'const data = Data(given.scores), far = data.outliers(); return data.sorted().filter((score) => !far.some((one) => one.eq(score))).pop();'
-trap = 'return Data(given.scores).max();'   # the greatest score, though it is an outlier
+check = 'Data(given.scores).whiskers()[1]'
+cross_check = '''
+# The other way: take the outliers out of the scores, and the greatest score left.
+let far = Data(given.scores).outliers()
+max(SetOf(given.scores).minus(SetOf(far)))
+'''
+trap = 'Data(given.scores).max()'   # the greatest score, though it is an outlier
 given = { scores = [10, 30, 34, 38, 40, 42, 44, 46, 48, 50, 52, 56, 60, 85] }
 figure = { box_plot = [30, 38, 45, 52, 60], outliers = [10, 85], scale = [0, 90], step = 10 }
 [problem.text]
@@ -166,8 +189,14 @@ id = "spread"
 level = "practice"
 form = "compare"
 answer = "1"
-check = 'const [a, b] = figure.box_plot; return (b[3] - b[1]) - (a[3] - a[1]);'
-trap = 'const [a, b] = figure.box_plot; return (b[4] - b[0]) - (a[4] - a[0]);'   # compares the ranges
+check = '''
+let (a, b) = figure.box_plot
+(b[3] - b[1]) - (a[3] - a[1])
+'''
+trap = '''
+let (a, b) = figure.box_plot
+(b[4] - b[0]) - (a[4] - a[0])
+'''   # compares the ranges
 figure = { box_plot = [[2, 4, 7, 9, 12], [4, 5, 8, 11, 14]], names = ["Class A", "Class B"], scale = [0, 14], step = 2, title = "Books read" }
 [problem.text]
 en = 'The box plots show how many books the students of two classes read. How much greater is the interquartile range of class B than that of class A?'
@@ -183,8 +212,14 @@ id = "shift"
 level = "practice"
 form = "compare"
 answer = "2"
-check = 'const [before, after] = figure.line_plot; return Data(after).median().sub(Data(before).median());'
-trap = 'const [before, after] = figure.line_plot; return Data(after).max().sub(Data(before).max());'   # compares the greatest values
+check = '''
+let (before, after) = figure.line_plot
+Data(after).median() - Data(before).median()
+'''
+trap = '''
+let (before, after) = figure.line_plot
+Data(after).max() - Data(before).max()
+'''   # compares the greatest values
 figure = { line_plot = [[1, 2, 2, 3, 3, 3, 5], [3, 4, 4, 5, 5, 5, 6]], names = ["Before", "After"], scale = [0, 6] }
 [problem.text]
 en = 'Seven students counted how many pull-ups they could do before a month of practice and after it. How much greater is the median after than before?'
@@ -200,8 +235,8 @@ id = "runs"
 level = "stretch"
 form = "cases"
 answer = "9/50"
-check = 'const runs = figure.line_plot; return F(runs.filter((heads) => heads >= given.least).length, runs.length);'
-trap = 'const runs = figure.line_plot; return F(runs.filter((heads) => heads > given.least).length, runs.length);'   # more than 7, and not 7 itself
+check = 'len(select(figure.line_plot, Interval(given.least, "inf", "[)"))) / len(figure.line_plot)'
+trap = 'len(select(figure.line_plot, Interval(given.least, "inf", "()"))) / len(figure.line_plot)'   # more than 7, and not 7 itself
 given = { least = 7 }
 figure = { line_plot = [1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 9, 9], scale = [0, 10], title = "Heads in 10 flips" }
 [problem.text]
@@ -218,8 +253,14 @@ id = "leaves"
 level = "practice"
 form = "compare"
 answer = "6"
-check = 'const [a, b] = figure.stem_leaf; return Data(b).median().sub(Data(a).median());'
-trap = 'const [a, b] = figure.stem_leaf; return Data(b).max().sub(Data(a).max());'   # compares the greatest scores
+check = '''
+let (a, b) = figure.stem_leaf
+Data(b).median() - Data(a).median()
+'''
+trap = '''
+let (a, b) = figure.stem_leaf
+Data(b).max() - Data(a).max()
+'''   # compares the greatest scores
 figure = { stem_leaf = [[34, 41, 45, 52, 58, 63, 67], [38, 47, 47, 55, 61, 66, 69, 72]], names = ["Class A", "Class B"] }
 [problem.text]
 en = 'The plot shows the scores of two classes back to back. How much greater is the median of class B than the median of class A?'
@@ -235,9 +276,12 @@ id = "spare"
 level = "challenge"
 form = "direct"
 answer = "2"
-check = 'return Schedule(figure.gantt).slack("B");'
-cross_check = 'const plan = Schedule(figure.gantt); return plan.start("D").sub(plan.finish("B"));'
-trap = 'return Schedule(figure.gantt).start("D");'   # when D starts, not how long B can wait
+check = 'Schedule(figure.gantt).slack("B")'
+cross_check = '''
+let plan = Schedule(figure.gantt)
+plan.start("D") - plan.finish("B")
+'''
+trap = 'Schedule(figure.gantt).start("D")'   # when D starts, not how long B can wait
 figure = { gantt = ["A 3", "B 2 A", "C 4 A", "D 5 B C", "E 1 D"], unit = "weeks" }
 key_figure = { gantt = ["A 3", "B 2 A", "C 4 A", "D 5 B C", "E 1 D"], critical = true, unit = "weeks" }
 [problem.text]
@@ -254,8 +298,13 @@ id = "overlap"
 level = "practice"
 form = "direct"
 answer = "3"
-check = 'const jobs = figure.gantt, end = Math.max(...jobs.map((job) => job[2])); let days = 0; for (let day = 0; day < end; day++) { if (jobs.filter((job) => job[1] <= day && day < job[2]).length > 1) { days++; } } return days;'
-trap = 'const jobs = figure.gantt; return jobs[3][2] - jobs[2][1];'   # from the start of one job to the end of the other
+check = '''
+# A day counts where two jobs are going on at once: where some two of the jobs overlap.
+let jobs = figure.gantt
+let last = greatest(map(jobs, "job", job[2]))
+len(filter(range(0, last), "day", len(filter(jobs, "job", job[1] <= day && day < job[2])) >= 2))
+'''
+trap = 'figure.gantt[3][2] - figure.gantt[2][1]'   # from the start of one job to the end of the other
 figure = { gantt = [["Dig", 0, 3], ["Pour", 3, 5], ["Frame", 5, 12], ["Wire", 8, 11]], unit = "days" }
 [problem.text]
 en = 'The chart shows the jobs of building a shed. For how many days are two jobs going on at once?'
@@ -271,8 +320,8 @@ id = "apples"
 level = "practice"
 form = "direct"
 answer = "25"
-check = 'const p = figure.pictograph; return p[1][1] - p[2][1];'
-trap = 'const p = figure.pictograph; return F(p[1][1] - p[2][1], figure.each);'   # counts pictures and forgets what one is worth
+check = 'figure.pictograph[1][1] - figure.pictograph[2][1]'
+trap = '(figure.pictograph[1][1] - figure.pictograph[2][1]) / figure.each'   # counts pictures and forgets what one is worth
 figure = { pictograph = [["Mon", 30], ["Tue", 50], ["Wed", 25]], each = 20, as = "apple", title = "Apples sold" }
 [problem.text]
 en = 'Each picture stands for 20 apples. How many more apples were sold on Tuesday than on Wednesday?'
@@ -288,8 +337,8 @@ id = "wheel"
 level = "practice"
 form = "direct"
 answer = "1/2"
-check = 'const sizes = figure.sizes; return F(sizes[0], sizes.reduce((a, b) => a + b, 0));'
-trap = 'return F(1, figure.spinner.length);'   # one part of three, as if the parts were equal
+check = 'figure.sizes[0] / sum(figure.sizes)'
+trap = '1 / len(figure.spinner)'   # one part of three, as if the parts were equal
 figure = { spinner = ["red", "blue", "green"], sizes = [3, 2, 1] }
 [problem.text]
 en = 'The spinner has three parts that are not equal. What is the probability that it stops on red?'
@@ -305,8 +354,8 @@ id = "digits"
 level = "practice"
 form = "direct"
 answer = "3/10"
-check = 'const parts = figure.spinner; return F(parts.filter((digit) => digit > given.over).length, parts.length);'
-trap = 'const parts = figure.spinner; return F(parts.filter((digit) => digit >= given.over).length, parts.length);'   # counts 6 as well
+check = 'len(select(figure.spinner, Interval(given.over, "inf", "()"))) / len(figure.spinner)'
+trap = 'len(select(figure.spinner, Interval(given.over, "inf", "[)"))) / len(figure.spinner)'   # counts 6 as well
 given = { over = 6 }
 figure = { spinner = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
 [problem.text]
@@ -323,8 +372,14 @@ id = "budget"
 level = "practice"
 form = "direct"
 answer = "900"
-check = 'const g = figure.circle_graph; return F(g[1][1]).add(F(g[2][1])).div(known(100)).mul(given.month);'
-trap = 'const g = figure.circle_graph; return F(g[1][1]).div(known(100)).mul(given.month);'   # food alone
+check = '''
+let g = figure.circle_graph
+(g[1][1] + g[2][1]) / known(100) * given.month
+'''
+trap = '''
+let g = figure.circle_graph
+g[1][1] / known(100) * given.month
+'''   # food alone
 given = { month = 2400 }
 figure = { circle_graph = [["Rent", "62.5"], ["Food", 25], ["Other", "12.5"]], unit = "%" }
 [problem.text]
@@ -341,7 +396,13 @@ id = "dice"
 level = "stretch"
 form = "cases"
 answer = "5/36"
-check = 'const sums = figure.table.slice(1).map((row) => row.slice(1)).flat(); return F(sums.filter((sum) => Number(sum) === given.sum).length, sums.length);'
+check = '''
+# Each row under the top one is one roll of the first die: count its sums that are given.sum. The first cell of a
+# row is the number of the first die and no sum, so it is left out.
+let t = figure.table
+let found = sum(map(slice(t, 1), "row", len(filter(slice(row, 1), "cell", cell == given.sum))))
+found / ((len(t) - 1) * (len(t[0]) - 1))
+'''
 given = { sum = 8 }
 figure = { table = [["+", 1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6, 7], [2, 3, 4, 5, 6, 7, 8], [3, 4, 5, 6, 7, 8, 9], [4, 5, 6, 7, 8, 9, 10], [5, 6, 7, 8, 9, 10, 11], [6, 7, 8, 9, 10, 11, 12]], headers = "both" }
 [problem.text]

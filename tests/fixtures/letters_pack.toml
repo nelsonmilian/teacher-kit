@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.AR.1.2", "MA.912.GR.4.5", "MA.912.GR.6.4"]
 
@@ -14,7 +15,11 @@ en = "Drops π or a root when a formula is scaled or rearranged, and squares onl
 [example]
 answer = 'h = \frac{3V}{\pi r^2}'
 show_as = "math"
-check = 'var r = P("r"), h = P("h"); return Equation(P("V"), r.pow(given.p).mul(h).mul(PI).div(given.d)).solvedFor("h");'
+check = '''
+let r = P("r")
+let h = P("h")
+Equation(P("V"), PI * r ^ given.p * h / given.d).solvedFor("h")
+'''
 [example.given]
 p = 2
 d = 3
@@ -27,10 +32,10 @@ en = ['Multiply both sides by 3: \(3V = \pi r^2h\).', 'Divide both sides by \(\p
 id = "sphere"
 level = "practice"
 form = "direct"
-trap = 'return P("r").pow(3).mul(given.k).mul(PI).mul(F(given.n, given.d));'   # cubes the r and not the 3
+trap = 'given.n / given.d * PI * given.k * P("r") ^ 3'   # cubes the r and not the 3
 answer = '36\pi r^3'
 show_as = "math"
-check = 'return P("r").mul(given.k).pow(3).mul(PI).mul(F(given.n, given.d));'
+check = 'given.n / given.d * PI * (given.k * P("r")) ^ 3'
 [problem.given]
 n = 4
 d = 3
@@ -48,10 +53,10 @@ en = "Put 3r in place of R, cube all of it, then multiply the numbers."
 id = "triangle"
 level = "practice"
 form = "direct"
-trap = 'return P("s").pow(2).mul(given.k).mul(root(given.n)).div(given.d);'   # squares the s and not the 6
+trap = 'root(given.n) / given.d * given.k * P("s") ^ 2'   # squares the s and not the 6
 answer = '9\sqrt{3}s^2'
 show_as = "math"
-check = 'return P("s").mul(given.k).pow(2).mul(root(given.n)).div(given.d);'
+check = 'root(given.n) / given.d * (given.k * P("s")) ^ 2'
 [problem.given]
 n = 3
 d = 4
@@ -69,10 +74,13 @@ en = "Put 6s in place of a, square all of it, then divide by 4."
 id = "square"
 level = "practice"
 form = "direct"
-trap = 'var x = P("x"); return x.mul(given.a).pow(2).add(root(given.n).mul(given.b).pow(2));'   # squares each part and leaves out the middle term
+trap = '''
+let x = P("x")
+(given.a * x) ^ 2 + (given.b * root(given.n)) ^ 2
+'''   # squares each part and leaves out the middle term
 answer = 'x^2 + 4\sqrt{3}x + 12'
 show_as = "math"
-check = 'return P("x").mul(given.a).add(root(given.n).mul(given.b)).pow(2);'
+check = '(given.a * P("x") + given.b * root(given.n)) ^ 2'
 [problem.given]
 a = 1
 b = 2
@@ -90,9 +98,14 @@ en = "Write the bracket twice and multiply every part by every part."
 id = "value"
 level = "practice"
 form = "direct"
-trap = 'return F(given.t).pow(2).neg().mul(given.a).add(F(given.k).mul(given.t));'   # reads -3 squared as -9
+trap = '-(given.t ^ 2) * given.a + given.k * given.t'   # reads -3 squared as -9
 answer = "-3"
-check = 'var t = P("\\theta"); keep("square", F(given.t).pow(2).mul(given.a)); keep("product", F(given.k).mul(given.t)); return t.pow(2).mul(given.a).add(t.mul(given.k)).at({ "\\theta": given.t });'
+check = '''
+let t = P("\\theta")
+keep("square", given.a * given.t ^ 2)
+keep("product", given.k * given.t)
+(given.a * t ^ 2 + given.k * t).at(record("\\theta", given.t))
+'''
 [problem.given]
 a = 1
 k = 4
@@ -110,10 +123,14 @@ en = "Put the number in brackets where the letter was, then work out each part."
 id = "circle"
 level = "stretch"
 form = "backwards"
-trap = 'return P("C").pow(given.p).div(PI.mul(given.k));'   # squares the C and not the 2π under it
+trap = 'P("C") ^ given.p / (given.k * PI)'   # squares the C and not the 2π under it
 answer = '\frac{C^2}{4\pi}'
 show_as = "math"
-check = 'var C = P("C"), r = C.div(PI.mul(given.k)); return r.pow(given.p).mul(PI);'
+check = '''
+let C = P("C")
+let r = C / (given.k * PI)
+PI * r ^ given.p
+'''
 [problem.given]
 k = 2
 p = 2
@@ -130,10 +147,15 @@ en = "Solve for r, put it into the area, and square the top and the bottom."
 id = "sector"
 level = "stretch"
 form = "direct"
-trap = 'return P("r").pow(given.p).mul(P("s")).div(given.d);'   # puts s in place of θ
+trap = 'P("r") ^ given.p * P("s") / given.d'   # puts s in place of θ
 answer = '\frac{1}{2}rs'
 show_as = "math"
-check = 'var r = P("r"), s = P("s"), angle = s.div(r); return r.pow(given.p).mul(angle).div(given.d);'
+check = '''
+let r = P("r")
+let s = P("s")
+let angle = s / r
+r ^ given.p * angle / given.d
+'''
 [problem.given]
 d = 2
 p = 2
@@ -150,10 +172,13 @@ en = "Solve the arc formula for θ and put it into the area."
 id = "cancel"
 level = "stretch"
 form = "mistake"
-trap = 'return P("r").mul(PI).mul(F(given.a, given.b));'   # cancels the r and keeps a π
+trap = 'P("r").mul(PI).mul(F(given.a, given.b))'   # cancels the r and keeps a π
 answer = '\frac{3r}{2}'
 show_as = "math"
-check = 'var r = P("r"); return r.pow(2).mul(PI).mul(given.a).div(r.mul(PI).mul(given.b));'
+check = '''
+let r = P("r")
+r.pow(2).mul(PI).mul(given.a).div(r.mul(PI).mul(given.b))
+'''
 [problem.given]
 a = 6
 b = 4
@@ -170,10 +195,10 @@ en = "Divide the top and the bottom by everything they share."
 id = "midpoint"
 level = "stretch"
 form = "missing"
-trap = 'return Equation(P("x_2"), P("M").div(given.d).sub(P("x_1")));'   # divides by 2 again where it should multiply
+trap = 'Equation(P("x_2"), P("M") / given.d - P("x_1"))'   # divides by 2 again where it should multiply
 answer = 'x_2 = 2M - x_1'
 show_as = "math"
-check = 'return Equation(P("M"), P("x_1").add(P("x_2")).div(given.d)).solvedFor("x_2");'
+check = 'Equation(P("M"), (P("x_1") + P("x_2")) / given.d).solvedFor("x_2")'
 [problem.given]
 d = 2
 [problem.text]
@@ -191,12 +216,19 @@ level = "challenge"
 form = "direct"
 answer = '2\pi r(r + h)'
 show_as = "math"
-check = 'var r = P("r"), h = P("h"); return r.pow(given.p).mul(PI).mul(given.k).add(r.mul(h).mul(PI).mul(given.k)).factored();'
+check = '''
+let r = P("r")
+let h = P("h")
+(given.k * PI * r ^ given.p + given.k * PI * r * h).factored()
+'''
 cross_check = '''
-// Take out what both terms hold and divide it into the area. What came out times what is left is multiplied back.
-var r = P("r"), h = P("h"), whole = r.pow(given.p).mul(PI).mul(given.k).add(r.mul(h).mul(PI).mul(given.k));
-var out = r.mul(PI).mul(given.k), left = whole.div(out);
-return whole.as(Product(PI.mul(given.k), r, left));
+# Take out what both terms hold and divide it into the area. What came out times what is left is multiplied back.
+let r = P("r")
+let h = P("h")
+let whole = given.k * PI * r ^ given.p + given.k * PI * r * h
+let out = given.k * PI * r
+let left = (whole / out).top()   # what is left over 1, as nothing is left under it
+whole.as(Product(given.k * PI, r, left))
 '''
 [problem.given]
 k = 2
@@ -216,10 +248,10 @@ level = "challenge"
 form = "backwards"
 answer = '\frac{5\sqrt{2}}{\sqrt{\pi}}'
 show_as = "math"
-check = 'return P("r").pow(2).mul(PI).sub(given.area).roots()[1];'
+check = '(PI * P("r") ^ 2 - given.area).roots()[1]'
 cross_check = '''
-// The area over π is the radius squared, and the radius is its root.
-return root(F(given.area).div(PI));
+# The area over π is the radius squared, and the radius is its root.
+root(given.area / PI)
 '''
 [problem.given]
 area = 50
@@ -240,11 +272,14 @@ level = "challenge"
 form = "pattern"
 answer = '(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)'
 show_as = "math"
-check = 'return P("x").pow(4).add(given.c).factored("reals");'
+check = '(P("x") ^ 4 + given.c).factored("reals")'
 cross_check = '''
-// x^4 + 9 is (x^2 + 3)^2 less 6x^2: a difference of two squares, so a sum times a difference.
-var x = P("x"), whole = x.pow(4).add(given.c), square = x.pow(2).add(root(given.c)), side = x.mul(root(given.m));
-return whole.as(Product(square.add(side), square.sub(side)));
+# x^4 + 9 is (x^2 + 3)^2 less 6x^2: a difference of two squares, so a sum times a difference.
+let x = P("x")
+let whole = x ^ 4 + given.c
+let square = x ^ 2 + root(given.c)
+let side = Product(root(given.m), x)   # √6 times x, written as it is
+whole.as(Product(Sum(square, side), Difference(square, side)))
 '''
 [problem.given]
 c = 9
