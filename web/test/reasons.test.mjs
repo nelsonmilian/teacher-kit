@@ -1,97 +1,106 @@
 // Answers that are reasons: the kind of a shape and its lines of symmetry, always, sometimes or never decided by the
 // kit, the unit and the mistake of a pattern, moves of the plane, the form of an argument, the kind of a study and a
-// sample, and a proof in two columns read line by line. And the pictures and sheets that go with them.
+// sample, and a proof in two columns read line by line. The math engine decides the reasons themselves. And the
+// pictures and sheets that go with them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 const require = createRequire(import.meta.url);
 const K = require("../core.js");
 require("../themes.js");
 const Figures = require("../figures.js");
 const P = require("../pages.js");
+const wasm = await loadMathEngineWasm();
 
-const run = (code, figure) => { const r = K.runCheck(code, figure || null, null); return r.error ? "error: " + r.error : String(K.show(r.value)); };
-const proved = (proof, prove) => K.checkProblem({ id: "p", level: "practice", prove, proof });
+// A pack checked as src/check_answers.mjs checks one: its answers by the Rust engine, and what its page draws by the
+// code that draws it.
+function checked(pack) {
+  const full = { checker: "dsl", ...pack };
+  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(full)), full);
+  return K.withDrawn(results, K.drawnChecks(full, results));
+}
+// One line of the language: the value as the key prints it, or why it is refused.
+const run = (code) => { const r = wasm.evalDsl(code, {}); return r.ok ? r.formatted : "error: " + r.error; };
+const proved = (proof, prove) => checked({ problem: [{ id: "p", level: "practice", text: { en: "Write the proof." }, prove, proof }] })[0];
 const draw = (figure, answer) => Figures.draw(figure, null, ["en"], answer).html;
 const count = (html, css) => (html.match(new RegExp('class="' + css + '[ "]', "g")) || []).length;
 
 test("a shape is named and measured exactly from its corners, or by name", () => {
-  assert.equal(run('return Shape([[0, 0], [5, 0], [8, 4], [3, 4]]).name;'), "rhombus");
-  assert.equal(run('return Shape([[0, 2], [1, 0], [0, -3], [-1, 0]]).name;'), "kite");
-  assert.equal(run('return Shape([[0, 0], [6, 0], [6, 4], [0, 4]]).symmetry;'), "2");
-  assert.equal(run('return Shape([[0, 0], [4, 0], [4, 4], [0, 4]]).symmetry;'), "4");
-  assert.equal(run('return Shape([[0, 0], [6, 0], [5, 2], [1, 2]]).symmetry;'), "1");
-  assert.equal(run('return Shape([[0, 0], [5, 0], [8, 4], [3, 4]]).symmetry;'), "2");
-  assert.equal(run('return Shape("hexagon").symmetry;'), "6");
-  assert.equal(run('return Shape([[0, 0], [6, 0], [6, 4], [0, 4]]).turns;'), "2");
-  assert.equal(run('return Shape([[0, 0], [3, 0], [0, 4]]).byAngles;'), "right");
-  assert.equal(run('return Shape([[0, 0], [4, 0], [2, 5]]).bySides;'), "isosceles");
-  assert.equal(run('return Shape("square").is("rectangle") ? "yes" : "no";'), "yes");
-  assert.match(run('return Shape([[0, 0], [4, 0], [0, 3], [5, 5]]).name;'), /^error: .*cross/);
-  assert.match(run('return Shape([[0, 0], [4, 0], [0, 4], [4, 4]]).name;'), /^error: .*enclose nothing/);
-  assert.match(run('return Shape([[0, 0], [2, 0], [2, 2], [0, 2]]).is("dragon");'), /^error:/);
+  assert.equal(run("Shape([[0, 0], [5, 0], [8, 4], [3, 4]]).name"), "rhombus");
+  assert.equal(run("Shape([[0, 2], [1, 0], [0, -3], [-1, 0]]).name"), "kite");
+  assert.equal(run("Shape([[0, 0], [6, 0], [6, 4], [0, 4]]).symmetry"), "2");
+  assert.equal(run("Shape([[0, 0], [4, 0], [4, 4], [0, 4]]).symmetry"), "4");
+  assert.equal(run("Shape([[0, 0], [6, 0], [5, 2], [1, 2]]).symmetry"), "1");
+  assert.equal(run("Shape([[0, 0], [5, 0], [8, 4], [3, 4]]).symmetry"), "2");
+  assert.equal(run('Shape("hexagon").symmetry'), "6");
+  assert.equal(run("Shape([[0, 0], [6, 0], [6, 4], [0, 4]]).turns"), "2");
+  assert.equal(run("Shape([[0, 0], [3, 0], [0, 4]]).byAngles"), "right");
+  assert.equal(run("Shape([[0, 0], [4, 0], [2, 5]]).bySides"), "isosceles");
+  assert.equal(run('if Shape("square").is("rectangle") { "yes" } else { "no" }'), "yes");
+  assert.match(run("Shape([[0, 0], [4, 0], [0, 3], [5, 5]]).name"), /^error: .*cross/);
+  assert.match(run("Shape([[0, 0], [4, 0], [0, 4], [4, 4]]).name"), /^error: .*enclose nothing/);
+  assert.match(run('Shape([[0, 0], [2, 0], [2, 2], [0, 2]]).is("dragon")'), /^error: .*does not know the shape "dragon"/);
 });
 
 test("whether a square is a trapezoid turns on the definition, which the kit refuses to guess", () => {
-  assert.match(run('return Shape([[0, 0], [4, 0], [4, 4], [0, 4]]).is("trapezoid");'), /^error: .*definition/);
-  assert.equal(run('return Shape([[0, 0], [4, 0], [4, 4], [0, 4]]).is("trapezoid", "inclusive") ? "yes" : "no";'), "yes");
-  assert.match(run('return always("parallelogram", "trapezoid");'), /^error: .*definition/);
-  assert.equal(run('return always("parallelogram", "trapezoid", "inclusive");'), "always");
-  assert.equal(run('return always("trapezoid", "kite", "exclusive");'), "never");
+  assert.match(run('Shape([[0, 0], [4, 0], [4, 4], [0, 4]]).is("trapezoid")'), /^error: .*definition/);
+  assert.equal(run('if Shape([[0, 0], [4, 0], [4, 4], [0, 4]]).is("trapezoid", "inclusive") { "yes" } else { "no" }'), "yes");
+  assert.match(run('always("parallelogram", "trapezoid")'), /^error: .*definition/);
+  assert.equal(run('always("parallelogram", "trapezoid", "inclusive")'), "always");
+  assert.equal(run('always("trapezoid", "kite", "exclusive")'), "never");
 });
 
 test("always, sometimes or never: one kind of shape against another", () => {
   for (const [code, want] of [['always("square", "rhombus")', "always"], ['always("rectangle", "square")', "sometimes"], ['always("kite", "rhombus")', "sometimes"],
     ['always("hexagon", "triangle")', "never"], ['always("right triangle", "equilateral triangle")', "never"], ['always("equilateral triangles", "acute triangles")', "always"],
     ['always("obtuse triangle", "isosceles")', "sometimes"], ['always("pentagon", "concave")', "sometimes"], ['always("square", "rhombus", "es")', "siempre"]]) {
-    assert.equal(run("return " + code + ";"), want, code);
+    assert.equal(run(code), want, code);
   }
 });
 
-test("a claim about numbers is decided exactly for polynomials, and only as far as trying cases can go otherwise", () => {
+test("a claim about numbers is decided exactly for polynomials", () => {
   for (const [code, want] of [['claim(P("x^2"), ">=", P("x"), "real")', "sometimes"], ['claim(P("x^2 + 1"), ">", 0, "real")', "always"],
     ['claim(P("x^2"), ">", P("x"), Interval(0, 1, "()"))', "never"], ['claim(P("x^2 - 2x + 1"), ">=", 0, "real")', "always"],
     ['claim(P("x^2 - 2x + 1"), ">", 0, "real")', "sometimes"], ['claim(P("n^2 - 2"), "=", 0, "integer")', "never"],
-    ['claim(P("x^2 - 1"), ">", 0, Interval(1, Infinity, "()"))', "always"], ['claim(P("x^2 - 1"), ">", 0, Interval(1, Infinity, "[)"))', "sometimes"],
+    ['claim(P("x^2 - 1"), ">", 0, Interval(1, "inf", "()"))', "always"], ['claim(P("x^2 - 1"), ">", 0, Interval(1, "inf", "[)"))', "sometimes"],
     ['claim(P("(a + b)^2"), "=", P("a^2 + b^2"))', "sometimes"], ['claim(P("(a + b)^2"), "=", P("a^2 + 2a*b + b^2"))', "always"],
-    ['claim(function (n) { return n % 7 === 0; }, [1, 6])', "never"], ['divides(6, P("n^3 - n"), "integer")', "always"],
-    ['divides(3, P("n^2 + 1"), "integer")', "never"], ['divides(2, P("n^2 + n"), "whole")', "always"], ['divides(4, P("n^2"), "odd")', "never"]]) {
-    assert.equal(run("return " + code + ";"), want, code);
+    ['divides(6, P("n^3 - n"), "integer")', "always"], ['divides(3, P("n^2 + 1"), "integer")', "never"], ['divides(2, P("n^2 + n"), "whole")', "always"],
+    ['divides(4, P("n^2"), "odd")', "never"]]) {
+    assert.equal(run(code), want, code);
   }
-  // Cases that all hold show nothing for always over numbers without end.
-  assert.match(run('return claim(function (n) { return n * n >= 0; }, "integer");'), /^error: .*sometimes/);
 });
 
 test("a check that types always, sometimes or never itself is refused or sent back", () => {
-  const asked = (check) => K.checkProblem({ id: "v", level: "practice", answer: "always", check, text: { en: "Always, sometimes or never: a square is a rhombus." } });
-  assert.equal(asked('return "always";').ok, false);
-  assert.ok(asked('return [1, 2].length === 2 ? "always" : "never";').doubts.some((d) => /nothing the kit decides/.test(d)));
-  const decided = asked('return always("square", "rhombus");');
+  const asked = (check) => checked({ problem: [{ id: "v", level: "practice", answer: "always", check, text: { en: "Always, sometimes or never: a square is a rhombus." } }] })[0];
+  assert.equal(asked('"always"').ok, false);
+  assert.ok(asked('if len([1, 2]) == 2 { "always" } else { "never" }').doubts.some((d) => /nothing the kit decides/.test(d)));
+  const decided = asked('always("square", "rhombus")');
   assert.ok(decided.ok && decided.doubts.length === 0, JSON.stringify(decided));
 });
 
 test("a pattern's unit, what is missing, what comes next and the one thing out of place", () => {
-  assert.equal(run('return Pattern(["star", "heart", "heart", "star", "heart", "heart", "?"]).missing;'), "star");
-  assert.equal(run('return Pattern(["star", "heart", "heart", "star", "heart", "heart"]).unit;'), "star, heart, heart");
-  assert.equal(run('return Pattern([1, 2, 3, 1, 2, 3, 1]).next;'), "2");
-  assert.equal(run('return Pattern(["a", "b", "a", "b"]).at(9);'), "a");
-  assert.equal(run('return Pattern(["red", "blue", "red", "blue", "blue", "blue", "red", "blue"]).mistake;'), "5");
-  assert.equal(run('return Pattern(["red", "blue", "red", "blue", "blue", "blue", "red", "blue"]).belongs;'), "red");
-  assert.match(run('return Pattern(["a", "b", "c", "d"]).unit;'), /^error:/);
+  assert.equal(run('Pattern(["star", "heart", "heart", "star", "heart", "heart", "?"]).missing'), "star");
+  assert.equal(run('Pattern(["star", "heart", "heart", "star", "heart", "heart"]).unit'), "star, heart, heart");
+  assert.equal(run("Pattern([1, 2, 3, 1, 2, 3, 1]).next"), "2");
+  assert.equal(run('Pattern(["a", "b", "a", "b"]).at(9)'), "a");
+  assert.equal(run('Pattern(["red", "blue", "red", "blue", "blue", "blue", "red", "blue"]).mistake'), "5");
+  assert.equal(run('Pattern(["red", "blue", "red", "blue", "blue", "blue", "red", "blue"]).belongs'), "red");
+  assert.match(run('Pattern(["a", "b", "c", "d"]).unit'), /^error: .*No supported repeating pattern/);
 });
 
 test("moves of the plane, an argument's form, and the kinds of study and sample", () => {
-  assert.equal(run('return image([[1, 2], [4, 2]], "reflect over the x-axis", "translate 3, -2");'), "(4, -4), (7, -4)");
-  assert.equal(run('return image([1, 2], "rotate 90 about (1, 1)");'), "(0, 1)");
-  assert.equal(run('return image([2, 4], "dilate 1/2");'), "(1, 2)");
-  assert.equal(run('return inference(["p -> q", "~q"], "~p");'), "modus tollens");
-  assert.equal(run('return inference(["p -> q", "q"], "p");'), "affirming the consequent");
-  assert.equal(run('return inference(["p or q", "~q"], "p");'), "disjunctive syllogism");
-  assert.equal(run('return follows(["p -> q", "q -> r"], "p -> r") ? "valid" : "not valid";'), "valid");
-  assert.equal(run('return study({ assigned: true });'), "experiment");
-  assert.equal(run('return study({ asked: true });'), "survey");
-  assert.equal(run('return sampling({ groups: "each" });'), "stratified sample");
-  assert.equal(run('return sampling({ every: 10 });'), "systematic sample");
+  assert.equal(run('image([[1, 2], [4, 2]], "reflect over the x-axis", "translate 3, -2")'), "(4, -4), (7, -4)");
+  assert.equal(run('image([1, 2], "rotate 90 about (1, 1)")'), "(0, 1)");
+  assert.equal(run('image([2, 4], "dilate 1/2")'), "(1, 2)");
+  assert.equal(run('inference(["p -> q", "~q"], "~p")'), "modus tollens");
+  assert.equal(run('inference(["p -> q", "q"], "p")'), "affirming the consequent");
+  assert.equal(run('inference(["p or q", "~q"], "p")'), "disjunctive syllogism");
+  assert.equal(run('if follows(["p -> q", "q -> r"], "p -> r") { "valid" } else { "not valid" }'), "valid");
+  assert.equal(run('study(record("assigned", true))'), "experiment");
+  assert.equal(run('study(record("asked", true))'), "survey");
+  assert.equal(run('sampling(record("groups", "each"))'), "stratified sample");
+  assert.equal(run('sampling(record("every", 10))'), "systematic sample");
 });
 
 const VERTICAL = [["m∠1 + m∠2 = 180", "Linear pair"], ["m∠2 + m∠3 = 180", "Linear pair"], ["m∠1 + m∠2 = m∠2 + m∠3", "Substitution"],
@@ -148,11 +157,23 @@ test("a reason the kit does not know, a statement in words and similarity by sid
 });
 
 test("a reason is read in English or Spanish, without the words that only say what kind of fact it is", () => {
-  for (const [reason, kind] of [["Subtraction Property of Equality", "algebra"], ["Linear Pair Postulate", "sum180"], ["Vertical Angles Theorem", "equalAngles"],
-    ["Def. of midpoint", "midpoint"], ["Definition of Supplementary Angles", "sum180"], ["SAS Congruence Postulate", "SAS"], ["Hypotenuse-Leg Theorem", "HL"],
-    ["Propiedad de la resta", "algebra"], ["Ángulos opuestos por el vértice", "equalAngles"], ["Postulado LAL", "SAS"], ["Same-Side Interior Angles Theorem", "sum180"],
-    ["Converse of the Corresponding Angles Postulate", ""], ["Inscribed angle theorem", ""]]) {
-    assert.equal(K.proof.reason(reason), kind, reason);
+  const vertical = (pair, take) => [["m∠1 + m∠2 = 180", pair], ["m∠2 + m∠3 = 180", pair], ["m∠1 + m∠2 = m∠2 + m∠3", "Substitution"], ["m∠1 = m∠3", take]];
+  const sas = (angles, triangles) => [["AM = MB", "Given"], ["CM = MD", "Given"], ["∠AMC ≅ ∠BMD", angles], ["△AMC ≅ △BMD", triangles], ["AC = BD", "CPCTC"]];
+  for (const [proof, prove] of [[vertical("Linear Pair Postulate", "Subtraction Property of Equality"), "m∠1 = m∠3"],
+    [vertical("Definition of Supplementary Angles", "Propiedad de la resta"), "m∠1 = m∠3"], [vertical("Same-Side Interior Angles Theorem", "Subtraction property"), "m∠1 = m∠3"],
+    [sas("Vertical Angles Theorem", "SAS Congruence Postulate"), "AC = BD"], [sas("Ángulos opuestos por el vértice", "Postulado LAL"), "AC = BD"],
+    [[["m∠B = 90", "Given"], ["m∠E = 90", "Given"], ["AC = DF", "Given"], ["AB = DE", "Given"], ["△ABC ≅ △DEF", "Hypotenuse-Leg Theorem"]], "△ABC ≅ △DEF"],
+    [[["M is the midpoint of AB", "Given"], ["AM = MB", "Def. of midpoint"]], "AM = MB"]]) {
+    const r = proved(proof, prove);
+    assert.ok(r.ok && r.proof && r.doubts.length === 0, JSON.stringify(r));
+  }
+  // Each is read as the kind of fact it names, and held to the form that kind gives.
+  assert.match(proved([["m∠1 = m∠2", "Linear Pair Postulate"]], "m∠1 = m∠2").notes.join(" "), /does not have the form that reason gives: two angles that add to 180/);
+  assert.match(proved([["m∠1 + m∠2 = 180", "Vertical Angles Theorem"]], "m∠1 + m∠2 = 180").notes.join(" "), /does not have the form that reason gives: two angles equal/);
+  assert.match(proved([["AM = CD", "Def. of midpoint"]], "AM = CD").notes.join(" "), /does not have the form that reason gives: two segments from the midpoint equal/);
+  // A theorem the kit does not know is not taken for one it knows because their words are alike.
+  for (const reason of ["Converse of the Corresponding Angles Postulate", "Inscribed angle theorem"]) {
+    assert.match(proved([["m∠1 = m∠2", reason]], "m∠1 = m∠2").doubts.join(" "), /does not know the reason on line 1/, reason);
   }
 });
 

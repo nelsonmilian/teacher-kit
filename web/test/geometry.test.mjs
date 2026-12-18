@@ -3,9 +3,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 const require = createRequire(import.meta.url);
 const K = require("../core.js");
 const Figures = require("../figures.js");
+const wasm = await loadMathEngineWasm();
 
 const read = (steps, more) => K.geometry({ geometry: steps, ...more });
 const at = (steps, name) => read(steps).points[name].map((v) => Math.round(v * 1e6) / 1e6 + 0);
@@ -17,8 +19,11 @@ const all = (html, name, css) => [...html.matchAll(new RegExp("<" + name + "\\b[
 const texts = (html) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function said(result) { return !result.ok ? result.notes.join(" ") : result.doubts.length ? "look: " + result.doubts.join(" ") : "ok"; }
+// A problem checked as a pack is: its answer by the math engine, and what its pictures draw beside it.
 function run(problem) {
-  return said(K.checkPack({ problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] })[0]);
+  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] };
+  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
+  return said(K.withDrawn(results, K.drawnChecks(pack, results))[0]);
 }
 
 test("a triangle is built from its measures: three sides, two sides and the angle between them, or a side and its two angles", () => {
@@ -176,7 +181,7 @@ test("two figures in one diagram are drawn at one scale", () => {
 });
 
 test("the answer check reads a diagram's measures, and refuses a diagram that cannot be drawn or that its labels contradict", () => {
-  const third = { text: "In triangle ABC, what is the size of angle C?", answer: "65", unit: { en: "degrees" }, check: "var t = figure.geometry[0]; return known(180) - t.angles[0] - t.angles[1];",
+  const third = { text: "In triangle ABC, what is the size of angle C?", answer: "65", unit: { en: "degrees" }, check: "let t = figure.geometry[0]\nknown(180) - t.angles[0] - t.angles[1]",
     figure: { geometry: [{ triangle: "ABC", side: 6, angles: [40, 75] }, { angle: "BAC", label: "40°" }, { angle: "ABC", label: "75°" }, { angle: "ACB", label: "?" }] } };
   assert.equal(run(third), "ok");
   // The key labels the angle with the answer, which is then held to the angle the key draws.
@@ -187,7 +192,7 @@ test("the answer check reads a diagram's measures, and refuses a diagram that ca
   assert.match(run({ ...third, figure: { geometry: [{ triangle: "ABC", side: 6, angles: [140, 75] }] } }), /The worksheet's picture: step 1 of the diagram: no triangle has the angles 140° and 75°/);
   // The measures a diagram is built from are drawn, not printed: only its labels state a number.
   const hypotenuse = { text: "A ladder leans on a wall. Its foot is 6 ft from the wall and its top is 8 ft up. How long is the ladder?", answer: "10", unit: { en: "ft" },
-    check: "var legs = figure.geometry[0].sides; return root(legs[0] * legs[0] + legs[1] * legs[1]);",
+    check: "let legs = figure.geometry[0].sides\nroot(legs[0] * legs[0] + legs[1] * legs[1])",
     figure: { geometry: [{ triangle: "ABC", sides: [6, 8], angle: 90 }, { right: "BAC" }, { segment: "AB", label: "6 ft" }, { segment: "AC", label: "8 ft" }, { segment: "BC", label: "?" }] } };
   assert.equal(run(hypotenuse), "ok");
 });

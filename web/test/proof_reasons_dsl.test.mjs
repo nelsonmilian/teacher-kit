@@ -1,19 +1,25 @@
-import test from "node:test";
+// A two-column proof in a pack is read by the math engine line by line: each line has to follow from a line before it
+// by the reason it names. A reason that names another step, a step that does nothing, or a division by zero or by the
+// letter is refused. Right algebra, in English or Spanish, is confirmed, and a reason the kit does not know is asked
+// about rather than refused or let through.
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 const require = createRequire(import.meta.url);
-const Core = require("../core.js");
+const K = require("../core.js");
+const wasm = await loadMathEngineWasm();
 
+// One proof problem checked as src/check_answers.mjs checks a pack.
 function checkProofPack(proof, prove) {
-  const results = Core.checkPack({
-    problem: [{ id: "p1", text: { en: "Complete the proof." }, prove, proof }],
-  });
+  const pack = { checker: "dsl", problem: [{ id: "p1", text: { en: "Complete the proof." }, prove, proof }] };
+  const worked = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
+  const results = K.withDrawn(worked, K.drawnChecks(pack, worked));
   assert.equal(results.length, 1);
   return results[0];
 }
 
-test("Core.checkPack rejects mismatched Subtraction and Pythagorean Theorem on 2x = 6 -> x = 3 and accepts Division", () => {
+test("from 2x = 6 to x = 3 is division: subtraction and the Pythagorean Theorem are refused as its reason", () => {
   for (const [reason, expectOk] of [
     ["Subtraction Property of Equality", false],
     ["Pythagorean Theorem", false],
@@ -23,14 +29,11 @@ test("Core.checkPack rejects mismatched Subtraction and Pythagorean Theorem on 2
     const res = checkProofPack(proof, "x = 3");
     assert.equal(res.ok, expectOk, `${reason}: ${JSON.stringify(res)}`);
     assert.equal(res.notes.length === 0, expectOk, `${reason}: ${JSON.stringify(res)}`);
-
-    const direct = Core.proof.check({ proof, prove: "x = 3" });
-    assert.equal(direct.notes.length === 0, expectOk, `${reason}: ${JSON.stringify(direct)}`);
-    assert.deepEqual(direct.doubts, [], `${reason} should not fall back to an unknown-reason doubt`);
+    assert.deepEqual(res.doubts, [], `${reason} should not fall back to an unknown-reason doubt`);
   }
 });
 
-test("Core.checkPack rejects mismatched properties, no-ops, zero divisors, and variable division", () => {
+test("a reason that names another step, a step that does nothing, and a division by zero or by the letter are refused", () => {
   const rejectedCases = [
     [["2x + 3 = 11", "Given"], ["2x = 8", "Division Property of Equality"]],
     [["2x + 3 = 11", "Given"], ["2x = 8", "Multiplication Property of Equality"]],
@@ -64,13 +67,12 @@ test("Core.checkPack rejects mismatched properties, no-ops, zero divisors, and v
     const prove = proof[proof.length - 1][0];
     const res = checkProofPack(proof, prove);
     assert.equal(res.ok, false, `expected rejection for ${JSON.stringify(proof)}`);
-    const direct = Core.proof.check({ proof, prove });
-    assert.ok(direct.notes.length > 0, `expected note for ${JSON.stringify(proof)}`);
-    assert.deepEqual(direct.doubts, [], `unexpected doubt for ${JSON.stringify(proof)}`);
+    assert.ok(res.notes.length > 0, `expected note for ${JSON.stringify(proof)}`);
+    assert.deepEqual(res.doubts, [], `unexpected doubt for ${JSON.stringify(proof)}`);
   }
 });
 
-test("Core.checkPack preserves valid algebra, variable terms, negative numbers, and geometry warnings", () => {
+test("right algebra, letters on both sides, numbers below zero and geometry reasons are confirmed, and an unknown reason is asked about", () => {
   const validCases = [
     ["x = 4", [["3x - 2 = x + 6", "Given"], ["2x - 2 = 6", "Subtraction Property of Equality"], ["2x = 8", "Addition Property of Equality"], ["x = 4", "Division Property of Equality"]]],
     ["x = -3", [["-2x + 4 = 10", "Given"], ["-2x = 6", "Subtraction Property of Equality"], ["x = -3", "Division Property of Equality"]]],
@@ -101,7 +103,7 @@ test("Core.checkPack preserves valid algebra, variable terms, negative numbers, 
   assert.deepEqual(pythGeom.notes, []);
   assert.equal(pythGeom.doubts.length, 1);
 
-  const unknown = Core.proof.check({ proof: [["AB = DE", "Because I said so"]] });
+  const unknown = checkProofPack([["AB = DE", "Because I said so"]], "AB = DE");
   assert.deepEqual(unknown.notes, []);
   assert.equal(unknown.doubts.length, 1);
   assert.ok(unknown.doubts[0].startsWith("The kit does not know the reason on line 1"));

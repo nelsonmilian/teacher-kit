@@ -1039,14 +1039,6 @@
   function plainOnly(p, doing, named) {
     if (!plainNumbers(p)) { throw new Error("Cannot " + doing + " " + (named || p) + " here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter."); }
   }
-  // The same for one polynomial over another in one letter. Each of the two is looked at, since a root can multiply
-  // away between them, and the refusal names the fraction as it is written.
-  function plainPair(top, bottom, doing) {
-    var letters = top.mul(bottom).letters(), named = bottom.letters().length ? "\\frac{" + top + "}{" + bottom + "}" : String(top);
-    if (letters.length > 1) { throw new Error("Cannot " + doing + " a polynomial in " + letters.join(" and ") + ": that takes one letter."); }
-    plainOnly(top, doing, named);
-    plainOnly(bottom, doing, named);
-  }
   // The Greek letters, by the names LaTeX gives them, each with the mark it is typed as. π is not among them: it is
   // the number. A letter drawn two ways is one letter: \varphi is \phi.
   var GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ϵ", zeta: "ζ", eta: "η", theta: "θ", iota: "ι", kappa: "κ", lambda: "λ",
@@ -2497,132 +2489,9 @@
   NoLimit.prototype.matches = function (text) {
     return /^(?:doesnotexist|dne|noexiste)\.?$/.test(String(text).replace(/\\text\s*\{([^{}]*)\}/g, "$1").replace(/\s+/g, "").toLowerCase());
   };
-  // limit(f, 1) is what a polynomial, or one over another, comes near as x comes near 1, exactly. At a hole it is
-  // the value the hole leaves out, since the fraction is in lowest terms. limit(f, Infinity) and limit(f, -Infinity)
-  // are what it comes near far to the right and far to the left. Where it grows without end the answer is ∞ or −∞,
-  // and where the two sides disagree it "does not exist": limit(f, 1, "+") and limit(f, 1, "-") take one side.
-  function limit(f, at, side) {
-    var said = 'limit takes a polynomial, or one over another, in one letter, and where: limit(P(1, 0, -1).div(P(1, -1)), 1), limit(f, Infinity), limit(f, 2, "+").';
-    if (typeof f === "number" || isNumber(f)) { return exactOf(f, "limit"); }
-    if ((f instanceof Fn || ((f instanceof Poly || f instanceof Rational) && fnHas(f))) && at !== undefined) { return fnLimit(f, at, side, arguments[3]); }
-    if (!(f instanceof Poly || f instanceof Rational) || at === undefined) { throw new Error(said + " For another kind of function, work in decimals."); }
-    if (side !== undefined && ["+", "-", "right", "left"].indexOf(side) < 0) { throw new Error('limit takes a side as "+" or "-": limit(f, 2, "+") comes from the right.'); }
-    var top = f.top(), bottom = f.bottom();
-    plainPair(top, bottom, "take the limit of");
-    if (at === Infinity || at === -Infinity) {
-      var gap = top.degree() - bottom.degree(), ratio = top.leading().div(bottom.leading());
-      if (side !== undefined) { throw new Error("Far out there is one side only: limit(f, Infinity)."); }
-      if (gap < 0) { return F(0); }
-      if (gap === 0) { return ratio; }
-      return new Unbounded(signOf(ratio) * (at < 0 && gap % 2 ? -1 : 1));
-    }
-    var value = exactOf(at, "limit"), under = bottom.at(value);
-    if (!nothing(under)) { return top.at(value).div(under); }
-    // In lowest terms the top is not zero here, so it grows without end. Its sign just to the right is the top's
-    // sign times the sign of the bottom's first derivative that is not zero, and to the left it turns over for
-    // each odd count.
-    var times = bottom.multiplicity(value), next = bottom;
-    for (var i = 0; i < times; i++) { next = next.derivative(); }
-    var right = signAt(top.at(value)) * signAt(next.at(value)), left = times % 2 ? -right : right;
-    if (side === "+" || side === "right") { return new Unbounded(right); }
-    if (side === "-" || side === "left") { return new Unbounded(left); }
-    return left === right ? new Unbounded(right) : new NoLimit();
-  }
-  // asymptotes(f) are the lines one polynomial over another comes near, as equations: each x = a where its bottom
-  // is zero, and then y = b, or the slanted line y = mx + b, that it follows far out.
-  function asymptotes(f) {
-    if (isNumber(f) || f instanceof Poly) { return []; }
-    if (!(f instanceof Rational)) { throw new Error("asymptotes takes one polynomial over another: asymptotes(P(2, 1).div(P(1, -3)))."); }
-    plainPair(f.above, f.below, "find the asymptotes of");
-    var letter = f.letters()[0], other = letter === "y" ? "x" : "y", gap = f.above.degree() - f.below.degree();
-    var lines = f.below.roots().map(function (at) { return new Equation(lettered(letter), polyOf(at)); });
-    if (gap <= 1) { lines.push(new Equation(lettered(other), gap < 0 ? polyOf(0) : divisionOf(f.above, f.below, "divide").quotient)); }
-    return lines;
-  }
-  // holes(top, bottom) are the points a fraction's graph leaves out: where top and bottom are both zero and what is
-  // left after cancelling has a value. holes(P(1, 0, -1), P(1, -1)) is the point (1, 2).
-  function holes(top, bottom) {
-    if (!(top instanceof Poly) || !(bottom instanceof Poly) || !bottom.letters().length) {
-      throw new Error("holes takes the top and the bottom as they are written, before anything cancels: holes(P(1, 0, -1), P(1, -1)).");
-    }
-    plainPair(top, bottom, "find the holes of");
-    var shared = commonFactor(top, bottom), lowest = quotientOf(top, bottom);
-    if (!shared.letters().length) { return []; }
-    return shared.roots().filter(function (at) {
-      return !(lowest instanceof Rational) || !nothing(lowest.below.at(at));
-    }).map(function (at) {
-      return new Tuple([at, lowest instanceof F ? lowest : lowest.at(at)], false);
-    });
-  }
 
   // --- the rule of a sequence ---
 
-  // nthTerm([2, 10, 30, 68, 130]) is n^3 + n: the polynomial of least degree whose values at n = 1, 2, 3, … are the
-  // terms, found from their differences. nthTerm(terms, 0) starts at n = 0. The terms have to show the rule: one
-  // more of them than a polynomial of that degree needs, so that the last difference is seen to stay the same.
-  function nthTerm(terms, first) {
-    if (!Array.isArray(terms) || terms.length < 3) { throw new Error("nthTerm takes the terms of a sequence, three or more: nthTerm([2, 6, 12, 20])."); }
-    var start = first === undefined ? F(1) : fractionOf(first, "nthTerm"), row = terms.map(function (term) { return fractionOf(term, "nthTerm"); }), firsts = [];
-    while (row.length) {
-      firsts.push(row[0]);
-      row = row.slice(1).map(function (value, i) { return value.sub(row[i]); });
-    }
-    while (firsts.length && firsts[firsts.length - 1].n === 0n) { firsts.pop(); }
-    if (firsts.length > terms.length - 1) {
-      // Not a polynomial rule. Terms that are multiplied by one number each time have a rule with n in a power.
-      var grown = fnRuleOf(terms.map(function (term) { return fractionOf(term, "nthTerm"); }), start);
-      if (grown) { return grown; }
-      throw new Error("nthTerm: these " + terms.length + " terms do not show a polynomial rule. Any " + terms.length + " numbers fit one of degree " + (terms.length - 1) + ", so the differences have to come out the same at least once: give more terms, or another kind of rule. " +
-        "They do not show a rule that multiplies by one number each time either, with or without a number added.");
-    }
-    var steps = P("n").sub(start), out = polyOf(0), choose = polyOf(1);
-    firsts.forEach(function (difference, level) {
-      out = out.add(choose.mul(difference));
-      choose = choose.mul(steps.sub(level)).div(level + 1);
-    });
-    return out;
-  }
-
-  // sigma(f, "i", 1, n) is f added up for i from 1 to n, as a formula: sigma(P("i"), "i", 1, P("n")) is
-  // \frac{1}{2}n^2 + \frac{1}{2}n, and with a number at each end it is a number. f is a polynomial in the counting
-  // letter, and the other letters can be anywhere in it, under a fraction too, as n is in the terms of a Riemann sum.
-  // The sum of the kth powers up to m is a polynomial in m of degree k + 1, found here from its own first values.
-  function sigma(f, letter, from, to) {
-    var said = 'sigma takes what is added, its counting letter and the two ends: sigma(P("i").pow(2), "i", 1, P("n")).';
-    if (f === undefined || letter === undefined || from === undefined || to === undefined) { throw new Error(said); }
-    var name = letterName(letter);
-    // Terms with a function in them, as 3 times 2^k, and a sum with no last term.
-    if (f instanceof Fn || ((f instanceof Poly || f instanceof Rational) && fnHas(f)) || to === Infinity) { return fnSigma(f, name, from, to); }
-    if (f instanceof Rational) {
-      if (f.below.letters().indexOf(name) >= 0) { throw new Error("sigma adds up a polynomial in " + name + ", and " + f + " has " + name + " under a fraction."); }
-      return quotientOf(polyOf(sigma(f.above, name, from, to)), f.below);
-    }
-    var whole = polyOf(f instanceof Poly ? f : fractionOf(f, "sigma")), parts = [];
-    function end(value, which) {
-      var made = value instanceof Poly ? value : polyOf(fractionOf(value, "sigma"));
-      if (made.letters().indexOf(name) >= 0) { throw new Error("sigma: the " + which + " end cannot have the counting letter " + name + " in it."); }
-      if (!made.letters().length && made.constant().d !== 1n) { throw new Error("sigma counts in whole numbers, and its " + which + " end is " + made + "."); }
-      return made;
-    }
-    var low = end(from, "first"), high = end(to, "last");
-    if (!low.letters().length && !high.letters().length && high.constant().lt(low.constant().sub(1))) { throw new Error("sigma: the last end, " + high + ", is before the first, " + low + "."); }
-    // What multiplies each power of the counting letter.
-    Object.keys(whole.terms).forEach(function (key) {
-      var term = whole.terms[key], powers = {}, k = term[1][name] || 0;
-      Object.keys(term[1]).forEach(function (other) { if (other !== name) { powers[other] = term[1][other]; } });
-      parts[k] = (parts[k] || polyOf(0)).add(polyFrom([[term[0], powers]]));
-    });
-    if (parts.length > 13) { throw new Error("sigma takes powers of " + name + " up to the 12th."); }
-    var total = polyOf(0);
-    for (var k = 0; k < parts.length; k++) {
-      if (!parts[k]) { continue; }
-      var sums = [F(0)];
-      for (var m = 1; m <= k + 2; m++) { sums.push(sums[m - 1].add(F(m).pow(k))); }
-      var upTo = polyOf(nthTerm(sums, 0));
-      total = total.add(parts[k].mul(polyOf(upTo.at({ n: high })).sub(polyOf(upTo.at({ n: low.sub(1) })))));
-    }
-    return lowered(total);
-  }
 
   // --- factorials with a letter in them ---
 
@@ -2631,11 +2500,6 @@
     var out = polyOf(1);
     for (var i = 0; i < count; i++) { out = out.mul(n.sub(i)); }
     return out;
-  }
-  function smallCount(r, doing) {
-    var count = countOf(r, doing);
-    if (count > 40n) { throw new Error(doing + " with a letter takes a count up to 40."); }
-    return Number(count);
   }
   // factorial(P("n").add(2)) is (n + 2)!. It is not multiplied out, since it cannot be, and one divides by another:
   // factorial(n.add(2)).div(factorial(n)) is n^2 + 3n + 2, and factorial(n).div(factorial(n.add(1))) is 1/(n + 1).
@@ -2949,11 +2813,6 @@
   function inAnyOrder(list) {
     if (Array.isArray(list) && !list.anyOrder) { Object.defineProperty(list, "anyOrder", { value: true }); }
     return list;
-  }
-  function AnyOrder() {
-    var given = arguments.length === 1 && Array.isArray(arguments[0]) ? arguments[0] : Array.prototype.slice.call(arguments);
-    if (given.length < 2) { throw new Error("AnyOrder takes the answers whose order does not count: AnyOrder([2, 3])."); }
-    return inAnyOrder(given.slice());
   }
   List.prototype.tex = function () { return this.items.map(function (item) { return tex(item); }).join(", "); };
   List.prototype.toString = function () { return this.items.map(String).join(", "); };
@@ -3296,14 +3155,6 @@
     if (node.t !== "num") { return null; }
     return { value: node.v, form: node.mixed ? "mixed" : node.decimal ? "decimal" : node.v.d === 1n ? undefined : "fraction", own: !!node.own };
   }
-  // Whether a stated answer is written in LaTeX that the key prints as its code where it is not typeset: a command
-  // or a raised or lowered group, \pm 3, x^{2}. A number is not, nor a list of numbers, since the key prints each
-  // from its value: \frac{1}{2}, \frac{3}{4}.
-  function printsItsCode(text) {
-    text = String(text);
-    if (!/\\[A-Za-z]+|[\^_]\{/.test(text)) { return false; }
-    try { return !(readNumber(text) || readCoded(text) || readItems(text)); } catch (error) { return false; }
-  }
   // The same, and a number with roots or π in it as well: 2\sqrt{3}, \frac{\pi}{2}, 1 + √5, \sqrt{2} + \sqrt[3]{5}.
   function readExact(text) {
     var value = readValue(text);
@@ -3488,17 +3339,6 @@
   ["x", "y", "z"].forEach(function (name, at) {
     Object.defineProperty(Tuple.prototype, name, { get: function () { return this.items[at]; } });
   });
-  function tupleOf(args, vector, name) {
-    var given = listOf(args);
-    if (given.length < 2 || given.length > 4) { throw new Error(name + " takes two to four numbers, as " + name + "(3, 4)."); }
-    return new Tuple(given.map(function (item) {
-      // Decimal givens arrive as strings so they never pass through a float.
-      return typeof item === "string" && /^[+-]?(?:\d+(?:[./]\d+)?|\.\d+)$/.test(item.trim())
-        ? fractionOf(item, name) : itemOf(item, name);
-    }), vector);
-  }
-  function Point() { return tupleOf(arguments, false, "Point"); }
-  function Vector() { return tupleOf(arguments, true, "Vector"); }
   function other(tuple, o, doing) {
     if (!(o instanceof Tuple) || o.items.length !== tuple.items.length) { throw new Error(doing + " takes another of the same kind and length."); }
     return o;
@@ -3653,15 +3493,6 @@
       out.highIn = gap < 0 ? a.highIn : gap > 0 ? b.highIn : a.highIn && b.highIn;
     }
     return out;
-  }
-  function Interval(low, high, ends) {
-    var said = 'Interval takes its two ends and how each is closed: Interval(3, 5, "[)") is 3 ≤ x < 5, and Interval(3, Infinity, "[)") is x ≥ 3.';
-    ends = ends === undefined ? "()" : String(ends);
-    if (!/^[(\[][)\]]$/.test(ends) || low === Infinity || high === -Infinity) { throw new Error(said); }
-    var a = low === -Infinity || low === null || low === undefined ? null : exactOf(low, "Interval");
-    var b = high === Infinity || high === null || high === undefined ? null : exactOf(high, "Interval");
-    if ((a === null && ends[0] === "[") || (b === null && ends[1] === "]")) { throw new Error("An interval is open at an end that is not a number: write ( or ) there."); }
-    return new Region(tidy([{ low: a, high: b, lowIn: ends[0] === "[", highIn: ends[1] === "]" }]), null);
   }
   function regionOf(o, doing) {
     if (!(o instanceof Region)) { throw new Error(doing + " takes another interval."); }
@@ -3940,110 +3771,9 @@
     }
     return new Tuple(solve([row(this.gap), row(o.gap)]), false);
   };
-  // The line through two points, or through a point with a slope: y = 2x + 1, or x = 3 for one that goes straight up.
-  function Line(a, b) {
-    var said = "Line takes a point and then another point or a slope: Line(Point(0, 1), Point(2, 5)) or Line(Point(0, 1), 2).";
-    if (!(a instanceof Tuple) || a.items.length !== 2 || b === undefined) { throw new Error(said); }
-    var x = P("x"), y = P("y"), slope;
-    if (b instanceof Tuple) {
-      if (b.items.length !== 2) { throw new Error(said); }
-      if (compared(exactOf(a.x, "Line"), exactOf(b.x, "Line")) === 0) { return new Equation(x, polyOf(exactOf(a.x, "Line"))); }
-      slope = a.slope(b);
-    } else {
-      slope = exactOf(b, "Line");
-    }
-    // A slope or a point with a root or π in it gives a line with one: the tangent y = \frac{\sqrt{3}}{2}x + ....
-    return new Equation(y, x.mul(slope).add(exactOf(a.y, "Line").sub(slope.mul(exactOf(a.x, "Line")))));
-  }
-  // The area inside the corners of a shape, taken in order round it, exactly.
-  function area() {
-    var corners = listOf(arguments), twice = F(0);
-    if (corners.length < 3 || !corners.every(function (p) { return p instanceof Tuple && p.items.length === 2; })) {
-      throw new Error("area takes three or more points on a plane, in order round the shape: area([Point(0, 0), Point(4, 0), Point(4, 3)]).");
-    }
-    corners.forEach(function (p, i) {
-      var q = corners[(i + 1) % corners.length];
-      twice = twice.add(p.x.mul(q.y).sub(q.x.mul(p.y)));
-    });
-    if (!(twice instanceof F)) { throw new Error("area takes whole numbers and fractions."); }
-    return (twice.n < 0n ? twice.neg() : twice).div(2);
-  }
 
   // --- an inequality as it is written ---
 
-  // Inequality(P("y"), "<=", P("x").mul(2).add(1)) is y ≤ 2x + 1, an inequality left as it is written: the one a
-  // problem asks for when it says "write an inequality", and the one whose region a plane shades. Solving one in a
-  // single letter is P(...).where(...), which works out the numbers that fit. A stated inequality is the same one
-  // when it says the same thing of its letters, however it is arranged: 2x − y ≥ −1 and 2x + 1 ≥ y are both this
-  // one, and −y ≤ −2x − 1 is not, for it says y ≥ 2x + 1. Inequality(Line(Point(0, 1), 2), ">") puts a sign between
-  // the two sides of an equation.
-  var UNEQUAL = { "<": "<", "<=": "≤", "≤": "≤", ">": ">", ">=": "≥", "≥": "≥", "!=": "≠", "≠": "≠" };
-  var TURNED = { "<": ">", "≤": "≥", ">": "<", "≥": "≤", "≠": "≠" };
-  var UNEQUAL_TEX = { "<": "<", "≤": "\\le", ">": ">", "≥": "\\ge", "≠": "\\ne" };
-  // A side with no letter underneath, as one polynomial: multiplying through by a letter could turn the sign round.
-  function sideWhole(side) {
-    if (side.d.letters().length) { throw new Error("Inequality takes sides with no letter underneath: multiplying through by a letter could turn the sign round."); }
-    return side.n.div(side.d.coef(0));
-  }
-  function Inequality(left, sign, right) {
-    if (!(this instanceof Inequality)) { return new Inequality(left, sign, right); }
-    var said = 'Inequality takes a side, a sign and a side: Inequality(P("y"), "<=", P("x").mul(2).add(1)) is y ≤ 2x + 1. ' +
-      'Or an equation and a sign: Inequality(Line(Point(0, 1), 2), "<="). The signs are < <= > >= and !=.';
-    if (left instanceof Equation && right === undefined) {
-      this.left = left.left; this.right = left.right;
-    } else {
-      if (left === undefined || right === undefined || left instanceof Equation) { throw new Error(said); }
-      this.left = sideOf(left); this.right = sideOf(right);
-    }
-    this.sign = typeof sign === "string" ? UNEQUAL[sign.trim()] : undefined;
-    if (!this.sign) { throw new Error(said); }
-    // What is left when one side is taken from the other: below zero wherever a < holds.
-    this.gap = sideWhole(this.left).sub(sideWhole(this.right));
-    if (!this.gap.letters().length) { throw new Error("Inequality takes a letter on one side at least: with numbers only it is just true or false."); }
-    this.names = this.gap.letters().filter(function (name) { return !LETTER.test(name) && !fnIs(name); });
-  }
-  kind(Inequality, true);
-  Inequality.prototype.tex = function (form) {
-    function side(one) { return form === "decimal" && one.poly ? one.poly.tex("decimal") : one.tex; }
-    return side(this.left) + " " + UNEQUAL_TEX[this.sign] + " " + side(this.right);
-  };
-  // The number one polynomial is of another, where it is a number times it: 2x − 8 is 2 of x − 4.
-  function timesOf(a, b) {
-    var mine = Object.keys(a.terms).sort(), theirs = Object.keys(b.terms).sort();
-    if (!mine.length || mine.length !== theirs.length || mine.join("|") !== theirs.join("|")) { return null; }
-    var times = a.terms[mine[0]][0].div(b.terms[mine[0]][0]);
-    return mine.every(function (key) { return a.terms[key][0].eq(b.terms[key][0].mul(times)); }) ? times : null;
-  }
-  Inequality.prototype.matches = function (text) {
-    var s = plainMarks(this.names.length ? nameMarks(text) : text), signs = s.match(/[<>≤≥≠=]/g);
-    if (!signs || signs.length !== 1 || signs[0] === "=") { return false; }
-    var sides = s.split(signs[0]);
-    try {
-      var gap = sideWhole(ratioOf(readMath(sides[0], this.names))).sub(sideWhole(ratioOf(readMath(sides[1], this.names))));
-      var times = timesOf(gap, this.gap);
-      // Multiplying both sides by a number below zero turns the sign round.
-      return times !== null && (signOfReal(times) > 0 ? signs[0] : TURNED[signs[0]]) === this.sign;
-    } catch (error) { return false; }
-  };
-  // Whether a point fits it: .has(Point(1, 2)) takes the letters in the order of the alphabet, so (x, y), and
-  // .has({ a: 1, b: 2 }) names them. With one letter, .has(3).
-  Inequality.prototype.has = function (point) {
-    var letters = this.gap.letters().slice().sort(), values = {};
-    if (point instanceof Tuple) {
-      if (point.items.length !== letters.length) { throw new Error("has takes a point with a number for each letter: " + letters.join(", ") + "."); }
-      letters.forEach(function (letter, i) { values[letter] = point.items[i]; });
-    } else if (point && typeof point === "object" && !isNumber(point)) {
-      values = point;
-    } else if (letters.length === 1) {
-      values[letters[0]] = exactOf(point, "has");
-    } else {
-      throw new Error("has takes a point, as .has(Point(1, 2)), or a number for each letter, as .has({ " + letters[0] + ": 1, " + letters[1] + ": 2 }).");
-    }
-    var value = this.gap.at(values);
-    if (!isNumber(value)) { throw new Error("has takes a number for each letter: " + letters.join(", ") + "."); }
-    var side = signOfReal(value);
-    return { "<": side < 0, "≤": side <= 0, ">": side > 0, "≥": side >= 0, "≠": side !== 0 }[this.sign];
-  };
 
   // --- a rule in pieces ---
 
@@ -4053,33 +3783,6 @@
   // pieces is one of these, in any order, written as cases, \begin{cases} x + 1 & x < 2 \\ 5 & x \ge 2 \end{cases},
   // or in a line, x + 1 if x < 2; 5 if x >= 2, with or without f(x) = before it. .at(3) is its value there.
   var PIECE_WORD = "(?:if|for|when|where|si|para|cuando)";
-  var PIECE_REST = /^(?:otherwise|elsewhere|else|en otro caso|de lo contrario)$/i;
-  function Pieces(pieces, name) { this.pieces = pieces; this.name = name || ""; }
-  kind(Pieces, true);
-  function Piecewise() {
-    var given = Array.prototype.slice.call(arguments), name = "";
-    var said = 'Piecewise takes its pieces, each a rule and where it holds: Piecewise([P("x").add(1), P("x").where("<", 2)], [5, P("x").where(">=", 2)]). ' +
-      'A name can come first: Piecewise("f(x)", ...). Where a piece holds is worked out with where, or is an Interval.';
-    if (typeof given[0] === "string") { name = nameMarks(given.shift()).replace(/\s+/g, ""); if (!CALLED.test(name) && !LETTER.test(name)) { throw new Error(said); } }
-    if (given.length === 1 && Array.isArray(given[0]) && given[0].every(Array.isArray)) { given = given[0]; }
-    if (given.length < 2 || given.length > 8 || !given.every(function (piece) { return Array.isArray(piece) && piece.length === 2 && piece[1] instanceof Region; })) { throw new Error(said); }
-    var letter = given.map(function (piece) { return piece[1].letter; }).filter(Boolean)[0] || (CALLED.test(name) ? /\(\s*([A-Za-z])/.exec(name)[1] : "x");
-    var pieces = given.map(function (piece) {
-      if (!piece[1].pieces.length) { throw new Error("Piecewise: a piece holds nowhere. " + said); }
-      return { rule: itemOf(piece[0], "Piecewise"), when: piece[1].of(letter) };
-    });
-    pieces.forEach(function (one, i) {
-      pieces.slice(i + 1).forEach(function (other) {
-        var both = one.when.and(other.when);
-        if (both.pieces.length) { throw new Error("Piecewise: two pieces both hold where " + plainMath(both.of(letter).tex()) + ". A function has one value at each number."); }
-      });
-    });
-    return new Pieces(pieces, name);
-  }
-  Pieces.prototype.tex = function () {
-    return (this.name ? this.name + " = " : "") + "\\begin{cases} " +
-      this.pieces.map(function (piece) { return tex(piece.rule) + " & " + piece.when.tex(); }).join(" \\\\ ") + " \\end{cases}";
-  };
   function pieceRows(text) {
     var s = String(text).trim(), rows, cases = /\\begin\s*\{cases\}([\s\S]*?)\\end\s*\{cases\}/.exec(s);
     // A name before it, f(x) = or y =, says nothing more.
@@ -4106,28 +3809,6 @@
       return [row[0].replace(/,\s*$/, "").trim(), row[1].replace(new RegExp("^\\s*" + PIECE_WORD + "\\b", "i"), "").replace(/^[\s,]+|[\s,.]+$/g, "")];
     });
   }
-  Pieces.prototype.matches = function (text, form) {
-    var rows = pieceRows(text);
-    if (rows.length !== this.pieces.length) { return false; }
-    var left = this.pieces.slice(), rest = 0;
-    return rows.every(function (row) {
-      var rule = row[0], when = row[1];
-      // "otherwise" stands for where one piece holds, whichever piece that is, and only once.
-      var open = PIECE_REST.test(when);
-      if (open && ++rest > 1) { return false; }
-      for (var i = 0; i < left.length; i++) {
-        if (sameOne(rule, left[i].rule, form) && (open || left[i].when.matches(when))) { left.splice(i, 1); return true; }
-      }
-      return false;
-    });
-  };
-  Pieces.prototype.at = function (x) {
-    var at = exactOf(x, "at"), piece = this.pieces.filter(function (one) { return one.when.has(at); })[0];
-    if (!piece) { throw new Error("The function has no value at " + at + ": no piece holds there."); }
-    if (isNumber(piece.rule)) { return piece.rule; }
-    if (typeof piece.rule.at !== "function") { throw new Error("at takes pieces whose rules are numbers or have a letter to put a number for."); }
-    return piece.rule.at(at);
-  };
 
   // --- numbers left as they are written ---
 
@@ -4158,54 +3839,8 @@
   };
   // What it comes to when it is worked out.
   Expr.prototype.value = function () { return constantOf(this.node); };
-  function nodeOf(x, what) {
-    if (x instanceof Expr) { return x.node; }
-    // A polynomial, or a number with a root or i in it, goes in as it is written: Product(P(1, 2), P(1, -2)) is
-    // (x + 2)(x - 2), and Difference("x", root(2)) is x - √2.
-    if ((x instanceof Poly && x.letters().length) || x instanceof Surd || x instanceof Exact || x instanceof Complex) { return readMath(tex(x)); }
-    if (x instanceof Poly) { x = x.constant(); }
-    if (typeof x === "string") {
-      if (LETTER.test(x.trim())) { return { t: "sym", v: letterName(x) }; }
-      var read;
-      try { read = readMath(x); } catch (error) { read = null; }
-      if (!read || read.t !== "num") { throw new Error(what + ' takes numbers, a letter such as "n", and other sums and products. "' + x + '" is none of these.'); }
-      return read;
-    }
-    if (typeof x === "number" && isFinite(x) && !Number.isInteger(x)) { return { t: "num", v: written(x), decimal: true }; }
-    return { t: "num", v: fractionOf(x, what) };
-  }
-  function joined(args, t, name) {
-    var nodes = listOf(args).map(function (x) { return nodeOf(x, name); });
-    if (nodes.length < 2) { throw new Error(name + " takes two things or more, as " + name + "(3, 4)."); }
-    return new Expr(nodes.reduce(function (a, b) { return { t: t, a: a, b: b }; }));
-  }
-  function Sum() { return joined(arguments, "+", "Sum"); }
-  function Product() { return joined(arguments, "*", "Product"); }
-  function pairOf(a, b, t, name) {
-    if (a === undefined || b === undefined) { throw new Error(name + " takes two things, as " + name + "(12, 5)."); }
-    return new Expr({ t: t, a: nodeOf(a, name), b: nodeOf(b, name) });
-  }
-  function Difference(a, b) { return pairOf(a, b, "-", "Difference"); }
-  function Quotient(a, b) { return pairOf(a, b, "/", "Quotient"); }
-  function Power(a, b) { return pairOf(a, b, "^", "Power"); }
   function leafOf(n) { return { t: "num", v: F(n) }; }
   function chain(nodes, t) { return nodes.reduce(function (a, b) { return { t: t, a: a, b: b }; }); }
-  // primes(360) is 2^3 × 3^2 × 5, its prime factors with their powers. .repeated() writes each factor out,
-  // 2 × 2 × 2 × 3 × 3 × 5, and .list() gives them as plain numbers.
-  function primes(n) {
-    var value = fractionOf(n, "primes");
-    if (value.d !== 1n || value.n < 2n || value.n > 1000000000000n) { throw new Error("primes takes a whole number from 2 to 1,000,000,000,000."); }
-    var left = value.n, found = [];
-    for (var p = 2n; p * p <= left; p += p === 2n ? 1n : 2n) {
-      var count = 0;
-      while (left % p === 0n) { left /= p; count += 1; }
-      if (count) { found.push([p, count]); }
-    }
-    if (left > 1n) { found.push([left, 1]); }
-    var out = new Expr(chain(found.map(function (one) { return one[1] === 1 ? leafOf(one[0]) : { t: "^", a: leafOf(one[0]), b: leafOf(one[1]) }; }), "*"));
-    out.found = found;
-    return out;
-  }
   Expr.prototype.list = function () {
     if (!this.found) { throw new Error("list() is for what primes() gives."); }
     var out = [];
@@ -4213,19 +3848,6 @@
     return out;
   };
   Expr.prototype.repeated = function () { return new Expr(chain(this.list().map(leafOf), "*")); };
-  // expanded(3425) is 3000 + 400 + 20 + 5, and expanded("3.45") is 3 + 0.4 + 0.05: what each digit stands for.
-  // .places() writes each as its digit times its place: 3 × 1000 + 4 × 100 + 2 × 10 + 5 × 1.
-  function expanded(x) {
-    var text = (x instanceof F ? decimalText(x) : String(x)).trim().replace(/,/g, "");
-    if (!/^\d+(\.\d+)?$/.test(text) || !/[1-9]/.test(text)) { throw new Error('expanded takes a number above 0 written in digits: expanded(3425) or expanded("3.45").'); }
-    var whole = text.split(".")[0], after = text.split(".")[1] || "", parts = [];
-    whole.split("").forEach(function (digit, i) { if (digit !== "0") { parts.push([F(digit), F(10n ** BigInt(whole.length - 1 - i))]); } });
-    after.split("").forEach(function (digit, i) { if (digit !== "0") { parts.push([F(digit), F(1n, 10n ** BigInt(i + 1))]); } });
-    function leaf(value) { return { t: "num", v: value, decimal: value.d !== 1n }; }
-    var out = new Expr(chain(parts.map(function (part) { return leaf(part[0].mul(part[1])); }), "+"));
-    out.parts = parts.map(function (part) { return { t: "*", a: leaf(part[0]), b: leaf(part[1]) }; });
-    return out;
-  }
   Expr.prototype.places = function () {
     if (!this.parts) { throw new Error("places() is for what expanded() gives."); }
     return new Expr(chain(this.parts, "+"));
@@ -4241,11 +3863,6 @@
   Row.prototype.tex = function () { return this.items.map(function (item) { return tex(item); }).join(", "); };
   Row.prototype.text = function () { return this.items.map(function (item) { return show(item); }).join(", "); };
   Row.prototype.matches = function (text, form) { return sameItems(String(text).trim(), this.items, true, form, true); };
-  function Ordered() {
-    var given = listOf(arguments);
-    if (!given.length) { throw new Error("Ordered takes the answers in their order: Ordered([1, 2, 3])."); }
-    return new Row(given.map(function (item) { return itemOf(item, "Ordered"); }));
-  }
 
   // --- amounts in units ---
 
@@ -4294,19 +3911,6 @@
   // parts: [{ value, unit, name, decimal }], the name being the one the check wrote.
   function Measure(parts) { this.parts = parts; this.family = parts[0].unit.family; }
   kind(Measure, false);
-  function Amount() {
-    var given = Array.prototype.slice.call(arguments), parts = [];
-    if (!given.length || given.length % 2) { throw new Error('Amount takes a number and its unit, and then more of them: Amount(5, "ft", 3, "in").'); }
-    for (var i = 0; i < given.length; i += 2) {
-      var raw = given[i], decimal = (typeof raw === "number" && !Number.isInteger(raw)) || (typeof raw === "string" && raw.indexOf(".") >= 0);
-      var value = typeof raw === "number" ? written(raw) : fractionOf(raw, "Amount");
-      parts.push({ value: value, unit: unitOf(given[i + 1], "Amount"), name: String(given[i + 1]).trim(), decimal: decimal });
-    }
-    if (parts.some(function (part) { return part.unit.family !== parts[0].unit.family; })) {
-      throw new Error("Amount takes units of one kind: " + parts.map(function (part) { return part.name; }).join(" and ") + " do not measure the same thing.");
-    }
-    return new Measure(parts);
-  }
   Measure.prototype.total = function () {
     return this.parts.reduce(function (total, part) { return total.add(part.value.mul(part.unit.size)); }, F(0));
   };
@@ -4438,98 +4042,9 @@
 
   // --- a division with a remainder ---
 
-  // divide(23, 3) is 7 R 2: how many whole times one number goes into another, and what is left over.
-  // .quotient is the 7 and .remainder the 2. A stated 7 R2 and 7 r 2 are the same answer.
-  function Division(quotient, remainder) { this.quotient = quotient; this.remainder = remainder; }
-  kind(Division, false);
-  function divide(a, b) {
-    if (a === undefined || b === undefined) { throw new Error("divide takes a number and what to divide it by: divide(23, 3) is 7 R 2."); }
-    var top = fractionOf(a, "divide"), bottom = fractionOf(b, "divide");
-    if (top.d !== 1n || bottom.d !== 1n || bottom.n <= 0n) { throw new Error("divide takes whole numbers, and divides by one above 0. For a fraction, divide with F: F(23).div(3)."); }
-    var quotient = top.div(bottom).floor();
-    return new Division(plainOr(quotient), plainOr(top.sub(quotient.mul(bottom))));
-  }
-  Division.prototype.text = function () { return show(F(this.quotient)) + (F(this.remainder).n === 0n ? "" : " R " + show(F(this.remainder))); };
-  Division.prototype.matches = function (text) {
-    var m = /^(-?\d[\d,]*)\s*(?:(?:r|rem|remainder|resto|residuo)\s*\.?\s*(\d[\d,]*))?$/i.exec(String(text).trim().replace(/[−–]/g, "-"));
-    return !!m && F(m[1].replace(/,/g, "")).eq(F(this.quotient)) && F((m[2] || "0").replace(/,/g, "")).eq(F(this.remainder));
-  };
 
   // --- a fraction as it is written ---
 
-  // Fraction(9, 12) is 9/12 as it is written, where the writing is the answer: 3/4 with denominator 12, 30/100 for
-  // three tenths, 4/1 for 4. Mixed(2, 6, 10) is 2 6/10. F(9, 12) is the number 3/4, which says nothing of how it is
-  // written. .over(12) is the same number over 12, .mixed() takes the wholes out, .improper() puts them back,
-  // .simplest() is in lowest terms and .value() is the number. A stated 9/12 and \frac{9}{12} are the same writing,
-  // and 3/4 is not.
-  function Written(below, whole, top, bottom) { this.below = below; this.whole = whole; this.top = top; this.bottom = bottom; }
-  kind(Written, false);
-  function wholeNumberOf(x, what) {
-    var value = fractionOf(x, what);
-    if (value.d !== 1n) { throw new Error(what + " takes whole numbers, and " + value + " is not one."); }
-    return value.n;
-  }
-  function Fraction(top, bottom) {
-    if (top instanceof Written && bottom === undefined) { return top; }
-    if (top === undefined) { throw new Error("Fraction takes a top and a bottom, as Fraction(9, 12), or a number, as Fraction(F(3, 4))."); }
-    // One number is that number in lowest terms, ready to be put over another bottom.
-    if (bottom === undefined) { var value = fractionOf(top, "Fraction"); return new Written(value.n < 0n, null, value.n < 0n ? -value.n : value.n, value.d); }
-    var n = wholeNumberOf(top, "Fraction"), d = wholeNumberOf(bottom, "Fraction");
-    if (d <= 0n) { throw new Error("Fraction takes a bottom above 0."); }
-    return new Written(n < 0n, null, n < 0n ? -n : n, d);
-  }
-  function Mixed(whole, top, bottom) {
-    if (whole === undefined || top === undefined || bottom === undefined) { throw new Error("Mixed takes the wholes, a top and a bottom: Mixed(2, 6, 10) is 2 6/10."); }
-    var w = wholeNumberOf(whole, "Mixed"), n = wholeNumberOf(top, "Mixed"), d = wholeNumberOf(bottom, "Mixed");
-    if (d <= 0n || n < 0n) { throw new Error("Mixed takes a top that is not below 0 and a bottom above 0. A number below zero has its sign on the wholes: Mixed(-2, 6, 10)."); }
-    return new Written(w < 0n, w < 0n ? -w : w, n, d);
-  }
-  Written.prototype.value = function () {
-    var size = F(this.whole === null ? 0n : this.whole).add(F(this.top, this.bottom));
-    return this.below ? size.neg() : size;
-  };
-  Written.prototype.over = function (bottom) {
-    var d = wholeNumberOf(bottom, "over"), top = this.value().abs().mul(F(d));
-    if (d <= 0n) { throw new Error("over takes a bottom above 0."); }
-    if (top.d !== 1n) { throw new Error(this.text() + " cannot be written over " + d + " with a whole number on top: that would be " + show(top, "decimal") + "/" + d + "."); }
-    return new Written(this.below, null, top.n, d);
-  };
-  Written.prototype.mixed = function () {
-    var top = (this.whole === null ? 0n : this.whole) * this.bottom + this.top;
-    return new Written(this.below, top / this.bottom, top % this.bottom, this.bottom);
-  };
-  Written.prototype.improper = function () {
-    return new Written(this.below, null, (this.whole === null ? 0n : this.whole) * this.bottom + this.top, this.bottom);
-  };
-  Written.prototype.simplest = function () {
-    var g = gcd(this.top, this.bottom) || 1n;
-    return new Written(this.below, this.whole, this.top / g, this.bottom / g);
-  };
-  // A mixed number with nothing left over is its wholes alone: 8/4 with the wholes taken out is 2.
-  Written.prototype.text = function () {
-    var sign = this.below ? "-" : "";
-    if (this.whole !== null && this.top === 0n) { return sign + this.whole; }
-    return sign + (this.whole !== null ? this.whole + " " : "") + this.top + "/" + this.bottom;
-  };
-  Written.prototype.tex = function () {
-    var sign = this.below ? "-" : "";
-    if (this.whole !== null && this.top === 0n) { return sign + this.whole; }
-    return sign + (this.whole !== null ? this.whole : "") + "\\frac{" + this.top + "}{" + this.bottom + "}";
-  };
-  // The parts of a fraction as it is written, in words or in LaTeX: 9/12, 2 6/10, \frac{9}{12}, 2\frac{6}{10}, 2½.
-  function writtenParts(text) {
-    var plain = String(text).trim().replace(/[−–]/g, "-").replace(/\\[dt]?frac\s*\{\s*(\d+)\s*\}\s*\{\s*(\d+)\s*\}/, " $1/$2")
-      .replace(/([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅐⅛⅜⅝⅞⅑⅒])$/, function (all, half) { return " " + HALVES[half]; }).replace(/\s+/g, " ").trim();
-    var m = /^(-?) ?(?:(\d+) )?(\d+)\/(\d+)$/.exec(plain) || /^(-?) ?(\d+)$/.exec(plain);
-    if (!m) { return null; }
-    return { below: m[1] === "-", whole: m[2] === undefined ? null : BigInt(m[2]), top: m[3] === undefined ? 0n : BigInt(m[3]), bottom: m[4] === undefined ? null : BigInt(m[4]) };
-  }
-  Written.prototype.matches = function (text) {
-    var read = writtenParts(text), bare = this.whole !== null && this.top === 0n;
-    if (!read) { return false; }
-    if (bare || read.bottom === null) { return bare && read.bottom === null && read.whole === this.whole && (read.below === this.below || this.whole === 0n); }
-    return read.below === this.below && read.whole === this.whole && read.top === this.top && read.bottom === this.bottom;
-  };
 
   // --- a ratio ---
 
@@ -4567,52 +4082,6 @@
 
   // --- things sorted into groups ---
 
-  // Groups({ primes: [2, 3, 5], composites: [4, 6] }) is things sorted under names, and Groups([[1, 4], [2, 5]]) is
-  // things sorted into groups with no names. It writes itself primes: 2, 3, 5; composites: 4, 6. The stated groups
-  // can come in any order, and so can the things in each.
-  function Sorted(groups) { this.groups = groups; }   // [{ label, items }], the label null for a group with no name
-  kind(Sorted, false);
-  function Groups(given) {
-    var said = "Groups takes the groups by name, Groups({ even: [2, 4], odd: [1, 3] }), or a list of groups, Groups([[2, 4], [1, 3]]).", groups;
-    function items(list) {
-      if (!Array.isArray(list)) { throw new Error(said); }
-      return list.map(function (item) { return itemOf(item, "Groups"); });
-    }
-    if (Array.isArray(given)) { groups = given.map(function (list) { return { label: null, items: items(list) }; }); } else if (given && typeof given === "object") {
-      groups = Object.keys(given).map(function (label) { return { label: label, items: items(given[label]) }; });
-    }
-    if (!groups || !groups.length) { throw new Error(said); }
-    return new Sorted(groups);
-  }
-  Sorted.prototype.text = function () {
-    return this.groups.map(function (group) {
-      var inside = group.items.map(function (item) { return show(item); }).join(", ");
-      return (group.label === null ? "" : group.label + ": ") + (inside || "none");
-    }).join("; ");
-  };
-  function sameGroup(part, group, form) {
-    var rest = part.trim().replace(/\s+/g, " ");
-    if (group.label !== null) {
-      var label = group.label.trim().replace(/\s+/g, " ");
-      if (rest.slice(0, label.length).toLowerCase() !== label.toLowerCase()) { return false; }
-      rest = rest.slice(label.length).replace(/^\s*[:=]?\s*/, "");
-    }
-    var inside = unwrapped(rest, "()[]⦃⦄{}");
-    rest = inside === null ? plainMarks(rest).trim() : inside;
-    if (/^(?:|none|ninguno|ninguna|nada|∅|-)$/i.test(rest)) { return group.items.length === 0; }
-    return sameItems(rest, group.items, false, form);
-  }
-  Sorted.prototype.matches = function (text, form) {
-    var parts = String(text).split(/\s*;\s*|\s*\n\s*/).filter(function (part) { return part.trim(); }), left = this.groups.slice();
-    // Groups with no names can be stated in brackets with commas between: {1, 4}, {2, 5}.
-    if (parts.length === 1 && left.length > 1 && left.every(function (group) { return group.label === null; })) { parts = splitTop(plainMarks(parts[0]), false); }
-    return parts.length === left.length && parts.every(function (part) {
-      for (var i = 0; i < left.length; i++) {
-        if (sameGroup(part, left[i], form)) { left.splice(i, 1); return true; }
-      }
-      return false;
-    });
-  };
 
   // --- a matrix ---
 
@@ -4762,61 +4231,6 @@
     if (out.det.n === 0n) { throw new Error("These equations have no single solution: they have none, or more than one."); }
     return out.grid.map(function (row) { return row[rows.length]; });
   }
-  // corners([[1, 1, "<=", 10], [1, 2, "<=", 14], [1, 0, ">=", 0], [0, 1, ">=", 0]]) is the corners of the region where
-  // every one of the inequalities holds, as points. Each row is the numbers in front of x and y, a sign, and a number.
-  function corners(rows) {
-    var said = 'corners takes one row for each inequality: the numbers in front of x and y, a sign and a number. [1, 2, "<=", 14] is x + 2y ≤ 14.';
-    if (!Array.isArray(rows) || rows.length < 2) { throw new Error(said); }
-    var all = rows.map(function (row) {
-      if (!Array.isArray(row) || row.length !== 4 || ["<=", ">=", "<", ">", "=", "≤", "≥"].indexOf(row[2]) < 0) { throw new Error(said); }
-      return { a: fractionOf(row[0], "corners"), b: fractionOf(row[1], "corners"), sign: row[2], c: fractionOf(row[3], "corners") };
-    });
-    function holds(one, x, y) {
-      var gap = one.a.mul(x).add(one.b.mul(y)).cmp(one.c);
-      return one.sign === "=" ? gap === 0 : one.sign[0] === "<" || one.sign === "≤" ? gap <= 0 : gap >= 0;
-    }
-    var found = [];
-    all.forEach(function (one, i) {
-      all.slice(i + 1).forEach(function (two) {
-        var out = reduced([[one.a, one.b, one.c], [two.a, two.b, two.c]], 2);
-        if (out.det.n === 0n) { return; }
-        var x = out.grid[0][2], y = out.grid[1][2];
-        if (all.every(function (each) { return holds(each, x, y); }) && !found.some(function (p) { return p.x.eq(x) && p.y.eq(y); })) { found.push(new Tuple([x, y], false)); }
-      });
-    });
-    return found.sort(function (p, q) { return p.x.cmp(q.x) || p.y.cmp(q.y); });
-  }
-  // The thing in a list for which something is greatest, or least: greatest(points, function (p) { return p.x.mul(3).add(p.y.mul(4)); }).
-  // Two different things can tie, and then neither is the answer: a tie is refused unless the check says what a tie
-  // gives, greatest(list, by, "Same"). The greatest of plain numbers is that number however many times it comes.
-  function pick(list, by, way, name, tie) {
-    if (!Array.isArray(list) || !list.length) { throw new Error(name + " takes a list with something in it, or names with their numbers: " + name + "({ Rosa: 4, Theo: 5 })."); }
-    var best = null, most = null, tied = null;
-    Array.prototype.forEach.call(list, function (item) {
-      var size = exactOf(typeof by === "function" ? by(item) : item, name), how = most === null ? 1 : compared(size, most) * way;
-      if (how > 0) { most = size; best = item; tied = null; } else if (how === 0 && typeof by === "function") { tied = item; }
-    });
-    if (tied !== null) {
-      if (tie !== undefined) { return tie; }
-      function named(item) { try { return item && item.name !== undefined && item.size !== undefined ? String(item.name) : show(item); } catch (error) { return String(item); } }
-      throw new Error(name + " found a tie: " + named(best) + " and " + named(tied) + " both come to " + show(most) + ", so neither is the " + name +
-        ". Say what a tie gives: " + name + '(list, by, "Same"), or ' + name + '({ Rosa: 4, Theo: 4 }, "Same").');
-    }
-    return best;
-  }
-  // greatest({ Rosa: F(4, 6), Theo: F(5, 8) }) is the name with the greatest number, "Rosa"; a second argument is
-  // what a tie gives.
-  function namedPick(list, by, way, name, tie) {
-    if (list && typeof list === "object" && !Array.isArray(list) && !(list instanceof F) && Object.getPrototypeOf(Object.getPrototypeOf(list) || {}) === null) {
-      var names = Object.keys(list);
-      if (names.length < 2) { throw new Error(name + " takes two names or more with their numbers: " + name + "({ Rosa: 4, Theo: 5 })."); }
-      var found = pick(names.map(function (one) { return { name: one, size: list[one] }; }), function (item) { return item.size; }, way, name, by === undefined ? undefined : { name: by });
-      return found.name;
-    }
-    return pick(list, by, way, name, tie);
-  }
-  function greatest(list, by, tie) { return namedPick(list, by, 1, "greatest", tie); }
-  function least(list, by, tie) { return namedPick(list, by, -1, "least", tie); }
 
   // --- a statement in logic ---
 
@@ -5005,15 +4419,6 @@
     }
     var exact = (typeof value === "string" ? fractionOf(value, doing) : f(value)).div(step);
     return up ? exact.ceil() : exact.floor();
-  }
-  // floor(F(7, 2)) is 3 and ceil(F(7, 2)) is 4: the whole number just below, and just above.
-  function floor(x) { return plainOr(wholeSteps(x, F(1), false, "floor")); }
-  function ceil(x) { return plainOr(wholeSteps(x, F(1), true, "ceil")); }
-  // mod(-17, 5) is 3: what is left over when one number is divided by another, never below zero.
-  function mod(a, b) {
-    if (a === undefined || b === undefined) { throw new Error("mod takes a number and what to divide it by: mod(17, 5) is 2."); }
-    var out = taken(a, "mod").mod(taken(b, "mod"));
-    return typeof a === "number" && typeof b === "number" ? plainOr(out) : out;
   }
   // Math as a check has it, with floor, ceil, trunc and round refusing a decimal too near the line to call.
   /* ---------- Math that gives the same number on every device ---------- */
@@ -5388,25 +4793,9 @@
     return S;
   })();
 
-  // The Math a check is handed: the steady one, with a decimal too near a whole number refused where it is cut.
-  var CheckMath = (function () {
-    var out = {};
-    Object.keys(steadyMath).forEach(function (name) { out[name] = steadyMath[name]; });
-    ["floor", "ceil", "trunc", "round"].forEach(function (name) {
-      out[name] = function (x) { settled(x, "Math." + name + "(" + x + ")", name === "round"); return Math[name](x); };
-    });
-    return Object.freeze(out);
-  })();
 
   /* ---------- angles: exact sines, cosines and tangents, and every angle that has one ---------- */
 
-  // An angle is a number, in radians: PI.div(6), or degrees(30), which is the same angle. inDegrees(PI.div(6)) is 30.
-  // sin, cos and tan of an angle are exact wherever square roots can write them down: at every multiple of 3°
-  // (π/60), and at an angle halved once or twice from one of those. sin(PI.div(3)) is √3/2, cos(degrees(15)) is
-  // (√6 + √2)/4 and tan(PI.div(8)) is √2 − 1. sec, csc and cot are one over those. Any other angle is refused, and
-  // is a decimal's work: rounded(Math.sin(x), 0.001).
-  function fromDegrees(x) { return amountOf(x, "degrees").mul(PI).div(180); }
-  function inDegrees(x) { return x instanceof Repeating ? x.inDegrees() : exactOf(x, "inDegrees").mul(180).div(PI); }
   // A number a check hands over, where a decimal written there is that decimal: degrees(22.5).
   function amountOf(x, what) { return typeof x === "number" && isFinite(x) ? written(x) : exactOf(x, what); }
   function floorOfFraction(x) { var q = x.n / x.d; return F(x.n < 0n && x.n % x.d !== 0n ? q - 1n : q); }
@@ -5575,12 +4964,6 @@
     var kept = starts.filter(function (start) { return start.cmp(step) < 0; }).sort(compared);
     return new Repeating(kept.map(function (start) { return { base: start, period: step }; }), unit, named);
   }
-  function Every(base, period, unit) {
-    if (base === undefined || period === undefined || (unit !== undefined && unit !== "°")) {
-      throw new Error('Every takes where to start and the step: Every(PI.div(6), PI.mul(2)) is π/6 + 2πk, and Every(30, 360, "°") is 30° + 360°k.');
-    }
-    return repeatingOf([{ base: amountOf(base, "Every"), period: amountOf(period, "Every") }], unit || "", "k");
-  }
   function repeatingWith(o, doing) {
     if (!(o instanceof Repeating)) { throw new Error(doing + " takes another answer of this kind, as asin.all(F(1, 2)) or Every(0, PI) is."); }
     return o;
@@ -5690,33 +5073,6 @@
 
   // --- counting ---
 
-  function countOf(x, doing) {
-    var n = wholeOf(x, doing);
-    if (n < 0 || n > 5000) { throw new Error(doing + " takes a whole number from 0 to 5,000."); }
-    return BigInt(n);
-  }
-  // factorial(5) is 120. arrange(5, 2) is 20, the ways to put 2 of 5 things in order, and choose(5, 2) is 10, the
-  // ways to pick 2 of 5 when order does not count. Each is exact however large it is.
-  function falling(n, r) { var out = 1n; for (var i = 0n; i < r; i++) { out *= n - i; } return out; }
-  // With a letter for n they are polynomials: choose(P("n"), 2) is n(n − 1)/2, and arrange(P("n"), 2) is n(n − 1).
-  function withLetter(n) { return n instanceof Poly && n.letters().length > 0; }
-  function factorial(n) {
-    if (withLetter(n)) { return new Factorial(n); }
-    n = countOf(n instanceof Poly ? n.constant() : n, "factorial");
-    return F(falling(n, n));
-  }
-  function arrange(n, r) {
-    if (withLetter(n)) { return fallingOf(n, smallCount(r, "arrange")); }
-    n = countOf(n, "arrange"); r = countOf(r, "arrange");
-    if (r > n) { throw new Error("arrange(" + n + ", " + r + "): there are only " + n + " things to arrange."); }
-    return F(falling(n, r));
-  }
-  function choose(n, r) {
-    if (withLetter(n)) { var picked = smallCount(r, "choose"); return fallingOf(n, picked).div(F(falling(BigInt(picked), BigInt(picked)))); }
-    n = countOf(n, "choose"); r = countOf(r, "choose");
-    if (r > n) { throw new Error("choose(" + n + ", " + r + "): there are only " + n + " things to choose from."); }
-    return F(falling(n, r), falling(r, r));
-  }
 
   // --- statistics ---
 
@@ -5831,81 +5187,6 @@
 
   // --- areas under the curves of statistics ---
 
-  // The area below z under the standard normal curve, to about fifteen places.
-  function normalBelow(z) {
-    if (z < -8.3) { return 0; }
-    if (z > 8.3) { return 1; }
-    var total = z, term = z;
-    for (var k = 1; k < 400; k++) {
-      term *= z * z / (2 * k + 1);
-      total += term;
-      if (Math.abs(term) < 1e-17 * Math.abs(total)) { break; }
-    }
-    return 0.5 + total * steadyMath.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
-  }
-  var LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
-    12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
-  function lnGamma(x) {
-    if (x < 0.5) { return steadyMath.log(Math.PI / steadyMath.sin(Math.PI * x)) - lnGamma(1 - x); }
-    x -= 1;
-    var total = LANCZOS[0], t = x + 7.5;
-    for (var i = 1; i < 9; i++) { total += LANCZOS[i] / (x + i); }
-    return 0.5 * steadyMath.log(2 * Math.PI) + (x + 0.5) * steadyMath.log(t) - t + steadyMath.log(total);
-  }
-  // The share of the gamma function of a that lies below x.
-  function gammaBelow(a, x) {
-    if (x <= 0) { return 0; }
-    var front = steadyMath.exp(-x + a * steadyMath.log(x) - lnGamma(a)), i;
-    if (x < a + 1) {
-      var total = 1 / a, term = total;
-      for (i = 1; i < 100000; i++) {
-        term *= x / (a + i);
-        total += term;
-        if (Math.abs(term) < Math.abs(total) * 1e-17) { break; }
-      }
-      return total * front;
-    }
-    var tiny = 1e-300, b = x + 1 - a, c = 1 / tiny, d = 1 / b, h = d;
-    for (i = 1; i < 100000; i++) {
-      var an = -i * (i - a);
-      b += 2;
-      d = an * d + b; if (Math.abs(d) < tiny) { d = tiny; }
-      c = b + an / c; if (Math.abs(c) < tiny) { c = tiny; }
-      d = 1 / d;
-      var change = d * c;
-      h *= change;
-      if (Math.abs(change - 1) < 1e-16) { break; }
-    }
-    return 1 - front * h;
-  }
-  function betaFraction(x, a, b) {
-    var tiny = 1e-300, c = 1, d = 1 - (a + b) * x / (a + 1);
-    if (Math.abs(d) < tiny) { d = tiny; }
-    d = 1 / d;
-    var h = d;
-    for (var m = 1; m < 100000; m++) {
-      var even = m * (b - m) * x / ((a - 1 + 2 * m) * (a + 2 * m));
-      d = 1 + even * d; if (Math.abs(d) < tiny) { d = tiny; }
-      c = 1 + even / c; if (Math.abs(c) < tiny) { c = tiny; }
-      d = 1 / d;
-      h *= d * c;
-      var odd = -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 1 + 2 * m));
-      d = 1 + odd * d; if (Math.abs(d) < tiny) { d = tiny; }
-      c = 1 + odd / c; if (Math.abs(c) < tiny) { c = tiny; }
-      d = 1 / d;
-      var change = d * c;
-      h *= change;
-      if (Math.abs(change - 1) < 1e-16) { break; }
-    }
-    return h;
-  }
-  // The share of the beta function of a and b that lies below x, for x from 0 to 1.
-  function betaBelow(x, a, b) {
-    if (x <= 0) { return 0; }
-    if (x >= 1) { return 1; }
-    var front = steadyMath.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * steadyMath.log(x) + b * steadyMath.log(1 - x));
-    return x < (a + 1) / (a + b + 2) ? front * betaFraction(x, a, b) / a : 1 - front * betaFraction(1 - x, b, a) / b;
-  }
   // A curve whose area is 1. below(x) is the area to the left of x, a decimal to round. low and high: where to
   // look for a cutoff. even: whether the curve is the same on both sides of its middle.
   function Curve(below, low, high, middle) { this.area = below; this.low = low; this.high = high; this.middle = middle; }
@@ -5938,158 +5219,9 @@
     }
     return (low + high) / 2;
   };
-  // normal(70, 4) is the normal curve with mean 70 and standard deviation 4, and normal() the standard one.
-  // normal(70, 4).below(75) is the area below 75, .above(75) the area above, .between(66, 74) the area between,
-  // and .cutoff(0.9) the 90th percentile. Each is a decimal to round: rounded(normal().below(1.23), 0.0001).
-  function normal(mean, sd) {
-    var m = mean === undefined ? 0 : numberOf(mean, "normal"), s = sd === undefined ? 1 : numberOf(sd, "normal");
-    if (!(s > 0)) { throw new Error("normal takes a mean and a standard deviation above 0: normal(70, 4)."); }
-    return new Curve(function (x) { return normalBelow((x - m) / s); }, m - 40 * s, m + 40 * s, m);
-  }
-  function degrees(df, doing) {
-    var d = numberOf(df, doing);
-    if (!(d > 0)) { throw new Error(doing + " takes its degrees of freedom, above 0."); }
-    return d;
-  }
-  // tDist(15) is the t curve with 15 degrees of freedom: tDist(15).beyond(2.1) is the two-sided p-value of t = 2.1.
-  function tDist(df) {
-    var d = degrees(df, "tDist");
-    return new Curve(function (t) {
-      var tail = 0.5 * betaBelow(d / (d + t * t), d / 2, 0.5);
-      return t > 0 ? 1 - tail : tail;
-    }, -1e6, 1e6, 0);
-  }
-  // chiSquare(3) is the chi-square curve with 3 degrees of freedom: chiSquare(3).above(7.2) is the p-value of 7.2.
-  function chiSquare(df) {
-    var d = degrees(df, "chiSquare");
-    return new Curve(function (x) { return gammaBelow(d / 2, x / 2); }, 0, 2 * d + 10, null);
-  }
-  // fDist(3, 20) is the F curve with 3 and 20 degrees of freedom.
-  function fDist(top, bottom) {
-    var a = degrees(top, "fDist"), b = degrees(bottom, "fDist");
-    return new Curve(function (x) { return x <= 0 ? 0 : betaBelow(a * x / (a * x + b), a / 2, b / 2); }, 0, 10, null);
-  }
-  // binomial(10, F(1, 4)) is ten tries that each succeed one time in four. .exactly(3), .atMost(3), .atLeast(3)
-  // and .between(2, 5) are exact fractions, and so are .mean() and .variance().
-  function binomial(tries, chance) {
-    var n = wholeOf(tries, "binomial"), p = taken(chance, "binomial"), q = F(1).sub(p);
-    if (n < 0 || n > 2000 || p.n < 0n || q.n < 0n) { throw new Error("binomial takes how many tries, up to 2,000, and the chance of each, from 0 to 1: binomial(10, F(1, 4))."); }
-    function power(base, times) { return times === 0 ? F(1) : base.pow(times); }
-    function exactly(k) {
-      k = wholeOf(k, "binomial");
-      return k < 0 || k > n ? F(0) : choose(n, k).mul(power(p, k)).mul(power(q, n - k));
-    }
-    function between(low, high) {
-      var total = F(0);
-      for (var k = Math.max(0, wholeOf(low, "binomial")); k <= Math.min(n, wholeOf(high, "binomial")); k++) { total = total.add(exactly(k)); }
-      return total;
-    }
-    return {
-      exactly: exactly, between: between,
-      atMost: function (k) { return between(0, k); },
-      atLeast: function (k) { return between(k, n); },
-      mean: function () { return p.mul(n); },
-      variance: function () { return p.mul(q).mul(n); },
-      sd: function () { return rootOr(p.mul(q).mul(n)); }
-    };
-  }
 
   // --- zeros, areas and turning points found by trying numbers ---
 
-  // What a check hands over as a function: its own function of x, or a polynomial in one letter.
-  function curveOf(f, doing) {
-    var g;
-    if (f instanceof Poly) {
-      var all = coefficients(f, doing, true).map(function (c) { return c.toNumber(); });
-      g = function (x) { var y = 0; for (var i = all.length - 1; i >= 0; i--) { y = y * x + all[i]; } return y; };
-    } else if (f instanceof Fn || f instanceof Rational) {
-      g = fnCurve(f, doing);
-    } else if (typeof f === "function") {
-      g = function (x) { var y = f(x); return typeof y === "number" ? y : numberOf(y, doing); };
-    } else {
-      throw new Error(doing + " takes a function of x, as function (x) { return x * x - 2; }, or a polynomial, and then where to look.");
-    }
-    return function (x) {
-      var y = g(x);
-      if (!isFinite(y)) { throw new Error(doing + ": the function has no value at " + x + "."); }
-      return y;
-    };
-  }
-  function halved(g, low, high, atLow) {
-    for (var i = 0; i < 200; i++) {
-      var middle = (low + high) / 2;
-      if (middle === low || middle === high) { break; }
-      var at = g(middle);
-      if (at === 0) { return middle; }
-      if ((at < 0) === (atLow < 0)) { low = middle; } else { high = middle; }
-    }
-    return (low + high) / 2;
-  }
-  // zero(f, 0, 2) is where f is zero between 0 and 2, as a decimal to round. f has to be below zero at one end and
-  // above it at the other.
-  function zero(f, low, high) {
-    var g = curveOf(f, "zero"), a = numberOf(low, "zero"), b = numberOf(high, "zero"), atA = g(a), atB = g(b);
-    if (atA === 0) { return a; }
-    if (atB === 0) { return b; }
-    if ((atA < 0) === (atB < 0)) { throw new Error("zero: the function is " + (atA < 0 ? "below" : "above") + " zero at both " + a + " and " + b + ". Give two numbers with a zero between them, or use zeros."); }
-    return halved(g, a, b, atA);
-  }
-  // zeros(f, -3, 3) is every place between -3 and 3 where f crosses zero, from least to greatest. A place where the
-  // curve only touches zero and turns back is not found.
-  function zeros(f, low, high) {
-    var g = curveOf(f, "zeros"), a = numberOf(low, "zeros"), b = numberOf(high, "zeros"), found = [], steps = 2000;
-    if (!(a < b)) { throw new Error("zeros takes where to look, the lower number first: zeros(f, -3, 3)."); }
-    var x = a, y = g(a);
-    for (var i = 1; i <= steps; i++) {
-      var next = a + (b - a) * i / steps, atNext = g(next);
-      if (y === 0) { found.push(x); } else if (atNext !== 0 && (y < 0) !== (atNext < 0)) { found.push(halved(g, x, next, y)); }
-      x = next; y = atNext;
-    }
-    if (y === 0) { found.push(x); }
-    return found;
-  }
-  // integral(f, 0, 1) is the area under f from 0 to 1, as a decimal to round. It splits each stretch until two
-  // estimates of its area agree, which settles a smooth curve to ten places or so.
-  function integral(f, low, high) {
-    var g = curveOf(f, "integral"), a = numberOf(low, "integral"), b = numberOf(high, "integral"), count = 0, total = 0, panels = 16;
-    function rule(a, atA, b, atB) { var m = (a + b) / 2, atM = g(m); return { m: m, atM: atM, area: (b - a) / 6 * (atA + 4 * atM + atB) }; }
-    function refine(a, atA, b, atB, whole, within, depth) {
-      var left = rule(a, atA, whole.m, whole.atM), right = rule(whole.m, whole.atM, b, atB), gap = left.area + right.area - whole.area;
-      if (++count > 400000) { throw new Error("integral could not settle on a value: the function is too rough here."); }
-      if (depth <= 0 || Math.abs(gap) <= 15 * within) { return left.area + right.area + gap / 15; }
-      return refine(a, atA, whole.m, whole.atM, left, within / 2, depth - 1) + refine(whole.m, whole.atM, b, atB, right, within / 2, depth - 1);
-    }
-    for (var i = 0; i < panels; i++) {
-      var from = a + (b - a) * i / panels, to = a + (b - a) * (i + 1) / panels, atFrom = g(from), atTo = g(to);
-      total += refine(from, atFrom, to, atTo, rule(from, atFrom, to, atTo), 1e-12, 30);
-    }
-    return total;
-  }
-  function lowest(g, a, b, doing) {
-    var steps = 400, best = a, least = g(a), ratio = (Math.sqrt(5) - 1) / 2;
-    if (!(a < b)) { throw new Error(doing + " takes where to look, the lower number first."); }
-    for (var i = 1; i <= steps; i++) { var x = a + (b - a) * i / steps, y = g(x); if (y < least) { least = y; best = x; } }
-    var low = Math.max(a, best - (b - a) / steps), high = Math.min(b, best + (b - a) / steps);
-    var c = high - ratio * (high - low), d = low + ratio * (high - low), atC = g(c), atD = g(d);
-    for (var turn = 0; turn < 200 && high - low > 1e-13 * Math.max(1, Math.abs(low)); turn++) {
-      if (atC < atD) { high = d; d = c; atD = atC; c = high - ratio * (high - low); atC = g(c); } else { low = c; c = d; atC = atD; d = low + ratio * (high - low); atD = g(d); }
-    }
-    var at = (low + high) / 2;
-    return { at: at, value: g(at) };
-  }
-  // minimum(f, 0, 5) is the lowest point of f between 0 and 5: .at is where it is and .value how low. maximum is
-  // the highest. Each is a decimal to round.
-  function minimum(f, low, high) { return lowest(curveOf(f, "minimum"), numberOf(low, "minimum"), numberOf(high, "minimum"), "minimum"); }
-  function maximum(f, low, high) {
-    var g = curveOf(f, "maximum"), found = lowest(function (x) { return -g(x); }, numberOf(low, "maximum"), numberOf(high, "maximum"), "maximum");
-    return { at: found.at, value: -found.value };
-  }
-  // derivative(f, 2) is the slope of f at 2, as a decimal to round.
-  function derivative(f, at) {
-    var g = curveOf(f, "derivative"), x = numberOf(at, "derivative"), h = 1e-3 * Math.max(1, Math.abs(x));
-    function slope(h) { return (g(x + h) - g(x - h)) / (2 * h); }
-    return (4 * slope(h / 2) - slope(h)) / 3;
-  }
   // A polynomial's own derivative and antiderivative are exact: P(1, 0, -3).derivative() is 2x, and
   // P(3, 0, 0).integral(0, 2) is 8, the area under 3x² from 0 to 2.
   // With several letters, say which: .derivative("y") holds the others still. So the slope of a curve F(x, y) = 0
@@ -6128,157 +5260,9 @@
 
   // --- numbers in words, and Roman numerals ---
 
-  var EN_ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
-    "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
-  var EN_TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-  var EN_GROUPS = ["", "thousand", "million", "billion", "trillion"];
-  var EN_PLACES = ["", "tenth", "hundredth", "thousandth", "ten-thousandth", "hundred-thousandth", "millionth"];
-  var EN_ORDINALS = { one: "first", two: "second", three: "third", five: "fifth", eight: "eighth", nine: "ninth", twelve: "twelfth" };
-  var ES_ONES = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce",
-    "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro",
-    "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
-  var ES_TENS = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
-  var ES_HUNDREDS = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"];
-  var ES_ORDINALS = ["", "primero", "segundo", "tercero", "cuarto", "quinto", "sexto", "séptimo", "octavo", "noveno", "décimo", "undécimo", "duodécimo",
-    "decimotercero", "decimocuarto", "decimoquinto", "decimosexto", "decimoséptimo", "decimoctavo", "decimonoveno"];
-  var ES_ORDINAL_TENS = ["", "", "vigésimo", "trigésimo", "cuadragésimo", "quincuagésimo", "sexagésimo", "septuagésimo", "octogésimo", "nonagésimo"];
-  function enBelow1000(n) {
-    var hundreds = Math.floor(n / 100), rest = n % 100, out = [];
-    if (hundreds) { out.push(EN_ONES[hundreds] + " hundred"); }
-    if (rest) { out.push(rest < 20 ? EN_ONES[rest] : EN_TENS[Math.floor(rest / 10)] + (rest % 10 ? "-" + EN_ONES[rest % 10] : "")); }
-    return out.join(" ");
-  }
-  function enWhole(n) {
-    if (n === 0n) { return "zero"; }
-    var out = [];
-    for (var group = 0; n > 0n; group++, n /= 1000n) {
-      var part = Number(n % 1000n);
-      if (part) { out.unshift(enBelow1000(part) + (group ? " " + EN_GROUPS[group] : "")); }
-    }
-    return out.join(" ");
-  }
-  function esBelow1000(n) {
-    if (n === 100) { return "cien"; }
-    var rest = n % 100, out = [];
-    if (n >= 100) { out.push(ES_HUNDREDS[Math.floor(n / 100)]); }
-    if (rest) { out.push(rest < 30 ? ES_ONES[rest] : ES_TENS[Math.floor(rest / 10)] + (rest % 10 ? " y " + ES_ONES[rest % 10] : "")); }
-    return out.join(" ");
-  }
-  // Before mil and millones, uno is said un: veintiún mil, treinta y un millones.
-  function esShort(words) { return words.replace(/veintiuno$/, "veintiún").replace(/uno$/, "un"); }
-  function esBelowMillion(n) {
-    var thousands = Math.floor(n / 1000), rest = n % 1000, out = [];
-    if (thousands) { out.push(thousands === 1 ? "mil" : esShort(esBelow1000(thousands)) + " mil"); }
-    if (rest) { out.push(esBelow1000(rest)); }
-    return out.join(" ");
-  }
-  function esWhole(n) {
-    if (n === 0n) { return "cero"; }
-    var millions = Number(n / 1000000n), rest = Number(n % 1000000n), out = [];
-    if (millions) { out.push(millions === 1 ? "un millón" : esShort(esBelowMillion(millions)) + " millones"); }
-    if (rest) { out.push(esBelowMillion(rest)); }
-    return out.join(" ");
-  }
-  function languageOf(language, doing) {
-    if (language === undefined) { return "en"; }
-    if (language !== "en" && language !== "es") { throw new Error(doing + ' writes English, "en", and Spanish, "es".'); }
-    return language;
-  }
-  // A number in words, which a stated answer matches whether or not it has its hyphens, its "and" or its accents.
-  function Spoken(text) { this.words = text; }
-  kind(Spoken, false);
-  function spokenKey(text) { return bare(text).replace(/-/g, " ").replace(/\band\b/g, " ").replace(/\s+/g, " ").trim(); }
-  Spoken.prototype.text = function () { return this.words; };
-  Spoken.prototype.matches = function (text) { return spokenKey(text) === spokenKey(this.words); };
-  // words(325) is three hundred twenty-five, and words(325, "es") is trescientos veinticinco. A decimal is read by
-  // its place: words("3.45") is three and forty-five hundredths.
-  function words(x, language) {
-    language = languageOf(language, "words");
-    var text = (typeof x === "number" || typeof x === "bigint" ? String(x) : x instanceof F ? decimalText(x) : String(x)).trim().replace(/,/g, "");
-    var m = /^(\d+)(?:\.(\d+))?$/.exec(text), most = language === "en" ? 15 : 12;
-    if (!m || m[1].length > most) { throw new Error('words takes a number from 0 written in digits, of up to ' + most + ' digits: words(325) or words("3.45").'); }
-    var whole = BigInt(m[1]), after = (m[2] || "").replace(/0+$/, "") ? m[2] : "", out = language === "en" ? enWhole(whole) : esWhole(whole);
-    if (after) {
-      if (language !== "en") { throw new Error("words reads a decimal by its place in English only."); }
-      if (after.length > 6) { throw new Error("words reads a decimal to its millionths place."); }
-      var top = BigInt(after), part = enWhole(top) + " " + EN_PLACES[after.length] + (top === 1n ? "" : "s");
-      out = whole === 0n ? part : out + " and " + part;
-    }
-    return new Spoken(out);
-  }
-  // ordinal(3) is third, and ordinal(3, "es") is tercero.
-  function ordinal(x, language) {
-    language = languageOf(language, "ordinal");
-    var n = wholeOf(x, "ordinal");
-    if (n < 1 || n > (language === "en" ? 999999 : 99)) { throw new Error("ordinal takes a whole number from 1 to " + (language === "en" ? "999,999" : "99 in Spanish") + "."); }
-    if (language === "es") { return n < 20 ? ES_ORDINALS[n] : ES_ORDINAL_TENS[Math.floor(n / 10)] + (n % 10 ? " " + ES_ORDINALS[n % 10] : ""); }
-    return enWhole(BigInt(n)).replace(/([a-z]+)$/, function (last) {
-      return EN_ORDINALS[last] || (/y$/.test(last) ? last.slice(0, -1) + "ieth" : last + "th");
-    });
-  }
-  // number("three hundred twenty-five") is 325: a whole number read from its words, in English or Spanish.
-  function number(text) {
-    var said = bare(text).replace(/-/g, " ").split(/\s+/).filter(function (word) { return word && word !== "and" && word !== "y"; });
-    function tableOf(ones, tens, extra) {
-      var table = {};
-      ones.forEach(function (word, n) { table[bare(word)] = n; });
-      tens.forEach(function (word, n) { if (word) { table[bare(word)] = n * 10; } });
-      Object.keys(extra).forEach(function (word) { table[word] = extra[word]; });
-      return table;
-    }
-    var en = tableOf(EN_ONES, EN_TENS, {}), es = tableOf(ES_ONES, ES_TENS, { un: 1, una: 1, veintiun: 21, cien: 100 });
-    ES_HUNDREDS.forEach(function (word, n) { if (word) { es[word] = n * 100; } });
-    function read(table, hundred, groups) {
-      var total = 0, current = 0;
-      for (var i = 0; i < said.length; i++) {
-        var word = said[i];
-        if (Object.prototype.hasOwnProperty.call(table, word)) { current += table[word]; } else if (word === hundred) { current = (current || 1) * 100; } else if (Object.prototype.hasOwnProperty.call(groups, word)) {
-          // Spanish counts its millions in thousands: dos mil millones is two thousand million.
-          if (groups[word] === 1000000 && hundred === null) { total = (total + current || 1) * 1000000; } else { total += (current || 1) * groups[word]; }
-          current = 0;
-        } else { return null; }
-      }
-      return total + current;
-    }
-    var found = said.length ? read(en, "hundred", { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 }) : null;
-    if (found === null && said.length) { found = read(es, null, { mil: 1e3, millon: 1e6, millones: 1e6 }); }
-    if (found === null) { throw new Error('number reads a whole number from its words, in English or Spanish: number("forty-six") is 46. It cannot read "' + text + '".'); }
-    return found;
-  }
-  var ROMAN = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
-  // roman(44) is XLIV, and roman("XLIV") is 44.
-  function roman(x) {
-    function numeral(n) {
-      var out = "";
-      ROMAN.forEach(function (pair) { while (n >= pair[0]) { out += pair[1]; n -= pair[0]; } });
-      return out;
-    }
-    if (typeof x === "string" && /^[IVXLCDM]+$/i.test(x.trim())) {
-      var letters = x.trim().toUpperCase(), total = 0, rest = letters;
-      ROMAN.forEach(function (pair) { while (rest.indexOf(pair[1]) === 0) { total += pair[0]; rest = rest.slice(pair[1].length); } });
-      if (rest || numeral(total) !== letters) { throw new Error(x + " is not a Roman numeral written the usual way."); }
-      return total;
-    }
-    var n = wholeOf(x, "roman");
-    if (n < 1 || n > 3999) { throw new Error("roman takes a whole number from 1 to 3,999, or a Roman numeral in quotes."); }
-    return numeral(n);
-  }
 
   // --- a number written out inside an answer a check builds ---
 
-  // show(F(1, 4), "decimal") is 0.25 and tex(F(1, 4)) is \frac{1}{4}: a number as the key prints it, for a check
-  // that builds its answer from pieces. A decimal the computer worked out is rounded first.
-  function forPrint(value, doing) {
-    if (typeof value === "number" && !Number.isInteger(value)) {
-      if (String(value).replace(/[-.]/g, "").replace(/e.*$/, "").length > 12) { throw new Error(doing + ": " + value + " is a decimal the computer worked out. Round it first: rounded(value, 0.01)."); }
-      return written(value);
-    }
-    var judged = judge(value);
-    if (judged.error) { throw new Error(doing + ": " + judged.error); }
-    return judged.value;
-  }
-  function showFor(value, form) { return show(forPrint(value, "show"), form); }
-  function texFor(value, form) { return tex(forPrint(value, "tex"), form); }
 
   // --- scientific notation ---
 
@@ -6290,7 +5274,6 @@
     if (mantissa.ge(10)) { power += 1; mantissa = mantissa.div(10); }
     return { mantissa: value.n < 0n ? mantissa.neg() : mantissa, power: power };
   }
-  function scientific(x) { return sciParts(taken(x, "scientific")); }
   // The digits of a number after its point, and where they start to repeat for good: 1/6 is 1 then 6 for ever.
   function digitsOf(value) {
     var size = value.abs(), left = size.n % size.d, digits = "", seen = {};
@@ -6766,11 +5749,6 @@
     return out;
   }
 
-  // Tree(branches) is a tree of what can happen, one stage after another: each branch { to, p, then } leads to an
-  // outcome with a chance and goes on with the branches after it. .paths() lists every way through, each with its
-  // .path and its .chance. .chance("R", "R") is the chance of one way, and .chance(function (path) { ... }) the
-  // chance of every way the function takes. .leaves is how many ways there are.
-  function Branches(list) { this.list = list; }
   function branchesOf(list, doing) {
     var how = doing + ' takes the branches of a tree, each with where it leads, its chance and the branches after it: [{ to = "R", p = "3/5", then = [...] }, { to = "B", p = "2/5" }].';
     if (!Array.isArray(list) || !list.length) { throw new Error(how); }
@@ -6779,35 +5757,7 @@
       return { to: typeof one.to === "object" && one.to !== null ? one.to : String(one.to), p: one.p === undefined ? "" : String(one.p).trim(), then: one.then === undefined ? [] : branchesOf(one.then, doing) };
     });
   }
-  function Tree(branches) { return new Branches(branchesOf(branches, "Tree")); }
   function branchName(to) { return typeof to === "string" ? to : String(to.en !== undefined ? to.en : to[Object.keys(to)[0]]); }
-  Branches.prototype.paths = function () {
-    var found = [];
-    (function walk(list, path, chance) {
-      list.forEach(function (one) {
-        var next = path.concat(branchName(one.to)), mine = null;
-        if (chance !== null && one.p !== "" && one.p !== "?") { try { mine = chance.mul(fractionOf(one.p, "Tree")); } catch (error) { mine = null; } }
-        if (one.then.length) { walk(one.then, next, mine); } else { found.push({ path: next, chance: mine }); }
-      });
-    })(this.list, [], F(1));
-    return found;
-  };
-  Object.defineProperty(Branches.prototype, "leaves", { get: function () { return this.paths().length; } });
-  Branches.prototype.chance = function () {
-    var asked = arguments.length === 1 && Array.isArray(arguments[0]) ? arguments[0] : Array.prototype.slice.call(arguments), paths = this.paths(), total = F(0), any = false;
-    var by = typeof asked[0] === "function" ? asked[0] : null, wanted = asked.map(String);
-    if (!asked.length) { throw new Error('chance takes a way through the tree, chance("R", "R"), or a function of the way: chance(function (path) { return path[0] === path[1]; }).'); }
-    paths.forEach(function (one) {
-      // A way named in part is every way that starts so: chance("R") is the chance of R at the first stage.
-      var takes = by ? !!by(one.path.slice()) : wanted.every(function (name, at) { return one.path[at] === name; });
-      if (!takes) { return; }
-      if (one.chance === null) { throw new Error("chance: a branch on the way " + one.path.join(", ") + " has no chance written on it."); }
-      total = total.add(one.chance);
-      any = true;
-    });
-    if (!any && !by) { throw new Error("chance: no way through the tree goes " + wanted.join(", ") + "."); }
-    return total;
-  };
   // A tree set out to draw: every branch with the column it ends in, how far down it stands and the branch it
   // grows from. A node's branches have chances that add up to 1.
   function treeOf(figure) {
@@ -6879,7 +5829,6 @@
       return one.map(function (side) { return String(side).trim(); });
     });
   }
-  function Relation(pairs) { return new Pairs(relationPairs(pairs, "Relation")); }
   // Two things written in a pair are the same thing where they are the same number: 0.5 and 1/2.
   function sameItem(a, b) {
     if (a === b) { return true; }
@@ -6935,11 +5884,6 @@
     if (sign === "/" && size.n === 0n) { throw new Error(doing + ": a rule cannot divide by 0."); }
     if (sign === "^" && (size.d !== 1n || size.n < 0n || size.n > 6n)) { throw new Error(doing + ": a rule raises to a whole power from 0 to 6."); }
     return { sign: sign, size: size };
-  }
-  function Machine(rules) {
-    var list = listOf(arguments);
-    if (!list.length) { throw new Error('Machine takes its rules in turn: Machine(["× 3", "+ 2"]).'); }
-    return new Rules(list.map(function (one) { return ruleOf(one, "Machine"); }));
   }
   Rules.prototype.out = function (input) {
     var value = input instanceof Poly ? input : taken(input, "out");
@@ -7095,35 +6039,6 @@
     return [said];
   }
 
-  // pairing(columns) matches each thing in the first column with the one thing in the second that is equal to it,
-  // as a number or as an expression, and gives the places of the matches in turn: pairing([["2(x + 3)", "x + x"],
-  // ["2x", "2x + 6"]]) is 2, 1: the first thing goes with the second of the other column, and the second with the first. It refuses a thing with no match, or with two.
-  function pairing(columns) {
-    var how = 'pairing takes two columns of things to match: pairing([["2(x + 3)", "x + x"], ["2x", "2x + 6"]]).';
-    if (!Array.isArray(columns) || columns.length !== 2 || !columns.every(function (side) { return Array.isArray(side) && side.length >= 1 && side.length <= 26; })) { throw new Error(how); }
-    function read(item) {
-      var text = String(typeof item === "object" && item !== null ? (item.en !== undefined ? item.en : item[Object.keys(item)[0]]) : item).replace(/\\\(|\\\)/g, "").trim();
-      // A number as it is written, 3/4 or 0.75 or 50%, or arithmetic that comes to one: 2 + 3, 4 × 6.
-      var number = readExact(text);
-      if (number === null) { try { number = constantOf(readMath(text)); } catch (error) { number = null; } }
-      if (isNumber(number)) { return { number: number }; }
-      try { return { poly: P(text) }; } catch (error) { throw new Error("pairing cannot read " + JSON.stringify(text) + " as a number or an expression, so the check says which things match."); }
-    }
-    function same(a, b) {
-      if (a.number && b.number) { return compared(a.number, b.number) === 0; }
-      try { return a.poly && b.poly ? a.poly.eq(b.poly) : (a.poly || b.poly).eq(a.number || b.number); } catch (error) { return false; }
-    }
-    var right = columns[1].map(read);
-    return new Row(columns[0].map(function (item, at) {
-      var mine = read(item), found = [];
-      right.forEach(function (other, k) { if (same(mine, other)) { found.push(k); } });
-      if (found.length !== 1) {
-        throw new Error("pairing: " + (found.length ? "more than one thing" : "nothing") + " in the second column is equal to thing " + (at + 1) + " of the first, " +
-          JSON.stringify(String(typeof item === "object" ? item.en : item)) + ".");
-      }
-      return itemOf(found[0] + 1, "pairing");
-    }));
-  }
 
   // Algebra tiles set out to draw: for each expression how many x² tiles, x tiles and unit tiles it is, below 0
   // for tiles of the other colour. { groups: [{ square, long, unit, letter, text }], notes }.
@@ -7158,83 +6073,9 @@
 
   // --- packing bins ---
 
-  // packed([7, 6, 5, 4, 4, 3, 2, 2], 10) puts each size, in the order given, into the first bin with room for it,
-  // and opens a new bin when none has: the bins, each a list of what went in. "decreasing" takes the largest first.
-  // "next" looks only at the last bin opened, "best" takes the bin it fills most nearly and "worst" the emptiest.
-  function packed(sizes, room, how) {
-    var said = 'packed takes the sizes, what one bin holds and how to pack: packed([7, 6, 5, 4], 10), or with "decreasing", "next", "best" or "worst", as in packed(sizes, 10, "best decreasing").';
-    if (!Array.isArray(sizes) || !sizes.length || room === undefined) { throw new Error(said); }
-    var hold = taken(room, "packed"), way = "first", down = false;
-    String(how === undefined ? "" : how).toLowerCase().split(/[\s-]+/).forEach(function (word) {
-      if (word === "decreasing") { down = true; }
-      else if (["first", "next", "best", "worst"].indexOf(word) >= 0) { way = word; }
-      else if (word !== "" && word !== "fit") { throw new Error(said); }
-    });
-    var all = Array.prototype.map.call(sizes, function (x) { return taken(x, "packed"); }), bins = [], left = [];
-    all.forEach(function (x) { if (x.cmp(F(0)) <= 0 || x.cmp(hold) > 0) { throw new Error("packed: " + x + " does not go into a bin that holds " + hold + "."); } });
-    if (down) { all = all.map(function (x, at) { return { x: x, at: at }; }).sort(function (p, q) { return q.x.cmp(p.x) || p.at - q.at; }).map(function (one) { return one.x; }); }
-    all.forEach(function (x) {
-      var at = -1;
-      left.forEach(function (space, i) {
-        if (space.cmp(x) < 0 || (way === "next" && i !== left.length - 1)) { return; }
-        if (at < 0 || (way === "best" && space.cmp(left[at]) < 0) || (way === "worst" && space.cmp(left[at]) > 0)) { at = i; }
-      });
-      if (at < 0) { bins.push([]); left.push(hold); at = bins.length - 1; }
-      bins[at].push(plainOr(x));
-      left[at] = left[at].sub(x);
-    });
-    return bins;
-  }
 
   // --- sharing seats ---
 
-  // apportion([3200, 1800, 5000], 10, "hamilton") shares 10 seats among three states by their people: the seats of
-  // each, in the order given. The methods are "hamilton", "jefferson", "adams", "webster" and "huntington-hill".
-  function apportion(counts, seats, method) {
-    var said = 'apportion takes the populations, the seats and the method: apportion([3200, 1800, 5000], 10, "hamilton"). The methods are hamilton, jefferson, adams, webster and huntington-hill.';
-    var way = String(method === undefined ? "" : method).toLowerCase().replace(/[^a-z]/g, "");
-    if (way === "huntingtonhill") { way = "hill"; }
-    if (!Array.isArray(counts) || counts.length < 2 || ["hamilton", "jefferson", "adams", "webster", "hill"].indexOf(way) < 0) { throw new Error(said); }
-    var people = Array.prototype.map.call(counts, function (x) { return taken(x, "apportion"); }), total = wholeOf(seats, "apportion");
-    if (total < 1 || people.some(function (p) { return p.cmp(F(0)) <= 0; })) { throw new Error(said); }
-    var tie = "apportion: two of these tie for the last seat, so the method does not say which gets it.";
-    var got = people.map(function () { return 0; });
-    if (way === "hamilton") {
-      // Each takes the whole part of its fair share, and the seats left over go to the largest fractions left.
-      var all = added(people), parts = people.map(function (p, i) {
-        var share = p.mul(total).div(all), whole = share.floor();
-        got[i] = Number(whole.n);
-        return { at: i, rest: share.sub(whole) };
-      });
-      var spare = total - got.reduce(function (a, b) { return a + b; }, 0);
-      parts.sort(function (a, b) { return b.rest.cmp(a.rest) || a.at - b.at; });
-      if (spare > 0 && spare < parts.length && parts[spare - 1].rest.eq(parts[spare].rest)) { throw new Error(tie); }
-      parts.slice(0, spare).forEach(function (part) { got[part.at] += 1; });
-      return new Row(got.map(function (n) { return F(n); }));
-    }
-    if ((way === "adams" || way === "hill") && total < people.length) { throw new Error("apportion: this method gives each of them a seat first, and there are fewer seats than that."); }
-    // The other methods come to this: each seat in turn goes where the people to a seat would be most. They differ
-    // in how a seat is counted: the next whole seat, the one before, halfway between, or the mean of the two that
-    // multiplies them. Null stands for a first seat that nothing outranks.
-    function claim(i) {
-      var n = got[i], p = people[i];
-      if (way === "jefferson") { return p.div(n + 1); }
-      if (way === "webster") { return p.div(2 * n + 1); }
-      if (n === 0) { return null; }
-      return way === "adams" ? p.div(n) : p.mul(p).div(n * (n + 1));
-    }
-    function over(a, b) { return a === null ? (b === null ? 0 : 1) : b === null ? -1 : a.cmp(b); }
-    for (var seat = 0; seat < total; seat++) {
-      var best = 0, tied = 1, top = claim(0);
-      for (var i = 1; i < people.length; i++) {
-        var mine = claim(i), gap = over(mine, top);
-        if (gap > 0) { best = i; top = mine; tied = 1; } else if (gap === 0) { tied += 1; }
-      }
-      if (tied > total - seat) { throw new Error(tie); }
-      got[best] += 1;
-    }
-    return new Row(got.map(function (n) { return F(n); }));
-  }
 
   // --- a vote ---
 
@@ -7244,26 +6085,6 @@
   // .points("A") the Borda points, .prefer("A", "B") the voters who put A above B, and .majority() the votes that
   // are more than half.
   function Votes(names, ballots) { this.names = names; this.ballots = ballots; }
-  function Election() {
-    var given = listOf(arguments);
-    var said = 'Election takes its ballots, each as how many voters and then their order: Election(["12 ABC", "8 BCA", "5 CAB"]). The order is written "ABC", "A > B > C" or "Ana, Ben, Cal", and every ballot puts all the candidates in order.';
-    if (!given.length) { throw new Error(said); }
-    var ballots = given.map(function (one) {
-      var m = typeof one === "string" ? /^\s*(\d+)\s*[:]?\s+(.+?)\s*$/.exec(one) : null;
-      if (Array.isArray(one) && one.length > 2) { m = [null, String(one[0]), Array.prototype.slice.call(one, 1).join(" > ")]; }
-      if (!m) { throw new Error(said); }
-      var order = /[>,]/.test(m[2]) ? m[2].split(/[>,]/) : /\s/.test(m[2]) ? m[2].split(/\s+/) : m[2].split("");
-      order = order.map(function (name) { return name.trim(); }).filter(function (name) { return name !== ""; });
-      var count = wholeOf(m[1], "Election");
-      if (count < 1) { throw new Error(said); }
-      return { count: count, order: order };
-    });
-    var names = ballots[0].order.slice().sort();
-    ballots.forEach(function (ballot) {
-      if (names.length < 2 || ballot.order.slice().sort().join("\n") !== names.join("\n") || names.some(function (name, i) { return name === names[i + 1]; })) { throw new Error(said); }
-    });
-    return new Votes(names, ballots);
-  }
   Votes.prototype.named = function (name) {
     name = String(name).trim();
     if (this.names.indexOf(name) < 0) { throw new Error('This election has no candidate named "' + name + '". Its candidates are ' + this.names.join(", ") + "."); }
@@ -7329,31 +6150,6 @@
 
   // --- power in a weighted vote ---
 
-  // power([4, 3, 2], 6, "banzhaf") is the share of power each voter has when the votes weigh 4, 3 and 2 and a motion
-  // needs 6: the fractions, in the order given. "banzhaf" counts the winning groups a voter cannot leave without
-  // the group losing, and "shapley" the orders of voting in which a voter is the one who tips it.
-  function power(weights, quota, index) {
-    var said = 'power takes the weights, the quota and the index: power([4, 3, 2], 6, "banzhaf") or power([4, 3, 2], 6, "shapley"), for at most 12 voters.';
-    var way = String(index === undefined ? "" : index).toLowerCase().replace(/[^a-z]/g, "");
-    way = way.indexOf("banzhaf") === 0 ? "banzhaf" : way.indexOf("shapley") === 0 ? "shapley" : null;
-    if (!Array.isArray(weights) || !weights.length || weights.length > 12 || quota === undefined || way === null) { throw new Error(said); }
-    var all = Array.prototype.map.call(weights, function (x) { return taken(x, "power"); }), need = taken(quota, "power"), size = all.length;
-    var count = all.map(function () { return 0n; }), orders = [1n], i;
-    for (i = 1; i <= size; i++) { orders.push(orders[i - 1] * BigInt(i)); }
-    for (var group = 0; group < (1 << size); group++) {
-      var weight = F(0), members = 0;
-      for (i = 0; i < size; i++) { if (group >> i & 1) { weight = weight.add(all[i]); members += 1; } }
-      var wins = weight.cmp(need) >= 0;
-      for (i = 0; i < size; i++) {
-        var inside = (group >> i & 1) === 1;
-        if (way === "banzhaf" && wins && inside && weight.sub(all[i]).cmp(need) < 0) { count[i] += 1n; }
-        if (way === "shapley" && !wins && !inside && weight.add(all[i]).cmp(need) >= 0) { count[i] += orders[members] * orders[size - members - 1]; }
-      }
-    }
-    var whole = count.reduce(function (a, b) { return a + b; }, 0n);
-    if (whole === 0n) { throw new Error("power: all of them together do not reach the quota."); }
-    return new Row(count.map(function (c) { return F(c, whole); }));
-  }
 
   /* ---------- reading a stated answer ---------- */
 
@@ -7499,13 +6295,6 @@
     // A number stated in scientific notation or with a bar over its digits is math already, and keeps that form.
     return said === "math" && (read === "scientific" || read === "repeating") ? read : said;
   }
-  // A problem's stated answer as the key prints it: its value and its form. An answer that is text is not read as a
-  // number: a date written 6/12 is not one half.
-  function statedOf(problem) {
-    var form = formOf(problem), read = null;
-    if (form !== "text") { try { read = readNumber(problem.answer); } catch (error) { read = null; } }
-    return { value: form === "text" ? String(problem.answer).trim() : parseAnswer(problem.answer), form: form, style: read ? read.style : {} };
-  }
 
   /* ---------- how a language writes its numbers ---------- */
 
@@ -7572,31 +6361,6 @@
       whole = plain.join(", ");
     }
     return body === text ? whole : text.replace(body, function () { return whole; });
-  }
-  // The ways a number the kit does not read may be written: 7,5 with a decimal comma, or in a language's own digits.
-  // Each comes with how a pack says so.
-  function otherWritings(text) {
-    var own = Array.from(String(text)).filter(function (c) { return /\p{Nd}/u.test(c) && !/[0-9]/.test(c); })[0];
-    if (!own) { return /\d[.,]\d/.test(String(text)) ? [{ table: { decimal: "," }, said: 'decimal = ","' }] : []; }
-    // Each set of digits is ten in a row from its zero.
-    var at = own.codePointAt(0), start = at;
-    while (/\p{Nd}/u.test(String.fromCodePoint(start - 1))) { start -= 1; }
-    var zero = at - (at - start) % 10, digits = "";
-    for (var i = 0; i < 10; i += 1) { digits += String.fromCodePoint(zero + i); }
-    var said = 'digits = "' + digits + '"';
-    return [{ table: { digits: digits }, said: said },
-      { table: { digits: digits, decimal: "٫", thousands: "٬" }, said: said + ', decimal = "٫" and thousands = "٬"' },
-      { table: { digits: digits, decimal: "," }, said: said + ' and decimal = ","' }];
-  }
-  // What to add to a note about text that is a number in another writing, in a pack that has not said its first
-  // language writes numbers that way. fits says whether the text, read that way, is what was looked for.
-  function writingHint(problem, text, fits) {
-    var language = problem.text && typeof problem.text === "object" ? Object.keys(problem.text)[0] : null;
-    if (!language || typeof text !== "string" || marksIn(problem.numbers, language)) { return ""; }
-    var found = otherWritings(text).filter(function (way) {
-      try { var plain = toPlain(text, marksOf(way.table)); return plain !== text && fits(plain); } catch (error) { return false; }
-    })[0];
-    return found ? " If that is how the pack's language writes its numbers, the pack says so and they are read that way: [numbers." + language + "] with " + found.said + "." : "";
   }
   // A pack with what it states made the kit's way, once: each answer and each given is written the way the pack's
   // first language writes numbers, and is read so. Each problem carries how every language writes them, so its text
@@ -7995,29 +6759,6 @@
     return piece;
   }
   function givenInMath(piece, raw, before, after) { return Array.isArray(raw) || /^\\text\{/.test(piece) ? piece : inExpression(piece, before, after); }
-  // Each given or kept value of 0 that a problem's math writes in front of a letter or a bracket, where it prints a
-  // term that is not there: 0x.
-  function zerosInFront(problem, kept) {
-    var out = [];
-    WRITTEN.forEach(function (field) {
-      var table = problem[field];
-      if (!table || typeof table !== "object") { return; }
-      Object.keys(table).forEach(function (language) {
-        [].concat(table[language]).forEach(function (line) {
-          String(line).replace(/\\\(([\s\S]*?)\\\)/g, function (all, math) {
-            math.replace(PLACE, function (place, kind, name, at) {
-              var zero = kind === "given" ? has(problem.given, name) && /^-?0+(?:\.0+)?$/.test(String(problem.given[name]).trim()) : !!kept && has(kept, name) && kept[name].text === "0";
-              var before = beforePlace(math.slice(0, at)), written = kind + "." + name;
-              if (zero && !groupedAt(before) && inFrontAt(before, math.slice(at + place.length)) && out.indexOf(written) < 0) { out.push(written); }
-              return place;
-            });
-            return all;
-          });
-        });
-      });
-    });
-    return out;
-  }
   // marks: how the language of the text writes numbers, where that is not the kit's way. A given and a kept value
   // that is one number are then written that way.
   function fill(text, values, marks) {
@@ -8075,32 +6816,10 @@
     }
     return figure === undefined || figure === null ? null : walk(figure);
   }
-  // Every {given.name} and {kept.name} a picture writes.
-  function placesInPicture(figure) {
-    var out = [];
-    JSON.stringify(figure === undefined ? null : figure, function (key, value) {
-      if (typeof value === "string") { value.replace(PLACE, function (all, kind, name) { out.push({ kind: kind, name: name }); return all; }); }
-      return value;
-    });
-    return out;
-  }
   // Every {given.name} and {kept.name} a problem writes, with the part of the problem it is in.
   var WRITTEN = ["text", "work", "hints", "solution", "steps", "key_steps", "look_for"];
   // A value a check kept is printed where a solution is worked, and not in what the student is asked.
   var KEPT_IN = ["hints", "solution", "steps", "key_steps"];
-  function placesIn(problem) {
-    var out = [];
-    WRITTEN.forEach(function (field) {
-      var table = problem[field];
-      if (!table || typeof table !== "object") { return; }
-      Object.keys(table).forEach(function (language) {
-        [].concat(table[language]).forEach(function (line) {
-          String(line).replace(PLACE, function (all, kind, name) { out.push({ field: field, kind: kind, name: name }); return all; });
-        });
-      });
-    });
-    return out;
-  }
 
   /* ---------- facts a problem takes as known ---------- */
 
@@ -8113,204 +6832,6 @@
   var SIDES = { square: 4, rectangle: 4, rhombus: 4, parallelogram: 4, trapezoid: 4, kite: 4, cuadrado: 4, "rectángulo": 4, rombo: 4,
     paralelogramo: 4, trapecio: 4, cometa: 4, "octógono": 8, "nonágono": 9, circle: 0, oval: 0, ellipse: 0, "círculo": 0, "óvalo": 0, elipse: 0 };
   POLYGONS.forEach(function (names, count) { (names || []).forEach(function (name) { SIDES[name] = count; }); });
-  function nameOf(text, what) {
-    if (typeof text !== "string" || !text.trim()) { throw new Error(what + ' takes a name in quotes, as ' + what + '("' + (what === "coin" ? "dime" : what === "solid" ? "cube" : what === "cut" ? 'cone", "parallel' : "hexagon") + '").'); }
-    return text.trim().toLowerCase().replace(/\s+/g, " ");
-  }
-  function lookedUp(table, text, what) {
-    var name = nameOf(text, what), one = has(table, name) ? name : has(table, name.replace(/e?s$/, "")) ? name.replace(/e?s$/, "") : name.replace(/s$/, "");
-    if (!has(table, one)) { throw new Error(what + " does not know " + JSON.stringify(text) + ". It knows: " + Object.keys(table).join(", ") + "."); }
-    return table[one];
-  }
-  function sides(name) { return lookedUp(SIDES, name, "sides"); }
-  // polygon(5) is "pentagon", and polygon(5, "es") is "pentágono".
-  function polygon(count, language) {
-    var names = POLYGONS[typeof count === "number" ? count : Number(fractionOf(count, "polygon").n)];
-    if (!names) { throw new Error("polygon takes a number of sides from 3 to 12, and gives the name: polygon(5) is \"pentagon\"."); }
-    if (language !== undefined && language !== "en" && language !== "es") { throw new Error('polygon gives a name in "en" or "es". In another language the check holds its own list of names.'); }
-    return names[language === "es" ? 1 : 0];
-  }
-  // A solid with flat faces has faces, edges and vertices. One with a curved surface has flat faces and a curved
-  // one, and books do not agree on its edges, so those are not given. .rolls says whether it has a curved surface
-  // to roll on.
-  var SOLIDS = {};
-  function flatSolid(names, faces, edges, vertices) {
-    names.forEach(function (name) { SOLIDS[name] = Object.freeze({ faces: faces, edges: edges, vertices: vertices, flat: faces, curved: 0, rolls: false }); });
-  }
-  function roundSolid(names, flat) {
-    names.forEach(function (name) {
-      var solid = { flat: flat, curved: 1, rolls: true };
-      ["faces", "edges", "vertices"].forEach(function (part) {
-        Object.defineProperty(solid, part, { get: function () {
-          throw new Error("Books do not agree on the " + part + " of a " + names[0] + ". solid(\"" + names[0] + "\").flat is how many flat faces it has, " + flat + ", and .curved how many curved, 1.");
-        } });
-      });
-      SOLIDS[name] = Object.freeze(solid);
-    });
-  }
-  flatSolid(["cube", "cubo"], 6, 12, 8);
-  flatSolid(["rectangular prism", "cuboid", "box", "prisma rectangular", "caja"], 6, 12, 8);
-  flatSolid(["tetrahedron", "tetraedro"], 4, 6, 4);
-  flatSolid(["octahedron", "octaedro"], 8, 12, 6);
-  flatSolid(["dodecahedron", "dodecaedro"], 12, 30, 20);
-  flatSolid(["icosahedron", "icosaedro"], 20, 30, 12);
-  [[3, "triangular", "triangular"], [4, "square", "cuadrada"], [5, "pentagonal", "pentagonal"], [6, "hexagonal", "hexagonal"], [8, "octagonal", "octagonal"]].forEach(function (base) {
-    var n = base[0];
-    if (n !== 4) { flatSolid([base[1] + " prism", "prisma " + base[2]], n + 2, 3 * n, 2 * n); }
-    flatSolid([base[1] + " pyramid", "pirámide " + base[2]].concat(n === 4 ? ["pirámide cuadrangular"] : []), n + 1, 2 * n, n + 1);
-  });
-  roundSolid(["cylinder", "cilindro"], 2);
-  roundSolid(["cone", "cono"], 1);
-  roundSolid(["sphere", "esfera", "ball"], 0);
-  function solid(name) { return lookedUp(SOLIDS, name, "solid"); }
-  // The flat shape a cut through a solid leaves: cut("cone", "parallel") is "circle", and cut("cone", "parallel",
-  // "es") is "círculo". parallel is level with the base, and perpendicular is square to the base through the middle
-  // of the solid. A picture of a solid with a cut says both, so a check hands it the picture: cut(figure).
-  var CUTS = {
-    cylinder: { parallel: "circle", perpendicular: "rectangle", slanted: "ellipse" },
-    cone: { parallel: "circle", perpendicular: "triangle", slanted: "ellipse" },
-    frustum: { parallel: "circle", perpendicular: "trapezoid", slanted: "ellipse" },
-    sphere: { parallel: "circle", perpendicular: "circle", slanted: "circle" },
-    hemisphere: { parallel: "circle", perpendicular: "semicircle" },
-    cube: { parallel: "square", perpendicular: "square" },
-    "rectangular prism": { parallel: "rectangle", perpendicular: "rectangle" },
-    "triangular prism": { parallel: "triangle", perpendicular: "rectangle" },
-    "pentagonal prism": { parallel: "pentagon", perpendicular: "rectangle" },
-    "hexagonal prism": { parallel: "hexagon", perpendicular: "rectangle" },
-    "octagonal prism": { parallel: "octagon", perpendicular: "rectangle" },
-    "trapezoidal prism": { parallel: "trapezoid", perpendicular: "rectangle" },
-    "triangular pyramid": { parallel: "triangle", perpendicular: "triangle" },
-    "square pyramid": { parallel: "square", perpendicular: "triangle" },
-    "rectangular pyramid": { parallel: "rectangle", perpendicular: "triangle" },
-    "pentagonal pyramid": { parallel: "pentagon", perpendicular: "triangle" },
-    "hexagonal pyramid": { parallel: "hexagon", perpendicular: "triangle" },
-    "octagonal pyramid": { parallel: "octagon", perpendicular: "triangle" }
-  };
-  CUTS.box = CUTS.cuboid = CUTS["rectangular prism"];
-  CUTS.prism = CUTS["triangular prism"]; CUTS.pyramid = CUTS["square pyramid"];
-  var CUT_ES = { circle: "círculo", rectangle: "rectángulo", ellipse: "elipse", triangle: "triángulo", trapezoid: "trapecio", semicircle: "semicírculo",
-    square: "cuadrado", pentagon: "pentágono", hexagon: "hexágono", octagon: "octágono" };
-  // The name of the solid a picture draws, as the table of cuts knows it.
-  function solidDrawn(figure) {
-    var bases = { 3: "triangular", 5: "pentagonal", 6: "hexagonal", 8: "octagonal" }, kind = figure.solid;
-    if (Array.isArray(figure.box)) { return "rectangular prism"; }
-    if (kind === "pyramid") { return (has(bases, figure.sides) ? bases[figure.sides] : Array.isArray(figure.base) ? "rectangular" : "square") + " pyramid"; }
-    if (kind === "prism") { return (has(bases, figure.sides) ? bases[figure.sides] : Array.isArray(figure.trapezoid) ? "trapezoidal" : "triangular") + " prism"; }
-    return kind;
-  }
-  function cutLeaves(name, how, language) {
-    if (name && typeof name === "object") {
-      if (name.cut === undefined) { throw new Error('cut(figure) names the shape the cut in the picture leaves, and this picture has no cut. Give it one, such as cut = "parallel", or name the solid: cut("cone", "parallel").'); }
-      language = how; how = name.cut; name = solidDrawn(name);
-    }
-    var shapes = lookedUp(CUTS, name, "cut");
-    if (typeof how !== "string" || !has(shapes, how)) {
-      throw new Error("cut takes a solid and how it is cut: " + Object.keys(shapes).map(function (way) { return "cut(" + JSON.stringify(nameOf(name, "cut")) + ", \"" + way + "\")"; }).join(", ") +
-        ". parallel is level with the base, and perpendicular is square to the base through the middle." + (has(shapes, "slanted") ? "" : " The shape a slanted cut leaves on this solid depends on where it runs."));
-    }
-    if (language !== undefined && language !== "en" && language !== "es") { throw new Error('cut gives a name in "en" or "es". In another language the check holds its own list of names.'); }
-    return language === "es" ? CUT_ES[shapes[how]] : shapes[how];
-  }
-  // ---- Buildings of unit cubes, nets of squares, the cells about sites, and tiles that make a shape ----
-  function layoutOf(layout, most, how) {
-    var ok = Array.isArray(layout) && layout.length > 0 && layout.every(function (row) {
-      return Array.isArray(row) && row.length > 0 && row.length === layout[0].length &&
-        row.every(function (n) { return typeof n === "number" && n % 1 === 0 && n >= 0 && n <= most; });
-    });
-    if (!ok) { throw new Error(how); }
-    return layout;
-  }
-  // A solid of unit cubes by its layout: its rows from the back to the front, each a list of how many cubes stand at
-  // each spot from left to right. building([[2, 1, 1]]).cubes is 4, .front is [2, 1, 1], the height of each column
-  // seen from the front, .side is [2], seen from the right with the front on the left, .top is [[1, 1, 1]], .seen
-  // is how many squares each view has, { front: 4, side: 2, top: 3 }, and .surface is 18, the squares on its outside,
-  // the ones it stands on among them.
-  function building(layout) {
-    layoutOf(layout, 1000, "building takes the layout of a solid of unit cubes: its rows from the back to the front, each a list of how many cubes stand at each spot from left to right, as building([[2, 1, 1], [1, 0, 0]]).");
-    var rows = layout.length, cols = layout[0].length, cubes = 0, surface = 0, front = [], side = [], top = [], r, c;
-    function at(row, col) { return row >= 0 && row < rows && col >= 0 && col < cols ? layout[row][col] : 0; }
-    for (r = 0; r < rows; r++) {
-      top.push(Object.freeze(layout[r].map(function (n) { return n > 0 ? 1 : 0; })));
-      for (c = 0; c < cols; c++) {
-        var n = layout[r][c];
-        cubes += n;
-        surface += (n > 0 ? 2 : 0) + Math.max(0, n - at(r - 1, c)) + Math.max(0, n - at(r + 1, c)) + Math.max(0, n - at(r, c - 1)) + Math.max(0, n - at(r, c + 1));
-      }
-    }
-    for (c = 0; c < cols; c++) { front.push(Math.max.apply(null, layout.map(function (row) { return row[c]; }))); }
-    for (r = rows - 1; r >= 0; r--) { side.push(Math.max.apply(null, layout[r])); }
-    function total(list) { return list.reduce(function (sum, one) { return sum + one; }, 0); }
-    return Object.freeze({ cubes: cubes, surface: surface, front: Object.freeze(front), side: Object.freeze(side), top: Object.freeze(top),
-      seen: Object.freeze({ front: total(front), side: total(side), top: total(top.map(total)) }) });
-  }
-  // Whether squares laid edge to edge fold into a cube: folds([[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]]) is true.
-  // A cube rolled over the squares leaves one face on each. The net folds when no face is left on two squares.
-  var ROLLS = [[-1, 0, [2, 3, 1, 0, 4, 5]], [1, 0, [3, 2, 0, 1, 4, 5]], [0, -1, [4, 5, 2, 3, 1, 0]], [0, 1, [5, 4, 2, 3, 0, 1]]];
-  function folds(layout) {
-    layoutOf(layout, 1, "folds takes a net of squares: its rows from the top, each a list with 1 where a square is and 0 where none is, as folds([[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]]).");
-    var first = null, squares = 0, seen = {}, faces = {}, reached = 0;
-    layout.forEach(function (row, r) { row.forEach(function (n, c) { if (n) { squares += 1; first = first || [r, c]; } }); });
-    if (squares !== 6) { return false; }
-    var queue = [{ at: first, cube: [0, 1, 2, 3, 4, 5] }];
-    seen[first.join()] = true;
-    while (queue.length) {
-      var here = queue.shift();
-      reached += 1;
-      faces[here.cube[0]] = true;
-      ROLLS.forEach(function (roll) {
-        var r = here.at[0] + roll[0], c = here.at[1] + roll[1];
-        if (r < 0 || r >= layout.length || c < 0 || c >= layout[0].length || !layout[r][c] || seen[r + "," + c]) { return; }
-        seen[r + "," + c] = true;
-        queue.push({ at: [r, c], cube: roll[2].map(function (face) { return here.cube[face]; }) });
-      });
-    }
-    return reached === 6 && Object.keys(faces).length === 6;
-  }
-  function sitesOf(sites, what, how) {
-    if (!Array.isArray(sites) || sites.length < 2 || sites.length > 12) { throw new Error(how); }
-    return sites.map(function (site) {
-      if (!Array.isArray(site) || site.length < 2) { throw new Error(how); }
-      return [fractionOf(site[0], what), fractionOf(site[1], what)];
-    });
-  }
-  function farApart(p, q) { var dx = p[0].sub(q[0]), dy = p[1].sub(q[1]); return dx.mul(dx).add(dy.mul(dy)); }
-  // The site nearest a place: nearest([[2, 2, "A"], [8, 2, "B"], [5, 8, "C"]], [7, 4]) is [8, 2, "B"], the site as
-  // it was given, so its name is nearest(sites, place)[2].
-  function nearest(sites, place) {
-    var how = 'nearest takes two to twelve sites and a place, as nearest([[2, 2, "A"], [8, 2, "B"]], [7, 4]), and gives the site nearest the place.';
-    var points = sitesOf(sites, "nearest", how);
-    if (!Array.isArray(place) || place.length < 2) { throw new Error(how); }
-    var from = [fractionOf(place[0], "nearest"), fractionOf(place[1], "nearest")], best = 0, tied = false;
-    points.forEach(function (point, i) {
-      var order = i === 0 ? 1 : farApart(point, from).cmp(farApart(points[best], from));
-      if (i > 0 && order < 0) { best = i; tied = false; } else if (i > 0 && order === 0) { tied = true; }
-    });
-    if (tied) { throw new Error("nearest: two sites are equally near (" + from[0] + ", " + from[1] + "), which is on the edge between their cells."); }
-    return sites[best];
-  }
-  // The corners of the cells about sites: each is where three cells or more meet, as far from each of three sites as
-  // from the others, with no site nearer. voronoi([[2, 2], [8, 2], [5, 8]]).vertices is [[5, 17/4]], exactly.
-  function voronoi(sites) {
-    var how = "voronoi takes two to twelve sites, as voronoi([[2, 2], [8, 2], [5, 8]]), and gives the corners of their cells as .vertices, from left to right.";
-    var points = sitesOf(sites, "voronoi", how), found = [], i, j, k;
-    function square(p) { return p[0].mul(p[0]).add(p[1].mul(p[1])); }
-    for (i = 0; i < points.length; i++) {
-      for (j = i + 1; j < points.length; j++) {
-        for (k = j + 1; k < points.length; k++) {
-          var a = points[i], b = points[j], c = points[k];
-          var twice = F(2).mul(a[0].mul(b[1].sub(c[1])).add(b[0].mul(c[1].sub(a[1]))).add(c[0].mul(a[1].sub(b[1]))));
-          if (twice.eq(0)) { continue; }
-          var x = square(a).mul(b[1].sub(c[1])).add(square(b).mul(c[1].sub(a[1]))).add(square(c).mul(a[1].sub(b[1]))).div(twice);
-          var y = square(a).mul(c[0].sub(b[0])).add(square(b).mul(a[0].sub(c[0]))).add(square(c).mul(b[0].sub(a[0]))).div(twice);
-          var corner = [x, y], far = farApart(corner, a);
-          if (points.some(function (p) { return farApart(corner, p).lt(far); })) { continue; }
-          if (!found.some(function (one) { return one[0].eq(x) && one[1].eq(y); })) { found.push(corner); }
-        }
-      }
-    }
-    found.sort(function (p, q) { return p[0].cmp(q[0]) || p[1].cmp(q[1]); });
-    return Object.freeze({ vertices: Object.freeze(found.map(function (corner) { return Object.freeze(corner); })) });
-  }
   // Flat pieces to make shapes from. Pattern blocks have sides of 1, and 2 along the foot of the trapezoid. The seven
   // pieces of a tangram are measured by the side of its square, 1. Each is its corners in turn, anticlockwise from
   // its first, with its first side along the floor. A rectangle and a right triangle take their own size.
@@ -8520,290 +7041,15 @@
     return out;
   }
 
-  // The day of the week of a date, weekday("2027-03-12"), or of a day of the month a calendar picture shows,
-  // weekday(figure.calendar, 12): its name, as Tuesday is.
-  var WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  function weekday(when, day) {
-    var said = 'weekday takes a date, weekday("2027-03-12"), or the month of a calendar and a day of it, weekday(figure.calendar, 12)';
-    var date = day === undefined ? NaN : Number(String(day)), found = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(Array.isArray(when) ? "" : String(when).trim()), days, first;
-    if (Array.isArray(when) && when.length === 2) {
-      days = Number(when[0]);
-      first = WEEKDAY_NAMES.map(function (name) { return name.toLowerCase(); }).indexOf(String(when[1]).toLowerCase());
-      if (first < 0) { throw new Error(said + ". " + String(when[1]) + " is not a day of the week."); }
-    } else if (found && Number(found[2]) >= 1 && Number(found[2]) <= 12) {
-      days = new Date(Date.UTC(Number(found[1]), Number(found[2]), 0)).getUTCDate();
-      first = new Date(Date.UTC(Number(found[1]), Number(found[2]) - 1, 1)).getUTCDay();
-      if (found[3]) { date = Number(found[3]); }
-    } else { throw new Error(said + "."); }
-    if (!(date % 1 === 0 && date >= 1 && date <= days)) { throw new Error(said + ". The day is a whole number from 1 to " + days + (isNaN(date) ? "" : ", not " + String(day === undefined ? date : day)) + "."); }
-    return WEEKDAY_NAMES[(first + date - 1) % 7];
-  }
-  // What a coin of the United States is worth, in cents.
-  // And a coin of the euro or the pound, by what is written on it: 20c and 50p, €1 and £2.
-  var COIN_CENTS = { penny: 1, nickel: 5, dime: 10, quarter: 25, "half dollar": 50, dollar: 100, "dollar coin": 100,
-    "1c": 1, "2c": 2, "5c": 5, "10c": 10, "20c": 20, "50c": 50, "€1": 100, "€2": 200, "1p": 1, "2p": 2, "5p": 5, "10p": 10, "20p": 20, "50p": 50, "£1": 100, "£2": 200 };
-  function coin(name) {
-    var text = nameOf(name, "coin");
-    return lookedUp(COIN_CENTS, text === "pennies" ? "penny" : text, "coin");
-  }
 
   /* ---------- facts the problem's own words name ---------- */
 
-  // A problem that names minutes and hours has a 60 in it that it never writes, and the kit holds that fact. So a
-  // check that turns one into the other with some other number can be asked about it.
-  // The unit names looked for, by the language the words are in. Short forms are left out, since "in", "m", "s" and
-  // "c" are words and letters of their own, and so are "second" and "segundo", which also say which one of a row.
-  var UNIT_WORDS = {
-    en: ("inch inches foot feet yard yards mile miles millimeter millimeters millimetre millimetres centimeter centimeters centimetre centimetres " +
-      "meter meters metre metres kilometer kilometers kilometre kilometres ounce ounces pound pounds ton tons milligram milligrams gram grams " +
-      "kilogram kilograms cup cups pint pints quart quarts gallon gallons milliliter milliliters millilitre millilitres liter liters litre litres " +
-      "seconds minute minutes hour hours day days week weeks month months year years").split(" "),
-    es: ("pulgada pulgadas pie pies yarda yardas milla millas milimetro milimetros centimetro centimetros metro metros kilometro kilometros onza onzas " +
-      "libra libras tonelada toneladas miligramo miligramos gramo gramos kilogramo kilogramos taza tazas pinta pintas galon galones mililitro " +
-      "mililitros litro litros segundos minuto minutos hora horas dia dias semana semanas mes meses ano anos").split(" ")
-  };
-  var COIN_WORDS = { nickel: 5, nickels: 5, dime: 10, dimes: 10, quarter: 25, quarters: 25 };
-  // The units a text names, by kind: { time: { min: "minutes", h: "hours" } }, each under its short name with the word
-  // the text used. With no language, a name in either is taken.
-  function unitsNamed(text, language) {
-    var found = {}, lists = language === "es" ? [UNIT_WORDS.es] : language === undefined ? [UNIT_WORDS.en, UNIT_WORDS.es] : language === "en" ? [UNIT_WORDS.en] : [];
-    bare(text).split(/[^a-z]+/).forEach(function (word) {
-      if (!lists.some(function (list) { return list.indexOf(word) >= 0; })) { return; }
-      var unit = UNITS[word];
-      found[unit.family] = found[unit.family] || {};
-      if (!has(found[unit.family], unit.name)) { found[unit.family][unit.name] = { unit: unit, word: word }; }
-    });
-    return found;
-  }
-  // Each pair of units of one kind, the larger first, with how many of the smaller make it.
-  function pairsOf(named) {
-    var out = [];
-    Object.keys(named).forEach(function (family) {
-      var units = Object.keys(named[family]).map(function (name) { return named[family][name]; }).sort(function (a, b) { return a.unit.size.lt(b.unit.size) ? 1 : -1; });
-      units.forEach(function (big, i) {
-        units.slice(i + 1).forEach(function (small) {
-          var factor = big.unit.size.div(small.unit.size);
-          if (factor.d === 1n) { out.push({ family: family, number: String(factor.n), big: big, small: small }); }
-        });
-      });
-    });
-    return out;
-  }
-  // The facts a problem's words name: units in its text and in the unit of its answer, and coins.
-  function factsNamed(problem) {
-    var units = {}, coins = {};
-    function read(text, language) {
-      var named = unitsNamed(text, language);
-      Object.keys(named).forEach(function (family) {
-        units[family] = units[family] || {};
-        Object.keys(named[family]).forEach(function (name) { if (!has(units[family], name)) { units[family][name] = named[family][name]; } });
-      });
-      if (language !== "en") { return; }
-      var words = bare(text).split(/[^a-z]+/), money = words.some(function (word) { return /^(cents?|coins?|nickels?|dimes?|penny|pennies)$/.test(word); });
-      words.forEach(function (word) { if (has(COIN_WORDS, word) && (money || !/^quarter/.test(word))) { coins[word.replace(/s$/, "")] = COIN_WORDS[word]; } });
-    }
-    Object.keys(problem.text && typeof problem.text === "object" ? problem.text : {}).forEach(function (language) {
-      read([].concat(problem.text[language]).join(" "), language);
-      var unit = problem.unit && typeof problem.unit === "object" ? problem.unit[language] : problem.unit;
-      if (typeof unit === "string") { read(unit, language); }
-    });
-    var facts = pairsOf(units).map(function (pair) {
-      return { kind: pair.family, number: pair.number, names: pair.small.word + " and " + pair.big.word,
-        says: "1 " + pair.big.unit.name + " is " + pair.number + " " + pair.small.unit.name,
-        kit: 'Amount(1, "' + pair.big.unit.name + '").to("' + pair.small.unit.name + '")', call: "Amount" };
-    });
-    Object.keys(coins).forEach(function (name) {
-      facts.push({ kind: "coin " + name, number: String(coins[name]), names: "a " + name, says: "a " + name + " is " + coins[name] + " cents",
-        kit: 'coin("' + name + '")', call: "coin" });
-    });
-    return facts;
-  }
-  var TENS = /^10+$/;
-  // What each piece of code does about those facts. Nothing is said where the code uses the fact's number or has
-  // the kit look it up. Where it does neither and puts another number in its place, a number it takes as known
-  // without a name or a power of ten the problem does not state, that is a doubt.
-  function factDoubts(problem, codes, stated) {
-    var facts = factsNamed(problem), out = [];
-    if (!facts.length) { return out; }
-    var percent = Object.keys(problem.text || {}).some(function (language) { return /%|percent|per cent|por ciento/i.test([].concat(problem.text[language]).join(" ")); });
-    var numbers = facts.map(function (fact) { return fact.number; });
-    codes.forEach(function (pair) {
-      if (!pair[1]) { return; }
-      var all = piecesOf(pair[1]), wrote = {}, called = {}, taken = [], tens = [], deep = 0, inside = [];
-      all.forEach(function (piece, i) {
-        var before = all[i - 1] || {};
-        if (piece.word && (all[i + 1] || {}).mark === "(") { called[piece.word] = true; }
-        if (piece.mark === "(") {
-          deep += 1;
-          // known(14) takes 14 as known and does not say what fact it is. known(180, "degrees in a triangle") does.
-          if (before.word === "known") { inside.push({ deep: deep, numbers: [], named: false, commas: 0 }); }
-        }
-        var call = inside[inside.length - 1];
-        var written = piece.number !== undefined ? [plain(piece.number)] : piece.text !== undefined ? writtenIn(piece.text).map(plain) : [];
-        written.forEach(function (number) { wrote[number] = true; });
-        if (call) {
-          if (piece.mark === "," && deep === call.deep) { call.commas += 1; }
-          if (call.commas === 0) { call.numbers = call.numbers.concat(written); } else if (piece.text !== undefined && deep === call.deep) { call.named = true; }
-        } else if (piece.number !== undefined && TENS.test(plain(piece.number)) && !stated[plain(piece.number)] && !(percent && plain(piece.number) === "100")) {
-          if (tens.indexOf(plain(piece.number)) < 0) { tens.push(plain(piece.number)); }
-        }
-        if (piece.mark === ")") {
-          if (call && call.deep === deep) {
-            inside.pop();
-            if (!call.named) { call.numbers.forEach(function (number) { if (!/^(0|1|2|10+|0\.0*1)$/.test(number) && numbers.indexOf(number) < 0 && taken.indexOf(number) < 0) { taken.push(number); } }); }
-          }
-          deep -= 1;
-        }
-      });
-      var kinds = [];
-      facts.forEach(function (fact) { if (kinds.indexOf(fact.kind) < 0) { kinds.push(fact.kind); } });
-      kinds.forEach(function (kind) {
-        var mine = facts.filter(function (fact) { return fact.kind === kind; }), coin = mine[0].call === "coin";
-        // Metric units are powers of ten apart, and two of them written may be multiplied into the one that is needed.
-        var metric = mine.every(function (fact) { return TENS.test(fact.number); });
-        var used = called[mine[0].call] || mine.some(function (fact) { return wrote[fact.number]; }) ||
-          (metric && Object.keys(wrote).filter(function (number) { return TENS.test(number); }).length > 1);
-        var odd = coin ? taken : taken.concat(tens.filter(function (number) { return !mine.some(function (fact) { return fact.number === number; }); }));
-        if (used || !odd.length) { return; }
-        var fact = mine[0], number = odd[0], known = taken.indexOf(number) >= 0;
-        out.push("The problem names " + fact.names + ", and " + fact.says + ". " + pair[0] + " never uses " + fact.number + ": it " +
-          (known ? "takes " + number + " as known" : "uses " + number + ", which the problem does not state") + ". If it " + (coin ? "counts what the coin is worth" : "turns one into the other") + ", it needs the " +
-          fact.number + ", or the kit can look it up: " + fact.kit + ". If the " + number + " is another fact, " +
-          (known ? 'say which: known(' + number + ', "what it is").' : "mark it as known: known(" + number + ")."));
-      });
-    });
-    return out;
-  }
-  // The answer in one unit and the problem's amounts in another of the same kind, with nothing that turns one into
-  // the other: a tank 2.5 ft long and 1.5 ft wide that holds 7.5 cu ft, a height asked in inches, and a check that
-  // divides 7.5 by 3.75 and gives 2, which is feet. The units the amounts are in are those written after a number in
-  // the text (2.5 ft, {given.v} cu ft, 3\(\text{ in}\)) and the picture's unit. "in" alone after a number is left out,
-  // since 5 in all is no length. Nothing is said where the problem states an amount in the answer's unit, where the
-  // check writes the number that turns one into the other or reads one the problem states, or where it has the kit do
-  // it with Amount.
-  function unconvertedDoubts(problem, code) {
-    if (!code || !problem.text || typeof problem.text !== "object") { return []; }
-    var languages = Object.keys(problem.text), answer = null;
-    languages.some(function (language) { var word = unitIn(problem, language); answer = word ? measured(word) : null; return !!answer; });
-    if (!answer) { return []; }
-    var named = {};
-    function add(word) {
-      var one = measured(word);
-      if (one && one.unit.family === answer.unit.family) { named[one.unit.name] = one.unit; }
-    }
-    if (problem.figure && typeof problem.figure === "object" && typeof problem.figure.unit === "string") { add(problem.figure.unit); }
-    var after = /(?:\d|\})\s*(?:\\\)\s*)?(?:\\(?:text|mathrm)\s*\{\s*)?((?:sq\.?|square|cu\.?|cubic)\s+)?([A-Za-zÀ-ÿ]+\.?)(\s*\})?/g;
-    languages.forEach(function (language) {
-      var words = [].concat(problem.text[language]).join(" "), hit;
-      after.lastIndex = 0;
-      while ((hit = after.exec(words))) {
-        if (bare(hit[2]) === "in" && !hit[3]) { continue; }
-        add((hit[1] || "") + hit[2]);
-      }
-    });
-    var names = Object.keys(named);
-    if (!names.length || has(named, answer.unit.name)) { return []; }
-    var stated = statedIn(problem), wrote = {}, called = {}, all = piecesOf(code);
-    all.forEach(function (piece, i) {
-      if (piece.number !== undefined) { wrote[plain(piece.number)] = true; }
-      if (piece.word && (all[i + 1] || {}).mark === "(") { called[piece.word] = true; }
-    });
-    if (called.Amount) { return []; }
-    var from = named[names[0]], factor = from.size.div(answer.unit.size), numbers = [];
-    [factor, factor.pow(answer.power)].forEach(function (one) {
-      [one.n, one.d].forEach(function (part) { if (part > 1n && numbers.indexOf(String(part)) < 0) { numbers.push(String(part)); } });
-    });
-    if (!numbers.length || numbers.some(function (number) { return wrote[number] || stated[number]; })) { return []; }
-    var big = factor.gt(1) ? from : answer.unit, small = big === from ? answer.unit : from, each = big.size.div(small.size);
-    return ["The problem gives its amounts in " + from.name + ", and the answer is in " + answer.word + ". check never turns one into the other: 1 " + big.name + " is " +
-      show(each) + " " + small.name + ". Use the fact, or have the kit do it: Amount(1, \"" + from.name + "\").to(\"" + answer.unit.name + "\"). Or give the answer in " + from.name + "."];
-  }
-  // A fact a check names is checked where the kit holds it: known(14, "ounces in a pound") is refused, since a
-  // pound is 16 ounces.
-  function nameChecked(value, name) {
-    var judged = judge(value), number = judged.error ? null : judged.value;
-    if (!(number instanceof F)) { return; }
-    var pairs = pairsOf(unitsNamed(name)), words = bare(name).split(/[^a-z]+/), coin = words.filter(function (word) { return has(COIN_WORDS, word); })[0];
-    if (pairs.length === 1 && !number.eq(F(pairs[0].number)) && !number.mul(F(pairs[0].number)).eq(1)) {
-      throw new Error("known(" + number + ', "' + name + '"): 1 ' + pairs[0].big.unit.name + " is " + pairs[0].number + " " + pairs[0].small.unit.name +
-        ". Use that number, or have the kit turn one into the other: Amount(1, \"" + pairs[0].big.unit.name + '").to("' + pairs[0].small.unit.name + '").');
-    }
-    if (!pairs.length && coin && words.some(function (word) { return /^cents?$/.test(word); }) && !number.eq(COIN_WORDS[coin])) {
-      throw new Error("known(" + number + ', "' + name + '"): a ' + coin.replace(/s$/, "") + " is " + COIN_WORDS[coin] + ' cents. The kit looks it up: coin("' + coin.replace(/s$/, "") + '").');
-    }
-  }
 
   /* ---------- the place a problem asks to round to ---------- */
 
-  // "to the nearest tenth" names 0.1, "to two decimal places" 0.01 and "a la centena más cercana" 100. A check that
-  // rounds to another place than its problem names is asked about it.
-  var PLACE_WORDS = { tenth: "0.1", tenths: "0.1", hundredth: "0.01", hundredths: "0.01", thousandth: "0.001", thousandths: "0.001", whole: "1", integer: "1",
-    one: "1", ones: "1", unit: "1", ten: "10", tens: "10", hundred: "100", hundreds: "100", thousand: "1000", thousands: "1000", cent: "0.01", penny: "0.01", dollar: "1",
-    decima: "0.1", centesima: "0.01", milesima: "0.001", unidad: "1", entero: "1", decena: "10", centena: "100", millar: "1000", centavo: "0.01", centimo: "0.01" };
-  var PLACES_COUNTED = { one: "0.1", "1": "0.1", two: "0.01", "2": "0.01", three: "0.001", "3": "0.001", un: "0.1", una: "0.1", dos: "0.01", tres: "0.001" };
-  function placesNamed(problem) {
-    var out = [];
-    function add(step) { if (step && out.indexOf(step) < 0) { out.push(step); } }
-    Object.keys(problem.text && typeof problem.text === "object" ? problem.text : {}).forEach(function (language) {
-      var text = " " + bare([].concat(problem.text[language]).join(" ")).replace(/[^a-z0-9.,]+/g, " ") + " ";
-      // "Which ten is 3 nearest: 0 or 10?" offers two answers and names no place, and nothing is rounded to 0.
-      text.replace(/ (?:nearest|closest) (\d+(?:\.\d+)?|[a-z]+)/g, function (all, word, at) {
-        if (!/^\d/.test(word)) { add(PLACE_WORDS[word]); }
-        else if (/[1-9]/.test(word) && !/^ or \d/.test(text.slice(at + all.length))) { add(plain(word.replace(/\.$/, ""))); }
-        return all;
-      });
-      text.replace(/ ([a-z]+) mas (?:cercan[oa]|proxim[oa]) /g, function (all, word) { add(PLACE_WORDS[word]); return all; });
-      text.replace(/ (\d|[a-z]+) (?:decimal places?|decimals|decimales|cifras decimales|lugares decimales) /g, function (all, count) { add(PLACES_COUNTED[count]); return all; });
-    });
-    return out;
-  }
-  // The place each rounded( ) in a piece of code rounds to, where it is written out: rounded(x, 0.01), rounded(x, F("0.01")),
-  // rounded(x, F(1, 100)), and rounded(x), which rounds to a whole number. Null where any of them is worked out.
-  function stepsRounded(code) {
-    var all = piecesOf(code), out = [], unknown = false;
-    all.forEach(function (piece, i) {
-      if (piece.word !== "rounded" || (all[i + 1] || {}).mark !== "(" || (all[i - 1] || {}).mark === ".") { return; }
-      var deep = 0, parts = [[]];
-      for (var j = i + 1; j < all.length; j++) {
-        var mark = all[j].mark;
-        if (mark && "([{".indexOf(mark) >= 0) { deep += 1; if (deep === 1) { continue; } }
-        if (mark && ")]}".indexOf(mark) >= 0) { deep -= 1; if (deep === 0) { break; } }
-        if (mark === "," && deep === 1) { parts.push([]); continue; }
-        parts[parts.length - 1].push(all[j]);
-      }
-      var step = parts[1], shape = (step || []).map(function (one) { return one.word || one.mark || (one.number !== undefined ? "n" : "t"); }).join(" ");
-      try {
-        if (!step) { out.push("1"); }
-        else if (shape === "n") { out.push(plain(step[0].number)); }
-        else if (shape === "t" || shape === "F ( t )" || shape === "F ( n )") { var one = step[step.length === 1 ? 0 : 2]; out.push(plain(decimalText(F(String(one.number !== undefined ? one.number : one.text).trim())))); }
-        else if (shape === "F ( n , n )") { out.push(plain(decimalText(F(step[2].number).div(F(step[4].number))))); }
-        else { unknown = true; }
-      } catch (error) { unknown = true; }
-    });
-    return unknown ? null : out;
-  }
-  function placeDoubt(problem, name) {
-    var asked = placesNamed(problem), steps = problem[name] ? stepsRounded(problem[name]) : null;
-    if (asked.length !== 1 || !steps || !steps.length || steps.indexOf(asked[0]) >= 0) { return ""; }
-    // A percent is held as a fraction of the whole, so the nearest hundredth of a percent is rounded to 0.0001.
-    if ((problem.show_as === "percent" || /%\s*$/.test(String(problem.answer))) && steps.indexOf(plain(decimalText(F(asked[0]).div(100)))) >= 0) { return ""; }
-    return "The problem asks to round to " + asked[0] + ", and " + name + " rounds to " + steps.join(" and to ") + ". Round to the place the problem names: rounded(value, " + asked[0] + ").";
-  }
 
   /* ---------- answer checks ---------- */
 
-  function range(a, b, step) {
-    if (b === undefined) { b = a; a = 0; }
-    step = step || 1;
-    var out = [];
-    for (var i = a; step > 0 ? i < b : i > b; i += step) { out.push(i); }
-    return out;
-  }
-  function sum(list) {
-    var total = F(0);
-    list.forEach(function (x) { total = total.add(x !== null && typeof x === "object" && typeof x.add === "function" ? x : F(x)); });
-    return total instanceof F && total.isWhole() && list.every(function (x) { return typeof x === "number"; }) ? Number(total.n) : total;
-  }
 
   // A number as a check writes it, exactly: 0.25 written there is one quarter. Only where what comes of it is proved
   // exactly afterwards, since a decimal the computer worked out is not the number it stands for.
@@ -10104,46 +8350,7 @@
 
   // What a check calls. Each takes a number, as before, or an expression with a letter in it.
   function fnLettered(x) { return x instanceof Fn || x instanceof Rational || (x instanceof Poly && x.letters().length > 0); }
-  function fnFacing(name, old) {
-    var made = function (x) { return fnLettered(x) ? fnOut(fnTrigWhole(name, fnWhole(x, name))) : old(x); };
-    Object.keys(old).forEach(function (key) { made[key] = old[key]; });
-    return made;
-  }
-  function fnInverse(name, old) {
-    var made = function (x) { return fnLettered(x) ? fnOut(fnAngle(name, fnWhole(x, name))) : old(x); };
-    Object.keys(old).forEach(function (key) { made[key] = old[key]; });
-    return made;
-  }
-  var fnSin = fnFacing("sin", sin), fnCos = fnFacing("cos", cos), fnTan = fnFacing("tan", tan), fnSec = fnFacing("sec", sec), fnCsc = fnFacing("csc", csc), fnCot = fnFacing("cot", cot);
-  var fnAsin = fnInverse("asin", asin), fnAcos = fnInverse("acos", acos), fnAtan = fnInverse("atan", atan);
-  // ln(3) is the number ln 3, kept exact, and ln(P("x")) is ln x. exp(x) is e^x, and E is the number e.
-  function fnLn(x) { if (x === undefined) { throw new Error("ln takes a number above 0 or an expression: ln(3), ln(P(\"x\"))."); } return fnOut(fnLnWhole(fnWhole(x, "ln"))); }
-  function fnExp(x) { if (x === undefined) { throw new Error("exp takes the power of e: exp(2) is e^2, and exp(P(\"x\")) is e^x."); } return fnOut(fnExpOf("e", fnWhole(x, "exp"))); }
   var E = new Fn(fnKernel("exp", polyOf(1), "e"));
-  function fnAbs(x) { if (x === undefined) { throw new Error("abs takes a number or an expression: abs(-3) is 3, and abs(P(1, 2)) is |x + 2|."); } return fnOut(fnAbsWhole(fnWhole(x, "abs"))); }
-  function fnRoot(x, index) {
-    if (!fnLettered(x)) { return rootOf(x, index); }
-    var n = index === undefined ? 2 : typeof index === "number" ? index : wholeOf(index, "root");
-    if (!Number.isInteger(n) || n < 2 || n > 60) { throw new Error("root takes which root to take as a whole number from 2 to 60: root(P(\"x\"), 3) is the cube root of x."); }
-    return fnOut(fnRootWhole(fnWhole(x, "root"), n));
-  }
-  // log(8, 2) is 3. A log that is no fraction is kept as it is: log(5, 3) is \log_{3} 5. log(P("x"), 2) is \log_{2} x.
-  function fnLog(value, base) {
-    // A decimal the computer worked out, such as Math.E or Math.exp(8), is refused here and at once: the search for a
-    // fraction took seconds on one before it gave up. A decimal as it is typed, 0.125, is still read.
-    function workedOut(x) { return typeof x === "number" && isFinite(x) && !Number.isInteger(x) && String(x).replace(/e.*$/, "").replace(/\D/g, "").replace(/^0+/, "").length > 12; }
-    if (workedOut(value)) { fnWhole(value, "log"); }
-    if (workedOut(base)) { fnWhole(base, "log"); }
-    function typed(x) { return typeof x === "number" && isFinite(x) && !Number.isInteger(x) ? written(x) : x; }
-    value = typed(value);
-    base = typed(base);
-    // Two fractions: the power itself where it is a fraction, as log(8, 2) is 3.
-    function plain(x) { return x === undefined || typeof x === "number" || typeof x === "bigint" || typeof x === "string" || x instanceof F; }
-    if (plain(value) && plain(base)) {
-      try { return logOf(value, base); } catch (error) { if (!/is not a fraction/.test(error.message)) { throw error; } }
-    }
-    return fnOut(fnLnWhole(fnWhole(value, "log")).div(fnLnWhole(fnWhole(base, "log"))));
-  }
   // pow(2, P("n")) is 2^n, pow(P("x"), F(1, 2)) is √x, and pow(E, x) is e^x.
   function fnPow(base, power) {
     if (base === undefined || power === undefined) { throw new Error("pow takes what is raised and then its power: pow(2, P(\"n\")) is 2^n."); }
@@ -10943,38 +9150,6 @@
     w = fnBarsOff(fnReduce(fnW(w)), x, where);
     return fnLimFull(w, x, where, 0);
   }
-  // limit(f, at, side) for a function: its value there where it has one, and what it comes to where it has none.
-  function fnLimit(f, at, side, letter) {
-    var w = fnReduce(fnWhole(f, "limit")), x = fnLetterFor(new Fn(w), letter, "take the limit"), found = [];
-    function one(where) {
-      try {
-        return fnLimitOf(w, x, where);
-      } catch (error) {
-        if (error.message === FN_PAST) { throw new Error("This limit is past what is worked out here. Work it in decimals: put in numbers nearer and nearer, and round."); }
-        throw error;
-      }
-    }
-    function made(to) { return to.far ? new Unbounded(to.far) : to.swings ? new NoLimit() : fnOut(to.value); }
-    if (at === Infinity || at === -Infinity) {
-      if (side !== undefined) { throw new Error("Far out there is one side only: limit(f, Infinity)."); }
-      return made(one({ far: at > 0 ? 1 : -1 }));
-    }
-    var place = exactOf(at, "limit"), map = {};
-    map[x] = polyOf(place);
-    if (side === undefined) {
-      // Where it has a value and nothing under a fraction is zero, that value is the limit.
-      try { return fnOut(fnPut(w, map)); } catch (error) { if (!/divides by zero|not a real number|above 0|has no value|not a number/.test(error.message)) { throw error; } }
-    }
-    (side === undefined ? [1, -1] : [side === "+" || side === "right" ? 1 : -1]).forEach(function (way) {
-      try { found.push(one({ at: place, side: way })); } catch (error) { if (side !== undefined || !/has no value on the way there/.test(error.message)) { throw error; } }
-    });
-    if (!found.length) { throw new Error("This has no value on either side of " + place + ", so it has no limit there."); }
-    if (found.length === 1) { return made(found[0]); }
-    var right = found[0], left = found[1];
-    if (right.swings || left.swings) { return new NoLimit(); }
-    if (right.far || left.far) { return right.far === left.far ? new Unbounded(right.far) : new NoLimit(); }
-    return fnSame(fnReduce(right.value), fnReduce(left.value)) ? fnOut(right.value) : new NoLimit();
-  }
   // Whether the function breaks off between two ends: something under a fraction comes to zero, or a log or an
   // even root is handed something below zero. The area is not its antiderivative at the ends then.
   function fnBreaks(w, x, a, b) {
@@ -11195,23 +9370,6 @@
     throw new Error("solvedFor: " + name + " is inside " + (k.kind === "abs" ? "| |" : "a " + k.kind) + ", which has more than one answer. " +
       (k.kind === "abs" ? "Solve each of the two cases, and return the list." : "For every angle use asin.all, acos.all or atan.all."));
   }
-  // The rule of terms that are each the one before times the same number, 5, 10, 20, 40, or times the same number
-  // with the same number added, 1, 5, 17, 53. The ratio has to come out the same at least twice, as the differences of
-  // a polynomial rule have to. Nothing where the terms show neither.
-  function fnRuleOf(values, start) {
-    function ratioOf(list) {
-      if (list.length < 3 || list.some(function (value) { return value.n === 0n; })) { return null; }
-      var ratio = list[1].div(list[0]);
-      for (var k = 2; k < list.length; k++) { if (!list[k].div(list[k - 1]).eq(ratio)) { return null; } }
-      return ratio.eq(1) ? null : ratio;
-    }
-    var steps = P("n").sub(start), ratio = ratioOf(values);
-    if (ratio) { return fnPow(ratio, steps).mul(values[0]); }
-    var gaps = values.slice(1).map(function (value, k) { return value.sub(values[k]); }), grows = ratioOf(gaps);
-    if (!grows) { return null; }
-    var front = gaps[0].div(grows.sub(1));
-    return fnPow(grows, steps).mul(front).add(values[0].sub(front));
-  }
   // Any two antiderivatives differ by a number, so a stated family is the worked one when it has one + C and its
   // slope is the same: \frac{1}{2}\sin^2 x + C for -\frac{1}{2}\cos^2 x + C.
   function fnFamilyMatches(text, family) {
@@ -11256,11 +9414,6 @@
 
   // --- an answer that is itself an integral or a sum, not worked out ---
 
-  function fnEnd(value, what) {
-    if (value === Infinity || value === -Infinity) { return value; }
-    return fnReduce(fnWhole(value, what));
-  }
-  function fnEndTex(value) { return value === Infinity ? "\\infty" : value === -Infinity ? "-\\infty" : fnTex(value); }
   // Two ranges the same length, and what to add to the letter of one to get the other: null where they differ.
   function fnShift(mine, theirs) {
     var far = [mine[0], mine[1], theirs[0], theirs[1]].map(function (end) { return end === Infinity ? 1 : end === -Infinity ? -1 : 0; });
@@ -11271,22 +9424,6 @@
     return low || high;
   }
   function fnBraced(text) { text = text.trim(); return text.charAt(0) === "{" && text.charAt(text.length - 1) === "}" ? text.slice(1, -1) : text; }
-  // Integral(f, "x", 1, 3) is the integral of f from 1 to 3, left as it is written: \int_{1}^{3} x^2\,dx. It is what
-  // "write this limit of sums as an integral" asks for. The letter it is stated in does not matter, and the range
-  // may start somewhere else when what is integrated moves with it. .value() works it out.
-  function Integral(f, letter, low, high) {
-    if (!(this instanceof Integral)) { return new Integral(f, letter, low, high); }
-    if (f === undefined || letter === undefined || low === undefined || high === undefined) { throw new Error('Integral takes what is integrated, its letter and the two ends: Integral(P("x").pow(2), "x", 1, 3).'); }
-    this.letter = letterName(letter);
-    this.whole = fnReduce(fnWhole(f, "Integral"));
-    this.ends = [fnEnd(low, "Integral"), fnEnd(high, "Integral")];
-  }
-  kind(Integral, true);
-  Integral.prototype.tex = function () {
-    var inside = fnTex(this.whole), sum = termsOf(this.whole instanceof Rational ? polyOf(1) : this.whole).length > 1;
-    return "\\int_{" + fnEndTex(this.ends[0]) + "}^{" + fnEndTex(this.ends[1]) + "} " + (sum ? "\\left(" + inside + "\\right)" : inside) + "\\,d" + this.letter;
-  };
-  Integral.prototype.value = function () { return fnIntegral(this.whole, this.ends[0] === Infinity || this.ends[0] === -Infinity ? this.ends[0] : fnOut(this.ends[0]), this.ends[1] === Infinity || this.ends[1] === -Infinity ? this.ends[1] : fnOut(this.ends[1]), this.letter); };
   function fnReadEnd(text) {
     var said = plainMarks(fnBraced(text)).replace(/\s+/g, "");
     if (said === "∞" || said === "+∞") { return Infinity; }
@@ -11345,75 +9482,12 @@
     var gap = fnReduce(fnSub(moved, key.whole));
     return gap instanceof Poly && !termsOf(gap).length;
   }
-  Integral.prototype.matches = function (text) {
-    try { return sameNotation(this, readNotation(text, false, false), false); }
-    catch (error) { return false; }
-  };
-  // Sigma(f, "i", 1, n) is f added up for i from 1 to n, left as it is written: \sum_{i=1}^{n} (2i - 1). The letter
-  // it counts in does not matter, and it may start at another number when its terms move with it.
-  // .value() works it out, as sigma does.
-  function Sigma(f, letter, low, high) {
-    if (!(this instanceof Sigma)) { return new Sigma(f, letter, low, high); }
-    if (f === undefined || letter === undefined || low === undefined || high === undefined) { throw new Error('Sigma takes what is added, its counting letter and the two ends: Sigma(P("i").pow(2), "i", 1, P("n")).'); }
-    this.letter = letterName(letter);
-    this.whole = fnReduce(fnWhole(f, "Sigma"));
-    this.ends = [fnEnd(low, "Sigma"), fnEnd(high, "Sigma")];
-  }
-  kind(Sigma, true);
-  Sigma.prototype.tex = function () {
-    var inside = fnTex(this.whole), sum = termsOf(this.whole instanceof Rational ? polyOf(1) : this.whole).length > 1 || /^-/.test(inside);
-    return "\\sum_{" + this.letter + "=" + fnEndTex(this.ends[0]) + "}^{" + fnEndTex(this.ends[1]) + "} " + (sum ? "\\left(" + inside + "\\right)" : inside);
-  };
-  Sigma.prototype.value = function () {
-    if (this.ends[0] === Infinity || this.ends[1] === Infinity || this.ends[0] === -Infinity || this.ends[1] === -Infinity) { throw new Error("A sum with no last term is not added up here."); }
-    return sigma(fnOut(this.whole), this.letter, fnOut(this.ends[0]), fnOut(this.ends[1]));
-  };
-  // A sum of terms with a function in them. Terms that grow by one ratio have a closed form, a(r^n − 1)/(r − 1),
-  // and with no last term a/(1 − r) where the ratio is between −1 and 1. Any other is added up term by term.
-  function fnSigma(f, name, from, to) {
-    var whole = fnReduce(fnWhole(f, "sigma")), low = fnEnd(from, "sigma"), high = fnEnd(to, "sigma");
-    if (low === Infinity || low === -Infinity || high === -Infinity) { throw new Error("sigma starts at a number and goes up: sigma(f, \"k\", 0, Infinity)."); }
-    function at(value) { var put = {}; put[name] = fnW(value); return fnReduce(fnPut(whole, put)); }
-    var ratio = fnReduce(fnDiv(at(fnAdd(lettered(name), polyOf(1))), whole)), first = at(low);
-    if (!fnDepends(ratio, name)) {
-      var gap = fnSub(ratio, polyOf(1));
-      if (high === Infinity) {
-        var size = Object.keys(fnLetters(ratio, {})).length ? null : fnDec(ratio, {});
-        if (size === null) { throw new Error("A sum with no last term needs a ratio that is a number."); }
-        if (size >= DEC || size <= -DEC) { throw new Error("This sum has no value: its ratio is " + fnTex(ratio) + ", and the terms do not shrink."); }
-        return fnOut(fnReduce(fnDiv(first, gap.neg())));
-      }
-      var count = fnAdd(fnSub(high, low), polyOf(1));
-      if (fnIsZero(gap)) { return fnOut(fnReduce(fnMul(first, count))); }
-      return fnOut(fnReduce(fnDiv(fnMul(first, fnSub(fnPower(ratio, count), polyOf(1))), gap)));
-    }
-    if (high === Infinity || fnHas(low) || fnHas(high) || low.letters().length || high.letters().length || !(low.constant() instanceof F) || !(high.constant() instanceof F) || low.constant().d !== 1n || high.constant().d !== 1n) {
-      throw new Error("sigma adds up a polynomial, or terms that grow by one ratio as 3 times 2^k do. This is neither, so it is added up only between two whole numbers.");
-    }
-    var start = low.constant().n, end = high.constant().n, total = polyOf(0);
-    if (end - start > 2000n) { throw new Error("sigma adds up at most 2000 terms one by one."); }
-    for (var i = start; i <= end; i++) { total = fnAdd(total, at(polyOf(F(i)))); }
-    return fnOut(fnReduce(total));
-  }
-  Sigma.prototype.matches = function (text) {
-    try { return sameNotation(this, readNotation(text, true, false), false); }
-    catch (error) { return false; }
-  };
 
   // --- its value at a plain number, as a decimal, for zeros, turning points and areas worked in decimals ---
 
   function fnPlain(dec) {
     var below = dec < 0n, size = below ? -dec : dec, text = String(size / DEC) + "." + String(size % DEC + DEC).slice(1, 25);
     return (below ? -1 : 1) * Number(text);
-  }
-  function fnCurve(f, doing) {
-    var w = fnReduce(fnWhole(f, doing)), letters = Object.keys(fnLetters(w, {}));
-    if (letters.length > 1) { throw new Error(doing + " takes a function of one letter, and this has " + letters.join(" and ") + "."); }
-    return function (x) {
-      var values = {};
-      if (letters.length) { values[letters[0]] = decOf(written(x)); }
-      try { return fnPlain(fnDec(w, values)); } catch (error) { if (error.message === NO_DECIMAL) { return NaN; } throw error; }
-    };
   }
   // A number written with a log, e or a sine as a fraction that is right to 80 places, for rounding.
   function fnFraction(f) {
@@ -11439,26 +9513,6 @@
   function lnOf(n) {
     var bits = n.toString(2).length;
     return bits <= 1000 ? steadyMath.log(Number(n)) : steadyMath.log(Number(n >> BigInt(bits - 64))) + (bits - 64) * Math.LN2;
-  }
-  // log(8, 2) is 3, the power of 2 that gives 8, and log(F(1, 9), 27) is -2/3. It is exact: the power is found
-  // nearby as a decimal, and then base^top = value^bottom has to hold in whole numbers. A log that is not a
-  // fraction is refused.
-  function logOf(value, base) {
-    if (value === undefined || base === undefined) {
-      throw new Error("log takes a number and then its base: log(8, 2) is 3, and log(1000, 10) is 3.");
-    }
-    var v = written(value), b = written(base);
-    if (v.n <= 0n) { throw new Error("The log of " + v + " is not a real number. A log takes a number above 0."); }
-    if (b.n <= 0n || b.n === b.d) { throw new Error("A log cannot have the base " + b + ". A base is above 0 and is not 1."); }
-    var near = (lnOf(v.n) - lnOf(v.d)) / (lnOf(b.n) - lnOf(b.d));
-    for (var bottom = 1; bottom <= 60; bottom++) {
-      var top = Math.round(near * bottom);
-      if (Math.abs(top) > 2000 || Math.abs(near * bottom - top) > 1e-9 * Math.max(1, Math.abs(top))) { continue; }
-      try { if (b.pow(top).eq(v.pow(bottom))) { return F(top, bottom); } } catch (error) { /* too large to prove, so not this one */ }
-    }
-    [value, base].forEach(function (x) { if (typeof x === "number" && Number.isInteger(x) && !Number.isSafeInteger(x)) { throw new Error(tooLarge(x)); } });
-    throw new Error("log base " + b + " of " + v + " is not a fraction. For a decimal, round it: rounded(Math.log(" + v +
-      ") / Math.log(" + b + "), 0.001).");
   }
 
   // A decimal the computer worked out, as the exact fraction it holds: its 0.1 is not quite one tenth.
@@ -11498,36 +9552,6 @@
     }
     throw new Error("Could not round " + value + ".");
   }
-  // rounded(Math.log10(6), 0.001) is 0.778 and rounded(F(7, 2)) is 4: the multiple of what it rounds to that is
-  // nearest the value, as an exact number, a half going away from zero. A fraction, a root and π round exactly.
-  // A decimal the computer worked out carries a small error, so one too near a half to call is refused.
-  // rounded(x, 1, "up") is the next whole number above, and rounded(x, 0.25, "down") the multiple of 0.25 below.
-  // significant(0.0000000715112, 3) is 0.0000000715 and significant(299792458, 2) is 300000000: the value rounded to
-  // that many figures, counted from its first that is not zero. The step is found from the size of the value, and
-  // the rounding is rounded()'s, so it is exact and a half goes away from zero.
-  function significant(value, figures, way) {
-    if (typeof figures !== "number" || !Number.isInteger(figures) || figures < 1 || figures > 40) {
-      throw new Error("significant takes how many figures to keep, a whole number from 1: significant(value, 3).");
-    }
-    if (value instanceof Fn) { value = fnFraction(value); }
-    var power;
-    if (typeof value === "number") {
-      if (!isFinite(value)) { throw new Error(nothingToRound(value)); }
-      if (value === 0) { return F(0); }
-      var size = Math.abs(value);
-      power = Math.floor(steadyMath.log10(size));
-      if (steadyMath.pow(10, power) > size) { power -= 1; } else if (steadyMath.pow(10, power + 1) <= size) { power += 1; }
-    } else {
-      var exact = exactOf(value, "significant");
-      if (exact instanceof F && exact.n === 0n) { return F(0); }
-      var positive = exact instanceof F ? exact.abs() : exact.sign() < 0 ? exact.neg() : exact;
-      power = exact instanceof F ? String(positive.n).length - String(positive.d).length : Math.floor(steadyMath.log10(positive.toNumber()));
-      if (!isFinite(power)) { throw new Error("significant: " + value + " is too large or too small to count the figures of."); }
-      while (positive.lt(F(10).pow(power))) { power -= 1; }
-      while (!positive.lt(F(10).pow(power + 1))) { power += 1; }
-    }
-    return rounded(value, F(10).pow(power - figures + 1), way);
-  }
   function rounded(value, to, way) {
     var step = stepOf(to);
     // A number with a log, e or a sine in it is rounded from its value to 80 places.
@@ -11555,14 +9579,6 @@
     return F(count.n < 0n ? -whole : whole).mul(step);
   }
 
-  // What a check can use, by name. F, range and sum; P, root and PI for answers with a letter, a root or π in them;
-  // log for an exact logarithm and rounded for a decimal rounded as the problem asks;
-  // figure, the picture its problem draws, and given, the numbers its problem gives, or null for none. So a problem
-  // takes its answer from the numbers it shows, and the two cannot disagree.
-  // keep("groups", 3) hands a value worked out on the way to the steps of the solution, which print it at
-  // {kept.groups}. known(60) marks a number the problem does not state: a fact it takes as known.
-  // record: where what was kept and what was marked as known is written down.
-  var NAME = /^[a-z][a-z0-9_]*$/;
   /* ---------- lists whose order does not count ---------- */
 
   // The solutions of an equation, the points found on a curve and the things in a set come in no order of their own,
@@ -11572,27 +9588,9 @@
     [Numbers, ["mode", "outliers"]]].forEach(function (pair) {
     pair[1].forEach(function (name) { pair[0].prototype[name] = unordered(pair[0].prototype[name]); });
   });
-  var NO_ORDER = { zeros: unordered(zeros), asymptotes: unordered(asymptotes), holes: unordered(holes), corners: unordered(corners) };
 
   /* ---------- answers that are a word: names from definitions, claims, patterns and moves ---------- */
 
-  // The words always, sometimes and never, in each language the kit writes them in.
-  var VERDICT_WORDS = { en: ["always", "sometimes", "never"], es: ["siempre", "a veces", "nunca"] };
-  function wordLanguage(value, doing) {
-    if (value === undefined || value === "en") { return "en"; }
-    if (value === "es") { return "es"; }
-    throw new Error(doing + ' gives its words in "en" or "es". In another language the check holds its own words.');
-  }
-  // seen: whether the claim was found true somewhere, and false somewhere.
-  function verdictOf(seen, language) {
-    var words = VERDICT_WORDS[language];
-    return seen.yes && seen.no ? words[1] : seen.yes ? words[0] : words[2];
-  }
-  // A last argument of "en" or "es" is the language of the word a fact gives.
-  function lastLanguage(args) {
-    var last = args[args.length - 1];
-    return last === "en" || last === "es" ? args.pop() : "en";
-  }
 
   // ---- Shapes named from their corners ----
   // Shape([[0, 0], [5, 0], [8, 4], [3, 4]]) is the polygon through those corners in order, Shape("hexagon") the
@@ -11629,7 +9627,6 @@
       return [fractionOf(xy[0], "Shape"), fractionOf(xy[1], "Shape")];
     });
   }
-  function ShapeFact(o) { var self = this; Object.keys(o).forEach(function (key) { self[key] = o[key]; }); Object.freeze(this); }
   // Two sides cross where neither ends on the other: a shape whose sides cross is not one polygon.
   function sidesCross(p, q, r, s) {
     function side(a, b, c) { return signOf(crossOf(vectorOf(a, b), vectorOf(a, c))); }
@@ -11708,10 +9705,6 @@
       symmetry: mirrors.length, turns: turnOrder(p), equal: equal, lengths: lengths, edges: edges, mirrors: mirrors };
     return o;
   }
-  function shapeRegular(n) {
-    return { sides: n, regular: true, convex: true, right: n === 4 ? 4 : 0, acute: n === 3 ? 3 : 0, obtuse: n > 4 ? n : 0, parallel: n % 2 ? 0 : n / 2,
-      symmetry: n, turns: n, equal: true, named: true };
-  }
   // The classes a quadrilateral is in. A trapezoid has at least one pair of parallel sides by the inclusive
   // definition, and exactly one by the exclusive one: where the two give different answers, the check says which.
   function quadOf(o) {
@@ -11729,7 +9722,6 @@
       " depends on the definition: by the inclusive one, a trapezoid has at least one pair of parallel sides, and it is; by the exclusive one, exactly one, and it is not. " +
       'Say which your class uses, "inclusive" or "exclusive", after the name: .is("' + name + '", "inclusive"), or always("parallelogram", "trapezoid", "exclusive").');
   }
-  var TRIANGLE_WORDS = ["equilateral", "isosceles", "scalene", "acute", "right", "obtuse"];
   var SHAPE_CLASSES = {
     polygon: function () { return true; },
     convex: function (o) { return o.convex; },
@@ -11766,233 +9758,8 @@
     (function (count) { SHAPE_CLASSES[POLYGONS[count][0]] = function (o) { return o.sides === count; }; })(polygonSides);
   }
   SHAPE_CLASSES["regular polygon"] = SHAPE_CLASSES.regular;
-  function singularOf(word) {
-    if (has(SHAPE_CLASSES, word)) { return word; }
-    if (word === "rhombi") { return "rhombus"; }
-    var forms = [word.replace(/es$/, ""), word.replace(/s$/, "")];
-    for (var i = 0; i < forms.length; i++) { if (has(SHAPE_CLASSES, forms[i])) { return forms[i]; } }
-    return null;
-  }
-  function classWords(name) {
-    var text = String(name).trim().toLowerCase().replace(/\s+/g, " ").replace(/^(an?|the) /, "");
-    if (has(SHAPE_CLASSES, text)) { return [text]; }
-    var last = text.replace(/(\S+)$/, function (word) { return singularOf(word) || word; });
-    if (has(SHAPE_CLASSES, last)) { return [last]; }
-    var words = last.split(" ").map(singularOf);
-    if (!text || words.some(function (word) { return word === null; })) {
-      throw new Error('The kit does not know the shape "' + name + '". It knows: ' + Object.keys(SHAPE_CLASSES).join(", ") +
-        ', and a triangle by its sides and its angles together, as "isosceles right triangle".');
-    }
-    return words;
-  }
-  function shapeIs(o, name, definition) {
-    if (definition !== undefined && definition !== "inclusive" && definition !== "exclusive") {
-      throw new Error('The definition of a trapezoid is "inclusive", at least one pair of parallel sides, or "exclusive", exactly one.');
-    }
-    return classWords(name).every(function (word) { return SHAPE_CLASSES[word](o, definition); });
-  }
-  function shapeName(o) {
-    if (o.sides === 3) { return "triangle"; }
-    if (o.sides !== 4) { return POLYGONS[o.sides][0]; }
-    var q = quadOf(o);
-    if (q.pairs === 2) { return q.equal && q.right ? "square" : q.right ? "rectangle" : q.equal ? "rhombus" : "parallelogram"; }
-    return q.pairs === 1 ? "trapezoid" : q.kite ? "kite" : "quadrilateral";
-  }
-  function Shape(given) {
-    var corners = cornersOf(given), o = typeof corners === "number" ? shapeRegular(corners) : shapeFromCorners(corners);
-    var out = { sides: o.sides, name: shapeName(o), regular: o.regular, convex: o.convex, right: o.right, acute: o.acute, obtuse: o.obtuse,
-      parallel: o.parallel, symmetry: o.symmetry, turns: o.turns };
-    if (o.sides === 3) {
-      out.bySides = o.equal ? "equilateral" : SHAPE_CLASSES.isosceles(o) ? "isosceles" : "scalene";
-      out.byAngles = o.right ? "right" : o.obtuse ? "obtuse" : "acute";
-    }
-    out.is = function (name, definition) { return shapeIs(o, name, definition); };
-    return new ShapeFact(out);
-  }
-  // Shapes of every kind there is, by the properties the classes above read: one of each kind is enough to say
-  // whether every shape of a class is in another, some are, or none is.
-  var SHAPE_KINDS = null;
-  function shapeKinds() {
-    if (SHAPE_KINDS) { return SHAPE_KINDS; }
-    function at(list) { return shapeFromCorners(list.map(function (c) { return [F(c[0]), F(c[1])]; })); }
-    SHAPE_KINDS = [
-      // Quadrilaterals: square, rectangle, rhombus, parallelogram, three trapezoids, kites (with two right angles,
-      // and one bent in), one with two right angles and nothing more, and quadrilaterals with nothing special.
-      [[0, 0], [2, 0], [2, 2], [0, 2]], [[0, 0], [4, 0], [4, 2], [0, 2]], [[0, 0], [5, 0], [8, 4], [3, 4]], [[0, 0], [4, 0], [5, 2], [1, 2]],
-      [[0, 0], [6, 0], [4, 2], [1, 2]], [[0, 0], [6, 0], [5, 2], [1, 2]], [[0, 0], [6, 0], [3, 2], [0, 2]],
-      [[0, 2], [1, 0], [0, -3], [-1, 0]], [[0, 0], [3, -3], [7, 1], ["51/25", "93/25"]], [[0, 3], [2, -1], [0, 1], [-2, -1]],
-      [[0, 0], [3, -3], [7, 1], [1, 3]], [[0, 0], [5, 0], [4, 3], [1, 4]], [[0, 0], [4, 0], [1, 1], [0, 4]], [[0, 0], [5, 0], [4, 3], [0, 2]],
-      // Triangles of each kind but the equilateral, which is among the regular shapes below.
-      [[0, 0], [4, 0], [2, 5]], [[0, 0], [2, 0], [0, 2]], [[0, 0], [6, 0], [3, 1]], [[0, 0], [6, 0], [2, 4]], [[0, 0], [3, 0], [0, 4]], [[0, 0], [5, 0], [7, 2]],
-      // Polygons of more sides, bent in and not.
-      [[0, 0], [4, 0], [5, 3], [2, 5], [-1, 3]], [[0, 0], [4, 0], [4, 4], [2, 1], [0, 4]], [[0, 0], [3, 0], [5, 2], [4, 5], [1, 5], [-1, 2]],
-      [[0, 0], [4, 0], [4, 3], [3, 1], [1, 1], [0, 3]]
-    ].map(at);
-    for (var n = 3; n < 13; n++) { SHAPE_KINDS.push(shapeRegular(n)); }
-    return SHAPE_KINDS;
-  }
-  // always("square", "rhombus") is "always": every square is a rhombus. always("rectangle", "square") is
-  // "sometimes" and always("trapezoid", "kite", "exclusive") "never". A trapezoid's definition is given where the
-  // answer turns on it, and "es" gives the word in Spanish.
-  function alwaysFact(kind, of) {
-    var args = Array.prototype.slice.call(arguments, 2), language = lastLanguage(args), definition = args[0];
-    if (typeof kind !== "string" || typeof of !== "string") { throw new Error('always takes two kinds of shape, as always("square", "rhombus"): whether every square is a rhombus.'); }
-    var members = shapeKinds().filter(function (o) { return shapeIs(o, kind, definition); });
-    if (!members.length) { throw new Error('always: no shape is a ' + kind + "."); }
-    var seen = { yes: false, no: false };
-    members.forEach(function (o) { if (shapeIs(o, of, definition)) { seen.yes = true; } else { seen.no = true; } });
-    return verdictOf(seen, wordLanguage(language, "always"));
-  }
 
-  // ---- Studies, samples and arguments named by their definitions ----
-  // The check says what the problem describes, and the kit names it by the definition.
-  function features(given, allowed, doing, example) {
-    if (!given || typeof given !== "object" || Array.isArray(given)) { throw new Error(doing + " takes what the problem describes, as " + example + "."); }
-    Object.keys(given).forEach(function (key) {
-      if (!has(allowed, key)) { throw new Error(doing + " does not read " + key + ". It reads: " + Object.keys(allowed).map(function (one) { return one + " (" + allowed[one] + ")"; }).join(", ") + "."); }
-    });
-    return given;
-  }
-  var STUDY_FEATURES = { assigned: "true when the people running it give each subject its treatment", whole: "true when every member of the population is measured",
-    asked: "true when the data are answers to questions" };
-  var STUDY_ES = { experiment: "experimento", census: "censo", survey: "encuesta", "observational study": "estudio observacional" };
-  // study({ assigned: true }) is "experiment"; study({ whole: true }) "census"; study({ asked: true }) "survey";
-  // and study({}) "observational study": what is there is watched or measured and nothing is done to it.
-  function study(given, language) {
-    var f = features(given, STUDY_FEATURES, "study", "study({ assigned: true })");
-    var name = f.assigned ? "experiment" : f.whole ? "census" : f.asked ? "survey" : "observational study";
-    return wordLanguage(language, "study") === "es" ? STUDY_ES[name] : name;
-  }
-  var SAMPLING_FEATURES = { volunteers: "true when the members chose to answer", easy: "true when those easiest to reach are taken",
-    every: "true, or a number k, when every kth member of a list is taken", groups: '"each" when some are taken at random from every group, "whole" when whole groups are taken at random',
-    random: "true when every member has the same chance of being taken" };
-  var SAMPLING_ES = { "voluntary response sample": "muestra de respuesta voluntaria", "convenience sample": "muestra por conveniencia", "systematic sample": "muestra sistemática",
-    "stratified sample": "muestra estratificada", "cluster sample": "muestra por conglomerados", "simple random sample": "muestra aleatoria simple" };
-  // sampling({ groups: "each" }) is "stratified sample". The others: voluntary response, convenience, systematic,
-  // cluster and simple random sample.
-  function sampling(given, language) {
-    var f = features(given, SAMPLING_FEATURES, "sampling", 'sampling({ groups: "each" })');
-    if (f.groups !== undefined && f.groups !== "each" && f.groups !== "whole") { throw new Error('sampling: groups is "each" or "whole".'); }
-    var name = f.volunteers ? "voluntary response sample" : f.easy ? "convenience sample" : f.every ? "systematic sample" :
-      f.groups === "each" ? "stratified sample" : f.groups === "whole" ? "cluster sample" : f.random ? "simple random sample" : "";
-    if (!name) { throw new Error("sampling: nothing the problem describes names a way of sampling. Say what it describes: " + Object.keys(SAMPLING_FEATURES).join(", ") + "."); }
-    return wordLanguage(language, "sampling") === "es" ? SAMPLING_ES[name] : name;
-  }
-  function meta(name) { return { op: "meta", name: name }; }
-  function op2(kind, a, b) { return { op: kind, a: a, b: b }; }
-  function notOf(a) { return { op: "not", a: a }; }
-  var MP = meta("p"), MQ = meta("q"), MR = meta("r"), MS = meta("s");
-  // The rules of inference by their forms, the valid ones first, then the two fallacies.
-  var RULES = [
-    ["modus ponens", "modus ponens", [op2("if", MP, MQ), MP], MQ],
-    ["modus tollens", "modus tollens", [op2("if", MP, MQ), notOf(MQ)], notOf(MP)],
-    ["hypothetical syllogism", "silogismo hipotético", [op2("if", MP, MQ), op2("if", MQ, MR)], op2("if", MP, MR)],
-    ["disjunctive syllogism", "silogismo disyuntivo", [op2("or", MP, MQ), notOf(MP)], MQ],
-    ["simplification", "simplificación", [op2("and", MP, MQ)], MP],
-    ["conjunction", "conjunción", [MP, MQ], op2("and", MP, MQ)],
-    ["addition", "adición", [MP], op2("or", MP, MQ)],
-    ["resolution", "resolución", [op2("or", MP, MQ), op2("or", notOf(MP), MR)], op2("or", MQ, MR)],
-    ["constructive dilemma", "dilema constructivo", [op2("if", MP, MQ), op2("if", MR, MS), op2("or", MP, MR)], op2("or", MQ, MS)],
-    ["destructive dilemma", "dilema destructivo", [op2("if", MP, MQ), op2("if", MR, MS), op2("or", notOf(MQ), notOf(MS))], op2("or", notOf(MP), notOf(MR))],
-    ["affirming the consequent", "afirmación del consecuente", [op2("if", MP, MQ), MQ], MP],
-    ["denying the antecedent", "negación del antecedente", [op2("if", MP, MQ), notOf(MP)], notOf(MQ)]
-  ];
-  // Every way a form formFits a statement, as the parts its letters stand for. and and or fit either way round.
-  function formFits(form, tree, bound) {
-    if (form.op === "meta") {
-      if (has(bound, form.name)) { return logicKey(bound[form.name]) === logicKey(tree) ? [bound] : []; }
-      var more = {};
-      Object.keys(bound).forEach(function (key) { more[key] = bound[key]; });
-      more[form.name] = tree;
-      return [more];
-    }
-    if (form.op !== tree.op) { return []; }
-    if (form.op === "not") { return formFits(form.a, tree.a, bound); }
-    var out = [];
-    formFits(form.a, tree.a, bound).forEach(function (one) { out = out.concat(formFits(form.b, tree.b, one)); });
-    if (form.op === "and" || form.op === "or") {
-      formFits(form.a, tree.b, bound).forEach(function (one) { out = out.concat(formFits(form.b, tree.a, one)); });
-    }
-    return out;
-  }
-  function ordersOf(list) {
-    if (list.length < 2) { return [list]; }
-    var out = [];
-    list.forEach(function (one, i) { ordersOf(list.slice(0, i).concat(list.slice(i + 1))).forEach(function (rest) { out.push([one].concat(rest)); }); });
-    return out;
-  }
-  function premisesOf(premises, conclusion, doing) {
-    if (!Array.isArray(premises) || !premises.length || premises.length > 4) { throw new Error(doing + ' takes the premises in a list and then the conclusion: ' + doing + '(["p -> q", "p"], "q").'); }
-    return { premises: premises.map(function (one) { return Logic(one).tree; }), conclusion: Logic(conclusion).tree };
-  }
-  // inference(["p -> q", "p"], "q") is "modus ponens": the rule whose form the argument has. Two fallacies are
-  // named too: affirming the consequent and denying the antecedent.
-  function inference(premises, conclusion, language) {
-    var a = premisesOf(premises, conclusion, "inference"), spanish = wordLanguage(language, "inference") === "es";
-    for (var i = 0; i < RULES.length; i++) {
-      var rule = RULES[i];
-      if (rule[2].length !== a.premises.length) { continue; }
-      var hit = ordersOf(a.premises).some(function (order) {
-        var bindings = [{}];
-        order.forEach(function (tree, k) { bindings = [].concat.apply([], bindings.map(function (one) { return formFits(rule[2][k], tree, one); })); });
-        return bindings.some(function (one) { return formFits(rule[3], a.conclusion, one).length > 0; });
-      });
-      if (hit) { return spanish ? rule[1] : rule[0]; }
-    }
-    throw new Error("inference: this argument has the form of none of the rules the kit names (" + RULES.map(function (rule) { return rule[0]; }).join(", ") +
-      "). follows(premises, conclusion) says whether the conclusion follows from them.");
-  }
-  // follows(["p -> q", "q -> r"], "p -> r") is true: in every row of the truth table where the premises are all
-  // true, so is the conclusion.
-  function follows(premises, conclusion) {
-    var a = premisesOf(premises, conclusion, "follows"), letters = [];
-    a.premises.concat([a.conclusion]).forEach(function (tree) { logicLetters(tree, letters); });
-    return truthRows(letters.sort()).every(function (values) {
-      return !a.premises.every(function (tree) { return logicValue(tree, values); }) || logicValue(a.conclusion, values);
-    });
-  }
 
-  // ---- Claims about every number: always, sometimes or never ----
-  // The numbers a claim is about: "real" (the default for P), "positive", "negative", "nonnegative", "integer",
-  // "whole" (0, 1, 2, ...), "counting" (1, 2, 3, ...), "even", "odd", [1, 100] for the whole numbers from 1 to 100,
-  // or an Interval of real numbers.
-  function domainOf(over, doing) {
-    var said = doing + ' takes the numbers the claim is about: "real", "positive", "negative", "nonnegative", "integer", "whole", "counting", "even", "odd", [1, 100] for whole numbers from 1 to 100, or an Interval.';
-    function d(integers, low, lowIn, high, highIn, parity) { return { integers: integers, low: low === null ? null : F(low), lowIn: lowIn, high: high === null ? null : F(high), highIn: highIn, parity: parity }; }
-    if (typeof over === "string") {
-      var table = { real: d(false, null, false, null, false), positive: d(false, 0, false, null, false), negative: d(false, null, false, 0, false),
-        nonnegative: d(false, 0, true, null, false), integer: d(true, null, false, null, false), whole: d(true, 0, true, null, false),
-        counting: d(true, 1, true, null, false), even: d(true, null, false, null, false, 0), odd: d(true, null, false, null, false, 1),
-        "negative integer": d(true, null, false, -1, true) };
-      var same = { reals: "real", integers: "integer", natural: "counting", "natural numbers": "counting", "positive integers": "counting", "positive integer": "counting",
-        "negative integers": "negative integer" };
-      var key = over.trim().toLowerCase().replace(/\s+/g, " ");
-      key = has(same, key) ? same[key] : key.replace(/ (real )?(numbers?|integers?)$/, "");
-      if (has(table, key)) { return table[key]; }
-      throw new Error(said);
-    }
-    if (Array.isArray(over) && over.length === 2) {
-      var low = wholeOf(over[0], doing), high = wholeOf(over[1], doing);
-      if (high < low || high - low > 200000) { throw new Error(doing + " takes [low, high] with low first, up to 200000 numbers apart."); }
-      return d(true, low, true, high, true);
-    }
-    if (over instanceof Region && over.pieces.length === 1) {
-      var piece = over.pieces[0];
-      if ((piece.low !== null && !(piece.low instanceof F)) || (piece.high !== null && !(piece.high instanceof F))) { throw new Error(doing + " takes an interval whose ends are whole numbers or fractions."); }
-      return { integers: false, low: piece.low, lowIn: piece.lowIn, high: piece.high, highIn: piece.highIn, parity: undefined };
-    }
-    throw new Error(said);
-  }
-  function inDomain(x, dom) {
-    if (dom.integers && x.d !== 1n) { return false; }
-    if (dom.parity !== undefined && dom.parity !== null && ((x.n % 2n) + 2n) % 2n !== BigInt(dom.parity)) { return false; }
-    if (dom.low !== null) { var a = x.cmp(dom.low); if (a < 0 || (a === 0 && !dom.lowIn)) { return false; } }
-    if (dom.high !== null) { var b = x.cmp(dom.high); if (b > 0 || (b === 0 && !dom.highIn)) { return false; } }
-    return true;
-  }
-  var RELATIONS = { "=": function (s) { return s === 0; }, "!=": function (s) { return s !== 0; }, "≠": function (s) { return s !== 0; },
-    "<": function (s) { return s < 0; }, "<=": function (s) { return s <= 0; }, "≤": function (s) { return s <= 0; },
-    ">": function (s) { return s > 0; }, ">=": function (s) { return s >= 0; }, "≥": function (s) { return s >= 0; } };
   // A polynomial in one letter as its coefficients, from the plain number up; its value at x; what is left when
   // one is divided by another.
   function polyValue(list, x) { var out = F(0); for (var i = list.length - 1; i >= 0; i--) { out = out.mul(x).add(list[i]); } return out; }
@@ -12021,191 +9788,11 @@
     var signs = row.map(function (one) { return signOf(polyValue(one, x)); }).filter(Boolean);
     return signs.reduce(function (count, sign, i) { return count + (i && sign !== signs[i - 1] ? 1 : 0); }, 0);
   }
-  // A number between a and b that is not a root.
-  function notRootBetween(list, a, b) {
-    var cuts = [[1, 2], [1, 3], [2, 3], [2, 5], [3, 5], [1, 4], [3, 4], [3, 7], [4, 7]];
-    for (var i = 0; i < cuts.length; i++) {
-      var m = a.add(b.sub(a).mul(F(cuts[i][0], cuts[i][1])));
-      if (polyValue(list, m).n !== 0n) { return m; }
-    }
-    throw new Error("claim could not part the roots of this polynomial.");
-  }
-  // Each real root of the polynomial in a span of its own, (a, b], neither end a root.
-  function rootSpans(list, row, a, b, out) {
-    var count = changesAt(row, a) - changesAt(row, b);
-    if (count <= 0) { return out; }
-    if (count === 1) { out.push([a, b]); return out; }
-    var m = notRootBetween(list, a, b);
-    rootSpans(list, row, a, m, out);
-    return rootSpans(list, row, m, b, out);
-  }
   // Every root of a polynomial in one letter is nearer 0 than this.
   function rootBound(list) {
     var top = list[list.length - 1].abs(), most = F(0);
     list.slice(0, -1).forEach(function (c) { var q = c.abs().div(top); if (q.gt(most)) { most = q; } });
     return most.add(F(1));
-  }
-  // Whether a relation holds, at every number of the domain, at some, or at none, for a polynomial in one letter.
-  function seenOnLine(list, holds, dom) {
-    var seen = { yes: false, no: false };
-    function look(x) { if (inDomain(x, dom)) { if (holds(signOf(polyValue(list, x)))) { seen.yes = true; } else { seen.no = true; } } }
-    var bound = rootBound(list), far = bound.ceil().add(F(2));
-    if (dom.integers) {
-      var reach = Number(far.n);
-      if (reach > 200000) { throw new Error("claim: the roots of this polynomial reach too far to try every whole number between them."); }
-      var from = dom.low !== null && dom.low.gt(F(-reach)) ? Number(dom.low.ceil().n) : -reach, to = dom.high !== null && dom.high.lt(F(reach)) ? Number(dom.high.floor().n) : reach;
-      for (var n = from; n <= to; n++) { look(F(n)); }
-      // Past every root the sign does not change: one number beyond on each side stands for the rest.
-      [reach + 1, reach + 2, -reach - 1, -reach - 2].forEach(function (n) { look(F(n)); });
-      if (dom.low !== null && dom.low.gt(F(reach))) { look(dom.low.ceil()); look(dom.low.ceil().add(F(1))); }
-      if (dom.high !== null && dom.high.lt(F(-reach))) { look(dom.high.floor()); look(dom.high.floor().sub(F(1))); }
-      return seen;
-    }
-    var row = sturmRow(list), spans = rootSpans(list, row, bound.neg(), bound, []);
-    // The ends of the domain part no root from its span: a span that holds an end is cut there, and one that
-    // starts or stops at an end is narrowed until it does not.
-    [dom.low, dom.high].forEach(function (end) {
-      if (end === null || polyValue(list, end).n === 0n) { return; }
-      spans = [].concat.apply([], spans.map(function (span) {
-        return span[0].lt(end) && end.lt(span[1]) ? rootSpans(list, row, span[0], end, []).concat(rootSpans(list, row, end, span[1], [])) : [span];
-      }));
-    });
-    spans = spans.map(function (span) {
-      var a = span[0], b = span[1];
-      while ((dom.low !== null && a.eq(dom.low)) || (dom.high !== null && b.eq(dom.high))) {
-        var m = notRootBetween(list, a, b);
-        if (changesAt(row, a) - changesAt(row, m) === 1) { b = m; } else { a = m; }
-      }
-      return [a, b];
-    });
-    var points = [bound.neg(), bound];
-    spans.forEach(function (span) {
-      points.push(span[0], span[1]);
-      // A root inside the domain is a number where the polynomial is 0.
-      if ((dom.low === null || span[0].ge(dom.low)) && (dom.high === null || span[1].le(dom.high))) { if (holds(0)) { seen.yes = true; } else { seen.no = true; } }
-    });
-    if (dom.low !== null) { points.push(dom.low, dom.low.add(F(1))); }
-    if (dom.high !== null) { points.push(dom.high, dom.high.sub(F(1))); }
-    if (dom.low !== null && dom.high !== null) { points.push(dom.low.add(dom.high).div(F(2))); }
-    if (dom.low === null && dom.high === null) { points.push(F(0)); }
-    points.forEach(look);
-    return seen;
-  }
-  function claimPoly(value, doing) {
-    if (value instanceof Poly) { return value; }
-    if (typeof value === "number" || value instanceof F) { return P(F(value)); }
-    if (typeof value === "string") { return P(value); }
-    throw new Error(doing + " takes a polynomial, P(\"n^2 + n\"), or a number.");
-  }
-  // Values for the letters of a claim, nearest 0 first, from the domain: for trying cases.
-  function trialValues(dom, letters, most) {
-    var each = Math.max(2, Math.floor(Math.pow(most, 1 / letters))), out = [];
-    if (dom.low !== null && dom.high !== null && dom.integers) {
-      for (var n = Number(dom.low.n); n <= Number(dom.high.n); n++) { if (inDomain(F(n), dom)) { out.push(n); } }
-      return { values: out, all: true };
-    }
-    for (var k = 0; out.length < each && k < 50 * each; k++) {
-      [k, -k].forEach(function (n, i) { if ((i === 0 || k) && out.length < each && inDomain(F(n), dom)) { out.push(n); } });
-    }
-    return { values: out, all: false };
-  }
-  function combos(values, letters, visit) {
-    var at = [];
-    (function walk(depth) {
-      if (depth === letters) { return visit(at.slice()); }
-      for (var i = 0; i < values.length; i++) { at[depth] = values[i]; if (walk(depth + 1) === false) { return false; } }
-    })(0);
-  }
-  var CASES_TRIED = "Trying cases proves sometimes, when it finds the claim true in one case and false in another, but it proves neither always nor never. " +
-    'Write a claim about numbers with P, and the kit decides it exactly: claim(P("n^2 + n"), ">=", 0, "integer"), or divides(2, P("n^2 + n"), "whole"). ' +
-    "A claim that takes a proof by induction or by an argument is not decided here.";
-  // claim(P("x^2"), ">=", P("x"), "real") is "sometimes": decided exactly, for a polynomial in one letter over any
-  // of the domains, and for an identity in several letters. claim(function (n) { ... }, "whole") tries whole
-  // numbers in the test: it can show "sometimes", and it decides a claim about a finite list such as [1, 100].
-  function claimFact() {
-    var args = Array.prototype.slice.call(arguments), language = wordLanguage(lastLanguage(args), "claim"), dom, seen = { yes: false, no: false };
-    if (typeof args[0] === "function") {
-      var test = args[0];
-      if (args[1] === undefined) { throw new Error('claim(test, over) takes the numbers the test is about after it: "whole", "integer", "counting", "even", "odd" or [1, 100].'); }
-      dom = domainOf(args[1], "claim");
-      if (!dom.integers) { throw new Error('claim(test, ...) tries whole numbers. A claim about every real number is written with P: claim(P("x^2"), ">=", 0, "real").'); }
-      var letters = Math.max(1, test.length);
-      if (letters > 3) { throw new Error("claim tries a test of one, two or three numbers."); }
-      var trial = trialValues(dom, letters, 20000);
-      if (trial.all && Math.pow(trial.values.length, letters) > 200000) { throw new Error("claim: that is too many cases to try every one."); }
-      combos(trial.values, letters, function (at) {
-        var said = test.apply(null, at);
-        if (said !== true && said !== false) { throw new Error("claim: the test returns true or false, and it returned " + said + " for " + at.join(", ") + "."); }
-        if (said) { seen.yes = true; } else { seen.no = true; }
-        if (seen.yes && seen.no) { return false; }
-      });
-      if (trial.all || (seen.yes && seen.no)) { return verdictOf(seen, language); }
-      throw new Error("claim: the test is " + (seen.yes ? "true" : "false") + " in every case tried, " + trial.values[0] + " to " + trial.values[trial.values.length - 1] +
-        (letters > 1 ? " for each number" : "") + ". " + CASES_TRIED);
-    }
-    if (args.length < 3 || typeof args[1] !== "string" || !has(RELATIONS, args[1].trim())) {
-      throw new Error('claim takes two sides and how they compare, and the numbers it is about: claim(P("n^2 + n"), ">=", 0, "integer"), or a test and the numbers to try: claim(function (n) { return n % 2 === 0; }, [1, 100]).');
-    }
-    var holds = RELATIONS[args[1].trim()], d = claimPoly(args[0], "claim").sub(claimPoly(args[2], "claim"));
-    if (!plainNumbers(d)) { throw new Error("claim takes polynomials whose numbers are whole numbers and fractions."); }
-    dom = domainOf(args[3] === undefined ? "real" : args[3], "claim");
-    var names = d.letters();
-    if (!termsOf(d).length || !names.length) {
-      var sign = termsOf(d).length ? signOf(termsOf(d)[0][0]) : 0;
-      return verdictOf(holds(sign) ? { yes: true } : { no: true }, language);
-    }
-    if (names.length === 1) { return verdictOf(seenOnLine(coefficients(d, "decide a claim about"), holds, dom), language); }
-    // In several letters: an identity is decided exactly; for anything else, cases can only show sometimes.
-    var trials = trialValues(dom.integers ? dom : domainOf("integer", "claim"), names.length, 20000);
-    combos(trials.values, names.length, function (at) {
-      var values = {};
-      names.forEach(function (name, i) { values[name] = F(at[i]); });
-      if (holds(signOf(d.at(values)))) { seen.yes = true; } else { seen.no = true; }
-      if (seen.yes && seen.no) { return false; }
-    });
-    if (seen.yes && seen.no) { return verdictOf(seen, language); }
-    throw new Error("claim: in " + names.join(" and ") + " the kit decides only whether two sides are the same expression (they are not), and otherwise tries cases: here every case tried gives " +
-      (seen.yes ? "true" : "false") + ". " + CASES_TRIED);
-  }
-  function lcmOf(a, b) { return a / (gcd(a, b) || 1n) * b; }
-  // divides(3, 12) is true. divides(2, P("n^2 + n"), "whole") is "always": the kit tries every remainder of n,
-  // which settles it for every whole number. In up to three letters.
-  function divides(by, value, over) {
-    var args = Array.prototype.slice.call(arguments, 2), language = wordLanguage(lastLanguage(args), "divides");
-    over = args[0];
-    var m = wholeOf(by, "divides");
-    if (m <= 0) { throw new Error("divides takes a counting number to divide by first, as divides(3, 12)."); }
-    if (!(value instanceof Poly) && !(typeof value === "string" && /[a-z]/i.test(value))) {
-      var n = fractionOf(value, "divides");
-      if (n.d !== 1n) { throw new Error("divides takes whole numbers."); }
-      return n.n % BigInt(m) === 0n;
-    }
-    var p = claimPoly(value, "divides"), names = p.letters();
-    if (!plainNumbers(p)) { throw new Error("divides takes a polynomial whose numbers are whole numbers and fractions."); }
-    if (names.length > 3) { throw new Error("divides takes a polynomial in up to three letters."); }
-    var dom = domainOf(over === undefined ? "integer" : over, "divides"), seen = { yes: false, no: false };
-    if (!dom.integers) { throw new Error("divides is about whole numbers: give the domain as \"integer\", \"whole\", \"counting\", \"even\", \"odd\" or [1, 100]."); }
-    var below = 1n;
-    termsOf(p).forEach(function (term) { below = lcmOf(below, term[0].d); });
-    // The value at n and at n + m times the denominators leave the same remainder, so one round of n settles it.
-    var period = Number(BigInt(m) * below * (dom.parity === 0 || dom.parity === 1 ? 2n : 1n));
-    var values = [];
-    if (dom.low !== null && dom.high !== null) {
-      for (var k = Number(dom.low.n); k <= Number(dom.high.n); k++) { if (inDomain(F(k), dom)) { values.push(k); } }
-    } else {
-      var start = dom.low !== null ? Number(dom.low.n) : 0;
-      for (var j = 0; values.length < period && j < 2 * period + 2; j++) { if (inDomain(F(start + j), dom)) { values.push(start + j); } }
-      if (dom.parity === 0 || dom.parity === 1) { values = values.slice(0, period / 2); }
-    }
-    if (Math.pow(values.length, names.length) > 200000) { throw new Error("divides: that is too many remainders to try."); }
-    combos(values, names.length, function (at) {
-      var given = {};
-      names.forEach(function (name, i) { given[name] = F(at[i]); });
-      var v = p.at(given);
-      if (!(v instanceof F) || v.d !== 1n) { throw new Error("divides: at " + at.join(", ") + " the polynomial is " + v + ", not a whole number."); }
-      if (v.n % BigInt(m) === 0n) { seen.yes = true; } else { seen.no = true; }
-    });
-    return verdictOf(seen, language);
   }
 
   // ---- Patterns that repeat ----
@@ -12251,97 +9838,7 @@
     }
     return null;
   }
-  // Each part is worked out when it is read: a pattern with a mistake has no unit, and one that repeats no mistake.
-  function PatternFact(o) { var self = this; Object.keys(o).forEach(function (key) { Object.defineProperty(self, key, Object.getOwnPropertyDescriptor(o, key)); }); Object.freeze(this); }
-  function Pattern(given) {
-    var items = patternItems(given), unit = periodOf(items), broken = unit ? null : breakOf(items), o = {};
-    function need(what) {
-      if (!unit) { throw new Error("Pattern: " + items.map(function (item) { return item === null ? "?" : item; }).join(", ") + " does not repeat, so it has no " + what + ". A part that repeats shows at least twice" + (broken ? "; this one has a mistake at place " + (broken.at + 1) + ", .mistake." : ".")); }
-    }
-    function itemAt(place) { need("thing at a place"); return unit[(place - 1) % unit.length]; }
-    o.at = function (place) {
-      var n = wholeOf(place, "Pattern(...).at");
-      if (n < 1) { throw new Error("Pattern(...).at counts from 1: .at(1) is the first thing."); }
-      return itemAt(n);
-    };
-    Object.defineProperty(o, "unit", { enumerable: true, get: function () { need("unit"); return new Row(unit.slice()); } });
-    Object.defineProperty(o, "period", { enumerable: true, get: function () { need("unit"); return unit.length; } });
-    Object.defineProperty(o, "next", { enumerable: true, get: function () { return itemAt(items.length + 1); } });
-    Object.defineProperty(o, "missing", { enumerable: true, get: function () {
-      need("missing thing");
-      var gaps = [];
-      items.forEach(function (item, i) { if (item === null) { gaps.push(unit[i % unit.length]); } });
-      if (!gaps.length) { throw new Error('Pattern: nothing is missing. Write "?" where a thing is to be found.'); }
-      return gaps.length === 1 ? gaps[0] : new Row(gaps);
-    } });
-    Object.defineProperty(o, "mistake", { enumerable: true, get: function () {
-      if (!broken) { throw new Error(unit ? "Pattern: this pattern repeats with nothing out of place, so it has no mistake." : "Pattern: no one thing breaks this pattern: put right, it still would not repeat."); }
-      return broken.at + 1;
-    } });
-    Object.defineProperty(o, "belongs", { enumerable: true, get: function () {
-      if (!broken) { throw new Error("Pattern: .belongs is what goes where the mistake is, and this pattern has no mistake."); }
-      return broken.belongs;
-    } });
-    return new PatternFact(o);
-  }
 
-  // ---- Moves of the plane ----
-  // image([[1, 2], [4, 2], [4, 5]], "reflect over the x-axis", "translate 3, -2") is where the points land after each
-  // move in turn: translate a, b; reflect over the x-axis, the y-axis, y = x, y = -x, x = a or y = b; rotate 90, 180
-  // or 270 (counterclockwise, or clockwise when it says so) about the origin or about (a, b); dilate k about the
-  // origin or about (a, b). One point gives one point, a list a list.
-  function movedPoints(given) {
-    var said = "image takes a point, [1, 2], or a list of points, [[1, 2], [4, 2]], and then the moves in turn.";
-    var one = given instanceof Tuple || (Array.isArray(given) && given.length === 2 && !Array.isArray(given[0]) && !(given[0] instanceof Tuple));
-    var list = one ? [given] : given;
-    if (!Array.isArray(list) || !list.length) { throw new Error(said); }
-    return { one: one, points: list.map(function (p) {
-      var xy = p instanceof Tuple ? p.items : p;
-      if (!xy || xy.length !== 2) { throw new Error(said); }
-      return [fractionOf(xy[0], "image"), fractionOf(xy[1], "image")];
-    }) };
-  }
-  function moveNumber(text) { return fractionOf(text.replace(/\s+/g, "").replace(/−/g, "-"), "image"); }
-  var NUM = "(-?\\s*[\\d./]+)";
-  function aboutOf(text) {
-    var m = new RegExp("about\\s*\\(?\\s*" + NUM + "\\s*,\\s*" + NUM + "\\s*\\)?").exec(text);
-    return m ? [moveNumber(m[1]), moveNumber(m[2])] : [F(0), F(0)];
-  }
-  function moveOf(step) {
-    var text = String(step).trim().toLowerCase().replace(/−/g, "-"), m;
-    if ((m = new RegExp("^translate\\s*[(<]?\\s*" + NUM + "\\s*,\\s*" + NUM + "\\s*[)>]?$").exec(text))) {
-      var a = moveNumber(m[1]), b = moveNumber(m[2]);
-      return function (p) { return [p[0].add(a), p[1].add(b)]; };
-    }
-    if (/^reflect/.test(text)) {
-      var line = text.replace(/^reflect\s*(over|across|in)?\s*(the)?\s*/, "").replace(/\s+/g, "");
-      if (line === "x-axis" || line === "xaxis" || line === "y=0") { return function (p) { return [p[0], p[1].neg()]; }; }
-      if (line === "y-axis" || line === "yaxis" || line === "x=0") { return function (p) { return [p[0].neg(), p[1]]; }; }
-      if (line === "y=x") { return function (p) { return [p[1], p[0]]; }; }
-      if (line === "y=-x") { return function (p) { return [p[1].neg(), p[0].neg()]; }; }
-      if ((m = /^x=(-?[\d./]+)$/.exec(line))) { var c = moveNumber(m[1]); return function (p) { return [c.mul(F(2)).sub(p[0]), p[1]]; }; }
-      if ((m = /^y=(-?[\d./]+)$/.exec(line))) { var e = moveNumber(m[1]); return function (p) { return [p[0], e.mul(F(2)).sub(p[1])]; }; }
-    }
-    if ((m = /^rotate\s*(-?\d+)\s*°?\s*(degrees?)?\s*(clockwise|counterclockwise|anticlockwise)?/.exec(text))) {
-      var turn = ((Number(m[1]) * (m[3] === "clockwise" ? -1 : 1)) % 360 + 360) % 360, o = aboutOf(text);
-      if (turn % 90) { throw new Error("image rotates by 90, 180 or 270 degrees, which keep points exact."); }
-      return function (p) {
-        var x = p[0].sub(o[0]), y = p[1].sub(o[1]), q = turn === 90 ? [y.neg(), x] : turn === 180 ? [x.neg(), y.neg()] : turn === 270 ? [y, x.neg()] : [x, y];
-        return [q[0].add(o[0]), q[1].add(o[1])];
-      };
-    }
-    if ((m = new RegExp("^dilate\\s*(by)?\\s*" + NUM).exec(text))) {
-      var k = moveNumber(m[2]), at = aboutOf(text);
-      return function (p) { return [p[0].sub(at[0]).mul(k).add(at[0]), p[1].sub(at[1]).mul(k).add(at[1])]; };
-    }
-    throw new Error('image does not know the move "' + step + '". It knows: "translate 3, -2", "reflect over the x-axis" (the y-axis, y = x, y = -x, x = 2, y = -1), "rotate 90" (180, 270, clockwise, about (1, 2)) and "dilate 2" (about (1, 2)).');
-  }
-  function image(given) {
-    var read = movedPoints(given), moves = Array.prototype.slice.call(arguments, 1).map(moveOf);
-    if (!moves.length) { throw new Error('image takes the points and then at least one move, as image([1, 2], "translate 3, -2").'); }
-    var out = read.points.map(function (p) { moves.forEach(function (move) { p = move(p); }); return Point(p[0], p[1]); });
-    return read.one ? out[0] : out;
-  }
 
   // What a picture of a shape or a pattern needs worked out: the lines of symmetry and the place of a mistake.
   function shapeLines(figure) {
@@ -12358,521 +9855,6 @@
 
   /* ---------- a proof in two columns, read line by line ---------- */
 
-  // proof = [["m∠1 + m∠2 = 180", "Linear pair"], ...] and prove = "∠1 ≅ ∠3". Each statement is read as an equation
-  // in measures (∠1, m∠ABC, AB) and letters, or as two triangles congruent or similar; its reason is one the kit
-  // knows, by name. A statement given as a premise is taken as it is. One whose reason names a fact about the figure
-  // (a linear pair, vertical angles, a midpoint) has to have that fact's form: two angles that add to 180, two that
-  // are equal, two segments from the midpoint. One whose reason is algebra (substitution, a property of equality,
-  // simplifying, factoring) has to follow from the lines before it. Triangles are congruent by SSS, SAS, ASA, AAS
-  // or HL only when the parts the rule needs were shown equal in the lines before, and similar by AA likewise; and
-  // CPCTC gives only parts that correspond. Which angles in the picture form a linear pair is the proof's word: the
-  // kit reads the proof, not the picture.
-  function proofText(text) {
-    return String(text).replace(/\\\(|\\\)|\$/g, "").replace(/\\overline\s*\{\s*([A-Z]{2})\s*\}/g, "$1").replace(/\\angle\s*/g, "∠").replace(/\\measuredangle\s*/g, "∠")
-      .replace(/\\cong/g, "≅").replace(/\\triangle\s*/g, "△").replace(/\\sim/g, "∼").replace(/\\parallel/g, "∥").replace(/\\perp/g, "⊥")
-      .replace(/\\cdot|\\times|×|·/g, "*").replace(/\^\s*\{?\\circ\}?|°/g, "").replace(/−/g, "-").replace(/~/g, "∼").replace(/\s+/g, " ").trim();
-  }
-  // An expression as a sum of terms: { "∠1": 1, "": -180 }, a term's name being its measures and letters with
-  // their powers, "" for the plain number.
-  function termAdd(a, b, times) {
-    var out = {};
-    Object.keys(a).forEach(function (key) { out[key] = a[key]; });
-    Object.keys(b).forEach(function (key) { var v = (out[key] || F(0)).add(b[key].mul(times || F(1))); if (v.n === 0n) { delete out[key]; } else { out[key] = v; } });
-    return out;
-  }
-  function termKey(powers) { return Object.keys(powers).sort().map(function (name) { return name + (powers[name] > 1 ? "^" + powers[name] : ""); }).join("*"); }
-  function powersOf(key) {
-    var out = {};
-    if (key) { key.split("*").forEach(function (part) { var m = /^(.*?)(?:\^(\d+))?$/.exec(part); out[m[1]] = (out[m[1]] || 0) + Number(m[2] || 1); }); }
-    return out;
-  }
-  function termMul(a, b) {
-    var out = {};
-    Object.keys(a).forEach(function (ka) {
-      Object.keys(b).forEach(function (kb) {
-        var powers = powersOf(ka), more = powersOf(kb);
-        Object.keys(more).forEach(function (name) { powers[name] = (powers[name] || 0) + more[name]; });
-        var key = termKey(powers), v = (out[key] || F(0)).add(a[ka].mul(b[kb]));
-        if (v.n === 0n) { delete out[key]; } else { out[key] = v; }
-      });
-    });
-    return out;
-  }
-  // The name a measure goes by whichever way it is written: ∠CBA is ∠ABC, and BA is AB.
-  function angleName(name) { return "∠" + (name.length === 3 && name[2] < name[0] ? name.split("").reverse().join("") : name); }
-  function segmentName(name) { return name[1] < name[0] ? name[1] + name[0] : name; }
-  // An expression of measures, letters and numbers.
-  function readTerms(text) {
-    var at = 0, s = text;
-    function space() { while (s[at] === " ") { at++; } }
-    function fail() { throw new Error("cannot read " + JSON.stringify(text)); }
-    function atom() {
-      space();
-      var m;
-      if (s[at] === "(") { at++; var inner = sum(); space(); if (s[at] !== ")") { fail(); } at++; return inner; }
-      if ((m = /^m?\s*∠\s*([A-Z]{3}|[A-Z]|\d+)/.exec(s.slice(at)))) { at += m[0].length; var a = {}; a[angleName(m[1])] = F(1); return a; }
-      if ((m = /^m?([A-Z]{2})(?![A-Za-z])/.exec(s.slice(at)))) { at += m[0].length; var g = {}; g[segmentName(m[1])] = F(1); return g; }
-      if ((m = /^\d+(?:\.\d+)?(?:\/\d+)?/.exec(s.slice(at)))) { at += m[0].length; return { "": F(m[0]) }; }
-      if ((m = /^[a-z]/.exec(s.slice(at)))) { at += 1; var l = {}; l[m[0]] = F(1); return l; }
-      fail();
-    }
-    function power() {
-      var base = atom();
-      space();
-      if (s[at] === "^") {
-        at++; space();
-        var m = /^\{?(\d)\}?/.exec(s.slice(at));
-        if (!m) { fail(); }
-        at += m[0].length;
-        var out = { "": F(1) };
-        for (var k = 0; k < Number(m[1]); k++) { out = termMul(out, base); }
-        return out;
-      }
-      return base;
-    }
-    function product() {
-      var out = power();
-      for (;;) {
-        space();
-        if (s[at] === "*") { at++; out = termMul(out, power()); continue; }
-        if (s[at] === "/") { at++; var by = power(), keys = Object.keys(by); if (keys.length !== 1 || keys[0] !== "") { fail(); } out = termMul(out, { "": F(1).div(by[""]) }); continue; }
-        // A number or a measure written beside another multiplies it: 2x, 3(x + 1), 2m∠1.
-        if (at < s.length && /[(\da-zA-Z∠]/.test(s[at])) { out = termMul(out, power()); continue; }
-        return out;
-      }
-    }
-    function sum() {
-      space();
-      var sign = F(1);
-      if (s[at] === "-") { at++; sign = F(-1); } else if (s[at] === "+") { at++; }
-      var out = termAdd({}, product(), sign);
-      for (;;) {
-        space();
-        if (s[at] === "+") { at++; out = termAdd(out, product()); continue; }
-        if (s[at] === "-") { at++; out = termAdd(out, product(), F(-1)); continue; }
-        return out;
-      }
-    }
-    var whole = sum();
-    space();
-    if (at !== s.length) { fail(); }
-    return whole;
-  }
-  // A statement: { kind: "equal", terms } for one side less the other, { kind: "triangles", same: "≅" or "∼", a, b },
-  // or { kind: "words" } for any other, which the kit does not read.
-  function readStatement(text) {
-    var s = proofText(text), m = /^△\s*([A-Z]{3})\s*(≅|∼)\s*△\s*([A-Z]{3})$/.exec(s);
-    if (m) { return { kind: "triangles", same: m[2], a: m[1], b: m[3], text: s }; }
-    var sides = s.split(/=|≅/);
-    if (sides.length === 2) {
-      try {
-        var left = readTerms(sides[0].trim()), right = readTerms(sides[1].trim());
-        return { kind: "equal", terms: termAdd(left, right, F(-1)), left: left, right: right, text: s };
-      } catch (error) { /* words */ }
-    }
-    return { kind: "words", text: s };
-  }
-  // Whether an equation follows from others by adding multiples of them, after putting in any value a line gives
-  // a letter or a measure alone.
-  function followsFrom(target, rows) {
-    var values = {};
-    rows.forEach(function (row) {
-      var keys = Object.keys(row);
-      var named = keys.filter(function (key) { return key !== ""; });
-      if (named.length === 1 && powersOf(named[0])[named[0]] === 1) { values[named[0]] = (row[""] || F(0)).neg().div(row[named[0]]); }
-    });
-    function put(terms) {
-      var out = {};
-      Object.keys(terms).forEach(function (key) {
-        var powers = powersOf(key), times = terms[key], rest = {};
-        Object.keys(powers).forEach(function (name) {
-          if (has(values, name)) { for (var k = 0; k < powers[name]; k++) { times = times.mul(values[name]); } } else { rest[name] = powers[name]; }
-        });
-        out = termAdd(out, (function () { var one = {}; one[termKey(rest)] = times; return one; })());
-      });
-      return out;
-    }
-    return [false, true].some(function (substitute) {
-      var goal = substitute ? put(target) : target, basis = [];
-      if (!Object.keys(goal).length) { return true; }
-      (substitute ? rows.map(put) : rows).forEach(function (row) {
-        var left = reduceBy(row, basis);
-        if (Object.keys(left).length) { basis.push(left); }
-      });
-      return Object.keys(reduceBy(goal, basis)).length === 0;
-    });
-  }
-  // What is left of an expression once each row of a basis has taken out its leading term.
-  function reduceBy(terms, basis) {
-    var out = terms;
-    basis.forEach(function (row) {
-      var lead = Object.keys(row).sort()[0];
-      if (out[lead]) { out = termAdd(out, row, out[lead].div(row[lead]).neg()); }
-    });
-    // A row may bring back a term an earlier row took out: go round until nothing changes.
-    for (var turn = 0; turn < basis.length; turn++) {
-      var again = false;
-      basis.forEach(function (row) {
-        var lead = Object.keys(row).sort()[0];
-        if (out[lead]) { out = termAdd(out, row, out[lead].div(row[lead]).neg()); again = true; }
-      });
-      if (!again) { break; }
-    }
-    return out;
-  }
-  function rowsEchelon(rows) {
-    var basis = [];
-    rows.forEach(function (row) {
-      var left = reduceBy(row, basis);
-      if (Object.keys(left).length) { basis.push(left); }
-    });
-    return basis;
-  }
-  // The shape of an equation: its measures and letters by their numbers in front, and its plain number, scaled so
-  // that the first measure has 1 in front.
-  function shapeOfTerms(terms) {
-    var keys = Object.keys(terms).filter(function (key) { return key !== ""; });
-    var angles = keys.filter(function (key) { return key[0] === "∠"; }), segments = keys.filter(function (key) { return /^[A-Z]{2}$/.test(key); });
-    return { keys: keys, angles: angles, segments: segments, number: terms[""] || F(0), terms: terms };
-  }
-  function sameNumbers(t, keys, signs, number) {
-    // keys with these signs in front, all of one size, and the number times that size.
-    if (t.keys.length !== keys.length) { return false; }
-    var size = t.terms[keys[0]].mul(F(signs[0]));
-    if (size.n === 0n) { return false; }
-    return keys.every(function (key, i) { return t.terms[key].eq(size.mul(F(signs[i]))); }) && t.number.eq(size.mul(F(number)));
-  }
-  // The forms a reason about the figure gives. Each says whether an equation has that form.
-  var PROOF_FORMS = {
-    sum180: function (t) { return t.angles.length === 2 && sameNumbers(t, t.angles, [1, 1], -180); },
-    sum90: function (t) { return t.angles.length === 2 && sameNumbers(t, t.angles, [1, 1], -90); },
-    equalAngles: function (t) { return t.angles.length === 2 && (sameNumbers(t, t.angles, [1, -1], 0) || sameNumbers(t, t.angles, [-1, 1], 0)); },
-    equalSegments: function (t) { return t.segments.length === 2 && (sameNumbers(t, t.segments, [1, -1], 0) || sameNumbers(t, t.segments, [-1, 1], 0)); },
-    rightAngle: function (t) { return t.angles.length === 1 && sameNumbers(t, t.angles, [1], -90); },
-    triangleSum: function (t) { return t.angles.length === 3 && sameNumbers(t, t.angles, [1, 1, 1], -180); },
-    exteriorAngle: function (t) { return t.angles.length === 3 && sumOfOthers(t, t.angles); },
-    angleAddition: function (t) { return t.angles.length === 3 && sumOfOthers(t, t.angles) && partsMeet(t, t.angles, true); },
-    segmentAddition: function (t) { return t.segments.length === 3 && sumOfOthers(t, t.segments) && partsMeet(t, t.segments, false); },
-    midpoint: function (t) {
-      return PROOF_FORMS.equalSegments(t) && t.segments[0].split("").some(function (letter) { return t.segments[1].indexOf(letter) >= 0; });
-    },
-    reflexive: function (t) { return t.keys.length === 0 && t.number.n === 0n; },
-    // A point on the perpendicular bisector is as far from each end, and the bisector meets the segment at its
-    // middle, at a right angle.
-    bisector: function (t) { return PROOF_FORMS.equalSegments(t) || PROOF_FORMS.rightAngle(t); }
-  };
-  // One of three measures is the sum of the other two: it has the other sign in front.
-  function sumOfOthers(t, keys) {
-    return keys.some(function (big) {
-      var parts = keys.filter(function (key) { return key !== big; });
-      return sameNumbers(t, [big].concat(parts), [-1, 1, 1], 0) || sameNumbers(t, [big].concat(parts), [1, -1, -1], 0);
-    });
-  }
-  // The two parts make the whole: ∠ABD and ∠DBC make ∠ABC, and AB and BC make AC. Angles named by a number are
-  // taken as the proof says.
-  function partsMeet(t, keys, angles) {
-    var big = keys.filter(function (key) { var parts = keys.filter(function (one) { return one !== key; }); return !t.terms[key].eq(t.terms[parts[0]]); })[0];
-    if (!big) { return false; }
-    var parts = keys.filter(function (key) { return key !== big; });
-    if (angles) {
-      if (![big].concat(parts).every(function (key) { return key.length === 4; })) { return true; }
-      var w = big.slice(1), p = parts[0].slice(1), q = parts[1].slice(1);
-      if (w[1] !== p[1] || w[1] !== q[1]) { return false; }
-      var sides = function (name) { return [name[0], name[2]]; }, shared = sides(p).filter(function (one) { return sides(q).indexOf(one) >= 0; });
-      var outer = sides(p).concat(sides(q)).filter(function (one) { return shared.indexOf(one) < 0; }).sort().join("");
-      return shared.length === 1 && outer === sides(w).sort().join("");
-    }
-    var meet = parts[0].split("").filter(function (one) { return parts[1].indexOf(one) >= 0; });
-    var ends = parts[0].split("").concat(parts[1].split("")).filter(function (one) { return meet.indexOf(one) < 0; }).sort().join("");
-    return meet.length === 1 && ends === big.split("").sort().join("");
-  }
-  // The reasons the kit knows, by the words they are written with, in English and Spanish.
-  var PROOF_REASONS = [
-    ["given", ["given", "dado", "dato", "inductive hypothesis", "induction hypothesis", "hipótesis de inducción", "hipotesis de induccion"]],
-    ["sum180", ["linear pair", "par lineal", "supplementary", "suplementarios", "def of supplementary angles", "definition of supplementary angles",
-      "same side interior angles", "consecutive interior angles", "ángulos internos del mismo lado", "angles on a straight line"]],
-    ["sum90", ["complementary", "complementarios", "def of complementary angles", "definition of complementary angles"]],
-    ["equalAngles", ["vertical angles", "vertical angles are congruent", "ángulos opuestos por el vértice", "opuestos por el vértice", "alternate interior angles",
-      "ángulos alternos internos", "alternate exterior angles", "ángulos alternos externos", "corresponding angles", "ángulos correspondientes",
-      "definition of angle bisector", "def of angle bisector", "angle bisector", "bisectriz", "base angles", "isosceles triangle", "ángulos de la base",
-      "all right angles are congruent", "right angles are congruent", "congruent supplements", "congruent complements"]],
-    ["equalSegments", ["sides opposite congruent angles", "converse of the base angles", "converse of isosceles triangle", "definition of segment bisector", "segment bisector"]],
-    ["bisector", ["perpendicular bisector", "mediatriz"]],
-    ["midpoint", ["definition of midpoint", "def of midpoint", "midpoint", "punto medio", "definición de punto medio"]],
-    ["rightAngle", ["definition of right angle", "def of right angle", "right angle", "ángulo recto", "definition of perpendicular", "def of perpendicular", "perpendicular",
-      "perpendiculares"]],
-    ["triangleSum", ["triangle sum", "triangle angle sum", "angle sum of a triangle", "suma de los ángulos de un triángulo"]],
-    ["exteriorAngle", ["exterior angle", "ángulo exterior"]],
-    ["angleAddition", ["angle addition", "suma de ángulos"]],
-    ["segmentAddition", ["segment addition", "suma de segmentos"]],
-    ["reflexive", ["reflexive", "reflexiva"]],
-    ["pythagorean", ["pythagorean", "pitágoras", "pitagoras"]],
-    ["addition", ["addition", "suma", "adición", "adicion", "propiedad de la suma", "propiedad de la adición", "propiedad de la adicion"]],
-    ["subtraction", ["subtraction", "resta", "sustracción", "sustraccion", "propiedad de la resta", "propiedad de la sustracción", "propiedad de la sustraccion"]],
-    ["multiplication", ["multiplication", "multiplicación", "multiplicacion", "propiedad de la multiplicación", "propiedad de la multiplicacion"]],
-    ["division", ["division", "división", "propiedad de la división", "propiedad de la division"]],
-    ["symmetric", ["symmetric", "simétrica", "simetrica"]],
-    ["transitive", ["transitive", "transitiva"]],
-    ["substitution", ["substitution", "sustitución", "sustitucion"]],
-    ["rewrite", ["distributive", "distributiva", "simplify", "simplificar", "combine like terms", "términos semejantes", "terminos semejantes",
-      "factor", "factorizar", "expand", "desarrollar", "commutative", "conmutativa", "associative", "asociativa", "additive identity", "multiplicative identity"]],
-    ["congruenceDef", ["definition of congruent", "def of congruent", "definition of congruence", "definición de congruencia", "congruent angles", "congruent segments"]],
-    ["algebra", ["algebra", "álgebra"]],
-    ["SSS", ["sss", "side side side", "lll"]], ["SAS", ["sas", "side angle side", "lal"]], ["ASA", ["asa", "angle side angle", "ala"]],
-    ["AAS", ["aas", "angle angle side", "laa", "aal"]], ["HL", ["hl", "hypotenuse leg", "hc", "hipotenusa cateto"]],
-    ["AA", ["aa", "angle angle", "aaa"]], ["SSA", ["ssa", "ass", "side side angle", "lla"]],
-    ["CPCTC", ["cpctc", "corresponding parts of congruent triangles", "partes correspondientes"]]
-  ];
-  function proofWords(value) { return value && typeof value === "object" ? value.en || value[Object.keys(value)[0]] : String(value); }
-  // A reason as the kit compares it: in small letters, without the words that only name what kind of fact it is
-  // (definition of, postulate, theorem, property of equality), in English and in Spanish.
-  var REASON_FILLER = /\s(?:the|a|an|postulate|theorem|property|properties|prop|of equality|of congruence|congruence|similarity|criterion|postulado|teorema|criterio|propiedad|de la igualdad|de la|del|de|el|la|los|las|por)(?=\s)/g;
-  function reasonText(text) {
-    var out = (" " + String(text).toLowerCase() + " ").replace(/[.,;:()'’~∼≅\-–—]/g, " ")
-      .replace(/\s(?:definition|def)\s+of\s+congruence(?=\s)/g, " congruent ")
-      .replace(/\s(?:definition|def|definición)\s+(?:of|de)(?=\s)/g, " ");
-    // Words side by side are taken out one at a time: each match leaves the space the next one starts from.
-    for (var before = ""; before !== out;) { before = out; out = out.replace(REASON_FILLER, ""); }
-    return out.replace(/\s+/g, " ").trim();
-  }
-  var REASON_NAMES = PROOF_REASONS.map(function (row) { return [row[0], row[1].map(reasonText)]; });
-  function reasonKind(reason) {
-    if (reason && typeof reason === "object") {
-      return Object.keys(reason).map(function (key) { return reasonKind(String(reason[key])); }).filter(Boolean)[0] || "";
-    }
-    var text = reasonText(reason);
-    if (!text) { return ""; }
-    for (var i = 0; i < REASON_NAMES.length; i++) {
-      if (REASON_NAMES[i][1].some(function (name) { return name && (text === name || text.indexOf(name + " ") === 0); })) { return REASON_NAMES[i][0]; }
-    }
-    return "";
-  }
-  // The parts of two triangles that correspond: their sides and their angles, each angle by three letters and by
-  // the letter of its corner.
-  function trianglePart(t, i, j) { return j === undefined ? [angleName(t[(i + 2) % 3] + t[i] + t[(i + 1) % 3]), "∠" + t[i]] : [segmentName(t[i] + t[j])]; }
-  // One measure less another, and whether two equations say the same thing, one a multiple of the other.
-  function differenceOf(one, two) { var out = {}; out[one] = F(1); out[two] = (out[two] || F(0)).sub(F(1)); if (out[two].n === 0n) { delete out[two]; } return out; }
-  function sameEquation(a, b) {
-    var ka = Object.keys(a).sort(), kb = Object.keys(b).sort();
-    if (!ka.length || ka.join("|") !== kb.join("|")) { return false; }
-    var ratio = a[ka[0]].div(b[ka[0]]);
-    return ka.every(function (key) { return a[key].eq(b[key].mul(ratio)); });
-  }
-  // Two statements that are both true whatever the letters are, as an identity is, say the same thing when their
-  // sides are the same, either way round.
-  function sameSides(a, b) {
-    var none = function (terms) { return !Object.keys(terms).length; };
-    return none(a.terms) && none(b.terms) && (none(termAdd(a.left, b.left, F(-1))) || none(termAdd(a.left, b.right, F(-1))));
-  }
-  function shownEqual(names, others, rows) {
-    // An angle named by its corner alone is the same name in two triangles that share that corner, and two angles there.
-    return names.some(function (one) {
-      return others.some(function (two) { return one === two ? !(one[0] === "∠" && one.length === 2) : followsFrom(differenceOf(one, two), rows); });
-    });
-  }
-  function rightAt(names, rows) {
-    return names.some(function (one) { var goal = {}; goal[one] = F(1); goal[""] = F(-90); return followsFrom(goal, rows); });
-  }
-  function congruentBy(rule, a, b, rows) {
-    function side(i, j) { return shownEqual(trianglePart(a, i, j), trianglePart(b, i, j), rows); }
-    function angle(i) { return shownEqual(trianglePart(a, i), trianglePart(b, i), rows); }
-    var corners = [0, 1, 2];
-    if (rule === "SSS") { return side(0, 1) && side(1, 2) && side(2, 0); }
-    if (rule === "SAS") { return corners.some(function (i) { return angle(i) && side(i, (i + 1) % 3) && side(i, (i + 2) % 3); }); }
-    if (rule === "ASA") { return corners.some(function (i) { var j = (i + 1) % 3; return angle(i) && angle(j) && side(i, j); }); }
-    if (rule === "AAS") { return corners.some(function (i) { var j = (i + 1) % 3, k = (i + 2) % 3; return angle(i) && angle(j) && (side(j, k) || side(k, i)); }); }
-    if (rule === "HL") {
-      return corners.some(function (i) {
-        var j = (i + 1) % 3, k = (i + 2) % 3;
-        return rightAt(trianglePart(a, i), rows) && rightAt(trianglePart(b, i), rows) && side(j, k) && (side(i, j) || side(i, k));
-      });
-    }
-    if (rule === "AA") { return corners.filter(angle).length >= 2; }
-    return false;
-  }
-  var RULE_SAYS = { SSS: "three pairs of sides shown equal", SAS: "two pairs of sides and the angles between them shown equal",
-    ASA: "two pairs of angles and the sides between them shown equal", AAS: "two pairs of angles and a pair of sides not between them shown equal",
-    HL: "a right angle in each, the hypotenuses and a pair of legs shown equal", AA: "two pairs of angles shown equal" };
-  function sameTerms(a, b) { return !Object.keys(termAdd(a, b, F(-1))).length; }
-  function hasPythagoreanForm(t) {
-    return t.keys.length === 3 && t.number.n === 0n &&
-      t.keys.every(function (key) { return /^(?:[a-z]|[A-Z]{2})\^2$/.test(key); }) &&
-      sumOfOthers(t, t.keys);
-  }
-  // An explicit operand is a single rational. Never infer one from the numeric prefix of "2x".
-  function explicitScaleOperand(raw) {
-    var words = String(raw).toLowerCase().replace(/−/g, "-").replace(/[(),;:]/g, " ").trim().split(/\s+/);
-    var at = words.findIndex(function (w, i) { return i && (w === "by" || w === "entre" || w === "por"); });
-    if (at < 0) { return null; }
-    var token = words.slice(at + 1).join(" ").replace(/\.$/, "").replace(/\s*\/\s*/, "/").replace(/^\+/, "");
-    if (!/^-?(?:\d+(?:\/\d+)?|\d*\.\d+)$/.test(token)) { return "invalid"; }
-    try { return F(token); } catch (error) { return "invalid"; }
-  }
-  function termsScaleFactor(from, to) {
-    var ka = Object.keys(from).sort(), kb = Object.keys(to).sort();
-    if (!ka.length || ka.join("|") !== kb.join("|")) { return null; }
-    var k = to[ka[0]].div(from[ka[0]]);
-    if (k.n === 0n || !ka.every(function (key) { return to[key].eq(from[key].mul(k)); })) { return null; }
-    return k;
-  }
-  function sidesScaleFactor(prevL, prevR, curL, curR) {
-    var k = null;
-    if (Object.keys(prevL).length) {
-      k = termsScaleFactor(prevL, curL);
-      if (!k || !sameTerms(termAdd({}, prevR, k), curR)) { return null; }
-    } else if (Object.keys(prevR).length) {
-      if (Object.keys(curL).length) { return null; }
-      k = termsScaleFactor(prevR, curR);
-    }
-    return k && k.n !== 0n && !k.eq(F(1)) ? k : null;
-  }
-  function additiveFollows(isAddition, rawReason, left, right, premises) {
-    var explicit = explicitScaleOperand(rawReason), sign = isAddition ? F(1) : F(-1);
-    if (explicit === "invalid") { return false; }
-    if (premises.some(function (p) {
-      var dl = termAdd(left, p.left, F(-1));
-      return Object.keys(dl).length > 0 && sameTerms(dl, termAdd(right, p.right, F(-1))) &&
-        (!explicit || (Object.keys(dl).length === 1 && dl[""] && dl[""].eq(sign.mul(explicit))));
-    })) { return true; }
-    if (explicit) { return false; }
-    return premises.some(function (p1) {
-      if (sameTerms(left, p1.left) && sameTerms(right, p1.right)) { return false; }
-      return premises.some(function (p2) {
-        return (sameTerms(termAdd(p1.left, p2.left, sign), left) && sameTerms(termAdd(p1.right, p2.right, sign), right)) ||
-          (sameTerms(termAdd(p1.left, p2.right, sign), left) && sameTerms(termAdd(p1.right, p2.left, sign), right));
-      });
-    });
-  }
-  function multiplicativeFollows(isDivision, rawReason, left, right, premises) {
-    var explicit = explicitScaleOperand(rawReason);
-    if (explicit === "invalid" || (explicit && explicit.n === 0n)) { return false; }
-    return premises.some(function (p) {
-      var k = sidesScaleFactor(p.left, p.right, left, right);
-      if (!k) { return false; }
-      if (!explicit) { return true; }
-      return isDivision ? k.mul(explicit).eq(F(1)) : k.eq(explicit);
-    });
-  }
-  function transitiveFollows(premises, left, right) {
-    for (var i = 0; i < premises.length; i++) {
-      var start = sameTerms(premises[i].left, left) ? premises[i].right : sameTerms(premises[i].right, left) ? premises[i].left : null;
-      if (!start) { continue; }
-      var visited = premises.map(function () { return false; });
-      visited[i] = true;
-      var stack = [start];
-      while (stack.length) {
-        var node = stack.pop();
-        for (var j = 0; j < premises.length; j++) {
-          if (visited[j]) { continue; }
-          var next = sameTerms(premises[j].left, node) ? premises[j].right : sameTerms(premises[j].right, node) ? premises[j].left : null;
-          if (!next) { continue; }
-          visited[j] = true;
-          if (sameTerms(next, right)) { return true; }
-          stack.push(next);
-        }
-      }
-    }
-    return false;
-  }
-  // Keep the public reason categories stable while checking individual properties in a proof.
-  function reasonCategory(reason) {
-    var kind = reasonKind(reason);
-    return ["addition", "subtraction", "multiplication", "division", "symmetric", "transitive", "substitution", "rewrite", "congruenceDef"].includes(kind) ? "algebra" : kind;
-  }
-  function proofCheck(problem) {
-    var notes = [], doubts = [], rows = [], premises = [], triangles = [], unread = [], free = [], ratios = [], pythagorean = [];
-    var lines = Array.isArray(problem.proof) ? problem.proof : [];
-    lines.forEach(function (line, n) {
-      var place = "Line " + (n + 1) + " of the proof", statement = readStatement(proofWords(line[0])), kind = reasonKind(line[1]), reason = proofWords(line[1]);
-      var said = place + ", " + statement.text + " (" + reason + "), ";
-      if (!kind) { free.push(n + 1); }
-      if (statement.kind === "words") {
-        if (kind && kind !== "given") { unread.push(n + 1); }
-        return;
-      }
-      if (statement.kind === "triangles") {
-        if (kind === "given") { triangles.push(statement); return; }
-        var rule = statement.same === "≅" ? ["SSS", "SAS", "ASA", "AAS", "HL"] : ["AA"];
-        // Similar by SSS or SAS is a matter of sides in proportion, which the kit does not read.
-        if (statement.same === "∼" && (kind === "SSS" || kind === "SAS")) { ratios.push(n + 1); triangles.push(statement); return; }
-        if (kind === "SSA") { notes.push(said + "does not follow: two sides and an angle not between them do not make two triangles congruent."); return; }
-        if (kind && rule.indexOf(kind) < 0) { notes.push(said + "says two triangles are " + (statement.same === "≅" ? "congruent" : "similar") + ", which " + rule.join(", ") + " can show, and " + reason + " cannot."); return; }
-        if (kind && !congruentBy(kind, statement.a, statement.b, rows)) {
-          notes.push(said + "does not follow: " + kind + " needs " + RULE_SAYS[kind] + " in the lines before it, each pair in the order △" + statement.a + " and △" + statement.b + " name their corners.");
-          return;
-        }
-        triangles.push(statement);
-        return;
-      }
-      var t = shapeOfTerms(statement.terms);
-      if (kind === "CPCTC") {
-        var corresponds = triangles.filter(function (one) { return one.same === "≅"; }).some(function (one) {
-          return [[0], [1], [2], [0, 1], [1, 2], [2, 0]].some(function (at) {
-            var x = trianglePart(one.a, at[0], at[1]), y = trianglePart(one.b, at[0], at[1]);
-            return x.some(function (p) { return y.some(function (q) { return p !== q && sameEquation(statement.terms, differenceOf(p, q)); }); });
-          });
-        });
-        if (!corresponds) { notes.push(said + "is not a pair of parts that correspond in two triangles the proof has shown congruent."); return; }
-      } else if (kind === "pythagorean") {
-        if (!hasPythagoreanForm(t)) { notes.push(said + "does not have the form that reason gives: the sum of the squares of two sides equal to the square of the third."); return; }
-        pythagorean.push(n + 1);
-      } else if (kind === "addition" || kind === "subtraction") {
-        if (!additiveFollows(kind === "addition", reason, statement.left, statement.right, premises)) { notes.push(said + "does not follow from a line before it by " + reason + "."); return; }
-      } else if (kind === "multiplication" || kind === "division") {
-        if (!multiplicativeFollows(kind === "division", reason, statement.left, statement.right, premises)) { notes.push(said + "does not follow from a line before it by " + reason + "."); return; }
-      } else if (kind === "symmetric") {
-        if (!premises.some(function (p) { return sameTerms(statement.left, p.right) && sameTerms(statement.right, p.left); })) { notes.push(said + "does not follow from a line before it by " + reason + "."); return; }
-      } else if (kind === "transitive") {
-        if (!transitiveFollows(premises, statement.left, statement.right)) { notes.push(said + "does not follow from the lines before it by " + reason + "."); return; }
-      } else if (kind === "substitution") {
-        // A substitution can simplify both sides. A rescaling of one earlier row alone is insufficient.
-        var identity = !Object.keys(statement.terms).length && Object.keys(statement.left).length;
-        if (!identity && (rows.length < 2 || rows.some(function (row) { return sameEquation(statement.terms, row); }) || !followsFrom(statement.terms, rows))) {
-          notes.push(said + "does not follow from the lines before it."); return;
-        }
-      } else if (kind === "rewrite") {
-        if (!((sameTerms(statement.left, statement.right) && Object.keys(statement.left).length > 0) || premises.some(function (p) { return sameTerms(statement.left, p.left) && sameTerms(statement.right, p.right); }))) {
-          notes.push(said + "does not follow from a line before it by " + reason + ".");
-          return;
-        }
-      } else if (kind === "congruenceDef") {
-        if (!((PROOF_FORMS.equalAngles(t) || PROOF_FORMS.equalSegments(t)) && premises.some(function (p) { return sameEquation(p.terms, statement.terms); }))) {
-          notes.push(said + "does not follow from a line before it by " + reason + ".");
-          return;
-        }
-      } else if (kind === "algebra") {
-        if (!followsFrom(statement.terms, rows)) { notes.push(said + "does not follow from the lines before it."); return; }
-      } else if (has(PROOF_FORMS, kind)) {
-        if (!PROOF_FORMS[kind](t)) { notes.push(said + "does not have the form that reason gives: " + PROOF_FORM_SAYS[kind] + "."); return; }
-      } else if (kind && kind !== "given") {
-        notes.push(said + "is an equation, and " + reason + " shows two triangles congruent or similar.");
-        return;
-      }
-      rows.push(statement.terms);
-      premises.push({ left: statement.left, right: statement.right, terms: statement.terms });
-    });
-    if (!lines.length) { return { notes: notes, doubts: doubts }; }
-    if (free.length) { doubts.push("The kit does not know the reason" + (free.length > 1 ? "s" : "") + " on line" + (free.length > 1 ? "s " : " ") + free.join(", ") + " of the proof, so " + (free.length > 1 ? "those lines are" : "that line is") + " not checked. Read " + (free.length > 1 ? "them" : "it") + ", or give a reason the kit knows."); }
-    if (ratios.length) { doubts.push("Line" + (ratios.length > 1 ? "s " : " ") + ratios.join(", ") + " of the proof show" + (ratios.length > 1 ? "" : "s") + " triangles similar by sides in proportion, which the kit does not read, so " + (ratios.length > 1 ? "they are" : "it is") + " not checked. Read " + (ratios.length > 1 ? "them" : "it") + "."); }
-    if (pythagorean.length) { doubts.push("Line" + (pythagorean.length > 1 ? "s " : " ") + pythagorean.join(", ") + " of the proof use" + (pythagorean.length > 1 ? "" : "s") + " the Pythagorean theorem, which needs a right triangle the kit does not read, so " + (pythagorean.length > 1 ? "they are" : "it is") + " not checked. Read " + (pythagorean.length > 1 ? "them" : "it") + "."); }
-    if (unread.length) { doubts.push("Line" + (unread.length > 1 ? "s " : " ") + unread.join(", ") + " of the proof " + (unread.length > 1 ? "are statements" : "is a statement") + " the kit does not read, an equation or two triangles, so " + (unread.length > 1 ? "they are" : "it is") + " not checked. Read " + (unread.length > 1 ? "them" : "it") + "."); }
-    if (problem.prove !== undefined) {
-      var goal = readStatement(proofWords(problem.prove)), last = readStatement(proofWords(lines[lines.length - 1][0]));
-      var same = goal.kind === "triangles" ? last.kind === "triangles" && last.same === goal.same && ((last.a === goal.a && last.b === goal.b) || (last.a === goal.b && last.b === goal.a)) :
-        goal.kind === "equal" ? last.kind === "equal" && (sameEquation(last.terms, goal.terms) || sameSides(last, goal)) :
-        proofText(goal.text) === proofText(last.text);
-      var variable = goal.text.match(/[a-zA-Z]/);
-      if (same && variable && isolatedRelation(goal.text, variable[0])) {
-        same = !!isolatedRelation(last.text, variable[0]);
-      }
-      if (!same) { notes.push("The proof ends with " + last.text + ", and what it is to prove is " + goal.text + "."); }
-    }
-    return { notes: notes, doubts: doubts };
-  }
-  var PROOF_FORM_SAYS = { sum180: "two angles that add to 180", sum90: "two angles that add to 90", equalAngles: "two angles equal", equalSegments: "two segments equal",
-    rightAngle: "an angle of 90", triangleSum: "three angles that add to 180", exteriorAngle: "an angle equal to the sum of two others",
-    angleAddition: "two angles that make a third, sharing a side", segmentAddition: "two segments that make a third, end to end",
-    midpoint: "two segments from the midpoint equal", reflexive: "a thing equal to itself", bisector: "two segments equal, or an angle of 90" };
 
   // The commands and environments MathJax 3.2.2 knows, as the page loads it (tex-svg-full with color): every name its
   // TeX parser handles, asked of MathJax in a browser, and \emph, \u and \v, which it reads inside \text{}. A command
@@ -12959,10 +9941,6 @@
       if (error && error.message === ZERO_TO_ZERO) { return { undefined: ZERO_TO_ZERO.slice(0, -1) }; }
       return error && error.message === "divides by zero" ? { undefined: "divides by zero" } : null;
     }
-  }
-  function typedValue(side, inMath) {
-    var result = typedEval(side, inMath);
-    return result && result.value !== undefined ? result.value : null;
   }
   // The units each side of an equation in math carries, \text{ cm} or \mathrm{kg}, each once, as one word.
   function texUnits(side) {
@@ -13233,128 +10211,11 @@
     });
     return out;
   }
-  // The equations of numbers a problem's words state that do not hold, with the problem's given numbers, what its
-  // check kept and its answer written in first: doubts, for a person to look at, since a line may mean what it says.
-  // values(line): { given, kept, answer } for that line; marks(language): how that language writes numbers.
-  // Lines that are not read for equations: what the answer and the pictures are drawn from, and the words of a proof,
-  // which the kit reads as a proof.
-  var TYPED_SKIP = ["answer", "figure", "key_figure", "proof", "pieces"];
-  function typedDoubts(lines, values, marks) {
-    var out = [];
-    lines.forEach(function (line) {
-      if (line.shown || TYPED_SKIP.indexOf(line.place) >= 0) { return; }
-      var v = values(line) || {}, text = fill(line.text, { given: v.given, kept: v.kept }, marks(line.language));
-      if (v.answer !== undefined && v.answer !== null && text.indexOf("{}") >= 0) {
-        var answer = String(v.answer);
-        try { if (readNumber(answer) !== null) { text = text.split("{}").join(answer); } } catch (error) { /* an answer that is not one number */ }
-      }
-      typedWrong(text, marks(line.language)).forEach(function (said) {
-        var doubt = inWhich(line, lines) + " writes " + said + ". Put the line right; where it shows a mistake on purpose, put the equation in quotation marks, as someone's words.";
-        if (!out.some(function (one) { return one.text === doubt; })) { out.push({ line: line, text: doubt }); }
-      });
-    });
-    return out;
-  }
   // What an open problem's key shows that nothing ties to its words: a number on the key's picture or in what to look
   // for that the problem does not state, its check did not keep, and no equation that holds on the same line works out.
   // A number written in math with a letter, \(\frac{4}{75}\pi h^3\), is part of an expression, and is left alone.
   var OPEN_TIES = "Write a number the words give as {given.name}, and one worked out as {kept.name}, kept by the problem's check. Where the problem has one answer, " +
     "give it answer and check, and where any of several answers is right, varies = true with a check that tests one.";
-  function openDoubts(problem, kept) {
-    var out = [], typed = typedOnKey(problem, [], kept);
-    if (typed) { out.push(typed.split(". ")[0] + ". The problem does not state it, and nothing worked it out. " + OPEN_TIES); }
-    var told = statedIn(problem), vouched = {}, odd = {}, lines = problem.look_for && typeof problem.look_for === "object" ? problem.look_for : {};
-    Object.keys(kept || {}).forEach(function (name) { numbersIn(String(kept[name].text)).forEach(function (token) { vouched[plain(token)] = true; }); });
-    (problem.siblings || []).forEach(function (answer) {
-      (answer && typeof answer === "object" ? Object.keys(answer).map(function (l) { return answer[l]; }) : [answer]).forEach(function (said) {
-        numbersIn(String(said)).forEach(function (token) { vouched[plain(token)] = true; });
-      });
-    });
-    Object.keys(lines).forEach(function (language) {
-      var marks = marksIn(problem.numbers, language);
-      [].concat(lines[language]).forEach(function (line) {
-        var text = unquoted(fill(String(line), { given: givenIn(problem.given, language), kept: kept }, marks));
-        if (marks) { text = fromLocal(text, marks); }
-        var held = {};
-        typedEquations(text).forEach(function (equation) {
-          var values = equation.sides.map(function (side) { return typedValue(side, equation.math); });
-          if (values.some(function (value) { return value === null; })) { return; }
-          try { if (values.some(function (value) { return compared(value, values[0]) !== 0; })) { return; } } catch (error) { return; }
-          numbersIn(equation.written).forEach(function (token) { held[plain(token)] = true; });
-        });
-        var words = segments(text, true).map(function (part) {
-          return "tex" in part ? (/[A-Za-z]/.test(part.tex.replace(/\\[A-Za-z]+/g, "")) ? " " : part.tex) : part.text;
-        }).join(" ").split(/\s+/).filter(function (word) { return !/[A-Za-z\u00c0-\u024f]/.test(word.replace(/\\(?:frac|dfrac|tfrac|times|cdot|div|sqrt)/g, "")); });
-        numbersIn(setPlain(words.join(" "))).forEach(function (token) {
-          var key = plain(token);
-          if (told[key] || vouched[key] || held[key] || /^(0|1|2|10+|0\.0*1)$/.test(key)) { return; }
-          (odd[language] = odd[language] || []).indexOf(token) < 0 && odd[language].push(token);
-        });
-      });
-    });
-    keyGraphDoubts(problem, problem.key_figure, kept).forEach(function (doubt) { out.push(doubt); });
-    var many = Object.keys(lines).length > 1;
-    Object.keys(odd).forEach(function (language) {
-      out.push("look_for" + (many ? " (" + language + ")" : "") + " says " + listed(odd[language]) + ", which the problem does not state, and nothing worked " +
-        (odd[language].length > 1 ? "them" : "it") + " out. " + OPEN_TIES);
-    });
-    return out;
-  }
-  // The words of a problem, read once its checks have run: LaTeX that will not typeset is a note, and an equation of
-  // numbers that does not hold, with its given numbers, its kept values and its answer written in, is a doubt. Each
-  // goes to the part it is in, and what the parts share to the first.
-  function wordsChecked(problem, results) {
-    if (!results.length) { return results; }
-    var lines = textsOf(problem), parts = Array.isArray(problem.part) ? problem.part : null, all = {};
-    results.forEach(function (result) { Object.keys(result.kept || {}).forEach(function (name) { all[name] = result.kept[name]; }); });
-    function owner(line) { return line.part !== undefined && results[line.part] ? results[line.part] : results[0]; }
-    function values(line) {
-      var result = line.part !== undefined ? results[line.part] : !parts ? results[0] : null;
-      var kept = result ? (result.keptIn || {})[line.language] || result.kept || {} : all;
-      var holder = line.part !== undefined ? parts[line.part] || {} : parts ? {} : problem, answer = holder.answer;
-      if (perLanguage(answer)) { answer = answer[line.language]; }
-      return { given: givenIn(problem.given, line.language), kept: kept, answer: holder.open ? undefined : answer };
-    }
-    texNotes(lines).forEach(function (one) {
-      var result = owner(one.line);
-      result.notes = result.notes || [];
-      if (result.notes.indexOf(one.text) < 0) { result.notes.push(one.text); }
-      result.ok = false;
-    });
-    typedDoubts(lines, values, function (language) { return marksIn(problem.numbers, language); }).forEach(function (one) {
-      var result = owner(one.line);
-      result.doubts = result.doubts || [];
-      if (result.doubts.indexOf(one.text) < 0) { result.doubts.push(one.text); }
-    });
-    return results;
-  }
-  // The words a pack prints outside its problems, read the same way: its title, focus and line for the adult, each
-  // activity card and each page to print, and the lines of a lesson plan or of items checked without a page
-  // (pack.lines, each { where, text, shown }).
-  // Each holder with something to say is one result, marked words, with its notes and its doubts.
-  function packWords(pack) {
-    var langs = Array.isArray(pack.langs) && pack.langs.length ? pack.langs : ["en"], holders = [];
-    var head = {};
-    ["title", "focus", "for_adult"].forEach(function (key) { if (pack[key] !== undefined) { head[key] = pack[key]; } });
-    holders.push({ id: "the pack", lines: textsOf(head, "", langs) });
-    (Array.isArray(pack.activity) ? pack.activity : []).forEach(function (activity, at) { holders.push({ id: "activity " + (at + 1), lines: textsOf(activity || {}, "", langs) }); });
-    (Array.isArray(pack.material) ? pack.material : []).forEach(function (material, at) { holders.push({ id: "material " + (at + 1), lines: textsOf(material || {}, "", langs) }); });
-    if (Array.isArray(pack.lines)) {
-      var planned = [];
-      pack.lines.forEach(function (one) {
-        if (!one || typeof one !== "object") { return; }
-        textsOf({ text: one.text }, "", langs).forEach(function (line) { line.where = String(one.where || "A line"); line.place = "plan"; line.shown = !!one.shown; planned.push(line); });
-      });
-      holders.push({ id: "the lines", lines: planned });
-    }
-    var out = [];
-    holders.forEach(function (holder) {
-      var notes = texNotes(holder.lines).map(function (one) { return one.text; });
-      var doubts = typedDoubts(holder.lines, function () { return {}; }, function (language) { return marksIn(pack.numbers, language); }).map(function (one) { return one.text; });
-      if (notes.length || doubts.length) { out.push({ id: holder.id, words: true, ok: !notes.length, notes: notes, doubts: doubts }); }
-    });
-    return out;
-  }
 
   // What the page draws and typesets, checked by the engine that draws it, for a pack whose answers another engine
   // checks (checker = "dsl"): LaTeX a page cannot typeset, a picture it cannot draw or that disagrees with itself, a
@@ -13389,7 +10250,17 @@
   // the key draws against the answer, a number typed on it that nothing checked, and a graph the words do not print.
   function keyChecks(problem, result) {
     var notes = [], doubts = [];
-    if (!problem.key_figure || typeof problem.key_figure !== "object" || problem.proof) { return { notes: notes, doubts: doubts }; }
+    if (problem.proof) { return { notes: notes, doubts: doubts }; }
+    var working = [problem.check, problem.cross_check].filter(Boolean);
+    // What check worked out: where it is a number, a point, a list or a polynomial, the value itself; where it is
+    // another thing, such as an inequality, the answer as the pack states it, which the key is read against.
+    var answered = result ? fromEngine(result.worked) : undefined;
+    if (answered === undefined && typeof problem.answer === "string") { answered = problem.answer; }
+    if (!problem.key_figure || typeof problem.key_figure !== "object") {
+      // No key picture: the worksheet's own ray, where the problem asks which inequality it shows, is still read.
+      if (problem.check && !problem.open) { doubts = keyTies(problem, answered, working).doubts; }
+      return { notes: notes, doubts: doubts };
+    }
     var kept = keptOfResult(result);
     if (problem.open) {
       var typedOpen = typedOnKey(problem, [], kept);
@@ -13397,11 +10268,7 @@
       keyGraphDoubts(problem, problem.key_figure, kept).forEach(function (doubt) { doubts.push(doubt); });
       return { notes: notes, doubts: doubts };
     }
-    // What check worked out: where it is a number, a point, a list or a polynomial, the value itself; where it is
-    // another thing, such as an inequality, the answer as the pack states it, which the key is read against.
-    var answered = result ? fromEngine(result.worked) : undefined;
-    if (answered === undefined && result && result.ok && typeof problem.answer === "string") { answered = problem.answer; }
-    var working = [problem.check, problem.cross_check].filter(Boolean), keyed = keyTies(problem, answered, working), rest = problem;
+    var keyed = keyTies(problem, answered, working), rest = problem;
     if (keyed.seen !== problem.key_figure) {
       rest = {};
       Object.keys(problem).forEach(function (key) { rest[key] = problem[key]; });
@@ -13504,596 +10371,6 @@
     return results;
   }
 
-  function namesFor(figure, given, record) {
-    return {
-      F: F, range: range, sum: sum, P: P, root: fnRoot, PI: PI, I: I, Complex: complexOf, log: fnLog, rounded: rounded,
-      // Functions of a letter, and numbers with a log or e in them.
-      ln: fnLn, exp: fnExp, E: E, abs: fnAbs, pow: fnPow, Integral: Integral, Sigma: Sigma,
-      // Angles: exact values, the angle back from one, and every angle that has one.
-      sin: fnSin, cos: fnCos, tan: fnTan, sec: fnSec, csc: fnCsc, cot: fnCot, asin: fnAsin, acos: fnAcos, atan: fnAtan,
-      degrees: fromDegrees, inDegrees: inDegrees, Every: Every,
-      // Answers with a structure, each compared by what it is and not by how it is spelled.
-      Point: Point, Vector: Vector, SetOf: SetOf, Interval: Interval, Equation: Equation, Line: Line, Inequality: Inequality, Piecewise: Piecewise,
-      Ordered: Ordered, AnyOrder: AnyOrder,
-      Sum: Sum, Product: Product, Difference: Difference, Quotient: Quotient, Power: Power, primes: primes, expanded: expanded,
-      Time: Time, Amount: Amount, divide: divide, Ratio: Ratio, Groups: Groups, Matrix: Matrix, Logic: Logic, Fraction: Fraction, Mixed: Mixed,
-      // Standard methods.
-      Data: Data, factorial: factorial, choose: choose, arrange: arrange, binomial: binomial,
-      normal: normal, tDist: tDist, chiSquare: chiSquare, fDist: fDist,
-      floor: floor, ceil: ceil, mod: mod, Math: CheckMath, solve: solve, corners: NO_ORDER.corners, area: area, greatest: greatest, least: least,
-      zero: zero, zeros: NO_ORDER.zeros, integral: integral, minimum: minimum, maximum: maximum, derivative: derivative,
-      limit: limit, asymptotes: NO_ORDER.asymptotes, holes: NO_ORDER.holes, nthTerm: nthTerm, sigma: sigma,
-      Network: Network, Schedule: Schedule, packed: packed, apportion: apportion, Election: Election, power: power,
-      words: words, ordinal: ordinal, number: number, roman: roman, scientific: scientific, show: showFor, tex: texFor,
-      // Facts a problem takes as known, which the kit owns, and rounding by figures.
-      sides: sides, polygon: polygon, solid: solid, cut: cutLeaves, coin: coin, weekday: weekday, significant: significant,
-      building: building, folds: folds, nearest: nearest, voronoi: voronoi,
-      // What a diagram of structure shows, worked out: a tree's chances, a relation's pairs, a machine's rules, a
-      // pyramid's bricks and the pairs of two columns.
-      Tree: Tree, Relation: Relation, Machine: Machine, bricks: bricks, pairing: pairing,
-      // Answers that are a word, named by a definition the kit holds, and claims it decides: a shape from its
-      // corners, kinds of shape, a study, a sample, a rule of inference, a claim about every number, a pattern that
-      // repeats, and where moves of the plane take points.
-      Shape: Shape, always: alwaysFact, study: study, sampling: sampling, inference: inference, follows: follows, claim: claimFact, divides: divides,
-      Pattern: Pattern, image: image,
-      figure: figure === undefined ? null : figure, given: given === undefined || given === null ? null : Object.freeze(given),
-      keep: function (name, value, form) {
-        if (typeof name !== "string" || !NAME.test(name)) { throw new Error('keep takes a name in small letters and a value, as keep("groups", 3).'); }
-        var judged = judge(value);
-        if (judged.error) { throw new Error('keep("' + name + '", ...): ' + judged.error); }
-        if (judged.value instanceof List) { throw new Error('keep("' + name + '", ...) takes one value, not a list.'); }
-        var entry = { text: show(judged.value, form), tex: tex(judged.value, form), math: isMath(judged.value) };
-        // One number is written each language's way where it is printed.
-        if (judged.value instanceof F) { entry.number = true; }
-        // One number or one expression is written into math as the expression around it is read.
-        if (isNumber(judged.value) || judged.value instanceof Complex || judged.value instanceof Poly || judged.value instanceof Rational || judged.value instanceof Factored || judged.value instanceof Fn) { entry.expression = true; }
-        if (has(record.kept, name) && record.kept[name].text !== entry.text) {
-          throw new Error('keep("' + name + '", ...) is given two values, ' + record.kept[name].text + " and " + entry.text + ". Give each its own name.");
-        }
-        record.kept[name] = entry;
-        return value;
-      },
-      // extra(given.tax) says that the problem gives this number to be left out: nothing is worked out from it.
-      extra: function (value) { return value; },
-      // What a device would do its own way, the same on every one: a date with no time zone, and numbers that look
-      // random and are the same every time.
-      Date: SteadyDate, random: fnRandom,
-      // known(60) marks a fact, and known(60, "minutes in an hour") says which. A name the kit knows is checked.
-      known: function (value, name) {
-        if (name !== undefined && (typeof name !== "string" || !name.trim())) {
-          throw new Error('known takes a fact and, to say which fact it is, its name in quotes: known(60, "minutes in an hour").');
-        }
-        if (name !== undefined) { nameChecked(value, name); }
-        record.known.push(name === undefined ? String(value) : String(value) + " (" + name.trim() + ")");
-        return value;
-      }
-    };
-  }
-
-  /* ---------- one behaviour wherever a check runs ---------- */
-
-  // A check runs when a pack is checked and when its page is built, on whatever computer does it, and twice there:
-  // as the computer runs it, and in an interpreter that runs it a step at a time. What follows makes the two give one
-  // answer, or one refusal, on every computer: names and functions that only some devices have are taken away, what
-  // a device does its own way (the time zone, the language, an order that is not a number) is made the same or
-  // refused, and an interpreter's limits are counted and not met by chance. A difference between the two ways is
-  // refused, so the key is the same whichever computer builds the page.
-
-  var LATER = "A check works its answer out and returns it at once.";
-  var ITS_NAMES = "A check has the names the guide lists, and what it declares itself.";
-  var AS_CODE = "The interpreter that checks each answer again as the page is built cannot make a function from text. Write the function out.";
-  var BY_LANGUAGE = "The key writes a number each language's way itself: return the number.";
-  // Names a device has in some of the places a check runs and not in others, each with what to do instead.
-  var HOST_ONLY = {
-    console: "Take it out: a check works its answer out and returns it.",
-    setTimeout: LATER, setInterval: LATER, setImmediate: LATER, clearTimeout: LATER, clearInterval: LATER, queueMicrotask: LATER, requestAnimationFrame: LATER,
-    structuredClone: "Copy a list with list.slice(), and anything else with JSON.parse(JSON.stringify(value)).",
-    Intl: BY_LANGUAGE, Function: AS_CODE, eval: AS_CODE,
-    globalThis: ITS_NAMES, self: ITS_NAMES, window: ITS_NAMES, global: ITS_NAMES, document: ITS_NAMES, KitCore: ITS_NAMES, KitChecks: ITS_NAMES, KitRun: ITS_NAMES, Sval: ITS_NAMES,
-    URL: "", URLSearchParams: "", atob: "", btoa: "", fetch: "", XMLHttpRequest: "", WebSocket: "", process: "", require: "", navigator: "", postMessage: "", importScripts: "",
-    performance: "", crypto: "", TextEncoder: "", TextDecoder: "", WebAssembly: "", SharedArrayBuffer: "", Atomics: "", Buffer: "", WeakRef: "", FinalizationRegistry: "",
-    Iterator: "", alert: "", localStorage: "", sessionStorage: ""
-  };
-  // What a check is handed as nothing at all: every such name that a function can be handed.
-  var HANDED_EMPTY = Object.keys(HOST_ONLY).filter(function (name) { return name !== "eval"; });
-
-  // A check's code with its comments, the words of its text and the insides of its patterns blanked, so that what
-  // is left is the code itself. Each character keeps its place.
-  function bareCode(code) {
-    var out = "", i = 0, last = "", c, j;
-    code = String(code);
-    function blank(from, to) { out += code.slice(from, to).replace(/[^\n]/g, " "); }
-    while (i < code.length) {
-      c = code[i];
-      if (c === "/" && code[i + 1] === "/") { j = code.indexOf("\n", i); j = j < 0 ? code.length : j; blank(i, j); i = j; continue; }
-      if (c === "/" && code[i + 1] === "*") { j = code.indexOf("*/", i + 2); j = j < 0 ? code.length : j + 2; blank(i, j); i = j; continue; }
-      if (c === '"' || c === "'" || c === "`") {
-        j = i + 1;
-        while (j < code.length && code[j] !== c) { j += code[j] === "\\" ? 2 : 1; }
-        out += c; blank(i + 1, Math.min(j, code.length)); out += j < code.length ? c : "";
-        i = j + 1; last = c;
-        continue;
-      }
-      // A slash starts a pattern where a value cannot end: after a mark, or after a word such as return.
-      if (c === "/" && (last === "" || /[=(,;:!&|?{}\[+\-*%<>~^]/.test(last) || /(?:^|[^\w$.])(?:return|typeof|case|do|else|in|of|void|delete|throw|new|instanceof)\s*$/.test(out))) {
-        j = i + 1;
-        for (var inSet = false; j < code.length && code[j] !== "\n" && (inSet || code[j] !== "/"); j++) {
-          if (code[j] === "\\") { j++; } else if (code[j] === "[") { inSet = true; } else if (code[j] === "]") { inSet = false; }
-        }
-        if (code[j] === "/") { out += "/"; blank(i + 1, j); out += "/"; i = j + 1; last = "/"; continue; }
-      }
-      out += c;
-      if (!/\s/.test(c)) { last = c; }
-      i++;
-    }
-    return out;
-  }
-  // Whether the code declares a name of its own: var URL, function self, a part named window that a function takes.
-  function declares(bare, name) {
-    var word = "(?:^|[^\\w$.])" + name + "(?![\\w$])";
-    return [
-      "\\b(?:var|let|const|function|class)\\s+" + name + "(?![\\w$])",        // var URL, function self
-      "\\b(?:var|let|const)\\b[^;]*?[,{\\[:]\\s*" + name + "\\s*[=,;}\\]]",      // var a = 1, window = 2; const { self } = thing
-      "\\(\\s*(?:[^()]*,\\s*)?" + name + "\\s*(?:[,=][^()]*)?\\)\\s*(?:=>|\\{)",   // function (a, window) {  and  (window) =>
-      word + "\\s*=>",                                                      // window => ...
-      "\\bcatch\\s*\\(\\s*" + name + "(?![\\w$])"                              // catch (process)
-    ].some(function (one) { return new RegExp(one).test(bare); });
-  }
-  // What is written in JavaScript that some place a check runs cannot read, or works out its own way: each as a
-  // sentence that says what to write instead. name: what a note calls the code.
-  function everywhereNotes(name, code) {
-    var bare = bareCode(code), out = [];
-    function say(text) { if (out.indexOf(text) < 0) { out.push(text); } }
-    Object.keys(HOST_ONLY).forEach(function (word) {
-      if (!new RegExp("(?:^|[^\\w$.])" + word + "(?![\\w$])(?!\\s*:)").test(bare) || declares(bare, word)) { return; }
-      say(name + " uses " + word + ", which is not part of a check: it is there in some of the places a check runs and not in others, so the check would work in one and fail in another." +
-        (HOST_ONLY[word] ? " " + HOST_ONLY[word] : ""));
-    });
-    var NEWER = "The interpreter that checks each answer again as the page is built reads the JavaScript of 2019, so the check would fail there. ";
-    if (/\*\*/.test(bare)) {
-      say(name + " uses **. A device raises a decimal to a power its own way, to the last digit, and the interpreter that checks each answer again as the page is built " +
-        "cannot raise a large whole number that way at all. F(2).pow(64) is exact at any size, and Math.pow(1.05, 30) is the same decimal on every device.");
-    }
-    if (/\?\.(?!\d)/.test(bare)) { say(name + " uses ?. to read a part that may not be there. " + NEWER + "Write it out: value && value.part."); }
-    if (/\?\?/.test(bare)) { say(name + " uses ?? for a value that may be missing. " + NEWER + "Write it out: value === undefined ? other : value."); }
-    else if (/(?:\|\||&&)=/.test(bare)) { say(name + " uses ||= or &&=. " + NEWER + "Write it out: a = a || b."); }
-    if (/(?:^|[^\w$.])(?:0[xXbBoO][\da-fA-F_]+|\d[\d_]*)n(?![\w$])/.test(bare)) {
-      say(name + " writes a number with an n after it, as 12n. " + NEWER + "F is exact at any size: F(12), F(2).pow(64), and a long number in quotes, F(\"12345678901234567890\").");
-    }
-    if (/(?:^|[^\w$])\d+_\d/.test(bare)) { say(name + " writes a number with _ between its digits, as 1_000. " + NEWER + "Write the digits together: 1000."); }
-    if (/\(\?<[=!]/.test(String(code))) {
-      say(name + " has a pattern that looks behind, (?<= ) or (?<! ), which older tablets cannot read, so the check would fail on them. Match what comes before as part of the pattern, and take the part wanted.");
-    }
-    return out;
-  }
-
-  // While a check runs, what a device does its own way is put aside, and put back after.
-  var STEADY = null;
-  function refuses(message) { return function () { throw new Error(message); }; }
-  var SORTS = "sort was handed a way to compare that answers ";
-  var SORT_HOW = ". It has to answer with a number: below zero where the first comes first, above zero where the second does, as list.sort(function (a, b) { return a - b; }). " +
-    "Data(list).sorted() puts numbers in order.";
-  var BY_DEVICE = " writes a number, a date or a word the way of the device it runs on, which is another way on the next device. ";
-  var NOT_EVERYWHERE = " is newer than some of the devices a page opens on, where the check would fail. ";
-  // Functions newer than some devices, each with the older way to write it.
-  var NEWER_ONES = null;
-  function newerOnes() {
-    if (NEWER_ONES) { return NEWER_ONES; }
-    var typed = typeof Int8Array === "function" ? Object.getPrototypeOf(Int8Array.prototype) : null, each = null;
-    try { each = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]())); } catch (error) { each = null; }
-    var lists = {
-      at: "Write list[list.length - 1] for the last one.", findLast: "Write list.slice().reverse().find(...).", findLastIndex: "Count back with a loop.",
-      toSorted: "Write list.slice().sort(compare), or Data(list).sorted().", toReversed: "Write list.slice().reverse().",
-      toSpliced: "Copy with list.slice(), then splice the copy.", "with": "Copy with list.slice(), then set the place in the copy."
-    };
-    var out = [[Array.prototype, "list.", lists], [typed, "list.", lists],
-      [String.prototype, "text.", { at: "Write text[text.length - 1] for the last letter.", isWellFormed: "", toWellFormed: "" }],
-      [Object, "Object.", { hasOwn: "Write Object.prototype.hasOwnProperty.call(thing, name).", groupBy: "Fill the groups with a loop." }],
-      [typeof Map === "function" ? Map : null, "Map.", { groupBy: "Fill the groups with a loop." }],
-      [Array, "Array.", { fromAsync: "" }], [typeof Promise === "function" ? Promise : null, "Promise.", { withResolvers: "", "try": "" }],
-      [typeof Set === "function" ? Set.prototype : null, "set.", { union: "", intersection: "", difference: "", symmetricDifference: "", isSubsetOf: "", isSupersetOf: "", isDisjointFrom: "" }],
-      [RegExp, "RegExp.", { escape: "" }], [Error, "Error.", { isError: "" }], [JSON, "JSON.", { rawJSON: "", isRawJSON: "" }],
-      [each, "an iterator's ", { map: "", filter: "", take: "", drop: "", flatMap: "", reduce: "", toArray: "", forEach: "", some: "", every: "", find: "" }]];
-    var SETS = "Work with lists: a.filter(function (x) { return b.indexOf(x) >= 0; }) is what two lists share. SetOf(...) is a set the kit compares.";
-    Object.keys(out[7][2]).forEach(function (name) { out[7][2][name] = SETS; });
-    Object.keys(out[11][2]).forEach(function (name) { out[11][2][name] = "Make a list first, with Array.from(...), and use the list's own."; });
-    NEWER_ONES = out;
-    return out;
-  }
-  // Each thing put aside: where it is, its name, what it was and what stands in for it. Worked out once.
-  var PUT_ASIDE = null;
-  function putAside() {
-    var out = [];
-    function put(object, name, value) {
-      var was = object ? Object.getOwnPropertyDescriptor(object, name) : null;
-      if (!was || !was.configurable) { return; }
-      out.push([object, name, was, { value: value, writable: true, configurable: true, enumerable: false }]);
-    }
-    // An order has to be a number. true and false put a list one way on one device and another way on the next.
-    [Array.prototype, typeof Int8Array === "function" ? Object.getPrototypeOf(Int8Array.prototype) : null].forEach(function (lists) {
-      var sort = lists && lists.sort;
-      put(lists, "sort", function (compare) {
-        if (typeof compare !== "function") { return sort.call(this, compare); }
-        return sort.call(this, function (a, b) {
-          var said = compare(a, b);
-          if (typeof said !== "number" || said !== said) {
-            throw new Error(SORTS + (typeof said === "boolean" ? "true or false" : said === undefined ? "nothing (it does not return)" : String(said)) + SORT_HOW);
-          }
-          return said;
-        });
-      });
-    });
-    // The device's language and its way of writing numbers.
-    [[Number.prototype, ["toLocaleString"], "number.toLocaleString()"], [typeof BigInt === "function" ? BigInt.prototype : null, ["toLocaleString"], "toLocaleString()"],
-      [Array.prototype, ["toLocaleString"], "list.toLocaleString()"], [Date.prototype, ["toLocaleString", "toLocaleDateString", "toLocaleTimeString"], "A date's toLocaleString()"],
-      [String.prototype, ["localeCompare", "toLocaleUpperCase", "toLocaleLowerCase"], null]].forEach(function (group) {
-      group[1].forEach(function (name) {
-        put(group[0], name, refuses((group[2] || "text." + name + "()") + BY_DEVICE + (name === "localeCompare" ? "Compare text with < and >, or numbers with a - b." :
-          /Case$/.test(name) ? "Use toUpperCase() or toLowerCase()." : BY_LANGUAGE)));
-      });
-    });
-    // A date has no time zone here: every part of it is read as it was written, on every device.
-    var dates = Date.prototype;
-    ["FullYear", "Month", "Date", "Day", "Hours", "Minutes", "Seconds", "Milliseconds"].forEach(function (part) {
-      put(dates, "get" + part, dates["getUTC" + part]);
-      if (part !== "Day") { put(dates, "set" + part, dates["setUTC" + part]); }
-    });
-    var written = dates.toISOString, time = dates.getTime;
-    function asWritten(date) { return time.call(date) !== time.call(date) ? "Invalid Date" : written.call(date); }
-    put(dates, "getTimezoneOffset", function () { return 0; });
-    put(dates, "toString", function () { return asWritten(this); });
-    put(dates, "toDateString", function () { return asWritten(this).slice(0, 10); });
-    put(dates, "toTimeString", function () { return asWritten(this).slice(11); });
-    // What only newer devices have.
-    newerOnes().forEach(function (group) {
-      Object.keys(group[2]).forEach(function (name) {
-        put(group[0], name, refuses(group[1] + name + "()" + NOT_EVERYWHERE + (group[2][name] || "Write it with what every device has.")));
-      });
-    });
-    return out;
-  }
-  function steadyOn() {
-    if (STEADY) { STEADY.deep += 1; return; }
-    PUT_ASIDE = PUT_ASIDE || putAside();
-    STEADY = { deep: 1 };
-    for (var i = 0; i < PUT_ASIDE.length; i++) { Object.defineProperty(PUT_ASIDE[i][0], PUT_ASIDE[i][1], PUT_ASIDE[i][3]); }
-  }
-  // force: put everything back whatever is still running, after a check that was stopped where it stood.
-  function steadyOff(force) {
-    if (!STEADY) { return; }
-    STEADY.deep -= 1;
-    if (STEADY.deep > 0 && !force) { return; }
-    for (var i = PUT_ASIDE.length - 1; i >= 0; i--) { Object.defineProperty(PUT_ASIDE[i][0], PUT_ASIDE[i][1], PUT_ASIDE[i][2]); }
-    STEADY = null;
-  }
-
-  // The Date a check is handed. A date is what is written and nothing else: it has no time zone, and there is no
-  // "now". new Date(2025, 6, 4) and new Date("2025-07-04") are the 4th of July 2025 on every device, and getDay()
-  // says it is a Friday on every one.
-  var HostDate = Date;
-  var DATE_NOW = "is the time now, which is another time each time the check runs. Give the date: new Date(2025, 6, 4) is the 4th of July 2025, where the month counts from 0.";
-  function dateRead(text) {
-    var m = /^\s*([+-]\d{6}|\d{4})-(\d{2})(?:-(\d{2}))?(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3})\d*)?)?\s*(Z|[+-]\d{2}:?\d{2})?)?\s*$/.exec(String(text));
-    if (!m) {
-      throw new Error('The date "' + text + '" is read one way on one device and another way on the next. Write a date as year, month and day: new Date("2025-07-04"), ' +
-        "or new Date(2025, 6, 4), where the month counts from 0.");
-    }
-    var parts = [Number(m[1]), Number(m[2]) - 1, Number(m[3] || 1), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0), Number(((m[7] || "0") + "00").slice(0, 3))];
-    var at = HostDate.UTC.apply(null, parts), made = new HostDate(at);
-    // The 30th of February is no date, and is not quietly the 2nd of March.
-    if (made.getUTCMonth() !== parts[1] || made.getUTCDate() !== parts[2] || parts[3] > 24 || parts[4] > 59 || parts[5] > 59) { return NaN; }
-    if (m[8] && m[8] !== "Z") { at -= (m[8][0] === "-" ? -1 : 1) * (Number(m[8].slice(1, 3)) * 60 + Number(m[8].slice(-2))) * 60000; }
-    return at;
-  }
-  function SteadyDate(first) {
-    if (!(this instanceof SteadyDate)) { throw new Error("Date() " + DATE_NOW); }
-    if (!arguments.length) { throw new Error("new Date() " + DATE_NOW); }
-    if (arguments.length > 1) { return new HostDate(HostDate.UTC.apply(null, arguments)); }
-    if (typeof first === "string") { return new HostDate(dateRead(first)); }
-    return new HostDate(first instanceof HostDate ? first.getTime() : first);
-  }
-  SteadyDate.prototype = HostDate.prototype;
-  SteadyDate.UTC = HostDate.UTC;
-  SteadyDate.parse = dateRead;
-  SteadyDate.now = refuses("Date.now() " + DATE_NOW);
-
-  // random(7) gives numbers that look random and are the same every time, on every device: a check gives the same
-  // answer whenever it runs. var next = random(7); next() is from 0 up to 1, next.whole(1, 6) a roll of a die,
-  // next.pick(list) one of a list and next.shuffled(list) the list in a random order.
-  function fnRandom(seed) {
-    if (typeof seed !== "number" || !Number.isInteger(seed) || arguments.length !== 1) {
-      throw new Error("random takes a whole number to start from, as random(7), and gives the same numbers every time for it: var next = random(7); next() is from 0 up to 1.");
-    }
-    var state = seed | 0;
-    function next() {
-      state = (state + 0x6D2B79F5) | 0;
-      var t = Math.imul(state ^ (state >>> 15), 1 | state);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    }
-    next.whole = function (low, high) {
-      if (!Number.isInteger(low) || !Number.isInteger(high) || high < low || arguments.length !== 2) { throw new Error("next.whole(1, 6) takes the least and the greatest whole number it may give."); }
-      return low + Math.floor(next() * (high - low + 1));
-    };
-    next.pick = function (list) {
-      if (!Array.isArray(list) || !list.length) { throw new Error("next.pick(list) takes a list with something in it."); }
-      return list[next.whole(0, list.length - 1)];
-    };
-    next.shuffled = function (list) {
-      if (!Array.isArray(list)) { throw new Error("next.shuffled(list) takes a list."); }
-      var out = list.slice(), i, j, held;
-      for (i = out.length - 1; i > 0; i--) { j = next.whole(0, i); held = out[i]; out[i] = out[j]; out[j] = held; }
-      return out;
-    };
-    return next;
-  }
-
-  // How far a check may go where an interpreter runs it: the turns of its loops and its calls, and how deep it may
-  // call itself. They are counted, so the same check is stopped at the same place on a fast device and a slow one.
-  var TURNS = 1000000, DEEP = 100;
-  function turnCount(turns, deep) {
-    var made = 0, depth = 0, over = null;
-    function turn() {
-      made += 1;
-      if (made > turns) {
-        over = over || "It takes more than " + withCommas(BigInt(turns)) + " turns of its loops and calls. The interpreter that checks each answer again as the page is built runs a check a step at a time, " +
-          "and that many would keep the build waiting. Find a shorter way: stop the loop where the answer is found, loop over fewer numbers, or count with a formula.";
-        throw new Error(over);
-      }
-    }
-    return {
-      over: function () { return over; },
-      made: function () { return made; },
-      names: {
-        __kitTurn: turn,
-        // Into a function: its depth, which it keeps for where it catches an error.
-        __kitIn: function () {
-          turn();
-          depth += 1;
-          if (depth > deep + 1) {
-            over = over || "It calls itself more than " + deep + " deep. The interpreter that checks each answer again as the page is built cannot go much deeper on every computer. " +
-              "Use a loop in place of a function that calls itself that many times.";
-            throw new Error(over);
-          }
-          return depth;
-        },
-        __kitOut: function (value) { depth -= 1; return value; },
-        __kitHere: function () { turn(); return depth; },
-        __kitBack: function (to) { depth = to; }
-      }
-    };
-  }
-  // The code with the count written in: a call at the top of every turn of a loop and of every function, and the
-  // depth kept on the way in, on the way out and where an error is caught. parse: the interpreter's own parser,
-  // which says where each part of the code starts and ends. source: a whole program.
-  function turnsCounted(parse, source) {
-    var adds = [];
-    // closes: the text ends something that began at `from`, and what began later ends first.
-    function add(at, text, closes, from) { adds.push({ at: at, text: text, closes: !!closes, from: from || 0, nth: adds.length }); }
-    function isFunction(node) { return node.type === "FunctionDeclaration" || node.type === "FunctionExpression" || node.type === "ArrowFunctionExpression"; }
-    var LOOPS = ["ForStatement", "ForInStatement", "ForOfStatement", "WhileStatement", "DoWhileStatement"];
-    // counts: whether the function this node is in keeps its depth.
-    function walk(node, counts) {
-      if (!node || typeof node.type !== "string") { return; }
-      var inside = counts;
-      if (isFunction(node)) {
-        inside = !node.generator && !node.async;
-        if (node.body.type === "BlockStatement") {
-          var after = node.body.start + 1;
-          node.body.body.forEach(function (one) { if (typeof one.directive === "string") { after = one.end; } });
-          // "use strict" may stand there without its semicolon, and so may the last line of the function.
-          add(after, (after > node.body.start + 1 ? ";" : "") + (inside ? " var __kitDeep = __kitIn();" : " var __kitDeep = __kitHere();"));
-          if (inside) { add(node.body.end - 1, "; __kitOut(); ", true, node.body.start); }
-        } else {
-          add(node.body.start, inside ? "(__kitIn(), __kitOut((" : "(__kitTurn(), ((");
-          add(node.body.end, ")))", true, node.body.start);
-        }
-      } else if (LOOPS.indexOf(node.type) >= 0) {
-        if (node.body.type === "BlockStatement") { add(node.body.start + 1, " __kitTurn();"); }
-        else { add(node.body.start, "{ __kitTurn(); "); add(node.body.end, " }", true, node.body.start); }
-      } else if (node.type === "ReturnStatement" && counts) {
-        var end = source[node.end - 1] === ";" ? node.end - 1 : node.end;
-        if (node.argument) { add(node.start + 6, " __kitOut(("); add(end, "))", true, node.start); }
-        else { add(node.start + 6, " __kitOut()"); }
-      } else if (node.type === "CatchClause") {
-        add(node.body.start + 1, " __kitBack(__kitDeep);");
-      }
-      Object.keys(node).forEach(function (key) {
-        [].concat(node[key]).forEach(function (child) { if (child && typeof child.type === "string") { walk(child, inside); } });
-      });
-    }
-    walk(parse(source), false);
-    // At one place, what opens comes before what closes (a function with nothing in it), and of two that close, the
-    // one that began later closes first.
-    adds.sort(function (a, b) {
-      if (a.at !== b.at) { return a.at - b.at; }
-      if (a.closes !== b.closes) { return a.closes ? 1 : -1; }
-      return (a.closes ? b.from - a.from : 0) || a.nth - b.nth;
-    });
-    var out = "", at = 0;
-    adds.forEach(function (one) { out += source.slice(at, one.at) + one.text; at = one.at; });
-    return out + source.slice(at);
-  }
-
-  // JavaScript gives each turn of "for (let i = 0; i < n; i++)" its own i, so a function made in one turn keeps that
-  // turn's i. sval, to 0.6.12 at least, gives the loop one i for all its turns: such a function then sees the last
-  // i, and a check could keep other values in the interpreter than it did everywhere else. So before sval runs a
-  // check, each such loop is rewritten into one that sval runs the way JavaScript would:
-  //
-  //     for (let first = true, last; ; ) {
-  //       let was = first ? [] : last();                 where the turn before left i
-  //       let i = was[0];                                a new i for this turn
-  //       last = function () { return [i]; };
-  //       if (first) { first = false; i = (0); } else { i++; }
-  //       if (!(i < n)) { break; }
-  //       BODY
-  //     }
-  //
-  // The body stays a plain statement at the end, so break, continue and return in it do what they did. (A copy back
-  // in "finally" would be shorter, but sval also loses a break that passes through a finally.)
-  // parse: sval's own parser, which gives where each part of the code starts and ends. source: the code.
-  function eachTurnItsOwn(parse, source) {
-    var count = 0;
-    function isLoop(node) {
-      return node.type === "ForStatement" && node.init && node.init.type === "VariableDeclaration" && node.init.kind === "let" &&
-        node.init.declarations.every(function (one) { return one.id.type === "Identifier"; });
-    }
-    // The outermost such loops inside a node.
-    function loopsIn(node, out) {
-      Object.keys(node).forEach(function (key) {
-        [].concat(node[key]).forEach(function (child) {
-          if (!child || typeof child.type !== "string") { return; }
-          if (isLoop(child)) { out.push(child); } else { loopsIn(child, out); }
-        });
-      });
-      return out;
-    }
-    // A node's code, with every loop inside it rewritten.
-    function text(node) {
-      var out = "", at = node.start;
-      loopsIn(node, []).sort(function (a, b) { return a.start - b.start; }).forEach(function (loop) {
-        out += source.slice(at, loop.start) + turned(loop);
-        at = loop.end;
-      });
-      return out + source.slice(at, node.end);
-    }
-    function turned(loop) {
-      var mark = "__kit" + (++count) + "_", first = mark + "first", last = mark + "last", was = mark + "was", ones = loop.init.declarations;
-      var names = ones.map(function (one) { return one.id.name; });
-      return "for (let " + first + " = true, " + last + "; ; ) { " +
-        "let " + was + " = " + first + " ? [] : " + last + "(); " +
-        "let " + names.map(function (name, at) { return name + " = " + was + "[" + at + "]"; }).join(", ") + "; " +
-        last + " = function () { return [" + names.join(", ") + "]; }; " +
-        "if (" + first + ") { " + first + " = false; " +
-        ones.map(function (one) { return one.init ? one.id.name + " = (" + text(one.init) + "); " : ""; }).join("") + "} " +
-        (loop.update ? "else { " + text(loop.update) + "; } " : "") +
-        (loop.test ? "if (!(" + text(loop.test) + ")) { break; } " : "") +
-        text(loop.body) + " }";
-    }
-    return text(parse(source));
-  }
-
-  // Everything a run is handed: the check's names, and each name only some places have, as nothing at all.
-  function handedTo(names, more) {
-    var out = {};
-    HANDED_EMPTY.forEach(function (name) { out[name] = undefined; });
-    Object.keys(names).forEach(function (name) { out[name] = names[name]; });
-    Object.keys(more || {}).forEach(function (name) { out[name] = more[name]; });
-    return out;
-  }
-  function errorSaid(error) {
-    var said = (error && error.message) || String(error);
-    // "\xi" and "\upsilon" with one backslash do not read as text at all.
-    return /escape sequence/i.test(said) ? said + '. A backslash in a check is written twice: P("\\\\xi").' : said;
-  }
-  // Run a program that gives the answer: JavaScript, with those names to use, as the device itself runs it.
-  // This guards against accidents. It is not a security wall.
-  function ranHere(program, names) {
-    var keys = Object.keys(names), value;
-    steadyOn();
-    try {
-      value = Function.apply(null, keys.concat('"use strict";\nreturn ' + program)).apply(null, keys.map(function (key) { return names[key]; }));
-    } catch (error) {
-      return { error: errorSaid(error) };
-    } finally {
-      steadyOff();
-    }
-    return judge(value);
-  }
-  // Run one check: JavaScript that works the answer out and returns it, with those names to use.
-  function runIn(code, names) {
-    // The check is a function of its own inside the one that is handed the names. So a check may name something of
-    // its own P or sum, with let or const, as it may where the command line and the interpreter run it.
-    return ranHere("(function () {\n" + code + "\n})();", handedTo(names));
-  }
-  // The same, for a check run on its own: figure and given are what its problem has.
-  // letters, as { x: "positive" }, says which letters are above zero while it runs; left out, those said already hold.
-  function runCheck(code, figure, given, letters) {
-    function run() { return runIn(code, namesFor(figure, given, { kept: {}, known: [] })); }
-    return letters === undefined ? run() : withLetters(letters, run);
-  }
-
-  // The second way the build runs a check: Sval, an interpreter written in JavaScript, runs it a step at a time,
-  // with its turns and its depth counted, the same on every computer. limits: { turns, deep }, for a test.
-  function interpreter(Sval, limits) {
-    limits = limits || {};
-    return function (code, names) {
-      var count = turnCount(limits.turns || TURNS, limits.deep || DEEP), it;
-      var source = "exports.answer = (function () {\n" + code + "\n})();";
-      try {
-        it = new Sval({ ecmaVer: 2019, sandBox: true });
-        var parse = function (text) { return it.parse(text); };
-        // Code that cannot be read is left as it is, and running it says what is wrong with it.
-        try { source = eachTurnItsOwn(parse, turnsCounted(parse, source)); } catch (error) { /* as written */ }
-        var all = handedTo(names, count.names);
-        // The interpreter keeps a few names for itself (globalThis, self, window): those stay its own, and a check
-        // that uses one is refused before it runs.
-        Object.keys(all).forEach(function (name) { try { it.import(name, all[name]); } catch (error) { /* its own */ } });
-        steadyOn();
-        try { it.run(source); } finally { steadyOff(); }
-      } catch (error) {
-        return { error: count.over() || errorSaid(error) };
-      }
-      return count.over() ? { error: count.over() } : judge(it.exports.answer);
-    };
-  }
-  // A way to run a check in a page that has no worker to run it in: as the device runs it, with its turns counted,
-  // so that a check that never ends is stopped and the page is not left frozen.
-  function counting(Sval, limits) {
-    limits = limits || {};
-    return function (code, names) {
-      var count = turnCount(limits.turns || TURNS, limits.deep || DEEP), program = "(function () {\n" + code + "\n})();";
-      try { program = turnsCounted(function (text) { return new Sval({ ecmaVer: 2019, sandBox: true }).parse(text); }, program); }
-      catch (error) { return runIn(code, names); }
-      var result = ranHere(program, handedTo(names, count.names));
-      return count.over() ? { error: count.over() } : result;
-    };
-  }
-
-  // What the interpreter said, for whoever wrote the check.
-  var WHERE_NOT = "the interpreter that checks each answer again as the page is built";
-  function interpreterSaid(said) {
-    var at = /\s*\((\d+):\d+\)\s*$/.exec(said);
-    if (at) {
-      return "It is written in JavaScript that not every place a check runs can read. " + WHERE_NOT.replace(/^t/, "T") + " reads the JavaScript of 2019, and stops at line " +
-        Math.max(1, Number(at[1]) - 1) + ": " + said.slice(0, at.index) + ". Write it without ?., ??, ||=, 1_000, 12n, a name that starts with # and fields in a class.";
-    }
-    if (/call stack|too much recursion|stack size|stack overflow/i.test(said)) {
-      return "It calls itself too deep for " + WHERE_NOT + ". Use a loop in place of a function that calls itself that many times.";
-    }
-    if (/BigInt/.test(said)) {
-      return "It works where the device runs the check itself and fails in " + WHERE_NOT + ", which cannot raise a BigInt to a power or step one with ++ (it says: " + said +
-        "). F is exact at any size: F(2).pow(64), F(n).add(1).";
-    }
-    return "It works where the device runs the check itself and fails in " + WHERE_NOT + ", which says: " + said + ". Write that step more plainly, so that the check works in every place.";
-  }
-  // One result from a check run both ways, or the error that says how the two differ.
-  function agreed(one, two, apart) {
-    if (one.error) { return one; }
-    if (two.error) { return { error: /^It (takes more than|calls itself more than)/.test(two.error) ? two.error : interpreterSaid(two.error) }; }
-    var a = spelledOut(one.value), b = spelledOut(two.value), kept = a === b && apart ? apart() : null;
-    if (a !== b || kept) {
-      return { error: (kept || "It gives " + a + " where the device runs the check itself and " + b + " in " + WHERE_NOT) + ". The two read some JavaScript differently: " +
-        "this outside an object, a function made inside a loop, a name that is never declared. Write that part more plainly, so that the check gives one answer in every place." };
-    }
-    return one;
-  }
-  // A way to run a check both ways, the second on a record of its own. spare: gives the second run its names.
-  function bothWays(first, second) {
-    return function (code, names, spare) {
-      var one = first(code, names);
-      if (one.error || !spare) { return one; }
-      var other = spare();
-      return agreed(one, second(code, other.names), other.apart);
-    };
-  }
-
-  // A check that would not run and has no return in it may be written in the kit's math language, in a file that does
-  // not say so: there the last line is the answer. What to add, to say beside the error.
-  function otherLanguage(code) {
-    return /\breturn\b/.test(String(code || "")) ? "" :
-      ' This check has no return. If it is written in the kit\'s math language, where the last line is the answer, the file needs checker = "dsl" at its top.';
-  }
 
   // What a check returned, judged as an answer: an exact number, text, math, or a list of them, and nothing else.
   function judge(value) {
@@ -14215,142 +10492,8 @@
     return whole.slice(0, whole.length + power) + "." + whole.slice(whole.length + power) + after;
   }
 
-  // A check has to work the answer out. One that only writes a number or a word down is refused, however it is
-  // dressed: behind a comment, in brackets, or handed from one name to another.
-  // Something is worked out when the code has an operation in it, reads a part of something (figure.objects), or
-  // calls anything other than the names that only wrap what was written.
-  var WRAPS = ["F", "P", "known", "Number", "String", "BigInt", "Point", "Vector", "SetOf", "Interval", "Equation", "Inequality", "Piecewise", "Ordered", "Sum", "Product",
-    "Difference", "Quotient", "Power", "Time", "Amount", "Ratio", "Groups", "Matrix", "Logic"];
   // Words of the language that a bracket can follow without anything being called: return (7); is still 7 written down.
   var NOT_CALLS = ["return", "if", "else", "while", "for", "do", "switch", "case", "typeof", "void", "in", "of", "throw", "var", "let", "const"];
-  function onlyRestates(code) { return writesDown(code) !== ""; }
-  // "written": the code only writes its answer down. "unused": it works something out and returns something else,
-  // which is only written down. "": it works its answer out.
-  function writesDown(code) {
-    var all = piecesOf(code);
-    if (restates(all)) { return "written"; }
-    return restates(usedIn(all)) ? "unused" : "";
-  }
-  // Adding 0, taking 0 away, multiplying or dividing by 1, and putting two written texts end to end work nothing
-  // out: 47 + 0 is 47 written down, and 'x^3' + ' + C' is one text typed in two pieces.
-  function leavesAsIs(piece, mark) {
-    if (!piece) { return false; }
-    if (piece.number !== undefined) { return plain(piece.number) === ("+-".indexOf(mark) >= 0 ? "0" : "1"); }
-    return piece.text === "" && mark === "+";
-  }
-  function idle(all, i) {
-    var mark = all[i].mark, before = all[i - 1], after = all[i + 1], next = all[i + 2], prior = all[i - 2];
-    if ("+-*/".indexOf(mark) < 0) { return false; }
-    if (mark === "*" && ((after && after.mark === "*") || (before && before.mark === "*"))) { return false; }   // a power
-    var opens = !prior || (prior.mark !== undefined && "([,=:?".indexOf(prior.mark) >= 0) || prior.word === "return";
-    var shuts = !next || (next.mark !== undefined && ")],;:?".indexOf(next.mark) >= 0);
-    if (leavesAsIs(after, mark) && shuts) { return true; }
-    if ((mark === "+" || mark === "*") && leavesAsIs(before, mark) && opens) { return true; }
-    return mark === "+" && !!before && !!after && before.text !== undefined && after.text !== undefined;
-  }
-  // What a check returns comes from the statements that lead to it. Work that leads nowhere is left out, so that
-  // var m = F(0 - 2, 6 - 2); return "2x + y = 6"; is seen as what it is: the answer written down.
-  // Statements are tied by the names they share, and a statement tied to the return, however loosely, stays. Only
-  // a check with one return of its own, outside any if or loop, is read this way.
-  var KEYWORDS = ["var", "let", "const", "function", "return", "if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue",
-    "new", "typeof", "instanceof", "void", "in", "of", "throw", "try", "catch", "delete", "this", "null", "undefined", "true", "false"];
-  var GLOBALS = null;
-  function usedIn(all) {
-    if (!GLOBALS) {
-      GLOBALS = {};
-      Object.keys(namesFor(null, null, { kept: {}, known: [] })).concat(["Number", "String", "Array", "Object", "JSON", "BigInt", "Boolean", "parseInt",
-        "parseFloat", "isNaN", "isFinite", "Infinity", "NaN"]).forEach(function (name) { GLOBALS[name] = true; });
-    }
-    // A name the code gives a value to is its own, whatever else goes by that name: var sum = a + b.
-    var own = {};
-    all.forEach(function (piece, i) {
-      var before = all[i - 1] || {}, after = all[i + 1] || {}, then = all[i + 2] || {};
-      if (!piece.word || before.mark === "." || KEYWORDS.indexOf(piece.word) >= 0) { return; }
-      if (["var", "let", "const", "function"].indexOf(before.word) >= 0 || (after.mark === "=" && then.mark !== "=" && then.mark !== ">")) { own[piece.word] = true; }
-    });
-    var deep = 0, braces = [], opened = [], statements = [[]], returns = 0, at = -1, within = false;
-    all.forEach(function (piece, i) {
-      var before = all[i - 1] || {};
-      if (piece.mark === "(" || piece.mark === "[") { deep += 1; opened.push(i); }
-      if (piece.mark === ")" || piece.mark === "]") { deep -= 1; piece.from = opened.pop(); }
-      if (piece.mark === "{") {
-        // The braces of a function hold its own returns: function (x) { return x * 2; }, and x => { return x * 2; }.
-        var lead = before.mark === ")" && before.from !== undefined ? all[before.from - 1] || {} : {};
-        var named = before.mark === ")" && before.from !== undefined ? all[before.from - 2] || {} : {};
-        braces.push(lead.word === "function" || (lead.word !== undefined && named.word === "function") || (before.mark === ">" && (all[i - 2] || {}).mark === "="));
-        deep += 1;
-      }
-      if (piece.mark === "}") { braces.pop(); deep -= 1; }
-      if (piece.word === "return" && before.mark !== ".") {
-        if (deep === 0) { returns += 1; at = statements.length - 1; } else if (braces.indexOf(true) < 0) { within = true; }
-      }
-      statements[statements.length - 1].push(piece);
-      if (piece.mark === ";" && deep === 0) { statements.push([]); }
-    });
-    if (returns !== 1 || within || deep !== 0) { return all; }
-    var names = statements.map(function (statement) {
-      var found = {};
-      statement.forEach(function (piece, i) {
-        var before = statement[i - 1] || {}, after = statement[i + 1] || {};
-        if (!piece.word || before.mark === "." || KEYWORDS.indexOf(piece.word) >= 0 || (GLOBALS[piece.word] && !own[piece.word])) { return; }
-        if (after.mark === ":" && (before.mark === "{" || before.mark === ",")) { return; }   // the name of a part of something written out
-        found[piece.word] = true;
-      });
-      return found;
-    });
-    var kept = statements.map(function (statement, i) { return i === at; }), live = {}, grew = true;
-    Object.keys(names[at]).forEach(function (name) { live[name] = true; });
-    while (grew) {
-      grew = false;
-      statements.forEach(function (statement, i) {
-        if (kept[i] || !Object.keys(names[i]).some(function (name) { return live[name]; })) { return; }
-        kept[i] = grew = true;
-        Object.keys(names[i]).forEach(function (name) { live[name] = true; });
-      });
-    }
-    return [].concat.apply([], statements.filter(function (statement, i) { return kept[i]; }));
-  }
-  function restates(all) {
-    for (var i = 0; i < all.length; i++) {
-      var piece = all[i], before = all[i - 1], after = all[i + 1];
-      if (piece.word && after && after.mark === "(" && WRAPS.indexOf(piece.word) < 0 && NOT_CALLS.indexOf(piece.word) < 0) {
-        // rounded(0.78) and rounded(0.78, 0.01) round nothing: the number was written rounded already.
-        var first = (all[i + 2] || {}).mark === "-" ? i + 3 : i + 2, close = (all[first + 1] || {}).mark;
-        if (piece.word === "rounded" && all[first] && (all[first].number !== undefined || all[first].text !== undefined) && (close === "," || close === ")")) { continue; }
-        return false;
-      }
-      if (!piece.mark || idle(all, i)) { continue; }
-      if ("+*/%<>!&|^~?.".indexOf(piece.mark) >= 0) { return false; }
-      // A minus in front of a number is its sign. Between two things it is a subtraction.
-      if (piece.mark === "-" && before && !(before.mark && "([,=:".indexOf(before.mark) >= 0) && before.word !== "return") { return false; }
-      if (piece.mark === "[" && before && ((before.word && NOT_CALLS.indexOf(before.word) < 0) || before.mark === ")" || before.mark === "]")) { return false; }
-    }
-    return true;
-  }
-  // A second way of working that is the first one again: the same code whatever its comments, its spacing and the
-  // names it gives its values, or one sum or one product with its numbers in another order, 4 * 3 for 3 * 4.
-  function sameWorking(one, other) {
-    function spelled(code) {
-      var all = piecesOf(code), names = {}, count = 0;
-      all.forEach(function (piece, i) {
-        var before = all[i - 1] || {}, after = all[i + 1] || {}, then = all[i + 2] || {};
-        if (piece.word && before.mark !== "." && (["var", "let", "const"].indexOf(before.word) >= 0 || (after.mark === "=" && then.mark !== "=" && then.mark !== ">")) &&
-            !has(names, piece.word)) { names[piece.word] = "#" + (count += 1); }
-      });
-      return all.map(function (piece, i) {
-        if (piece.word) { return has(names, piece.word) && (all[i - 1] || {}).mark !== "." ? names[piece.word] : piece.word; }
-        return piece.number !== undefined ? "n" + plain(piece.number) : piece.text !== undefined ? JSON.stringify(piece.text) : piece.mark;
-      });
-    }
-    var a = spelled(one), b = spelled(other);
-    if (a.join(" ") === b.join(" ")) { return true; }
-    // One operation only, + or *, on numbers written out: its order is not a way of working.
-    var marks = a.concat(b).filter(function (piece) { return "+-*/%<>!&|^~?.".indexOf(piece) >= 0; });
-    var plainSum = marks.length > 0 && marks.every(function (mark) { return mark === marks[0]; }) && (marks[0] === "+" || marks[0] === "*") &&
-      a.concat(b).every(function (piece) { return /^n[\d.]+$/.test(piece) || piece === marks[0] || piece === "return" || piece === ";" || piece === "(" || piece === ")"; });
-    function loose(pieces) { return pieces.filter(function (piece) { return piece !== "(" && piece !== ")"; }).sort().join(" "); }
-    return plainSum && loose(a) === loose(b);
-  }
 
   /* ---------- the numbers a check uses, and the numbers its problem states ---------- */
 
@@ -14373,8 +10516,6 @@
     for (i = 0; i < after.length; i++) { if (after[i] !== "0") { digits.push([after[i], "0." + noughts(i) + after[i]]); } }
     if (digits.length > 1 && set.apart) { set.apart.push(digits); }
   }
-  // The numbers a text writes. A digit that ends a name, as in x1, A2 or H2O, is part of the name.
-  function writtenIn(text) { return numbersIn(String(text).replace(/([A-Za-z_\u00c0-\u024f])\d+/g, "$1")); }
   // What a picture shows of numbers: its labels and its values. Where a thing is drawn in a scene, how large it is
   // and which way it is turned, and how far the axes of a plane run, are how the picture is laid out. They state
   // nothing, and on the key they claim nothing.
@@ -14421,7 +10562,6 @@
     return (String(text).replace(/(\d),(?=\d{3}(?!\d))/g, "$1").match(/\d+(?:\.\d+)?|\.\d+/g) || [])
       .map(function (token) { return token[0] === "." ? "0" + token : token; });
   }
-  function readsAsNumber(text) { try { return readNumber(text) !== null; } catch (error) { return false; } }
   // Numbers set in type the way a book sets them: x³ states a 3, 2½ is 2 1/2, and 12 500 with a thin space is 12500.
   var RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   var HALVES = { "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅕": "1/5", "⅖": "2/5", "⅗": "3/5", "⅘": "4/5", "⅙": "1/6",
@@ -14603,98 +10743,6 @@
   // belong to counting itself.
   // A place in a list, as in row[3], is not a number of the problem, and neither is one the check marks with known().
   var WRITTEN_NUMBER = /^-?(\d+|\d+\/\d+|\d+ \d+\/\d+|\d+\.\d+)$/;
-  // known: numbers another piece of the problem's code marks as known, which are then known here too.
-  function unstated(code, stated, known) {
-    var all = piecesOf(code), out = [], listed = {};
-    var taken = {}, wrote = {}, apart = {};
-    (known || []).forEach(function (number) { taken[number] = true; });
-    all.forEach(function (piece) {
-      (piece.number !== undefined ? [piece.number] : piece.text !== undefined ? writtenIn(piece.text) : []).forEach(function (token) { wrote[plain(token)] = true; });
-    });
-    // A number the check takes apart whole: each of its digits is there, as the digit or as what it stands for.
-    (stated.apart || []).forEach(function (digits) {
-      if (!digits.every(function (pair) { return wrote[pair[0]] || wrote[pair[1]]; })) { return; }
-      digits.forEach(function (pair) { apart[pair[0]] = apart[pair[1]] = true; });
-    });
-    function weigh(token, written) {
-      var number = plain(token);
-      if (stated[number] || apart[number] || taken[number] || /^(0|1|2|10+|0\.0*1)$/.test(number) || listed[number]) { return; }
-      listed[number] = true;
-      out.push(typeof written === "string" ? number + " (written " + written + ")" : number);
-    }
-    // What is written inside the brackets of known( ) is marked as known, however deep: known(F(4, 3)).
-    var marked = [], deep = 0, until = [];
-    all.forEach(function (piece, i) {
-      if (piece.mark === "(") {
-        deep += 1;
-        if ((all[i - 1] || {}).word === "known") { until.push(deep); }
-      }
-      marked.push(until.length > 0);
-      if (piece.mark === ")") {
-        if (until[until.length - 1] === deep) { until.pop(); }
-        deep -= 1;
-      }
-    });
-    // A fact marked as known once is known wherever the check writes it again: known(60), and a later 60.
-    all.forEach(function (piece, i) {
-      if (!marked[i]) { return; }
-      if (piece.number !== undefined) { taken[plain(piece.number)] = true; }
-      if (piece.text !== undefined) { writtenIn(piece.text).forEach(function (token) { taken[plain(token)] = true; }); }
-    });
-    // range(1, 7) is the numbers 1 to 6: it stops before its end. So the end is taken as stated where the number
-    // before it is, and with a step below zero the number after it.
-    var ends = {};
-    all.forEach(function (piece, i) {
-      if (piece.word !== "range" || (all[i + 1] || {}).mark !== "(") { return; }
-      var inside = [[]], level = 0;
-      for (var j = i + 1; j < all.length; j++) {
-        var mark = all[j].mark;
-        if (mark && "([{".indexOf(mark) >= 0) { level += 1; if (level === 1) { continue; } }
-        if (mark && ")]}".indexOf(mark) >= 0) { level -= 1; if (level === 0) { break; } }
-        if (mark === "," && level === 1) { inside.push([]); continue; }
-        inside[inside.length - 1].push(j);
-      }
-      var end = inside.length > 1 ? inside[1] : inside[0], step = inside[2] || [];
-      if (end.length === 1 && /^\d{1,15}$/.test(all[end[0]].number || "")) { ends[end[0]] = (all[step[0]] || {}).mark === "-" ? 1 : -1; }
-    });
-    all.forEach(function (piece, i) {
-      var before = all[i - 1] || {}, after = all[i + 1] || {}, opener = all[i - 2] || {};
-      if ((piece.number === undefined && piece.text === undefined) || marked[i]) { return; }
-      // A place in a list, row[3], and the name of a part, row["2nd"], are not numbers of the problem.
-      if (before.mark === "[" && after.mark === "]" && (opener.word || opener.mark === ")" || opener.mark === "]")) { return; }
-      // Nor is the number random(7) starts from.
-      if (piece.number !== undefined && before.mark === "(" && opener.word === "random" && after.mark === ")") { return; }
-      if (piece.number !== undefined) {
-        if (ends[i] && stated[String(Number(piece.number) + ends[i])]) { return; }
-        // made < 5 counts up to 4 and stops: the end is the problem's own number where the one before it is.
-        if (before.mark === "<" && /^\d{1,15}$/.test(piece.number) && stated[String(Number(piece.number) - 1)]) { return; }
-        weigh(piece.number, piece.written);
-        return;
-      }
-      // Text a check writes is read for its numbers too, wherever it goes: "y = " + m + "x + 9" writes a 9, a line
-      // handed to Network, "AB 4", writes a 4, and a time in quotes, "11:35 a.m.", its hour and its minutes.
-      // Not the name a part of something goes by, { "week 2": 5 }, or the name a value is kept under.
-      // Nor the words of a message: throw new Error("expected 5 or more").
-      if (after.mark === ":" && (before.mark === "{" || before.mark === ",")) { return; }
-      if (before.mark === "(" && (opener.word === "keep" || opener.word === "Error")) { return; }
-      writtenIn(piece.text).forEach(function (token) { weigh(token); });
-      // "sevenss".length is a 7 nobody wrote as a number.
-      if (after.mark === "." && (all[i + 2] || {}).word === "length") { weigh(String(piece.text.length), JSON.stringify(piece.text) + ".length"); }
-    });
-    return out;
-  }
-  // The numbers a piece of code marks as known: what is written inside the brackets of known( ).
-  function markedKnown(code) {
-    var all = piecesOf(code), out = [], deep = 0, until = [];
-    all.forEach(function (piece, i) {
-      if (piece.mark === "(") { deep += 1; if ((all[i - 1] || {}).word === "known") { until.push(deep); } }
-      if (until.length) {
-        (piece.number !== undefined ? [piece.number] : piece.text !== undefined ? writtenIn(piece.text) : []).forEach(function (token) { out.push(plain(token)); });
-      }
-      if (piece.mark === ")") { if (until[until.length - 1] === deep) { until.pop(); } deep -= 1; }
-    });
-    return out;
-  }
 
   // Every place the key's picture differs from the worksheet's, as { from, to }: what the worksheet has there
   // (undefined where the key adds a thing) and what the key has. How a picture is laid out and how its scale runs
@@ -14744,93 +10792,6 @@
     if (typeof value === "number") { return Number.isInteger(value) ? F(value) : null; }
     if (typeof value !== "string" || !WRITTEN_NUMBER.test(value.trim())) { return null; }
     try { return f(value.trim()); } catch (error) { return null; }
-  }
-  // A number someone typed on the key's picture, where the worksheet's has another or none, was checked by nothing
-  // unless it is the answer, the answer added to what was there, a number the problem states, or a value the check kept.
-  // The equations a problem's words state in one letter, each with its solutions: "Solve x^2 = 49." gives x^2 = 49
-  // with -7 and 7. Math between \( and \) is read whole; in plain words an equation runs as far as its numbers,
-  // single letters and signs do, each way from its equals sign.
-  function equationsIn(text) {
-    var spans = [], found = [];
-    var rest = String(text).replace(/\\\((.*?)\\\)/g, function (all, inner) { spans.push(inner); return " ; "; });
-    rest.split(/[;?!]|[.,](?=\s|$)/).forEach(function (piece) {
-      var at = piece.indexOf("=");
-      if (at < 0 || piece.indexOf("=", at + 1) >= 0) { return; }
-      function run(words, back) {
-        var kept = [];
-        (back ? words.reverse() : words).some(function (word) {
-          if (!word) { return false; }
-          if (/[A-Za-z\u00c0-\u024f]{2,}/.test(word) || !/^[0-9A-Za-z^(){}+\-−*\/.·×]+$/.test(word)) { return true; }
-          kept.push(word);
-          return false;
-        });
-        return (back ? kept.reverse() : kept).join(" ");
-      }
-      spans.push(run(piece.slice(0, at).split(/\s+/), true) + " = " + run(piece.slice(at + 1).split(/\s+/), false));
-    });
-    spans.forEach(function (span) {
-      var sides = span.split("=");
-      if (sides.length !== 2 || !sides[0].trim() || !sides[1].trim() || /[<>≤≥]|\\(?:le|ge|lt|gt|ne)(?![a-zA-Z])/.test(span)) { return; }
-      try {
-        var left = ratioOf(readMath(sides[0])), right = ratioOf(readMath(sides[1]));
-        if (left.d.letters().length || right.d.letters().length) { return; }
-        var zero = left.n.mul(right.d).sub(right.n.mul(left.d));
-        if (zero.letters().length !== 1 || zero.degree() < 2) { return; }
-        found.push({ written: span.trim().replace(/\s+/g, " "), roots: rootsOf(zero, false) });
-      } catch (error) { /* not an equation the kit solves */ }
-    });
-    return found;
-  }
-  // A problem that asks to solve an equation, and an answer that is one of its solutions where it has more. The
-  // words that ask are read in English and Spanish; words that ask for one of them, a sign that narrows it, or a
-  // value the letter is said not to be, stop this.
-  var ASKS_TO_SOLVE = /\b(?:solve|solutions?|roots|zeros|resuelve|resuelva|resolver|soluci[oó]n(?:es)?|ra[ií]ces|ceros)\b/i;
-  var ASKS_FOR_ONE = /[<>≤≥≠]|\\(?:le|ge|lt|gt|neq?)(?![a-zA-Z])|\b(?:positiv[eoa]s?|negativ[eoa]s?|greater|larger|smaller|less|least|greatest|mayor|menor|one solution|una soluci[oó]n|is not|not equal|non-?zero|no es|distint[oa]s? de)\b/i;
-  // An answer of always, sometimes or never that a check reaches by trying cases is a sample and not a proof: such
-  // a check confirms a false always. One that has the kit decide the claim, or reads a truth table, is weighed like
-  // any other.
-  var VERDICTS = ["always", "sometimes", "never", "siempre", "a veces", "nunca"];
-  var DECIDES = /\b(?:always|claim|divides)\s*\(/;
-  function verdictDoubt(problem, worked) {
-    if (typeof worked !== "string" || VERDICTS.indexOf(worked.trim().toLowerCase()) < 0) { return ""; }
-    if ([problem.check, problem.cross_check].some(function (code) { return code && DECIDES.test(code); })) { return ""; }
-    return "check gives " + worked.trim() + " from cases it works through itself, and nothing the kit decides. Trying cases proves sometimes at best, and never always " +
-      'or never, so a check like this can confirm a false always. Have the kit decide the claim: always("square", "rhombus") for kinds of shape, ' +
-      'claim(P("n^2 + n"), ">=", 0, "integer") or divides(2, P("n^2 + n"), "whole") for numbers, claim(test, [1, 100]) for a list of numbers, and ' +
-      'Logic(...).always() for a statement of logic.';
-  }
-  function droppedSolution(problem, worked) {
-    if (worked instanceof List || worked instanceof Answer || typeof worked === "string" || !problem.text || typeof problem.text !== "object") { return ""; }
-    var said = "";
-    Object.keys(problem.text).some(function (language) {
-      var words = fill([].concat(problem.text[language]).join(" "), { given: problem.given });
-      if (!ASKS_TO_SOLVE.test(words) || ASKS_FOR_ONE.test(words)) { return false; }
-      return equationsIn(words).some(function (equation) {
-        var others;
-        try {
-          if (equation.roots.length < 2 || !equation.roots.some(function (one) { return compared(one, worked) === 0; })) { return false; }
-          others = equation.roots.map(function (one) { return show(one); });
-        } catch (error) { return false; }
-        said = "The problem asks to solve " + equation.written + ", which has " + equation.roots.length + " solutions, " + others.join(" and ") + ", and the answer gives one. " +
-          "For every solution the check returns them all, as P(...).roots() does, and the pack states them all: " + others.join(", ") + ". Where one is wanted, the problem's words say which, " +
-          'as "the positive solution" does.';
-        return true;
-      });
-    });
-    return said;
-  }
-  // An inequality in a letter that a check hands back as text, with one sign typed in the check and none to choose
-  // from: nothing worked out which way it points, and dividing by a number below zero turns it.
-  function typedSign(problem, worked) {
-    if (typeof worked !== "string" || !/^\s*\\?[A-Za-z]+\s*(?:<=?|>=?|≤|≥|\\(?:le|ge|lt|gt|leq|geq)(?![a-zA-Z]))\s*\S/.test(worked)) { return ""; }
-    var signs = {};
-    piecesOf(problem.check).forEach(function (piece) {
-      if (piece.text === undefined) { return; }
-      (String(piece.text).match(/<=?|>=?|≤|≥|\\(?:le|ge|lt|gt|leq|geq)(?![a-zA-Z])/g) || []).forEach(function (sign) { signs[/^(?:<|≤|\\l)/.test(sign) ? "below" : "above"] = true; });
-    });
-    if (Object.keys(signs).length !== 1) { return ""; }
-    return "check types the sign of " + worked.trim() + " itself, so nothing worked out which way it points: dividing by a number below zero turns it. " +
-      'Build the inequality and the kit solves it: P("x").mul(-2).where(">", 6) is x < -3.';
   }
   // The numbers a value on a picture writes, each as { text, value }: 81 in "81°", 13 in "13 cm", 4.5 in "$4.50",
   // and 1 3/4 whole. A place the page fills, {kept.half} or {}, is no number, and neither is the 2 of A2.
@@ -14916,193 +10877,11 @@
   // no check looks at, a picture that shows the answer, two languages that state different numbers, a unit that is not
   // the one asked for, and a key's picture that draws another answer than the one the checks confirmed.
 
-  var COUNTED = /^(0|1|2|10+|0\.0*1)$/;
-  // Every value a picture holds but for how it is laid out and how its scale runs.
-  function drawnIn(figure) {
-    var out = [];
-    function walk(value, placed) {
-      if (value === null || value === undefined || typeof value === "boolean") { return; }
-      if (typeof value !== "object") { out.push(value); return; }
-      if (Array.isArray(value)) { value.forEach(function (item) { walk(item, placed); }); return; }
-      Object.keys(value).forEach(function (name) {
-        if (name === "scene") { [].concat(value.scene).forEach(function (part) { walk(part, true); }); return; }
-        // A part of a strip is drawn as long as its number says, and prints its label.
-        if (name === "parts" && Array.isArray(value.parts) && value.parts.every(Array.isArray)) { value.parts.forEach(function (part) { walk(part[1], placed); }); return; }
-        if (name === "geometry") { geoWritten(value.geometry).forEach(function (label) { walk(label, placed); }); return; }
-        if (!laidOut(value, name, placed) && !scaled(value, name) && !expressed(value, name)) { walk(value[name], placed); }
-      });
-    }
-    walk(figure, false);
-    return out;
-  }
-  // The numbers some pieces of code write, as plain spellings.
-  function wroteIn(codes) {
-    var wrote = {};
-    codes.forEach(function (code) {
-      piecesOf(code).forEach(function (piece) {
-        (piece.number !== undefined ? [piece.number] : piece.text !== undefined ? writtenIn(piece.text) : []).forEach(function (token) { wrote[plain(token)] = true; });
-      });
-    });
-    return wrote;
-  }
   function mentions(codes, name) {
     return codes.some(function (code) { return piecesOf(code).some(function (piece, i, all) { return piece.word === name && (all[i - 1] || {}).mark !== "."; }); });
   }
-  // What a problem states without its picture: its words, its givens and its choices.
-  function wordsOnly(problem) {
-    var copy = {};
-    Object.keys(problem).forEach(function (key) { if (key !== "figure") { copy[key] = problem[key]; } });
-    return statedIn(copy);
-  }
   function listed(items) { return items.length > 1 ? items.slice(0, -1).join(", ") + " and " + items[items.length - 1] : items.join(""); }
 
-  // A number the problem gives is one its answer comes from. A given no check reads is either a slip, tax that was
-  // left out of the price, or a number put there to be left out, and then the check says so: extra(given.tax).
-  function unreadGivens(problem, working) {
-    var given = problem.given;
-    if (!given || typeof given !== "object" || !working.length) { return ""; }
-    var read = {}, whole = false;
-    working.forEach(function (code) {
-      piecesOf(code).forEach(function (piece, i, all) {
-        if (piece.word !== "given" || (all[i - 1] || {}).mark === ".") { return; }
-        var next = all[i + 1] || {}, after = all[i + 2] || {};
-        if (next.mark === "." && after.word) { read[after.word] = true; } else if (next.mark === "[" && after.text !== undefined) { read[after.text] = true; } else { whole = true; }
-      });
-    });
-    if (whole) { return ""; }
-    // A given the picture prints is read by a check that reads the picture.
-    if (mentions(working, "figure")) {
-      placesInPicture(problem.figure).forEach(function (place) { if (place.kind === "given") { read[place.name] = true; } });
-      // A worked example comes with its givens written into its picture already: an expression the picture holds
-      // whole, as the function a graph is drawn from, is that given.
-      var held = [];
-      JSON.stringify(problem.figure === undefined ? null : problem.figure, function (key, value) { if (typeof value === "string") { held.push(value.trim()); } return value; });
-      Object.keys(given).forEach(function (name) {
-        if (typeof given[name] === "string" && given[name].trim().length >= 3 && held.indexOf(given[name].trim()) >= 0) { read[name] = true; }
-      });
-    }
-    // So is one whose number a check writes out, though the name would tie the two.
-    var wrote = wroteIn(working);
-    var unread = Object.keys(given).filter(function (name) {
-      var numbers = [].concat.apply([], [].concat(given[name]).map(function (one) { return typeof one === "number" || typeof one === "string" ? numbersOn(one) : []; }));
-      return !read[name] && numbers.length > 0 && !numbers.every(function (number) { return numbersIn(number.text).every(function (token) { return wrote[plain(token)]; }); });
-    });
-    if (!unread.length) { return ""; }
-    return "The problem gives " + listed(unread) + ", and no check reads " + (unread.length > 1 ? "them" : "it") + ". A number the problem gives is one its answer comes from: " +
-      "read given." + unread[0] + " in the check. Where it is there to be left out, as in a problem that asks which number is not needed, the check says so: extra(given." + unread[0] + ").";
-  }
-
-  // A picture that shows numbers the words do not state is part of the problem. A check that neither reads it nor
-  // uses one of those numbers works out a problem without it: a rectangle labelled 6 cm beside words that say 8 cm.
-  function pictureIgnored(problem, working) {
-    if (!problem.figure || typeof problem.figure !== "object" || !working.length || mentions(working, "figure")) { return ""; }
-    // A box plot beside the list it is drawn from is held to that list by a comparison of its own (boxPlotDoubts):
-    // its quartiles are numbers of the data, though the words do not state them.
-    if (Array.isArray(problem.figure.box_plot) && dataLists(problem).length) { return ""; }
-    var told = wordsOnly(problem), wrote = wroteIn(working), only = [], used = false, shown = {};
-    drawnIn(problem.figure).forEach(function (value) {
-      numbersOn(value).forEach(function (number) {
-        var tokens = numbersIn(number.text).map(plain);
-        tokens.forEach(function (token) { shown[token] = true; });
-        if (tokens.every(function (token) { return told[token] || COUNTED.test(token); })) { return; }
-        if (tokens.some(function (token) { return wrote[token]; })) { used = true; }
-        if (only.indexOf(number.text) < 0) { only.push(number.text); }
-      });
-    });
-    // A picture that shows every number of the words and more, as a table with a column between does, goes with them.
-    var unshown = Object.keys(told).filter(function (token) { return !COUNTED.test(token) && !shown[token]; });
-    if (!only.length || used || !unshown.length) { return ""; }
-    return "The picture shows " + listed(only.slice(0, 4)) + (only.length > 4 ? " and more" : "") + ", which the problem's words do not state, and the words state " +
-      listed(unshown.slice(0, 4)) + ", which the picture does not show. No check reads the picture or uses " + (only.length > 1 ? "any of its numbers" : "its number") +
-      ". Where the picture is what the problem is about, the check reads it: figure. Where a label only repeats a number of the words, " +
-      'write it from a given, "{given.long} cm", so the two cannot differ.';
-  }
-
-  // The worksheet's picture prints the number asked for, on a label or in a cell, and the check works that number out:
-  // the picture gives the answer away. A picture with a "?" in it has its place for the answer, and a check that only
-  // reads a value off the picture is a reading task, where the picture is meant to show it.
-  var WORKS = ["add", "sub", "mul", "div", "pow", "sum", "plus", "minus", "times"];
-  function worksOut(code) {
-    return piecesOf(code).some(function (piece) { return (piece.mark && "+-*/%".indexOf(piece.mark) >= 0) || WORKS.indexOf(piece.word) >= 0; });
-  }
-  function pictureShowsAnswer(problem, working, answers) {
-    if (!problem.figure || typeof problem.figure !== "object" || problem.example || problem.varies || !working.length || !working.some(worksOut)) { return ""; }
-    var printed = drawnIn(problem.figure).filter(function (value) { return typeof value === "string"; });
-    if (printed.some(function (text) { return /[?□]|_{2,}|\.{3}|…/.test(text); })) { return ""; }
-    var right = rightOnes(answers).values.filter(function (value) { return !value.eq(0) && !value.eq(1) && !value.eq(2); }), told = wordsOnly(problem), shown = [];
-    printed.forEach(function (text) {
-      numbersOn(text).forEach(function (number) {
-        if (!right.some(function (value) { return value.eq(number.value); })) { return; }
-        if (numbersIn(number.text).every(function (token) { return told[plain(token)]; })) { return; }
-        if (shown.indexOf(number.text) < 0) { shown.push(number.text); }
-      });
-    });
-    if (!shown.length) { return ""; }
-    return "The worksheet's picture shows " + listed(shown) + ", and that is the answer, so the picture gives it away. Write \"?\" where the answer goes, and show it on the key: " +
-      'key_figure with "{}" in that place. If it is another number that happens to be the same, change one of the two.';
-  }
-
-  // Each language says the same problem, so each states the same numbers. A number written in digits in one has to
-  // be in the other, in digits or in words. And where the same numbers come in another order, 24 among 6 and 6 among
-  // 24, the two may say different things: givens tie each number to its place in both.
-  function languagesAgree(problem) {
-    var text = problem.text;
-    if (!text || typeof text !== "object" || Object.keys(text).length < 2) { return []; }
-    var read = Object.keys(text).map(function (language) {
-      var marks = marksIn(problem.numbers, language), digits = {}, words = {}, order = [], places = {}, amounts = {}, names = UNIT_WORDS[language] || [];
-      [].concat(text[language]).forEach(function (line) {
-        var typed = String(line).replace(PLACE, function (all, kind, name) { if (kind === "given") { places[name] = true; } return " "; });
-        var local = marks ? fromLocal(typed, marks) : typed;
-        // An amount and its unit, 7 cm or {given.long} metros, by the number or the given it is an amount of.
-        var marked = String(line).replace(PLACE, function (all, kind, name) { return kind === "given" ? "⟦" + name + "⟧" : " "; });
-        (marks ? fromLocal(marked, marks) : marked).replace(/(\d+(?:[.,]\d+)*|⟦[a-z0-9_]+⟧)\s?([A-Za-z\u00c0-\u024f]+)(?![A-Za-z\u00c0-\u024f])/g, function (all, number, word) {
-          var key = bare(word);
-          if (has(UNITS, key) && (names.indexOf(key) >= 0 || UNIT_SIGNS.indexOf(key) >= 0)) {
-            var of = number.charAt(0) === "⟦" ? number : plain(number);
-            (amounts[of] = amounts[of] || {})[UNITS[key].name] = word;
-          }
-          return all;
-        });
-        stateAll(digits, local);
-        stateWords(words, typed, language, (problem.said || {})[language]);
-        numbersIn(setPlain(local)).forEach(function (token) { order.push(plain(token)); });
-      });
-      return { language: language, digits: digits, words: words, order: order, places: places, amounts: amounts };
-    });
-    var out = [], first = read[0];
-    read.slice(1).forEach(function (other) {
-      function lacking(one, two) {
-        return Object.keys(one.digits).filter(function (number) { return !COUNTED.test(number) && !two.digits[number] && !two.words[number] && one.order.indexOf(number) >= 0; });
-      }
-      var here = lacking(first, other), there = lacking(other, first);
-      if (here.length || there.length) {
-        out.push("The text states " + [[here, first, other], [there, other, first]].filter(function (row) { return row[0].length; }).map(function (row) {
-          return listed(row[0]) + " in " + row[1].language + " and not in " + row[2].language;
-        }).join(", and ") + ". Each language says the same problem, so each states the same numbers.");
-        return;
-      }
-      var named = Object.keys(first.places).filter(function (name) { return !other.places[name]; }).map(function (name) { return [name, first, other]; })
-        .concat(Object.keys(other.places).filter(function (name) { return !first.places[name]; }).map(function (name) { return [name, other, first]; }));
-      if (named.length) {
-        out.push("The text prints {given." + named[0][0] + "} in " + named[0][1].language + " and not in " + named[0][2].language + ". Each language says the same problem, so each prints the same givens.");
-        return;
-      }
-      if (first.order.join(" ") !== other.order.join(" ") && first.order.slice().sort().join(" ") === other.order.slice().sort().join(" ")) {
-        out.push("The numbers come in another order in " + other.language + " (" + other.order.join(", ") + ") than in " + first.language + " (" + first.order.join(", ") +
-          "). If the two say the same thing, state the numbers once, as givens, and each language prints the same number for the same thing: {given.apples}.");
-        return;
-      }
-      // The same amount in another unit: 7 cm in one language and 7 m in the other.
-      Object.keys(first.amounts).some(function (of) {
-        var mine = first.amounts[of], theirs = other.amounts[of];
-        if (!theirs || Object.keys(mine).some(function (unit) { return has(theirs, unit); })) { return false; }
-        var said = function (units) { return (of.charAt(0) === "⟦" ? "{given." + of.slice(1, -1) + "}" : of) + " " + units[Object.keys(units)[0]]; };
-        out.push("The text says " + said(mine) + " in " + first.language + " and " + said(theirs) + " in " + other.language + ": two units for one amount. Each language gives the same amounts in the same units.");
-        return true;
-      });
-    });
-    return out;
-  }
 
   // The unit of the answer, as one language prints it, and what it measures: { unit, power, word }, with power 2 for a
   // square unit and 3 for a cubic one. null for a word the kit does not hold as a unit, such as goals.
@@ -15118,197 +10897,7 @@
     var base = text.replace(/[²³]|\^\{?[23]\}?|\b(?:square|sq|cubic|cu|cuadrad[oa]s?|cubic[oa]s?)\b/g, " ").replace(/\s+/g, " ").trim();
     return has(UNITS, base) ? { unit: UNITS[base], power: power, word: String(word).trim() } : null;
   }
-  // The unit a question asks for: "How many meters", "in meters?", "¿Cuántos metros", "en metros?".
-  // Signs of units that are not also words: "in" is left out, since "5 in all" is no length.
-  var UNIT_SIGNS = ["mm", "cm", "m", "km", "mg", "g", "kg", "ml", "l", "ft", "yd", "mi", "oz", "lb", "min", "h", "hr"];
-  var ASKS_UNIT = {
-    en: [/\bhow many (?:more |fewer |total |whole |full )*(?:(square|cubic) )?([a-z]+)\b/g, /\bin (?:(square|cubic) )?([a-z]+)\s*\?/g],
-    es: [/\bcuant[oa]s (?:mas |menos )?([a-z]+)(?: (cuadrad[oa]s|cubic[oa]s))?\b/g, /\ben ([a-z]+)(?: (cuadrad[oa]s|cubic[oa]s))?\s*\?/g]
-  };
-  var ASKS_AREA = { en: /\b(?:what is|find|calculate|work out) (?:the |its )?(?:total |surface )?area\b/, es: /\b(?:cual es|halla|hallar|encuentra|calcula|calcular) (?:el |su )?area\b/ };
-  var ASKS_VOLUME = { en: /\b(?:what is|find|calculate|work out) (?:the |its )?volume\b/, es: /\b(?:cual es|halla|hallar|encuentra|calcula|calcular) (?:el |su )?volumen\b/ };
-  function unitAsked(words, language) {
-    var names = UNIT_WORDS[language], found = null;
-    (names ? ASKS_UNIT[language] : []).forEach(function (pattern) {
-      var hit;
-      pattern.lastIndex = 0;
-      // power: 2 where the question says square, 3 where it says cubic, and 0 where it says neither.
-      while (!found && (hit = pattern.exec(words))) {
-        var word = names.indexOf(hit[1]) >= 0 ? hit[1] : hit[2], how = word === hit[1] ? hit[2] : hit[1];
-        if (word && names.indexOf(word) >= 0) { found = { unit: UNITS[word], word: how ? (language === "es" ? word + " " + how : how + " " + word) : word, power: !how ? 0 : /^(?:square|cuadrad)/.test(how) ? 2 : 3 }; }
-      }
-    });
-    return found;
-  }
-  function unitDoubts(problem) {
-    var text = problem.text, out = [];
-    if (!text || typeof text !== "object") { return out; }
-    var style = styleOf(problem), sign = style.sign || (style.degree ? "°" : "");
-    if (sign) {
-      Object.keys(text).forEach(function (l) {
-        var words = bare([].concat(text[l]).join(" ")), asked = signOfUnit(unitIn(problem, l));
-        var money = /(?:how many|cuantos|in|en) (cents?|centavos?|dollars?|dolares?)\b/.exec(words);
-        if (!asked && money) { asked = signOfUnit(money[1]); }
-        if (!asked && /\b(?:angle|angulo)\b/.test(words) && /(?:°|\bdegrees?\b|\bgrados?\b)/.test(words) &&
-            !/(?:price|cost|precio|cuesta)/.test(words)) { asked = "°"; }
-        if (asked && sign !== asked) { out.push("The " + l + " question asks for " + asked + " and the answer uses " + sign + ". Check the unit."); }
-      });
-    }
-    if (!problem.unit) { return out; }
-    var units = Object.keys(text).map(function (language) {
-      var word = unitIn(problem, language);
-      return { language: language, word: word, measure: word ? measured(word) : null, words: bare([].concat(text[language]).join(" ")) };
-    });
-    var known = units.filter(function (one) { return one.measure; });
-    known.slice(1).forEach(function (other) {
-      var first = known[0];
-      if (other.measure.unit.name !== first.measure.unit.name || other.measure.power !== first.measure.power) {
-        out.push('The unit is "' + first.word + '" in ' + first.language + ' and "' + other.word + '" in ' + other.language + ": two units. Each language gives the answer in the same one.");
-      }
-    });
-    known.forEach(function (one) {
-      var asked = unitAsked(one.words, one.language);
-      if (asked && (asked.unit.name !== one.measure.unit.name || (asked.power && asked.power !== one.measure.power))) {
-        out.push("The " + one.language + " text asks for " + asked.word + ', and the unit of the answer is "' + one.word + '". The answer is in the unit the question asks for.');
-        return;
-      }
-      if (!/length$/.test(one.measure.unit.family)) { return; }
-      if (ASKS_AREA[one.language] && ASKS_AREA[one.language].test(one.words) && one.measure.power !== 2) {
-        out.push("The " + one.language + ' text asks for an area, and the unit of the answer is "' + one.word + '". An area is in square units: "' + one.measure.unit.name + '²".');
-      } else if (ASKS_VOLUME[one.language] && ASKS_VOLUME[one.language].test(one.words) && one.measure.power !== 3) {
-        out.push("The " + one.language + ' text asks for a volume, and the unit of the answer is "' + one.word + '". A volume is in cubic units: "' + one.measure.unit.name + '³".');
-      }
-    });
-    return out;
-  }
 
-  // What the words of a one-step problem ask, against what its check worked out (G170). Where the words name the
-  // operation, "3 rows of 4", "how many more", "shared equally", and the problem states two numbers, the check's answer
-  // is set beside their sum, difference, product and quotient. An answer that is one of those, and not the one the
-  // words ask for, is a check that worked out another problem: "3 rows of 4 seats" with a check that adds them.
-  // Words that name no operation, a problem of more than two numbers, and math in the words are not read here.
-  var ASKS = {
-    en: {
-      measure: { area: /\barea\b/, perimeter: /\bperimeter\b/ },
-      quotient: [/\b(?:equally|evenly)\b/, /\bhow many times\b/],
-      asked: {
-        quotient: [/\b(?:in|on|to|for|into) each\b/, /\b(?:does|did|will|would|can|could|should|do) each\b/],
-        difference: [/\bhow (?:many|much) (?:[a-z]+ )?(?:more|fewer|less)\b/,
-          /\bhow much (?:longer|shorter|taller|older|younger|heavier|lighter|farther|further|higher|lower|bigger|smaller|greater|warmer|colder|faster|slower|wider|deeper)\b/,
-          /\b(?:are|is|were|was|be|has|have|had) (?:still )?left\b/, /\bleft over\b/, /\bremain(?:s|ing)?\b/, /\bdifference\b/],
-        all: /\b(?:in all|altogether|all together|in total|total|combined|are there|is there)\b/
-      },
-      product: [/\b\d+(?:\.\d+)? [a-z]+s of \d/, /\btimes as (?:many|much|long|tall|far|heavy|old|big|wide|high)\b/],
-      each: /\b(?:each|every)\b/,
-      groups: /\b(?:in|into) ([a-z]+s) of \d/,
-      howMany: function (noun) { return new RegExp("\\bhow many " + noun + "\\b"); },
-      cut: /\bif\b/
-    },
-    es: {
-      measure: { area: /\barea\b/, perimeter: /\bperimetro\b/ },
-      quotient: [/\b(?:en partes iguales|a partes iguales|por igual|equitativamente)\b/, /\bcuantas veces\b/],
-      asked: {
-        quotient: [/\b(?:en|a|para) cada\b/, /\bcada (?:uno|una|amigo|amiga|nino|nina|persona|estudiante|alumno|alumna|equipo|grupo|bolsa|caja|fila)\b/],
-        difference: [/\bcuant[oa]s? (?:[a-z]+ )?(?:mas|menos)\b/, /\b(?:quedan|queda|sobran|sobra|restan)\b/, /\bdiferencia\b/],
-        all: /\b(?:en total|en todo|juntos|juntas|hay)\b/
-      },
-      product: [/\b\d+(?:\.\d+)? [a-z]+s de \d/, /\bveces (?:mas|tantos|tantas)\b/],
-      each: /\bcada\b/,
-      groups: /\b(?:en) ([a-z]+s) de \d/,
-      howMany: function (noun) { return new RegExp("\\bcuant[oa]s " + noun + "\\b"); },
-      cut: /\bsi\b/
-    }
-  };
-  // The question a problem asks, in its words: the sentence with the question mark, its main clause alone, so that
-  // "If each box holds 6, how many do 4 boxes hold?" asks "how many do 4 boxes hold".
-  function questionIn(words, cut) {
-    var sentences = (words.match(/(?:[^.?!]|[.?!](?=\S))+[.?!]*/g) || []).map(function (one) { return one.trim(); }), asked = sentences.filter(function (one) { return one.indexOf("?") >= 0; });
-    var question = (asked.length ? asked[asked.length - 1] : sentences[sentences.length - 1] || "").replace(/^[¿¡\s]+/, "");
-    var lead = new RegExp("^" + cut.source + "[^,]*,\\s*"), inner = new RegExp("[,\\s]+" + cut.source + "\\b[\\s\\S]*$");
-    return question.replace(lead, "").replace(inner, "");
-  }
-  // The operation a language's words ask for, with the words that say so: { name, said }, or null.
-  function operationAsked(words, language) {
-    var reading = ASKS[language];
-    if (!reading) { return null; }
-    var question = questionIn(words, reading.cut), statement = words.slice(0, Math.max(0, words.lastIndexOf(question))), hit;
-    function first(patterns, text) { for (var i = 0; i < patterns.length; i++) { var found = patterns[i].exec(text); if (found) { return found[0]; } } return null; }
-    // A question about the area or the perimeter of a figure of two measures, such as a rectangle 6 by 4.
-    if ((hit = reading.measure.area.exec(question)) && !reading.measure.perimeter.test(question)) { return { name: "area", said: hit[0] }; }
-    if ((hit = reading.measure.perimeter.exec(question)) && !reading.measure.area.test(question)) { return { name: "perimeter", said: hit[0] }; }
-    if ((hit = first(reading.quotient, words) || first(reading.asked.quotient, question))) { return { name: "quotient", said: hit }; }
-    var grouped = reading.groups.exec(statement);
-    if (grouped && reading.howMany(grouped[1]).test(question)) { return { name: "quotient", said: grouped[0] }; }
-    if ((hit = first(reading.asked.difference, question))) { return { name: "difference", said: hit }; }
-    if ((hit = first(reading.product, words))) { return { name: "product", said: hit }; }
-    if ((hit = reading.each.exec(statement)) && reading.asked.all.test(question)) { return { name: "product", said: hit[0] }; }
-    return null;
-  }
-  function operationDoubts(problem, answered) {
-    if (!(answered instanceof F) || problem.open || problem.proof || problem.varies || Array.isArray(problem.part) || !problem.text || typeof problem.text !== "object") { return []; }
-    var asked = null, numbers = null, language = null, clash = false, decimal = false;
-    Object.keys(problem.text).forEach(function (code) {
-      if (!ASKS[code]) { return; }
-      var lines = [].concat(problem.text[code]).map(String);
-      if (lines.some(function (line) { return /\\\(|\\\[|\$\$/.test(line); })) { return; }
-      var written = lines.map(function (line) { return fill(line, { given: givenIn(problem.given, code) }); }).join(" ");
-      var found = operationAsked(bare(written).replace(/(\d),(?=\d{3}(?!\d))/g, "$1"), code);
-      if (!found) { return; }
-      if (asked && asked.name !== found.name) { clash = true; return; }
-      if (!asked) {
-        asked = found; language = code;
-        var stated = numbersOn(written);
-        numbers = stated.map(function (one) { return one.value; }).filter(function (one) { return one instanceof F; });
-        decimal = stated.some(function (one) { return one.text.indexOf(".") >= 0; });
-      }
-    });
-    if (!asked || clash || !numbers || numbers.length !== 2 || numbers.some(function (one) { return one.isZero ? one.isZero() : compared(one, F(0)) === 0; })) { return []; }
-    var a = numbers[0], b = numbers[1], big = compared(a, b) >= 0 ? a : b, small = big === a ? b : a;
-    var results = { sum: a.add(b), difference: big.sub(small), product: a.mul(b), quotient: big.div(small) };
-    // An area of two measures is their product, or half of it for a triangle; a perimeter is twice their sum.
-    var measured = asked.name === "area" || asked.name === "perimeter";
-    if (measured) { results.perimeter = a.add(b).mul(2); results.half = a.mul(b).div(2); }
-    var right = { area: ["product", "half"], perimeter: ["perimeter"] }[asked.name] || [asked.name];
-    var gives = Object.keys(results).filter(function (name) { return compared(results[name], answered) === 0; });
-    if (!gives.length || gives.some(function (name) { return right.indexOf(name) >= 0; })) { return []; }
-    var named = { sum: "the sum", difference: "the difference", product: "the product", quotient: "the quotient", perimeter: "twice the sum", half: "half the product" };
-    var should = asked.name === "area" ? "The area of a rectangle " + said(a) + " by " + said(b) + " is " + said(results.product) + ", and of a right triangle with those legs " + said(results.half) + "."
-      : asked.name === "perimeter" ? "The perimeter of a rectangle " + said(a) + " by " + said(b) + " is " + said(results.perimeter) + "."
-      : "Their " + asked.name + " is " + said(results[asked.name]) + ".";
-    // Each number written the way the problem writes its own: 7.50 and 12.50 where it writes a decimal.
-    function said(value) { return show(value, decimal ? "decimal" : undefined); }
-    return ["The " + language + " words ask for " + (measured ? "the " : "a ") + asked.name + ' ("' + asked.said + '"), and the check\'s answer, ' + said(answered) + ", is " +
-      named[gives[0]] + " of " + said(a) + " and " + said(b) + ". " + should + " A check works out the problem its words ask: read the question, then what the check returns."];
-  }
-
-  // "Color 3 apples": the picture says how many to mark, any = 3, and the check reads that. The words say a number
-  // too, and nothing else compares the two.
-  function countOutNote(problem) {
-    if (!problem.check || !problem.figure || typeof problem.figure !== "object" || !problem.text || typeof problem.text !== "object") { return ""; }
-    var all = piecesOf(problem.check), counts = [], said = "";
-    if (!all.some(function (piece, i) { return piece.word === "any" && (all[i - 1] || {}).mark === "."; })) { return ""; }
-    (function walk(value) {
-      if (Array.isArray(value)) { value.forEach(walk); return; }
-      if (!value || typeof value !== "object") { return; }
-      if (has(value, "any")) { counts = counts.concat(value.any); }
-      Object.keys(value).forEach(function (key) { if (key !== "any") { walk(value[key]); } });
-    })(problem.figure);
-    Object.keys(problem.text).some(function (language) {
-      var set = {}, digits = [], marks = marksIn(problem.numbers, language);
-      [].concat(problem.text[language]).forEach(function (line) {
-        var words = fill(String(line), { given: problem.given });
-        if (marks) { stateAll(set, fromLocal(words, marks)); }
-        stateAll(set, words); stateWords(set, words, language, (problem.said || {})[language]);
-        digits = digits.concat(numbersIn(setPlain(words)));
-      });
-      var missing = counts.filter(function (count) { return !set[plain(String(count))]; });
-      if (!Object.keys(set).length || !missing.length) { return false; }
-      said = "The picture asks for " + listed(counts.map(String)) + " to be marked (any = " + JSON.stringify(counts.length > 1 ? counts : counts[0]) + "), and the " + language +
-        " text does not say " + listed(missing.map(String)) + (digits.length ? ": it says " + listed(digits) : "") + ". The number in the words and the number in the picture have to be the same.";
-      return true;
-    });
-    return said;
-  }
 
   // A ray or a stretch shaded on a number line, as the numbers it covers: [3, "right", "open"] is x > 3.
   function shadedPieces(shade) {
@@ -15398,7 +10987,8 @@
     var out = { notes: [], doubts: [], seen: problem.key_figure }, key = problem.key_figure, sheet = problem.figure && typeof problem.figure === "object" ? problem.figure : {};
     var region = answered instanceof Region ? answered : null, letter = (region && region.letter) || "x";
     if (!region && typeof problem.answer === "string") {
-      try { var read = readRegion(problem.answer); if (read && read.letter && typeof answered === "string") { region = read; letter = read.letter; } } catch (error) { region = null; }
+      // Every number and no number are regions too, in the letter x where the answer names none.
+      try { var read = readRegion(problem.answer); if (read && typeof answered === "string") { region = read; letter = read.letter || "x"; } } catch (error) { region = null; }
     }
     if (region) {
       var drawn = key && typeof key === "object" && has(key, "line") ? shadedPieces(key.shade) : null;
@@ -16556,91 +12146,6 @@
     });
     return out;
   }
-  // The coefficients of a polynomial in one letter, from the constant up.
-  function coefficientsOf(poly) {
-    var letter = poly.letters()[0], out = [];
-    termsOf(poly).forEach(function (term) { out[letter ? term[1][letter] || 0 : 0] = term[0]; });
-    for (var i = 0; i < out.length; i++) { out[i] = out[i] || F(0); }
-    return out;
-  }
-  // How a polynomial a check types stands to one the problem prints: "same", "near" where a sign or one number
-  // differs, or "far". named: whether the typed one says its letter, as P("x^2 - 5x") does and P(1, -5, 0) does not.
-  function nearTo(typed, printed, named) {
-    if (typed.letters().length !== 1 || printed.letters().length !== 1) { return typed.eq(printed) ? "same" : "far"; }
-    if (named && typed.letters()[0] !== printed.letters()[0]) { return "far"; }
-    var a = coefficientsOf(typed), b = coefficientsOf(printed);
-    if (a.length !== b.length || !a.every(function (one) { return one instanceof F; }) || !b.every(function (one) { return one instanceof F; })) { return "far"; }
-    var differ = a.filter(function (one, i) { return !one.eq(b[i]); }).length;
-    if (!differ) { return "same"; }
-    return differ === 1 || a.every(function (one, i) { return one.eq(b[i]) || one.neg().eq(b[i]); }) ? "near" : "far";
-  }
-  function lettersOfLogic(tree) {
-    var seen = {};
-    (function walk(node) { if (node.op === "var") { seen[node.name] = true; } else { walk(node.a); if (node.b) { walk(node.b); } } })(tree);
-    return Object.keys(seen).sort().join("");
-  }
-  // The polynomials and the statements of logic a check types out: P(1, -5, 6), P("x^2 - 5x + 6"), Logic("p -> q").
-  function typedIn(code) {
-    var all = piecesOf(code), out = { polys: [], logic: [] };
-    all.forEach(function (piece, i) {
-      if ((all[i + 1] || {}).mark !== "(" || (all[i - 1] || {}).mark === ".") { return; }
-      var inside = all[i + 2] || {}, closes = (all[i + 3] || {}).mark === ")";
-      if (piece.word === "Logic" && inside.text !== undefined && closes) {
-        try { var tree = readLogic(inside.text); if (tree.op !== "var") { out.logic.push({ tree: tree, written: inside.text }); } } catch (error) { /* the check will say */ }
-        return;
-      }
-      if (piece.word !== "P") { return; }
-      if (inside.text !== undefined && closes) {
-        try { var made = P(inside.text); if (made instanceof Poly && termsOf(made).length > 1) { out.polys.push({ poly: made, named: true }); } } catch (error) { /* the check will say */ }
-        return;
-      }
-      var numbers = [], sign = "", fine = true;
-      for (var j = i + 2; j < all.length && all[j].mark !== ")"; j++) {
-        var before = all[j - 1].mark, next = (all[j + 1] || {}).mark;
-        if (all[j].mark === "-" && !sign && (before === "(" || before === ",")) { sign = "-"; continue; }
-        if (all[j].number !== undefined && (next === "," || next === ")")) { numbers.push(sign + all[j].number); sign = ""; if (next === ",") { j++; } continue; }
-        fine = false;
-        break;
-      }
-      if (fine && numbers.length >= 2) { try { out.polys.push({ poly: P.apply(null, numbers), named: false }); } catch (error) { /* the check will say */ } }
-    });
-    return out;
-  }
-  // An expression the student reads and the one the check works on are typed apart, so a sign can slip between them:
-  // x^2 − 5x + 6 in the words and P(1, 5, 6) in the check. Where a typed one is a sign or a number away from a
-  // printed one and equal to none, it is asked about. A curve the picture draws beside a printed graph is compared too.
-  function printedTies(problem, codes) {
-    var out = [], printed = printedIn(problem);
-    codes.forEach(function (pair) {
-      if (!pair[1]) { return; }
-      var typed = typedIn(pair[1]);
-      typed.polys.forEach(function (one) {
-        if (!printed.polys.length || printed.polys.some(function (other) { return nearTo(one.poly, other.poly, one.named) === "same"; })) { return; }
-        var near = printed.polys.filter(function (other) { return nearTo(one.poly, other.poly, one.named) === "near"; })[0];
-        if (near) {
-          out.push(pair[0] + " builds " + plainMath(one.poly.tex()) + ", and the problem prints " + plainMath(near.written) + ": a sign or a number differs. Give the expression once, in a given, " +
-            'and the words and the check read the same one: e = "' + plainMath(near.written) + '" under [problem.given], \\({given.e}\\) in the text and P(given.e) in the check.');
-        }
-      });
-      typed.logic.forEach(function (one) {
-        if (!printed.logic.length || printed.logic.some(function (other) { return logicKey(other.tree) === logicKey(one.tree); })) { return; }
-        var near = printed.logic.filter(function (other) { return lettersOfLogic(other.tree) === lettersOfLogic(one.tree); })[0];
-        if (near) {
-          out.push(pair[0] + " writes " + one.written + ", and the problem prints " + plainMath(near.written) + ": another statement. Give it once, in a given, " +
-            "and the words and the check read the same one: {given.s} in the text and Logic(given.s) in the check.");
-        }
-      });
-    });
-    var figure = problem.figure && typeof problem.figure === "object" && has(problem.figure, "plane") ? problem.figure : null;
-    var working = codes.filter(function (pair) { return pair[0] === "check" || pair[0] === "cross_check"; }).map(function (pair) { return pair[1]; }).filter(Boolean);
-    if (figure && printed.graphs.length && !mentions(working, "figure")) {
-      graphsApart(figure, printed.graphs, { given: problem.given }).forEach(function (drawn) {
-        out.push("The picture draws y = " + drawn + ", and the problem prints " + plainMath(printed.graphs[0].written) +
-          ". If the picture is that graph, draw the one the words print. If it is another, the check reads it: figure.");
-      });
-    }
-    return out;
-  }
   // The graphs a picture draws on a plane, its curves and its lines, that are none of the graphs given, each as what
   // y is: a curve from its numbers, a line through two points, and a curve drawn from its function, set beside the
   // graphs place by place. values are what the picture's {given.name} and {kept.name} stand for.
@@ -16707,14 +12212,6 @@
     });
   }
 
-  // The ties that belong to a whole problem, its parts taken together.
-  // working: the code of every check and second way it has. answers: every answer it states.
-  function sharedTies(problem, working, answers) {
-    var held = pictureNotes(problem), doubts = held.doubts.slice();
-    [unreadGivens(problem, working), pictureIgnored(problem, working), pictureShowsAnswer(problem, working, answers)].forEach(function (doubt) { if (doubt) { doubts.push(doubt); } });
-    languagesAgree(problem).concat(boxPlotDoubts(problem)).forEach(function (doubt) { doubts.push(doubt); });
-    return { notes: held.notes, doubts: doubts };
-  }
 
   /* ---------- whether a stated answer and a worked one are the same ---------- */
 
@@ -16903,12 +12400,6 @@
     return String(text).trim().toLowerCase().replace(/[\u2212\u2013]/g, "-").replace(/[\u00a0\u2009\u202f]/g, " ")
       .replace(/(\d)\s*([ap])\.?\s?m\b\.?/g, "$1 $2m").replace(/\s*([-+=,;:×÷*\/<>()])\s*/g, "$1").replace(/\s+/g, " ");
   }
-  // text: the answer as the pack states it. A list of answers matches in any order.
-  function same(text, worked, form) {
-    text = String(text);
-    if (!(worked instanceof List)) { return sameOne(text, worked, form); }
-    return sameItems(text.trim(), worked.items, !worked.anyOrder, form);
-  }
 
   /* ---------- more than one answer to a problem ---------- */
 
@@ -17015,25 +12506,6 @@
     if (near.length !== 1 && near.length !== items.length) { throw new Error("within has " + near.length + " numbers and the answer has " + items.length + ". " + how); }
     return items.map(function (item, i) { var by = near[near.length === 1 ? 0 : i]; return { low: item.sub(by), high: item.add(by) }; });
   }
-  function nearEnough(range, worked) {
-    var items = worked instanceof List ? worked.items : [worked];
-    return items.length === range.length && items.every(function (item, i) {
-      return isNumber(item) && compared(item, range[i].low) >= 0 && compared(item, range[i].high) <= 0;
-    });
-  }
-  // A number a check worked out with a point in it, where the answer is about right and so need not be exact.
-  function loosely(value) {
-    if (Array.isArray(value)) { var out = value.map(loosely); return value.anyOrder ? inAnyOrder(out) : out; }
-    if (typeof value === "number" && isFinite(value) && !Number.isInteger(value)) { return F(value.toFixed(9).replace(/0+$/, "").replace(/\.$/, "")); }
-    return value;
-  }
-  // A stated answer as a check that tests answers is handed it: a number, a list of numbers, or its text.
-  function candidate(problem, text) {
-    var form = formOf({ answer: text, show_as: problem.show_as });
-    if (form === "text" || form === "math") { return String(text).trim(); }
-    var items = readItems(text), coded = items ? null : readCoded(text);
-    return items ? items.map(function (item) { return item.value; }) : coded ? coded.value : parseAnswer(text);
-  }
   // The choices a problem gives to choose from, as the pack wrote them.
   function choicesOf(problem) { return problem && Array.isArray(problem.choices) ? problem.choices.map(String) : []; }
   // Which choices an answer is: for each thing it states, the places of the choices that are it, from 0. A choice
@@ -17059,104 +12531,6 @@
         return written.length ? written : places(function (choice) { return alike(choice, item); });
       })
     };
-  }
-  // The letters of the choices an answer is, as the key prints them: B, or A, C. "" where a thing it states is no
-  // one choice.
-  // An independent, bounded statement check. Keep unreduced numerators and denominators
-  // until every division (even inside a reciprocal) has recorded its excluded zeros.
-  function statementError(problem) {
-    var task = problem.math;
-    if (task === undefined) { return ""; }
-    var solve = task && task.operation === "solve", variable = solve && task.variable;
-    var fields = solve ? ["operation", "statement", "domain", "variable", "requires"] : ["operation", "statement"];
-    var budget = 96, exclusions = [], one = polyOf(1), limit = 1000000000n;
-    function requireThat(ok, why) { if (!ok) { throw new Error(why); } }
-    function bounded(p) {
-      requireThat(p.degree() <= 8 && termsOf(p).every(function (term) {
-        return term[0].n >= -limit && term[0].n <= limit && term[0].d <= limit;
-      }), "use degree at most 8 and coefficients up to one billion");
-      return p;
-    }
-    function pair(n, d) { return {n: bounded(n), d: bounded(d)}; }
-    function exclude(p) {
-      requireThat(termsOf(p).length, "a denominator or required difference is identically zero");
-      if (p.degree()) { exclusions.push(p); }
-    }
-    function integer(node) {
-      if (Array.isArray(node) && node.length === 2 && node[0] === "Given" &&
-          typeof node[1] === "string" && /^[a-z][a-z0-9_]*$/.test(node[1]) && has(problem.given, node[1])) {
-        node = problem.given[node[1]];
-      }
-      return Number.isSafeInteger(node) && Math.abs(node) <= 1000000 ? node : null;
-    }
-    function read(node, depth) {
-      requireThat(--budget >= 0 && depth <= 16, "use at most 96 expressions and 16 levels");
-      var n = integer(node);
-      if (n !== null) { return {n: polyOf(n), d: one}; }
-      if (solve && node === variable) { return {n: lettered(variable), d: one}; }
-      requireThat(Array.isArray(node) && node.length === 3, "expected an integer, variable or expression");
-      var op = node[0], a = read(node[1], depth + 1), power = node[2];
-      if (op === "Power") {
-        requireThat(Number.isInteger(power) && power >= 1 && power <= 8, "a power takes an exponent from 1 to 8");
-        return pair(a.n.pow(power), a.d.pow(power));
-      }
-      var b = read(node[2], depth + 1);
-      switch (op) {
-        case "Add": return pair(a.n.mul(b.d).add(b.n.mul(a.d)), a.d.mul(b.d));
-        case "Subtract": return pair(a.n.mul(b.d).sub(b.n.mul(a.d)), a.d.mul(b.d));
-        case "Multiply": return pair(a.n.mul(b.n), a.d.mul(b.d));
-        case "Rational":
-          requireThat(integer(node[1]) !== null && integer(node[2]) !== null, "Rational takes two integers");
-          // fall through
-        case "Divide":
-          exclude(b.n);
-          return pair(a.n.mul(b.d), a.d.mul(b.n));
-        default: throw new Error("unknown operation in the expression");
-      }
-    }
-    function gap(node, op) {
-      requireThat(Array.isArray(node) && node.length === 3 && node[0] === op, "expected " + op + " with two sides");
-      var a = read(node[1], 0), b = read(node[2], 0);
-      return bounded(a.n.mul(b.d).sub(b.n.mul(a.d)));
-    }
-    try {
-      requireThat(task && (solve || task.operation === "evaluate") && Object.keys(task).every(function (k) { return fields.includes(k); }),
-        "use operation evaluate or solve with a statement");
-      var response = problem.response;
-      requireThat(!problem.open && !problem.proof && !problem.varies && !problem.choices && problem.within === undefined &&
-        problem.show_as !== "text" && (!response || (solve ? response.kind === "set" : ["decimal", "fraction", "mixed", "scientific"].includes(response.kind))),
-        "give an exact answer in the requested form");
-      if (!solve) {
-        var value = read(task.statement, 0);
-        requireThat(sameOne(problem.answer, value.n.constant().div(value.d.constant()), problem.show_as),
-          "the key differs from the exact value of the statement");
-        return "";
-      }
-      requireThat(task.domain === "real" && typeof variable === "string" && /^[A-Za-z]$/.test(variable),
-        "solve needs a single variable and the real domain");
-      var equation = gap(task.statement, "Equal"), guards = task.requires === undefined ? [] : task.requires;
-      requireThat(Array.isArray(guards) && guards.length <= 8, "use at most eight NotEqual conditions");
-      guards.forEach(function (guard) { exclude(gap(guard, "NotEqual")); });
-      requireThat(termsOf(equation).length, "an identity does not have a finite solution set");
-      // Remove all multiplicities of every forbidden factor, before finding any roots.
-      exclusions.forEach(function (denom) {
-        while (equation.degree()) {
-          var shared = commonFactor(equation, denom);
-          if (!shared.degree()) { break; }
-          // Use the same monic divisor as Poly::gcd in Rust before applying the coefficient limit.
-          var monic = scaledBy(shared, F(1).div(shared.leading()));
-          equation = bounded(dividedBy(equation, monic));
-        }
-      });
-      // The tree reader has bounded every intermediate. Require the exact
-      // polynomial solver to account for all roots of the remaining factor.
-      var roots = equation.degree() ? equation.roots() : [];
-      var answer = String(problem.answer).trim();
-      requireThat(new Sett(roots).matches(answer, problem.show_as) ||
-        (roots.length && sameItems(answer, roots, false, problem.show_as)),
-        "the key must list every real solution exactly once and exclude values outside the original domain");
-      return "";
-    } catch (error) { return "Check math. " + error.message + "."; }
   }
 
   // Keep the original writing for the form check and the exact value for comparison.
@@ -17257,47 +12631,6 @@
     if (task.prompt === "temperature" && options.meaning !== "rate") { return "meaning"; }
     if (task.graph && !rayMatches(shade, d.shade)) { return "graph"; }
     return "right";
-  }
-  function responseError(problem) {
-    var r = problem.response;
-    if (r === undefined) { return ""; }
-    if (!r || !["set", "list", "decimal", "money", "fraction", "mixed", "scientific", "expanded", "factored", "isolated"].includes(r.kind) ||
-        Object.keys(r).some(function (k) { return k !== "kind" && !(r.kind === "isolated" && k === "variable") && !(r.kind === "fraction" && (k === "denominator" || k === "simplified")) && !(r.kind === "scientific" && k === "figures"); }) ||
-        (r.figures !== undefined && (!Number.isInteger(r.figures) || r.figures < 1 || r.figures > 20)) ||
-        (r.denominator !== undefined && (!Number.isSafeInteger(r.denominator) || r.denominator < 1 || r.simplified)) ||
-        (r.simplified !== undefined && typeof r.simplified !== "boolean")) {
-      return "Use decimal, money, fraction, mixed, scientific, list, set, expanded, factored or isolated. Scientific notation can require 1 to 20 figures. A fraction can require a positive denominator or simplified = true.";
-    }
-    if (problem.varies || problem.choices || problem.open || problem.proof ||
-        (r.kind === "set" && problem.within !== undefined) || problem.show_as === "text") {
-      return "Use response with a fixed answer. A set needs exact values and no within.";
-    }
-    if (r.kind === "set") {
-      var seen = new Map(), values = itemsStated(setContents(problem.answer));
-      for (var i = 0; i < values.length; i++) {
-        var read = writtenNumber(values[i]), id = read ? String(read.value) : asRead(values[i]);
-        var marks = seen.get(id) || [], mark = numberSign(read) || "";
-        if (duplicateMember(marks, mark)) { return "List each member of a response set only once."; }
-        marks.push(mark);
-        seen.set(id, marks);
-      }
-      return "";
-    }
-    if (r.kind === "isolated") {
-      return problem.show_as === "math" && problem.within === undefined && typeof r.variable === "string" &&
-        /^[a-zA-Z]$/.test(r.variable) && isolatedRelation(problem.answer, r.variable) ? "" :
-        "Give the requested letter alone on one side and an exact number on the other.";
-    }
-    if (r.kind === "list") { return ""; }
-    if (r.kind === "expanded" || r.kind === "factored") {
-      var key = readAlgebra(String(problem.answer));
-      if (problem.show_as === "math" && problem.within === undefined && key && algebraForm(key.text, key, r.kind)) { return ""; }
-      return "Write the polynomial in the requested response form with show_as = math and no within.";
-    }
-    if ((problem.show_as && problem.show_as !== r.kind) || requiredForm(r, readNumber(problem.answer)) !== "right") {
-      return "Write the answer in the requested response form so the printed key models it for students.";
-    }
-    return "";
   }
 
   // A repeated value must carry two different explicit units to count as two members.
@@ -18245,6 +13578,8 @@
       if (Array.isArray(r.known) && r.known.length) { out.known = r.known; }
       // What the drawing engine needs to set the key's picture beside, and what the page groups and counts by.
       ["worked", "of", "open", "proof", "words", "derivation", "linear_reader"].forEach(function (field) { if (r[field] !== undefined) { out[field] = r[field]; } });
+      // A part's id is its problem's and its letter, garden.a: the page labels it Problem 1a.
+      if (typeof r.of === "string" && typeof r.id === "string" && r.id.indexOf(r.of + ".") === 0) { out.part = r.id.slice(r.of.length + 1); }
       var worked = r.worked || {}, value = worked.value;
       switch (worked.kind) {
         case "structured":
@@ -18428,6 +13763,10 @@
     if (outer === undefined && inner === undefined) { return gradeTypedIn(problem, typed, options); }
     return withLetters(lettersBoth(outer, inner), function () { return gradeTypedIn(problem, typed, options); });
   }
+  function typedFits(problem, typed, options) {
+    var grade = gradeTyped(problem, typed, options);
+    return grade === null ? null : grade === "right";
+  }
   function gradeTypedIn(problem, typed, options) {
     if (problem.open || problem.proof || problem.varies || problem.answer === undefined) { return null; }
     var text = String(typed === undefined || typed === null ? "" : typed).trim();
@@ -18568,829 +13907,32 @@
       return response ? requiredForm(response, writtenNumber(text)) : "right";
     } catch (error) { return "notYet"; }
   }
-  function typedFits(problem, typed, options) {
-    var grade = gradeTyped(problem, typed, options);
-    return grade === null ? null : grade === "right";
-  }
   function chosenLetters(problem, text) {
     var picked = chosenBy(problem, text);
     if (!picked.found.length || picked.found.some(function (found) { return found.length !== 1; })) { return ""; }
     return picked.found.map(function (found) { return CHOICE_LETTERS.charAt(found[0]); }).join(", ");
   }
-  // Choices on a sheet with a grid: one choice for each thing the answer states, and no other choice that is right.
-  function choiceNotes(problem, worked, out) {
-    var choices = choicesOf(problem), form = formOf(problem), picked = chosenBy(problem), notes = [];
-    function named(at) { return CHOICE_LETTERS.charAt(at) + " (" + choices[at] + ")"; }
-    picked.found.forEach(function (found, at) {
-      if (!found.length) {
-        notes.push("None of the choices is the answer, " + picked.items[at] + ". One of them is the answer as the pack states it, and the key prints its letter.");
-      } else if (found.length > 1) {
-        notes.push("Choices " + found.map(named).join(" and ") + " are both the answer, " + picked.items[at] + ", so a student who circles either is right. Change one of them.");
-      }
-    });
-    if (notes.length) { return notes; }
-    var right = picked.found.map(function (found) { return found[0]; }), items = worked instanceof List ? worked.items : [worked];
-    if (right.some(function (at, i) { return right.indexOf(at) !== i; })) {
-      return ["The answer states choice " + named(right.filter(function (at, i) { return right.indexOf(at) !== i; })[0]) + " twice."];
-    }
-    choices.forEach(function (choice, at) {
-      if (right.indexOf(at) >= 0) { return; }
-      var also = false;
-      try { also = items.some(function (item, i) { return signsAgree(choice, picked.items[i]) && sameOne(choice, item, form); }); } catch (error) { also = false; }
-      if (also) { notes.push("Choice " + named(at) + " is the answer too, written another way, so a student who circles it is right and the key says otherwise. Change it."); }
-    });
-    if (!notes.length) { out.chosen = right.map(function (at) { return CHOICE_LETTERS.charAt(at); }).join(", "); }
-    return notes;
-  }
 
-  // What a problem's words and pictures write of its own values: a given the problem has, a value its check kept.
-  function placeNotes(problem, kept, note) {
-  // A 0 written as the number in front of a letter prints a term that is not there.
-  zerosInFront(problem, kept).forEach(function (name) {
-    note("{" + name + "} is written in front of a letter or a bracket, and it is 0, so it prints a term that is not there, such as 0x. " +
-      "Leave that term out of what is written, or use another number.");
-  });
-  placesIn(problem).forEach(function (place) {
-    var written = "{" + place.kind + "." + place.name + "}", where = "the problem's " + place.field;
-    if (place.kind === "given") {
-      if (!has(problem.given, place.name)) { note(written + " is written in " + where + ", and the problem's given has no " + place.name + "."); }
-    } else if (KEPT_IN.indexOf(place.field) < 0 && !(problem.open && place.field === "look_for")) {
-      note(written + " is written in " + where + ". A value a check kept goes in the steps of a solution or in a hint.");
-    } else if (kept && !has(kept, place.name)) {
-      note(written + " is written in " + where + ', and check keeps no value by that name. In check, write keep("' + place.name + '", value).');
-    }
-  });
-  // A picture's labels can carry the same values: a given on the worksheet and on the key, a kept value on the key.
-  ["figure", "key_figure"].forEach(function (field) {
-    placesInPicture(problem[field]).forEach(function (place) {
-      var written = "{" + place.kind + "." + place.name + "}", where = "the problem's " + field;
-      if (place.kind === "given") {
-        if (!has(problem.given, place.name)) { note(written + " is written in " + where + ", and the problem's given has no " + place.name + "."); }
-      } else if (field === "figure") {
-        note(written + " is written in " + where + ". A value a check kept is printed on the key: write it in key_figure.");
-      } else if (kept && !has(kept, place.name)) {
-        note(written + " is written in " + where + ', and check keeps no value by that name. In check, write keep("' + place.name + '", value).');
-      } else if (kept && kept[place.name].math) {
-        note(written + " is written in " + where + ", and " + kept[place.name].text + " is math. A picture's label prints a number or words: keep a number for it.");
-      }
-    });
-  });
-  }
 
-  // The letters a problem says are above zero hold while it is checked: in its check, its cross_check, its traps and
-  // the reading of its key.
-  function checkProblem(problem, run) {
-    var out = withLetters(problem.letters, function () { return checkProblemIn(problem, run); });
-    if (out && problem.letters) { out.letters = problem.letters; }
-    return out;
-  }
   // The pack's letters, with a problem's own beside them: letters = { x = "positive" } in either.
   function lettersBoth(outer, inner) {
     var out = {};
     [outer, inner].forEach(function (one) { if (one && typeof one === "object") { Object.keys(one).forEach(function (name) { out[name] = one[name]; }); } });
     return out;
   }
-  function checkProblemIn(problem, run) {
-    var invalid;
-    try { invalid = responseError(problem) || statementError(problem); } catch (error) { invalid = error.message; }
-    if (invalid) { return { id: problem.id, ok: false, notes: [invalid] }; }
-    // A proof states what it proves and the proof, a statement and a reason on each line: the kit reads each line,
-    // and the picture is still one the page has to be able to draw.
-    if (Array.isArray(problem.proof)) {
-      var read = proofCheck(problem), wrong = [];
-      [["The worksheet's picture", problem.figure], ["key_figure", problem.key_figure]].forEach(function (pair) {
-        if (pair[1] && typeof pair[1] === "object") { plotNotes(fillFigure(pair[1], { given: problem.given }), pair[0]).forEach(function (note) { wrong.push(note); }); }
-      });
-      wrong = wrong.concat(read.notes);
-      return wrong.length ? { id: problem.id, ok: false, notes: wrong } : { id: problem.id, ok: true, proof: true, notes: [], doubts: read.doubts };
-    }
-    // An open problem asks for an explanation or a drawing. It states no answer, so there is nothing to work out.
-    // Its picture is still one the page has to be able to draw. It may have a check that works out the numbers its
-    // key shows and keeps each, for {kept.name} on the key's picture and in what to look for; and a number its key
-    // shows that it does not state, and nothing worked out, is for a person to look at.
-    if (problem.open) {
-      var unread = [], ran = null;
-      [["The worksheet's picture", problem.figure], ["key_figure", problem.key_figure]].forEach(function (pair) {
-        if (pair[1] && typeof pair[1] === "object") { plotNotes(fillFigure(pair[1], { given: problem.given }), pair[0]).forEach(function (note) { unread.push(note); }); }
-      });
-      if (!unread.length && problem.check) {
-        run = run || runIn;
-        // What it returns is not used, so it need not return anything.
-        ran = go(problem.check + "\nreturn 0;");
-        if (ran.error) { unread.push("check could not be used. " + ran.error); }
-        else if (!Object.keys(ran.kept).length) {
-          unread.push('An open problem\'s check works out the numbers its key shows and keeps each, keep("dots", given.a + given.b), for {kept.dots} where the key shows it. ' +
-            "This one keeps nothing: what it returns is not used.");
-        } else { placeNotes(problem, ran.kept, function (text) { if (unread.indexOf(text) < 0) { unread.push(text); } }); }
-      }
-      if (unread.length) { return { id: problem.id, ok: false, notes: unread }; }
-      var kept = ran ? ran.kept : {};
-      return { id: problem.id, ok: true, open: true, notes: [], doubts: openDoubts(problem, kept), kept: kept, known: ran ? ran.known : [] };
-    }
-    run = run || runIn;
-    function copy(value) { return value === undefined || value === null ? null : JSON.parse(JSON.stringify(value)); }
-    // Each run gets its own copy of the picture and of the given numbers, so no check can change what the sheet prints.
-    // more: names this run has besides the ones every check has.
-    function go(code, more) {
-      // The check reads the picture as the sheet prints it, with the given numbers written in.
-      var drawn = fillFigure(problem.figure, { given: problem.given });
-      function once(figure) {
-        function handed(record) {
-          var names = namesFor(figure, copy(problem.given), record);
-          // An answer given in each language is checked in each: language says which one this run is for.
-          if (problem.language) { names.language = problem.language; }
-          Object.keys(more || {}).forEach(function (key) { names[key] = more[key]; });
-          return names;
-        }
-        var record = { kept: {}, known: [] };
-        // Where a check is run a second way, that run keeps its values apart, and the two are compared.
-        function spare() {
-          var other = { kept: {}, known: [] };
-          return { names: handed(other), apart: function () {
-            var said = function (one) { return Object.keys(one.kept).sort().map(function (name) { return name + " = " + one.kept[name].text; }).join(", ") || "nothing"; };
-            if (said(record) !== said(other)) { return "It keeps " + said(record) + " where the device runs the check itself and " + said(other) + " in " + WHERE_NOT; }
-            if (record.known.join("; ") !== other.known.join("; ")) { return "It takes as known " + (record.known.join("; ") || "nothing") + " where the device runs the check itself and " + (other.known.join("; ") || "nothing") + " in " + WHERE_NOT; }
-            return null;
-          } };
-        }
-        return { result: run(code, handed(record), spare), record: record };
-      }
-      var first = once(drawn), result = first.result, record = first.record;
-      // A bond's numbers, a table's cells and a strip's labels reach a check as text, and text joins where numbers
-      // add: "5" + "3" is "53". So a check that reads the picture is run again with those as numbers, and where the
-      // two runs give different answers the check has to say which it means.
-      if (!result.error && drawn && mentions([code], "figure")) {
-        var counted = asNumbers(drawn), second = counted.changed ? once(counted.figure).result : null;
-        if (second && !second.error && spelledOut(second.value) !== spelledOut(result.value)) {
-          result = { error: "It reads a number of the picture as text: with the picture's numbers as text it gives " + spelledOut(result.value) + ", and with them as numbers " +
-            spelledOut(second.value) + '. Text joins where numbers add, "5" + "3" is "53", so say which is meant: Number(figure.bond[1]) or F(figure.bond[1]) for the number, String(...) for the text.' };
-        }
-      }
-      var error = result.error && /\blanguage is not defined/.test(result.error)
-        ? result.error + '. language is the language being checked where the pack gives the answer in each: answer = { en = "Friday", es = "viernes" }.' : result.error;
-      return { error: error, value: result.value, kept: record.kept, known: record.known };
-    }
-    var notes = [], doubts = [], known = [], kept = null, stated, answered;
-    // The pieces of code already refused for what they are written with (a name only some places have, newer
-    // JavaScript, finally): each is refused for that once, and not again for failing where it cannot be read.
-    var absent = {};
-    function note(text) { if (notes.indexOf(text) < 0) { notes.push(text); } }
-    var form, printable = true;
-    // A value in the form the problem prints its answer in, where it fits that form: 25.4, and not 127/5.
-    // A value as a note names it: in the answer's form and writing, and a list item by item as the stated list is.
-    function said(value) {
-      try {
-        if (value instanceof List && value !== stated) { return shownLike(problem, value); }
-        return show(value, decimalsFor(value, problem) || form, value === stated ? statedOf(problem).style : styleOf(problem));
-      } catch (error) { return String(value); }
-    }
-    // A stated fraction that is not in lowest terms, where the key prints it as it is written: the check has to say
-    // that this writing is the answer, and a number cannot.
-    // So is one written in LaTeX, \frac{2}{4} or 8\frac{4}{6}: a number says no more of that writing than of 2/4.
-    function ownWriting(text) {
-      var read;
-      try { read = readNumber(text); } catch (error) { return false; }
-      if (!read) { read = readCoded(text); return !!read && read.own && ownForm(read.form === "mixed" ? { whole: "" } : {}, problem.show_as); }
-      return !!read.style.fraction && ownForm(read.style.fraction, problem.show_as);
-    }
-    function lowest(text) { var read = readNumber(text) || readCoded(text); return show(read.value, read.form, {}); }
-    try { form = formOf(problem); stated = statedOf(problem).value; } catch (error) { return { id: problem.id, ok: false, notes: [error.message] }; }
-    // An answer that is about right: the least and the greatest answer taken, for each number it states.
-    var range = null;
-    try { range = acceptedRange(problem); } catch (error) { return { id: problem.id, ok: false, notes: [error.message] }; }
-    function agrees(worked) {
-      if (range) { return nearEnough(range, worked); }
-      if (worked instanceof List && problem.response && problem.response.kind === "list") {
-        return sameItems(String(problem.answer).trim(), worked.items, true, form);
-      }
-      if (worked instanceof Sett && problem.response && problem.response.kind === "set") {
-        return worked.matches(problem.answer, form) ||
-          (worked.items.length > 0 && sameItems(String(problem.answer).trim(), worked.items, false, form));
-      }
-      return same(problem.answer, worked, form);
-    }
-    function ends(low, high) { return said(low) + " to " + said(high); }
-    // Where answers vary, a check tests the answer it is handed and says whether it is right.
-    function accepts(value) {
-      if (value === true) { return "accepted"; }
-      if (value === false) { return "refused"; }
-      throw new Error("Where answers vary (varies = true) a check tests the answer it is handed and returns true or false: return answer.gt(F(1, 3)) && answer.lt(F(1, 2));");
-    }
-    function tested(code, text, value) {
-      return go("return accepts((function () {\n" + code + "\n})());", {
-        accepts: accepts, answer: value === undefined ? candidate(problem, text) : value,
-        fits: function (one) {
-          var judged = judge(one);
-          if (judged.error) { throw new Error("fits(...): " + judged.error); }
-          return same(text, revive(judged.value), form);
-        }
-      });
-    }
-    // Every piece of code the problem has, by the name a note calls it.
-    var codes = [["check", problem.check], ["cross_check", problem.cross_check]].concat(trapsOf(problem).map(function (trap) { return [trap.name, trap.code]; }));
-    try { show(stated, form); } catch (error) { printable = false; note(error.message); }
-    // A percent is held as a fraction of the whole and money in dollars, so a bare number shown as either can print a
-    // hundred times what its writer meant: 40 shown as a percent is 4000%. The pack says such an answer with its
-    // sign, and then what it states is what the key prints.
-    // So is a number written in LaTeX: \frac{3}{4} shown as a percent is 75%.
-    var bare = stated instanceof F ? { value: stated, form: readNumber(problem.answer).form } : null;
-    if (!bare && typeof stated === "string" && form !== "text" && !/[%$¢€£]/.test(stated)) { bare = readCoded(stated); }
-    if (printable && bare && (problem.show_as === "percent" || problem.show_as === "money") && bare.form !== problem.show_as) {
-      note("The answer " + String(problem.answer).trim() + ' with show_as = "' + problem.show_as + '" prints as ' + show(bare.value, problem.show_as) +
-        (problem.show_as === "percent"
-          ? '. State a percent the way the key prints it, with its sign: answer = "' + show(bare.value, "percent") + '". A check returns a percent as a fraction of the whole: F(40, 100) for 40%.'
-          : '. State money the way the key prints it, with its sign: answer = "' + show(bare.value, "money") + '". A check returns money in dollars: F(350, 100) for $3.50.'));
-    }
-    if (problem.level === "challenge" && !problem.cross_check) {
-      note("A challenge problem needs a cross_check: a second, different way of working the answer out.");
-    }
-    if (problem.cross_check && problem.check && sameWorking(problem.cross_check, problem.check)) {
-      note("cross_check repeats check. It has to reach the answer a different way.");
-    }
-    codes.forEach(function (pair) {
-      var name = pair[0], code = pair[1];
-      if (!code) { return; }
-      // Where a page cannot run code itself, an interpreter runs the checks, and it loses a return or a break that
-      // passes through a finally. So a check is written without one, and comes out the same in every place.
-      if (piecesOf(code).some(function (piece) { return piece.word === "finally"; })) {
-        note(name + " uses finally. The interpreter that runs checks where a page cannot run code itself loses a return or a break that " +
-          "passes through one, so the page could work out another value. Write " + name + " without finally.");
-        absent[name] = true;
-      }
-      // What only some of the places a check runs can read, or what each works out its own way.
-      everywhereNotes(name, code).forEach(function (text) {
-        absent[name] = true;
-        note(text);
-      });
-      // toFixed rounds the number the computer holds, which is only near the one meant: (2.675).toFixed(2) is 2.67.
-      piecesOf(code).forEach(function (piece, i, all) {
-        if ((piece.word === "toFixed" || piece.word === "toPrecision") && (all[i - 1] || {}).mark === "." && (all[i + 1] || {}).mark === "(") {
-          note(name + " calls " + piece.word + ", which rounds the number as the computer holds it, only near the one meant: (2.675).toFixed(2) is 2.67. " +
-            'Round the exact number, and the key writes its places: rounded(F("2.675"), 0.01).');
-        }
-      });
-      // sort() with nothing in its brackets puts numbers in the order of their spelling: 105 before 64.
-      piecesOf(code).forEach(function (piece, i, all) {
-        if (piece.word === "sort" && (all[i - 1] || {}).mark === "." && (all[i + 1] || {}).mark === "(" && (all[i + 2] || {}).mark === ")") {
-          note(name + " calls sort() with nothing in its brackets, which orders numbers as words: 105 comes before 64. Use Data(list).sorted(), " +
-            "or say how to compare: list.sort(function (a, b) { return a - b; }).");
-        }
-      });
-      // given.eggs has to be a number the problem gives.
-      piecesOf(code).forEach(function (piece, i, all) {
-        if (piece.word === "given" && (all[i + 1] || {}).mark === "." && (all[i + 2] || {}).word && !has(problem.given, all[i + 2].word)) {
-          note(name + " reads given." + all[i + 2].word + ", and the problem's given has no " + all[i + 2].word + ".");
-        }
-      });
-    });
-    // Where answers vary: each check takes the answer the pack states as an example, and refuses each one the pack
-    // lists as wrong, so that it is seen to tell them apart.
-    function vary(name) {
-      var code = problem[name], wrong = Array.isArray(problem.wrong) ? problem.wrong.map(String) : [];
-      if (!piecesOf(code).some(function (piece) { return piece.word === "answer" || piece.word === "fits"; })) {
-        note(name + " does not look at the answer. Where answers vary (varies = true), " + name + " tests the answer it is handed and returns true or false: " +
-          "return answer.gt(F(1, 3)) && answer.lt(F(1, 2));");
-        return;
-      }
-      if (!wrong.length) {
-        note('Where answers vary (varies = true) the pack lists answers that are wrong, as wrong = ["1/2", "1/4"], and each check has to refuse them: that shows it tells a right answer from a wrong one.');
-        return;
-      }
-      var mine = tested(code, problem.answer);
-      if (mine.error) { if (!absent[name]) { note(name + " could not be used. " + mine.error + otherLanguage(code)); } return; }
-      if (mine.value !== "accepted") {
-        note("The pack states " + String(problem.answer).trim() + " as a right answer, and " + name + " refuses it.");
-        return;
-      }
-      wrong.forEach(function (text) {
-        var other = tested(code, text);
-        if (other.error) { note(name + " could not be used on " + text + ", which the pack lists as wrong. " + other.error); }
-        else if (other.value === "accepted") { note(name + " takes " + text + ", which the pack lists as wrong. It has to refuse every answer that is not right."); }
-      });
-      mine.known.forEach(function (number) { if (known.indexOf(number) < 0) { known.push(number); } });
-      if (name === "check") { kept = mine.kept; }
-    }
-    ["check", "cross_check"].forEach(function (name) {
-      if (!problem[name]) { return; }
-      if (problem.varies) { vary(name); return; }
-      var down = writesDown(problem[name]);
-      if (down === "unused") {
-        note(name + " works something out and then returns something else, which is only written down, so the work does not reach the answer. " +
-          "It has to work the answer out from the numbers in the problem, and return what it worked out.");
-        return;
-      }
-      if (down && !restated(problem, name)) {
-        note(name + " only writes the answer down. It has to work the answer out from the numbers in the problem." +
-          (piecesOf(problem[name]).some(function (piece) { return piece.word === "known"; })
-            ? ' A fact the kit knows is looked up, and so is checked: sides("hexagon"), solid("cube").faces, coin("dime"), Amount(1, "week").to("days").' : "") +
-          (piecesOf(problem[name]).some(function (piece, i, all) { return piece.word === "P" && (all[i + 2] || {}).text !== undefined && !LETTER.test(String(all[i + 2].text).trim()); })
-            ? " An expression the problem prints is given once and read by both: e = \"3(2x - 4) + 5x\" under [problem.given], \\({given.e}\\) in the text and P(given.e) in the check." : ""));
-        return;
-      }
-      // An answer that is about right may be worked out with a point in it: it is compared by how near it is.
-      var result = range ? go("return loosely((function () {\n" + problem[name] + "\n})());", { loosely: loosely }) : go(problem[name]);
-      if (result.error) {
-        // F(given.litres) where given writes 2,5: the number is the problem's own, written the language's way.
-        var unread = /^Cannot make a number from (.*?)\.(?: A check writes|$)/.exec(result.error);
-        var written = unread && Object.keys(problem.given || {}).map(function (key) { return problem.given[key]; })
-          .filter(function (value) { return typeof value === "string" && value.trim() === unread[1].trim(); })[0];
-        var way = written === undefined ? "" : writingHint(problem, written, readsAsNumber);
-        if (!absent[name]) { note(name + " could not be used. " + result.error + (way ? " The problem's given writes it so." + way : "") + otherLanguage(problem[name])); }
-        return;
-      }
-      var worked = revive(result.value), built = worked instanceof Answer || (worked instanceof List && worked.items.some(function (item) { return item instanceof Answer; }));
-      if (name === "check") { answered = worked; }
-      // String(0.1 + 0.2) is 0.30000000000000004: a number as the computer holds it, turned into text with its error.
-      if (typeof worked === "string" && /\d\.\d{13,}/.test(worked)) {
-        note(name + " returns the text " + worked + ", a number as the computer holds it, with the small error it carries written out. Work with exact numbers, " +
-          'F("0.1").add(F("0.2")), or round to the place the problem asks for: rounded(value, 0.01).');
-        return;
-      }
-      if (range && !agrees(worked)) {
-        note("The pack states about " + String(problem.answer).trim() + ", and takes " + range.map(function (one) { return ends(one.low, one.high); }).join(", ") +
-          ", but " + name + " gives " + said(worked) + ". State what " + name + " works out, rounded as the problem asks, or take answers further off with within.");
-      } else if (range) {
-        // About right: nothing more to say of how it is written.
-      } else if (!agrees(worked)) {
-        // Against text, the stated answer is quoted as the pack wrote it, since that is what was compared.
-        // "x = 5" stated against a 5 worked out: the same value, and what the key would print is the 5 alone.
-        var lettered = /^\s*(\\?[A-Za-z]+|[\u03b1-\u03c9])\s*=\s*(\S.*)$/.exec(String(problem.answer)), alike = false;
-        try { alike = !!lettered && !built && typeof worked !== "string" && !(worked instanceof List) && same(lettered[2], worked, form); } catch (error) { alike = false; }
-        // The same answers in another order than the check builds them.
-        var turnedRound = false;
-        try { turnedRound = worked instanceof List && !worked.anyOrder && sameItems(String(problem.answer).trim(), worked.items, false, form); } catch (error) { turnedRound = false; }
-        if (turnedRound) {
-          note("The pack states " + String(problem.answer).trim() + " and " + name + " gives " + said(worked) + ": the same answers in another order. The key prints what the pack " +
-            "states, so a list matches in the order " + name + " builds it. State them in that order. Where the order does not count, " + name + " returns AnyOrder([a, b]).");
-          return;
-        }
-        // "369/10°" put together as text against a stated 36.9°: the same number, and text is compared as written.
-        // Not where the stated answer is a bare 1/2, which against a 6/12 may be a date and not a number at all.
-        var asText = false;
-        try {
-          asText = typeof worked === "string" && !alike && !/^\s*\d+\s*\/\s*\d+\s*$/.test(String(problem.answer)) && readsAsNumber(worked) &&
-            readsAsNumber(String(problem.answer)) && same(problem.answer, readNumber(worked).value, form);
-        } catch (error) { asText = false; }
-        note("The pack states " + (typeof worked === "string" || built ? String(problem.answer).trim() : said(stated)) + " but " + name + " gives " + said(worked).replace(/\.$/, "") + "." +
-          (alike ? " The value is the same. For the key to print the letter with it, " + name + ' returns Equation(P("' + lettered[1].replace(/\\/g, "\\\\") + '"), value). ' +
-            'For the number alone, state answer = "' + lettered[2].trim() + '".' : "") +
-          (built && form === "math" && /(^|[^\\])\{[^{}]*,/.test(String(problem.answer)) ? " In math a brace that prints is written \\{ and \\}." : "") +
-          writingHint(problem, problem.answer, function (plain) { return same(plain, worked, form); }) +
-          (asText ? " The value is the same, and " + name + " returns it as text, which is compared as it is written. Return the number itself: the key writes it the way the pack states it." : "") +
-          (typeof worked === "string" && asRead(String(problem.answer)) === asRead(worked)
-            ? " They differ only in their capitals, which count in a name of one letter and inside a word: a is not A, and mL is not ML. State the answer the way " + name + " gives it." : ""));
-      } else if (built) {
-        // The key prints such an answer as the pack states it. Stated in LaTeX, it has to be typeset to be read.
-        if (problem.show_as !== "math" && problem.show_as !== "text" && /[\\^_]/.test(String(problem.answer))) {
-          note("The answer " + String(problem.answer).trim() + ' is written in LaTeX. Add show_as = "math", so the key typesets it.');
-        }
-      } else if (isMath(worked) && problem.show_as !== "math") {
-        note("The answer " + worked + ' is math, with a letter, a root or π in it. Add show_as = "math", so the key typesets it.');
-      } else if (typeof worked === "string" && !(stated instanceof F) && problem.show_as !== "math" && problem.show_as !== "text" &&
-          /\\[A-Za-z]+|[\^_]\{/.test(String(problem.answer))) {
-        // Text written in LaTeX and not typeset prints its code: \frac{9}{12} with its backslash and its braces.
-        note("The answer " + String(problem.answer).trim() + ' is written in LaTeX. Add show_as = "math", so the key typesets it.');
-      } else if (problem.show_as !== "math" && problem.show_as !== "text" && printsItsCode(problem.answer)) {
-        // So does any other answer in LaTeX, such as roots stated as one with \pm.
-        note("The answer " + String(problem.answer).trim() + ' is written in LaTeX. Add show_as = "math", so the key typesets it.');
-      } else if (worked instanceof F && ownWriting(problem.answer) && !(problem.response && problem.response.denominator)) {
-        note("The pack states " + String(problem.answer).trim() + ", which is not in lowest terms, and " + name + " gives the number " + lowest(problem.answer) +
-          ": a number says nothing of how it is written. Where the written fraction is the answer, " + name + " builds it from the problem's numbers: " +
-          "Fraction(9, 12), Fraction(3, 4).over(12), Mixed(2, 6, 10). Where it is not, state " + lowest(problem.answer) + ".");
-      } else if (worked instanceof List && (readItems(problem.answer) || []).some(function (item, i) {
-        var part = splitTop(String(problem.answer).trim(), true)[i];
-        return part !== undefined && ownWriting(part) && !worked.items.some(function (one) { return one instanceof Written && one.matches(part); });
-      })) {
-        note("The pack states " + String(problem.answer).trim() + ", with a fraction that is not in lowest terms, and " + name + " gives numbers: a number says " +
-          "nothing of how it is written. Where the written fraction is the answer, " + name + " builds it from the problem's numbers: Fraction(9, 12), " +
-          "Fraction(3, 4).over(12), Mixed(2, 6, 10). Where it is not, state each fraction in lowest terms.");
-      } else if (typeof worked === "string" && stated instanceof F && show(stated, form) !== String(problem.answer).trim() &&
-          !(problem.show_as === "math" && mathKey(tex(stated, form)) === mathKey(String(problem.answer)))) {
-        // Text that also reads as a number: the key prints a number from its value, so it would print another thing.
-        // Not so where the pack states the number in math just as the key typesets it: 1.6 \times 10^{8}.
-        note(name + ' returns the text "' + worked + '", and the key would print it as the number ' + show(stated, form) + '. If the answer is text, such as ' +
-          'a date, add show_as = "text" and the key prints it as it is written. If it is a number, return it as one: F(3, 4), or rounded(value, 0.01) for a decimal.');
-      }
-      result.known.forEach(function (number) { if (known.indexOf(number) < 0) { known.push(number); } });
-      if (name === "check") { kept = result.kept; return; }
-      // A value both ways of working keep has to come out the same.
-      Object.keys(result.kept).forEach(function (key) {
-        if (kept && has(kept, key) && kept[key].text !== result.kept[key].text) {
-          note("check keeps " + key + " = " + kept[key].text + " but cross_check keeps " + key + " = " + result.kept[key].text + ".");
-        }
-      });
-    });
-    placeNotes(problem, kept, note);
-    // A number the check writes that the problem does not state may have been worked out in someone's head.
-    // That is a doubt to look at, not a wrong answer, so it does not fail the problem.
-    // A second way of working and a trap are weighed like the check: a number typed into either was checked by nothing.
-    if (problem.check && problem.text && typeof problem.text === "object") {
-      // A fact one of them marks as known, known(60), is known in the others.
-      var told = statedIn(problem), facts = [].concat.apply([], codes.map(function (pair) { return pair[1] ? markedKnown(pair[1]) : []; }));
-      codes.forEach(function (pair) {
-        var odd = pair[1] ? unstated(pair[1], told, facts) : [];
-        if (odd.length) {
-          doubts.push(pair[0] + " uses " + odd.join(", ") + ", which the problem does not state. If the problem's numbers lead to " +
-            (odd.length > 1 ? "them, work them" : "it, work it") + " out from those in the " + (pair[0] === "check" || pair[0] === "cross_check" ? "check" : "trap") +
-            ", and write a mixed number or a decimal " +
-            'the way the problem does, as F("1 3/4"). A fact the problem takes as known, such as 60 minutes in an hour, is written known(60).');
-        }
-      });
-      factDoubts(problem, codes, told).forEach(function (doubt) { doubts.push(doubt); });
-      unconvertedDoubts(problem, problem.check).forEach(function (doubt) { doubts.push(doubt); });
-      ["check", "cross_check"].forEach(function (name) { var place = placeDoubt(problem, name); if (place) { doubts.push(place); } });
-    }
-    // The words, the picture and the check are about one problem. What the parts of a problem share is weighed once,
-    // for all of them, in checkWhole.
-    var working = [problem.check, problem.cross_check].filter(Boolean), keyed = keyTies(problem, answered, working), rest = problem;
-    // A ray, a point or a line of the key that was set beside the answer is vouched for; the rest of it is weighed.
-    if (keyed.seen !== problem.key_figure) {
-      rest = {};
-      Object.keys(problem).forEach(function (key) { rest[key] = problem[key]; });
-      rest.key_figure = keyed.seen;
-    }
-    var typed = typedOnKey(rest, [problem.answer], kept) || blanksInOrder(rest);
-    if (typed) { doubts.push(typed); }
-    if (problem.check) {
-      var counted = countOutNote(problem);
-      if (counted) { note(counted); }
-      keyed.notes.forEach(note);
-      keyed.doubts.concat(unitDoubts(problem), operationDoubts(problem, answered), printedTies(problem, codes), keyGraphDoubts(problem, rest.key_figure, kept)).forEach(function (doubt) { doubts.push(doubt); });
-      if (!problem.letter) {
-        var shared = sharedTies(problem, working, [problem.answer]);
-        shared.notes.forEach(note);
-        shared.doubts.forEach(function (doubt) { doubts.push(doubt); });
-      }
-    }
-    if (notes.length === 0 && answered !== undefined) {
-      [droppedSolution(problem, answered), typedSign(problem, answered), verdictDoubt(problem, answered)].forEach(function (doubt) { if (doubt) { doubts.push(doubt); } });
-    }
-    var out = { id: problem.id, ok: false, notes: notes, doubts: doubts, known: known, kept: kept || {} };
-    if ((answered instanceof List && answered.anyOrder) || answered instanceof Sett) { out.anyOrder = true; }
-    if (answered instanceof Region) { out.region = true; }
-    if (answered instanceof Tuple && answered.items.every(function (x) { return x instanceof F; })) {
-      out.coordinates = { vector: answered.vector, parts: answered.items.map(String) };
-    } else if (answered instanceof Tuple && answered.items.every(isNumber)) {
-      out.structure = answered.vector ? "exact_vector" : "exact_point";
-    }
-    if (answered instanceof Formula) { out.structure = "formula"; }
-    if (answered instanceof Expr) { out.structure = "expression"; out.expressionShape = shapeOf(answered.node); }
-    if (answered instanceof Equal) { out.anyForm = true; }
-    if (answered instanceof Vertex) { out.structure = "vertex"; }
-    if (answered instanceof Standard) { out.structure = "standard"; }
-    if (answered instanceof Divided) {
-      out.structure = "divided";
-      out.division = [answered.quotient.tex(), answered.remainder.tex(), answered.by.tex()];
-    }
-    if (answered instanceof Integral) { out.structure = "integral"; }
-    if (answered instanceof Sigma) { out.structure = "sigma"; }
-    if (answered instanceof Family) {
-      out.structure = "primitive";
-      out.primitiveLetters = Object.keys(fnLetters(fnWhole(answered.whole), {}));
-    }
-    if (answered instanceof Repeating) { out.structure = "periodic"; }
-    if (answered instanceof Sorted) { out.structure = "groups"; }
-    if (answered instanceof Pieces) { out.structure = "pieces"; }
-    if (answered instanceof Grid) { out.matrix = answered.rows.map(function (row) { return row.map(String); }); }
-    if (answered instanceof Clock) { out.clock = {minutes:answered.minutes, style:answered.style}; }
-    if (answered instanceof Parts) { out.ratio = answered.items.map(function (x) { return String(x); }); }
-    if (answered instanceof Factored) {
-      if (!problem.response) { out.response = { kind: "factored" }; }
-      if (answered.mode) { out.factorMode = answered.mode; }
-    }
-    if (answered instanceof Written && answered.whole === null && !problem.response) {
-      out.response = { kind: "fraction", denominator: String(answered.bottom) };
-    }
-    if (trapsOf(problem).length) {
-      trapped(problem, go, out, {
-        // Whether an answer is one the key takes as right.
-        right: function (wrong) {
-          if (problem.varies) {
-            var text = shownLike(problem, wrong), seen = tested(problem.check, text, wrong instanceof List ? wrong.items : wrong);
-            return !seen.error && seen.value === "accepted";
-          }
-          return agrees(wrong);
-        },
-        count: answered instanceof List ? answered.items.length : 1, varies: !!problem.varies, range: range
-      });
-    }
-    // Choices on a sheet with a grid: the key prints the letter of the one that is the answer.
-    if (notes.length === 0 && choicesOf(problem).length && !problem.young && answered !== undefined) {
-      choiceNotes(problem, answered, out).forEach(note);
-    }
-    out.ok = notes.length === 0;
-    return out;
-  }
 
-  // A picture with every label that is a plain number, "5" or "2.5", as that number.
-  function asNumbers(figure) {
-    var changed = false;
-    function walk(value) {
-      if (typeof value === "string" && /^\s*-?\d+(\.\d+)?\s*$/.test(value)) { changed = true; return Number(value); }
-      if (Array.isArray(value)) { return value.map(walk); }
-      if (value && typeof value === "object") { var out = {}; Object.keys(value).forEach(function (key) { out[key] = walk(value[key]); }); return out; }
-      return value;
-    }
-    return { figure: walk(figure), changed: changed };
-  }
-  // What a check gave, written out to be set beside what it gave another time: a number the same whether it came as
-  // a number or as the text of one.
-  function spelledOut(value) {
-    value = revive(value);
-    if (typeof value === "string") { return /^\s*-?\d+(\.\d+)?\s*$/.test(value) ? plain(value.trim().replace(/^-/, "")).replace(/^/, value.trim()[0] === "-" ? "-" : "") : '"' + value + '"'; }
-    if (value instanceof List) { return value.items.map(spelledOut).join(", "); }
-    try { return plainMath(tex(value)); } catch (error) { return String(value); }
-  }
-  // A value from an interpreter or a worker may have lost its F methods; make it an F again.
-  function revive(value) {
-    if (typeof value === "object" && value && has(value, "n") && !(value instanceof F)) { return F(BigInt(value.n), BigInt(value.d)); }
-    return value;
-  }
-
-  // The trap works out the answer a student with the gap would give. It must differ from the right answer,
-  // or the problem cannot show whether the gap has closed. The result carries it, shown, for the key.
-  // A student with the gap may read the wrong number straight off the problem, as one who takes 25% for 25 goals
-  // does. So a trap may hand back, as written, a number its problem states. Any other it has to work out.
-  function readsOff(problem) {
-    var stated = statedIn(problem);
-    var wrote = piecesOf(problem.trap).filter(function (piece) { return piece.number !== undefined || piece.text !== undefined; });
-    function isStated(piece) {
-      return numbersIn(piece.number === undefined ? piece.text : piece.number).some(function (number) { return stated[plain(number)]; });
-    }
-    return wrote.every(function (piece) { return piece.number !== undefined || readsAsNumber(piece.text); }) &&
-      wrote.some(isStated) && unstated(problem.trap, stated).length === 0;
-  }
-  // A problem that asks for its own number in another form has nothing to work out but the form, and the kit does
-  // that: 5/8 as a decimal, 0.35 as a fraction, 6/8 in simplest form, 7/4 as a mixed number. Its check hands the
-  // number back, as F(5, 8) or F("0.35"), and the answer is confirmed equal to it. That is not the answer written
-  // down where the number is the only one the problem states, the check writes it as the problem does, and the
-  // answer is written another way. With a second number in the problem there is something to choose or to work out.
-  // The numbers of a check that is a list and nothing else, each as it is written: [F(1, 2), F("0.75"), 5] gives
-  // 1/2, 0.75 and 5. null for a check of any other shape.
-  function handedBack(all) {
-    var shape = all.map(function (piece) { return piece.word || piece.mark || (piece.number !== undefined ? "n" : piece.text !== undefined ? "t" : "?"); });
-    var from = shape.indexOf("["), to = shape.lastIndexOf("]");
-    if (from < 0 || to < from || shape.slice(0, from).join(" ") !== "return" || shape.slice(to + 1).join("").replace(/;/g, "") !== "") { return null; }
-    var items = [[]];
-    for (var i = from + 1; i < to; i += 1) {
-      if (shape[i] === "," && items[items.length - 1].map(function (at) { return shape[at]; }).join(" ") !== "F ( n") { items.push([]); } else { items[items.length - 1].push(i); }
-    }
-    var tokens = items.map(function (item) {
-      var written = item.map(function (at) { return shape[at]; }).join(" ");
-      function value(at) { var piece = all[item[at]]; return String(piece.number !== undefined ? piece.number : piece.text).trim(); }
-      return written === "n" ? value(0) : written === "F ( n )" || written === "F ( t )" ? value(2) : written === "F ( n , n )" ? value(2) + "/" + value(4) : null;
-    });
-    return tokens.length > 1 && tokens.every(function (token) { return token !== null && readsAsNumber(token); }) ? tokens : null;
-  }
-  // The same for several numbers: "Write each as a decimal: 1/2, 3/4 and 5/8." The check hands each back as the
-  // problem writes it, [F(1, 2), F(3, 4), F(5, 8)], the problem states those numbers and no other (how many there
-  // are may be said), and the answer writes at least one of them another way.
-  function restatedList(problem, tokens) {
-    if (!problem.text || typeof problem.text !== "object") { return false; }
-    var said = String(problem.answer).split(String(problem.answer).indexOf(";") >= 0 ? /\s*;\s*/ : /,\s+/);
-    if (said.length !== tokens.length || !said.every(readsAsNumber)) { return false; }
-    var written = tokens.map(asRead);
-    if (said.every(function (item) { return written.indexOf(asRead(item)) >= 0; })) { return false; }
-    var longest = tokens.slice().sort(function (a, b) { return b.length - a.length; }), every = true;
-    Object.keys(problem.text).forEach(function (language) {
-      var seen = {}, rest = setPlain([].concat(problem.text[language]).join(" \n "));
-      longest.forEach(function (token) {
-        var marked = token.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
-        rest = rest.replace(new RegExp("(^|[^\\d.,/])" + marked + "(?![\\d/]|[.,]\\d)", "g"), function (all, lead) { seen[token] = true; return lead + " "; });
-      });
-      every = every && tokens.every(function (token) { return seen[token]; }) &&
-        numbersIn(rest).every(function (number) { return plain(number) === String(tokens.length); });
-    });
-    return every;
-  }
-  function restated(problem, name) {
-    var all = piecesOf(problem[name]), token;
-    var several = handedBack(all);
-    if (several) { return restatedList(problem, several); }
-    var wrote = all.filter(function (piece) { return piece.number !== undefined || piece.text !== undefined; });
-    if (wrote.length === 1) {
-      token = String(wrote[0].number !== undefined ? wrote[0].number : wrote[0].text).trim();
-    } else if (wrote.length === 2) {
-      var at = all.indexOf(wrote[0]);
-      var shape = [all[at - 2], all[at - 1], all[at + 1], all[at + 2], all[at + 3]].map(function (piece) { return piece ? piece.word || piece.mark || (piece.number !== undefined ? "n" : "") : ""; });
-      if (shape.join(" ") !== "F ( , n )" || wrote[0].number === undefined) { return false; }
-      token = wrote[0].number + "/" + wrote[1].number;
-    }
-    if (!token || !problem.text || typeof problem.text !== "object") { return false; }
-    var body = token.replace(/^[-−]\s*/, ""), stated;
-    try { stated = readNumber(problem.answer); } catch (error) { return false; }
-    if (!stated || !readsAsNumber(body) || asRead(body) === asRead(String(problem.answer).replace(/^\s*[-−]\s*/, ""))) { return false; }
-    var marked = body.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&"), there = new RegExp("(^|[^\\d.,/])" + marked + "(?![\\d/]|[.,]\\d)", "g"), found = 0;
-    var alone = Object.keys(problem.text).every(function (language) {
-      return [].concat(problem.text[language]).every(function (line) {
-        var rest = setPlain(line).replace(there, function (all, lead) { found += 1; return lead + " "; });
-        return numbersIn(rest).length === 0;
-      });
-    });
-    return alone && found > 0;
-  }
-  // how.right(value): whether the key takes that value as right. how.count: how many things the answer states.
-  function trapped(problem, go, out, how) {
-    var traps = trapsOf(problem), shown = [], before = out.notes.length;
-    traps.forEach(function (trap) {
-      var name = trap.name, own = {}, The = name === "trap" ? "The trap" : "Trap" + name.slice(4);
-      Object.keys(problem).forEach(function (key) { own[key] = problem[key]; });
-      own.trap = trap.code;
-      if (!trap.code.trim()) { out.notes.push(name + " has no code. In a [[problem.trap]] table, gives is the code that works out what the mistake leads to."); return; }
-      var down = writesDown(trap.code);
-      if (down === "unused" || (down && !readsOff(own))) {
-        out.notes.push(name + (down === "unused" ? " works something out and then returns something else, which is only written down." : " only writes the wrong answer down.") +
-          " It has to work it out the way a student with the gap would.");
-        return;
-      }
-      var result = go(trap.code);
-      if (result.error) {
-        // A trap already refused for what it is written with is not refused once more for failing where that is not read.
-        if (!everywhereNotes(name, trap.code).length && !piecesOf(trap.code).some(function (piece) { return piece.word === "finally"; })) { out.notes.push(name + " could not be used. " + result.error + otherLanguage(trap.code)); }
-        return;
-      }
-      var wrong = revive(result.value);
-      if (how.right(wrong)) {
-        // A list in any order matches however it is turned, so a trap that only puts it in another order is taken for the answer.
-        var turned = !how.varies && !how.range && wrong instanceof List && wrong.items.length > 1 && !sameItems(String(problem.answer).trim(), wrong.items, true, formOf(problem));
-        out.notes.push(turned
-          ? "The trap gives the same list as the answer in another order, " + wrong + ", and it is a list whose order does not count. Where the order is the answer, " +
-            "check and trap each return a plain list, [a, b], which matches in its own order only."
-          : how.varies ? The + " gives " + shownLike(problem, wrong) + ", and check takes that as a right answer, so this problem cannot show the gap."
-          : how.range ? The + " gives " + shownLike(problem, wrong) + ", which is as near the stated answer as within allows, so the key would take it. Change the numbers so the gap leads further off."
-          : The + " gives the right answer, " + wrong + ", so this problem cannot show the gap. Change the numbers so the gap leads somewhere else.");
-        return;
-      }
-      // One mistake leads to one answer. A list longer than the answer is several answers, and which mistake gives which
-      // is not said: each mistake gets a table of its own, and the key prints each with its answer.
-      if (trap.bare && wrong instanceof List && wrong.items.length > how.count) {
-        var holds = wrong.items.some(function (item) { try { return how.right(item); } catch (error) { return false; } });
-        out.notes.push("trap gives " + wrong.items.length + " answers, " + shownLike(problem, wrong) + ", where the answer is " + (how.count > 1 ? how.count : "one") +
-          (holds ? ", and one of them is the right answer" : "") + ". One mistake leads to one answer. For several known mistakes, give each a table of its own: " +
-          "[[problem.trap]] with gives, the code for what that mistake leads to, and mistake, the words for it in each language. " +
-          "Where one mistake does lead to them all, as keeping a root that should have been thrown out does, write it as one such table.");
-        return;
-      }
-      shown.push(shownLike(problem, wrong));
-    });
-    if (out.notes.length !== before) { return; }
-    shown.forEach(function (one, at) {
-      var first = shown.indexOf(one);
-      if (first !== at) { out.notes.push(traps[first].name + " and " + traps[at].name + " both give " + one + ", so the key could not tell the two mistakes apart. Change the numbers so each leads somewhere else."); }
-    });
-    if (out.notes.length !== before) { return; }
-    if (traps.length === 1 && traps[0].bare) { out.trap = shown[0]; } else { out.traps = shown; }
-  }
-
-  // Every problem, and the worked example at the top of the worksheet, which is checked like the rest.
-  // watch: for a page that shows its progress and stops a problem that takes too long. watch.before(at, id) is
-  // called as a problem starts and watch.after(at, results) as it ends, and watch.have(at) gives the results of a
-  // problem already checked, which is then not checked again.
-  function checkPack(pack, run, watch) {
-    watch = watch || {};
-    pack = plainPack(pack);
-    var all = examplesOf(pack).concat(pack.problem || []), out = [];
-    // Number words the pack gives for its own languages are read in every problem's text. A young sheet's choices
-    // are things to circle, and its own rules look at them.
-    if ((pack.number_words && typeof pack.number_words === "object") || pack.sheet === "young" || (pack.letters && typeof pack.letters === "object")) {
-      all = all.map(function (problem) {
-        var with_ = {};
-        Object.keys(problem).forEach(function (key) { with_[key] = problem[key]; });
-        if (pack.number_words && typeof pack.number_words === "object") { with_.said = pack.number_words; }
-        if (pack.sheet === "young") { with_.young = true; }
-        // The letters the pack says are above zero, and a problem's own beside them.
-        if (pack.letters && typeof pack.letters === "object") { with_.letters = lettersBoth(pack.letters, problem.letters); }
-        return with_;
-      });
-    }
-    // What a device does its own way is put aside once for the whole pack, and not again for each check in it.
-    steadyOn();
-    try {
-      all.forEach(function (problem, at) {
-        var results = watch.have ? watch.have(at, problem.id) : null;
-        if (!results) {
-          if (watch.before) { watch.before(at, problem.id); }
-          results = checkWhole(problem, run);
-          if (watch.after) { watch.after(at, results); }
-        }
-        results.forEach(function (result) { out.push(result); });
-      });
-    } finally {
-      steadyOff();
-    }
-    // The pieces of a page to print are pictures too: one the page could not draw is said here.
-    (Array.isArray(pack.material) ? pack.material : []).forEach(function (material, at) {
-      var unread = [];
-      (material && Array.isArray(material.pieces) ? material.pieces : []).forEach(function (piece) {
-        plotNotes(piece, "A piece").forEach(function (note) { if (unread.indexOf(note) < 0) { unread.push(note); } });
-      });
-      if (unread.length) { out.push({ id: "material " + (at + 1), ok: false, notes: unread }); }
-    });
-    packWords(pack).forEach(function (result) {
-      var same = out.filter(function (one) { return one.id === result.id; })[0];
-      if (!same) { out.push(result); return; }
-      same.notes = (same.notes || []).concat(result.notes); same.doubts = (same.doubts || []).concat(result.doubts); same.ok = same.ok && result.ok; same.words = true;
-    });
-    return out;
-  }
-  // A problem whose answer is given in each language is checked in each: its check is handed language, and what it
-  // returns for one language is compared with what the pack states in that one.
-  function checkSaid(problem, run) {
-    // A problem with one answer for every language is checked once, with each word it gives in the first of them.
-    if (problem.open || !perLanguage(problem.answer)) { return checkProblem(inLanguage(problem), run); }
-    var codes = Object.keys(problem.answer);
-    var each = codes.map(function (code) { return checkProblem(inLanguage(problem, code), run); });
-    var out = { id: problem.id, ok: each.every(function (result) { return result.ok; }), notes: [], doubts: [], known: [], kept: each[0].kept || {}, keptIn: {} };
-    ["notes", "doubts", "known"].forEach(function (field) {
-      each.forEach(function (result, at) {
-        (result[field] || []).forEach(function (line) {
-          var everywhere = field === "known" || each.every(function (other) { return (other[field] || []).indexOf(line) >= 0; });
-          var said = everywhere ? line : "In " + codes[at] + ": " + line;
-          if (out[field].indexOf(said) < 0) { out[field].push(said); }
-        });
-      });
-    });
-    codes.forEach(function (code, at) { out.keptIn[code] = each[at].kept || {}; });
-    ["trap", "traps", "chosen"].forEach(function (field) {
-      var values = each.map(function (result) { return result[field]; });
-      if (values.every(function (value) { return value === undefined; })) { return; }
-      if (values.every(function (value) { return JSON.stringify(value) === JSON.stringify(values[0]); })) { out[field] = values[0]; return; }
-      if (values.some(function (value) { return value === undefined; })) { return; }   // a note says why
-      if (field === "chosen") {
-        out.notes.push("The answer is choice " + codes.map(function (code, at) { return values[at] + " in " + code; }).join(" and ") +
-          ". Give the choices in the same order in each language, so one letter is the answer in both.");
-        out.ok = false;
-      } else if (field === "trap") {
-        out.trap = {};
-        codes.forEach(function (code, at) { out.trap[code] = values[at]; });
-      } else {
-        out.traps = values[0].map(function (first, i) {
-          var by = {};
-          codes.forEach(function (code, at) { by[code] = values[at][i]; });
-          return by;
-        });
-      }
-    });
-    return out;
-  }
-  // A problem with parts is checked part by part, each with the words, the picture and the given numbers they share.
-  // What the parts share, its hints and its solution, is written from what all of their checks kept.
-  function checkWhole(problem, run) { return wordsChecked(problem, checkAsked(problem, run)); }
-  function checkAsked(problem, run) {
-    if (problem.open || !Array.isArray(problem.part) || !problem.part.length) { return [checkSaid(problem, run)]; }
-    var kept = {};
-    var results = problem.part.map(function (part, at) {
-      var unit = partOf(problem, at), result = checkSaid(unit, run);
-      result.of = problem.id; result.part = unit.letter;
-      Object.keys(result.kept || {}).forEach(function (name) {
-        if (has(kept, name) && kept[name].text !== result.kept[name].text) {
-          result.notes.push("Two parts keep " + name + ": " + kept[name].text + " and " + result.kept[name].text + ". Give each value a name of its own.");
-          result.ok = false;
-        }
-        kept[name] = result.kept[name];
-      });
-      return result;
-    });
-    var shared = {}, notes = [];
-    Object.keys(problem).forEach(function (key) { if (key !== "part") { shared[key] = problem[key]; } });
-    placeNotes(shared, kept, function (text) { if (notes.indexOf(text) < 0) { notes.push(text); } });
-    var first = results.filter(function (result) { return !result.open; })[0] || results[0];
-    // The key's picture belongs to the whole problem: a number on it may be the answer of any part.
-    var answers = problem.part.map(function (part) { return part && !part.open ? part.answer : undefined; });
-    var typed = typedOnKey(shared, answers, kept);
-    if (typed) { first.doubts = (first.doubts || []).concat(typed); }
-    // What the parts share, the given numbers, the picture and the words in each language, is tied to all of them
-    // together: a given that only part (b) reads is read.
-    var whole = {}, working = [], words = {};
-    Object.keys(shared).forEach(function (key) { whole[key] = shared[key]; });
-    Object.keys(problem.text && typeof problem.text === "object" ? problem.text : {}).forEach(function (l) {
-      words[l] = [].concat(problem.text[l]).concat(problem.part.map(function (part) { return [].concat(((part || {}).text || {})[l] || []).join(" "); })).join(" ");
-    });
-    whole.text = words;
-    problem.part.forEach(function (part) { if (part && !part.open) { [part.check, part.cross_check].forEach(function (code) { if (code) { working.push(code); } }); } });
-    var ties = sharedTies(whole, working, answers);
-    first.doubts = (first.doubts || []).concat(ties.doubts);
-    ties.notes.forEach(function (text) { if (notes.indexOf(text) < 0) { notes.push(text); } });
-    notes.forEach(function (text) { if (first.notes.indexOf(text) < 0) { first.notes.push(text); } });
-    if (notes.length) { first.ok = false; }
-    return results;
-  }
 
   return {
     LEVELS: LEVELS, SHOW_AS: SHOW_AS, WRITTEN: WRITTEN, KEPT_IN: KEPT_IN,
-    CHECK_NAMES: Object.keys(namesFor(null, null, { kept: {}, known: [] })),
     readEndpoint: readEndpoint,
-    F: F, P: P, root: rootOf, PI: PI, log: logOf, rounded: rounded, parseAnswer: parseAnswer, formOf: formOf, statedOf: statedOf, show: show, tex: tex, readNumber: readNumber, readCoded: readCoded, readItems: readItems, showItem: showItem, styleOf: styleOf, plainPack: plainPack, marksIn: marksIn, localMarks: localMarks, labelMath: labelMath, fromLocal: fromLocal,
-    mathText: mathText, plainMath: plainMath, same: same, segments: segments, fill: fill, fillFigure: fillFigure, runCheck: runCheck, runIn: runIn, judge: judge, onlyRestates: onlyRestates,
-    // One behaviour wherever a check runs: the interpreter's runner, a check run both ways, and what they count.
-    interpreter: interpreter, counting: counting, bothWays: bothWays, steadyOff: steadyOff, eachTurnItsOwn: eachTurnItsOwn, turnsCounted: turnsCounted,
-    everywhereNotes: everywhereNotes, TURNS: TURNS, DEEP: DEEP, Math: CheckMath, CHECK_DATE: SteadyDate, CHECK_RANDOM: fnRandom,
-    geometry: geometryOf, tiles: tilesOf, building: building, gantt: ganttOf,
+    F: F, P: P, root: rootOf, PI: PI, rounded: rounded, parseAnswer: parseAnswer, formOf: formOf, show: show, tex: tex, readNumber: readNumber, readCoded: readCoded, readItems: readItems, showItem: showItem, styleOf: styleOf, plainPack: plainPack, marksIn: marksIn, localMarks: localMarks, labelMath: labelMath, fromLocal: fromLocal,
+    mathText: mathText, plainMath: plainMath, segments: segments, fill: fill, fillFigure: fillFigure, judge: judge,
+    geometry: geometryOf, tiles: tilesOf, gantt: ganttOf,
     diagram: { network: networkOf, venn: vennOf, tree: treeOf, factorTree: factorTreeOf, mapping: mappingOf, machine: machineOf,
       circuit: circuitOf, bricks: bricks, algebraTiles: algebraTilesOf, areaModel: areaModelOf, shapeLines: shapeLines, patternMarks: patternMarks },
     plot: { fn: plotOf, LEAD: PLOT_LEAD, notes: plotNotes, closed: plotClosed, sides: plotSides, number: plotNumber, label: plotLabel, angle: plotAngle, unit: plotUnit, signs: plotSigns },
-    typedWrong: typedWrong, texWrong: texWrong, drawnChecks: drawnChecks, withDrawn: withDrawn, texDefined: texDefined, checkProblem: checkProblem, checkPack: checkPack, withLetters: withLetters, range: range, sum: sum, proof: { check: proofCheck, reason: reasonCategory, statement: readStatement },
+    typedWrong: typedWrong, texWrong: texWrong, drawnChecks: drawnChecks, withDrawn: withDrawn, texDefined: texDefined, withLetters: withLetters,
     PART_LETTERS: PART_LETTERS, CHOICE_LETTERS: CHOICE_LETTERS, givenIn: givenIn, trapsOf: trapsOf, inLanguage: inLanguage, partOf: partOf, examplesOf: examplesOf,
-    dslReportToResults: dslReportToResults, itemsStated: itemsStated, acceptedRange: acceptedRange, choicesOf: choicesOf, chosenLetters: chosenLetters, typedFits: typedFits, gradeTyped: gradeTyped, operationAsked: operationAsked
+    dslReportToResults: dslReportToResults, itemsStated: itemsStated, acceptedRange: acceptedRange, choicesOf: choicesOf, chosenLetters: chosenLetters, gradeTyped: gradeTyped, typedFits: typedFits
   };
 });

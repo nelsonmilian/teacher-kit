@@ -1,5 +1,5 @@
 // Student grading for elementary radical, rational-exponent and absolute-value identities.
-// Checks exact proofs and original real domains across direct grading, JS and serialized DSL reports.
+// Checks exact proofs and original real domains across direct grading and serialized math engine reports.
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
@@ -8,18 +8,18 @@ const K = createRequire(import.meta.url)("../core.js");
 const wasm = await loadMathEngineWasm();
 
 // letters is what the problem says of its letters, as {x: "positive"}.
-function key(checker, js, dsl, answer, letters) {
+function key(dsl, answer, letters) {
   const item = {
     id: "elem",
     text: {en: "Write an equivalent expression using 1, 2, 3, 4, 6, 12, 16, 18, 27, x and y."},
     answer,
     show_as: "math",
-    check: checker === "js" ? "return " + js + ";" : dsl,
+    check: dsl,
     ...(letters ? {letters} : {}),
   };
-  const pack = {checker, langs: ["en"], problem: [item]};
-  const [check] = checker === "js" ? K.checkPack(pack) : reportToKitResults(wasm.checkPackJson(pack));
-  assert.ok(check.ok, checker + " " + JSON.stringify(check.notes));
+  const pack = {checker: "dsl", langs: ["en"], problem: [item]};
+  const [check] = reportToKitResults(wasm.checkPackJson(pack));
+  assert.ok(check.ok, JSON.stringify(check.notes));
   const result = JSON.parse(JSON.stringify(check));
   return text => K.gradeTyped(item, text, {language: "en", sourceLanguage: "en", result});
 }
@@ -187,80 +187,80 @@ test("adversarial unsound simplifications and domain-changing rewrites are rejec
   assert.equal(direct("\\sqrt{-x^3}")("|x|\\sqrt{-x}"), "right");
 });
 
-test("JS and serialized DSL reports grade radical and absolute-value answers consistently", () => {
-  const dualCases = [
+test("serialized math engine reports grade radical and absolute-value answers", () => {
+  const cases = [
     [
-      'abs(P("x")).pow(2)', 'abs(P("x")).pow(2)', "x^2", "x^2",
+      'abs(P("x")).pow(2)', ["x^2"],
       ["x^2", "|x|^2", "abs(x)^2", "sqrt(x^4)"],
       ["|x|", "x", "(sqrt(x))^4", "x^2+0/x"],
     ],
     [
-      'abs(P("x").mul(-2))', 'abs(P("x").mul(-2))', "2|x|", "|-2x|",
+      'abs(P("x").mul(-2))', ["2|x|", "|-2x|"],
       ["2|x|", "2abs(x)", "|-2x|", "abs(-2x)", "|2x|", "sqrt(4x^2)"],
       ["2x", "-2|x|", "2|x|+0/x", "2|x|+0*sqrt(x)"],
     ],
     [
-      'abs(P("x").neg().sub(2))', 'abs(P("x").neg().sub(2))', "|x + 2|", "|-x - 2|",
+      'abs(P("x").neg().sub(2))', ["|x + 2|", "|-x - 2|"],
       ["|x+2|", "|-x-2|", "abs(x+2)", "|2+x|"],
       ["x+2", "|x|+2", "|x-2|"],
     ],
     [
-      'abs(P("x").mul(3).sub(6))', 'abs(P("x").mul(3).sub(6))', "3|x - 2|", "|3x - 6|",
+      'abs(P("x").mul(3).sub(6))', ["3|x - 2|", "|3x - 6|"],
       ["3|x-2|", "3|2-x|", "|3x-6|", "|6-3x|", "3abs(x-2)"],
       ["3x-6", "3|x|-6", "-3|x-2|"],
     ],
     [
-      'root(P("x").pow(2))', 'root(P("x").pow(2))', "|x|", "|x|",
+      'root(P("x").pow(2))', ["|x|"],
       ["|x|", "abs(x)", "sqrt(x^2)", "|-x|", "(x^2)^(1/2)"],
       ["x", "-x", "(sqrt(x))^2", "|x|+0*sqrt(x)"],
     ],
     [
-      'P("x").pow(F(2, 3))', 'P("x").pow(F(2, 3))', "\\sqrt[3]{x^2}", "x^{\\frac{2}{3}}",
+      'P("x").pow(F(2, 3))', ["\\sqrt[3]{x^2}", "x^{\\frac{2}{3}}"],
       ["x^(2/3)", "\\sqrt[3]{x^2}", "(\\sqrt[3]{x})^2", "cbrt(x)^2", "(-x)^(2/3)"],
       ["x^(3/2)", "(x^(1/6))^4", "x^(2/3)+0*sqrt(x)", "x^(2/3)+0/x"],
     ],
     [
-      'P("x").pow(F(3, 2))', 'P("x").pow(F(3, 2))', "x\\sqrt{x}", "x^{\\frac{3}{2}}",
+      'P("x").pow(F(3, 2))', ["x\\sqrt{x}", "x^{\\frac{3}{2}}"],
       ["x^(3/2)", "x*sqrt(x)", "x√x", "\\sqrt{x^3}", "(sqrt(x))^3", "|x|sqrt(x)"],
       ["x^2", "x^(2/3)", "(-x)^(3/2)", "x*sqrt(x)+0/x"],
     ],
     [
-      'P("x").pow(F(1, 3)).pow(3)', 'P("x").pow(F(1, 3)).pow(3)', "x", "x",
+      'P("x").pow(F(1, 3)).pow(3)', ["x"],
       ["x", "(cbrt(x))^3", "cbrt(x^3)", "(x^(1/3))^3", "x^(1/3)*x^(2/3)"],
       ["(sqrt(x))^2", "|x|", "sqrt(x^2)", "x^2/x"],
     ],
     [
-      'root(P("x"), 3).derivative()', 'root(P("x"), 3).derivative()', "\\frac{1}{3\\sqrt[3]{x^2}}", "\\frac{1}{3(\\sqrt[3]{x})^{2}}",
+      'root(P("x"), 3).derivative()', ["\\frac{1}{3\\sqrt[3]{x^2}}", "\\frac{1}{3(\\sqrt[3]{x})^{2}}"],
       ["1/(3*cbrt(x^2))", "1/(3*cbrt(x)^2)", "(1/3)x^(-2/3)", "1/(3x^(2/3))"],
       ["1/(3x^(2/3))+0*sqrt(x)", "1/(3x^(2/3))+0/(x-1)", "1/(3*sqrt(x^2))"],
     ],
     [
-      'root(P("x").mul(12)).add(root(P("x").mul(27)))', 'root(P("x").mul(12)).add(root(P("x").mul(27)))',
-      "5\\sqrt{3x}", "5\\sqrt{3x}",
+      'root(P("x").mul(12)).add(root(P("x").mul(27)))', ["5\\sqrt{3x}"],
       ["5sqrt(3x)", "5√3√x", "sqrt(12x)+sqrt(27x)", "sqrt(75x)", "5*sqrt(3)*x^(1/2)"],
       ["sqrt(39x)", "5sqrt(3)*x", "5sqrt(3x)+0/x", "-5sqrt(3x)"],
     ],
     [
-      'root(P("x").pow(3).mul(12))', 'root(P("x").pow(3).mul(12))', "2x\\sqrt{3x}", "2x\\sqrt{3x}",
+      'root(P("x").pow(3).mul(12))', ["2x\\sqrt{3x}"],
       ["2x*sqrt(3x)", "2sqrt(3)*x^(3/2)", "sqrt(12x^3)", "2|x|sqrt(3x)"],
       ["2x*sqrt(3)", "4x*sqrt(3x)", "2x*sqrt(3x)+0/x"],
     ],
     [
-      'root(P("x").pow(4).mul(16), 3)', 'root(P("x").pow(4).mul(16), 3)', "2x\\sqrt[3]{2x}", "2x\\sqrt[3]{2x}",
+      'root(P("x").pow(4).mul(16), 3)', ["2x\\sqrt[3]{2x}"],
       ["2x*cbrt(2x)", "cbrt(16x^4)", "2*cbrt(2)*x^(4/3)"],
       ["2|x|*cbrt(2x)", "4x*cbrt(2x)", "2x*cbrt(2x)+0*sqrt(x)"],
     ],
   ];
-  for (const [js, dsl, jsAns, dslAns, right, wrong] of dualCases) {
-    for (const [checker, code, answer] of [["js", js, jsAns], ["dsl", dsl, dslAns]]) {
-      const grade = key(checker, code, code, answer);
-      for (const s of right) assert.equal(grade(s), "right", checker + ": " + s + " = " + answer);
-      for (const s of wrong) assert.equal(grade(s), "notYet", checker + ": " + s + " != " + answer);
+  // Each key is stated in each writing a pack might give it, and each is graded alike.
+  for (const [dsl, answers, right, wrong] of cases) {
+    for (const answer of answers) {
+      const grade = key(dsl, answer);
+      for (const s of right) assert.equal(grade(s), "right", s + " = " + answer);
+      for (const s of wrong) assert.equal(grade(s), "notYet", s + " != " + answer);
     }
   }
 });
 
-test("letters the pack says are above zero are graded as a book that says so grades them, in JS and WASM", () => {
+test("letters the pack says are above zero are graded as a book that says so grades them", () => {
   const X = {x: "positive"}, BOTH = {x: "positive", y: "positive"};
   const cases = [
     [X, 'root(P("x").pow(2))', "x",
@@ -274,17 +274,15 @@ test("letters the pack says are above zero are graded as a book that says so gra
       ["2\\ln x", "\\ln(2xy)", "\\ln x + \\ln y"]],
   ];
   for (const [letters, code, answer, right, wrong] of cases) {
-    for (const checker of ["js", "dsl"]) {
-      const grade = key(checker, code, code, answer, letters);
-      for (const s of right) assert.equal(grade(s), "right", checker + ": " + s + " = " + answer);
-      for (const s of wrong) assert.equal(grade(s), "notYet", checker + ": " + s + " != " + answer);
-    }
+    const grade = key(code, answer, letters);
+    for (const s of right) assert.equal(grade(s), "right", s + " = " + answer);
+    for (const s of wrong) assert.equal(grade(s), "notYet", s + " != " + answer);
   }
   // The grader takes off + C and asks itself again: the letters hold there too.
-  const family = key("js", 'F(1).div(P("x")).integral()', "", "\\ln x + C", X);
+  const family = key('(1 / P("x")).integral()', "\\ln x + C", X);
   for (const s of ["ln x + C", "ln|x| + C", "ln(x)+C"]) assert.equal(family(s), "right", s);
   // Without the letters said, the same answer is refused where a letter may be below zero.
-  const strict = key("js", 'root(P("x").pow(2))', "", "|x|");
+  const strict = key('root(P("x").pow(2))', "|x|");
   assert.equal(strict("x"), "notYet");
   assert.equal(strict("|x|"), "right");
 });
@@ -318,50 +316,41 @@ test("constant-base variable-exponent identities keep exact values and domains",
   assert.equal(direct("2^{n}")("9999999999999^n"), "notYet");
 });
 
-test("variable-base variable-exponent identities preserve positivity domains across JS and WASM", () => {
-  for (const checker of ["js", "dsl"]) {
-    const grade = key(
-      checker,
-      'pow(P("x"), P("x")).derivative()',
-      'pow(P("x"), P("x")).derivative()',
-      "x^x(\\ln x + 1)",
-    );
-    for (const s of ["x^x(\\ln x + 1)", "(1 + ln(x))*x^x", "e^{x\\ln x}(1 + \\ln x)", "(ln(x) + 1)e^(x*ln(x))"]) {
-      assert.equal(grade(s), "right", checker + ": " + s);
-    }
-    for (const s of ["x^x(\\ln x + 1) + 0/(x-1)", "x^x\\ln x", "x^{x-1}"]) {
-      assert.equal(grade(s), "notYet", checker + ": " + s);
-    }
+test("variable-base variable-exponent identities preserve positivity domains", () => {
+  const grade = key('pow(P("x"), P("x")).derivative()', "x^x(\\ln x + 1)");
+  for (const s of ["x^x(\\ln x + 1)", "(1 + ln(x))*x^x", "e^{x\\ln x}(1 + \\ln x)", "(ln(x) + 1)e^(x*ln(x))"]) {
+    assert.equal(grade(s), "right", s);
+  }
+  for (const s of ["x^x(\\ln x + 1) + 0/(x-1)", "x^x\\ln x", "x^{x-1}"]) {
+    assert.equal(grade(s), "notYet", s);
   }
   assert.equal(direct("(x + 1)^{x}")("e^{x\\ln(x+1)}"), "right");
   assert.equal(direct("x^{2x}")("(x^2)^x"), "notYet");
 });
 
-test("logs an antiderivative or an area brings in are graded in all their writings, with bars where a letter may be below zero, in JS and WASM", () => {
+test("logs an antiderivative or an area brings in are graded in all their writings, with bars where a letter may be below zero", () => {
   const cases = [
-    ['P(1).div(P("x")).integral()', 'let x=P("x"); (1/x).integral()', "\\ln|x| + C",
+    ['let x=P("x"); (1/x).integral()', "\\ln|x| + C",
       ["\\ln|x| + C", "\\ln|2x| + C", "\\ln|x| + \\ln 2 + C", "\\frac{1}{2}\\ln(x^2) + C", "C + \\ln|-x|"],
       ["\\ln x + C", "\\ln(-x) + C", "\\ln|x|", "\\frac{1}{x} + C"]],
-    ['tan(P("x")).integral()', 'let x=P("x"); tan(x).integral()', "-\\ln|\\cos x| + C",
+    ['let x=P("x"); tan(x).integral()', "-\\ln|\\cos x| + C",
       ["-\\ln|\\cos x| + C", "\\ln|\\sec x| + C", "C - \\ln|\\cos x|"],
       ["-\\ln(\\cos x) + C", "\\ln(\\sec x) + C", "\\ln|\\cos x| + C"]],
     // An area takes the antiderivative with its bars: cos 2 and cos 3 are below zero.
-    ['tan(P("x")).integral(2, 3)', 'let x=P("x"); tan(x).integral(2, 3)', "\\ln|\\cos 2| - \\ln|\\cos 3|",
+    ['let x=P("x"); tan(x).integral(2, 3)', "\\ln|\\cos 2| - \\ln|\\cos 3|",
       ["\\ln|\\cos 2| - \\ln|\\cos 3|", "-\\ln|\\cos 3| + \\ln|\\cos 2|", "\\ln\\left|\\frac{\\cos 2}{\\cos 3}\\right|", "\\ln(-\\cos 2) - \\ln(-\\cos 3)"],
       ["\\ln(\\cos 2) - \\ln(\\cos 3)", "\\ln|\\cos 3| - \\ln|\\cos 2|", "-0.867"]],
-    ['tan(P("x")).integral(0, 1)', 'let x=P("x"); tan(x).integral(0, 1)', "-\\ln|\\cos 1|",
+    ['let x=P("x"); tan(x).integral(0, 1)', "-\\ln|\\cos 1|",
       ["-\\ln|\\cos 1|", "-\\ln(\\cos 1)", "\\ln|\\sec 1|", "\\ln\\frac{1}{\\cos 1}"],
       ["\\ln|\\cos 1|", "\\ln(\\cos 1)"]],
-    ['P(1).div(P("x")).integral(-3, -1)', 'let x=P("x"); (1/x).integral(-3, -1)', "-\\ln 3",
+    ['let x=P("x"); (1/x).integral(-3, -1)', "-\\ln 3",
       ["-\\ln 3", "\\ln\\frac{1}{3}", "\\ln 1 - \\ln 3"],
       ["\\ln 3", "0"]],
   ];
-  for (const [js, dsl, answer, right, wrong] of cases) {
-    for (const checker of ["js", "dsl"]) {
-      const grade = key(checker, js, dsl, answer);
-      for (const s of right) assert.equal(grade(s), "right", checker + ": " + s + " = " + answer);
-      for (const s of wrong) assert.equal(grade(s), "notYet", checker + ": " + s + " != " + answer);
-    }
+  for (const [dsl, answer, right, wrong] of cases) {
+    const grade = key(dsl, answer);
+    for (const s of right) assert.equal(grade(s), "right", s + " = " + answer);
+    for (const s of wrong) assert.equal(grade(s), "notYet", s + " != " + answer);
   }
 });
 

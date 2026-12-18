@@ -4,9 +4,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 const require = createRequire(import.meta.url);
 const K = require("../core.js");
 const Figures = require("../figures.js");
+const wasm = await loadMathEngineWasm();
 
 const draw = (figure, answer) => Figures.draw(figure, null, ["en"], answer).html;
 const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
@@ -15,10 +17,15 @@ const all = (html, name, css) => [...html.matchAll(new RegExp("<" + name + "\\b[
 const texts = (html) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 const named = (html) => /aria-label="([^"]*)"/.exec(html)[1];
 const SVG = /^<svg class="figure figure-\w+" viewBox="[-\d. ]+" width="[\d.]+in" role="img" aria-label="[^"]+">[\s\S]*<\/svg>$/;
-const value = (code, figure, given) => { const out = K.runCheck("return " + code + ";", figure || null, given || null); return out.error ? "ERROR " + out.error : String(out.value); };
+// One line of the language, reading a picture's values or a problem's givens: the value as the key prints it, or why
+// it is refused.
+const value = (code, figure, given) => { const out = wasm.evalDsl(code, { ...(figure ? { figure } : {}), ...(given ? { given } : {}) }); return out.ok ? out.formatted : "ERROR " + out.error; };
 function said(result) { return !result.ok ? result.notes.join(" ") : result.doubts.length ? "look: " + result.doubts.join(" ") : "ok"; }
+// A problem checked as a pack is: its answer by the math engine, and what its pictures draw beside it.
 function run(problem) {
-  return said(K.checkPack({ problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] })[0]);
+  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] };
+  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
+  return said(K.withDrawn(results, K.drawnChecks(pack, results))[0]);
 }
 const bars = (html, css) => all(html, "rect", css || "column").map((a) => [a.x, a.y, a.width, a.height].map(Number));
 
@@ -66,7 +73,7 @@ test("a spinner has up to 12 parts, and parts of the sizes given", () => {
   // Sizes that are not one for each part are left aside, and the parts are equal.
   assert.match(all(draw({ spinner: [1, 2], sizes: [3] }), "path", "sector")[0].d, /^M0 0 L0 -80 A80 80 0 0 1 0 80 Z$/);
   // A check counts the share of a part from its sizes.
-  assert.equal(value("F(figure.sizes[0], figure.sizes.reduce((a, b) => a + b, 0))", { spinner: ["red", "blue", "green"], sizes: [3, 2, 1] }), "1/2");
+  assert.equal(value("figure.sizes[0] / sum(figure.sizes)", { spinner: ["red", "blue", "green"], sizes: [3, 2, 1] }), "1/2");
 });
 
 /* ---------- bar graphs ---------- */
@@ -121,7 +128,7 @@ test("the numbers of a name are stacked into one bar, and every stacked bar can 
   const beside = bars(draw({ bar_graph: [["Mon", 20, 15], ["Tue", 35, 30]], step: 5, legend: ["Grade 3", "Grade 4"] }));
   assert.notEqual(beside[0][0], beside[1][0]);
   // A check reads the parts of a bar.
-  assert.equal(value("F(figure.bar_graph[0][2], figure.bar_graph[0][1] + figure.bar_graph[0][2])", figure), "3/5");
+  assert.equal(value("figure.bar_graph[0][2] / (figure.bar_graph[0][1] + figure.bar_graph[0][2])", figure), "3/5");
 });
 
 test("a part of a circle graph stands for any number above 0, written with its unit", () => {
@@ -160,8 +167,8 @@ test("a histogram is drawn from its counts and the edges of its classes", () => 
   assert.deepEqual(texts(shares).slice(0, 8), ["0", "0.05", "0.1", "0.15", "0.2", "0.25", "0.3", "0.35"]);
   assert.deepEqual(bars(shares).map((bar) => Math.round(bar[3] / bars(shares)[0][3] * 3)), [3, 7, 6, 4]);
   // A check reads the counts and the edges.
-  assert.equal(value("figure.histogram.slice(2).reduce((a, b) => a + b, 0)", figure), "25");
-  assert.equal(value("figure.edges[figure.histogram.indexOf(Math.max(...figure.histogram))]", figure), "150");
+  assert.equal(value("sum(slice(figure.histogram, 2))", figure), "25");
+  assert.equal(value("figure.edges[positionOfLargest(figure.histogram)]", figure), "150");
 });
 
 test("classes of unequal width are drawn by density, so the area of a bar is its count", () => {
@@ -196,7 +203,7 @@ test("a stem-and-leaf plot is built from the data, sorted, with a key that reads
   assert.ok(leaf("8") > 0 && leaf("1") < 0 && leaf("5") < leaf("1"));
   // A check reads the data as it is given.
   assert.equal(value("Data(figure.stem_leaf).median()", { stem_leaf: [34, 41, 45, 52, 58] }), "45");
-  assert.equal(run({ text: "What is the median score?", answer: "52", check: "return Data(figure.stem_leaf).median();", figure: { stem_leaf: [34, 41, 45, 52, 58, 58, 63] } }), "ok");
+  assert.equal(run({ text: "What is the median score?", answer: "52", check: "Data(figure.stem_leaf).median()", figure: { stem_leaf: [34, 41, 45, 52, 58, 58, 63] } }), "ok");
 });
 
 /* ---------- box plots ---------- */
@@ -230,7 +237,7 @@ test("a set of data says where its whiskers end when its outliers are marked apa
 
 test("a box plot beside the list it draws is held to that list: its outliers, its whiskers, and each of several", () => {
   const data = [10, 30, 34, 38, 40, 42, 44, 46, 48, 50, 52, 56, 60, 85];
-  const base = { text: "The scores of a class are {given.d}. Which scores are outliers?", answer: "10, 85", check: "return Data(given.d).outliers();", given: { d: data } };
+  const base = { text: "The scores of a class are {given.d}. Which scores are outliers?", answer: "10, 85", check: "Data(given.d).outliers()", given: { d: data } };
   // The median, 45, is not a value of the list, and the plot is still the plot of the list.
   assert.equal(run({ ...base, figure: { box_plot: [30, 38, 45, 52, 60], outliers: [10, 85], scale: [0, 90], step: 10 } }), "ok");
   assert.equal(run({ ...base, figure: { box_plot: [10, 38, 45, 52, 85], scale: [0, 90], step: 10 } }), "ok");
@@ -238,7 +245,7 @@ test("a box plot beside the list it draws is held to that list: its outliers, it
     /^look: The worksheet's picture draws a box plot of 30, 38, 45, 52, 60 with 10 marked as outliers, and the five numbers of given\.d are 30, 38, 45, 52, 60, with 10, 85 beyond them\. Draw the box plot the data gives: Data\(given\.d\)\.whiskers\(\), \.q1\(\), \.median\(\), \.q3\(\) and \.outliers\(\) in the check find them\.$/);
   assert.match(run({ ...base, figure: { box_plot: [30, 40, 45, 52, 60], outliers: [10, 85], scale: [0, 90], step: 10 } }), /^look: The worksheet's picture draws a box plot of 30, 40, 45, 52, 60 with 10, 85 marked/);
   const two = { text: "Class A scored {given.a} and class B scored {given.b}. Which class has the greater median? Answer A or B.", answer: "B",
-    check: 'return Data(given.a).median().gt(Data(given.b).median()) ? "A" : "B";', given: { a: [2, 4, 5, 7, 8, 9, 12], b: [4, 5, 6, 8, 10, 11, 14] } };
+    check: 'if Data(given.a).median() > Data(given.b).median() { "A" } else { "B" }', given: { a: [2, 4, 5, 7, 8, 9, 12], b: [4, 5, 6, 8, 10, 11, 14] } };
   assert.equal(run({ ...two, figure: { box_plot: [[2, 4, 7, 9, 12], [4, 5, 8, 11, 14]], names: ["Class A", "Class B"], scale: [0, 14], step: 2 } }), "ok");
   assert.equal(run({ ...two, figure: { box_plot: [[2, 4, 7, 9, 12], [4, 5, 9, 11, 14]], names: ["Class A", "Class B"], scale: [0, 14], step: 2 } }),
     "look: The worksheet's picture draws a box plot of 4, 5, 9, 11, 14, and the five numbers of given.b are 4, 5, 8, 11, 14. Draw the box plot the data gives: Data(given.b).five() in the check finds them.");
@@ -295,7 +302,7 @@ test("a chart of jobs is set out from the jobs: each starts as soon as the jobs 
   // The check reads the jobs the chart draws.
   assert.equal(value("Schedule(figure.gantt).length()", { gantt: jobs }), "12");
   assert.equal(value("Schedule(figure.gantt).critical()", { gantt: jobs }), "A, C, D");
-  assert.equal(run({ text: "The chart shows the jobs of a project. What is the least time for all of them, in weeks?", answer: "12", check: "return Schedule(figure.gantt).length();", figure: { gantt: jobs, unit: "weeks" } }), "ok");
+  assert.equal(run({ text: "The chart shows the jobs of a project. What is the least time for all of them, in weeks?", answer: "12", check: "Schedule(figure.gantt).length()", figure: { gantt: jobs, unit: "weeks" } }), "ok");
 });
 
 test("jobs that cannot be set out, and a scale of too many lines, are notes and not a drawing gone wrong", () => {
@@ -308,6 +315,6 @@ test("jobs that cannot be set out, and a scale of too many lines, are notes and 
   for (const figure of [{ gantt: ["A 3", "B 2 Z"] }, { gantt: ["A 3 B", "B 2 A"] }, { gantt: ["A 30", "B 20 A"], step: 1 }, { gantt: [] }, { stem_leaf: [] }]) {
     assert.match(draw(figure), /^<svg class="figure figure-\w+"/);
   }
-  assert.match(run({ text: "The chart shows the jobs of a project. What is the least time for all of them, in weeks?", answer: "12", check: "return Schedule(figure.gantt).length();",
+  assert.match(run({ text: "The chart shows the jobs of a project. What is the least time for all of them, in weeks?", answer: "12", check: "Schedule(figure.gantt).length()",
     figure: { gantt: ["A 3", "B 2 Z", "C 4 A", "D 5 B C"], unit: "weeks" } }), /The worksheet's picture: the jobs of the chart cannot be set out\. The job B waits on Z/);
 });

@@ -71,7 +71,6 @@ test("a specified subtraction is checked by both proof entry points", () => {
     assert.equal(kit.verifyProof(proof.map(([statement,reason])=>({statement,reason}))).ok,valid,reason);
     const p = {id:"p",text:{en:"Solve."},prove:"x=1",proof};
     assert.equal(kit.checkPackJson({langs:["en"],checker:"dsl",problem:[p]}).ok,valid,reason);
-    assert.equal(Core.checkPack({langs:["en"],problem:[p]})[0].ok,valid,reason);
   }
 });
 
@@ -92,30 +91,28 @@ test("zero slopes, malformed input and unsupported tasks are different outcomes"
   }
 });
 
-function packResults(problem, checker="dsl"){
-  const pack={langs:["en"], checker, problem:[{id:"p",form:"direct",...problem}]};
-  const report = checker === "dsl" ? kit.checkPackJson(pack) : null;
-  const results=report ? reportToKitResults(report,pack) : Core.checkPack(pack);
+function packResults(problem){
+  const pack={langs:["en"], checker:"dsl", problem:[{id:"p",form:"direct",...problem}]};
+  const report = kit.checkPackJson(pack);
+  const results=reportToKitResults(report,pack);
   return {report, result:JSON.parse(JSON.stringify(results[0]))};
 }
 
-test("isolated is a written response form shared by both checkers", () => {
-  for(const checker of ["js","dsl"]){
-    const p={text:{en:"Solve 3x+2=5. Give x alone."},answer:"x = 1",show_as:"math",
-      check:(checker==="js"?"return ":"")+'Equation(P("3x+2"),5).solvedFor("x")'+(checker==="js"?";":""),
-      response:{kind:"isolated",variable:"x"}};
-    const {result}=packResults(p,checker);
-    assert.equal(result.ok,true,JSON.stringify(result));
-    const grade=text=>Core.gradeTyped(p,text,{result});
-    for(const text of ["x=1","1.0=x","x=2/2","x=\\frac{3}{3}"]) assert.equal(grade(text),"right",text);
-    for(const text of ["3x+2=5","2x=2","x+0=1"]) assert.equal(grade(text),"isolated",text);
-    for(const text of ["x=3","x=1%","x=$1","y=1","x=1/0","1","x<1","x=x+1","x=1=1"]) assert.notEqual(grade(text),"right",text);
-    for(const answer of ["3x+2=5","2x=2","y=1"]){
-      assert.equal(packResults({...p,answer},checker).result.ok,false,answer);
-    }
-    const {response: _,...equivalence}=p;
-    assert.equal(Core.gradeTyped(equivalence,"2x=2",{result:packResults(equivalence,checker).result}),"right");
+test("isolated is a written response form, checked by the math engine and graded by the answer box", () => {
+  const p={text:{en:"Solve 3x+2=5. Give x alone."},answer:"x = 1",show_as:"math",
+    check:'Equation(P("3x+2"),5).solvedFor("x")',
+    response:{kind:"isolated",variable:"x"}};
+  const {result}=packResults(p);
+  assert.equal(result.ok,true,JSON.stringify(result));
+  const grade=text=>Core.gradeTyped(p,text,{result});
+  for(const text of ["x=1","1.0=x","x=2/2","x=\\frac{3}{3}"]) assert.equal(grade(text),"right",text);
+  for(const text of ["3x+2=5","2x=2","x+0=1"]) assert.equal(grade(text),"isolated",text);
+  for(const text of ["x=3","x=1%","x=$1","y=1","x=1/0","1","x<1","x=x+1","x=1=1"]) assert.notEqual(grade(text),"right",text);
+  for(const answer of ["3x+2=5","2x=2","y=1"]){
+    assert.equal(packResults({...p,answer}).result.ok,false,answer);
   }
+  const {response: _,...equivalence}=p;
+  assert.equal(Core.gradeTyped(equivalence,"2x=2",{result:packResults(equivalence).result}),"right");
 });
 
 test("the Rust pack checker itself verifies the exact key ray against a solved region",()=>{
@@ -292,7 +289,7 @@ test("an isolated legacy proof goal requires reaching that form",()=>{
     [[["3x+2=5","Given"],["3x=3","Subtraction by 2"],["x=1","Division by 3"],["1=x","Symmetric"]],true],
   ]){
     const p={text:{en:"Solve."},proof:rows,prove:"x=1"};
-    for(const checker of ["dsl","js"]) assert.equal(packResults(p,checker).result.ok,ok,checker+JSON.stringify(rows));
+    assert.equal(packResults(p).result.ok,ok,JSON.stringify(rows));
   }
 });
 

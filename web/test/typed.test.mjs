@@ -4,13 +4,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 const require = createRequire(import.meta.url);
 const K = require("../core.js");
 const Stage = require("../stage.js");
+const wasm = await loadMathEngineWasm();
 
-const RIGHT = { id: "p1", level: "practice", answer: "18", check: "return 3 * 6;", text: { en: "Find 3 × 6." } };
-const doubts = (problem) => K.checkPack({ problem: [{ ...RIGHT, ...problem }] })[0].doubts.join(" ");
-const notes = (problem) => K.checkPack({ problem: [{ ...RIGHT, ...problem }] })[0].notes.join(" ");
+// A pack checked as check_answers.mjs checks it: its answers by the math engine, and what its page draws and typesets
+// beside them.
+function checked(pack) {
+  pack = { checker: "dsl", langs: ["en"], ...pack };
+  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
+  return K.withDrawn(results, K.drawnChecks(pack, results));
+}
+const RIGHT = { id: "p1", level: "practice", answer: "18", check: "3 * 6", text: { en: "Find 3 × 6." } };
+const doubts = (problem) => checked({ problem: [{ ...RIGHT, ...problem }] })[0].doubts.join(" ");
+const notes = (problem) => checked({ problem: [{ ...RIGHT, ...problem }] })[0].notes.join(" ");
 
 test("an equation of numbers that does not hold is said, with what its sides come to", () => {
   assert.deepEqual(K.typedWrong("So 3 × 6 = 15."), ["3 × 6 = 15, where 3 × 6 is 18"]);
@@ -65,7 +74,7 @@ test("LaTeX MathJax cannot typeset is said, and LaTeX it can is not", () => {
 });
 
 test("a step, a hint or a line of the solution that does not add up, once its values are written in, is a doubt", () => {
-  const eggs = { answer: "3", check: 'keep("groups", given.eggs / given.per); return given.eggs / given.per;', given: { eggs: 9, per: 3 },
+  const eggs = { answer: "3", check: 'keep("groups", given.eggs / given.per)\ngiven.eggs / given.per', given: { eggs: 9, per: 3 },
     text: { en: "{given.eggs} eggs, {given.per} in a box. How many boxes?" } };
   assert.match(doubts({ ...eggs, solution: { en: ["{given.eggs} - {given.per} = {kept.groups}"] } }), /The solution, step 1 writes 9 - 3 = 3, where 9 - 3 is 6/);
   assert.equal(doubts({ ...eggs, solution: { en: ["{given.eggs} ÷ {given.per} = {kept.groups}"] } }), "");
@@ -77,12 +86,12 @@ test("a step, a hint or a line of the solution that does not add up, once its va
 
 test("a mistake shown on purpose is not held to being true", () => {
   assert.equal(doubts({ form: "mistake", text: { en: "Sam wrote 3 × 6 = 15. What did he do?" }, steps: { en: ["3 × 6 = 15"] } }), "");
-  assert.equal(doubts({ trap: { gives: "return 3 + 6;", mistake: { en: "Adds: 3 + 6 = 18." } } }), "");
+  assert.equal(doubts({ trap: { gives: "3 + 6", mistake: { en: "Adds: 3 + 6 = 18." } } }), "");
   assert.equal(doubts({ text: { en: 'Sam says "3 × 6 = 15". Is he right? Find 3 × 6.' } }), "");
 });
 
 test("LaTeX in any line of a problem that will not typeset fails it", () => {
-  const read = K.checkPack({ problem: [{ ...RIGHT, hints: { en: ["Find \\(\\frac{25}{100\\) of 80.", "b", "c"] } }] })[0];
+  const read = checked({ problem: [{ ...RIGHT, hints: { en: ["Find \\(\\frac{25}{100\\) of 80.", "b", "c"] } }] })[0];
   assert.equal(read.ok, false);
   assert.match(read.notes.join(" "), /Hint 1 has LaTeX a page cannot typeset: .*leaves a brace open/);
   assert.match(notes({ part: undefined, look_for: { en: ["\\(\\degreee\\)"] } }), /look_for, line 1 has LaTeX/);
@@ -90,26 +99,26 @@ test("LaTeX in any line of a problem that will not typeset fails it", () => {
 
 test("an open problem's key is held to its words: a number it shows and nothing ties to them is a doubt", () => {
   const dots = { id: "dots", level: "practice", open: true, text: { en: "Draw 4 dots in the frame." }, figure: { five_frame: 0 }, look_for: { en: ["Four dots."] } };
-  const [fine] = K.checkPack({ problem: [{ ...dots, key_figure: { five_frame: 4 } }] });
+  const [fine] = checked({ problem: [{ ...dots, key_figure: { five_frame: 4 } }] });
   assert.deepEqual([fine.ok, fine.open, fine.doubts], [true, true, []]);
-  const [three] = K.checkPack({ problem: [{ ...dots, key_figure: { five_frame: 3 } }] });
+  const [three] = checked({ problem: [{ ...dots, key_figure: { five_frame: 3 } }] });
   assert.equal(three.ok, true);
   assert.match(three.doubts.join(" "), /key_figure has 3 .*does not state it/);
-  const [counted] = K.checkPack({ problem: [{ id: "big", level: "practice", open: true, text: { en: "Explain how you find 17 × 23." }, look_for: { en: ["The answer is 381."] } }] });
+  const [counted] = checked({ problem: [{ id: "big", level: "practice", open: true, text: { en: "Explain how you find 17 × 23." }, look_for: { en: ["The answer is 381."] } }] });
   assert.match(counted.doubts.join(" "), /look_for says 381, which the problem does not state/);
-  const [held] = K.checkPack({ problem: [{ id: "big", level: "practice", open: true, text: { en: "Explain how you find 17 × 23." }, look_for: { en: ["17 × 20 = 340 and 17 × 3 = 51, so 391."] } }] });
+  const [held] = checked({ problem: [{ id: "big", level: "practice", open: true, text: { en: "Explain how you find 17 × 23." }, look_for: { en: ["17 × 20 = 340 and 17 × 3 = 51, so 391."] } }] });
   assert.match(held.doubts.join(" "), /391/, "391 is worked out by nothing on its line");
-  const [none] = K.checkPack({ problem: [{ id: "big", level: "practice", open: true, text: { en: "Explain how you find 17 × 23." }, look_for: { en: ["Splits 23 as 20 + 3: 17 × 20 = 340 and 17 × 3 = 51, and 340 + 51 = 391."] } }] });
+  const [none] = checked({ problem: [{ id: "big", level: "practice", open: true, text: { en: "Explain how you find 17 × 23." }, look_for: { en: ["Splits 23 as 20 + 3: 17 × 20 = 340 and 17 × 3 = 51, and 340 + 51 = 391."] } }] });
   assert.deepEqual(none.doubts, []);
 });
 
 test("an open problem's check keeps the numbers its key shows", () => {
   const sum = { id: "sum", level: "practice", open: true, given: { a: 3, b: 4 }, text: { en: "Draw {given.a} dots and {given.b} more. Explain." },
     figure: { bond: ["?", "{given.a}", "{given.b}"] }, key_figure: { bond: ["{kept.dots}", "{given.a}", "{given.b}"] }, look_for: { en: ["Draws {kept.dots} dots in all."] },
-    check: 'keep("dots", given.a + given.b);' };
-  const [kept] = K.checkPack({ problem: [sum] });
+    check: 'keep("dots", given.a + given.b)' };
+  const [kept] = checked({ problem: [sum] });
   assert.deepEqual([kept.ok, kept.open, kept.doubts, kept.kept.dots.text], [true, true, [], "7"]);
-  const [nothing] = K.checkPack({ problem: [{ ...sum, check: "return given.a + given.b;" }] });
+  const [nothing] = checked({ problem: [{ ...sum, check: "given.a + given.b" }] });
   assert.equal(nothing.ok, false);
   assert.match(nothing.notes.join(" "), /keeps nothing/);
 });
@@ -118,11 +127,11 @@ test("the words outside the problems are read: a focus names its mistake, an act
   const pack = { langs: ["en"], focus: { en: "Adds the denominators too: 3/5 + 4/5 = 7/10." },
     activity: [{ title: { en: "Doubles" }, goal: { en: "Say doubles." }, need: { en: ["Cards"] }, how: { en: ["Show 4 + 4 = 9.", "Say it."] } }],
     material: [{ title: { en: "Cards \\(\\frac{1}{2\\)" }, pieces: [1, 2] }] };
-  const read = K.checkPack(pack);
+  const read = checked(pack);
   assert.deepEqual(read.map((r) => [r.id, r.words, r.ok]), [["activity 1", true, true], ["material 1", true, false]]);
   assert.match(read[0].doubts[0], /What to do, line 1 writes 4 \+ 4 = 9, where 4 \+ 4 is 8/);
   assert.match(read[1].notes[0], /The title has LaTeX a page cannot typeset/);
-  const plan = K.checkPack({ langs: ["en"], problem: [RIGHT], lines: [{ where: "Step 2 (do)", text: { en: "Show 3/6 + 2/6 = 5/12." } },
+  const plan = checked({ langs: ["en"], problem: [RIGHT], lines: [{ where: "Step 2 (do)", text: { en: "Show 3/6 + 2/6 = 5/12." } },
     { where: "Mistake 1 (seen)", text: { en: "Writes 3/6 + 2/6 = 5/12." }, shown: true }] });
   assert.deepEqual(plan.map((r) => r.id), ["p1", "the lines"]);
   assert.deepEqual(plan[1].doubts, ["Step 2 (do) writes 3/6 + 2/6 = 5/12, where 3/6 + 2/6 is 5/6. Put the line right; where it shows a mistake on purpose, put the equation in quotation marks, as someone's words."]);
@@ -154,23 +163,23 @@ test("as it plays, a story shows only the math and the captions its build read",
 
 test("a line the key adds on a plane is a graph the words print, on an open problem and a checked one", () => {
   const plane = [[-5, 5], [-5, 5]];
-  const open = (line, extra) => K.checkPack({ problem: [{ id: "g", level: "practice", open: true, text: { en: "Graph \\(y = 2x - 3\\)." }, figure: { plane },
+  const open = (line, extra) => checked({ problem: [{ id: "g", level: "practice", open: true, text: { en: "Graph \\(y = 2x - 3\\)." }, figure: { plane },
     key_figure: { plane, lines: [line] }, look_for: { en: ["A line through the y-intercept."] }, ...extra }] })[0];
   assert.deepEqual(open([0, -3, 1, -1]).doubts, []);
   assert.match(open([0, -3, 1, -2]).doubts.join(" "), /The key draws y = x - 3, and the problem's words print y = 2x - 3/);
   // A key that draws another line says which in its words.
   const moved = { text: { en: "Move the line \\(y = 2x - 3\\) up 4, and graph it." }, look_for: { en: ["The line \\(y = 2x + 1\\)."] } };
   assert.deepEqual(open([0, 1, 1, 3], moved).doubts, []);
-  const checked = (line) => K.checkPack({ problem: [{ id: "c", level: "practice", given: { b: -3 }, answer: "-3", check: "return F(given.b);",
+  const answered = (line) => checked({ problem: [{ id: "c", level: "practice", given: { b: -3 }, answer: "-3", check: "given.b",
     text: { en: "Graph \\(y = 2x - 3\\). Where does it cross the y-axis?" }, figure: { plane }, key_figure: { plane, lines: [line] } }] })[0];
-  assert.deepEqual(checked([0, -3, 1, -1]).doubts, []);
-  assert.match(checked([0, -3, 1, -2]).doubts.join(" "), /The key draws y = x - 3/);
+  assert.deepEqual(answered([0, -3, 1, -1]).doubts, []);
+  assert.match(answered([0, -3, 1, -2]).doubts.join(" "), /The key draws y = x - 3/);
 });
 
 test("an open part may cite what another part answers", () => {
-  const [, , open] = K.checkPack({ problem: [{ id: "garden", level: "practice", given: { long: 8, wide: 5 }, text: { en: "A garden is {given.long} m by {given.wide} m." },
-    part: [{ answer: "26", check: "return 2 * (given.long + given.wide);", text: { en: "How long is the fence?" } },
-      { answer: "40", check: "return given.long * given.wide;", text: { en: "What is its area?" } },
+  const [, , open] = checked({ problem: [{ id: "garden", level: "practice", given: { long: 8, wide: 5 }, text: { en: "A garden is {given.long} m by {given.wide} m." },
+    part: [{ answer: "26", check: "2 * (given.long + given.wide)", text: { en: "How long is the fence?" } },
+      { answer: "40", check: "given.long * given.wide", text: { en: "What is its area?" } },
       { open: true, text: { en: "Draw a garden with the same area and a shorter fence." }, look_for: { en: ["A fence shorter than 26 m round an area of 40 square m."] } }] }] });
   assert.deepEqual([open.id, open.open, open.doubts], ["garden.c", true, []]);
 });
