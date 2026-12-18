@@ -163,6 +163,7 @@ A letter is made with `P`. `P(given.e)` reads an expression as the problem print
 P("3(2x - 4) + 5x")                                    # gives 11x - 12
 P("x + 3") * P("x - 2")                                # gives x^2 + x - 6
 P(1, 5, 6).factored()                                  # gives (x + 3)(x + 2)
+P("3ax + 6ay - 2bx - 4by").factored()                  # gives (3a - 2b)(x + 2y)
 P("2x + 1").at(3)                                      # gives 7
 solve(P(1, -5, 6))                                     # gives 2, 3
 solve(P(1, 0, 1))                                      # gives ∅
@@ -173,6 +174,7 @@ Equation(P("2x + 3"), 11).solvedFor("x").right         # gives 4
 solve(P("2x + 3") - 11)                                # gives 4
 solve(P("x^2 - 4x - 1"))                               # gives 2 - √5, 2 + √5
 Equation("a_n", nthTerm([5, 8, 11]))                   # gives a_n = 3n + 2
+Equation(Product(7, "n"), 56)                          # gives 7n = 56
 P("2x - 6").where(">", 0)                              # gives (3, ∞)
 solve_linear(Matrix([[1, 1], [1, -1]]), [10, 2])       # gives 6, 4
 slope(Point(0, 1), Point(2, 5))                        # gives 2
@@ -214,6 +216,43 @@ binomial(4, 1 / 2).exactly(2)               # gives 3/8
 greatest(record("Rosa", 5, "Theo", 7))      # gives Theo
 normal().below(1.96)                        # refused: An estimate needs explicit rounding
 ```
+
+### Lists and words
+
+A check reads a picture's rows, a table or a list of names as a child would: it takes a step to each item, keeps the ones that fit, and finds a place. `map(list, "n", step)` and `filter(list, "n", test)` name each item with the letter in quotes, for the step or the test that follows. Places count from 0, as `list[0]` reads them.
+
+```check
+map([1, 2, 3], "n", n * n)                            # gives 1, 4, 9
+filter(range(1, 21), "n", mod(n, 6) == 0)             # gives 6, 12, 18
+sum(map([[2, 5], [3, 4]], "row", row[0] * row[1]))    # gives 22
+sort([root(10), F(22, 7), PI])                        # gives π, 22/7, √10
+positionOf(["red", "blue", "green"], "blue")          # gives 1
+positionOfLargest([4, 9, 2])                          # gives 1
+positionOfSmallest([4, 9, 2])                         # gives 2
+positionOf([4, 9, 2], 5)                              # refused: positionOf finds 5 nowhere in the list
+slice([4, 9, 2, 7], 1, 3)                             # gives 9, 2
+slice([4, 9, 2, 7], -1)                               # gives 7
+flat([[1, 2], [3]])                                   # gives 1, 2, 3
+contains([4, 9, 2], 9)                                # gives true
+contains(["3", "4"], 3)                               # gives false
+contains("sunflower", "flower")                       # gives true
+startsWith("sunflower", "sun")                        # gives true
+endsWith("sunflower", "flower")                       # gives true
+lastWord("the tall red barn")                         # gives barn
+split("3, 4, 5", ", ")                                # gives 3, 4, 5
+join([3, 4, 5], " + ")                                # gives 3 + 4 + 5
+gcd(12, 18, 30)                                       # gives 6
+lcm(4, 6, 10)                                         # gives 60
+record("Rosa", 5, "Theo", 7)["Theo"]                  # gives 7
+Network(SetOf(["AB 4", "BC 2"])).total()              # gives 6
+len(Schedule(["A 3", "B 2", "C 4 A B"]).paths())      # gives 2
+```
+
+A network's roads have no order of their own, so a set of them is a network too, and every set of roads can be tried: `SetOf(roads).subsets()`. A schedule lists every chain of jobs from a job with none before it to one with none after it, `Schedule(jobs).paths()`, as a class lists them to find the longest.
+
+A word is never a number: `"3"` on a list of names is not 3, so a blank in a picture, `""`, is found with `positionOf`, and the numbers on each side of it with `slice`. To pick the item with the largest of something, find its place with `positionOfLargest(map(...))` and read the item there: `fractions[positionOfLargest(map(fractions, "f", f.bottom))]`.
+
+Where the problem gives its answer in each language, `answer = { en = "...", es = "..." }`, the check is run once for each, and `language` names the one it is run in: `if language == "es" { "pares" } else { "pairs" }`. A check run for one answer has no `language`.
 
 ### A number in the writing asked for
 
@@ -650,8 +689,8 @@ To move a whole file, copy it first and keep the copy until the two runs agree. 
 
 ## What the language lacks
 
-- A loop, a function of your own, and a value that changes. Use `range`, `sum`, `sigma`, `gcd`, `lcm`, `Data` and the other helpers.
-- Text put together from pieces. Build the value instead, an `Equation` or a `Fraction`, and let the key write it.
+- A loop, a function of your own, and a value that changes. Use `map`, `filter`, `range`, `sum`, `sigma`, `gcd`, `lcm`, `Data` and the other helpers.
+- Math put together as text. Build the value instead, an `Equation` or a `Fraction`, and let the key write it. `join` sets words and numbers in a row, as a list is read.
 - A unit beside π or a root.
 - Dates, random numbers and anything else of JavaScript's own.
 
