@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.AR.1.5", "MA.912.AR.6.1", "MA.912.AR.8.2", "MA.912.C.1.9", "MA.912.C.2.4"]
 
@@ -14,7 +15,7 @@ en = "Leaves out a missing power when dividing, counts a repeated zero once, and
 [example]
 answer = 'x^2 + 2x + \frac{5}{x - 2}'
 show_as = "math"
-check = 'return P(1, 0, -given.b, given.c).dividedBy(P(1, -given.r));'
+check = 'P(1, 0, -given.b, given.c).dividedBy(P(1, -given.r))'
 [example.given]
 b = 4
 c = 5
@@ -28,10 +29,10 @@ en = ['Write the missing power in: \(x^3 + 0x^2 - 4x + 5\).', 'Divide step by st
 id = "divide"
 level = "practice"
 form = "direct"
-trap = 'return P(given.a, -given.c, given.d).dividedBy(P(1, -given.r));'   # leaves out the power that is missing
+trap = 'P(given.a, -given.c, given.d).dividedBy(P(1, -given.r))'   # leaves out the power that is missing
 answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'
 show_as = "math"
-check = 'return P(given.a, 0, -given.c, given.d).dividedBy(P(1, -given.r));'
+check = 'P(given.a, 0, -given.c, given.d).dividedBy(P(1, -given.r))'
 [problem.given]
 a = 2
 c = 7
@@ -50,9 +51,9 @@ en = "Write the missing power in with a 0, then divide step by step."
 id = "remainder"
 level = "practice"
 form = "direct"
-trap = 'return P(given.a, -given.b, 0, given.d).at(given.r);'   # puts in 2 where -2 goes
+trap = 'P(given.a, -given.b, 0, given.d).at(given.r)'   # puts in 2 where -2 goes
 answer = "-21"
-check = 'return P(given.a, -given.b, 0, given.d).remainder(P(1, given.r));'
+check = 'P(given.a, -given.b, 0, given.d).remainder(P(1, given.r))'
 [problem.given]
 a = 2
 b = 3
@@ -71,9 +72,9 @@ en = "Put in the number that makes the divisor zero."
 id = "multiplicity"
 level = "practice"
 form = "direct"
-trap = 'return P(1, -given.b, given.c, given.d).roots().filter(function (zero) { return zero.eq(given.zero); }).length;'   # counts a zero once however often it repeats
+trap = 'len(select(P(1, -given.b, given.c, given.d).roots(), P("x"), "=", given.zero))'   # counts a zero once however often it repeats
 answer = "2"
-check = 'return P(1, -given.b, given.c, given.d).multiplicity(given.zero);'
+check = 'P(1, -given.b, given.c, given.d).multiplicity(given.zero)'
 [problem.given]
 b = 5
 c = 3
@@ -94,7 +95,10 @@ level = "practice"
 form = "direct"
 answer = '(x^2 + 3)^2'
 show_as = "math"
-check = 'var x = P("x"); return x.pow(4).add(x.pow(2).mul(given.b)).add(given.c).factored();'
+check = '''
+let x = P("x")
+x.pow(4).add(x.pow(2).mul(given.b)).add(given.c).factored()
+'''
 [problem.given]
 b = 6
 c = 9
@@ -112,7 +116,10 @@ id = "name"
 level = "practice"
 form = "direct"
 answer = "quartic trinomial"
-check = 'var x = P("x"); return x.pow(given.p).mul(given.a).sub(x.mul(given.b)).add(given.c).name();'
+check = '''
+let x = P("x")
+x.pow(given.p).mul(given.a).sub(x.mul(given.b)).add(given.c).name()
+'''
 [problem.given]
 a = 5
 p = 4
@@ -131,9 +138,12 @@ en = "Read off the highest power and count the terms."
 id = "leading"
 level = "practice"
 form = "direct"
-trap = 'return F(given.c);'   # takes the first number written
+trap = 'F(given.c)'   # takes the first number written
 answer = "-2"
-check = 'var x = P("x"); return P(given.c).sub(x.pow(given.p).mul(given.a)).add(x).leading();'
+check = '''
+let x = P("x")
+P(given.c).sub(x.pow(given.p).mul(given.a)).add(x).leading()
+'''
 [problem.given]
 c = 7
 a = 2
@@ -151,10 +161,10 @@ en = "Order the terms by power before reading the first."
 id = "integral"
 level = "practice"
 form = "direct"
-trap = 'return P(given.a, -given.b, given.c).antiderivative();'   # forgets the constant
+trap = 'P(given.a, -given.b, given.c).antiderivative()'   # forgets the constant
 answer = '2x^3 - 2x^2 + 3x + C'
 show_as = "math"
-check = 'return P(given.a, -given.b, given.c).integral();'
+check = 'P(given.a, -given.b, given.c).integral()'
 [problem.given]
 a = 6
 b = 4
@@ -174,7 +184,7 @@ level = "practice"
 form = "direct"
 answer = '\frac{4}{3}'
 show_as = "math"
-check = 'return limit(P(1, 0, -given.a).div(P(1, -1, -given.b)), given.at);'
+check = 'limit(P(1, 0, -given.a).div(P(1, -1, -given.b)), given.at)'
 [problem.given]
 a = 4
 b = 2
@@ -192,9 +202,9 @@ en = "Factor, cancel what the top and bottom share, then put the number in."
 id = "far"
 level = "practice"
 form = "direct"
-trap = 'return F(given.b, given.a);'   # turns the two leading numbers over
+trap = 'F(given.b, given.a)'   # turns the two leading numbers over
 answer = "3"
-check = 'return limit(P(given.a, 0, -1).div(P(given.b, given.c, 0)), Infinity);'
+check = 'limit(P(given.a, 0, -1).div(P(given.b, given.c, 0)), "inf")'
 [problem.given]
 a = 6
 b = 2
@@ -212,10 +222,10 @@ en = "Compare the leading terms."
 id = "vertex"
 level = "practice"
 form = "direct"
-trap = 'return Sum(Product(given.a, Power(Sum("x", given.b / (2 * given.a)), 2)), given.c);'   # completes the square and leaves the last number as it was
+trap = 'Sum(Product(given.a, Power(Sum("x", given.b / (2 * given.a)), 2)), given.c)'   # completes the square and leaves the last number as it was
 answer = '3(x + 2)^2 - 5'
 show_as = "math"
-check = 'return P(given.a, given.b, given.c).vertexForm();'
+check = 'P(given.a, given.b, given.c).vertexForm()'
 [problem.given]
 a = 3
 b = 12
@@ -235,7 +245,7 @@ level = "stretch"
 form = "pattern"
 answer = '2n^2 + n + 1'
 show_as = "math"
-check = 'return nthTerm(given.terms);'
+check = 'nthTerm(given.terms)'
 [problem.given]
 terms = [4, 11, 22, 37, 56]
 [problem.text]
@@ -253,7 +263,7 @@ level = "stretch"
 form = "direct"
 answer = '(1, 5), (3, 1)'
 show_as = "math"
-check = 'return P(1, -given.b, given.c, given.d).turningPoints();'
+check = 'P(1, -given.b, given.c, given.d).turningPoints()'
 [problem.given]
 b = 6
 c = 9
@@ -271,10 +281,10 @@ en = "Set the derivative to zero, then find y at each x."
 id = "side"
 level = "stretch"
 form = "direct"
-trap = 'return limit(P(1, given.a).div(P(1, -given.at)), given.at, "+");'   # comes from the wrong side
+trap = 'limit(P(1, given.a).div(P(1, -given.at)), given.at, "+")'   # comes from the wrong side
 answer = '-\infty'
 show_as = "math"
-check = 'return limit(P(1, given.a).div(P(1, -given.at)), given.at, "-");'
+check = 'limit(P(1, given.a).div(P(1, -given.at)), given.at, "-")'
 [problem.given]
 a = 1
 at = 3
@@ -293,7 +303,7 @@ level = "stretch"
 form = "direct"
 answer = 'x = 1, y = x + 4'
 show_as = "math"
-check = 'return asymptotes(P(1, given.b, -given.c).div(P(1, -given.r)));'
+check = 'asymptotes(P(1, given.b, -given.c).div(P(1, -given.r)))'
 [problem.given]
 b = 3
 c = 1
@@ -313,7 +323,7 @@ level = "stretch"
 form = "direct"
 answer = '(3, 6)'
 show_as = "math"
-check = 'return holes(P(1, 0, -given.a), P(1, -given.b, given.c));'
+check = 'holes(P(1, 0, -given.a), P(1, -given.b, given.c))'
 [problem.given]
 a = 9
 b = 5
@@ -331,10 +341,15 @@ en = "Factor, cancel, and put the cancelled zero into what is left."
 id = "quotient"
 level = "stretch"
 form = "direct"
-trap = 'return P(given.two, -given.b);'   # lets h go to zero before being asked to
+trap = 'P(given.two, -given.b)'   # lets h go to zero before being asked to
 answer = '2x + h - 4'
 show_as = "math"
-check = 'var x = P("x"), h = P("h"), f = x.pow(given.two).sub(x.mul(given.b)); return f.at({ x: x.add(h) }).sub(f).div(h);'
+check = '''
+let x = P("x")
+let h = P("h")
+let f = x.pow(given.two).sub(x.mul(given.b))
+f.at(record("x", x.add(h))).sub(f).div(h)
+'''
 [problem.given]
 two = 2
 b = 4
@@ -353,7 +368,10 @@ level = "stretch"
 form = "direct"
 answer = 'n^2 + n'
 show_as = "math"
-check = 'var n = P("n"); return factorial(n.add(given.up)).div(factorial(n.sub(given.down)));'
+check = '''
+let n = P("n")
+factorial(n.add(given.up)).div(factorial(n.sub(given.down)))
+'''
 [problem.given]
 up = 1
 down = 1
@@ -372,18 +390,18 @@ level = "challenge"
 form = "pattern"
 answer = '\frac{n^2 - 3n}{2}'
 show_as = "math"
-check = 'var n = P("n"); return choose(n, given.ends).sub(n);'
+check = '''
+let n = P("n")
+choose(n, given.ends).sub(n)
+'''
 cross_check = '''
-// Count them for the first few shapes, a triangle first, and find the rule from the counts.
-var counts = [];
-for (var sides = given.first; sides < given.first + known(6); sides++) {
-  var found = 0;
-  for (var a = 0; a < sides; a++) {
-    for (var b = a + given.ends; b < sides; b++) { if (!(a === 0 && b === sides - 1)) { found += 1; } }
-  }
-  counts.push(found);
-}
-return nthTerm(counts, given.first);
+# Count them for the first few shapes, a triangle first, and find the rule from the counts.
+# In a shape with s sides, corner a joins each corner from a + 2 to the last, s - 2 - a of them,
+# and one of those pairs, the first corner with the last, is a side.
+let a = P("a")
+let shapes = range(given.first, given.first + known(6))
+let counts = map(shapes, "s", sigma(s - given.ends - a, "a", 0, s - given.ends) - 1)
+nthTerm(counts, given.first)
 '''
 [problem.given]
 ends = 2
@@ -404,15 +422,16 @@ form = "direct"
 answer = '\frac{32}{3}'
 show_as = "math"
 check = '''
-var gap = P(given.m, given.b).sub(P(1, 0, 0)), ends = gap.roots();
-return gap.integral(ends[0], ends[1]);
+let gap = P(given.m, given.b).sub(P(1, 0, 0))
+let ends = gap.roots()
+gap.integral(ends[0], ends[1])
 '''
 cross_check = '''
-// Find the crossings by trying whole numbers, then use the antiderivative written out by hand.
-var ends = [];
-for (var x = -known(10); x <= known(10); x++) { if (given.m * x + given.b === x * x) { ends.push(x); } }
-function area(x) { return F(x).pow(2).mul(given.m).div(2).add(F(x).mul(given.b)).sub(F(x).pow(3).div(3)); }
-return area(ends[1]).sub(area(ends[0]));
+# Find the crossings by trying whole numbers, then use the antiderivative written out by hand.
+let x = P("x")
+let (low, high) = select(range(-known(10), known(10) + 1), given.m * x + given.b - x ^ 2, "=", 0)
+let antiderivative = given.m * x ^ 2 / 2 + given.b * x - x ^ 3 / 3
+antiderivative.at(high) - antiderivative.at(low)
 '''
 [problem.given]
 m = 2
@@ -431,14 +450,15 @@ id = "touch"
 level = "challenge"
 form = "cases"
 answer = '-6, 6'
-check = 'return P(1, 0, -given.four * given.c).roots();'
+check = 'P(1, 0, -given.four * given.c).roots()'
 cross_check = '''
-// Try each whole k, and keep the ones for which the zero in the middle is counted twice.
-var found = [];
-for (var k = -known(20); k <= known(20); k++) {
-  if (P(1, -k, given.c).multiplicity(F(k, known(2))) === known(2)) { found.push(k); }
-}
-return found;
+# Try each whole k, and keep the ones for which the zero in the middle is counted twice.
+# The middle, x = k/2, is where x^2 - kx + c turns, so a zero there touches the axis and is counted twice.
+let whole = range(-known(20), known(20) + 1)
+let x = P("x")
+let k = P("k")
+let middle = (x ^ 2 - k * x + given.c).at(record("x", k / known(2)))
+SetOf(select(whole, middle, "=", 0))   # the values of k found, in no order
 '''
 [problem.given]
 c = 9

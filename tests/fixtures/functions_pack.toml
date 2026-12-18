@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.T.1.1", "MA.912.AR.5.4", "MA.912.F.3.7", "MA.912.C.2.4", "MA.912.C.3.1"]
 
@@ -14,7 +15,7 @@ en = "Leaves the question restated as the answer, takes a rule of polynomials to
 [example]
 answer = 'x = \log_2 11'
 show_as = "math"
-check = 'return Equation(pow(given.base, P("x")), given.value).solvedFor("x");'
+check = 'Equation(pow(given.base, P("x")), given.value).solvedFor("x")'
 [example.given]
 base = 2
 value = 11
@@ -27,10 +28,13 @@ en = ['The letter is in the power, so take the log of both sides: \(x\ln 2 = \ln
 id = "identity"
 level = "practice"
 form = "direct"
-trap = 'return tan(P("x"));'   # turns the fraction over: sin over cos
+trap = 'tan(P("x"))'   # turns the fraction over: sin over cos
 answer = '\cot x'
 show_as = "math"
-check = 'var x = P("x"); return csc(x).mul(cos(x));'
+check = '''
+let x = P("x")
+csc(x) * cos(x)
+'''
 [problem.text]
 en = 'Write \(\csc x \cos x\) as one trigonometric function.'
 [problem.hints]
@@ -44,10 +48,10 @@ en = "Write everything with sine and cosine, then name the fraction."
 id = "tide"
 level = "stretch"
 form = "direct"
-trap = 'return Equation(P("d"), sin(P("t").mul(PI).div(given.period)).mul(given.swing).add(given.middle));'   # puts π over the period, and not 2π
+trap = 'Equation(P("d"), given.swing * sin(P("t") * PI / given.period) + given.middle)'   # puts π over the period, and not 2π
 answer = 'd = 2\sin\left(\frac{\pi t}{6}\right) + 7'
 show_as = "math"
-check = 'return Equation(P("d"), sin(P("t").mul(PI).mul(2).div(given.period)).mul(given.swing).add(given.middle));'
+check = 'Equation(P("d"), given.swing * sin(P("t") * PI * 2 / given.period) + given.middle)'
 [problem.given]
 middle = 7
 swing = 2
@@ -65,10 +69,10 @@ en = "Find the middle, the swing and the number that multiplies t, in that order
 id = "polar"
 level = "stretch"
 form = "direct"
-trap = 'return Equation(P("r"), cos(P("\\theta")).mul(given.k));'   # takes y for r cos θ
+trap = 'Equation(P("r"), given.k * cos(P("\\theta")))'   # takes y for r cos θ
 answer = 'r = 8\sin\theta'
 show_as = "math"
-check = 'return Equation(P("r"), sin(P("\\theta")).mul(given.k));'
+check = 'Equation(P("r"), given.k * sin(P("\\theta")))'
 [problem.given]
 k = 8
 [problem.text]
@@ -84,10 +88,16 @@ en = "Put r² for x² + y² and r sin θ for y."
 id = "product"
 level = "practice"
 form = "direct"
-trap = 'var x = P("x"); return x.pow(given.p).derivative().mul(ln(x).derivative());'   # multiplies the two derivatives
+trap = '''
+let x = P("x")
+(x ^ given.p).derivative() * ln(x).derivative()
+'''   # multiplies the two derivatives
 answer = '3x^2\ln x + x^2'
 show_as = "math"
-check = 'var x = P("x"); return x.pow(given.p).mul(ln(x)).derivative();'
+check = '''
+let x = P("x")
+(x ^ given.p * ln(x)).derivative()
+'''
 [problem.given]
 p = 3
 [problem.text]
@@ -103,10 +113,10 @@ en = "The first times the derivative of the second, plus the second times the de
 id = "chain"
 level = "practice"
 form = "direct"
-trap = 'return cos(P("x").mul(given.k)).mul(given.a);'   # leaves out the derivative of what is inside
+trap = 'given.a * cos(given.k * P("x"))'   # leaves out the derivative of what is inside
 answer = '20\cos 4x'
 show_as = "math"
-check = 'return sin(P("x").mul(given.k)).mul(given.a).derivative();'
+check = '(given.a * sin(given.k * P("x"))).derivative()'
 [problem.given]
 a = 5
 k = 4
@@ -123,10 +133,13 @@ en = "Take the derivative of the outside, then multiply by the derivative of the
 id = "limit"
 level = "stretch"
 form = "direct"
-trap = 'return F(1).div(root(given.a));'   # leaves out the 2 that the conjugate brings
+trap = '1 / root(given.a)'   # leaves out the 2 that the conjugate brings
 answer = '\frac{\sqrt{7}}{14}'
 show_as = "math"
-check = 'var x = P("x"); return limit(root(x.add(given.a)).sub(root(given.a)).div(x), 0);'
+check = '''
+let x = P("x")
+limit((root(x + given.a) - root(given.a)) / x, 0)
+'''
 [problem.given]
 a = 7
 [problem.text]
@@ -142,10 +155,13 @@ en = "Multiply by the conjugate, cancel, then put 0 in."
 id = "area"
 level = "practice"
 form = "direct"
-trap = 'var x = P("x"); return P(given.k).div(x).at(given.b).sub(P(given.k).div(x).at(given.a));'   # puts the ends into the function itself
+trap = '''
+let x = P("x")
+(given.k / x).at(given.b) - (given.k / x).at(given.a)
+'''   # puts the ends into the function itself
 answer = '3\ln 3'
 show_as = "math"
-check = 'return P(given.k).div(P("x")).integral(given.a, given.b);'
+check = '(given.k / P("x")).integral(given.a, given.b)'
 [problem.given]
 k = 3
 a = 2
@@ -163,10 +179,16 @@ en = "Find an antiderivative, put in both ends, then write the logs as one."
 id = "parts"
 level = "stretch"
 form = "direct"
-trap = 'var x = P("x"); return x.pow(2).div(2).mul(sin(x));'   # integrates each factor on its own
+trap = '''
+let x = P("x")
+x ^ 2 / 2 * sin(x)
+'''   # integrates each factor on its own
 answer = 'x\sin x + \cos x + C'
 show_as = "math"
-check = 'var x = P("x"); return x.mul(cos(x)).integral();'
+check = '''
+let x = P("x")
+(x * cos(x)).integral()
+'''
 [problem.text]
 en = 'Find \(\int x\cos x\,dx\).'
 [problem.hints]
@@ -180,10 +202,13 @@ en = "Choose u so that its derivative is simpler, then use uv minus the integral
 id = "radical"
 level = "practice"
 form = "direct"
-trap = 'var x = P("x"); return x.pow(2).mul(root(x.mul(2))).mul(given.c / 2);'   # brings the 25 out as it is, and not its root
+trap = '''
+let x = P("x")
+given.c / 2 * x ^ 2 * root(2 * x)
+'''   # brings the 25 out as it is, and not its root
 answer = '5x^2\sqrt{2x}'
 show_as = "math"
-check = 'return root(P("x").pow(given.p).mul(given.c));'
+check = 'root(given.c * P("x") ^ given.p)'
 [problem.given]
 c = 50
 p = 5
@@ -200,11 +225,15 @@ en = "Split what is under the root into the largest square and what is left."
 id = "radius"
 level = "stretch"
 form = "backwards"
-trap = 'return Equation(P("r"), P("V").div(PI.mul(P("h"))));'   # leaves out the root
+trap = 'Equation(P("r"), P("V") / (PI * P("h")))'   # leaves out the root
 answer = 'r = \sqrt{\frac{V}{\pi h}}'
 show_as = "math"
 letters = { V = "positive", h = "positive" }   # a volume and a height: other writings of the root hold for these
-check = 'var r = P("r"), h = P("h"); return Equation(P("V"), r.pow(given.p).mul(h).mul(PI)).solvedFor("r");'
+check = '''
+let r = P("r")
+let h = P("h")
+Equation(P("V"), PI * r ^ given.p * h).solvedFor("r")
+'''
 [problem.given]
 p = 2
 [problem.text]
@@ -220,10 +249,10 @@ en = "Undo what was done to r, last thing first."
 id = "growth"
 level = "practice"
 form = "direct"
-trap = 'return Equation(P("N"), pow(F(given.rate, 100), P("t")).mul(given.start));'   # takes the 5% itself as what it is multiplied by
+trap = 'Equation(P("N"), given.start * pow(given.rate / 100, P("t")))'   # takes the 5% itself as what it is multiplied by
 answer = 'N = 800(1.05)^t'
 show_as = "math"
-check = 'return Equation(P("N"), pow(F(100 + given.rate, 100), P("t")).mul(given.start));'
+check = 'Equation(P("N"), given.start * pow((100 + given.rate) / 100, P("t")))'
 [problem.given]
 start = 800
 rate = 5
@@ -240,11 +269,14 @@ en = "Find what one year multiplies by, then put t in the power."
 id = "double"
 level = "challenge"
 form = "backwards"
-trap = 'return F(100, given.rate);'   # divides 100 by the rate, as for growth by the same amount each year
+trap = '100 / given.rate'   # divides 100 by the rate, as for growth by the same amount each year
 answer = 't = \frac{\ln 2}{\ln 1.05}'
 show_as = "math"
-check = 'var t = P("t"); return Equation(pow(F(100 + given.rate, 100), t).mul(given.start), given.start * 2).solvedFor("t");'
-cross_check = 'return Equation(P("t"), log(2, F(100 + given.rate, 100)));'   # the log of 2 to the base 1.05
+check = '''
+let t = P("t")
+Equation(given.start * pow((100 + given.rate) / 100, t), given.start * 2).solvedFor("t")
+'''
+cross_check = 'Equation(P("t"), log(2, (100 + given.rate) / 100))'   # the log of 2 to the base 1.05
 [problem.given]
 start = 800
 rate = 5
@@ -261,10 +293,10 @@ en = "Get the power alone, then take the log of both sides."
 id = "sequence"
 level = "practice"
 form = "pattern"
-trap = 'return Equation(P("a_n"), pow(given.ratio, P("n")).mul(given.first));'   # puts n in the power, which gives the term after
+trap = 'Equation(P("a_n"), given.first * pow(given.ratio, P("n")))'   # puts n in the power, which gives the term after
 answer = 'a_n = 4 \cdot 5^{n-1}'
 show_as = "math"
-check = 'return Equation(P("a_n"), pow(given.ratio, P("n").sub(1)).mul(given.first));'
+check = 'Equation(P("a_n"), given.first * pow(given.ratio, P("n") - 1))'
 [problem.given]
 first = 4
 ratio = 5
@@ -281,10 +313,10 @@ en = "Count how many times the first term has been multiplied by the time you re
 id = "series"
 level = "stretch"
 form = "pattern"
-trap = 'return pow(given.ratio, P("n").sub(1)).mul(given.first);'   # gives the nth term, and not the sum
+trap = 'given.first * pow(given.ratio, P("n") - 1)'   # gives the nth term, and not the sum
 answer = '3 \cdot 2^n - 3'
 show_as = "math"
-check = 'return sigma(pow(given.ratio, P("k")).mul(given.first), "k", 0, P("n").sub(1));'
+check = 'sigma(given.first * pow(given.ratio, P("k")), "k", 0, P("n") - 1)'
 [problem.given]
 first = 3
 ratio = 2
@@ -301,10 +333,10 @@ en = "Use the sum formula, then simplify what is below."
 id = "vee"
 level = "practice"
 form = "direct"
-trap = 'return Equation(P("y"), abs(P("x").sub(given.left)).mul(-given.steep).add(given.up));'   # moves it right where the problem says left
+trap = 'Equation(P("y"), given.up - given.steep * abs(P("x") - given.left))'   # moves it right where the problem says left
 answer = 'y = -2|x + 3| + 5'
 show_as = "math"
-check = 'return Equation(P("y"), abs(P("x").add(given.left)).mul(-given.steep).add(given.up));'
+check = 'Equation(P("y"), given.up - given.steep * abs(P("x") + given.left))'
 [problem.given]
 steep = 2
 left = 3
@@ -322,10 +354,10 @@ en = "Take the changes one at a time, in the order they are given."
 id = "inverse"
 level = "stretch"
 form = "backwards"
-trap = 'return Equation("f^{-1}(x)", root(P("x")).sub(given.up).add(given.right));'   # takes the root of x alone
+trap = 'Equation("f^{-1}(x)", root(P("x")) - given.up + given.right)'   # takes the root of x alone
 answer = 'f^{-1}(x) = \sqrt{x - 6} + 2'
 show_as = "math"
-check = 'return Equation("f^{-1}(x)", root(P("x").sub(given.up)).add(given.right));'
+check = 'Equation("f^{-1}(x)", root(P("x") - given.up) + given.right)'
 [problem.given]
 right = 2
 up = 6
@@ -342,10 +374,16 @@ en = "Solve for x, undoing the last thing first, then swap the letters."
 id = "power"
 level = "practice"
 form = "direct"
-trap = 'var x = P("x"); return x.pow(F(given.a * given.b, given.d * given.d));'   # multiplies the powers
+trap = '''
+let x = P("x")
+x ^ (given.a * given.b / (given.d * given.d))
+'''   # multiplies the powers
 answer = 'x^2'
 show_as = "math"
-check = 'var x = P("x"); return x.pow(F(given.a, given.d)).mul(x.pow(F(given.b, given.d)));'
+check = '''
+let x = P("x")
+x ^ (given.a / given.d) * x ^ (given.b / given.d)
+'''
 [problem.given]
 a = 1
 b = 5
@@ -363,10 +401,10 @@ en = "Add the powers, then simplify the fraction."
 id = "rootslope"
 level = "practice"
 form = "direct"
-trap = 'return root(P("x")).mul(given.c).div(2);'   # halves the number and keeps the root above
+trap = 'given.c * root(P("x")) / 2'   # halves the number and keeps the root above
 answer = '\frac{4}{\sqrt{x}}'
 show_as = "math"
-check = 'return root(P("x")).mul(given.c).derivative();'
+check = '(given.c * root(P("x"))).derivative()'
 [problem.given]
 c = 8
 [problem.text]
@@ -382,10 +420,10 @@ en = "Write the root as a power, use the power rule, then write it as a root aga
 id = "riemann"
 level = "stretch"
 form = "direct"
-trap = 'return Integral(P("x").pow(given.p), "x", 0, given.width);'   # starts at 0, and not where the sum starts
+trap = 'Integral(P("x") ^ given.p, "x", 0, given.width)'   # starts at 0, and not where the sum starts
 answer = '\int_2^5 x^3\,dx'
 show_as = "math"
-check = 'return Integral(P("x").pow(given.p), "x", given.start, given.start + given.width);'
+check = 'Integral(P("x") ^ given.p, "x", given.start, given.start + given.width)'
 [problem.given]
 start = 2
 width = 3
@@ -403,10 +441,10 @@ en = "Find the width, where the strips stand, and the height, in that order."
 id = "sigma"
 level = "practice"
 form = "pattern"
-trap = 'return Sigma(P("i").mul(given.step).add(given.first), "i", 1, P("n"));'   # adds the first term to the step times i
+trap = 'Sigma(given.step * P("i") + given.first, "i", 1, P("n"))'   # adds the first term to the step times i
 answer = '\sum_{i=1}^{n} (3i + 1)'
 show_as = "math"
-check = 'return Sigma(P("i").mul(given.step).add(given.first - given.step), "i", 1, P("n"));'
+check = 'Sigma(given.step * P("i") + given.first - given.step, "i", 1, P("n"))'
 [problem.given]
 first = 4
 step = 3

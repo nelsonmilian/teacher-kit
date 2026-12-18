@@ -455,7 +455,7 @@ MEASURE = """<script>
 
 
 # A check that reaches the right answer with numbers worked out in someone's head: 12 is 4 times 3.
-DOUBTED = ("check = 'return root(given.area);'", "check = 'return root(4).mul(root(3));'")
+DOUBTED = ("check = 'root(given.area)'", "check = 'root(4) * root(3)'")
 # A check that gives things of its own the names of helpers: range, P and sum.
 SHADOWED = ("""var total = 0;
 for (let row = 1; row <= given.rows; row++) { total += given.seats; }
@@ -1522,7 +1522,7 @@ def test_diagrams_of_structure_are_set_out_from_what_a_check_reads(server):
         assert drawn(key, "pascal")[0].count('<rect class="brick on"') == 1 and 'class="blank"' not in drawn(key, "pascal")[0], path
         text = re.sub(r"\s+", " ", printed(key))
         typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
-        for math in (r"\frac{3}{5}", "x^2 + 5x + 6", r"2^2 \times  3 \times  7"):
+        for math in (r"\frac{8}{15}", "x^2 + 5x + 6", r"2^2 \times  3 \times  7"):
             assert math in typeset, (path, math, typeset)
         for words in ("Answer: 7", "Answer: 25", "Answer: 33", "Answer: 20", "Answer: -2", "Answer: no", "Answer: 4", "Answer: 1", "Answer: 17", "Answer: 10", "Answer: 13"):
             assert words in text, (path, words, text[:3000])

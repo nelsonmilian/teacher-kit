@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.GR.1.1", "MA.912.LT.4.8"]
 
@@ -9,7 +10,7 @@ en = "Writes a statement that does not follow from the lines before it, and call
 
 [example]
 answer = "always"
-check = 'return always("square", "rectangle");'
+check = 'always("square", "rectangle")'
 [example.text]
 en = "Always, sometimes or never: a square is a rectangle."
 [example.steps]
@@ -60,12 +61,13 @@ en = "Write each statement and its reason."
 id = "rhombus"
 level = "practice"
 form = "always"
-trap = 'return always("square", "rhombus");'   # turns the claim around: every square is a rhombus
+trap = 'always("square", "rhombus")'   # turns the claim around: every square is a rhombus
 answer = "sometimes"
-check = 'return always("rhombus", "square");'
+check = 'always("rhombus", "square")'
 cross_check = '''
-// A square is a rhombus, so some rhombuses are squares; a rhombus need not be a rectangle, so some are not.
-return Shape("square").is("rhombus") && always("rhombus", "rectangle") !== "always" ? "sometimes" : "never";
+# A square is a rhombus, so some rhombuses are squares; a rhombus need not be a rectangle, so some are not.
+let leaning = Shape([[-1, 0], [0, 2], [1, 0], [0, -2]])   # a rhombus that is drawn with no square corner
+if Shape("square").is("rhombus") && leaning.is("rhombus") && !leaning.is("rectangle") { "sometimes" } else { "never" }
 '''
 [problem.text]
 en = "Always, sometimes or never: a rhombus is a square."
@@ -81,7 +83,7 @@ id = "mirrors"
 level = "practice"
 form = "direct"
 answer = 6
-check = 'return Shape(figure.shape).symmetry;'
+check = 'Shape(figure.shape).symmetry'
 figure = { shape = "hexagon" }
 key_figure = { shape = "hexagon", symmetry = true }
 [problem.text]
@@ -98,8 +100,8 @@ id = "even"
 level = "stretch"
 form = "always"
 answer = "always"
-check = 'return divides(2, P("n^2 + n"), "whole");'
-cross_check = 'return divides(2, P("n").mul(P("n + 1")), "integer");'   # as the product of two numbers in a row
+check = 'divides(2, P("n^2 + n"), "whole")'
+cross_check = 'divides(2, P("n").mul(P("n + 1")), "integer")'   # as the product of two numbers in a row
 [problem.text]
 en = 'Always, sometimes or never: \(n^2 + n\) is even, for every whole number n.'
 [problem.hints]
@@ -113,9 +115,9 @@ en = "Factor it, then explain."
 id = "argument"
 level = "stretch"
 form = "mistake"
-trap = 'return inference(["p -> q", "p"], "q");'   # reads it as the form that does follow
+trap = 'inference(["p -> q", "p"], "q")'   # reads it as the form that does follow
 answer = "affirming the consequent"
-check = 'return inference(["p -> q", "q"], "p");'
+check = 'inference(["p -> q", "q"], "p")'
 [problem.text]
 en = "If it rains, the field is wet. The field is wet, so it rained. Name the form of this argument."
 [problem.hints]

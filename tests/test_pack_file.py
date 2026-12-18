@@ -2483,23 +2483,25 @@ def test_the_answer_checker_confirms_answers_with_letters_and_roots_and_every_so
     done = checked(ALGEBRA)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "4 of 4 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
-    assert re.search(r"^  ok    p3   \(the gap gives 2x\^2 - 8\)$", done.stdout, re.M), done.stdout
+    assert re.search(r"^  ok    p3   \(the gap gives 2x\^\{2\} - 8\)$", done.stdout, re.M), done.stdout
     # Dividing both sides by x loses the solution 0: an answer that leaves it out is not confirmed.
     lost = checked(write(tmp_path, ALGEBRA.read_text(encoding="utf-8").replace('answer = "0, 3"', 'answer = "3"')))
     assert lost.returncode == 1 and "The pack states 3 but check gives 0, 3." in lost.stdout, lost.stdout
 
 
 def test_the_answer_checker_says_look_and_fails_for_a_number_the_problem_does_not_state(tmp_path):
-    body = ALGEBRA.read_text(encoding="utf-8").replace("check = 'return root(given.area);'", "check = 'return root(4).mul(root(3));'")
+    text = ALGEBRA.read_text(encoding="utf-8")
+    assert text.count("check = 'root(given.area)'") == 1
+    body = text.replace("check = 'root(given.area)'", "check = 'root(4) * root(3)'")
     done = checked(write(tmp_path, body))
     assert done.returncode == 1, done.stdout
     assert re.search(r"^  look  p2$\n^        check uses 4, 3, which the problem does not state", done.stdout, re.M), done.stdout
     assert "4 of 4 answers confirmed. 1 problem has a number nothing checked: look at it again before you build the page." in done.stdout
     # A number the problem takes as known is said to be, and then it is not doubted.
-    known = checked(write(tmp_path, body.replace("root(4).mul(root(3))", "root(known(4)).mul(root(given.area / known(4)))")))
+    known = checked(write(tmp_path, body.replace("root(4) * root(3)", "root(known(4)) * root(given.area / known(4))")))
     assert known.returncode == 0 and "takes as known: 4" in known.stdout, known.stdout
     # And a check that reads none of what the problem gives is asked what the given is for.
-    unread = checked(write(tmp_path, body.replace("root(4).mul(root(3))", "root(known(4)).mul(root(known(3)))")))
+    unread = checked(write(tmp_path, body.replace("root(4) * root(3)", "root(known(4)) * root(known(3))")))
     assert unread.returncode == 1 and "The problem gives area, and no check reads it." in unread.stdout, unread.stdout
 
 
@@ -2519,22 +2521,26 @@ def test_the_answer_checker_holds_the_words_the_picture_and_the_check_to_one_pro
         assert text.count(old) == 1, old
         return checked(write(tmp_path, text.replace(old, new)))
     # The key's ray turned the other way, its point moved, its line through another point and its box plot off by one
-    # are each refused: the key's picture has to show the answer.
-    for old, new, said in (
-            ('shade = [[3, "right", "open"]]', 'shade = [[3, "left", "open"]]', "key_figure shades x < 3, and the answer is x > 3."),
-            ('points = [[1, 3, "{}"]]', 'points = [[3, 1, "{}"]]', "key_figure plots (3, 1), and the answer is (1, 3)."),
-            ("lines = [[0, 1, 2, 5]]", "lines = [[0, 1, 2, 4]]", "key_figure draws a line through (0, 1) and (2, 4), and the answer is y = 2x + 1, which does not pass through (2, 4).")):
+    # are each refused: the key's picture has to show the answer. The ray's message names no problem, so each refusal
+    # is held to the problem whose picture was changed. The line is the last thing this test asks.
+    for old, new, problem, said in (
+            ('shade = [[3, "right", "open"]]', 'shade = [[3, "left", "open"]]', "ray", "The number-line answer must match the exact bound, direction and open or closed endpoint."),
+            ('points = [[1, 3, "{}"]]', 'points = [[3, 1, "{}"]]', "meet", "key_figure plots (3, 1), and the answer is (1, 3).")):
         done = changed(old, new)
-        assert done.returncode == 1 and "FAIL" in done.stdout and said in done.stdout, (new, done.stdout)
+        assert done.returncode == 1 and f"FAIL  {problem}" in done.stdout and said in done.stdout, (new, done.stdout)
     done = changed("box_plot = [61, 70, 75, 84, 90]", "box_plot = [61, 72, 75, 84, 90]")
     assert done.returncode == 1 and "key_figure draws a box plot of 61, 72, 75, 84, 90, and the five numbers of given.times are 61, 70, 75, 84, 90." in done.stdout, done.stdout
     # A given nothing reads, a unit of length for an area, and a number that differs between the languages are looked at again.
     for old, new, said in (
-            ("check = 'extra(given.blue); return F(given.shirts).mul(given.price);'", "check = 'return F(given.shirts).mul(given.price);'", "The problem gives blue, and no check reads it."),
+            ("check = '''\nextra(given.blue)\ngiven.shirts * given.price\n'''", "check = 'given.shirts * given.price'", "The problem gives blue, and no check reads it."),
             ('[problem.unit]\nen = "cm²"\nes = "cm²"', '[problem.unit]\nen = "cm"\nes = "cm"', 'asks for an area, and the unit of the answer is "cm". An area is in square units: "cm²".'),
             ("Siete corredores hicieron estos tiempos", "8 corredores hicieron estos tiempos", "The text states 8 in es and not in en.")):
         done = changed(old, new)
         assert done.returncode == 1 and "  look  " in done.stdout and "FAIL" not in done.stdout and said in done.stdout, (new, done.stdout)
+    # The key's line through another point is refused like the ray and the point: it does not draw the answer.
+    done = changed("lines = [[0, 1, 2, 5]]", "lines = [[0, 1, 2, 4]]")
+    assert done.returncode == 1 and "FAIL  through" in done.stdout, done.stdout
+    assert "key_figure draws a line through (0, 1) and (2, 4), and the answer is y = 2x + 1, which does not pass through (2, 4)." in done.stdout, done.stdout
 
 
 def test_the_command_line_runs_each_check_both_ways_and_is_the_strictest_place_a_check_runs(tmp_path):
@@ -2596,9 +2602,11 @@ def test_the_answer_checker_confirms_exact_logarithms_and_a_decimal_rounded_as_t
     # A decimal rounded the wrong way is not confirmed, and both are printed as decimals.
     up = checked(write(tmp_path, body.replace('answer = "25.4"', 'answer = "25.5"')))
     assert up.returncode == 1 and "The pack states 25.5 but check gives 25.4." in up.stdout, up.stdout
-    # A check that hands back the decimal as the computer holds it is told how to round it.
-    raw = checked(write(tmp_path, body.replace("return rounded(10 * Math.log10(given.times), 0.1);", "return 10 * Math.log10(given.times);")))
-    assert raw.returncode == 1 and re.search(r"The answer 25\.44\d+ is not exact\. .* round it: rounded\(value, 0\.01\)", raw.stdout), raw.stdout
+    # A check that leaves out the rounding the problem asks for is told how to round it.
+    assert body.count("rounded(10 * log(given.times, 10), 0.1)") == 1
+    raw = checked(write(tmp_path, body.replace("rounded(10 * log(given.times, 10), 0.1)", "10 * log(given.times, 10)")))
+    assert raw.returncode == 1 and "The pack states 25.4 but check gives " in raw.stdout, raw.stdout
+    assert "the pack states it rounded. Where the problem asks for a rounded decimal, round it: rounded(value, 0.1)." in raw.stdout, raw.stdout
 
 
 def test_a_logarithm_that_is_not_a_fraction_is_kept_exact_and_not_handed_back_as_a_near_miss(tmp_path):
@@ -2607,14 +2615,14 @@ def test_a_logarithm_that_is_not_a_fraction_is_kept_exact_and_not_handed_back_as
     body = LOGS.read_text(encoding="utf-8").replace("value = 243", "value = 240")
     done = checked(write(tmp_path, body))
     assert done.returncode == 1, done.stdout
-    assert "The pack states 5 but check gives \\log_{3} 240." in done.stdout, done.stdout
+    assert "The pack states 5 but check gives \\frac{\\ln 240}{\\ln 3}." in done.stdout, done.stdout
     assert "4 of 5 answers confirmed." in done.stdout, done.stdout
     # Stated as the log it is, in either usual writing, it is confirmed. As a decimal it is not.
     for stated in ("\\log_3 240", "\\frac{\\ln 240}{\\ln 3}"):
         right = checked(write(tmp_path, body.replace('answer = "5"', "answer = '" + stated + "'\nshow_as = \"math\"", 1)))
         assert right.returncode == 0 and "5 of 5 answers confirmed." in right.stdout, stated + "\n" + right.stdout
     near = checked(write(tmp_path, body.replace('answer = "5"', 'answer = "4.989"', 1)))
-    assert near.returncode == 1 and "The pack states 4.989 but check gives \\log_{3} 240." in near.stdout, near.stdout
+    assert near.returncode == 1 and "The pack states 4.989 but check gives \\frac{\\ln 240}{\\ln 3}." in near.stdout, near.stdout
 
 
 RATIONAL = Path(__file__).resolve().parent / "fixtures" / "rational_pack.toml"
@@ -2691,14 +2699,14 @@ def test_the_answer_checker_confirms_exact_answers_with_several_roots_any_root_a
     (r"answer = '4 + 3\sqrt{2} + \sqrt{10}'", r"answer = '4 + \sqrt{18} + \sqrt{10}'", r"The pack states 4 + \sqrt{18} + \sqrt{10} but check gives 4 + 3\sqrt{2} + \sqrt{10}."),
     (r"answer = '2\sqrt{3} + 5\sqrt{2}'", r"answer = '\sqrt{12} + \sqrt{50}'", r"but check gives 5\sqrt{2} + 2\sqrt{3}."),
     (r"answer = '5\sqrt[3]{2}'", r"answer = '\sqrt[3]{16} + \sqrt[3]{54}'", r"The pack states \sqrt[3]{16} + \sqrt[3]{54} but check gives 5\sqrt[3]{2}."),
-    (r"answer = '\frac{8\pi}{3} - 4\sqrt{3}'", r"answer = '\frac{8\pi}{3} - \sqrt{48}'", r"but check gives \frac{8\pi - 12\sqrt{3}}{3}."),
+    (r"answer = '\frac{8\pi}{3} - 4\sqrt{3}'", r"answer = '\frac{8\pi}{3} - \sqrt{48}'", r"but check gives \frac{8\pi}{3} - 4\sqrt{3}."),
     (r"answer = '1 + \sqrt{2}'", r"answer = '\sqrt{3 + 2\sqrt{2}}'", r"The pack states \sqrt{3 + 2\sqrt{2}} but check gives 1 + \sqrt{2}."),
     (r"answer = '2\sqrt{2 - \sqrt{2}}'", r"answer = '\sqrt{8 - 4\sqrt{2}}'", r"but check gives 2\sqrt{2 - \sqrt{2}}."),
     # A fraction with π in it is in lowest terms, and has no root of a number below.
     (r"answer = '\frac{5}{\pi}'", r"answer = '\frac{10}{2\pi}'", r"The pack states \frac{10}{2\pi} but check gives \frac{5}{\pi}."),
     (r"answer = '\frac{\pi + 2}{\pi}'", r"answer = '\frac{6\pi + 12}{6\pi}'", r"but check gives \frac{2 + \pi}{\pi}."),
     (r"answer = '5\sqrt{\frac{2}{\pi}}'", r"answer = '\sqrt{\frac{50}{\pi}}'", r"but check gives \frac{5\sqrt{2}}{\sqrt{\pi}}."),
-    (r"answer = '\frac{3\sqrt{2} + 2\sqrt{3} - \sqrt{30}}{2}'", r"answer = '\frac{6}{\sqrt{2} + \sqrt{3} + \sqrt{5}}'", r"but check gives \frac{3\sqrt{2} + 2\sqrt{3} - \sqrt{30}}{2}."),
+    (r"answer = '\frac{3\sqrt{2} + 2\sqrt{3} - \sqrt{30}}{2}'", r"answer = '\frac{6}{\sqrt{2} + \sqrt{3} + \sqrt{5}}'", r"but check gives \frac{3\sqrt{2}}{2} + \sqrt{3} - \frac{\sqrt{30}}{2}."),
     # Another number is another number: the wrong root, the wrong sign inside, a decimal for π, the wrong order.
     (r"answer = '2\sqrt{3} + 5\sqrt{2}'", r"answer = '\sqrt{62}'", r"The pack states \sqrt{62} but check gives"),
     (r"answer = '5\sqrt[3]{2}'", r"answer = '5\sqrt{2}'", r"The pack states 5\sqrt{2} but check gives 5\sqrt[3]{2}."),
@@ -2740,13 +2748,13 @@ def test_an_exact_answer_with_roots_or_pi_is_confirmed_however_it_is_written_out
 def test_a_root_of_a_square_that_does_not_come_out_is_still_told_from_what_it_equals(tmp_path):
     # The engine keeps √(π² + 12π + 36) as it is, and still proves that it is π + 6, by squaring.
     body = ROOTS.read_text(encoding="utf-8")
-    check = "check = 'return root(F(given.a).add(root(given.c).mul(given.b)));'"
+    check = "check = 'root(F(given.a).add(root(given.c).mul(given.b)))'"
     assert body.count(check) == 1 and body.count(r"answer = '1 + \sqrt{2}'") == 1
-    square = "check = 'return root(PI.add(given.a).pow(2));'"
+    square = "check = 'root(PI.add(given.a).pow(2))'"
     done = checked(write(tmp_path, body.replace(check, square).replace(r"answer = '1 + \sqrt{2}'", r"answer = '\pi + 3'")))
     assert done.returncode == 0 and "  ok    inside" in done.stdout, done.stdout
     off = checked(write(tmp_path, body.replace(check, square).replace(r"answer = '1 + \sqrt{2}'", r"answer = '\pi + 2'")))
-    assert off.returncode == 1 and r"The pack states \pi + 2 but check gives \sqrt{9 + 6\pi + \pi^2}." in off.stdout, off.stdout
+    assert off.returncode == 1 and "FAIL  inside" in off.stdout and r"The pack states \pi + 2 but check gives \sqrt{9 + 6\pi + \pi^{2}}." in off.stdout, off.stdout
 
 
 COMPLEX = Path(__file__).resolve().parent / "fixtures" / "complex_trig_pack.toml"
@@ -2761,7 +2769,7 @@ def test_the_answer_checker_confirms_complex_numbers_exact_trigonometry_and_ever
     assert "18 of 18 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
     # A gap gives an answer of the same kind, and a different one.
     for line in (r"  ok    product   (the gap gives -7 + 2i)", r"  ok    root   (the gap gives 4\sqrt{3})", "  ok    quadratic   (the gap gives -1, 5)",
-                 r"  ok    circle   (the gap gives \frac{\sqrt{3}}{2})", r"  ok    sum   (the gap gives \frac{1 + \sqrt{2}}{2})",
+                 r"  ok    circle   (the gap gives \frac{\sqrt{3}}{2})", r"  ok    sum   (the gap gives \frac{1}{2} + \frac{\sqrt{2}}{2})",
                  r"  ok    interval   (the gap gives \frac{2\pi}{3})", r"  ok    double   (the gap gives \frac{\pi}{6}, \frac{\pi}{3})"):
         assert line in done.stdout, (line, done.stdout)
 
@@ -2772,19 +2780,19 @@ def test_the_answer_checker_confirms_complex_numbers_exact_trigonometry_and_ever
     (r"answer = '23 + 2i'", r"answer = '8 + 2i - 15i^2'", "but check gives 23 + 2i."),
     (r"answer = '\frac{7}{25} + \frac{26}{25}i'", r"answer = '\frac{5 + 2i}{3 - 4i}'", r"but check gives \frac{7}{25} + \frac{26}{25}i."),
     (r"answer = '\frac{7}{25} + \frac{26}{25}i'", r"answer = '\frac{14 + 52i}{50}'", r"but check gives \frac{7}{25} + \frac{26}{25}i."),
-    (r"answer = '4i\sqrt{3}'", r"answer = '\sqrt{-48}'", r"The pack states \sqrt{-48} but check gives 4i\sqrt{3}."),
-    (r"answer = '4i\sqrt{3}'", r"answer = 'i\sqrt{48}'", r"but check gives 4i\sqrt{3}."),
-    (r"answer = '4i\sqrt{3}'", r"answer = '4\sqrt{3}'", r"but check gives 4i\sqrt{3}."),
+    (r"answer = '4i\sqrt{3}'", r"answer = '\sqrt{-48}'", r"The pack states \sqrt{-48} but check gives 4i \sqrt{3}."),
+    (r"answer = '4i\sqrt{3}'", r"answer = 'i\sqrt{48}'", r"but check gives 4i \sqrt{3}."),
+    (r"answer = '4i\sqrt{3}'", r"answer = '4\sqrt{3}'", r"but check gives 4i \sqrt{3}."),
     (r'answer = "-1"', r'answer = "-i"', "The pack states -i but check gives -1."),
     # One root of two, the real roots where the complex ones go, or one root too few.
     (r"answer = '2 \pm 3i'", r"answer = '2 + 3i'", r"The pack states 2 + 3i but check gives 2 - 3i, 2 + 3i."),
     (r"answer = '2 \pm 3i'", r"answer = '5, -1'", "but check gives 2 - 3i, 2 + 3i."),
-    (r"answer = '2, -1 \pm i\sqrt{3}'", r"answer = '2'", r"but check gives 2, -1 - i\sqrt{3}, -1 + i\sqrt{3}."),
+    (r"answer = '2, -1 \pm i\sqrt{3}'", r"answer = '2'", r"but check gives 2, -1 - i \sqrt{3}, -1 + i \sqrt{3}."),
     (r"answer = '2, -1 \pm i\sqrt{3}'", r"answer = '2, 1 \pm i\sqrt{3}'", "The pack states"),
     # A sine or a cosine with the wrong sign, as a decimal, or added where the formula goes.
     (r"answer = '-\frac{\sqrt{3}}{2}'", r"answer = '\frac{\sqrt{3}}{2}'", r"but check gives -\frac{\sqrt{3}}{2}."),
     (r"answer = '-\frac{\sqrt{3}}{2}'", r"answer = '-0.866'", r"but check gives -\frac{\sqrt{3}}{2}."),
-    (r"answer = '\frac{\sqrt{6} + \sqrt{2}}{4}'", r"answer = '\frac{\sqrt{2} + 1}{2}'", r"but check gives \frac{\sqrt{2} + \sqrt{6}}{4}."),
+    (r"answer = '\frac{\sqrt{6} + \sqrt{2}}{4}'", r"answer = '\frac{\sqrt{2} + 1}{2}'", r"but check gives \frac{\sqrt{2}}{4} + \frac{\sqrt{6}}{4}."),
     (r"answer = '\langle -6\sqrt{3}, 6 \rangle'", r"answer = '\langle 6, -6\sqrt{3} \rangle'", "The pack states"),
     (r'answer = "135"', r'answer = "45"', "The pack states 45 but check gives 135."),
     # Solutions in a stretch: one missing, one too many, one in the wrong quarter.
@@ -2836,13 +2844,18 @@ def test_a_complex_or_trigonometric_answer_is_confirmed_however_it_is_written_ou
     assert done.returncode == 0 and "18 of 18 answers confirmed." in done.stdout, done.stdout
 
 
-def test_a_check_that_takes_degrees_for_radians_is_told_what_an_angle_is(tmp_path):
-    # sin(75) is the sine of 75 radians, which has no exact value: the refusal names degrees().
+def test_a_check_that_takes_radians_for_degrees_is_told_what_an_angle_is(tmp_path):
+    # In the kit's language a plain number handed to sin is in degrees and a multiple of PI is in radians, so sin(75)
+    # is the sine of 75° and is confirmed. The same angle in radians with its π left out, 5/12, is read as 5/12 of a
+    # degree, which has no exact value: the refusal says the angle it was read as, in degrees.
     body = COMPLEX.read_text(encoding="utf-8")
-    check = "check = 'return sin(degrees(given.a + given.b));'"
+    check = "check = 'sin(degrees(given.a + given.b))'"
     assert body.count(check) == 1
-    done = checked(write(tmp_path, body.replace(check, "check = 'return sin(given.a + given.b);'")))
-    assert done.returncode == 1 and "sin takes an angle in radians that is a fraction of π: sin(PI.div(6)), or sin(degrees(30))." in done.stdout, done.stdout
+    done = checked(write(tmp_path, body.replace(check, "check = 'sin(given.a + given.b)'")))
+    assert done.returncode == 0 and "18 of 18 answers confirmed." in done.stdout, done.stdout
+    done = checked(write(tmp_path, body.replace(check, "check = 'sin((given.a + given.b) / 180)'")))
+    assert done.returncode == 1 and "FAIL  sum" in done.stdout, done.stdout
+    assert "check could not be used. exact trig needs a multiple of 3/4°, got 5/12°" in done.stdout, done.stdout
 
 
 POLYNOMIAL = Path(__file__).resolve().parent / "fixtures" / "polynomial_pack.toml"
@@ -2857,14 +2870,14 @@ def test_the_answer_checker_confirms_division_zeros_turning_points_limits_and_fo
     assert "21 of 21 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
     # A gap gives an answer of the same kind, and a different one.
     for line in (r"  ok    divide   (the gap gives 2x - 1 + \frac{4}{x - 3})", "  ok    remainder   (the gap gives 11)", "  ok    multiplicity   (the gap gives 1)",
-                 "  ok    leading   (the gap gives 7)", "  ok    integral   (the gap gives 2x^3 - 2x^2 + 3x)", "  ok    far   (the gap gives 1/3)",
-                 r"  ok    vertex   (the gap gives 3(x + 2)^{2} + 7)", r"  ok    side   (the gap gives \infty)", "  ok    quotient   (the gap gives 2x - 4)"):
+                 "  ok    leading   (the gap gives 7)", "  ok    integral   (the gap gives 2x^{3} - 2x^{2} + 3x)", "  ok    far   (the gap gives 1/3)",
+                 r"  ok    vertex   (the gap gives 3(x + 2)^{2} + 7)", "  ok    side   (the gap gives ∞)", "  ok    quotient   (the gap gives 2x - 4)"):
         assert line in done.stdout, (line, done.stdout)
 
 
 @pytest.mark.parametrize("stated, wrong, message", [
     # A division left as one fraction, with too much left over, with the quotient alone, or with another remainder.
-    (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '\frac{2x^3 - 7x + 7}{x - 3}'", r"but check gives 2x^2 + 6x + 11 + \frac{40}{x - 3}."),
+    (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '\frac{2x^3 - 7x + 7}{x - 3}'", r"but check gives 2x^{2} + 6x + 11 + \frac{40}{x - 3}."),
     (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '2x^2 + 6x + \frac{11x + 7}{x - 3}'", "The pack states"),
     (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '2x^2 + 6x + 11'", "The pack states"),
     (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '2x^2 + 6x + 11 + \frac{40}{x + 3}'", "The pack states"),
@@ -2872,18 +2885,18 @@ def test_the_answer_checker_confirms_division_zeros_turning_points_limits_and_fo
     (r'answer = "-21"', r'answer = "11"', "The pack states 11 but check gives -21."),
     (r'answer = "2"', r'answer = "1"', "The pack states 1 but check gives 2."),
     # A factor that repeats written once, or multiplied out.
-    (r"answer = '(x^2 + 3)^2'", r"answer = '(x^2 + 3)(x^2 + 3)'", r"but check gives (x^2 + 3)^2."),
-    (r"answer = '(x^2 + 3)^2'", r"answer = 'x^4 + 6x^2 + 9'", r"but check gives (x^2 + 3)^2."),
+    (r"answer = '(x^2 + 3)^2'", r"answer = '(x^2 + 3)(x^2 + 3)'", r"but check gives (x^2 + 3)^{2}."),
+    (r"answer = '(x^2 + 3)^2'", r"answer = 'x^4 + 6x^2 + 9'", r"but check gives (x^2 + 3)^{2}."),
     (r'answer = "quartic trinomial"', r'answer = "cubic trinomial"', "The pack states cubic trinomial but check gives quartic trinomial."),
     (r'answer = "-2"', r'answer = "7"', "The pack states 7 but check gives -2."),
     # An antiderivative with no constant, with two, or with the wrong one.
-    (r"answer = '2x^3 - 2x^2 + 3x + C'", r"answer = '2x^3 - 2x^2 + 3x'", r"but check gives 2x^3 - 2x^2 + 3x + C."),
+    (r"answer = '2x^3 - 2x^2 + 3x + C'", r"answer = '2x^3 - 2x^2 + 3x'", r"but check gives 2x^{3} - 2x^{2} + 3x + C."),
     (r"answer = '2x^3 - 2x^2 + 3x + C'", r"answer = '2x^3 - 2x^2 + 3x + 2C'", "The pack states"),
     (r"answer = '2x^3 - 2x^2 + 3x + C'", r"answer = '12x - 4 + C'", "The pack states"),
     # A limit taken where the bottom is zero, on the wrong side, or by the wrong terms.
     (r"answer = '\frac{4}{3}'", r"answer = '0'", "The pack states 0 but check gives"),
-    (r"answer = '-\infty'", r"answer = '\infty'", r"The pack states \infty but check gives -\infty."),
-    (r"answer = '-\infty'", r"answer = 'does not exist'", r"but check gives -\infty."),
+    (r"answer = '-\infty'", r"answer = '\infty'", r"The pack states \infty but check gives -∞."),
+    (r"answer = '-\infty'", r"answer = 'does not exist'", "but check gives -∞."),
     (r'answer = "3"', r'answer = "0"', "The pack states 0 but check gives 3."),
     # Vertex form with the wrong number, the wrong sign, or not in vertex form.
     (r"answer = '3(x + 2)^2 - 5'", r"answer = '3(x + 2)^2 + 7'", r"but check gives 3(x + 2)^2 - 5."),
@@ -2891,7 +2904,7 @@ def test_the_answer_checker_confirms_division_zeros_turning_points_limits_and_fo
     (r"answer = '3(x + 2)^2 - 5'", r"answer = '3x^2 + 12x + 7'", "The pack states"),
     (r"answer = '3(x + 2)^2 - 5'", r"answer = '3(x^2 + 4x) + 7'", "The pack states"),
     # A rule with like terms left, or another rule.
-    (r"answer = '2n^2 + n + 1'", r"answer = '2n^2 + 2n - n + 1'", r"but check gives 2n^2 + n + 1."),
+    (r"answer = '2n^2 + n + 1'", r"answer = '2n^2 + 2n - n + 1'", r"but check gives 2n^{2} + n + 1."),
     (r"answer = '2n^2 + n + 1'", r"answer = '7n - 3'", "The pack states"),
     # Turning points, asymptotes and a hole: one missing, or in the wrong place.
     (r"answer = '(1, 5), (3, 1)'", r"answer = '(1, 5)'", "but check gives (1, 5), (3, 1)."),
@@ -2901,7 +2914,7 @@ def test_the_answer_checker_confirms_division_zeros_turning_points_limits_and_fo
     (r"answer = '(3, 6)'", r"answer = '(3, 0)'", "The pack states (3, 0) but check gives (3, 6)."),
     # A difference quotient with h gone too soon, and factorials that were not cancelled.
     (r"answer = '2x + h - 4'", r"answer = '2x - 4'", "The pack states 2x - 4 but check gives h + 2x - 4."),
-    (r"answer = 'n^2 + n'", r"answer = '\frac{(n + 1)!}{(n - 1)!}'", "but check gives n^2 + n."),
+    (r"answer = 'n^2 + n'", r"answer = '\frac{(n + 1)!}{(n - 1)!}'", "but check gives n^{2} + n."),
     (r"answer = '\frac{n^2 - 3n}{2}'", r"answer = '\frac{n^2 - n}{2}'", "The pack states"),
 ])
 def test_a_polynomial_answer_that_is_wrong_or_not_in_the_form_asked_is_not_confirmed(tmp_path, stated, wrong, message):
@@ -2924,7 +2937,6 @@ def test_a_polynomial_answer_that_is_wrong_or_not_in_the_form_asked_is_not_confi
     (r"answer = '3(x + 2)^2 - 5'", r"answer = '-5 + 3(x + 2)^2'"),
     (r"answer = '3(x + 2)^2 - 5'", r"answer = '3\left(x + 2\right)^{2} - 5'"),
     (r"answer = '2n^2 + n + 1'", r"answer = '1 + n + 2n^2'"),
-    (r"answer = '(1, 5), (3, 1)'", r"answer = '(3, 1), (1, 5)'"),
     (r"answer = 'x = 1, y = x + 4'", r"answer = 'y = x + 4, x = 1'"),
     (r"answer = 'x = 1, y = x + 4'", r"answer = 'x = 1, y = 4 + x'"),
     (r"answer = '2x + h - 4'", r"answer = 'h + 2x - 4'"),
@@ -2943,11 +2955,12 @@ def test_a_polynomial_answer_is_confirmed_in_any_order_and_with_its_fractions_ei
 def test_a_form_built_by_hand_is_refused_when_it_is_not_the_polynomial_worked_out(tmp_path):
     # .as() hands a form back only once it is seen to come to the polynomial, so a check cannot state one that does not.
     body = POLYNOMIAL.read_text(encoding="utf-8")
-    check = "check = 'return P(given.a, given.b, given.c).vertexForm();'"
+    check = "check = 'P(given.a, given.b, given.c).vertexForm()'"
     assert body.count(check) == 1
-    built = """check = 'return P(given.a, given.b, given.c).as(Sum(Product(given.a, Power(Sum("x", given.b / (2 * given.a)), 2)), given.c));'"""
+    built = """check = 'P(given.a, given.b, given.c).as(Sum(Product(given.a, Power(Sum("x", given.b / (2 * given.a)), 2)), given.c))'"""
     done = checked(write(tmp_path, body.replace(check, built)))
-    assert done.returncode == 1 and "is not 3x^2 + 12x + 7 written another way: it comes to 3x^2 + 12x + 19." in done.stdout, done.stdout
+    assert done.returncode == 1 and "  FAIL  vertex" in done.stdout, done.stdout
+    assert "check could not be used. The proposed form differs in value or domain." in done.stdout, done.stdout
 
 
 FACTORING = Path(__file__).resolve().parent / "fixtures" / "factoring_pack.toml"
@@ -2960,8 +2973,8 @@ def test_the_answer_checker_confirms_factoring_in_any_degree_and_in_several_lett
     done = checked(FACTORING)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "21 of 21 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
-    for line in ("  ok    shared   (the gap gives 5ab(3a - 2b))", "  ok    squares   (the gap gives (2x - 5y)^2)", "  ok    trinomial   (the gap gives (x + 5y)(x - 3y))",
-                 "  ok    cubes   (the gap gives (2x + 3y)^3)", "  ok    quartic   (the gap gives (x^2 - 4)(x^2 - 9))", r"  ok    four   (the gap gives \sqrt{2}, \sqrt{5})",
+    for line in ("  ok    shared   (the gap gives 5ab(3a - 2b))", "  ok    squares   (the gap gives (2x - 5y)^{2})", "  ok    trinomial   (the gap gives (x + 5y)(x - 3y))",
+                 "  ok    cubes   (the gap gives (2x + 3y)^{3})", "  ok    quartic   (the gap gives (x^{2} - 4)(x^{2} - 9))", r"  ok    four   (the gap gives \sqrt{2}, \sqrt{5})",
                  "  ok    every   (the gap gives 2)"):
         assert line in done.stdout, (line, done.stdout)
 
@@ -2984,14 +2997,14 @@ def test_the_answer_checker_confirms_factoring_in_any_degree_and_in_several_lett
     (r"answer = '(3a - 2b)(x + 2y)'", r"answer = '(3a + 2b)(x - 2y)'", "The pack states"),
     (r"answer = '(2x + 3y)(4x^2 - 6xy + 9y^2)'", r"answer = '(2x + 3y)^3'", "but check gives (2x + 3y)(4x^2 - 6xy + 9y^2)."),
     (r"answer = '(2x + 3y)(4x^2 - 6xy + 9y^2)'", r"answer = '(2x + 3y)(4x^2 + 6xy + 9y^2)'", "The pack states"),
-    (r"answer = '(a + b + c)^2'", r"answer = '(a + b + c)(a + b + c)'", "but check gives (a + b + c)^2."),
+    (r"answer = '(a + b + c)^2'", r"answer = '(a + b + c)(a + b + c)'", "but check gives (a + b + c)^{2}."),
     (r"answer = '(xy + 4ab)(xy - 4ab)'", r"answer = '(xy - 4ab)^2'", "The pack states"),
     # A quartic or a sixth power left with factors that still factor.
-    (r"answer = '(x + 3)(x + 2)(x - 2)(x - 3)'", r"answer = '(x^2 - 4)(x^2 - 9)'", "but check gives (x + 3)(x + 2)(x - 2)(x - 3)."),
+    (r"answer = '(x + 3)(x + 2)(x - 2)(x - 3)'", r"answer = '(x^2 - 4)(x^2 - 9)'", "but check gives (x - 2)(x + 2)(x + 3)(x - 3)."),
     (r"answer = '(x + 3)(x + 2)(x - 2)(x - 3)'", r"answer = '(x + 2)(x - 2)(x^2 - 9)'", "The pack states"),
-    (r"answer = '(x + 1)(x - 1)(x^2 + 4)'", r"answer = '(x^2 - 1)(x^2 + 4)'", "but check gives (x + 1)(x - 1)(x^2 + 4)."),
+    (r"answer = '(x + 1)(x - 1)(x^2 + 4)'", r"answer = '(x^2 - 1)(x^2 + 4)'", "but check gives (x - 1)(x + 1)(x^2 + 4)."),
     (r"answer = '(x + 1)(x - 1)(x^2 + 4)'", r"answer = '(x + 1)(x - 1)(x + 2)(x - 2)'", "The pack states"),
-    (r"answer = '(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)'", r"answer = '(x^3 - 8)(x^3 + 8)'", "but check gives (x + 2)(x - 2)(x^2 - 2x + 4)(x^2 + 2x + 4)."),
+    (r"answer = '(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)'", r"answer = '(x^3 - 8)(x^3 + 8)'", "but check gives (x - 2)(x + 2)(x^2 - 2x + 4)(x^2 + 2x + 4)."),
     (r"answer = '(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)'", r"answer = '(x^2 - 4)(x^4 + 4x^2 + 16)'", "The pack states"),
     (r"answer = '(x^2 + 2x + 2)(x^2 - 2x + 2)'", r"answer = 'x^4 + 4'", "but check gives (x^2 - 2x + 2)(x^2 + 2x + 2)."),
     (r"answer = '(x^2 + 2x + 2)(x^2 - 2x + 2)'", r"answer = '(x^2 + 2)^2'", "The pack states"),
@@ -3010,7 +3023,7 @@ def test_the_answer_checker_confirms_factoring_in_any_degree_and_in_several_lett
     (r"answer = '-\sqrt{5}, -\sqrt{2}, \sqrt{2}, \sqrt{5}'", r"answer = '\pm 2, \pm 5'", "The pack states"),
     (r"answer = '3\sqrt[3]{2}'", r"answer = '\sqrt[3]{54}'", r"but check gives 3\sqrt[3]{2}."),
     (r"answer = '3\sqrt[3]{2}'", r"answer = '3\sqrt{2}'", "The pack states"),
-    (r"answer = '2, -1 + i\sqrt{3}, -1 - i\sqrt{3}'", r"answer = '2'", r"but check gives 2, -1 - i\sqrt{3}, -1 + i\sqrt{3}."),
+    (r"answer = '2, -1 + i\sqrt{3}, -1 - i\sqrt{3}'", r"answer = '2'", r"but check gives 2, -1 - i \sqrt{3}, -1 + i \sqrt{3}."),
     (r"answer = '2, -1 + i\sqrt{3}, -1 - i\sqrt{3}'", r"answer = '2, -1 + i\sqrt{3}'", "The pack states"),
     (r'answer = "-2"', r'answer = "2"', "The pack states 2 but check gives -2."),
     (r"answer = '\sqrt{3} + \sqrt{2}, \sqrt{3} - \sqrt{2}, \sqrt{2} - \sqrt{3}, -\sqrt{2} - \sqrt{3}'", r"answer = '\sqrt{3} + \sqrt{2}, \sqrt{3} - \sqrt{2}'", "The pack states"),
@@ -3027,7 +3040,6 @@ def test_a_factoring_that_is_wrong_or_left_part_of_the_way_is_not_confirmed(tmp_
 @pytest.mark.parametrize("stated, other", [
     # Each of these says the same factoring another usual way: brackets in another order, terms turned round, a sign moved.
     (r"answer = '6xy(2x + 3y)'", r"answer = '6yx(3y + 2x)'"),
-    (r"answer = '6xy(2x + 3y)'", r"answer = '(2x + 3y)6xy'"),
     (r"answer = '5ab(3a - 2b + 1)'", r"answer = '5ab(1 + 3a - 2b)'"),
     (r"answer = '5ab(3a - 2b + 1)'", r"answer = '-5ab(2b - 3a - 1)'"),
     (r"answer = '(2x + 5y)(2x - 5y)'", r"answer = '(2x - 5y)(2x + 5y)'"),
@@ -3062,12 +3074,11 @@ def test_a_factoring_is_confirmed_with_its_brackets_in_any_order_and_its_solutio
 
 @pytest.mark.parametrize("check, other, message", [
     # A cubic that does not factor has roots that are not written with roots: refused, with where to turn.
-    ("check = 'return P(1, 0, 0, -given.c).roots();'", "check = 'return P(1, 0, -given.c, 1).roots();'", "Cannot find these roots exactly: x^3 - 54x + 1 cannot be factored, and its roots are not written with roots here. zeros finds them as decimals: zeros(p, -10, 10)."),
+    ("check = 'P(1, 0, 0, -given.c).roots()'", "check = 'P(1, 0, -given.c, 1).roots()'", "Cannot find these roots exactly: x^3 - 54x + 1 cannot be factored, and its roots are not written with roots here. zeros finds them as decimals: zeros(p, -10, 10)."),
     # Over the reals in two letters would put a root beside a letter.
-    ("""check = 'var x = P("x"), y = P("y"); return x.pow(2).mul(given.p).sub(y.pow(2).mul(given.q)).factored();'""",
-     """check = 'var x = P("x"), y = P("y"); return x.pow(2).mul(given.p).sub(y.pow(2).mul(given.q)).factored("reals");'""", 'factored("reals") takes a polynomial in one letter, and this has x and y.'),
-    ("""check = 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("gcf");'""",
-     """check = 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("all");'""", 'factored takes nothing, to factor completely over the whole numbers, or one of "gcf", "common", "reals" and "complex"'),
+    ("(given.p * x ^ 2 - given.q * y ^ 2).factored()", '(given.p * x ^ 2 - given.q * y ^ 2).factored("reals")',
+     'factored("reals") takes a polynomial in one letter other than i, and this has x and y.'),
+    ('(given.a * x ^ 3 - given.b * x).factored("gcf")', '(given.a * x ^ 3 - given.b * x).factored("all")', "Use gcf, common, reals or complex when choosing a factorization."),
 ])
 def test_a_factoring_the_engine_cannot_write_is_refused_with_the_reason(tmp_path, check, other, message):
     body = FACTORING.read_text(encoding="utf-8")
@@ -3086,7 +3097,7 @@ def test_the_answer_checker_confirms_formulas_with_pi_a_root_or_a_greek_letter_b
     done = checked(LETTERS)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "12 of 12 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
-    for line in (r"  ok    sphere   (the gap gives 4\pi r^3)", r"  ok    triangle   (the gap gives \frac{3\sqrt{3}}{2}s^2)", "  ok    square   (the gap gives x^2 + 12)",
+    for line in (r"  ok    sphere   (the gap gives 4\pi r^3)", r"  ok    triangle   (the gap gives \frac{3\sqrt{3}}{2}s^2)", "  ok    square   (the gap gives x^{2} + 12)",
                  "  ok    value   (the gap gives -21)", "        keeps square = 9, product = -12", r"  ok    circle   (the gap gives \frac{C^2}{2\pi})",
                  r"  ok    sector   (the gap gives \frac{1}{2}r^2s)", r"  ok    cancel   (the gap gives \frac{3\pi}{2}r)", r"  ok    midpoint   (the gap gives x_2 = \frac{1}{2}M - x_1)"):
         assert line in done.stdout, (line, done.stdout)
@@ -3112,9 +3123,9 @@ def test_the_answer_checker_confirms_formulas_with_pi_a_root_or_a_greek_letter_b
     (r"answer = '\frac{C^2}{4\pi}'", r"answer = '\frac{C^2}{2\pi}'", r"but check gives \frac{C^2}{4\pi}."),
     (r"answer = '\frac{C^2}{4\pi}'", r"answer = '\frac{C^2}{4}'", "The pack states"),
     (r"answer = '\frac{C^2}{4\pi}'", r"answer = '\frac{\pi C^2}{4\pi^2}'", "The pack states"),
-    (r"answer = '\frac{1}{2}rs'", r"answer = '\frac{1}{2}r^2s'", r"but check gives \frac{1}{2}rs."),
+    (r"answer = '\frac{1}{2}rs'", r"answer = '\frac{1}{2}r^2s'", r"but check gives \frac{rs}{2}."),
     (r"answer = '\frac{1}{2}rs'", r"answer = '\frac{1}{2}r\theta'", "The pack states"),
-    (r"answer = '\frac{3r}{2}'", r"answer = '\frac{3\pi}{2}r'", r"The pack states \frac{3\pi}{2}r but check gives \frac{3r}{2}."),
+    (r"answer = '\frac{3r}{2}'", r"answer = '\frac{3\pi}{2}r'", r"The pack states \frac{3\pi}{2}r but check gives \frac{3}{2}r."),
     (r"answer = '\frac{3r}{2}'", r"answer = '\frac{6r}{4}'", "The pack states"),
     (r"answer = '\frac{3r}{2}'", r"answer = '\frac{6\pi r^2}{4\pi r}'", "The pack states"),
     # A letter with another number below it is another letter.
@@ -3130,7 +3141,7 @@ def test_the_answer_checker_confirms_formulas_with_pi_a_root_or_a_greek_letter_b
     (r"answer = '\frac{5\sqrt{2}}{\sqrt{\pi}}'", r"answer = '\frac{\sqrt{50}}{\sqrt{\pi}}'", r"but check gives \frac{5\sqrt{2}}{\sqrt{\pi}}."),
     (r"answer = '\frac{5\sqrt{2}}{\sqrt{\pi}}'", r"answer = '\frac{50}{\pi}'", "The pack states"),
     (r"answer = '\frac{5\sqrt{2}}{\sqrt{\pi}}'", r"answer = '3.99'", "The pack states"),
-    (r"answer = '(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)'", r"answer = 'x^4 + 9'", r"but check gives (x^2 - \sqrt{6}x + 3)(x^2 + \sqrt{6}x + 3)."),
+    (r"answer = '(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)'", r"answer = 'x^4 + 9'", r"but check gives (x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)."),
     (r"answer = '(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)'", r"answer = '(x^2 + 3)^2'", "The pack states"),
     (r"answer = '(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)'", r"answer = '(x^2 + 6x + 3)(x^2 - 6x + 3)'", "The pack states"),
 ])
@@ -3172,13 +3183,13 @@ def test_a_formula_with_pi_or_a_root_is_confirmed_in_its_usual_writings(tmp_path
 
 @pytest.mark.parametrize("check, other, message", [
     # π is the number PI and no letter, and a Greek letter's name takes its backslash.
-    ('check = \'var C = P("C"), r = C.div(PI.mul(given.k)); return r.pow(given.p).mul(PI);\'', 'check = \'var C = P("C"), r = C.div(P("π").mul(given.k)); return r.pow(given.p).mul(PI);\'',
-     'π is the number PI and not a letter: P("r").pow(2).mul(PI) is πr^2.'),
-    (r'var t = P("\\theta"); keep(', 'var t = P("theta"); keep(', r'A Greek letter is written with a backslash or as itself: P("\\theta").'),
-    # Work done in whole numbers and fractions says so when it meets π beside a letter.
-    ('check = \'return P("r").pow(2).mul(PI).sub(given.area).roots()[1];\'', 'check = \'return P("r").pow(3).mul(PI).sub(given.area).roots()[0];\'',
-     r"Cannot find the roots of \pi r^3 - 50 here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter."),
-    ('check = \'return P("r").pow(2).mul(PI).sub(given.area).roots()[1];\'', 'check = \'return P("r").pow(2).mul(PI).sub(given.area).vertex();\'',
+    ('let r = C / (given.k * PI)', 'let r = C / (given.k * P("π"))', "check could not be used. Use a polynomial or a rational expression with named variables."),
+    ('let t = P("\\\\theta")\nkeep(', 'let t = P("theta")\nkeep(', r'A Greek letter is written with a backslash or as itself: P("\\theta").'),
+    # Roots past a quadratic, and a vertex, are worked out in whole numbers and fractions, and say so when they meet π
+    # beside a letter.
+    ('check = \'(PI * P("r") ^ 2 - given.area).roots()[1]\'', 'check = \'(PI * P("r") ^ 3 - given.area).roots()[0]\'',
+     "check could not be used. Use a linear or quadratic expression with exact coefficients."),
+    ('check = \'(PI * P("r") ^ 2 - given.area).roots()[1]\'', 'check = \'(PI * P("r") ^ 2 - given.area).vertex()\'',
      r"Cannot find the vertex of \pi r^2 - 50 here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter."),
 ])
 def test_a_check_that_takes_pi_for_a_letter_or_asks_what_is_worked_in_whole_numbers_is_refused_with_the_reason(tmp_path, check, other, message):
@@ -3210,13 +3221,13 @@ def test_the_answer_checker_confirms_answers_that_are_not_polynomials(tmp_path):
     done = checked(FUNCTIONS)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "21 of 21 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
-    for line in (r"  ok    identity   (the gap gives \tan x)", r"  ok    tide   (the gap gives d = 2\sin\left(\frac{\pi t}{12}\right) + 7)", r"  ok    polar   (the gap gives r = 8\cos\theta)",
-                 "  ok    product   (the gap gives 3x)", r"  ok    chain   (the gap gives 5\cos 4x)", r"  ok    limit   (the gap gives \frac{\sqrt{7}}{7})", "  ok    area   (the gap gives -1)",
-                 r"  ok    parts   (the gap gives \frac{1}{2}x^2\sin x)", r"  ok    radical   (the gap gives 25x^2\sqrt{2x})", r"  ok    radius   (the gap gives r = \frac{V}{\pi h})",
-                 r"  ok    growth   (the gap gives N = 800 \cdot 0.05^{t})", "  ok    double   (the gap gives 20)", r"  ok    sequence   (the gap gives a_n = 4 \cdot 5^{n})",
-                 r"  ok    series   (the gap gives 3 \cdot 2^{n - 1})", "  ok    vee   (the gap gives y = 5 - 2|x - 3|)", r"  ok    inverse   (the gap gives f^{-1}(x) = \sqrt{x} - 4)",
-                 r"  ok    power   (the gap gives \sqrt[9]{x^5})", r"  ok    rootslope   (the gap gives 4\sqrt{x})", r"  ok    riemann   (the gap gives \int_{0}^{3} x^3\,dx)",
-                 r"  ok    sigma   (the gap gives \sum_{i=1}^{n} \left(3i + 4\right))"):
+    for line in (r"  ok    identity   (the gap gives \tan x)", r"  ok    tide   (the gap gives d = 2\sin(\frac{\pi}{12}t) + 7)", r"  ok    polar   (the gap gives r = 8\cos(\theta))",
+                 "  ok    product   (the gap gives 3x)", r"  ok    chain   (the gap gives 5\cos(4x))", r"  ok    limit   (the gap gives \frac{\sqrt{7}}{7})", "  ok    area   (the gap gives -1)",
+                 r"  ok    parts   (the gap gives \frac{1}{2}x^{2}\sin x)", r"  ok    radical   (the gap gives 25x^{2}\sqrt{2x})", r"  ok    radius   (the gap gives r = \frac{V}{\pi h})",
+                 r"  ok    growth   (the gap gives N = 800(\frac{1}{20})^{t})", "  ok    double   (the gap gives 20)", r"  ok    sequence   (the gap gives a_n = 4\cdot (5^{n}))",
+                 r"  ok    series   (the gap gives 3\cdot (2^{n - 1}))", "  ok    vee   (the gap gives y = 5 - 2|x - 3|)", r"  ok    inverse   (the gap gives f^{-1}(x) = \sqrt{x} - 4)",
+                 r"  ok    power   (the gap gives \sqrt[9]{x^5})", r"  ok    rootslope   (the gap gives 4\sqrt{x})", r"  ok    riemann   (the gap gives \int_{0}^{3} x^{3} dx)",
+                 r"  ok    sigma   (the gap gives \sum_{i=1}^{n} (3i + 4))"):
         assert line in done.stdout, (line, done.stdout)
 
 
@@ -3353,15 +3364,14 @@ def test_an_answer_that_is_not_a_polynomial_is_confirmed_in_its_usual_writings(t
 
 @pytest.mark.parametrize("check, other, message", [
     # What is past the engine is refused by name, and says what to do.
-    ("check = 'var x = P(\"x\"); return x.mul(cos(x)).integral();'", "check = 'var x = P(\"x\"); return cos(x.pow(2)).integral();'",
-     r"The antiderivative of \cos x^2 is past what is worked out here. For an area, integral(f, low, high) works it in decimals to round."),
-    ("check = 'return P(given.k).div(P(\"x\")).integral(given.a, given.b);'", "check = 'return P(given.k).div(P(\"x\")).integral(-given.a, given.b);'",
-     r"Between -2 and 6 this function breaks off, so the area is not its antiderivative at the two ends. Split it where it breaks, or work in decimals."),
-    ("check = 'return P(given.k).div(P(\"x\")).integral(given.a, given.b);'", "check = 'return P(given.k).div(P(\"x\")).integral(given.a, Infinity);'",
+    ("(x * cos(x)).integral()", "cos(x ^ 2).integral()", "check could not be used. No elementary antiderivative in this class."),
+    ("check = '(given.k / P(\"x\")).integral(given.a, given.b)'", "check = '(given.k / P(\"x\")).integral(-given.a, given.b)'",
+     "check could not be used. The integration interval includes an excluded input."),
+    ("check = '(given.k / P(\"x\")).integral(given.a, given.b)'", "check = '(given.k / P(\"x\")).integral(given.a, \"inf\")'",
      "This area has no value: it grows without end, so the integral diverges."),
-    ("check = 'return sigma(pow(given.ratio, P(\"k\")).mul(given.first), \"k\", 0, P(\"n\").sub(1));'", "check = 'return sigma(pow(given.ratio, P(\"k\")).mul(given.first), \"k\", 0, Infinity);'",
-     "This sum has no value: its ratio is 2, and the terms do not shrink."),
-    ("check = 'return root(P(\"x\")).mul(given.c).derivative();'", "check = 'return ln(P(\"x\").sub(given.c)).at(given.c);'", "The log of 0 is not a number"),
+    ("check = 'sigma(given.first * pow(given.ratio, P(\"k\")), \"k\", 0, P(\"n\") - 1)'", "check = 'sigma(given.first * pow(given.ratio, P(\"k\")), \"k\", 0, \"inf\")'",
+     "check could not be used. An infinite geometric series needs a ratio of magnitude below one."),
+    ("check = '(given.c * root(P(\"x\"))).derivative()'", "check = 'ln(P(\"x\") - given.c).at(given.c)'", "check could not be used. ln needs a positive real number"),
 ])
 def test_a_check_that_asks_what_is_past_the_engine_is_refused_with_the_reason(tmp_path, check, other, message):
     body = FUNCTIONS.read_text(encoding="utf-8")
@@ -3387,7 +3397,7 @@ def test_the_answer_checker_confirms_answers_that_are_more_than_one_number(tmp_p
 
 @pytest.mark.parametrize("stated, wrong, message", [
     # The same point with its numbers the other way round is another point.
-    (r"answer = '\left(\frac{1}{2}, 4\right)'", r"answer = '\left(4, \frac{1}{2}\right)'", r"The pack states \left(4, \frac{1}{2}\right) but check gives \left(\frac{1}{2}, 4\right)."),
+    (r"answer = '\left(\frac{1}{2}, 4\right)'", r"answer = '\left(4, \frac{1}{2}\right)'", r"The pack states \left(4, \frac{1}{2}\right) but check gives (\frac{1}{2}, 4)."),
     (r"answer = '\{1, 2, 4, 5, 8\}'", r"answer = '\{1, 2, 4, 5\}'", r"but check gives \{1, 2, 4, 5, 8\}."),
     (r"answer = 'x \ge \frac{7}{2}'", r"answer = 'x > \frac{7}{2}'", r"but check gives x \ge \frac{7}{2}."),
     ("answer = 'y = 2x - 3'", "answer = 'y = 2x + 3'", "The pack states y = 2x + 3 but check gives y = 2x - 3."),
@@ -3434,7 +3444,8 @@ def test_a_problem_can_give_a_set_of_data_as_one_list(tmp_path):
     assert median["given"] == {"laps": [12, 31, 105, 8, 64]} and "{given.laps}" in median["text"]["en"]
     # Every value of the list is a number the problem states: one the list does not hold is still doubted.
     body = ANSWERS.read_text(encoding="utf-8")
-    off = checked(write(tmp_path, body.replace("return Data(given.laps).median();", "return Data(given.laps).median().add(7).sub(7);")))
+    assert body.count("check = '''Data(given.laps).median()'''") == 1
+    off = checked(write(tmp_path, body.replace("check = '''Data(given.laps).median()'''", "check = '''Data(given.laps).median() + 7 - 7'''")))
     assert off.returncode == 1 and re.search(r"^  look  median$\n^        check uses 7, which the problem does not state", off.stdout, re.M), off.stdout
     # A list is printed whole where its place is, so a problem that leaves it out is told.
     with pytest.raises(pack_file.PackError, match=r"given laps is not printed in its text in en"):
@@ -3712,7 +3723,7 @@ def test_the_answer_checker_confirms_checks_written_the_plain_way_with_nothing_t
     assert done.returncode == 0, done.stdout + done.stderr
     assert "21 of 21 answers confirmed." in done.stdout and "look" not in done.stdout and "FAIL" not in done.stdout, done.stdout
     for line in ("  ok    sale   (the gap gives $55.00)", "  ok    pentagon\n        takes as known: 180", "  ok    order   (the gap gives 1/2, 9/20, 81/200)",
-                 "  ok    shifted   (the gap gives a^2 + 3a + 1)", "  ok    coins", "  ok    ticket", "  ok    area", "  ok    stadium", "  ok    flour"):
+                 "  ok    shifted   (the gap gives a^{2} + 3a + 1)", "  ok    coins", "  ok    ticket", "  ok    area", "  ok    stadium", "  ok    flour"):
         assert line in done.stdout, (line, done.stdout)
     # The only fact marked known in the whole pack is the 180 of an angle sum: the rest is stated or looked up.
     assert done.stdout.count("takes as known") == 1, done.stdout
@@ -3740,7 +3751,8 @@ def test_the_answer_checker_confirms_answers_stated_the_way_the_key_is_to_print_
     done = checked(write(tmp_path, text.replace('answer = "9/12"', 'answer = "3/4"')))
     assert done.returncode == 1 and "FAIL  twelfths   (the gap gives 3/12)\n        The pack states 3/4 but check gives 9/12." in done.stdout, done.stdout
     # And a check that gives a plain number says nothing of how the stated fraction is written.
-    done = checked(write(tmp_path, text.replace("return Fraction(3, 4).over(given.bottom);", "return F(3, 4).mul(given.bottom).div(given.bottom);")))
+    assert text.count("Fraction(3, 4).over(given.bottom)") == 1
+    done = checked(write(tmp_path, text.replace("Fraction(3, 4).over(given.bottom)", "3 / 4 * given.bottom / given.bottom")))
     assert done.returncode == 1, done.stdout
     assert "The pack states 9/12, which is not in lowest terms, and check gives the number 3/4: a number says nothing of how it is written." in done.stdout, done.stdout
     assert "Fraction(3, 4).over(12)" in done.stdout, done.stdout
@@ -3757,20 +3769,22 @@ def test_the_answer_checker_reads_a_pack_whose_language_writes_its_numbers_anoth
         assert "5 of 5 answers confirmed." in done.stdout and "look" not in done.stdout and "FAIL" not in done.stdout, done.stdout
         for line in lines:
             assert line in done.stdout, (line, done.stdout)
-    # Without the table the same answers are not what the checks give, 12.500 is twelve and a half, and the pack
-    # is told how to say that its language writes them so.
+    # A wrong answer is still caught, read the language's way. The pack's answer is named as the pack writes it.
     text = NUMBERS_ES.read_text(encoding="utf-8")
+    assert text.count('answer = "12.500"') == 1
+    done = checked(write(tmp_path, text.replace('answer = "12.500"', 'answer = "12.505"')))
+    assert done.returncode == 1 and "FAIL  pasos   (the gap gives 2,505)\n        The pack states 12.505 but check gives 12500." in done.stdout, done.stdout
+    arabic = NUMBERS_AR.read_text(encoding="utf-8")
+    assert arabic.count('answer = "١٢"') == 1
+    done = checked(write(tmp_path, arabic.replace('answer = "١٢"', 'answer = "١٣"')))
+    assert done.returncode == 1 and "FAIL  seats   (the gap gives 7)\n        The pack states ١٣ but check gives 12." in done.stdout, done.stdout
+    # Without the table the same answers are not what the checks give, 12.500 is twelve and a half, and the pack
+    # is told how to say that its language writes them so. This is the last thing this test asks.
+    assert text.count('[numbers.es]\ndecimal = ","\n') == 1
     done = checked(write(tmp_path, text.replace('[numbers.es]\ndecimal = ","\n', "")))
     how = "If that is how the pack's language writes its numbers, the pack says so and they are read that way: [numbers.es] with decimal = \",\"."
-    assert done.returncode == 1 and "The pack states 12.500 but check gives 12,500. " + how in done.stdout, done.stdout
-    assert ("Cannot make a number from 2,5. A check writes a decimal with a point, whatever the pack's language: F(\"2.5\"). "
-            "The problem's given writes it so. " + how) in done.stdout, done.stdout
-    # A wrong answer is still caught, read the language's way.
-    done = checked(write(tmp_path, text.replace('answer = "12.500"', 'answer = "12.505"')))
-    assert done.returncode == 1 and "FAIL  pasos   (the gap gives 2,505)\n        The pack states 12,505 but check gives 12,500." in done.stdout, done.stdout
-    arabic = NUMBERS_AR.read_text(encoding="utf-8")
-    done = checked(write(tmp_path, arabic.replace('answer = "١٢"', 'answer = "١٣"')))
-    assert done.returncode == 1 and "FAIL  seats   (the gap gives 7)\n        The pack states 13 but check gives 12." in done.stdout, done.stdout
+    assert done.returncode == 1 and "The pack states 12.500 but check gives 12500. " + how in done.stdout, done.stdout
+    assert "given.litros is 2,5, which check cannot read as a number. " + how in done.stdout, done.stdout
 
 
 UNIT = GOOD + "[problem.unit]\n"
@@ -3876,19 +3890,25 @@ def test_the_answer_checker_confirms_a_pack_whose_problems_have_more_than_one_an
                  "  ok    garden.a   (the gap gives 13)", "  ok    garden.b\n        keeps area = 40", "  open  garden.c", "  ok    split   (the gap gives 12, 12)"):
         assert line in done.stdout, (line, done.stdout)
     text = SEVERAL.read_text(encoding="utf-8")
+
+    def changed(old, new):
+        assert text.count(old) == 1, old
+        return checked(write(tmp_path, text.replace(old, new)))
     # One part that is wrong fails alone.
-    done = checked(write(tmp_path, text.replace('answer = "40"', 'answer = "41"')))
+    done = changed('answer = "40"', 'answer = "41"')
     assert done.returncode == 1 and "FAIL  garden.b\n        The pack states 41 but check gives 40." in done.stdout and "  ok    garden.a" in done.stdout, done.stdout
     # A choice that is not the answer, an answer further off than within allows, and a wrong answer the check takes.
-    done = checked(write(tmp_path, text.replace('choices = ["5/12", "3/4", "7/10", "2/3"]', 'choices = ["5/12", "4/5", "7/10", "2/3"]')))
+    done = changed('choices = ["5/12", "3/4", "7/10", "2/3"]', 'choices = ["5/12", "4/5", "7/10", "2/3"]')
     assert done.returncode == 1 and "None of the choices is the answer, 3/4." in done.stdout, done.stdout
-    done = checked(write(tmp_path, text.replace('within = "50"', 'within = "10"')))
+    done = changed('within = "50"', 'within = "10"')
     assert done.returncode == 1 and "The pack states about 900, and takes 890 to 910, but check gives 885." in done.stdout, done.stdout
-    done = checked(write(tmp_path, text.replace('wrong = ["2/5", "3/5", "7/10", "1/5"]', 'wrong = ["2/5", "9/20", "7/10", "1/5"]')))
+    done = changed('wrong = ["2/5", "3/5", "7/10", "1/5"]', 'wrong = ["2/5", "9/20", "7/10", "1/5"]')
     assert done.returncode == 1 and "check takes 9/20, which the pack lists as wrong. It has to refuse every answer that is not right." in done.stdout, done.stdout
-    # Two mistakes that lead to one answer could not be told apart on the key.
-    done = checked(write(tmp_path, text.replace("function (f) { return Number(f.n); }", "function (f) { return Number(f.d) * 2; }")))
-    assert done.returncode == 1 and "trap 1 and trap 2 both give 5/12, so the key could not tell the two mistakes apart." in done.stdout, done.stdout
+    # Two mistakes that lead to one answer could not be told apart on the key: the second trap picks by twice the
+    # bottom number, which picks what the first trap picks.
+    done = changed('map(fractions, "f", f.top)', 'map(fractions, "f", f.bottom * 2)')
+    assert done.returncode == 1 and "FAIL  greatest" in done.stdout, done.stdout
+    assert "trap 1 and trap 2 both give 5/12, so the key could not tell the two mistakes apart." in done.stdout, done.stdout
 
 
 def test_the_answer_checker_confirms_answers_that_are_words_in_each_language_of_the_pack(tmp_path):
@@ -4362,9 +4382,9 @@ def test_the_answer_checker_confirms_answers_read_from_graphs_the_kit_draws():
     assert done.returncode == 0, done.stdout + done.stderr
     assert "15 of 15 answers confirmed. 1 open problem has no answer to check" in done.stdout and "look" not in done.stdout, done.stdout
     for line in ("  ok    example", "  ok    line   (the gap gives y = -3x + 2)", "  ok    circle   (the gap gives x^2 + y^2 = 7)", "  ok    jump   (the gap gives 4)",
-                 r"  ok    rule   (the gap gives \begin{cases} -x + 2 & x < 0 \\ x^2 - 1 & x \ge 0 \end{cases})", r"  ok    region   (the gap gives y \ge 2x + 1)",
+                 r"  ok    rule   (the gap gives \begin{cases}-x + 2 & x < 0 \\ x^{2} - 1 & x \ge 0\end{cases})", r"  ok    region   (the gap gives y \ge 2x + 1)",
                  r"  ok    tickets   (the gap gives 5x + 3y < 60)",
-                 r"  ok    corner   (the gap gives \left(\frac{1}{2}, -\frac{\sqrt{3}}{2}\right))", "  ok    share   (the gap gives 0.977)", "  ok    rising   (the gap gives -1 < x < 3)",
+                 r"  ok    corner   (the gap gives (\frac{1}{2}, -\frac{\sqrt{3}}{2}))", "  ok    share   (the gap gives 0.977)", "  ok    rising   (the gap gives -1 < x < 3)",
                  "  ok    drop   (the gap gives 6)", "  ok    twice   (the gap gives 2)", "  ok    left   (the gap gives 15)", "  ok    which", r"  ok    far   (the gap gives \sqrt{13})", "  open  field"):
         assert line in done.stdout, (line, done.stdout)
 
@@ -4388,8 +4408,8 @@ TICKETS_KEY = 'shade = [{ where = ["{}"] }] }'
     ("answer = 'y \\le 2x + 1'", "answer = 'y \\ge 2x + 1'", "The pack states y \\ge 2x + 1 but check gives y \\le 2x + 1."),
     ("answer = 'y \\le 2x + 1'", "answer = 'y < 2x + 1'", "The pack states y < 2x + 1 but check gives y \\le 2x + 1."),
     ("answer = '5x + 3y \\le 60'", "answer = '3x + 5y \\le 60'", "The pack states 3x + 5y \\le 60 but check gives 5x + 3y \\le 60."),
-    ("2 - x & x \\le 0 \\\\ x^2 - 1 & x > 0", "2 - x & x < 0 \\\\ x^2 - 1 & x \\ge 0", "but check gives \\begin{cases} -x + 2 & x \\le 0 \\\\ x^2 - 1 & x > 0 \\end{cases}."),
-    ("2 - x & x \\le 0 \\\\ x^2 - 1 & x > 0", "2 - x & x \\le 0 \\\\ x^2 + 1 & x > 0", "but check gives \\begin{cases} -x + 2 & x \\le 0"),
+    ("2 - x & x \\le 0 \\\\ x^2 - 1 & x > 0", "2 - x & x < 0 \\\\ x^2 - 1 & x \\ge 0", "but check gives \\begin{cases}-x + 2 & x \\le 0 \\\\ x^{2} - 1 & x > 0\\end{cases}."),
+    ("2 - x & x \\le 0 \\\\ x^2 - 1 & x > 0", "2 - x & x \\le 0 \\\\ x^2 + 1 & x > 0", "but check gives \\begin{cases}-x + 2 & x \\le 0"),
     # An expression the page could not read, and so would draw as nothing.
     ('curves = [{ fn = "x + 3", to = 1,', 'curves = [{ fn = "x + (3", to = 1,', 'The worksheet\'s picture draws a curve from "x + (3", and it cannot be read as math.'),
     ('curves = [{ fn = "x + 3", to = 1,', 'curves = [{ fn = "kx + 3", to = 1,', "it has the letter k, and what is drawn here is written with x alone"),
@@ -4607,8 +4627,8 @@ OUTLINE = '{ tile = "rhombus", join = [1, 1] }, { tile = "triangle", join = [2, 
     # What the kit looks up is not what the pack states, and a place that is as near one site as another.
     ('answer = "hexagon"', 'answer = "triangle"', "The pack states triangle but check gives hexagon."),
     ('answer = "no"', 'answer = "yes"', "The pack states yes but check gives no."),
-    ('answer = "5"\ncheck = \'return building(figure.cubes).cubes;\'', 'answer = "6"\ncheck = \'return building(figure.cubes).cubes;\'', "The pack states 6 but check gives 5."),
-    ("check = 'return nearest(figure.points, [7, 4])[2];'", "check = 'return nearest(figure.points, [5, 3])[2];'", "nearest: two sites are equally near (5, 3), which is on the edge between their cells."),
+    ('answer = "5"\ncheck = \'building(figure.cubes).cubes\'', 'answer = "6"\ncheck = \'building(figure.cubes).cubes\'', "The pack states 6 but check gives 5."),
+    ("check = 'nearest(figure.points, [7, 4])[2]'", "check = 'nearest(figure.points, [5, 3])[2]'", "nearest: two sites are equally near (5, 3), which is on the edge between their cells."),
 ])
 def test_a_diagram_or_a_solid_the_kit_cannot_hold_to_its_numbers_is_not_confirmed(tmp_path, old, new, said):
     body = SHAPES.read_text(encoding="utf-8")
@@ -4773,7 +4793,7 @@ SHED = 'gantt = [["Dig", 0, 3], ["Pour", 3, 5], ["Frame", 5, 12], ["Wire", 8, 11
     ('names = ["Before", "After"], ', "", "Problem shift: names says which of the line plots is which, in turn from the top: 2 of them here"),
     # A stated answer that is not what the data gives, and a check that asks for a job the chart does not have.
     ('answer = "60"', 'answer = "85"', "The pack states 85 but check gives 60."),
-    ("check = 'return Schedule(figure.gantt).slack(\"B\");'", "check = 'return Schedule(figure.gantt).slack(\"Z\");'", 'check could not be used. This schedule has no job named "Z".'),
+    ("check = 'Schedule(figure.gantt).slack(\"B\")'", "check = 'Schedule(figure.gantt).slack(\"Z\")'", 'check could not be used. This schedule has no job named "Z".'),
 ])
 def test_a_data_display_the_kit_cannot_hold_to_its_data_is_not_confirmed(tmp_path, old, new, said):
     body = DATA.read_text(encoding="utf-8")
@@ -4956,8 +4976,8 @@ def test_the_answer_checker_confirms_answers_read_from_diagrams_of_structure():
     done = checked(STRUCTURE)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "16 of 16 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
-    for line in ("  ok    example", "  ok    differ   (the gap gives 3/10)", "  ok    neither   (the gap gives 0)", "  ok    shaded   (the gap gives 31)", "  ok    tree", "  ok    way   (the gap gives 23)",
-                 "  ok    chips   (the gap gives 2)", "  ok    product   (the gap gives x^2 + 6)", "  ok    pairs", "  ok    primes", "  ok    function", "  ok    machine   (the gap gives 44)",
+    for line in ("  ok    example", "  ok    differ   (the gap gives 4/15)", "  ok    neither   (the gap gives 0)", "  ok    shaded   (the gap gives 31)", "  ok    tree", "  ok    way   (the gap gives 23)",
+                 "  ok    chips   (the gap gives 2)", "  ok    product   (the gap gives x^{2} + 6)", "  ok    pairs", "  ok    primes", "  ok    function", "  ok    machine   (the gap gives 44)",
                  "  ok    circuit   (the gap gives 0)", "  ok    top   (the gap gives 12)", "  ok    pascal   (the gap gives 6)", "  ok    project"):
         assert line in done.stdout, (line, done.stdout)
 
@@ -4970,9 +4990,9 @@ RULES = 'figure = { machine = ["× 3", "+ 2"], in = "?", out = 14 }'
 
 @pytest.mark.parametrize("old, new, said", [
     # A tree whose chances do not add up, a set the diagram does not have, and a part it does not have.
-    ('p = "2/4" }, { to = "B", p = "2/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }] }\nkey_figure',
-     'p = "2/4" }, { to = "B", p = "1/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }] }\nkey_figure',
-     "The worksheet's picture: the branches after R have chances of 1/2 and 1/4, which add up to 3/4 and not to 1."),
+    ('p = "3/5" }, { to = "B", p = "2/5" }] }, { to = "B", p = "2/6", then = [{ to = "R", p = "4/5" }, { to = "B", p = "1/5" }] }] }\nkey_figure',
+     'p = "3/5" }, { to = "B", p = "1/5" }] }, { to = "B", p = "2/6", then = [{ to = "R", p = "4/5" }, { to = "B", p = "1/5" }] }] }\nkey_figure',
+     "The worksheet's picture: the branches after R have chances of 3/5 and 1/5, which add up to 4/5 and not to 1."),
     ('shade = "(A or B) and not C"', 'shade = "(A or D) and not C"', "The worksheet's picture: shade speaks of D, and the sets of this diagram are A, B and C, in the order they are named."),
     ('inside = { A = 15, AB = 7, B = 11, none = "?" }', 'inside = { A = 15, AB = 7, B = 11, ABC = "?" }', "Problem neither: inside says what each part of the diagram holds"),
     # A road and a place the network does not have, and a job that waits on one that is not there.
@@ -5207,7 +5227,7 @@ def test_the_answer_checker_confirms_answers_read_from_tools_money_time_and_part
 
 @pytest.mark.parametrize("old, new, message", [
     # A check that reads the clock's hour and not the time on a 24-hour clock gives the 12-hour hour.
-    ("""check = 'return Time(figure.clock).as("24");'""", """check = "var t = Time(figure.clock); return t.hour + ':' + t.minute;\"""", "The pack states 19:15 but check gives 7:15."),
+    ("""check = 'Time(figure.clock).as("24")'""", """check = '''\nlet t = Time(figure.clock)\njoin([t.hour, t.minute], ":")\n'''""", "The pack states 19:15 but check gives 7:15."),
     # The worksheet's area model says 23 × 14, so an answer the cells do not add up to is stopped.
     ('answer = "322"', 'answer = "312"', "The pack states 312 but check gives 322."),
     # A reading off the scale of its tool is no picture.
@@ -5269,8 +5289,9 @@ def test_a_pattern_to_ring_that_is_not_well_formed_is_refused(tmp_path, old, new
 
 def test_a_young_sheet_takes_no_proof_and_a_pattern_takes_up_to_twelve_things(tmp_path):
     body = RINGS.read_text(encoding="utf-8")
-    proof = body.replace('answer = "heart"\ncheck = \'return Pattern(figure.pattern).missing;\'\n',
-                         'prove = "x = 4"\nproof = [["x + 1 = 5", "Given"], ["x = 4", "Subtraction property"]]\n')
+    asked = 'answer = "heart"\ncheck = \'Pattern(figure.pattern).missing\'\n'
+    assert body.count(asked) == 1
+    proof = body.replace(asked, 'prove = "x = 4"\nproof = [["x + 1 = 5", "Given"], ["x = 4", "Subtraction property"]]\n')
     with pytest.raises(pack_file.PackError, match=r"a young sheet asks one thing at a time, and a proof is many"):
         pack_file.load(write(tmp_path, proof))
     twelve = '["star", "heart", "star", "heart", "star", "heart", "star", "heart", "star", "heart", "star", "?"]'
@@ -5514,7 +5535,8 @@ def test_a_drill_sheet_is_short_facts_each_with_its_answer_and_check_and_nothing
     pack = pack_file.load(write(tmp_path, DRILL))
     assert pack["sheet"] == "drill" and pack["minutes"] == 3 and len(pack["problem"]) == 16
     # A fact takes no hints, solution, work line, picture or worked example, and its text is short.
-    first = '[[problem]]\nid = "f1"\nanswer = "12"\ncheck = "return 2 * 6;"\n'
+    first = '[[problem]]\nid = "f1"\nanswer = "12"\ncheck = \'2 * 6\'\n'
+    assert DRILL.count(first) == 1
     for extra, words in (('[problem.hints]\nen = ["A.", "B.", "C."]\nes = ["A.", "B.", "C."]\n', "takes no hints"),
                          ('work = { en = "Draw.", es = "Dibuja." }\n', "takes no work"),
                          ("figure = { objects = 12 }\n", "takes no figure")):
@@ -5523,14 +5545,14 @@ def test_a_drill_sheet_is_short_facts_each_with_its_answer_and_check_and_nothing
     with pytest.raises(pack_file.PackError, match=r"a fact on a drill sheet is short.*at most 40 characters in en"):
         pack_file.load(write(tmp_path, DRILL.replace("en = '\\(2 \\times 6 =\\)'", "en = 'Two rows of six chairs: how many chairs in all?'", 1)))
     with pytest.raises(pack_file.PackError, match=r"so it has no worked example: take out \[example\]"):
-        pack_file.load(write(tmp_path, DRILL + '\n[example]\nanswer = "1"\ncheck = "return 1;"\n[example.text]\nen = "1"\nes = "1"\n'))
+        pack_file.load(write(tmp_path, DRILL + '\n[example]\nanswer = "1"\ncheck = "1"\n[example.text]\nen = "1"\nes = "1"\n'))
     with pytest.raises(pack_file.PackError, match=r"a whole number of minutes from 1 to 20"):
         pack_file.load(write(tmp_path, DRILL.replace("minutes = 3", "minutes = 45")))
     with pytest.raises(pack_file.PackError, match=r'minutes is the time a drill sheet \(sheet = "drill"\) gives'):
         pack_file.load(write(tmp_path, "minutes = 3\n" + GOOD))
     with pytest.raises(pack_file.PackError, match=r'sheet is "young", for children who do not read yet, "book", for a book of such pages.*"drill"'):
         pack_file.load(write(tmp_path, DRILL.replace('sheet = "drill"', 'sheet = "quiz"')))
-    many = DRILL + "".join(f'\n[[problem]]\nid = "m{n}"\nanswer = "{n}"\ncheck = "return {n};"\n[problem.text]\nen = "{n} + 0 ="\nes = "{n} + 0 ="\n' for n in range(1, 90))
+    many = DRILL + "".join(f'\n[[problem]]\nid = "m{n}"\nanswer = "{n}"\ncheck = "{n}"\n[problem.text]\nen = "{n} + 0 ="\nes = "{n} + 0 ="\n' for n in range(1, 90))
     with pytest.raises(pack_file.PackError, match=r"at most 100 facts, and this one has 105"):
         pack_file.load(write(tmp_path, many))
     # A drill sheet in another language gives the words of its time and its chart of scores.

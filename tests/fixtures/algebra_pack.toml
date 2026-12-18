@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.AR.3.1"]
 
@@ -9,7 +10,7 @@ en = "Divides both sides by x and loses a solution, and leaves answers unsimplif
 
 [example]
 answer = "2, 3"
-check = 'return P(given.a, given.b, given.c).roots();'
+check = 'P(given.a, given.b, given.c).roots()'
 [example.given]
 a = 1
 b = -5
@@ -23,12 +24,12 @@ en = ['Factor the left side: \((x - 2)(x - 3) = 0\).', 'A product is 0 when a fa
 id = "p1"
 level = "practice"
 form = "direct"
-trap = 'return given.k;'   # divides both sides by x and keeps only x = 3
+trap = 'given.k'   # divides both sides by x and keeps only x = 3
 answer = "0, 3"
 check = '''
-// x^2 = kx is x^2 - kx = 0.
-var x = P("x");
-return x.pow(2).sub(x.mul(given.k)).roots();
+# x^2 = kx is x^2 - kx = 0.
+let x = P("x")
+(x ^ 2 - x * given.k).roots()
 '''
 [problem.given]
 k = 3
@@ -50,7 +51,7 @@ level = "stretch"
 form = "backwards"
 answer = '2\sqrt{3}'
 show_as = "math"
-check = 'return root(given.area);'
+check = 'root(given.area)'
 [problem.given]
 area = 12
 [problem.unit]
@@ -71,15 +72,15 @@ en = "Write the side as a root, then simplify it."
 id = "p3"
 level = "challenge"
 form = "missing"
-trap = 'return P(given.a, 0, -given.c).div(given.a).mul(given.a);'   # stops after the common factor, which leaves the expression as it was
+trap = 'P(given.a, 0, -given.c) / given.a * given.a'   # stops after the common factor, which leaves the expression as it was
 answer = '2(x + 2)(x - 2)'
 show_as = "math"
-check = 'return P(given.a, 0, -given.c).factored();'
+check = 'P(given.a, 0, -given.c).factored()'
 cross_check = '''
-// Multiply the factors back out and compare with the expression.
-var x = P("x"), product = x.add(2).mul(x.sub(2)).mul(2);
-if (!product.eq(P(given.a, 0, -given.c))) { return "the factors do not multiply back"; }
-return product.factored();
+# Multiply the factors back out and compare with the expression.
+let x = P("x")
+let product = (x + 2) * (x - 2) * 2
+if product == P(given.a, 0, -given.c) { product.factored() } else { "the factors do not multiply back" }
 '''
 [problem.given]
 a = 2

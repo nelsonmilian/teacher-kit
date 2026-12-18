@@ -1,3 +1,4 @@
+checker = "dsl"
 langs = ["es"]
 benchmarks = ["MA.5.NSO.2.3", "MA.4.M.2.2"]
 
@@ -11,7 +12,7 @@ decimal = ","
 
 [example]
 answer = "7,5"
-check = 'return F(given.litros).mul(3);'
+check = 'given.litros * 3'
 [example.given]
 litros = "2,5"
 [example.text]
@@ -24,8 +25,8 @@ id = "pasos"
 level = "practice"
 form = "direct"
 answer = "12.500"
-check = 'return F("2500").mul(5);'
-trap = 'return F("2500").add(5);'       # suma donde hay que multiplicar
+check = '2500 * 5'
+trap = '2500 + 5'       # suma donde hay que multiplicar
 [problem.unit]
 es = { one = "paso", other = "pasos" }
 [problem.text]
@@ -42,7 +43,11 @@ id = "precio"
 level = "practice"
 form = "direct"
 answer = "3,75 €"
-check = 'var total = F(given.kilo).mul(F("1.5")); keep("total", total, "decimal"); return total;'      # a check writes numbers the kit's way
+check = '''
+let total = given.kilo * 1.5
+keep("total", total, "decimal")
+total
+'''      # a check writes numbers the kit's way
 [problem.given]
 kilo = "2,50"
 [problem.text]
@@ -59,7 +64,7 @@ id = "mitades"
 level = "stretch"
 form = "cases"
 answer = "1,25; 3,75"
-check = 'return [F(given.cinta).div(4), F(given.cinta).mul(3).div(4)];'
+check = '[given.cinta / 4, given.cinta * 3 / 4]'
 [problem.given]
 cinta = 5
 [problem.text]
@@ -76,7 +81,7 @@ id = "recta"
 level = "practice"
 form = "missing"
 answer = "2,5"
-check = 'return F(figure.points[0][0]);'
+check = 'figure.points[0][0]'
 [problem.figure]
 line = [0, 5]
 step = "0.5"

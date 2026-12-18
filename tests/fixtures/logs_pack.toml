@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.NSO.1.6", "MA.912.AR.5.2"]
 
@@ -9,7 +10,7 @@ en = "Divides the number by the base, or swaps the base and the number."
 
 [example]
 answer = "4"
-check = 'return log(given.value, given.base);'
+check = 'log(given.value, given.base)'
 [example.given]
 base = 2
 value = 16
@@ -22,9 +23,9 @@ en = ['A logarithm asks for a power: what power of {given.base} gives {given.val
 id = "p1"
 level = "practice"
 form = "direct"
-trap = 'return F(given.value, given.base);'   # divides the number by the base
+trap = 'given.value / given.base'   # divides the number by the base
 answer = "5"
-check = 'return log(given.value, given.base);'
+check = 'log(given.value, given.base)'
 [problem.given]
 base = 3
 value = 243
@@ -44,9 +45,9 @@ en = "Write the powers of the base until you reach the number."
 id = "p2"
 level = "stretch"
 form = "backwards"
-trap = 'return log(given.base, given.value);'   # swaps the base and the number
+trap = 'log(given.base, given.value)'   # swaps the base and the number
 answer = "4/3"
-check = 'return log(given.value, given.base);'
+check = 'log(given.value, given.base)'
 [problem.given]
 base = 8
 value = 16
@@ -68,7 +69,7 @@ level = "stretch"
 form = "direct"
 answer = "25.4"
 show_as = "decimal"
-check = 'return rounded(10 * Math.log10(given.times), 0.1);'
+check = 'rounded(10 * log(given.times, 10), 0.1)'
 [problem.given]
 times = 350
 [problem.unit]
@@ -89,12 +90,12 @@ en = "Write what you typed into the calculator."
 id = "p4"
 level = "challenge"
 form = "missing"
-trap = 'return log(given.bottom, given.base);'   # loses the "one over"
+trap = 'log(given.bottom, given.base)'   # loses the "one over"
 answer = "-5/2"
-check = 'return log(F(1, given.bottom), given.base);'
+check = 'log(1 / given.bottom, given.base)'
 cross_check = '''
-// Both are powers of 2: divide the power that gives one by the power that gives the other.
-return log(F(1, given.bottom), 2).div(log(given.base, 2));
+# Both are powers of 2: divide the power that gives one by the power that gives the other.
+log(1 / given.bottom, 2) / log(given.base, 2)
 '''
 [problem.given]
 base = 4

@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 8
 benchmarks = ["MA.8.AR.3.3"]
 
@@ -8,7 +9,7 @@ en = "Answers of many kinds"
 # builds the answer as what it is (a point, a set, a time), and the pack states it the way the key should print it.
 [example]
 answer = "(2, 5)"
-check = "return Point(given.ax, given.ay).midpoint(Point(given.bx, given.by));"
+check = "Point(given.ax, given.ay).midpoint(Point(given.bx, given.by))"
 [example.given]
 ax = -1
 ay = 3
@@ -25,8 +26,8 @@ level = "practice"
 form = "direct"
 answer = '\left(\frac{1}{2}, 4\right)'
 show_as = "math"
-check = '''return Point(given.ax, given.ay).midpoint(Point(given.bx, given.by));'''
-trap = '''return Point(given.bx, given.by).sub(Point(given.ax, given.ay));'''
+check = '''Point(given.ax, given.ay).midpoint(Point(given.bx, given.by))'''
+trap = '''Point(given.bx, given.by).sub(Point(given.ax, given.ay))'''
 [problem.given]
 ax = -2
 ay = 1
@@ -47,8 +48,8 @@ level = "practice"
 form = "missing"
 answer = '\{1, 2, 4, 5, 8\}'
 show_as = "math"
-check = '''return SetOf(given.red).union(SetOf(given.blue));'''
-trap = '''return SetOf(given.red).intersect(SetOf(given.blue));'''
+check = '''SetOf(given.red).union(SetOf(given.blue))'''
+trap = '''SetOf(given.red).intersect(SetOf(given.blue))'''
 [problem.given]
 red = [1, 2, 4]
 blue = [2, 5, 8]
@@ -66,7 +67,10 @@ id = "words_set"
 level = "practice"
 form = "backwards"
 answer = '{HH, HT, TH, TT}'
-check = '''var out = []; given.sides.forEach(function (a) { given.sides.forEach(function (b) { out.push(a + b); }); }); return SetOf(out);'''
+check = '''
+# Each side of the first coin beside each side of the second.
+SetOf(flat(map(given.sides, "a", map(given.sides, "b", join([a, b], "")))))
+'''
 [problem.given]
 sides = ["H", "T"]
 [problem.text]
@@ -84,8 +88,8 @@ level = "practice"
 form = "direct"
 answer = 'x \ge \frac{7}{2}'
 show_as = "math"
-check = '''return P("x").mul(given.each).sub(given.fee).where(">=", given.goal);'''
-trap = '''return P("x").mul(given.each).sub(given.fee).where("<=", given.goal);'''
+check = '''P("x").mul(given.each).sub(given.fee).where(">=", given.goal)'''
+trap = '''P("x").mul(given.each).sub(given.fee).where("<=", given.goal)'''
 [problem.given]
 each = 2
 fee = 3
@@ -105,7 +109,7 @@ level = "practice"
 form = "missing"
 answer = '(-\infty, -3) \cup (3, \infty)'
 show_as = "math"
-check = '''return P("x").pow(2).sub(given.c).where(">", 0);'''
+check = '''P("x").pow(2).sub(given.c).where(">", 0)'''
 [problem.given]
 c = 9
 [problem.text]
@@ -123,8 +127,8 @@ level = "practice"
 form = "backwards"
 answer = 'y = 2x - 3'
 show_as = "math"
-check = '''return Line(Point(given.ax, given.ay), Point(given.bx, given.by));'''
-trap = '''return Line(Point(given.ax, given.ay), Point(given.by, given.bx));'''
+check = '''Line(Point(given.ax, given.ay), Point(given.bx, given.by))'''
+trap = '''Line(Point(given.ax, given.ay), Point(given.by, given.bx))'''
 [problem.given]
 ax = 1
 ay = -1
@@ -144,8 +148,9 @@ id = "model"
 level = "practice"
 form = "direct"
 answer = '7 × n = 56'
-check = '''return Equation(Product(given.boxes, "n"), given.pens);'''
-trap = '''return Equation(Sum(given.boxes, "n"), given.pens);'''
+show_as = "math"
+check = '''Equation(Product(given.boxes, "n"), given.pens)'''
+trap = '''Equation(Sum(given.boxes, "n"), given.pens)'''
 [problem.given]
 boxes = 7
 pens = 56
@@ -164,7 +169,7 @@ level = "practice"
 form = "missing"
 answer = '2^3 \times 3 \times 7'
 show_as = "math"
-check = '''return primes(given.n);'''
+check = '''primePowers(given.n)'''
 [problem.given]
 n = 168
 [problem.text]
@@ -181,7 +186,7 @@ id = "expanded"
 level = "practice"
 form = "backwards"
 answer = '5,000 + 60 + 2'
-check = '''return expanded(given.n);'''
+check = '''expanded(given.n)'''
 [problem.given]
 n = 5062
 [problem.text]
@@ -199,8 +204,8 @@ level = "practice"
 form = "direct"
 answer = '8.4 \times 10^{7}'
 show_as = "math"
-check = '''return F(given.a).mul(given.b);'''
-trap = '''return F(given.a).add(given.b);'''
+check = '''F(given.a).mul(given.b)'''
+trap = '''F(given.a).add(given.b)'''
 [problem.given]
 a = "2.1 × 10^3"
 b = "4 × 10^4"
@@ -218,7 +223,7 @@ id = "repeating"
 level = "practice"
 form = "missing"
 answer = '0.\overline{45}'
-check = '''return F(given.top, given.bottom);'''
+check = '''F(given.top, given.bottom)'''
 [problem.given]
 top = 5
 bottom = 11
@@ -236,8 +241,8 @@ id = "time"
 level = "practice"
 form = "backwards"
 answer = '2:05 p.m.'
-check = '''return Time(given.start).add(given.minutes);'''
-trap = '''return Time(given.start).sub(given.minutes);'''
+check = '''Time(given.start).add(given.minutes)'''
+trap = '''Time(given.start).sub(given.minutes)'''
 [problem.given]
 start = "11:40 a.m."
 minutes = 145
@@ -255,7 +260,7 @@ id = "amount"
 level = "practice"
 form = "direct"
 answer = '2 h 25 min'
-check = '''return Amount(given.minutes, "min").as("h", "min");'''
+check = '''Amount(given.minutes, "min").as("h", "min")'''
 [problem.given]
 minutes = 145
 [problem.text]
@@ -272,7 +277,7 @@ id = "remainder"
 level = "practice"
 form = "missing"
 answer = '9 R 3'
-check = '''return divide(given.pens, given.cups);'''
+check = '''divide(given.pens, given.cups)'''
 [problem.given]
 pens = 48
 cups = 5
@@ -290,8 +295,8 @@ id = "ratio"
 level = "practice"
 form = "backwards"
 answer = '3:4'
-check = '''return Ratio(given.cats, given.dogs).simplest();'''
-trap = '''return Ratio(given.dogs, given.cats).simplest();'''
+check = '''Ratio(given.cats, given.dogs).simplest()'''
+trap = '''Ratio(given.dogs, given.cats).simplest()'''
 [problem.given]
 cats = 18
 dogs = 24
@@ -309,7 +314,9 @@ id = "groups"
 level = "practice"
 form = "direct"
 answer = 'even: 4, 10; odd: 7, 9, 13'
-check = '''return Groups({ even: given.all.filter(function (n) { return mod(n, 2) === 0; }), odd: given.all.filter(function (n) { return mod(n, 2) === 1; }) });'''
+check = '''
+Groups(record("even", filter(given.all, "n", mod(n, 2) == 0), "odd", filter(given.all, "n", mod(n, 2) == 1)))
+'''
 [problem.given]
 all = [4, 7, 9, 10, 13]
 [problem.text]
@@ -327,7 +334,7 @@ level = "practice"
 form = "missing"
 answer = '\begin{bmatrix} 5 & 1 \\ 4 & 6 \end{bmatrix}'
 show_as = "math"
-check = '''return Matrix(figure.table.slice(0, 2)).add(Matrix(figure.table.slice(2)));'''
+check = '''Matrix(slice(figure.table, 0, 2)) + Matrix(slice(figure.table, 2))'''
 figure = { table = [[2, 0], [1, 5], [3, 1], [3, 1]] }
 [problem.text]
 en = '''The table's first two rows are matrix A and its last two are matrix B. Find A + B.'''
@@ -344,8 +351,8 @@ level = "practice"
 form = "backwards"
 answer = '\lnot q \to \lnot p'
 show_as = "math"
-check = '''return Logic(given.said).contrapositive();'''
-trap = '''return Logic(given.said).converse();'''
+check = '''Logic(given.said).contrapositive()'''
+trap = '''Logic(given.said).converse()'''
 [problem.given]
 said = "p → q"
 [problem.text]
@@ -362,7 +369,7 @@ id = "words"
 level = "practice"
 form = "direct"
 answer = 'four hundred seven'
-check = '''return words(given.n);'''
+check = '''words(given.n)'''
 [problem.given]
 n = 407
 [problem.text]
@@ -379,7 +386,7 @@ id = "roman"
 level = "practice"
 form = "missing"
 answer = 'XXIX'
-check = '''return roman(given.n);'''
+check = '''roman(given.n)'''
 [problem.given]
 n = 29
 [problem.text]
@@ -396,7 +403,7 @@ id = "median"
 level = "practice"
 form = "backwards"
 answer = '31'
-check = '''return Data(given.laps).median();'''
+check = '''Data(given.laps).median()'''
 [problem.unit]
 en = "seconds"
 [problem.given]
@@ -415,7 +422,7 @@ id = "quartiles"
 level = "practice"
 form = "direct"
 answer = '6'
-check = '''return Data(given.scores).iqr();'''
+check = '''Data(given.scores).iqr()'''
 [problem.given]
 scores = [3, 5, 6, 7, 8, 10, 11, 12, 14]
 [problem.text]
@@ -432,8 +439,8 @@ id = "choose"
 level = "practice"
 form = "missing"
 answer = '126'
-check = '''return choose(given.n, given.r);'''
-trap = '''return arrange(given.n, given.r);'''
+check = '''choose(given.n, given.r)'''
+trap = '''arrange(given.n, given.r)'''
 [problem.given]
 n = 9
 r = 4
@@ -451,7 +458,7 @@ id = "floor"
 level = "practice"
 form = "backwards"
 answer = '8'
-check = '''return floor(F(given.have).div(given.each));'''
+check = '''floor(F(given.have).div(given.each))'''
 [problem.given]
 have = "0.80"
 each = "0.10"
@@ -469,7 +476,7 @@ id = "normal"
 level = "practice"
 form = "direct"
 answer = '0.9332'
-check = '''return rounded(normal(given.mean, given.sd).below(given.x), 0.0001);'''
+check = '''rounded(normal(given.mean, given.sd).below(given.x), 0.0001)'''
 [problem.given]
 mean = 50
 sd = 8
@@ -488,7 +495,7 @@ id = "zeros"
 level = "practice"
 form = "missing"
 answer = '-2.11, 0.25, 1.86'
-check = '''return zeros(P(1, 0, -given.c, given.d), given.low, given.high).map(function (x) { return rounded(x, 0.01); });'''
+check = '''rounded(zeros(P(1, 0, -given.c, given.d), given.low, given.high), 0.01)'''
 [problem.given]
 c = 4
 d = 1
@@ -508,7 +515,7 @@ id = "system"
 level = "practice"
 form = "backwards"
 answer = '(2, -1, 3)'
-check = '''return Point(solve(figure.table));'''
+check = '''Point(solve(figure.table))'''
 figure = { table = [[1, 1, 1, 4], [2, -1, 1, 8], [1, 2, -1, -3]] }
 [problem.text]
 en = '''Each row of the table is the numbers in front of x, y and z in one equation, and then what they come to. Solve the three equations.'''
@@ -525,7 +532,7 @@ level = "practice"
 form = "direct"
 answer = '[2, 6) \cup (6, \infty)'
 show_as = "math"
-check = '''return Interval(given.from, Infinity, "[)").except(given.hole);'''
+check = '''Interval(given.from, "inf", "[)").except(given.hole)'''
 [problem.given]
 from = 2
 hole = 6
@@ -543,8 +550,8 @@ id = "tables"
 level = "practice"
 form = "missing"
 answer = '8'
-check = '''return Math.ceil(given.guests / given.seats);'''
-trap = '''return Math.floor(given.guests / given.seats);'''
+check = '''ceil(given.guests / given.seats)'''
+trap = '''floor(given.guests / given.seats)'''
 [problem.given]
 guests = 45
 seats = 6
@@ -562,7 +569,13 @@ id = "rate"
 level = "practice"
 form = "backwards"
 answer = '9.32%'
-check = '''var monthly = zero(function (i) { return given.pay * (1 - Math.pow(1 + i, -given.months)) / i - given.loan; }, 0.0001, 1); return rounded(monthly * given.year, 0.0001);'''
+check = '''
+# The yearly rate y, a twelfth of it each month. Each payment grows to the end of the loan, and together they come to
+# the loan grown over every month: a polynomial in y with one sign change, so one rate.
+let grown = 1 + P("y") / given.year
+let paid = given.pay * sum(map(range(given.months), "k", grown ^ k))
+rounded(zero(paid - given.loan * grown ^ given.months, 0.0001 * given.year, given.year), 0.0001)
+'''
 [problem.given]
 loan = 2400
 months = 24
@@ -582,7 +595,7 @@ id = "area"
 level = "practice"
 form = "direct"
 answer = '1.099'
-check = '''return rounded(integral(function (x) { return given.top / x; }, given.low, given.high), 0.001);'''
+check = '''rounded((given.top / P("x")).integral(given.low, given.high), 0.001)'''
 [problem.given]
 top = 1
 low = 1
@@ -601,7 +614,11 @@ id = "best"
 level = "practice"
 form = "missing"
 answer = '(4, 3)'
-check = '''return greatest(corners(figure.table), function (p) { return p.x.mul(given.a).add(p.y.mul(given.b)); });'''
+check = '''
+# The corner where a x + b y is largest.
+let corner = corners(figure.table)
+corner[positionOfLargest(map(corner, "p", given.a * p.x + given.b * p.y))]
+'''
 figure = { table = [[1, 1, "<=", 7], [1, 0, "<=", 4], [1, 0, ">=", 0], [0, 1, ">=", 0]] }
 [problem.given]
 a = 5
@@ -621,7 +638,7 @@ level = "practice"
 form = "backwards"
 answer = 'y = 1.5x + 2'
 show_as = "math"
-check = '''return Data(given.hours).line(given.pages).equation();'''
+check = '''Data(given.hours).line(given.pages).equation()'''
 [problem.given]
 hours = [0, 2, 4, 6]
 pages = [2, 5, 8, 11]
@@ -639,8 +656,8 @@ id = "truth"
 level = "practice"
 form = "direct"
 answer = 'T, T, T, F'
-check = '''return Logic(given.said).table();'''
-trap = '''return Logic(given.said.split(' or ').join(' and ')).table();'''
+check = '''Logic(given.said).table()'''
+trap = '''Logic(join(split(given.said, " or "), " and ")).table()'''
 [problem.given]
 said = "p or q"
 [problem.text]
@@ -657,7 +674,7 @@ id = "tscore"
 level = "practice"
 form = "missing"
 answer = '0.036'
-check = '''return rounded(tDist(given.df).beyond(given.t), 0.001);'''
+check = '''rounded(tDist(given.df).beyond(given.t), 0.001)'''
 [problem.given]
 t = "2.25"
 df = 20
@@ -675,8 +692,8 @@ id = "paths"
 level = "practice"
 form = "backwards"
 answer = 'A, B, C, D'
-check = '''return Ordered(Network(given.paths).shortest("A", "D").path);'''
-trap = '''return Ordered(Network(given.paths).shortest("A", "E").path);'''
+check = '''Ordered(Network(given.paths).shortest("A", "D").path)'''
+trap = '''Ordered(Network(given.paths).shortest("A", "E").path)'''
 [problem.given]
 paths = ["AB 30", "AC 45", "BC 10", "BD 60", "CD 40", "DE 25", "CE 70"]
 [problem.text]
@@ -693,8 +710,8 @@ id = "seats"
 level = "practice"
 form = "direct"
 answer = '15, 2, 2, 1'
-check = '''return apportion(given.people, given.seats, "hamilton");'''
-trap = '''return apportion(given.people, given.seats, "jefferson");'''
+check = '''apportion(given.people, given.seats, "hamilton")'''
+trap = '''apportion(given.people, given.seats, "jefferson")'''
 [problem.given]
 people = [7270, 1230, 820, 680]
 seats = 20
@@ -712,8 +729,8 @@ id = "vote"
 level = "practice"
 form = "missing"
 answer = 'D'
-check = '''return Election(given.ballots).runoff();'''
-trap = '''return Election(given.ballots).plurality();'''
+check = '''Election(given.ballots).runoff()'''
+trap = '''Election(given.ballots).plurality()'''
 [problem.given]
 ballots = ["9 ACBD", "7 BCDA", "6 DCBA", "5 CDBA"]
 [problem.text]
@@ -730,7 +747,7 @@ id = "jobs"
 level = "practice"
 form = "backwards"
 answer = '10'
-check = '''return Schedule(given.jobs).length();'''
+check = '''Schedule(given.jobs).length()'''
 [problem.given]
 jobs = ["A 3", "B 2 A", "C 4 A", "D 1 B C", "E 2 D"]
 [problem.text]

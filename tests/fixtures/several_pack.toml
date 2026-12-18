@@ -1,3 +1,4 @@
+checker = "dsl"
 benchmarks = ["MA.4.FR.1.4", "MA.4.NSO.2.2", "MA.4.GR.2.1"]
 
 [title]
@@ -9,11 +10,11 @@ en = "More than one answer to a problem"
 [[example]]
 answer = "210"
 check = '''
-keep("tens", given.a * known(10));
-keep("ones", given.a * (given.b - known(10)));
-keep("double", given.a * 2);
-keep("half", given.b / 2);
-return given.a * given.b;
+keep("tens", given.a * known(10))
+keep("ones", given.a * (given.b - known(10)))
+keep("double", given.a * 2)
+keep("half", given.b / 2)
+given.a * given.b
 '''
 [example.given]
 a = 15
@@ -33,7 +34,10 @@ en = ["Double {given.a} to get {kept.double}, and halve {given.b} to get {kept.h
 
 [[example]]
 answer = "23, 4"
-check = 'var boxes = Math.floor(given.all / given.each); return [boxes, given.all - boxes * given.each];'
+check = '''
+let boxes = floor(given.all / given.each)
+[boxes, given.all - boxes * given.each]
+'''
 [example.given]
 all = 142
 each = 6
@@ -48,13 +52,19 @@ level = "practice"
 form = "compare"
 answer = "3/4"
 choices = ["5/12", "3/4", "7/10", "2/3"]
-check = 'return greatest([F(5, 12), F(3, 4), F(7, 10), F(2, 3)]);'
+check = 'greatest([F(5, 12), F(3, 4), F(7, 10), F(2, 3)])'
 [[problem.trap]]
-gives = 'return greatest([F(5, 12), F(3, 4), F(7, 10), F(2, 3)], function (f) { return Number(f.d); });'
+gives = '''
+let fractions = [Fraction(5, 12), Fraction(3, 4), Fraction(7, 10), Fraction(2, 3)]
+fractions[positionOfLargest(map(fractions, "f", f.bottom))]
+'''
 [problem.trap.mistake]
 en = "picks the greatest bottom number"
 [[problem.trap]]
-gives = 'return greatest([F(5, 12), F(3, 4), F(7, 10), F(2, 3)], function (f) { return Number(f.n); });'
+gives = '''
+let fractions = [Fraction(5, 12), Fraction(3, 4), Fraction(7, 10), Fraction(2, 3)]
+fractions[positionOfLargest(map(fractions, "f", f.top))]
+'''
 [problem.trap.mistake]
 en = "picks the greatest top number"
 [problem.text]
@@ -72,9 +82,9 @@ level = "practice"
 form = "cases"
 answer = "18, 42, 54"
 choices = [18, 26, 42, 54, 64]
-check = 'return [18, 26, 42, 54, 64].filter(function (n) { return n % given.of === 0; });'
+check = 'select([18, 26, 42, 54, 64], "mod", given.of, 0)'
 [[problem.trap]]
-gives = 'return [18, 26, 42, 54, 64].filter(function (n) { return n % 2 === 0; });'
+gives = 'select([18, 26, 42, 54, 64], "mod", 2, 0)'
 [problem.trap.mistake]
 en = "circles every even number"
 [problem.given]
@@ -93,8 +103,8 @@ id = "seats"
 level = "practice"
 form = "direct"
 answer = "42"
-check = 'return given.rows * given.seats;'
-trap = 'return given.rows + given.seats;'   # adds the two numbers
+check = 'given.rows * given.seats'
+trap = 'given.rows + given.seats'   # adds the two numbers
 [problem.unit]
 en = "chairs"
 [problem.given]
@@ -118,11 +128,13 @@ form = "always"
 answer = "1/2"
 varies = true
 wrong = ["2/5", "3/5", "7/10", "1/5"]
-check = 'return answer.gt(F(given.low)) && answer.lt(F(given.high));'
+check = 'answer.gt(F(given.low)) && answer.lt(F(given.high))'
 cross_check = '''
-// In hundredths: the answer lies strictly between the two.
-var low = F(given.low).mul(100), high = F(given.high).mul(100), mine = answer.mul(100);
-return mine.sub(low).gt(0) && high.sub(mine).gt(0);
+# In hundredths: the answer lies strictly between the two.
+let low = F(given.low).mul(100)
+let high = F(given.high).mul(100)
+let mine = answer.mul(100)
+mine.sub(low).gt(0) && high.sub(mine).gt(0)
 '''
 [problem.given]
 low = "2/5"
@@ -144,8 +156,8 @@ level = "stretch"
 form = "direct"
 answer = "900"
 within = "50"
-check = 'return given.first + given.second;'
-trap = 'return Math.floor(given.first / 100) * 100 + Math.floor(given.second / 100) * 100;'   # cuts each number down to its hundreds
+check = 'given.first + given.second'
+trap = 'floor(given.first / 100) * 100 + floor(given.second / 100) * 100'   # cuts each number down to its hundreds
 [problem.unit]
 en = "cans"
 [problem.given]
@@ -173,17 +185,20 @@ wide = 5
 en = "A garden is a rectangle {given.long} m long and {given.wide} m wide."
 [[problem.part]]
 answer = "26"
-check = 'return 2 * (given.long + given.wide);'
-cross_check = 'return given.long + given.wide + given.long + given.wide;'
-trap = 'return given.long + given.wide;'   # adds two sides and stops
+check = '2 * (given.long + given.wide)'
+cross_check = 'given.long + given.wide + given.long + given.wide'
+trap = 'given.long + given.wide'   # adds two sides and stops
 [problem.part.unit]
 en = "m"
 [problem.part.text]
 en = "How long is the fence that goes all the way round it?"
 [[problem.part]]
 answer = "40"
-check = 'keep("area", given.long * given.wide); return given.long * given.wide;'
-cross_check = 'return sum(range(0, given.wide).map(function () { return given.long; }));'
+check = '''
+keep("area", given.long * given.wide)
+given.long * given.wide
+'''
+cross_check = 'sigma(given.long, "k", 1, given.wide)'   # a row of the long side for each metre of the wide one
 [problem.part.unit]
 en = "m²"
 [problem.part.text]
@@ -206,13 +221,13 @@ id = "split"
 level = "challenge"
 form = "backwards"
 answer = "9, 15"
-check = 'return solve([[1, 1, given.total], [-1, 1, given.gap]]);'
+check = 'solve([[1, 1, given.total], [-1, 1, given.gap]])'
 cross_check = '''
-// Half of what is left once the gap is taken off is the smaller number.
-var small = (given.total - given.gap) / 2;
-return [small, small + given.gap];
+# Half of what is left once the gap is taken off is the smaller number.
+let small = (given.total - given.gap) / 2
+[small, small + given.gap]
 '''
-trap = 'return [given.total / 2, given.total / 2];'   # splits the total in half and forgets the gap
+trap = '[given.total / 2, given.total / 2]'   # splits the total in half and forgets the gap
 figure = { bond = ["{given.total}", "?", "?"] }
 key_figure = { bond = ["{given.total}", "{answer.1}", "{answer.2}"] }
 [problem.given]

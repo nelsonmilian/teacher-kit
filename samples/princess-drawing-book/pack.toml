@@ -2,6 +2,7 @@
 # the back. Its pictures print in outline, to be colored in. Every kindergarten benchmark has a chapter, and each page
 # is a moment of one story: a year with Princess Lila and Pip, her little dragon. Build it in one language at a time,
 # --lang en or --lang es, for two books.
+checker = "dsl"
 grade = "K"
 sheet = "book"
 langs = ["en", "es"]
@@ -194,7 +195,7 @@ outline = "assets/balloon-outline.png"
 id = "crowns"
 chapter = "count"
 answer = "4"
-check = 'return figure.objects;'          # read off the picture, so the key cannot disagree with what is drawn
+check = 'figure.objects'          # read off the picture, so the key cannot disagree with what is drawn
 figure = { objects = 4, as = "big crown", row = 2 }
 story = { en = "Princess Lila keeps her crowns on a high shelf in the castle.", es = "La princesa Lila guarda sus coronas en un estante alto del castillo." }
 text = { en = "Count the crowns. Write the number.", es = "Cuenta las coronas. Escribe el número." }
@@ -204,7 +205,7 @@ for_adult = { en = "Counting things and writing the number. Let your child touch
 id = "trace_three"
 chapter = "count"
 answer = "3"
-check = 'return figure.trace;'
+check = 'figure.trace'
 figure = { trace = 3, times = 5 }
 art = { image = "assets/scene-wishes.png", outline = "assets/scene-wishes-outline.png", alt = { en = "Princess Lila and Pip sitting on cushions on the castle balcony under a crescent moon", es = "La princesa Lila y Pip sentados en cojines en el balcón del castillo bajo la luna creciente" } }
 story = { en = "Pip the dragon has 3 wishes. Lila writes a 3 for each one.", es = "El dragón Pip tiene 3 deseos. Lila escribe un 3 por cada uno." }
@@ -215,7 +216,7 @@ for_adult = { en = "Writing a numeral. The dot shows where the pencil starts. Sl
 id = "six_gems"
 chapter = "count"
 answer = "6"
-check = 'return figure.any;'
+check = 'figure.any'
 figure = { objects = 9, as = "big gem", row = 3, mark = "color", any = 6 }
 story = { en = "Lila needs 6 gems for her new crown.", es = "Lila necesita 6 gemas para su corona nueva." }
 text = { en = "Color 6 gems.", es = "Colorea 6 gemas." }
@@ -225,7 +226,7 @@ for_adult = { en = "Counting out a number from a bigger group. Ask your child to
 id = "bunnies"
 chapter = "count"
 answer = "7"
-check = 'return figure.objects;'
+check = 'figure.objects'
 figure = { objects = 7, as = "big bunny", scatter = true }
 choices = [6, 7, 8]
 story = { en = "Bunnies hop all over the castle garden.", es = "Los conejitos saltan por todo el jardín del castillo." }
@@ -236,7 +237,7 @@ for_adult = { en = "Counting things that are not in a row. A small mark on each 
 id = "cupcakes"
 chapter = "count"
 answer = "12"
-check = 'return figure.objects;'
+check = 'figure.objects'
 figure = { objects = 12, as = "big cupcake", row = 4 }
 story = { en = "The cook bakes cupcakes for the whole castle.", es = "La cocinera hornea pastelitos para todo el castillo." }
 text = { en = "Count the cupcakes. Write the number.", es = "Cuenta los pastelitos. Escribe el número." }
@@ -246,7 +247,7 @@ for_adult = { en = "Counting past 10. Counting one row at a time keeps the place
 id = "ducks_moved"
 chapter = "count"
 answer = "5"
-check = 'return figure.objects;'
+check = 'figure.objects'
 figure = { objects = 5, as = "big duck", scatter = true }
 choices = [4, 5, 6]
 story = { en = "Lila counted 5 ducks on the castle pond. Now they have swum to new places.", es = "Lila contó 5 patos en el estanque del castillo. Ahora nadaron a otros lugares." }
@@ -259,7 +260,7 @@ for_adult = { en = "Ask before your child counts again: did any swim away? Movin
 id = "duck_place"
 chapter = "parade"
 answer = "4"
-check = 'return figure.pick.indexOf("big duck") + 1;'
+check = 'positionOf(figure.pick, "big duck") + 1'
 figure = { pick = ["big princess", "big dragon", "big bunny", "big duck", "big cat"], mark = "circle" }
 art = { image = "assets/scene-parade.png", outline = "assets/scene-parade-outline.png", alt = { en = "The open castle archway decorated with festive bunting for the royal parade", es = "El arco abierto del castillo decorado con banderines para el desfile real" } }
 story = { en = "The parade marches to the left. Lila is first, at the front.", es = "El desfile marcha hacia la izquierda. Lila va primera, al frente." }
@@ -285,8 +286,8 @@ id = "more_gems"
 chapter = "compare"
 answer = "2"
 check = '''
-var counts = figure.pick.map(function (group) { return group.objects; });
-return counts.indexOf(Math.max.apply(null, counts)) + 1;
+let counts = map(figure.pick, "group", group.objects)
+positionOfLargest(counts) + 1
 '''
 figure = { pick = [{ objects = 5, as = "big gem", row = 3 }, { objects = 8, as = "big gem", row = 3 }] }
 story = { en = "Lila and Pip each have a box of gems.", es = "Lila y Pip tienen cada uno una caja de gemas." }
@@ -309,8 +310,8 @@ id = "fewer_cupcakes"
 chapter = "compare"
 answer = "1"
 check = '''
-var counts = figure.pick.map(function (group) { return group.objects; });
-return counts.indexOf(Math.min.apply(null, counts)) + 1;
+let counts = map(figure.pick, "group", group.objects)
+positionOfSmallest(counts) + 1
 '''
 figure = { pick = [{ objects = 3, as = "big cupcake", row = 3 }, { objects = 6, as = "big cupcake", row = 3 }], mark = "cross" }
 story = { en = "Two plates of cupcakes are ready for the guests.", es = "Dos platos de pastelitos están listos para los invitados." }
@@ -321,7 +322,7 @@ for_adult = { en = "Fewer means less of something you count. Ask: how many fewer
 id = "number_line"
 chapter = "compare"
 answer = "13"
-check = 'return figure.blank[0];'
+check = 'figure.blank[0]'
 figure = { line = [10, 20], labels = "all", blank = [13] }
 art = { image = "assets/scene-garden-path.png", outline = "assets/scene-garden-path-outline.png", alt = { en = "Pip the dragon hopping happily through the castle garden", es = "El dragón Pip saltando feliz por el jardín del castillo" } }
 story = { en = "Pip hops along the garden path, one stone at a time.", es = "Pip salta por el camino del jardín, una piedra a la vez." }
@@ -334,7 +335,10 @@ for_adult = { en = "Numbers in order on a number line. Then ask: is 13 greater o
 id = "triangles"
 chapter = "shapes"
 answer = "1, 3, 5"
-check = 'return figure.scene.map(function (item, place) { return /triangle/.test(item.thing) ? place + 1 : 0; }).filter(Boolean).join(", ");'
+check = '''
+let things = figure.scene
+join(filter(range(1, len(things) + 1), "place", contains(things[place - 1].thing, "triangle")), ", ")
+'''
 figure = { scene = [{ thing = "triangle", at = [1.8, 4.2], size = 2.3 }, { thing = "circle", at = [4.4, 4.2], size = 2.0 }, { thing = "triangle", at = [7.0, 4.1], size = 1.8, turn = 180 }, { thing = "square", at = [3.0, 1.5], size = 2.0 }, { thing = "triangle", at = [6.0, 1.5], size = 2.3, turn = 90 }], room = [8.8, 5.8], mark = "color" }
 story = { en = "Pip finds shapes painted on the castle wall.", es = "Pip encuentra figuras pintadas en el muro del castillo." }
 text = { en = "Color every triangle.", es = "Colorea cada triángulo." }
@@ -344,7 +348,10 @@ for_adult = { en = "A triangle is a triangle however big it is and whichever way
 id = "circles"
 chapter = "shapes"
 answer = "1, 3, 5"
-check = 'return figure.pick.map(function (thing, place) { return /circle$/.test(thing) ? place + 1 : 0; }).filter(Boolean).join(", ");'
+check = '''
+let things = figure.pick
+join(filter(range(1, len(things) + 1), "place", endsWith(things[place - 1], "circle")), ", ")
+'''
 figure = { pick = ["big circle", "big oval", "big circle", "big square", "circle"], mark = "circle" }
 story = { en = "The castle windows are made in many shapes.", es = "Las ventanas del castillo tienen muchas formas." }
 text = { en = "Draw a ring around every circle.", es = "Dibuja un anillo alrededor de cada círculo." }
@@ -355,9 +362,10 @@ id = "match_solids"
 chapter = "shapes"
 answer = "2, 3, 1"
 check = '''
-// Each thing is joined to the shape it has: a present is a cube, a party hat a cone, a ball a sphere.
-var shape = { present: "cube", hat: "cone", ball: "sphere" }, plain = function (name) { return name.replace(/^big /, ""); };
-return figure.match[0].map(function (thing) { return figure.match[1].map(plain).indexOf(shape[plain(thing)]) + 1; }).join(", ");
+# Each thing is joined to the shape it has: a present is a cube, a party hat a cone, a ball a sphere.
+let shape = record("present", "cube", "hat", "cone", "ball", "sphere")
+let shapes = map(figure.match[1], "name", lastWord(name))
+join(map(figure.match[0], "thing", positionOf(shapes, shape[lastWord(thing)]) + 1), ", ")
 '''
 figure = { match = [["big present", "big hat", "big ball"], ["big sphere", "big cube", "big cone"]] }
 story = { en = "Lila gets ready for a party with a present, a party hat and a ball.", es = "Lila se prepara para una fiesta con un regalo, un gorro de fiesta y una pelota." }
@@ -368,7 +376,10 @@ for_adult = { en = "Finding shapes in real things. Look for more at home: a cube
 id = "odd_shape"
 chapter = "shapes"
 answer = "3"
-check = 'return figure.pick.findIndex(function (name) { return figure.pick.filter(function (other) { return other === name; }).length === 1; }) + 1;'
+check = '''
+let names = figure.pick
+filter(range(1, len(names) + 1), "place", len(filter(names, "other", other == names[place - 1])) == 1)[0]
+'''
 figure = { pick = ["big square", "big square", "big triangle", "big square"], mark = "cross" }
 story = { en = "Three tiles on the castle floor are the same. One is not.", es = "Tres losas del piso del castillo son iguales. Una no." }
 text = { en = "Cross out the shape that does not belong.", es = "Tacha la figura que no pertenece." }
@@ -380,7 +391,10 @@ for_adult = { en = "Sorting shapes. Ask why it does not belong: it has three sid
 id = "cones"
 chapter = "solids"
 answer = "1, 3"
-check = 'return figure.pick.map(function (thing, place) { return /cone/.test(thing) ? place + 1 : 0; }).filter(Boolean).join(", ");'
+check = '''
+let things = figure.pick
+join(filter(range(1, len(things) + 1), "place", contains(things[place - 1], "cone")), ", ")
+'''
 figure = { pick = ["big cone", "big cube", "big cone", "big cylinder", "big sphere"], mark = "color" }
 story = { en = "The castle toy box is full of blocks.", es = "La caja de juguetes del castillo está llena de bloques." }
 text = { en = "Color the cones.", es = "Colorea los conos." }
@@ -391,9 +405,10 @@ id = "on_top"
 chapter = "solids"
 answer = "2"
 check = '''
-// The shape that stands on the cube: in line with it, and higher.
-var cube = figure.scene.filter(function (item) { return item.thing === "cube"; })[0];
-return figure.scene.findIndex(function (item) { return item.at[0] === cube.at[0] && item.at[1] > cube.at[1]; }) + 1;
+# The shape that stands on the cube: in line with it, and higher.
+let things = figure.scene
+let cube = filter(things, "item", item.thing == "cube")[0]
+filter(range(1, len(things) + 1), "place", things[place - 1].at[0] == cube.at[0] && things[place - 1].at[1] > cube.at[1])[0]
 '''
 figure = { scene = [{ thing = "cube", at = [2, 1], size = 2 }, { thing = "sphere", at = [2, 2.7], size = 1.4 }, { thing = "cone", at = [5.2, 1.1], size = 2 }, { thing = "cylinder", at = [8.2, 1.1], size = 2 }], room = [10, 3.6], mark = "color" }
 story = { en = "Pip stacks blocks. One block sits on top of the cube.", es = "Pip apila bloques. Un bloque está encima del cubo." }
@@ -441,7 +456,7 @@ for_adult = { en = "Things we can measure: how tall, how long, how heavy, how mu
 id = "tallest_tower"
 chapter = "measure"
 answer = "2"
-check = 'var sizes = figure.tall; return sizes.indexOf(Math.max.apply(null, sizes)) + 1;'
+check = 'positionOfLargest(figure.tall) + 1'
 figure = { pick = ["big tower", "big tower", "big tower"], tall = [1.2, 2, 1.5], mark = "color" }
 story = { en = "The castle has three towers. Lila sleeps at the top of the tallest one.", es = "El castillo tiene tres torres. Lila duerme arriba de la más alta." }
 text = { en = "Color the tallest tower.", es = "Colorea la torre más alta." }
@@ -451,7 +466,7 @@ for_adult = { en = "Comparing heights. The towers stand on one line, so the tops
 id = "longest_crayon"
 chapter = "measure"
 answer = "2"
-check = 'var sizes = figure.long; return sizes.indexOf(Math.max.apply(null, sizes)) + 1;'
+check = 'positionOfLargest(figure.long) + 1'
 figure = { pick = ["big crayon", "big crayon", "big crayon"], long = [2, 3, 1.4], mark = "circle" }
 story = { en = "Lila draws with her crayons every day. Some are worn down.", es = "Lila dibuja con sus crayones todos los días. Algunos ya están gastados." }
 text = { en = "Circle the longest crayon.", es = "Encierra el crayón más largo." }
@@ -461,7 +476,10 @@ for_adult = { en = "Comparing lengths. The crayons start at one line, so the end
 id = "heavier"
 chapter = "measure"
 answer = "teapot"
-check = 'return (figure.tilt === "left" ? figure.balance[0] : figure.balance[1])[0];'
+check = '''
+let side = if figure.tilt == "left" { figure.balance[0] } else { figure.balance[1] }
+side[0]
+'''
 figure = { balance = [["teapot"], ["cupcake"]], tilt = "left" }
 choices = ["teapot", "cupcake"]
 story = { en = "Pip puts the teapot and a cupcake on the castle scale.", es = "Pip pone la tetera y un pastelito en la balanza del castillo." }
@@ -472,7 +490,7 @@ for_adult = { en = "The heavier side of a scale goes down. Try it with two thing
 id = "wand_gems"
 chapter = "measure"
 answer = "5"
-check = 'return figure.span;'
+check = 'figure.span'
 figure = { span = 5, of = "wand", with = "gem" }
 story = { en = "Lila measures her magic wand with gems, laid end to end.", es = "Lila mide su varita mágica con gemas, una tras otra." }
 text = { en = "How many gems long is the wand? Write the number.", es = "¿Cuántas gemas mide la varita? Escribe el número." }
@@ -484,7 +502,7 @@ for_adult = { en = "Measuring with units that touch, with no gaps and no overlap
 id = "count_crowns"
 chapter = "sort"
 answer = "3"
-check = 'return figure.objects[0];'
+check = 'figure.objects[0]'
 figure = { objects = [3, 5, 4], as = ["big crown", "big wand", "big gem"], scatter = true }
 story = { en = "The royal treasure is all mixed up: crowns, wands and gems.", es = "El tesoro real está todo revuelto: coronas, varitas y gemas." }
 text = { en = "Count the crowns. Write the number.", es = "Cuenta las coronas. Escribe el número." }
@@ -494,7 +512,7 @@ for_adult = { en = "Counting one kind in a mix. Ask how many wands and gems ther
 id = "sort_treasure"
 chapter = "sort"
 answer = "1, 2, 1, 2, 2"
-check = 'return figure.match[0].map(function (thing) { return figure.match[1].indexOf(thing) + 1; }).join(", ");'
+check = 'join(map(figure.match[0], "thing", positionOf(figure.match[1], thing) + 1), ", ")'
 figure = { match = [["crown", "gem", "crown", "gem", "gem"], ["crown", "gem"]] }
 story = { en = "Pip helps put the treasure away. Crowns go in one box, gems in the other.", es = "Pip ayuda a guardar el tesoro. Las coronas van en una caja y las gemas en la otra." }
 text = { en = "Draw a line from each thing to its box.", es = "Traza una línea de cada cosa a su caja." }
@@ -504,7 +522,7 @@ for_adult = { en = "Sorting into groups, then counting each group: 2 crowns and 
 id = "pip_stars"
 chapter = "sort"
 answer = "6"
-check = 'return figure.pictograph[1][1];'
+check = 'figure.pictograph[1][1]'
 figure = { pictograph = [["Lila", 4], ["Pip", 6]], as = "star" }
 story = { en = "Lila and Pip collect stars that fall in the garden.", es = "Lila y Pip juntan estrellas que caen en el jardín." }
 text = { en = "How many stars does Pip have? Write the number.", es = "¿Cuántas estrellas tiene Pip? Escribe el número." }
@@ -516,7 +534,7 @@ for_adult = { en = "Reading a picture graph: one star for each star found. Ask w
 id = "cupcakes_join"
 chapter = "party"
 answer = "5"
-check = 'return sum(figure.objects);'
+check = 'sum(figure.objects)'
 figure = { objects = [3, 2], as = "big cupcake" }
 story = { en = "Lila puts out 3 cupcakes for the tea party. Pip brings 2 more.", es = "Lila pone 3 pastelitos para la merienda. Pip trae 2 más." }
 text = { en = "How many cupcakes in all? Write the number.", es = "¿Cuántos pastelitos hay en total? Escribe el número." }
@@ -526,7 +544,7 @@ for_adult = { en = "Adding by putting groups together: 3 and 2 make 5.", es = "S
 id = "cookies_left"
 chapter = "party"
 answer = "4"
-check = 'return figure.objects - figure.crossed;'
+check = 'figure.objects - figure.crossed'
 figure = { objects = 6, as = "big cookie", crossed = 2, row = 3 }
 story = { en = "There were 6 cookies on the plate. Pip ate 2 of them!", es = "Había 6 galletas en el plato. ¡Pip se comió 2!" }
 text = { en = "How many cookies are left? Write the number.", es = "¿Cuántas galletas quedan? Escribe el número." }
@@ -536,7 +554,7 @@ for_adult = { en = "Taking away: 6 take away 2 is 4. Count only the cookies that
 id = "more_cups"
 chapter = "party"
 answer = "7"
-check = 'return figure.objects[0] + given.more;'
+check = 'figure.objects[0] + given.more'
 given = { more = 3 }
 figure = { objects = [4, 0], as = "big cup" }
 key_figure = { objects = [4, "{given.more}"], as = "big cup" }
@@ -560,7 +578,10 @@ for_adult = { en = "Showing why an equation is true with a drawing. Two colors o
 id = "pip_hops"
 chapter = "party"
 answer = "7"
-check = 'var hop = figure.hops[0]; return hop[0] + Number(hop[2]);'
+check = '''
+let hop = figure.hops[0]
+hop[0] + hop[2]
+'''
 figure = { line = [0, 10], labels = "all", hops = [[4, 7, "+3"]], blank = [7] }
 art = { image = "assets/scene-garden-path.png", outline = "assets/scene-garden-path-outline.png", alt = { en = "Pip the dragon mid-hop in the castle garden", es = "El dragón Pip en pleno salto en el jardín del castillo" } }
 story = { en = "Pip plays hopscotch after the party. He starts at 4 and hops 3 more.", es = "Pip juega rayuela después de la fiesta. Empieza en 4 y salta 3 más." }
@@ -571,7 +592,7 @@ for_adult = { en = "Adding by counting on: 4, then 5, 6, 7. Hop along the line w
 id = "dice"
 chapter = "party"
 answer = "7"
-check = 'return sum(figure.dice);'
+check = 'sum(figure.dice)'
 figure = { dice = [3, 4] }
 art = { image = "assets/scene-tea-table.png", outline = "assets/scene-tea-table-outline.png", alt = { en = "Princess Lila and Pip ready to play a game at the garden table", es = "La princesa Lila y Pip listos para jugar en la mesa del jardín" } }
 story = { en = "The guests play a game with two dice.", es = "Los invitados juegan con dos dados." }
@@ -584,7 +605,7 @@ for_adult = { en = "Adding small numbers: 3 and 4 make 7. Roll real dice and pla
 id = "fill_ten"
 chapter = "ten"
 answer = "3"
-check = 'return 10 - figure.ten_frame;'
+check = '10 - figure.ten_frame'
 figure = { ten_frame = 7 }
 key_figure = { ten_frame = [7, "{}"] }
 art = { image = "assets/scene-treasure-chest.png", outline = "assets/scene-treasure-chest-outline.png", alt = { en = "Princess Lila and Pip beside an open royal treasure chest", es = "La princesa Lila y Pip junto a un cofre del tesoro real abierto" } }
@@ -596,7 +617,7 @@ for_adult = { en = "Making 10: 7 and 3 more make 10. A dot in each empty box is 
 id = "gem_bond"
 chapter = "ten"
 answer = "3"
-check = 'return figure.bond[0] - figure.bond[1];'
+check = 'figure.bond[0] - figure.bond[1]'
 figure = { bond = [7, 4, "?"] }
 key_figure = { bond = [7, 4, "{}"] }
 story = { en = "Pip has 7 gems. 4 are on his collar. The rest are in his pocket.", es = "Pip tiene 7 gemas. 4 están en su collar. Las demás están en su bolsillo." }
@@ -619,7 +640,7 @@ for_adult = { en = "Different ways to make 5. Ask how many are red and how many 
 id = "ten_and_more"
 chapter = "big"
 answer = "4"
-check = 'return figure.ten_frame - 10;'
+check = 'figure.ten_frame - 10'
 figure = { ten_frame = 14 }
 art = { image = "assets/scene-treasure-chest.png", outline = "assets/scene-treasure-chest-outline.png", alt = { en = "Princess Lila and Pip smiling beside an open magic treasure chest", es = "La princesa Lila y Pip sonriendo junto a un cofre mágico abierto" } }
 story = { en = "Lila has 14 gems now: one full box of 10, and more.", es = "Ahora Lila tiene 14 gemas: una caja llena de 10, y más." }
@@ -631,9 +652,8 @@ id = "count_tens"
 chapter = "big"
 answer = "40, 70"
 check = '''
-var missing = [];
-for (var i = 0; i < figure.path; i++) { var n = figure.from + i * figure.step; if (figure.missing.indexOf(n) >= 0) { missing.push(n); } }
-return missing.join(", ");
+let numbers = map(range(figure.path), "i", figure.from + i * figure.step)
+join(filter(numbers, "n", contains(figure.missing, n)), ", ")
 '''
 figure = { path = 10, from = 10, step = 10, missing = [40, 70] }
 art = { image = "assets/scene-celebration.png", outline = "assets/scene-celebration-outline.png", alt = { en = "Princess Lila twirling a ribbon banner and Pip leaping happily in front of the castle", es = "La princesa Lila agitando una cinta festiva y Pip saltando feliz frente al castillo" } }
@@ -646,9 +666,8 @@ id = "count_back"
 chapter = "big"
 answer = "17, 14"
 check = '''
-var missing = [];
-for (var i = 0; i < figure.path; i++) { var n = figure.from + i * figure.step; if (figure.missing.indexOf(n) >= 0) { missing.push(n); } }
-return missing.join(", ");
+let numbers = map(range(figure.path), "i", figure.from + i * figure.step)
+join(filter(numbers, "n", contains(figure.missing, n)), ", ")
 '''
 figure = { path = 10, from = 20, step = -1, missing = [17, 14] }
 art = { image = "assets/scene-fireworks.png", outline = "assets/scene-fireworks-outline.png", alt = { en = "Princess Lila and Pip cheering under fireworks over the castle", es = "La princesa Lila y Pip celebrando bajo los fuegos artificiales sobre el castillo" } }

@@ -1,3 +1,4 @@
+checker = "dsl"
 langs = ["ar"]
 benchmarks = ["MA.5.NSO.2.3", "MA.4.M.2.2"]
 
@@ -39,7 +40,7 @@ trap = "الخطأ الشائع يعطي"
 
 [example]
 answer = "٨"
-check = 'return 5 + 3;'
+check = '5 + 3'
 [example.text]
 ar = "مع ليلى ٥ أقلام واشترت ٣ أقلام. كم قلمًا معها الآن؟"
 [example.steps]
@@ -50,8 +51,8 @@ id = "seats"
 level = "practice"
 form = "direct"
 answer = "١٢"
-check = 'return 3 * 4;'
-trap = 'return 3 + 4;'                  # adds where the rows multiply
+check = '3 * 4'
+trap = '3 + 4'                  # adds where the rows multiply
 [problem.unit]
 ar = { few = "مقاعد", many = "مقعدًا", other = "مقعد" }
 [problem.text]
@@ -68,7 +69,7 @@ id = "apples"
 level = "practice"
 form = "direct"
 answer = "١٠"
-check = 'return F("2.5").mul(4);'
+check = '2.5 * 4'
 [problem.unit]
 ar = { few = "دنانير", many = "دينارًا", other = "دينار" }
 [problem.text]
@@ -85,8 +86,8 @@ id = "half"
 level = "stretch"
 form = "missing"
 answer = "٧٫٥"
-check = 'return F(15).div(2);'
-trap = 'return 15 * 2;'                 # multiplies again where the product is to be undone
+check = '15 / 2'
+trap = '15 * 2'                 # multiplies again where the product is to be undone
 [problem.text]
 ar = "عدد إذا ضربناه في ٢ كان الناتج ١٥. ما هذا العدد؟"
 [problem.hints]
@@ -101,7 +102,7 @@ id = "pupils"
 level = "practice"
 form = "compare"
 answer = "١٬٥٠٠"
-check = 'return 2750 - 1250;'
+check = '2750 - 1250'
 [problem.text]
 ar = "في مدرسة ١٬٢٥٠ تلميذًا وفي مدرسة أخرى ٢٬٧٥٠ تلميذًا. بكم يزيد عدد تلاميذ المدرسة الثانية؟"
 [problem.hints]
