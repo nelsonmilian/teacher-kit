@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from k8_oracles import as_js, oracle
+from k8_oracles import oracle
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "tools/standard_audit"
@@ -733,83 +733,3 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
             assert [read(text) for text in said[problem["id"]]["traps"]] == [wrong], where
             seen += 1
     assert (len(found), seen) == (273, 1059)
-
-
-# Temporary, until the Rust engine is the default: the page's JS engine on the same problems. Each DSL check is
-# rewritten as the JS check a pack without checker = "dsl" would carry, using that engine's own fractions, amounts
-# and points. Remove this test and as_js with the JS checker. The SymPy test above stays.
-# Differences recorded, not fixed: operations the page's JS engine does not have, so a problem whose checks use one
-# has no JS twin. SymPy above still works every one of them. A relation's domain and range are there, but as several
-# answers, which the page cannot hold a trap to. The page multiplies an amount only by a number (mul), and will not
-# turn pounds, a weight, into kilograms, a mass, or gallons into liters (to). A fraction written as a decimal, and
-# whether two fractions are equivalent, are only in the Rust engine (decimal, equivalent), and so is a fraction
-# in words, four-thirds, written or read (words).
-JS_LACKS = {"mul", "to", "decimal", "equivalent", "words", "histogram", "mean", "median", "relativeFrequency", "proportion", "similar_sss", "sample_inference",
-            "avg_rate", "arc_sector", "box_surface_area", "affine_model", "lcm", "primePowers", "record", "domain",
-            "range"}
-JS_ENGINE = """
-const K = require(process.argv[1]);
-let text = "";
-process.stdin.on("data", chunk => text += chunk).on("end", () => {
-  const out = {};
-  for (const [code, pack] of Object.entries(JSON.parse(text))) out[code] = K.checkPack(pack);
-  console.log(JSON.stringify(out));
-});
-"""
-
-
-def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem():
-    read, _ = oracle()
-    found = examples.reports(PACKS)
-
-    def lacking(problem):
-        try:
-            for key in ("check", "cross_check", "trap"):
-                as_js(problem[key], problem.get("given"))
-        except ValueError as why:
-            if missing := re.fullmatch(r"the page's JS engine has no (?:usable \.)?(\w+)\(\)", str(why)):
-                # Only a difference recorded above excuses a problem: any other is a gap in as_js to close.
-                assert missing.group(1) in JS_LACKS, why
-                return True
-            raise
-        return False
-
-    def twins(wrong):
-        packs = {}
-        for code in PACKS:
-            pack = json.loads(json.dumps(found[code]["pack"]))
-            del pack["checker"]
-            pack["problem"] = [problem for problem in pack["problem"] if not problem.get("open") and not lacking(problem)]
-            for problem in pack["problem"]:
-                if 'factored("common")' in problem["check"]:
-                    # A difference recorded, not fixed: the JS checker holds a stated factoring to the complete one,
-                    # so it refuses Florida's own 11x(9 - x^2). The answer box grades it in the contract when it is on.
-                    problem.pop("response", None)
-                for key in ("check", "cross_check", "trap"):
-                    problem[key] = as_js(problem[key], problem.get("given"))
-                if wrong:
-                    # The trap as Rust writes it may lack the answer's sign (8 for 8¢). Without the form asked for,
-                    # the JS engine compares the value itself, which is what this half of the test is about.
-                    problem.pop("response", None)
-                    problem["answer"] = next(iter(found[code]["report"]["problems"][problem["id"]]["traps"]))
-            packs[code] = pack
-        ran = subprocess.run(["node", "-e", JS_ENGINE, str(ROOT/"web/core.js")], input=json.dumps(packs),
-                             text=True, capture_output=True, check=True)
-        return json.loads(ran.stdout)
-
-    seen = 0
-    for code, results in twins(wrong=False).items():
-        rust = found[code]["report"]["problems"]
-        opened = {p["id"] for p in found[code]["pack"]["problem"] if p.get("open") or lacking(p)}
-        assert [r["id"] for r in results] == [pid for pid in rust if pid not in opened], code
-        for result in results:
-            where = f"{code} {result['id']}"
-            # Both engines confirm the stated answer two ways, with nothing left to look at.
-            assert result["ok"] and not result["notes"] and not result["doubts"], (where, result)
-            # Both follow the known mistake to the same wrong answer.
-            assert [read(result["trap"])] == [read(t) for t in rust[result["id"]]["traps"]], where
-            seen += 1
-    assert seen == 968
-    # With the mistake's answer stated in place of the right one, the JS engine refuses every problem, as Rust would.
-    for code, results in twins(wrong=True).items():
-        assert all(not r["ok"] and any("check gives" in note for note in r["notes"]) for r in results), (code, results)

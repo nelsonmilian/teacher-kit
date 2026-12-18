@@ -1,23 +1,23 @@
-code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review
-MA.K.NSO.1.1	direct	Counting	Count 4 red and 3 blue counters. After mixing them, how many are there?	7	8	4+3	=					Watch for one count per counter and conservation after rearrangement.
-MA.K.NSO.1.2	direct	Counting	Make a group of 12 shells from a tray of 18.									Check one-to-one correspondence, stopping at twelve and leaving six.
-MA.K.NSO.1.3	direct	Ordinal position	Two toys stand before the train. Write the train’s position in words from that end.	third	second	ordinal(2+1)	=	text
-MA.K.NSO.1.4	compare	Comparing quantities	Complete the sentence using less than, equal to or greater than. The number of buttons in a group of 8 is ___ the number in a group of 5.	greater than	less than	8>5?"greater than":8===5?"equal to":"less than"	if 8>5 {"greater than"} else {if 8==5 {"equal to"} else {"less than"}}	text
-MA.K.NSO.2.1	pattern	Counting on	Count by tens from 40. Which number follows 60?	70	61	60+10	=
-MA.K.NSO.2.2	missing	Tens and ones	One bundle of 10 and how many loose ones make 17?	7	6	17-10	=
-MA.K.NSO.2.3	compare	Number line	Which is farther right on a number line, 12 or 17?	17	12	greatest([12,17])	=
-MA.K.NSO.3.1	backwards	Related facts	After adding 3 cubes you have 8. How many did you start with?	5	11	8-3	=
-MA.K.NSO.3.2	direct	Addition	What is 4 plus 5?	9	10	4+5	=
-MA.K.AR.1.1	missing	Make ten	You have 6. How many more make 10?	4	3	10-6	=
-MA.K.AR.1.2	cases	Decomposition	Show all the ways to split 5 counters between two labeled plates. A plate can be empty.									Look for six ordered splits, including an empty plate at either end.
-MA.K.AR.1.3	direct	Story subtraction	7 birds perch on a fence. 2 fly away. How many remain?	5	9	7-2	=
-MA.K.AR.2.1	mistake	Explain equality	A friend claims that putting 3 counters with 2 makes 6. Correct the friend with a drawing.									Look for five distinct counters in two groups and an explanation of the mismatch.
-MA.K.M.1.1	direct	Measurable attributes	Pick up a book. Name two things about it that you could measure.									Accept attributes such as length and weight with an appropriate way to measure each.
-MA.K.M.1.2	compare	Comparing lengths	Align a pencil and a marker at one end and describe which is longer.									Check that the starting ends coincide and the student uses the opposite ends to compare.
-MA.K.M.1.3	direct	Nonstandard units	Lay 4 red cubes and 3 blue cubes of the same size end to end along a ribbon. They cover it exactly. How many cubes long is the ribbon?	7	1	4+3	=					Observe that the units touch without gaps or overlaps.
-MA.K.GR.1.1	direct	Shape names	Name a flat shape with exactly 3 straight sides.	triangle	square	polygon(3)	=	text
-MA.K.GR.1.2	compare	Shape attributes	How many more straight sides does a square have than a triangle?	1	2	sides("square")-sides("triangle")	=
-MA.K.GR.1.3	compare	Solid attributes	How many more flat faces does a cylinder have than a cone?	1	0	solid("cylinder").flat-solid("cone").flat	=
-MA.K.GR.1.4	direct	Real shapes	Find an object shaped like a cylinder in the room.									Check for two parallel circular bases joined by a curved surface. Accept different objects.
-MA.K.GR.1.5	direct	Compose shapes	Use two matching triangles, each shaped like half of a square cut along a diagonal. Make a square. Show how the sides meet.									Check a square boundary, no gaps or overlaps and how the triangles meet.
-MA.K.DP.1.1	most	Category counts	A sort gives 3 blue, 7 green and 4 red beads. How many beads are in the largest group?	7	4	greatest([3,7,4])	=
+code	form	family	prompt	answer	reject	dsl	show	also	rule	avoid	review
+MA.K.NSO.1.1	direct	Counting	Count 4 red and 3 blue counters. After mixing them, how many are there?	7	8	4+3					Watch for one count per counter and conservation after rearrangement.
+MA.K.NSO.1.2	direct	Counting	Make a group of 12 shells from a tray of 18.								Check one-to-one correspondence, stopping at twelve and leaving six.
+MA.K.NSO.1.3	direct	Ordinal position	Two toys stand before the train. Write the train’s position in words from that end.	third	second	ordinal(2+1)	text
+MA.K.NSO.1.4	compare	Comparing quantities	Complete the sentence using less than, equal to or greater than. The number of buttons in a group of 8 is ___ the number in a group of 5.	greater than	less than	if 8>5 {"greater than"} else {if 8==5 {"equal to"} else {"less than"}}	text
+MA.K.NSO.2.1	pattern	Counting on	Count by tens from 40. Which number follows 60?	70	61	60+10
+MA.K.NSO.2.2	missing	Tens and ones	One bundle of 10 and how many loose ones make 17?	7	6	17-10
+MA.K.NSO.2.3	compare	Number line	Which is farther right on a number line, 12 or 17?	17	12	greatest([12,17])
+MA.K.NSO.3.1	backwards	Related facts	After adding 3 cubes you have 8. How many did you start with?	5	11	8-3
+MA.K.NSO.3.2	direct	Addition	What is 4 plus 5?	9	10	4+5
+MA.K.AR.1.1	missing	Make ten	You have 6. How many more make 10?	4	3	10-6
+MA.K.AR.1.2	cases	Decomposition	Show all the ways to split 5 counters between two labeled plates. A plate can be empty.								Look for six ordered splits, including an empty plate at either end.
+MA.K.AR.1.3	direct	Story subtraction	7 birds perch on a fence. 2 fly away. How many remain?	5	9	7-2
+MA.K.AR.2.1	mistake	Explain equality	A friend claims that putting 3 counters with 2 makes 6. Correct the friend with a drawing.								Look for five distinct counters in two groups and an explanation of the mismatch.
+MA.K.M.1.1	direct	Measurable attributes	Pick up a book. Name two things about it that you could measure.								Accept attributes such as length and weight with an appropriate way to measure each.
+MA.K.M.1.2	compare	Comparing lengths	Align a pencil and a marker at one end and describe which is longer.								Check that the starting ends coincide and the student uses the opposite ends to compare.
+MA.K.M.1.3	direct	Nonstandard units	Lay 4 red cubes and 3 blue cubes of the same size end to end along a ribbon. They cover it exactly. How many cubes long is the ribbon?	7	1	4+3					Observe that the units touch without gaps or overlaps.
+MA.K.GR.1.1	direct	Shape names	Name a flat shape with exactly 3 straight sides.	triangle	square	polygon(3)	text
+MA.K.GR.1.2	compare	Shape attributes	How many more straight sides does a square have than a triangle?	1	2	sides("square")-sides("triangle")
+MA.K.GR.1.3	compare	Solid attributes	How many more flat faces does a cylinder have than a cone?	1	0	solid("cylinder").flat-solid("cone").flat
+MA.K.GR.1.4	direct	Real shapes	Find an object shaped like a cylinder in the room.								Check for two parallel circular bases joined by a curved surface. Accept different objects.
+MA.K.GR.1.5	direct	Compose shapes	Use two matching triangles, each shaped like half of a square cut along a diagonal. Make a square. Show how the sides meet.								Check a square boundary, no gaps or overlaps and how the triangles meet.
+MA.K.DP.1.1	most	Category counts	A sort gives 3 blue, 7 green and 4 red beads. How many beads are in the largest group?	7	4	greatest([3,7,4])

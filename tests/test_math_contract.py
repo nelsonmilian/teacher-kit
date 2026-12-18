@@ -81,7 +81,7 @@ def test_math_limits_are_checked_before_evaluation():
         checked(math={"operation": "evaluate", "statement": term})
 
 
-def test_both_engines_check_against_the_original_domain_with_sympy_as_oracle():
+def test_the_engine_checks_against_the_original_domain_with_sympy_as_oracle():
     # Construct the factors independently in each notation. Solve the numerator and exclusions
     # separately so SymPy cannot silently cancel a denominator before it has been inspected.
     x = sp.Symbol("x", real=True)
@@ -93,13 +93,11 @@ def test_both_engines_check_against_the_original_domain_with_sympy_as_oracle():
             # Force the ordinary calculation to agree even with a wrong key. Only math can catch it.
             poly = sp.prod(x - v for v in values) if values else x**2 + 1
             coefficients = ",".join(map(str, sp.Poly(poly, x).all_coeffs()))
-            js = f"P({coefficients}).roots()"
             item = {"id": "q", "text": {"en": "Solve the equation."}, "math": math,
                     "answer": ", ".join(map(str, sorted(values))) or "∅", "response": {"kind": "set"}}
             if not values:
                 item["show_as"] = "math"
-                js = f"SetOf({js})"
-            cases.append((item, f"return {js};", f"solve(P({coefficients}))", correct))
+            cases.append((item, f"solve(P({coefficients}))", correct))
 
     for a in range(-3, 4):
         b = 1 - a
@@ -115,26 +113,24 @@ def test_both_engines_check_against_the_original_domain_with_sympy_as_oracle():
 
     runner = """
     import fs from 'node:fs';
-    import K from './web/core.js';
     import {loadMathEngineWasm, reportToKitResults} from './src/math_engine.mjs';
     const wasm = await loadMathEngineWasm();
-    const results = JSON.parse(fs.readFileSync(0, 'utf8')).map(([item, js, dsl]) => {
-      function verify(check, math) {
-        const pack = {langs: ['en'], problem: [{...item, check, math}]};
-        const [r] = check === js ? K.checkPack(pack) : reportToKitResults(wasm.checkPackJson(pack));
+    const results = JSON.parse(fs.readFileSync(0, 'utf8')).map(([item, check]) => {
+      function verify(math) {
+        const pack = {checker: 'dsl', langs: ['en'], problem: [{...item, check, math}]};
+        const [r] = reportToKitResults(wasm.checkPackJson(pack));
         return r.ok ? 'ok' : r.notes.join(' ');
       }
-      return [js, dsl].map(check => [verify(check), verify(check, item.math)]);
+      return [verify(), verify(item.math)];
     });
     console.log(JSON.stringify(results));
     """
     done = subprocess.run(["node", "--input-type=module", "-e", runner], cwd=Path(__file__).parents[1],
                           input=json.dumps(cases), text=True, capture_output=True, check=True)
-    for (item, _, _, correct), verdicts in zip(cases, json.loads(done.stdout), strict=True):
-        for engine, (plain, checked_key) in zip(("js", "wasm"), verdicts, strict=True):
-            assert plain == "ok", (engine, item, plain)
-            assert (checked_key == "ok") == correct, (engine, item, checked_key)
-            assert correct or "math" in checked_key.lower(), (engine, item, checked_key)
+    for (item, _, correct), (plain, checked_key) in zip(cases, json.loads(done.stdout), strict=True):
+        assert plain == "ok", (item, plain)
+        assert (checked_key == "ok") == correct, (item, checked_key)
+        assert correct or "math" in checked_key.lower(), (item, checked_key)
 
 
 def test_guide_examples_print_and_verify_the_same_statement(tmp_path):
@@ -142,14 +138,8 @@ def test_guide_examples_print_and_verify_the_same_statement(tmp_path):
     guide = (root / "reference/pack-format.md").read_text(encoding="utf-8")
     section = guide.split("### Check the original expression", 1)[1]
     code = section.split("```toml\n", 1)[1].split("```", 1)[0]
-    for checker in ("dsl", "js"):
-        if checker == "js":
-            code = (code.replace('checker = "dsl"', 'checker = "js"')
-                    .replace('check = "given.top / 4"', 'check = "return F(given.top, 4);"')
-                    .replace('check = "if given.a == given.b { set() } else { set(given.b) }"',
-                             'check = "return given.a === given.b ? SetOf([]) : P(1, -given.b).roots();"'))
-        source = tmp_path / f"{checker}.toml"
-        source.write_text(code, encoding="utf-8")
-        result = subprocess.run(["node", "src/check_answers.mjs", "--items", str(source)], cwd=root,
-                                capture_output=True, text=True)
-        assert result.returncode == 0 and "2 of 2" in result.stdout, result.stdout + result.stderr
+    source = tmp_path / "items.toml"
+    source.write_text(code, encoding="utf-8")
+    result = subprocess.run(["node", "src/check_answers.mjs", "--items", str(source)], cwd=root,
+                            capture_output=True, text=True)
+    assert result.returncode == 0 and "2 of 2" in result.stdout, result.stdout + result.stderr

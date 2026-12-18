@@ -1,29 +1,32 @@
-code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review	given
-F.abs	direct	Signed fraction	Find the absolute value of −7/3.	7/3	-7/3	F(-7,3).abs()	=
-F.ceil	direct	Signed ceiling	Find the least integer greater than or equal to −7/3.	-2	-3	F(-7,3).ceil()	=
-F.floor	direct	Signed floor	Find the greatest integer less than or equal to −7/3.	-3	-2	F(-7,3).floor()	=
-F.ge	direct	Inclusive lower bound	Is 5/6 at least 10/12?	yes	no	F(5,6).ge(F(10,12))?"yes":"no"	if F(5,6).ge(F(10,12)) { "yes" } else { "no" }	text
-F.gt	direct	Strict lower bound	Is 5/6 greater than 3/4?	yes	no	F(5,6).gt(F(3,4))?"yes":"no"	if F(5,6).gt(F(3,4)) { "yes" } else { "no" }	text
-F.isWhole	direct	Integrality	Is 35/6 a whole number?	no	yes	F(35,6).isWhole()?"yes":"no"	if F(35,6).isWhole() { "yes" } else { "no" }	text
-F.le	direct	Inclusive upper bound	Is 8/15 at most 16/30?	yes	no	F(8,15).le(F(16,30))?"yes":"no"	if F(8,15).le(F(16,30)) { "yes" } else { "no" }	text
-F.lt	direct	Strict upper bound	Is 8/15 less than 1/2?	no	yes	F(8,15).lt(F(1,2))?"yes":"no"	if F(8,15).lt(F(1,2)) { "yes" } else { "no" }	text
-F.mod	direct	Rational remainder	Find the remainder when 17/4 is divided into groups of 3/2.	5/4	1/4	F(17,4).mod(F(3,2))	=
-root.add	direct	Like radicals	Add √12 and √27.	5√3	√39	root(12).add(root(27))	=	math
-root.anyForm	direct	Equivalent radical	Give a square root equal to the positive root of 18 in any equivalent form.	3√2	3√3	root(18).anyForm()	=	math	√18¦\sqrt{18}
-root.cmp	direct	Compare radicals	Compare √11 with 10/3. Use −1, 0 or 1 for less, equal or greater.	-1	1	root(11).cmp(F(10,3))	=
-root.div	direct	Divide radicals	Give √40 divided by √10.	2	4	root(40).div(root(10))	=
-root.eq	direct	Exact radical equality	Is √45 equal to 3√5?	yes	no	root(45).eq(root(5).mul(3))?"yes":"no"	if root(45).eq(root(5).mul(3)) { "yes" } else { "no" }	text
-root.ge	direct	Irrational lower bound	Is √10 at least 3.16?	yes	no	root(10).ge(F("3.16"))?"yes":"no"	if root(10).ge(F("3.16")) { "yes" } else { "no" }	text
-root.gt	direct	Irrational comparison	Is √17 greater than 4.13?	no	yes	root(17).gt(F("4.13"))?"yes":"no"	if root(17).gt(F("4.13")) { "yes" } else { "no" }	text
-root.le	direct	Irrational upper bound	Is √5 at most 2.23?	no	yes	root(5).le(F("2.23"))?"yes":"no"	if root(5).le(F("2.23")) { "yes" } else { "no" }	text
-root.lt	direct	Irrational strict order	Is √15 less than 4?	yes	no	root(15).lt(4)?"yes":"no"	if root(15).lt(4) { "yes" } else { "no" }	text
-root.neg	direct	Negative radical	Give the additive inverse of √20.	-2√5	2√5	root(20).neg()	=	math
-root.pow	direct	Power of a radical	Compute the fourth power of √7.	49	14	root(7).pow(4)	=
-root.sign	direct	Sign of a radical	Give the sign of √7 as −1, 0 or 1.	1	-1	root(7).sign()	=
-Complex.add	direct	Complex sum	Add 2 + 3i and 4 − 7i.	6-4i	6+4i	Complex(2,3).add(Complex(4,-7))	=	math
-Complex.div	direct	Complex quotient	Divide 3 + 4i by 1 − 2i.	-1+2i	1+2i	Complex(3,4).div(Complex(1,-2))	=	math
-Complex.eq	direct	Complex equality	Are the numbers 3 + 4i and 3 − 4i equal?	no	yes	Complex(3,4).eq(Complex(3,-4))?"yes":"no"	if Complex(3,4).eq(Complex(3,-4)) { "yes" } else { "no" }	text
-Complex.im	direct	Imaginary component	What is the imaginary part of 5 − 9i?	-9	9	Complex(5,-9).im()	=
-Complex.neg	direct	Opposite complex number	Give the additive inverse of 5 − 9i.	-5+9i	5+9i	Complex(5,-9).neg()	=	math
-Complex.pow	direct	Complex power	Square 2 + 3i.	-5+12i	13	Complex(2,3).pow(2)	=	math
-Complex.re	direct	Real component	What is the real part of 5 − 9i?	5	-9	Complex(5,-9).re()	=
+code	form	family	prompt	answer	reject	dsl	show	also	rule	avoid	review	given
+F.abs	direct	Signed fraction	Find the absolute value of −7/3.	7/3	-7/3	F(-7,3).abs()
+F.ceil	direct	Signed ceiling	Find the least integer greater than or equal to −7/3.	-2	-3	F(-7,3).ceil()
+F.cmp	direct	Compare with one	Does a yearly factor of 0.92 mean growth or decay?	decay	growth	if F("0.92").cmp(1) < 0 { "decay" } else { "growth" }	text
+F.eq	direct	Equal fractions	Are 4/12 and 8/24 equal? Answer yes or no.	yes	no	if F(4,12).eq(F(8,24)) { "yes" } else { "no" }	text
+F.floor	direct	Signed floor	Find the greatest integer less than or equal to −7/3.	-3	-2	F(-7,3).floor()
+F.ge	direct	Inclusive lower bound	Is 5/6 at least 10/12?	yes	no	if F(5,6).ge(F(10,12)) { "yes" } else { "no" }	text
+F.gt	direct	Strict lower bound	Is 5/6 greater than 3/4?	yes	no	if F(5,6).gt(F(3,4)) { "yes" } else { "no" }	text
+F.isWhole	direct	Integrality	Is 35/6 a whole number?	no	yes	if F(35,6).isWhole() { "yes" } else { "no" }	text
+F.le	direct	Inclusive upper bound	Is 8/15 at most 16/30?	yes	no	if F(8,15).le(F(16,30)) { "yes" } else { "no" }	text
+F.lt	direct	Strict upper bound	Is 8/15 less than 1/2?	no	yes	if F(8,15).lt(F(1,2)) { "yes" } else { "no" }	text
+F.mod	direct	Rational remainder	Find the remainder when 17/4 is divided into groups of 3/2.	5/4	1/4	F(17,4).mod(F(3,2))
+F.neg	direct	Opposite of a fraction	Find the opposite of 5/13.	-5/13	5/13	F(5,13).neg()	fraction
+root.add	direct	Like radicals	Add √12 and √27.	5√3	√39	root(12).add(root(27))	math
+root.anyForm	direct	Equivalent radical	Give a square root equal to the positive root of 18 in any equivalent form.	3√2	3√3	root(18).anyForm()	math	√18¦\sqrt{18}
+root.cmp	direct	Compare radicals	Compare √11 with 10/3. Use −1, 0 or 1 for less, equal or greater.	-1	1	root(11).cmp(F(10,3))
+root.div	direct	Divide radicals	Give √40 divided by √10.	2	4	root(40).div(root(10))
+root.eq	direct	Exact radical equality	Is √45 equal to 3√5?	yes	no	if root(45).eq(root(5).mul(3)) { "yes" } else { "no" }	text
+root.ge	direct	Irrational lower bound	Is √10 at least 3.16?	yes	no	if root(10).ge(F("3.16")) { "yes" } else { "no" }	text
+root.gt	direct	Irrational comparison	Is √17 greater than 4.13?	no	yes	if root(17).gt(F("4.13")) { "yes" } else { "no" }	text
+root.le	direct	Irrational upper bound	Is √5 at most 2.23?	no	yes	if root(5).le(F("2.23")) { "yes" } else { "no" }	text
+root.lt	direct	Irrational strict order	Is √15 less than 4?	yes	no	if root(15).lt(4) { "yes" } else { "no" }	text
+root.neg	direct	Negative radical	Give the additive inverse of √20.	-2√5	2√5	root(20).neg()	math
+root.pow	direct	Power of a radical	Compute the fourth power of √7.	49	14	root(7).pow(4)
+root.sign	direct	Sign of a radical	Give the sign of √7 as −1, 0 or 1.	1	-1	root(7).sign()
+Complex.add	direct	Complex sum	Add 2 + 3i and 4 − 7i.	6-4i	6+4i	Complex(2,3).add(Complex(4,-7))	math
+Complex.div	direct	Complex quotient	Divide 3 + 4i by 1 − 2i.	-1+2i	1+2i	Complex(3,4).div(Complex(1,-2))	math
+Complex.eq	direct	Complex equality	Are the numbers 3 + 4i and 3 − 4i equal?	no	yes	if Complex(3,4).eq(Complex(3,-4)) { "yes" } else { "no" }	text
+Complex.im	direct	Imaginary component	What is the imaginary part of 5 − 9i?	-9	9	Complex(5,-9).im()
+Complex.neg	direct	Opposite complex number	Give the additive inverse of 5 − 9i.	-5+9i	5+9i	Complex(5,-9).neg()	math
+Complex.pow	direct	Complex power	Square 2 + 3i.	-5+12i	13	Complex(2,3).pow(2)	math
+Complex.re	direct	Real component	What is the real part of 5 − 9i?	5	-9	Complex(5,-9).re()

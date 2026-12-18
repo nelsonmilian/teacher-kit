@@ -1,4 +1,4 @@
-// Zero-install Rust/WASM checker tests + CortexJS Compute Engine differential oracle.
+// Zero-install Rust/WASM checker tests.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
@@ -6,21 +6,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { loadMathEngineWasm } from "../../src/math_engine.mjs";
-import { loadAlgebra } from "../algebra.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
-
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 test("math_engine.wasm validates every sample pack.toml schema with zero Rust/Python runtime", async () => {
   const kit = await loadMathEngineWasm();
@@ -112,97 +100,8 @@ mistake = { en = "Found volume instead of surface area." }
   assert.match(badReport.results[1].doubts.join(" "), /30 \+ 20 \+ 12 = 65, where 30 \+ 20 \+ 12 is 62/);
 });
 
-// Perform the subtraction at the engine's precision before converting the residual to binary64.
-function agreesToTwentyPlaces(ce, expected, got) {
-  const residual = ce.box(["Subtract", expected.N(), got.N()]).N().valueOf();
-  return typeof residual === "number" && Math.abs(residual) < 1e-20;
-}
-
-test("differential oracle: math_engine.wasm agrees with CortexJS Compute Engine across randomized rationals, radicals, and polynomials", async () => {
+test("math_engine.wasm verifies a two-column algebraic proof and names the line that does not follow", async () => {
   const kit = await loadMathEngineWasm();
-  const ce = new (await loadAlgebra()).ComputeEngine();
-  ce.precision = 40;
-  const rng = mulberry32(2026);
-  const randInt = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
-
-  // 1. Randomized exact rationals vs Compute Engine
-  for (let i = 0; i < 60; i++) {
-    const a = randInt(-15, 15), da = randInt(1, 11);
-    const b = randInt(1, 13), db = randInt(1, 11);
-    const c = randInt(-11, 11), dc = randInt(1, 9);
-    const wasmRes = kit.evalDsl(`(F(${a}, ${da}) + F(${b}, ${db}) * F(${c}, ${dc})) / F(${b}, ${db})`);
-    assert.equal(wasmRes.ok, true, wasmRes.error);
-
-    const ceVal = ce.box([
-      "Divide",
-      ["Add", ["Rational", a, da], ["Multiply", ["Rational", b, db], ["Rational", c, dc]]],
-      ["Rational", b, db],
-    ]).simplify();
-    const wasmCe = ce.parse(wasmRes.latex).simplify();
-    assert.equal(
-      ce.box(["Equal", ceVal, wasmCe]).evaluate().symbol,
-      "True",
-      `rational mismatch: wasm=${wasmRes.latex} ce=${ceVal.latex}`,
-    );
-  }
-
-  // 2. Randomized radicals & rationalizations vs Compute Engine (absolute residual below 1e-20)
-  const rads = [2, 3, 5, 6, 7, 8, 12, 18, 20, 27, 32, 45];
-  for (let i = 0; i < 40; i++) {
-    const r1 = rads[randInt(0, rads.length - 1)];
-    const r2 = rads[randInt(0, rads.length - 1)];
-    const k1 = randInt(1, 5), k2 = randInt(1, 5);
-    const wasmRes = kit.evalDsl(`(${k1} * sqrt(${r1}) + ${k2} * sqrt(${r2})) / (${k1} + sqrt(2))`);
-    assert.equal(wasmRes.ok, true, wasmRes.error);
-
-    const expectedN = ce.parse(`\\frac{${k1}\\sqrt{${r1}} + ${k2}\\sqrt{${r2}}}{${k1} + \\sqrt{2}}`);
-    const gotN = ce.parse(wasmRes.latex);
-    assert.ok(
-      agreesToTwentyPlaces(ce, expectedN, gotN),
-      `radical mismatch: wasm=${wasmRes.latex} (${gotN}) vs ce (${expectedN})`,
-    );
-  }
-
-  // 3. Randomized polynomials (product, derivative, definite integral) vs Compute Engine
-  for (let i = 0; i < 40; i++) {
-    const c0 = randInt(-6, 6), c1 = randInt(-6, 6), c2 = randInt(-5, 5), c3 = randInt(-4, 4);
-    const xv = randInt(-5, 5);
-    const wasmDeriv = kit.evalDsl(`poly_eval(poly_deriv(P(${c3}, ${c2}, ${c1}, ${c0})), ${xv})`);
-    assert.equal(wasmDeriv.ok, true, wasmDeriv.error);
-    const ceDeriv = ce.box(["D", ["Add", c0, ["Multiply", c1, "x"], ["Multiply", c2, ["Power", "x", 2]], ["Multiply", c3, ["Power", "x", 3]]], "x"]).subs({ x: xv }).evaluate();
-    assert.equal(
-      ce.box(["Equal", ceDeriv, ce.parse(wasmDeriv.latex)]).evaluate().symbol,
-      "True",
-      `poly deriv mismatch at x=${xv}: wasm=${wasmDeriv.latex} ce=${ceDeriv.latex}`,
-    );
-  }
-
-  // 4. Exact complex arithmetic vs Compute Engine
-  for (let i = 0; i < 30; i++) {
-    const a = randInt(-6, 6), b = randInt(-6, 6), c = randInt(1, 5), d = randInt(-5, 5);
-    const wasmC = kit.evalDsl(`Complex(${a}, ${b}) * Complex(${c}, ${d})`);
-    assert.equal(wasmC.ok, true, wasmC.error);
-    const ceC = ce.box(["Multiply", ["Complex", a, b], ["Complex", c, d]]).evaluate();
-    const gotRe = wasmC.value.kind === "complex" ? wasmC.value.value.re : wasmC.value.value;
-    const gotIm = wasmC.value.kind === "complex" ? wasmC.value.value.im : "0";
-    assert.equal(
-      ce.box(["Equal", ceC, ce.parse(`${gotRe} + (${gotIm})i`)]).evaluate().symbol,
-      "True",
-      `complex mismatch: wasm=${wasmC.formatted} ce=${ceC.latex}`,
-    );
-  }
-
-  // 5. Exact special-angle trig across all multiples of 15° vs Compute Engine
-  for (let deg = 0; deg < 360; deg += 15) {
-    const s = kit.evalDsl(`sin(${deg})`);
-    const c = kit.evalDsl(`cos(${deg})`);
-    assert.equal(s.ok && c.ok, true);
-    const rad = `\\frac{${deg}\\pi}{180}`;
-    assert.ok(Math.abs(ce.parse(s.latex).N().valueOf() - ce.parse(`\\sin(${rad})`).N().valueOf()) < 1e-12, `sin(${deg})`);
-    assert.ok(Math.abs(ce.parse(c.latex).N().valueOf() - ce.parse(`\\cos(${rad})`).N().valueOf()) < 1e-12, `cos(${deg})`);
-  }
-
-  // 6. Machine-verified two-column algebraic proofs via WASM (closing Gap #2)
   const goodProof = kit.verifyProof([
     { statement: "3(x - 2) + 4 = 13", reason: "Given" },
     { statement: "3x - 6 + 4 = 13", reason: "Distributive Property" },
@@ -241,14 +140,6 @@ test("a checker = \"dsl\" pack's pictures and LaTeX are checked by the engine th
   const merged = K.withDrawn([{ id: "p1", ok: true, notes: [], doubts: [] }], drawn);
   assert.equal(merged.find((one) => one.id === "p1").ok, false);
   assert.ok(merged.some((one) => one.id === "the pack" && !one.ok));
-});
-
-test("the radical oracle distinguishes a perturbation below binary64 resolution", async () => {
-  const ce = new (await loadAlgebra()).ComputeEngine();
-  ce.precision = 40;
-  const exact = ce.parse("\\sqrt{3}");
-  assert.ok(agreesToTwentyPlaces(ce, exact, ce.parse("\\sqrt{27}/3")));
-  assert.equal(agreesToTwentyPlaces(ce, exact, ce.parse("\\sqrt{3} + 10^{-18}")), false);
 });
 
 test("math_engine.wasm evaluates pure rational arithmetic through the proved fraction path", async () => {

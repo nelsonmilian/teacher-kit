@@ -1,4 +1,4 @@
-"""Run the benchmark-by-problem-form matrix against the current page and WASM checkers.
+"""Run the benchmark-by-problem-form matrix against the math engine (Rust, run as WASM).
 
     python3 tools/verification_matrix.py
     python3 tools/verification_matrix.py --out dist/verification
@@ -26,30 +26,26 @@ from pack_file import CHECK_NAMES, FORMS, RESPONSE_KINDS, SHOW_AS
 FIXTURES = ROOT / "tests/verification"
 CONTROLS = ROOT / "tests/operations"
 APPLICABILITY = ROOT / "tests/applicability"
-FIELDS = ("code", "form", "family", "prompt", "answer", "reject", "js", "dsl", "show", "also", "rule", "avoid", "review")
+FIELDS = ("code", "form", "family", "prompt", "answer", "reject", "dsl", "show", "also", "rule", "avoid", "review")
 NA_FIELDS = ("code", "form", "reason")
 LABELS = {
-    "both": "Both pass", "js": "JS only", "rust": "Rust only", "failed": "Failed",
+    "pass": "Passes", "failed": "Failed",
     "review": "Teacher review", "untested": "Untested", "na": "Not applicable",
 }
 
 
 # Only the named calculation surface belongs in the arithmetic count. The
-# remaining names supply context, display or JavaScript host services.
-OTHER = {
-    **dict.fromkeys(("extra","known","given","figure","keep"), "context"),
-    **dict.fromkeys(("show","tex"), "display"),
-    **dict.fromkeys(("Math","Date","random"), "runtime"),
-}
-# The fixtures use the restricted worksheet language. Look for global calls
-# and constants in the source of a verified case, never in prose or strings.
-SKIP = re.compile(r"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|//[^\n]*|/\*[\s\S]*?\*/)""")
+# remaining names supply context.
+OTHER = dict.fromkeys(("extra","known","given","figure","keep"), "context")
+# The fixtures use the math engine's language. Look for global calls and
+# constants in the source of a verified case, never in prose, strings or comments.
+SKIP = re.compile(r"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*|//[^\n]*|/\*[\s\S]*?\*/)""")
 WORD = re.compile(r"(?<![\w$.])([A-Za-z_$][\w$]*)\s*(\(|\.|\b)")
 CONSTANTS = {"I","PI","E"}
-OBJECTS = {"given","figure","Math","Date"}
+OBJECTS = {"given","figure"}
 
 
-def js_names(expression):
+def names_in(expression):
     code = re.sub(r"\s*\.\s*(?=[A-Za-z_$])", ".", SKIP.sub(" ",expression))
     return {name for name, token in WORD.findall(code)
             if name in CHECK_NAMES and (name in CONSTANTS or name in OBJECTS or token == "("
@@ -108,7 +104,7 @@ METHODS = tuple(f"{kind}.{m}" for kind, methods in METHOD_GROUPS.items() for m i
 MEMBER = re.compile(r"\s*\.\s*([A-Za-z_$]\w*)\s*\(")
 
 
-def js_methods(expression):
+def methods_in(expression):
     code = SKIP.sub(" ", expression)
     # Pair delimiters once, including nested calls within the arguments.
     ends, pending = {}, []
@@ -140,9 +136,9 @@ def operations(cases, controls, *, methods=False):
     inventory = METHODS if methods else CHECK_NAMES
     found = defaultdict(list)
     for case in (*controls, *cases):
-        if not case["js"]:
+        if not case["dsl"]:
             continue
-        names = (js_methods if methods else js_names)(case["js"])
+        names = (methods_in if methods else names_in)(case["dsl"])
         if case["code"] in inventory and case["code"] not in names:
             raise ValueError(f'{case["source"]} does not reference its named helper')
         for name in names:
@@ -150,13 +146,13 @@ def operations(cases, controls, *, methods=False):
     rows = []
     for name in inventory:
         seen = found[name]
-        pairs = [c for c in seen if c["state"] == "both"]
+        passed = [c for c in seen if c["state"] == "pass"]
         # Prefer a short, direct call to the helper over an incidental use.
-        example = min(pairs or seen, key=lambda c: (c["code"]!=name, not c["js"].startswith(name),
-                                                    len(c["js"])+len(c["dsl"])), default={})
-        sample = {k:example.get(k,"") for k in ("source","code","form","family","prompt","answer","reject","given","js","dsl")}
+        example = min(passed or seen, key=lambda c: (c["code"]!=name, not c["dsl"].startswith(name), len(c["dsl"])),
+                      default={})
+        sample = {k:example.get(k,"") for k in ("source","code","form","family","prompt","answer","reject","given","dsl")}
         group = "method" if methods else OTHER.get(name, "math")
-        rows.append(dict(helper=name, group=group, examples=len(seen), paired=len(pairs), **sample))
+        rows.append(dict(helper=name, group=group, examples=len(seen), passed=len(passed), **sample))
     return rows
 
 
@@ -186,16 +182,14 @@ def load_cases(folder, codes):
                 case["given"] = row.get("given", "").strip()
                 if case["given"]:
                     values = json.loads(case["given"])
-                    if not isinstance(values, dict) or not case["js"]:
-                        raise ValueError(f"{ref} needs a map of inputs and two computations")
-                if case["dsl"] == "=":
-                    case["dsl"] = case["js"]
-                if not case["js"] and case["review"]:
+                    if not isinstance(values, dict) or not case["dsl"]:
+                        raise ValueError(f"{ref} needs a map of inputs and a computation")
+                if not case["dsl"] and case["review"]:
                     if any(case[k] for k in FIELDS[4:-1]):
                         raise ValueError(f"{ref} cannot mix an unscored rubric with partial checks")
-                elif not all(case[k] for k in ("answer", "reject", "js", "dsl")) or case["answer"] == case["reject"]:
-                    raise ValueError(f"{ref} needs two computations and distinct right and wrong answers")
-                if case["js"]:
+                elif not all(case[k] for k in ("answer", "reject", "dsl")) or case["answer"] == case["reject"]:
+                    raise ValueError(f"{ref} needs a computation and distinct right and wrong answers")
+                if case["dsl"]:
                     responses = [case["answer"], case["reject"]]
                     for key in ("also", "avoid"):
                         if case[key]:
@@ -257,12 +251,8 @@ def cell(cases, na_reason=None):
     states = {case["state"] for case in cases} - {"review"}
     if not states:
         return "review"
-    if states == {"both"}:
-        return "both"
-    if states <= {"js", "both"}:
-        return "js"
-    if states <= {"rust", "both"}:
-        return "rust"
+    if states == {"pass"}:
+        return "pass"
     return "failed"
 
 
@@ -306,13 +296,13 @@ def summaries(rows, cases, field, titles=None):
         na_count = sum(row["cells"][form] == "na" for row in members for form in FORMS)
         yield dict(
             **group, benchmarks=len(members),
-            paired=sum("both" in row["cells"].values() for row in members),
+            passed=sum("pass" in row["cells"].values() for row in members),
             reviewOnly=sum(bool(row["examples"]) and all(cases[i]["state"] == "review" for i in row["examples"])
                            for row in members),
             withReview=sum(bool(row["reviewForms"]) for row in members),
             na=na_count,
             applicable=len(members) * len(FORMS) - na_count,
-            **{form: sum(row["cells"][form] == "both" for row in members) for form in FORMS},
+            **{form: sum(row["cells"][form] == "pass" for row in members) for form in FORMS},
         )
 
 
@@ -362,8 +352,8 @@ def failures(data):
     for row in data.get("rows", []):
         if not row.get("examples"):
             yield f'{row["code"]} has no examples'
-        elif "both" not in row["cells"].values():
-            yield f'{row["code"]} has no passing pair'
+        elif "pass" not in row["cells"].values():
+            yield f'{row["code"]} has no passing example'
         na_forms = set(row.get("naReasons", {}))
         for idx in row.get("examples", []):
             if cases[idx]["form"] in na_forms:
@@ -371,18 +361,17 @@ def failures(data):
     for group in data.get("grades", []):
         for form in FORMS:
             if not group[form]:
-                yield f'Grade {group["grade"]} has no passing pair for {form}'
+                yield f'Grade {group["grade"]} has no passing example for {form}'
     for entry in (*data.get("operations", []), *data.get("methods", [])):
-        if entry["group"] in ("math","method") and not entry["paired"]:
-            yield f'{entry["helper"]} has no paired calculation'
+        if entry["group"] in ("math","method") and not entry["passed"]:
+            yield f'{entry["helper"]} has no passing calculation'
     for c in (*cases, *data.get("controls", [])):
         if c["state"] == "review":
             continue
-        for key in ("jsCheck", "rust"):
-            if key not in c:
-                yield f'{c["source"]} {c["code"]} missing {key} result'
-            elif not c[key]["pass"]:
-                yield f'{c["source"]} {c["code"]} {key} {" ".join(c[key]["notes"])[:320]}'
+        if "rust" not in c:
+            yield f'{c["source"]} {c["code"]} missing rust result'
+        elif not c["rust"]["pass"]:
+            yield f'{c["source"]} {c["code"]} rust {" ".join(c["rust"]["notes"])[:320]}'
 
 
 def write_csv(file, fields, rows):
@@ -404,10 +393,9 @@ def export(data, out):
     write_csv(out / "not_applicable.csv", ("source", *NA_FIELDS), data.get("notApplicable", []))
     def details(c):
         row = {key: c[key] for key in ("source", *FIELDS, "given", "state")}
-        for engine in ("jsCheck", "rust"):
-            for name in ("key", "clean", "wrongKey", "accepted", "rejected", "equivalent", "exclusions", "notes"):
-                val = c.get(engine, {}).get(name, "")
-                row[f"{engine}.{name}"] = " ".join(val) if isinstance(val, list) else val
+        for name in ("key", "clean", "wrongKey", "accepted", "rejected", "equivalent", "exclusions", "notes"):
+            val = c.get("rust", {}).get(name, "")
+            row[f"rust.{name}"] = " ".join(val) if isinstance(val, list) else val
         return row
 
     for name in ("cases", "controls"):
@@ -430,15 +418,15 @@ def main():
     cell_counts = Counter(s for r in data["rows"] for s in r["cells"].values())
     applicable = len(data["rows"]) * len(data["forms"]) - cell_counts["na"]
     print(f"{len(data['rows'])} benchmarks × {len(data['forms'])} problem forms")
-    print("Standards with a paired example", sum(bool(g["paired"]) for g in data["standards"]), "of", len(data["standards"]))
+    print("Standards with a passing example", sum(bool(g["passed"]) for g in data["standards"]), "of", len(data["standards"]))
     print("Cases", dict(Counter(c["state"] for c in data["cases"])))
     math = [e for e in data["operations"] if e["group"] == "math"]
-    print("Computational helpers with paired examples", sum(bool(e["paired"]) for e in math), "of", len(math))
-    print("Methods with paired examples", sum(bool(m["paired"]) for m in data["methods"]), "of", len(METHODS))
+    print("Computational helpers with passing examples", sum(bool(e["passed"]) for e in math), "of", len(math))
+    print("Methods with passing examples", sum(bool(m["passed"]) for m in data["methods"]), "of", len(METHODS))
     print("Additional checks outside the catalog", dict(Counter(c["state"] for c in data["controls"])))
     print("Cells", dict(cell_counts))
-    print(f"Applicable cells {cell_counts['both']} passing / {applicable} applicable ({100 * cell_counts['both'] / applicable:.1f}%), {cell_counts['na']} not applicable")
-    print("Benchmarks with at least one passing pair", sum("both" in r["cells"].values() for r in data["rows"]))
+    print(f"Applicable cells {cell_counts['pass']} passing / {applicable} applicable ({100 * cell_counts['pass'] / applicable:.1f}%), {cell_counts['na']} not applicable")
+    print("Benchmarks with at least one passing example", sum("pass" in r["cells"].values() for r in data["rows"]))
     if not args.check:
         print(args.out / "index.html")
     for line in failed:

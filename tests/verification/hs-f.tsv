@@ -1,24 +1,24 @@
-code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review
-MA.912.F.1.1	direct	Function family	Determine the degree of the least-degree polynomial fitting the values 2, 5, 10, 17 at inputs 1, 2, 3, 4.	2	1	nthTerm([2,5,10,17]).degree()	=					Explain how constant second differences support a quadratic model.
-MA.912.F.1.2	direct	Function value	The total dollars for x items is f(x) = 4x + 7. Find f(12).	55	91	P("4x+7").at(12)	=					Ask what the value represents for an order.
-MA.912.F.1.3	direct	Average rate of change	A car travels 40 miles by hour 2 and 145 by hour 5. Find its average speed over this interval in miles per hour.	35	21	(145-40)/(5-2)	=
-MA.912.F.1.4	direct	Difference quotient	For f(x) = x² + 1, find the difference quotient from 2 to 5.	7	21	P("x^2+1").at(5).sub(P("x^2+1").at(2)).div(5-2)	(P("x^2+1").at(5)-P("x^2+1").at(2))/(5-2)					Ask for the formula (f(x+h) − f(x))/h with h nonzero.
-MA.912.F.1.5	compare	Compare slopes	How much greater is the slope of y = 6x + 5 than that of the line through (1, 4) and (4, 10)?	4	2	Point(0,5).slope(Point(1,6+5)).sub(Point(1,4).slope(Point(4,10)))	slope(Point(0,5),Point(1,6+5))-slope(Point(1,4),Point(4,10))
-MA.912.F.1.6	compare	Compare functions	From input 0 to 5, how much larger is the average rate of change of x² than that of 3x + 2?	2	8	P("x^2").at(5).sub(P("x^2").at(0)).sub(P("3x+2").at(5).sub(P("3x+2").at(0))).div(5-0)	(P("x^2").at(5)-P("x^2").at(0)-(P("3x+2").at(5)-P("3x+2").at(0)))/(5-0)
-MA.912.F.1.7	compare	Compare minima	How much higher is the minimum of x² + 7 than that of x² − 4x + 6?	5	1	P("x^2+7").vertex().y.sub(P("x^2-4x+6").vertex().y)	P("x^2+7").vertex().y-P("x^2-4x+6").vertex().y
-MA.912.F.1.8	compare	Model selection	A population measured at equal intervals is 8, 12, 18, 27. Choose a linear, quadratic or exponential model and justify it.									Look for constant ratio 3/2, changing differences and an exponential model consistent with the starting time.
-MA.912.F.1.9	direct	Symmetry	Is f(x) = x³ − 4x even, odd or neither?	odd	even	P("x^3-4x").at(P("-x")).eq(P("x^3-4x").neg())?"odd":P("x^3-4x").at(P("-x")).eq(P("x^3-4x"))?"even":"neither"	let p=P("x^3-4x"); if p.at(P("-x")) == -p { "odd" } else { if p.at(P("-x")) == p { "even" } else { "neither" } }	text				Ask for a symbolic check of the relationship between f(−x) and f(x).
-MA.912.F.2.1	direct	Vertical translation	For f(x) = x² and g(x) = f(x) + 7, find g(3).	16	100	P("x^2").at(3).add(7)	P("x^2").at(3)+7					Check that each output increases by seven.
-MA.912.F.2.2	direct	Graph transformations	Describe the changes from y = x² to y = −3(x − 4)² + 2.									Check a valid order, such as shifting right 4, reflecting across the horizontal axis, stretching vertically by 3 and finally shifting up 2.
-MA.912.F.2.3	missing	Vertical stretch	If g(x) = kf(x), f(2) = 6 and g(2) = 15, find k.	5/2	9	F(15).div(6)	15/6	fraction	2.5
-MA.912.F.2.4	compare	Multiple translations	A vertex moves from (1, 2) to (4, −3) with no change in shape. Give the signed horizontal and vertical shifts in order.	3, -5	-3, 5	[4-1,-3-2]	=			list		Check the graph and explanation of the direction of each shift.
-MA.912.F.2.5	direct	Transformed equation	If f(x) = x², write f(x + 3) − 4 as a polynomial.	x^2+6x+5	x^2+6x+13	P("x+3").pow(2).sub(4)	P("x+3")^2-4	math	(x+3)^2-4
-MA.912.F.3.1	direct	Sum of functions	For f(x) = x² + 4 and g(x) = 3x − 6, write f + g.	x^2+3x-2	x^2+3x+10	P("x^2+4").add(P("3x-6"))	P("x^2+4")+P("3x-6")	math	3x+x²-2
-MA.912.F.3.2	direct	Product of functions	For f(x) = x² − 1 and g(x) = x² + 1, write their product.	x^4-1	x^4+1	P("x^2-1").mul(P("x^2+1"))	P("x^2-1")*P("x^2+1")	math	(x²-1)(x²+1)
-MA.912.F.3.3	direct	Profit function	Revenue is 9x and cost is 4x + 60 dollars. Find the profit on 25 sales.	$65.00	$125.00	P("9x").sub(P("4x+60")).at(25)	(P("9x")-P("4x+60")).at(25)	money
-MA.912.F.3.4	direct	Compose functions	For f(x)=x² + 1 and g(x)=2x − 3 write f(g(x)).	4x^2-12x+10	2x^2-1	P("x^2+1").at(P("2x-3"))	=	math	(2x-3)^2+1			Check domain all real numbers and range starting at 1.
-MA.912.F.3.5	direct	Composite model	A shop reduces $75 by $15 before charging 8% tax. What is the final price?	$64.80	$66.00	F(75-15).mul(F(1).add(F(8,100)))	(75-15)*(1+8/100)	money
-MA.912.F.3.6	direct	Inverse existence	Does the function with pairs (1, 4), (2, 4), (3, 7) have an inverse function? Answer yes or no.	no	yes	Relation([[1,4],[2,4],[3,7]]).oneToOne()?"yes":"no"	if Relation([[1,4],[2,4],[3,7]]).oneToOne() { "yes" } else { "no" }	text
-MA.912.F.3.7	direct	Inverse function	Give the inverse rule in x of f(x) = 3x + 6.	x/3 - 2	x/3 - 6	P("x").sub(6).div(3)	(P("x")-6)*F(1,3)	math	(x-6)/3			Verify both compositions simplify to x.
-MA.912.F.3.8	direct	Restrict a domain	Give a domain restriction on y = x² that makes it invertible. State the corresponding inverse.									Check a one-to-one restriction with the matching square root branch. Accept either full half-line with its correct sign.
-MA.912.F.3.9	backwards	Inverse model	A taxi charges 4 dollars plus 3 per mile. A trip cost 31 dollars. How far did it go in miles?	9	11	(31-4)/3	=
+code	form	family	prompt	answer	reject	dsl	show	also	rule	avoid	review
+MA.912.F.1.1	direct	Function family	Determine the degree of the least-degree polynomial fitting the values 2, 5, 10, 17 at inputs 1, 2, 3, 4.	2	1	nthTerm([2,5,10,17]).degree()					Explain how constant second differences support a quadratic model.
+MA.912.F.1.2	direct	Function value	The total dollars for x items is f(x) = 4x + 7. Find f(12).	55	91	P("4x+7").at(12)					Ask what the value represents for an order.
+MA.912.F.1.3	direct	Average rate of change	A car travels 40 miles by hour 2 and 145 by hour 5. Find its average speed over this interval in miles per hour.	35	21	(145-40)/(5-2)
+MA.912.F.1.4	direct	Difference quotient	For f(x) = x² + 1, find the difference quotient from 2 to 5.	7	21	(P("x^2+1").at(5)-P("x^2+1").at(2))/(5-2)					Ask for the formula (f(x+h) − f(x))/h with h nonzero.
+MA.912.F.1.5	compare	Compare slopes	How much greater is the slope of y = 6x + 5 than that of the line through (1, 4) and (4, 10)?	4	2	slope(Point(0,5),Point(1,6+5))-slope(Point(1,4),Point(4,10))
+MA.912.F.1.6	compare	Compare functions	From input 0 to 5, how much larger is the average rate of change of x² than that of 3x + 2?	2	8	(P("x^2").at(5)-P("x^2").at(0)-(P("3x+2").at(5)-P("3x+2").at(0)))/(5-0)
+MA.912.F.1.7	compare	Compare minima	How much higher is the minimum of x² + 7 than that of x² − 4x + 6?	5	1	P("x^2+7").vertex().y-P("x^2-4x+6").vertex().y
+MA.912.F.1.8	compare	Model selection	A population measured at equal intervals is 8, 12, 18, 27. Choose a linear, quadratic or exponential model and justify it.								Look for constant ratio 3/2, changing differences and an exponential model consistent with the starting time.
+MA.912.F.1.9	direct	Symmetry	Is f(x) = x³ − 4x even, odd or neither?	odd	even	let p=P("x^3-4x"); if p.at(P("-x")) == -p { "odd" } else { if p.at(P("-x")) == p { "even" } else { "neither" } }	text				Ask for a symbolic check of the relationship between f(−x) and f(x).
+MA.912.F.2.1	direct	Vertical translation	For f(x) = x² and g(x) = f(x) + 7, find g(3).	16	100	P("x^2").at(3)+7					Check that each output increases by seven.
+MA.912.F.2.2	direct	Graph transformations	Describe the changes from y = x² to y = −3(x − 4)² + 2.								Check a valid order, such as shifting right 4, reflecting across the horizontal axis, stretching vertically by 3 and finally shifting up 2.
+MA.912.F.2.3	missing	Vertical stretch	If g(x) = kf(x), f(2) = 6 and g(2) = 15, find k.	5/2	9	15/6	fraction	2.5
+MA.912.F.2.4	compare	Multiple translations	A vertex moves from (1, 2) to (4, −3) with no change in shape. Give the signed horizontal and vertical shifts in order.	3, -5	-3, 5	[4-1,-3-2]			list		Check the graph and explanation of the direction of each shift.
+MA.912.F.2.5	direct	Transformed equation	If f(x) = x², write f(x + 3) − 4 as a polynomial.	x^2+6x+5	x^2+6x+13	P("x+3")^2-4	math	(x+3)^2-4
+MA.912.F.3.1	direct	Sum of functions	For f(x) = x² + 4 and g(x) = 3x − 6, write f + g.	x^2+3x-2	x^2+3x+10	P("x^2+4")+P("3x-6")	math	3x+x²-2
+MA.912.F.3.2	direct	Product of functions	For f(x) = x² − 1 and g(x) = x² + 1, write their product.	x^4-1	x^4+1	P("x^2-1")*P("x^2+1")	math	(x²-1)(x²+1)
+MA.912.F.3.3	direct	Profit function	Revenue is 9x and cost is 4x + 60 dollars. Find the profit on 25 sales.	$65.00	$125.00	(P("9x")-P("4x+60")).at(25)	money
+MA.912.F.3.4	direct	Compose functions	For f(x)=x² + 1 and g(x)=2x − 3 write f(g(x)).	4x^2-12x+10	2x^2-1	P("x^2+1").at(P("2x-3"))	math	(2x-3)^2+1			Check domain all real numbers and range starting at 1.
+MA.912.F.3.5	direct	Composite model	A shop reduces $75 by $15 before charging 8% tax. What is the final price?	$64.80	$66.00	(75-15)*(1+8/100)	money
+MA.912.F.3.6	direct	Inverse existence	Does the function with pairs (1, 4), (2, 4), (3, 7) have an inverse function? Answer yes or no.	no	yes	if Relation([[1,4],[2,4],[3,7]]).oneToOne() { "yes" } else { "no" }	text
+MA.912.F.3.7	direct	Inverse function	Give the inverse rule in x of f(x) = 3x + 6.	x/3 - 2	x/3 - 6	(P("x")-6)*F(1,3)	math	(x-6)/3			Verify both compositions simplify to x.
+MA.912.F.3.8	direct	Restrict a domain	Give a domain restriction on y = x² that makes it invertible. State the corresponding inverse.								Check a one-to-one restriction with the matching square root branch. Accept either full half-line with its correct sign.
+MA.912.F.3.9	backwards	Inverse model	A taxi charges 4 dollars plus 3 per mile. A trip cost 31 dollars. How far did it go in miles?	9	11	(31-4)/3
