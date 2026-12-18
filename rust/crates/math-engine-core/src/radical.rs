@@ -205,12 +205,25 @@ impl RadicalSum {
         ))
     }
 
+    /// The terms in the order they are written: smallest radicand first, except that a sum does not open with a minus
+    /// where a term above zero can go first, as a book writes √2 − 1 and not −1 + √2.
+    fn written(&self) -> Vec<(u64, &Rational)> {
+        let mut terms: Vec<(u64, &Rational)> = self.terms.iter().map(|(&r, c)| (r, c)).collect();
+        if terms.first().is_some_and(|(_, c)| c.is_negative()) {
+            if let Some(at) = terms.iter().position(|(_, c)| !c.is_negative()) {
+                let first = terms.remove(at);
+                terms.insert(0, first);
+            }
+        }
+        terms
+    }
+
     pub fn format_latex(&self) -> String {
         if self.terms.is_empty() {
             return "0".to_string();
         }
         let mut out = String::new();
-        for (&r, c) in &self.terms {
+        for (r, c) in self.written() {
             let neg = c.is_negative();
             let abs = c.abs();
             if out.is_empty() {
@@ -255,7 +268,7 @@ impl fmt::Display for RadicalSum {
             return f.write_str("0");
         }
         let mut first = true;
-        for (&r, c) in &self.terms {
+        for (r, c) in self.written() {
             let neg = c.is_negative();
             let abs = c.abs();
             if first {

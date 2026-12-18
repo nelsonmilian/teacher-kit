@@ -78,6 +78,12 @@ pub fn combine(op: BinOp, a: Value, b: Value) -> Result<Value> {
         BinOp::Mul => "*",
         BinOp::Div => "/",
         BinOp::Pow => "^",
+        BinOp::Eq | BinOp::Ne => {
+            return Err(bad(
+                "A function needs a point before it can be compared. Whether two are the same function is f.eq(g): \
+                 sin(P(\"x\")).eq(cos(P(\"x\") - PI / 2)) is true.",
+            ))
+        }
         _ => return Err(bad("A function needs a point before it can be compared.")),
     };
     if name == "/" && b == number(0) {
@@ -255,7 +261,22 @@ pub fn anti(f: &Value) -> Result<Value> {
     } else {
         variable(f)?.unwrap_or('x')
     };
-    primitive(f, v)
+    primitive(f, v).map_err(|why| past(f, why))
+}
+
+/// An antiderivative no rule here takes, said with the function and what to write for an area instead.
+pub(crate) fn past(f: &Value, why: DslError) -> DslError {
+    match &why {
+        DslError::Runtime(s) if s == crate::integration::UNSUPPORTED => {
+            let tex = f.to_latex(None).unwrap_or_else(|| f.to_string());
+            bad(&format!(
+                "No elementary antiderivative in this class. The antiderivative of {tex} is past what is worked out \
+                 here. For an area, integral(f, low, high) works it out as a decimal to round, as \
+                 rounded(integral(f, 0, 1), 0.001)."
+            ))
+        }
+        _ => why,
+    }
 }
 
 /// Hold all other letters fixed, including those in products such as t*exp(x).
@@ -547,6 +568,16 @@ pub fn extremum(name: &str, vals: &[Value]) -> Result<Value> {
 }
 pub fn sigma(f: &Value, letter: &Value, start: &Value, end: &Value) -> Result<Value> {
     let var = named(letter)?;
+    // A sum that ends one before it starts has no terms and is 0; one that ends further back has its ends swapped.
+    if let (Some(a), Some(b)) = (start.as_rational(), end.as_rational()) {
+        if a.is_integer() && b.is_integer() && *b < a.clone() - Q::one() {
+            let name = math_engine_core::symbols::show(var, false);
+            return Err(bad(&format!(
+                "sigma: the last end, {b}, is before the first, {a}. A sum counts up from its first end: \
+                 sigma(f, \"{name}\", {b}, {a}) adds the terms from {b} to {a}."
+            )));
+        }
+    }
     // A term over a bottom the counting letter is not in, as a Riemann sum's k²/n³: the tops are added up, and the
     // sum is over that bottom.
     if let Value::Fraction(term) = f {
@@ -641,6 +672,10 @@ pub fn integral(f: &Value, l: &Value, r: &Value) -> Result<Value> {
             Err(_) => {}
         }
     }
+    // Decimals never cross a point where the function breaks off; say where it does before trying them.
+    if let Some(why) = crate::integration::breaks_off(f, l, r) {
+        return Err(why);
+    }
     crate::quadrature::integrate(f, l, r)
 }
 
@@ -657,10 +692,17 @@ pub fn zeros(name: &str, args: &[Value], places: i32) -> Result<Value> {
     let roots = if let [Value::Poly(p), Value::Rational(lo), Value::Rational(hi)] = core {
         Sturm::new(p)?.rounded(lo, hi, places)?
     } else {
-        let exact = crate::critical::interval_zeros(core)?;
+        let exact = zeros_between(core)?;
         let mut rounded = Vec::with_capacity(exact.len());
         for r in exact {
-            rounded.push(approx::round_value(&r, places as i32)?);
+            rounded.push(if crate::numeric::is_estimate(&r) {
+                match crate::numeric::round(&r, places as i32)? {
+                    Value::Rational(q) => q,
+                    _ => return Err(bad("Expected a rational rounded root.")),
+                }
+            } else {
+                approx::round_value(&r, places as i32)?
+            });
         }
         rounded
     };
@@ -699,7 +741,7 @@ pub fn rounded_zeros(
             probe.push(w.clone());
         }
         let _ = crate::numeric::rounded(&probe)?;
-        let exact = crate::critical::interval_zeros(core)?;
+        let exact = zeros_between(core)?;
         let mut rounded = Vec::with_capacity(exact.len());
         for r in exact {
             let mut rargs = vec![r, step.clone()];
@@ -722,6 +764,35 @@ pub fn rounded_zeros(
     }
     root_answers(name, roots)
 }
+/// The zeros of f between two ends: exact where the equation is solved, and where that is past the work or the methods
+/// here, as for a loan's rate in 305(1 - (1 + i)^-36)/i = 10000, each held between two decimals by bounds on f and its
+/// slope, so it is only ever rounded. If the bounds do not settle every crossing either, the exact path's refusal stands.
+fn zeros_between(core: &[Value]) -> Result<Vec<Value>> {
+    let why = match crate::critical::interval_zeros(core) {
+        Ok(roots) => return Ok(roots),
+        Err(why) => why,
+    };
+    let [f, Value::Rational(a), Value::Rational(b)] = core else {
+        return Err(why);
+    };
+    if a >= b || !matches!(variable(f), Ok(Some(_))) {
+        return Err(why);
+    }
+    let Some(found) = crate::quadrature::crossings(f, a, b) else {
+        if why.to_string().contains("work limit") {
+            return Err(bad(&format!(
+                "Solving this exactly is past the work limit here, and bounds on it between {a} and {b} do not settle \
+                 each place it crosses zero either, as where it only touches zero or breaks off. Give two ends closer \
+                 around one crossing, where the function is below zero at one end and above it at the other."
+            )));
+        }
+        return Err(why);
+    };
+    found
+        .into_iter()
+        .map(|(l, r)| Ok(crate::numeric::guarded((l + r) / 2., (r - l) / 2.)?))
+        .collect()
+}
 fn root_answers(name: &str, roots: Vec<Q>) -> Result<Value> {
     if name == "zero" && roots.len() != 1 {
         return Err(bad("The interval must contain exactly one zero."));
@@ -733,6 +804,17 @@ fn root_answers(name: &str, roots: Vec<Q>) -> Result<Value> {
             roots.into_iter().map(Value::Rational).collect(),
         ))
     }
+}
+
+/// What sigma adds up to a letter or to no end, said with the term it was given and what to write instead.
+fn unsummed(why: &str, f: &Value, var: char) -> DslError {
+    let name = math_engine_core::symbols::show(var, false);
+    let term = f.to_latex(None).unwrap_or_else(|| f.to_string());
+    bad(&format!(
+        "{why} sigma with a letter or \"inf\" for its last end adds up a polynomial in {name}, as {name} ^ 2, or a \
+         geometric term, as 3 * pow(2, {name}), and {term} is neither. With a number for its last end it adds each \
+         term: sigma(f, \"{name}\", 1, 10)."
+    ))
 }
 
 /// A geometric sum is determined by its first term and its ratio. Keep
@@ -750,10 +832,10 @@ fn geometric(f: &Value, var: char, lo: i32, end: &Value, finite: bool) -> Result
         _ => (number(1), f, false),
     };
     let Value::Function(t) = term else {
-        return Err(bad("Expected a geometric series."));
+        return Err(unsummed("Expected a geometric series.", f, var));
     };
     let ("^", [base, Value::Poly(index)]) = (t.op.as_str(), t.args.as_slice()) else {
-        return Err(bad("Use a geometric series with an affine exponent."));
+        return Err(unsummed("Use a geometric series with an affine exponent.", f, var));
     };
     if index.var != var || index.degree() != Some(1) || !independent(base)? {
         return Err(bad(

@@ -16,7 +16,7 @@ use num_integer::Integer;
 use num_traits::{One, Signed, ToPrimitive};
 use serde::{Deserialize, Serialize};
 
-use crate::{prime_factors, Complex, MathError, PiExpr, RadicalSum, Rational, Value, MAX_BITS};
+use crate::{prime_factors, Complex, MathError, PiExpr, Poly, RadicalSum, Rational, Value, MAX_BITS};
 
 type Result<T> = std::result::Result<T, MathError>;
 const MAX_TERMS: usize = 128;
@@ -242,6 +242,58 @@ fn uniform_sign(s: &Sum) -> Option<bool> {
 
 fn conjugate(s: &Sum) -> Sum {
     s.iter().map(|(p, c)| (p.clone(), if p.imag { -c.clone() } else { c.clone() })).collect()
+}
+
+/// Two sums that are each a polynomial in one and the same atom, π² − 1 and π + 1: that atom, and the numbers of each
+/// from the constant up. None where a term has i, another atom, or a power of it that is not whole, from 1 to 64.
+fn in_one_atom(a: &Sum, b: &Sum) -> Option<(Atom, Poly, Poly)> {
+    let mut atom: Option<Atom> = None;
+    let mut read = |s: &Sum| -> Option<Poly> {
+        let mut coeffs = vec![];
+        for (p, c) in s {
+            let k = match p.powers.as_slice() {
+                [] if !p.imag => 0,
+                [(x, k)] if !p.imag && k.is_integer() && atom.as_ref().is_none_or(|y| y == x) => {
+                    atom = Some(x.clone());
+                    k.numer().to_usize().filter(|k| (1..=64).contains(k))?
+                }
+                _ => return None,
+            };
+            if coeffs.len() <= k {
+                coeffs.resize(k + 1, Rational::zero());
+            }
+            coeffs[k] = c.clone();
+        }
+        Some(Poly::new('x', coeffs))
+    };
+    let (top, bottom) = (read(a)?, read(b)?);
+    Some((atom?, top, bottom))
+}
+
+/// The common factor of two sums in one atom, where they have one that is more than a number.
+fn common_factor(a: &Sum, b: &Sum) -> Option<(Atom, Poly, Poly)> {
+    let (atom, top, bottom) = in_one_atom(a, b)?;
+    let g = top.gcd(&bottom).ok()?;
+    if g.degree().unwrap_or(0) == 0 {
+        return None;
+    }
+    Some((atom, top.div_rem(&g).ok()?.0, bottom.div_rem(&g).ok()?.0))
+}
+
+/// A polynomial in an atom as a sum of its powers.
+fn powers_of(atom: &Atom, p: &Poly) -> Sum {
+    let mut out: Sum = p
+        .coeffs
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| !c.is_zero())
+        .map(|(k, c)| {
+            let powers = if k == 0 { vec![] } else { vec![(atom.clone(), integer(k as u64))] };
+            (Product { imag: false, powers }, c.clone())
+        })
+        .collect();
+    out.sort();
+    out
 }
 
 impl Exact {
@@ -594,6 +646,11 @@ impl Exact {
                 num: top,
                 den: vec![(Product { imag: false, powers: bottom }, Rational::one())],
             });
+        }
+        // Above and below in one atom, what the two share goes: (π² − 1)/(π + 1) is π − 1. What they share is not
+        // zero, as it divides what is below.
+        if let Some((atom, top, bottom)) = common_factor(&num, &den) {
+            return Self::reduced(powers_of(&atom, &top), powers_of(&atom, &bottom));
         }
         if num.len() == den.len() {
             let ratio = num[0].1.checked_div(&den[0].1)?;

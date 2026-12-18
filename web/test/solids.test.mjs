@@ -154,8 +154,8 @@ test("the shape a cut leaves is a fact the kit owns, read from the picture or na
   assert.equal(value("cut(figure)", { solid: "prism", trapezoid: [8, 4, 3], length: 10, cut: "parallel" }), "trapezoid");
   assert.equal(value("cut(figure)", { solid: "prism", sides: 5, base: 3, height: 8, cut: "perpendicular" }), "rectangle");
   // A slanted cut of a hemisphere leaves a shape that depends on where it runs, and the kit does not guess.
-  assert.match(value('cut("hemisphere", "slanted")'), /^ERROR .*No unambiguous cut result for hemisphere/);
-  assert.match(value('cut("blob", "parallel")'), /^ERROR .*No unambiguous cut result for blob/);
+  assert.match(value('cut("hemisphere", "slanted")'), /^ERROR .*cut\("hemisphere", "parallel"\), cut\("hemisphere", "perpendicular"\)\..*The shape a slanted cut leaves on this solid depends on where it runs/);
+  assert.match(value('cut("blob", "parallel")'), /^ERROR .*cut does not know "blob"\. It knows cylinder, cone/);
   assert.match(value("cut(figure)", { solid: "cone", radius: 3, height: 4 }), /^ERROR .*cut\(figure\) names the shape the cut in the picture leaves, and this picture has no cut/);
   assert.match(value('cut("cone", "parallel", "fr")'), /^ERROR .*Use en or es/);
   const cone = { solid: "cone", radius: 4, height: 9, cut: "parallel" };

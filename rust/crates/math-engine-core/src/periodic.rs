@@ -7,10 +7,18 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 type Result<T> = std::result::Result<T, MathError>;
-fn bad() -> MathError {
-    MathError::DomainError(
-        "Use compatible bases and nonzero periods in the same angle units.".into(),
-    )
+fn bad(why: &str) -> MathError {
+    MathError::DomainError(why.into())
+}
+/// How a family of angles is written, said after a refusal of one.
+const EVERY: &str = "Every(PI / 6, 2 * PI) is π/6 + 2πk, and Every(30, 360, \"°\") is 30° + 360°k";
+/// A number placed among the steps where π, bounded to the places the kit holds, cannot tell which side it is on.
+fn too_near() -> MathError {
+    bad("A number here is too near a whole number of steps to tell which side of it it is on, with π to the 210 places the kit holds.")
+}
+/// More starts in one turn than are kept.
+fn too_many() -> MathError {
+    bad("These come to more than 360 starts in one turn, which is more than is kept here.")
 }
 
 /// A stated family with what says its letter is a whole number taken off its end, where it is said: ", k ∈ ℤ",
@@ -79,7 +87,7 @@ fn step(x: &Value, pi: bool) -> Result<Q> {
     match x {
         Value::Pi(p) if pi && p.rational.is_zero() => Ok(p.pi_coeff.clone()),
         Value::Rational(q) if !pi || q.is_zero() => Ok(q.clone()),
-        _ => Err(bad()),
+        _ => Err(bad(&format!("A step is a fraction or a multiple of π, and {x} is neither: {EVERY}."))),
     }
 }
 /// A start: beside a step of π it may be any number a + bπ, as 0.34 or π/6 + 1.
@@ -87,7 +95,10 @@ fn point(x: &Value, pi: bool) -> Result<Point> {
     match x {
         Value::Pi(p) if pi => Ok((p.rational.clone(), p.pi_coeff.clone())),
         Value::Rational(q) => Ok((q.clone(), Q::zero())),
-        _ => Err(bad()),
+        Value::Pi(_) => Err(bad(&format!(
+            "The steps here have no π, and {x} does. A number with π goes with a step of π: Every(PI / 6, 2 * PI)."
+        ))),
+        _ => Err(bad(&format!("A number here is a fraction, or a fraction and a multiple of π, and {x} is neither: {EVERY}."))),
     }
 }
 /// The whole number at or below (a + bπ)/(cπ), or a/c without π: π is bounded more closely until the two bounds have
@@ -110,7 +121,7 @@ fn floor_of(x: &Point, c: &Q, pi: bool) -> Result<Q> {
             return Ok(low);
         }
     }
-    Err(bad())
+    Err(too_near())
 }
 /// How a + bπ stands to c + dπ: by the sign of their difference, decided with π bounded as closely as it needs, up to
 /// the 210 places the kit holds; a fraction nearer π than that is refused.
@@ -128,7 +139,7 @@ fn order(x: &Point, y: &Point) -> Result<std::cmp::Ordering> {
             return Ok(if above { std::cmp::Ordering::Greater } else { std::cmp::Ordering::Less });
         }
     }
-    Err(bad())
+    Err(too_near())
 }
 /// Points from the least.
 fn sorted(points: impl IntoIterator<Item = Point>) -> Result<Vec<Point>> {
@@ -151,11 +162,15 @@ impl Periodic {
         let degrees = match args.get(2) {
             None => false,
             Some(Value::Text(s)) if s == "°" => true,
-            _ => return Err(bad()),
+            Some(other) => {
+                return Err(bad(&format!(
+                    "Every takes where to start, the step, and \"°\" where they are in degrees, not {other}: {EVERY}."
+                )))
+            }
         };
         let pi = matches!(args[1], Value::Pi(_));
         if pi && degrees {
-            return Err(bad());
+            return Err(bad(&format!("A step of π is in radians, so it takes no \"°\": {EVERY}.")));
         }
         Self::new(vec![(point(&args[0], pi)?, step(&args[1], pi)?)], pi, degrees, 'k')
     }
@@ -166,7 +181,7 @@ impl Periodic {
             v => std::slice::from_ref(v),
         };
         if values.len() > 180 {
-            return Err(bad());
+            return Err(bad(&format!("{name}.all takes at most 180 values at once, and this has {}.", values.len())));
         }
         let one = Value::Rational(Q::one());
         let mut families = Vec::new();
@@ -187,7 +202,7 @@ impl Periodic {
                 "asin" => families.extend([(at(b.clone()), integer(2)), (at(Q::one() - b), integer(2))]),
                 "acos" => families.extend([(at(b.clone()), integer(2)), (at(-b), integer(2))]),
                 "atan" => families.push((at(b), Q::one())),
-                _ => return Err(bad()),
+                _ => return Err(bad("Every angle with a sine, cosine or tangent is asin.all, acos.all or atan.all.")),
             }
         }
         Self::new(families, true, false, 'k')
@@ -204,8 +219,11 @@ impl Periodic {
     fn new(families: Vec<(Point, Q)>, pi: bool, degrees: bool, letter: char) -> Result<Self> {
         let mut period = Q::one();
         for (i, (b, p)) in families.iter().enumerate() {
-            if p.is_zero() || p.bits().max(b.0.bits()).max(b.1.bits()) > 512 {
-                return Err(bad());
+            if p.is_zero() {
+                return Err(bad(&format!("A step of 0 never moves, so Every takes a step that is not zero: {EVERY}.")));
+            }
+            if p.bits().max(b.0.bits()).max(b.1.bits()) > 512 {
+                return Err(bad("A start or a step here is too long a number to keep: past 512 bits."));
             }
             period = if i == 0 {
                 p.abs()
@@ -213,7 +231,7 @@ impl Periodic {
                 Q::new(period.numer().lcm(p.numer()), period.denom().gcd(p.denom()))?
             };
             if period.bits() > 512 {
-                return Err(bad());
+                return Err(bad("These steps do not fit together: the shortest step that is a whole number of each is too long to keep."));
             }
         }
         let empty = Self { starts: vec![], period: period.clone(), pi, degrees, letter };
@@ -225,11 +243,11 @@ impl Periodic {
                 .numer()
                 .to_i64()
                 .filter(|x| *x <= 360)
-                .ok_or_else(bad)?;
+                .ok_or_else(too_many)?;
             for j in 0..count {
                 starts.insert(empty.residue(&empty.moved(&b, integer(j) * step.clone()), &period)?);
                 if starts.len() > 360 {
-                    return Err(bad());
+                    return Err(too_many());
                 }
             }
         }
@@ -262,10 +280,13 @@ impl Periodic {
     pub fn transform(&self, method: &str, args: &[Value]) -> Result<Self> {
         if method == "letter" {
             let [Value::Text(s)] = args else {
-                return Err(bad());
+                return Err(bad("letter takes one small letter in quotes: .letter(\"n\")."));
             };
-            if s.len() != 1 || !s.as_bytes()[0].is_ascii_lowercase() || s == "i" {
-                return Err(bad());
+            if s == "i" {
+                return Err(bad("i is the imaginary unit, so it does not count the steps. letter takes another small letter: .letter(\"n\")."));
+            }
+            if s.len() != 1 || !s.as_bytes()[0].is_ascii_lowercase() {
+                return Err(bad(&format!("letter takes one small letter, and {s:?} is not one: .letter(\"n\").")));
             }
             return Ok(Self {
                 letter: s.as_bytes()[0] as char,
@@ -273,14 +294,20 @@ impl Periodic {
             });
         }
         if method == "and" {
+            let another = "and takes another answer of this kind, as asin.all(1 / 2) or Every(0, PI) is.";
             let [Value::Structured(x)] = args else {
-                return Err(bad());
+                return Err(bad(another));
             };
             let crate::Structured::Periodic { series: other } = x.as_ref() else {
-                return Err(bad());
+                return Err(bad(another));
             };
-            if self.pi != other.pi || self.degrees != other.degrees {
-                return Err(bad());
+            if self.degrees != other.degrees {
+                return Err(bad("and takes two answers that are both in degrees or both in radians."));
+            }
+            if self.pi != other.pi {
+                return Err(bad(
+                    "These steps do not fit together: one is a multiple of π and the other is not, so no step is a whole number of both.",
+                ));
             }
             return Self::new(
                 self.families().chain(other.families()).collect(),
@@ -324,10 +351,37 @@ impl Periodic {
                 let k = integer(180);
                 self.families().map(|((_, b), p)| ((b * k.clone(), Q::zero()), p * k.clone())).collect()
             }
-            _ => return Err(bad()),
+            ("inDegrees", []) if pi => {
+                return Err(bad(
+                    "A start beside π, as 0.34 + 2πk, is not a whole multiple of π, so it has no exact number of degrees.",
+                ))
+            }
+            ("inDegrees", []) => {
+                return Err(bad(
+                    "These have no π, so they have no exact number of degrees. A family in degrees is given in degrees: Every(30, 360, \"°\").",
+                ))
+            }
+            ("mul", [Value::Pi(_)]) if degrees => {
+                return Err(bad("A family in degrees takes no π. Multiply it by a number, as .mul(2), or give it in radians."))
+            }
+            ("mul", [Value::Pi(_)]) if pi => {
+                return Err(bad("These have π in them already, and π times π is no angle here. Multiply by a number, as .mul(2)."))
+            }
+            ("div", [Value::Pi(_)]) => {
+                return Err(bad(
+                    "div(PI) takes a family of whole multiples of π, in radians, out of π: Every(PI / 6, 2 * PI).div(PI) is 1/6 + 2k.",
+                ))
+            }
+            _ => {
+                return Err(bad(&format!(
+                    "{method} cannot take this here. A family of angles is moved with add and sub, scaled with mul and \
+                     div by a fraction, carried into π and out of it with mul(PI) and div(PI) in radians, and written in \
+                     degrees with inDegrees(): asin.all(1 / 2).div(2) is every x with sin 2x = 1/2."
+                )))
+            }
         };
         if families.iter().any(|(_, p): &(Point, Q)| p.is_zero()) {
-            return Err(bad());
+            return Err(bad(&format!("{method} takes a number that is not zero: every angle times 0 is 0, which has no step.")));
         }
         Self::new(families, pi, degrees, self.letter)
     }
@@ -343,7 +397,11 @@ impl Periodic {
         let bounds = match args.get(2) {
             None => "[)",
             Some(Value::Text(s)) if matches!(s.as_str(), "[]" | "[)" | "(]" | "()") => s,
-            _ => return Err(bad()),
+            _ => {
+                return Err(bad(
+                    "within takes the two ends of a stretch, and how each is closed if not as 0 ≤ x < 2π is: within(0, 2 * PI), or within(0, 2 * PI, \"[]\").",
+                ))
+            }
         };
         let mut results = vec![];
         for start in &self.starts {
@@ -424,7 +482,9 @@ impl Periodic {
             .replace("^{\\circ}", "°")
             .replace("^\\circ", "°");
         if self.starts.is_empty() {
-            return matches!(s.as_str(), "∅" | "no solution" | "none" | "\\emptyset");
+            // Words are read as words, set in LaTeX or not: \text{no solution} is no solution.
+            let words = crate::text::unwrapped(&s, crate::text::WORDS).trim().to_lowercase();
+            return matches!(words.as_str(), "∅" | "no solution" | "no solutions" | "none" | "\\emptyset" | "sin solución");
         }
         s = whole_k_said(&s).to_owned();
         let mut families = vec![];

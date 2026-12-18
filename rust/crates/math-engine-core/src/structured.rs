@@ -91,6 +91,51 @@ fn bag(items: &[Value], stated: &str, ordered: bool) -> bool {
     true
 }
 
+/// What a part says of the group with this name: the part with the name taken off its front, and a colon or an equals
+/// sign after it, if one is there. primes: 2, 3, 5, primes = 2, 3, 5 and Primes 2, 3, 5 all say 2, 3, 5. None where
+/// the part does not open with the name as a word of its own.
+fn named(part: &str, label: &str) -> Option<String> {
+    let part = part.split_whitespace().collect::<Vec<_>>().join(" ");
+    let label = label.split_whitespace().collect::<Vec<_>>().join(" ");
+    if label.is_empty() || part.get(..label.len())?.to_lowercase() != label.to_lowercase() {
+        return None;
+    }
+    let rest = &part[label.len()..];
+    if rest.starts_with(char::is_alphanumeric) {
+        return None;
+    }
+    let rest = rest.trim_start();
+    Some(rest.strip_prefix([':', '=']).unwrap_or(rest).trim().to_owned())
+}
+
+/// What stands in one pair of brackets round the whole of this: 2, 3, 5 in (2, 3, 5), [2, 3, 5] or \{2, 3, 5\}. None
+/// where no one pair holds it all, as in (1, 2), (3, 4).
+fn bracketed(s: &str) -> Option<&str> {
+    let s = s.trim();
+    if let Some(inside) = s.strip_prefix("\\{").and_then(|t| t.strip_suffix("\\}")) {
+        return (!inside.contains("\\}")).then_some(inside);
+    }
+    let close = match s.chars().next()? {
+        '(' => ')',
+        '[' => ']',
+        '{' => '}',
+        _ => return None,
+    };
+    let open = s.chars().next()?;
+    let mut depth = 0usize;
+    for (at, c) in s.char_indices() {
+        if c == open {
+            depth += 1;
+        } else if c == close {
+            depth -= 1;
+            if depth == 0 {
+                return (at + 1 == s.len()).then(|| &s[1..at]);
+            }
+        }
+    }
+    None
+}
+
 fn matches_groups(groups: &[(Option<String>, Vec<Value>)], stated: &str) -> bool {
     let s = stated.trim();
     let nested =
@@ -113,17 +158,12 @@ fn matches_groups(groups: &[(Option<String>, Vec<Value>)], stated: &str) -> bool
         return false;
     }
     let mut open = groups.iter().collect::<Vec<_>>();
+    // What is in a group may stand in one pair of brackets: Primes (2, 3, 5) and {3, 6, 9}.
+    let holds = |items: &[Value], body: &str| bag(items, body, false) || bracketed(body).is_some_and(|inner| bag(items, inner, false));
     for part in parts {
-        let Some(i) = open.iter().position(|(name, items)| {
-            if let Some(label) = name {
-                let Some((given, body)) = part.split_once([':', '=']) else {
-                    return false;
-                };
-                label.trim().to_lowercase() == given.trim().to_lowercase()
-                    && bag(items, body, false)
-            } else {
-                bag(items, &part, false)
-            }
+        let Some(i) = open.iter().position(|(name, items)| match name {
+            Some(label) => named(&part, label).is_some_and(|body| holds(items, &body)),
+            None => holds(items, &part),
         }) else {
             return false;
         };

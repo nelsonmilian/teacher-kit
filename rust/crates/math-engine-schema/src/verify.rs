@@ -826,6 +826,13 @@ fn shown(v: &Value, show_as: Option<ShowAs>) -> String {
 /// it comes to another answer. (The page writes a trap's number with the whole of the answer's writing, its commas,
 /// its degree sign and its currency, from `trap_numbers`.)
 fn shown_like(v: &Value, show_as: Option<ShowAs>, stated: &str) -> String {
+    // A list in any order, or in the order it is built, is said as a list is: 0.5, 0.45, 0.405 where the answer is
+    // given in decimals, and not 1/2, 9/20, 81/200.
+    if let Value::Structured(s) = v {
+        if let math_engine_core::Structured::Sequence { items, .. } = &**s {
+            return shown_like(&Value::List(items.clone()), show_as, stated);
+        }
+    }
     let stated = stated.trim();
     if show_as.is_none() && matches!(v, Value::Rational(_)) && Rational::parse(stated).is_ok() {
         let mixed = {
@@ -873,11 +880,26 @@ fn key_text(v: &Value, show_as: Option<ShowAs>, stated: &str) -> String {
         }
     }
     if typeset && plain_number(v).is_null() {
+        // An expression, an equation or an inequality is said in decimals where the pack writes its numbers so:
+        // 2.5x + 10 beside a stated 2.5x + 1, and not \frac{5}{2}x + 10.
+        let decimals = matches!(show_as, None | Some(ShowAs::Math))
+            && matches!(v, Value::Poly(_) | Value::Multi(_) | Value::Comparison(_))
+            && writes_decimals(stated);
+        if let Some(tex) = decimals.then(|| v.format_latex(Some(ShowAs::Decimal)).ok()).flatten() {
+            return tex;
+        }
         if let Ok(tex) = v.format_latex(show_as) {
             return tex;
         }
     }
     shown_like(v, show_as, stated)
+}
+
+/// Whether a stated answer writes its numbers as decimals, 2.5x + 10, and no fraction among them.
+fn writes_decimals(stated: &str) -> bool {
+    let chars: Vec<char> = stated.chars().collect();
+    let between = |mark: char| chars.windows(3).any(|w| w[0].is_ascii_digit() && w[1] == mark && w[2].is_ascii_digit());
+    between('.') && !between('/') && !stated.contains("frac")
 }
 
 /// A value that is a plain number, or a list of them, as text the page reads back: "3/20", ["1/2", "3/4"]. Anything
@@ -1142,22 +1164,144 @@ fn run_code(
             let answer = answer_in(item, "").unwrap_or_default();
             let allowed = if is_trap { reads_off(&program, stated) } else { restated(&program, &lines, &answer) };
             if !allowed {
+                let typed = typed_whole(&program);
                 errors.push(if is_trap {
-                    format!("{name} only writes the wrong answer down. It has to work it out the way a student with the gap would.")
+                    format!("{name} only writes the wrong answer down. It has to work it out the way a student with the gap would.{typed}")
                 } else {
-                    format!("{name} only writes the answer down. It has to work the answer out from the numbers in the problem.")
+                    format!(
+                        "{name} only writes the answer down. It has to work the answer out from the numbers in the problem.{}{typed}",
+                        math_engine_dsl::looked_up_facts(&all)
+                    )
                 });
                 return None;
             }
         }
     }
     match run(code, item.figure, item.given) {
-        Ok(out) => Some(Ran { program, value: Some(out.value), kept: out.kept, known: out.known }),
+        Ok(out) => match no_answer(&out.value, item.show_as) {
+            Some(why) => {
+                errors.push(format!("{name} {why}"));
+                Some(Ran { program, value: None, kept: out.kept, known: out.known })
+            }
+            None => Some(Ran { program, value: Some(out.value), kept: out.kept, known: out.known }),
+        },
         Err(e) => {
             errors.push(format!("{name} could not be used. {}", said_error(&e)));
             Some(Ran { program, value: None, kept: Kept::new(), known: Vec::new() })
         }
     }
+}
+
+/// A stated answer that is one letter equal to something, x = 5 or \theta = 2: the letter and what it equals.
+fn lettered(stated: &str) -> Option<(String, String)> {
+    let (left, right) = stated.trim().split_once('=')?;
+    let (letter, right) = (left.trim(), right.trim());
+    let mut chars = letter.chars();
+    let greek = chars.next().is_some_and(|c| ('α'..='ω').contains(&c)) && chars.next().is_none();
+    let named = letter.trim_start_matches('\\').chars().all(|c| c.is_ascii_alphabetic()) && !letter.trim_start_matches('\\').is_empty();
+    ((greek || named) && !right.is_empty() && !right.contains(['=', '<', '>'])).then(|| (letter.to_string(), right.to_string()))
+}
+
+/// How the key prints a stated answer that reads as a number, where that is not as it is written: 101101 as 101,101,
+/// 0110 as 110, and 6/12 as a fraction. None where it prints as written.
+fn printed_as_number(stated: &str) -> Option<String> {
+    let text = stated.trim();
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+        let plain = digits.trim_start_matches('0');
+        let plain = if plain.is_empty() { "0" } else { plain };
+        let mut grouped = String::new();
+        for (i, c) in plain.chars().enumerate() {
+            if plain.len() >= 5 && i > 0 && (plain.len() - i) % 3 == 0 {
+                grouped.push(',');
+            }
+            grouped.push(c);
+        }
+        let printed = if text.starts_with('-') && plain != "0" { format!("-{grouped}") } else { grouped };
+        return (printed != text).then_some(printed);
+    }
+    let (top, bottom) = text.split_once('/')?;
+    not_lowest(text, None).map(|_| format!("the fraction {} over {}", top.trim(), bottom.trim()))
+}
+
+/// Where code that only writes its answer down types an expression whole, P("3(2x - 4) + 5x"), and not one letter to
+/// build with, P("x") or P("a_1"), or types a statement of logic, Logic("p and q"): how to give it once instead.
+fn typed_whole(program: &Program) -> &'static str {
+    use math_engine_dsl::ast::{Expr, Stmt};
+    fn one_letter(text: &str) -> bool {
+        let mut chars = text.chars();
+        (chars.next().is_some_and(char::is_alphabetic) && matches!(chars.as_str(), "" | "'" | "''"))
+            || text.split_once('_').is_some_and(|(letter, under)| {
+                letter.chars().count() == 1
+                    && letter.chars().all(char::is_alphabetic)
+                    && under.trim_start_matches('{').trim_end_matches('}').chars().all(char::is_alphanumeric)
+            })
+            || text.strip_prefix('\\').is_some_and(|name| !name.is_empty() && name.chars().all(|c| c.is_ascii_alphabetic()))
+    }
+    fn typed(e: &Expr, kind: &str) -> bool {
+        match e {
+            Expr::Call { name, args } if name == kind && matches!(args.as_slice(), [Expr::Str(text)] if kind == "Logic" || !one_letter(text.trim())) => true,
+            Expr::Call { args: items, .. } | Expr::List(items) | Expr::Tuple(items) => items.iter().any(|i| typed(i, kind)),
+            Expr::Field { target, .. } | Expr::Unary { expr: target, .. } => typed(target, kind),
+            Expr::Index { target, index } => typed(target, kind) || typed(index, kind),
+            Expr::Binary { left, right, .. } => typed(left, kind) || typed(right, kind),
+            Expr::If { cond, then_branch, else_branch } => [cond, then_branch, else_branch].iter().any(|e| typed(e, kind)),
+            Expr::Number(_) | Expr::Str(_) | Expr::Bool(_) | Expr::Ident(_) => false,
+        }
+    }
+    let types = |kind: &str| {
+        program
+            .statements
+            .iter()
+            .map(|s| match s {
+                Stmt::Let { value, .. } | Stmt::Expr(value) => value,
+            })
+            .chain(std::iter::once(&program.result))
+            .any(|e| typed(e, kind))
+    };
+    if types("P") {
+        " An expression the problem prints is given once and read by both: e = \"3(2x - 4) + 5x\" under [problem.given], \
+         \\({given.e}\\) in the text and P(given.e) in the check."
+    } else if types("Logic") {
+        " A statement the problem prints is given once and read by both: s = \"(p and q) -> p\" under [problem.given], \
+         \\({given.s}\\) in the text and Logic(given.s) in the check."
+    } else {
+        ""
+    }
+}
+
+/// What keeps a value a check gives from being an answer the key prints, said after the check's name: true or false
+/// where answers do not vary, an empty list, or a list of lists. A list of answers holds numbers, words or math.
+fn no_answer(value: &Value, show_as: Option<ShowAs>) -> Option<String> {
+    let items = match value {
+        Value::List(items) | Value::Tuple(items) => items.as_slice(),
+        one => std::slice::from_ref(one),
+    };
+    if matches!(value, Value::List(_) | Value::Tuple(_)) && items.is_empty() {
+        return Some(
+            "gives an empty list, and the key has nothing to print. Where there is no answer, the check says so in words: \
+             let modes = Data(given.data).mode(), then if len(modes) == 0 { \"no mode\" } else { modes }. Solutions that \
+             are none are the empty set, stated ∅, as solve(p) gives them."
+                .into(),
+        );
+    }
+    if matches!(value, Value::List(_) | Value::Tuple(_)) && items.iter().any(|one| matches!(one, Value::List(_) | Value::Tuple(_))) {
+        return Some(
+            "gives a list of lists. A list of answers holds numbers, words or math, not other lists. Things sorted into \
+             groups are Groups([[1, 4], [2, 5]]), stated 1, 4; 2, 5, and a pair is Point(3, 5)."
+                .into(),
+        );
+    }
+    // The words true and false, stated as text, are the answer to "true or false?".
+    if show_as != Some(ShowAs::Text) && items.iter().any(|one| matches!(one, Value::Bool(_))) {
+        return Some(format!(
+            "gives true or false ({}), which is an answer only where answers vary (varies = true). Where the problem asks \
+             whether something holds, the check chooses the word: if given.a > given.b {{ \"yes\" }} else {{ \"no\" }}. \
+             Where the answer is the word true or false, the pack says it is text: show_as = \"text\".",
+            shown(value, show_as)
+        ));
+    }
+    None
 }
 
 fn quantity_changes_unit(value: &Value, to: &Unit, scale: &Rational) -> bool {
@@ -1289,8 +1433,37 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
         } else {
             worked.matches_answer(local, item.show_as, unit)
         };
+        // "x = 5" stated against a 5 worked out: the same value, and the key would print the 5 alone.
+        let lettered = lettered(local).filter(|(_, right)| {
+            key.range.is_none()
+                && !matches!(worked, Value::Text(_) | Value::List(_) | Value::Tuple(_) | Value::Set(_) | Value::Written(_))
+                && worked.matches_answer(right, item.show_as, unit).unwrap_or(false)
+        });
+        // The same answers in another order than the check builds them.
+        // Not Ordered([a, b]), whose order is the answer.
+        let turned = key.range.is_none()
+            && matches!(verdict, Ok(false))
+            && matches!(worked, Value::List(items) | Value::Tuple(items) if items.len() > 1)
+            && worked.matches_answer(local, Some(ShowAs::Set), unit).unwrap_or(false);
         let note = match verdict {
             Ok(true) => continue,
+            _ if lettered.is_some() => {
+                let (letter, right) = lettered.unwrap_or_default();
+                format!(
+                    "The pack states {raw}{in_lang} but {name} gives {}. The value is the same. For the key to print the \
+                     letter with it, {name} returns Equation(P(\"{}\"), value), with show_as = \"math\". For the number \
+                     alone, state answer = \"{}\".",
+                    key_text(worked, item.show_as, &right),
+                    letter.replace('\\', "\\\\"),
+                    right.trim()
+                )
+            }
+            _ if turned => format!(
+                "The pack states {raw}{in_lang} and {name} gives {}: the same answers in another order. The key prints what \
+                 the pack states, so a list matches in the order {name} builds it. State them in that order. Where the order \
+                 does not count, {name} returns AnyOrder([a, b]).",
+                key_text(worked, item.show_as, local)
+            ),
             Err(e) => {
                 let writing = writing_hint(ctx, local, |plain| worked.matches_answer(plain, item.show_as, unit).unwrap_or(false));
                 let decimal = decimal_hint(worked, item.show_as).unwrap_or_default();
@@ -1318,7 +1491,26 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
                     } else {
                         let rounding = rounding_hint(worked, local).or_else(|| decimal_hint(worked, item.show_as)).unwrap_or_default();
                         let writing = writing_hint(ctx, local, |plain| worked.matches_answer(plain, item.show_as, unit).unwrap_or(false));
-                        format!("The pack states {raw}{in_lang} but {name} gives {value}{conversion}.{rounding}{writing}")
+                        // "143/2°" put together as text against a stated 71.5°: the same number, and text is compared as
+                        // written. Not where the stated answer is a bare 1/2, which against a 6/12 may be a date.
+                        let bare_fraction = local.trim().split_once('/').is_some_and(|(top, bottom)| {
+                            [top, bottom].iter().all(|part| !part.trim().is_empty() && part.trim().bytes().all(|b| b.is_ascii_digit()))
+                        });
+                        let as_text = match worked {
+                            Value::Text(t) if !bare_fraction => {
+                                matches!((Rational::parse_written(t.trim()), Rational::parse_written(local.trim())), (Ok(a), Ok(b)) if a == b)
+                            }
+                            _ => false,
+                        };
+                        let as_text = if as_text {
+                            format!(
+                                " The value is the same, and {name} gives it as text, which is compared as it is written. \
+                                 Return the number itself: the key writes it the way the pack states it."
+                            )
+                        } else {
+                            String::new()
+                        };
+                        format!("The pack states {raw}{in_lang} but {name} gives {value}{conversion}.{rounding}{writing}{as_text}")
                     }
                 }
             },
@@ -1979,6 +2171,18 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                         answer.trim()
                     ));
                 }
+            } else if let (Value::Text(text), None | Some(ShowAs::Integer | ShowAs::Fraction | ShowAs::Decimal), Some(prints)) =
+                (worked, item.show_as, printed_as_number(local))
+            {
+                // Text that reads as a number is printed by the key as that number: a date or a numeral in another base
+                // would not come out as written.
+                errors.push(format!(
+                    "check gives the text \"{}\", and the key prints an answer that reads as a number as that number: {prints}. \
+                     If the answer is text, such as a date or a numeral in another base, add show_as = \"text\" and the key \
+                     prints it as it is written. If it is a number, return it as one: given.a / given.b, or rounded(value, 0.01) \
+                     for a decimal.",
+                    text.trim()
+                ));
             } else if let Value::List(items) | Value::Tuple(items) | Value::Set(items) = worked {
                 if list_not_lowest(local, items, item.show_as) {
                     errors.push(format!(
@@ -2066,12 +2270,32 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         } else {
             let matches_right = wrong.matches_answer(local, item.show_as, target_unit.as_deref()).unwrap_or(false)
                 || (check_ok && worked_value.is_some_and(|w| math_engine_dsl::eval::values_equal(&wrong, w).unwrap_or(false)));
+            // A list in any order matches however it is turned, so a trap that only puts it in another order is taken
+            // for the answer.
+            let turned = match &wrong {
+                Value::Structured(s) => match &**s {
+                    math_engine_core::Structured::Sequence { ordered: false, items } if items.len() > 1 => {
+                        !Value::List(items.clone()).matches_answer(local, item.show_as, target_unit.as_deref()).unwrap_or(false)
+                    }
+                    _ => false,
+                },
+                _ => false,
+            };
+            if matches_right && turned {
+                errors.push(format!(
+                    "{the} gives the same list as the answer in another order, {}, and it is a list whose order does not \
+                     count. Where the order is the answer, check and {name} each return a plain list, [a, b], which matches \
+                     in its own order only.",
+                    key_text(&wrong, item.show_as, answer)
+                ));
+                continue;
+            }
             if matches_right {
                 let converted = converted_note(&wrong, target_unit.as_deref(), item.show_as).unwrap_or_default();
                 errors.push(format!(
                     "{the} gives the right answer, {}{converted}, so this problem cannot show the gap. Change the numbers so the gap \
                      leads somewhere else.",
-                    shown(&wrong, item.show_as)
+                    shown_like(&wrong, item.show_as, answer)
                 ));
                 continue;
             }

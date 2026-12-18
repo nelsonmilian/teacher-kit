@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 mod finished;
 mod written;
-pub(crate) use written::{fewer_parts, finished_print};
+pub(crate) use written::{fewer_parts, finished_print, reads_unfinished, same_writing};
 
 impl Reader<'_> {
     pub(super) fn function_name(&mut self) -> Option<&'static str> {

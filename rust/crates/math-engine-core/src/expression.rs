@@ -4,7 +4,7 @@ use crate::{Rational as Q, Value};
 use serde::{Deserialize, Serialize};
 mod functions;
 pub use functions::same_functions;
-pub(crate) use functions::{fewer_parts, finished_function, finished_print, matches_bound, matches_function, matches_primitive, reads_back};
+pub(crate) use functions::{fewer_parts, finished_function, finished_print, matches_bound, matches_function, matches_primitive, reads_back, reads_unfinished, same_writing};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expression {
@@ -548,6 +548,25 @@ pub(crate) fn equation_gap(left: &str, right: &str, letter: char) -> Option<Poly
     let side = |s: &str| parse(s, false)?.quotient(letter);
     Some(side(left)?.combine("-", side(right)?).ok()?.top)
 }
+/// Whether an equation stated with a letter below a line, d/t = 60, is the one whose sides leave `gap`, once the line
+/// is cleared: what its one side less the other leaves over one denominator is a multiple of what `gap` leaves, and
+/// no divisor written in it is zero wherever the equation holds. So x^2/x = 0 is not x = 0, as no x makes it true. Only
+/// an equation: an inequality cleared of a letter below may turn round.
+pub(crate) fn same_cleared(gap: &crate::Fraction, left: &str, right: &str) -> bool {
+    let mine = &gap.top;
+    let names = gap.variables();
+    if mine.degree() == 0 || names.is_empty() {
+        return false;
+    }
+    let side = |s: &str| parse(s, false)?.ratio(&names, &mut 128);
+    let Some(stated) = side(left).zip(side(right)).and_then(|(a, b)| a.combine("-", b).ok()) else {
+        return false;
+    };
+    let apart = |d: &Sparse| d.degree() == 0 || d.gcd(mine).is_ok_and(|g| g.degree() == 0);
+    stated.top.ratio(mine).is_some()
+        && stated.excluded.iter().chain([&stated.bottom]).all(apart)
+        && gap.excluded.iter().chain([&gap.bottom]).all(apart)
+}
 pub(crate) fn proper_fraction(s: &str, a: &Sparse, b: &Sparse) -> bool {
     let Some(shape) = parse(s, false) else {
         return false;
@@ -915,6 +934,70 @@ pub fn equivalent(v: &Value, s: &str) -> bool {
         x.add(&Exact::rational(-y)).is_ok_and(|z| z.is_zero())
     })
 }
+/// What a form written out comes to in the letters of `v`, where it is not `v` written another way: the polynomial or
+/// fraction it multiplies out to, or, with i in it, its value at the first whole number where the two part. And where
+/// it comes to the same as `v`, the divisor it is not written for: Quotient(P(1, 0, -1), P(1, -1)) is x + 1 save at 1.
+fn comes_to(v: &Value, form: &str) -> Option<String> {
+    let shape = parse(form, true)?;
+    let names = Algebraic::from_value(v).ok()?.variables();
+    if let (Some(got), Ok(want)) = (shape.ratio(&names, &mut 256), crate::Fraction::from_value(v)) {
+        if got.top.mul(&want.bottom).ok()? == want.top.mul(&got.bottom).ok()? {
+            let missing = got.excluded.iter().find(|p| !want.excluded.contains(p))?;
+            return Some(format!("it comes to {v} where {} is not 0, and has no value where it is", missing.format(false)));
+        }
+        return Some(format!("it comes to {}", got.into_value().ok()?));
+    }
+    if let Some(got) = shape.algebraic(&names, false, &mut 256) {
+        if !Algebraic::from_value(v).ok()?.same_value(&got).ok()? {
+            return Some(format!("it comes to {}", got.format()));
+        }
+    }
+    // With i in it, the form is set beside the value by what each comes to at a whole number.
+    let letters = names.iter().copied().collect::<Vec<_>>();
+    let (Value::Poly(p), [x]) = (v, letters.as_slice()) else { return None };
+    let coefficients = shape.exact_coefficients(*x, &mut 512)?;
+    let at = |k: i64| -> Option<Exact> {
+        coefficients.iter().rev().try_fold(Exact::rational(Q::zero()), |sum, c| sum.scale(&Q::from_i64(k)).ok()?.add(c).ok())
+    };
+    (0..=p.coeffs.len().max(coefficients.len()) as i64).find_map(|k| {
+        let mine = Exact::rational(p.eval(&Q::from_i64(k)));
+        let theirs = at(k)?;
+        (!theirs.add(&mine.neg()).ok()?.is_zero()).then(|| {
+            let show = |e: Exact| e.into_value().format_latex(None).unwrap_or_default();
+            format!("at {x} = {k} it comes to {}, and {v} to {}", show(theirs), show(mine))
+        })
+    })
+}
+
+/// Why `.as` refuses the form it is given for `v`, and what to write instead: what a form built with Sum, Product,
+/// Power, Difference and Quotient comes to where it is not `v` written another way, and the builders where it is
+/// given as text.
+pub fn form_refused(v: &Value, form: &Value) -> String {
+    const BUILT: &str = "as takes a form built with Sum, Product, Power, Difference and Quotient, as \
+        Sum(Product(6, Difference(\"x\", 2)), 7) builds 6(x - 2) + 7";
+    match form {
+        Value::Structured(item) => match item.as_ref() {
+            crate::Structured::Expression { notation } => {
+                let apart = comes_to(v, &notation.text).map(|c| format!(": {c}")).unwrap_or_default();
+                format!(
+                    "{} is not {v} written another way{apart}. Build the form from the factors or the terms of {v} \
+                     itself, or work {v} out again.",
+                    notation.text
+                )
+            }
+            _ => format!("{BUILT}."),
+        },
+        Value::Text(text) if equivalent(v, text) => format!(
+            "\"{text}\" is text, and it has the same value as {v}: {BUILT}, so that the key prints the form."
+        ),
+        Value::Text(text) => match comes_to(v, text) {
+            Some(c) => format!("\"{text}\" is text, and it is not {v} written another way: {c}. {BUILT}."),
+            None => format!("\"{text}\" is text. {BUILT}."),
+        },
+        _ => format!("{BUILT}."),
+    }
+}
+
 /// A printed family uses a single free term + C. Substitution can introduce
 /// a fixed constant inside a product or power, which does not change the family.
 pub fn polynomial_family(p: &Sparse, s: &str) -> bool {

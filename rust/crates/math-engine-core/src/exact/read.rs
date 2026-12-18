@@ -27,7 +27,8 @@ fn fraction(a: Exact, b: Exact) -> Option<Exact> {
         gcd = gcd.gcd(c.numer());
         common_pi &= p.powers.iter().any(|(atom, k)| *atom == Atom::Pi && *k >= Rational::one());
     }
-    if common_pi || !gcd.is_one() {
+    // Nor may the two share a factor that is more than a number: \frac{\pi^2 - 1}{\pi + 1} is π − 1.
+    if common_pi || !gcd.is_one() || common_factor(&a.num, &b.num).is_some() {
         return None;
     }
     a.div(&b).ok()

@@ -104,7 +104,7 @@ test("a derivative is taken by the product, quotient and chain rules", () => {
   printed("(ln(x) / x).derivative()", "\\frac{1 - \\ln x}{x^{2}}");
   printed("exp(x * 3).derivative()", "3e^{3x}");
   printed("root(x ^ 2 + 1).derivative()", "\\frac{x}{\\sqrt{x^2 + 1}}");
-  printed("tan(x).derivative()", "(\\sec x)^{2}");
+  printed("tan(x).derivative()", "\\sec^{2} x");
   states("pow(2, x).derivative()", ["2^{x}\\ln 2"]);
   printed("(sin(x * 3) ^ 2).derivative()", "6\\sin(3x)\\cdot \\cos(3x)");
   printed("(x * exp(x)).derivative()", "e^{x} + xe^{x}");
@@ -185,7 +185,7 @@ test("an antiderivative past what is worked out is refused, and the area is foun
 });
 test("an area is exact: a log, a power of e, π, or a plain number", () => {
   assert.equal(worked("(1 / x).integral(1, 3)"), "\\ln 3");
-  assert.equal(worked("exp(x).integral(0, 1)"), "-1 + e");
+  assert.equal(worked("exp(x).integral(0, 1)"), "e - 1");
   assert.equal(worked("sin(x).integral(0, PI)"), "2");
   assert.equal(worked("(sec(x) ^ 2).integral(0, PI / 4)"), "1");
   assert.equal(worked("(x * exp(x)).integral(0, 1)"), "1");
@@ -240,9 +240,9 @@ test("a limit is found where top and bottom both come to nothing, and far out", 
   states("limit((root(x + 5) - root(5)) / x, 0)", ["\\frac{\\sqrt{5}}{10}", "\\frac{1}{10}\\sqrt{5}"], ["\\frac{1}{\\sqrt{5}}", "0", "0.2236", "\\frac{\\sqrt{5}}{5}"]);
 });
 test("a limit that grows without end, or that has none, says so", () => {
-  assert.equal(worked('limit(1 / x, 0, "right")'), "∞");
-  assert.equal(worked('limit(ln(x), 0, "right")'), "-∞");
-  assert.equal(worked('limit(exp(x) / x ^ 2, "inf")'), "∞");
+  assert.equal(worked('limit(1 / x, 0, "right")'), "\\infty");
+  assert.equal(worked('limit(ln(x), 0, "right")'), "-\\infty");
+  assert.equal(worked('limit(exp(x) / x ^ 2, "inf")'), "\\infty");
   assert.equal(worked("limit(1 / x, 0)"), "does not exist");
   assert.equal(worked('limit(sin(x), "inf")'), "does not exist");
   assert.equal(worked("limit(sin(1 / x), 0)"), "does not exist");
@@ -392,9 +392,9 @@ test("a log that is not a fraction is exact, and one that is a fraction is the f
   printed("log(12, 8)", "\\frac{\\ln 12}{\\ln 8}");
   printed("log(x, 10)", "\\log_{10}(x)");
   printed("log(x, 2) * 3 + 1", "3\\log_{2}(x) + 1");
-  printed("E - 1", "-1 + e");
+  printed("E - 1", "e - 1");
   printed("E ^ 2 * 3", "3e^{2}");
-  printed("E * 2 - 3", "-3 + 2e");
+  printed("E * 2 - 3", "2e - 3");
   states("ln(5 / 2) * 5", ["5\\ln\\left(\\frac{5}{2}\\right)"]);
   assert.equal(worked("log(8, 2)"), "3");
   assert.equal(worked("log(27, 9)"), "3/2");
@@ -417,7 +417,7 @@ test("the logs of numbers are one log, and the log of a product of letters is wr
   printed("ln(x ^ 2 * y)", "\\ln(x^2y)", BOTH);
   states("ln(x * E)", ["\\ln x + 1"]);
   // One log of a number too long to read is kept as the logs it is made of.
-  printed("ln(5) * 25 / 32 - ln(2) * 23 / 16", "-\\frac{23\\ln 2}{16} + \\frac{25\\ln 5}{32}");
+  printed("ln(5) * 25 / 32 - ln(2) * 23 / 16", "\\frac{25\\ln 5}{32} - \\frac{23\\ln 2}{16}");
   states("ln(2) + ln(3) * 2", ["\\ln 18", "\\ln(18)"], ["\\ln 2 + 2\\ln 3", "\\ln 2 + \\ln 9", "2.89", "\\ln 12"]);
   states("ln(8)", ["3\\ln 2", "\\ln 8"], ["\\ln 4 + \\ln 2", "2.079", "\\ln 6"]);
   states("ln(x ^ 2 * y)", ["2\\ln|x| + \\ln y", "\\ln(x^2y)", "\\ln x^2 + \\ln y"], ["2\\ln x + \\ln y", "2\\ln x + y", "\\ln(2x + y)", "2\\ln(xy)"]);
@@ -583,7 +583,7 @@ test("an equation with the letter inside an inverse sine, cosine or tangent is s
   printed('Equation(atan(x) * 2, PI / 2).solvedFor("x")', "x = 1");
   printed('Equation(asin(x), PI / 2).solvedFor("x")', "x = 1");
   printed('Equation(atan(x), 1).solvedFor("x")', "x = \\tan 1");
-  refused('Equation(atan(x), y).solvedFor("x")', /Use an equation in one variable\./);
+  refused('Equation(atan(x), y).solvedFor("x")', /x is inside atan here, and the other side has a letter\. atan gives only angles between -π\/2 and π\/2, so x is tan of the other side only where that is one of them\. solvedFor undoes atan where the other side is a number: Equation\(atan\(x\), PI \/ 4\)\.solvedFor\("x"\) is x = 1\./);
 });
 
 test("where a derivative is zero is found exactly by solving for the letter, by dividing e^x out, or by proving an angle", () => {
@@ -641,7 +641,7 @@ test("a log takes a root or π, and reads a typed decimal exactly", () => {
   printed("ln(root(2))", "\\frac{\\ln 2}{2}");
   // A number of several parts stands in brackets inside a function.
   printed("ln(root(2) + 1)", "\\ln(1 + \\sqrt{2})");
-  printed("ln(PI + 1) * 2", "2\\ln(1 + \\pi)");
+  printed("ln(PI + 1) * 2", "2\\ln(\\pi + 1)");
   // A decimal as it is typed is read where the power is a fraction, as it was before.
   assert.equal(worked("log(0.125, 2)"), "-3");
   assert.equal(worked("log(1.21, 1.1)"), "2");
@@ -684,9 +684,9 @@ test("a root or π in front of a fraction is written over the whole bottom, and 
   printed("root(2) * PI * root(x)", "\\pi \\sqrt{2}\\sqrt{x}");
   printed("PI * root(x, 3)", "\\pi\\sqrt[3]{x}");
   printed("root(PI) * root(x)", "\\sqrt{\\pi x}");
-  printed("(root(2) - 3) / root(x)", "\\frac{-3 + \\sqrt{2}}{\\sqrt{x}}");
-  printed("(root(2) - 3) * sin(x) / root(x)", "\\frac{(-3 + \\sqrt{2})\\sin x}{\\sqrt{x}}");
-  printed("(root(x) - root(x * 2)).derivative()", "-\\frac{-1 + \\sqrt{2}}{2\\sqrt{x}}");
+  printed("(root(2) - 3) / root(x)", "\\frac{\\sqrt{2} - 3}{\\sqrt{x}}");
+  printed("(root(2) - 3) * sin(x) / root(x)", "\\frac{(\\sqrt{2} - 3)\\sin x}{\\sqrt{x}}");
+  printed("(root(x) - root(x * 2)).derivative()", "\\frac{1 - \\sqrt{2}}{2\\sqrt{x}}");
   states("root(x * 2).derivative()",
     ["\\frac{\\sqrt{2}}{2\\sqrt{x}}", "\\frac{1}{\\sqrt{2x}}", "\\frac{\\sqrt{2x}}{2x}"],
     ["\\frac{2}{2\\sqrt{2x}}", "\\frac{2\\sqrt{2}}{4\\sqrt{x}}", "\\frac{1}{2\\sqrt{2x}}"]);

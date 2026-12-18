@@ -139,9 +139,7 @@ impl Point {
     pub fn slope(&self, other: &Self) -> Result<Rational, MathError> {
         let dx = other.x.clone() - self.x.clone();
         if dx.is_zero() {
-            return Err(MathError::DomainError(
-                "vertical line has undefined slope".into(),
-            ));
+            return Err(no_slope(self, other));
         }
         let dy = other.y.clone() - self.y.clone();
         let m = dy.checked_div(&dx)?;
@@ -185,6 +183,19 @@ impl fmt::Display for Point {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "({}, {})", self.x, self.y)
     }
+}
+
+/// Why two points with the same x have no slope: the line through them goes straight up, and its equation is what
+/// a check gives instead. The same point twice makes no line at all.
+pub(crate) fn no_slope(a: &Point, b: &Point) -> MathError {
+    MathError::DomainError(if a == b {
+        format!("{a} twice is one point, and a slope takes two different points.")
+    } else {
+        format!(
+            "The line through {a} and {b} goes straight up, so it has no slope. Its equation is x = {}: Line(Point({}, {}), Point({}, {})).",
+            a.x, a.x, a.y, b.x, b.y
+        )
+    })
 }
 
 /// Exact 2D vector over Q.

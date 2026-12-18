@@ -188,6 +188,8 @@ impl Value {
             Value::Point(pt) => Some(pt.format_latex()),
             Value::Coordinates(c) => Some(c.format_latex()),
             Value::Vector(v) => Some(v.format_latex()),
+            // A limit that grows past every number is written ∞ or -∞, and in LaTeX \infty.
+            Value::Text(t) if matches!(t.as_str(), "∞" | "-∞") => Some(t.replace('∞', r"\infty")),
             Value::Set(items) if items.iter().all(Value::is_number) => self.format_latex(show_as).ok(),
             _ => None,
         }
@@ -316,14 +318,18 @@ impl Value {
             Value::Function(f)=>Ok(f.matches(stated)),
                 Value::Region(s)=>Ok(s.matches(stated)),
                 Value::Interval(iv) => {
-                    Ok(iv.format_latex() == stated.trim() || iv.to_string() == stated.trim() || Interval::read(stated).as_ref() == Some(iv))
+                    // Words are read as words, set in LaTeX or not: \text{all real numbers}.
+                    let words = crate::text::unwrapped(stated, crate::text::WORDS);
+                    Ok(iv.format_latex() == stated.trim() || iv.to_string() == stated.trim() || Interval::read(&words).as_ref() == Some(iv))
                 }
                 Value::Point(_) | Value::Vector(_) | Value::Coordinates(_) => {
                     let c = crate::Coordinates::from_value(self)?;
                     Ok(c.format_latex() == stated.trim() || c.matches(stated))
                 }
                 Value::Bool(b) => Ok(crate::text::same_text(stated, if *b { "true" } else { "false" })),
-                Value::Text(t) | Value::Verdict(t) => Ok(crate::text::same_text(stated, t)),
+                // Math a check writes as text is read as LaTeX sets it, where the answer is math: \geq is \ge.
+                Value::Text(t) => Ok(crate::text::same_text(stated, t) || show_as == Some(ShowAs::Math) && crate::text::same_math(stated, t)),
+                Value::Verdict(t) => Ok(crate::text::same_text(stated, t)),
                 Value::Written(w) => Ok(w.matches(stated)),
                 Value::Formula(t) => Ok(crate::logic::logic(t, "matches", &[Value::Text(stated.into())])? == Value::Bool(true)),
                 Value::Record(_) | Value::Model { .. } => Ok(false),

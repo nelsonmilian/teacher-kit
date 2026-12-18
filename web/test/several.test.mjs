@@ -67,7 +67,7 @@ test("an equation the problem asks to solve, answered with one of its two soluti
 
 test("an inequality whose sign a check only types is sent back, and one it works out or builds is not", () => {
   assert.match(run({ text: "Solve -2x > 6.", answer: "x > -3", check: 'join(["x > ", 6 / -2], "")' }),
-    /^look: check types the sign of x > -3 itself, so nothing worked out which way it points: dividing by a number below zero turns it\. Have the kit solve the inequality: solve_ineq\(a, b, ">"\)/);
+    /^look: check types the sign of x > -3 itself, so nothing worked out which way it points: dividing by a number below zero turns it\. Have the kit solve the inequality: \(-2 \* P\("x"\)\)\.where\(">", 6\) is x < -3/);
   assert.equal(run({ text: "Solve -2x > 6.", answer: "x < -3", check: 'let a = -2\njoin([if a < 0 { "x < " } else { "x > " }, 6 / a], "")' }), "ok");
   assert.equal(run({ text: "Solve -2x > 6.", answer: "x < -3", show_as: "math", check: 'P("x").mul(-2).where(">", 6)' }), "ok");
   // A comparison of two numbers is not an inequality in a letter.
@@ -77,16 +77,16 @@ test("an inequality whose sign a check only types is sent back, and one it works
 test("greatest and least refuse a tie between two things unless the check says what a tie gives", () => {
   assert.equal(value('greatest(record("Rosa", 3 / 4, "Theo", 5 / 8))'), "Rosa");
   assert.equal(value('least(record("Rosa", 3 / 4, "Theo", 5 / 8))'), "Theo");
-  assert.match(value('greatest(record("Rosa", 3 / 4, "Theo", 6 / 8))'), /^ERROR .*Tied optimum\. Specify a tie result\./);
+  assert.match(value('greatest(record("Rosa", 3 / 4, "Theo", 6 / 8))'), /^ERROR .*greatest found a tie: Rosa and Theo both come to 3\/4, so neither is the greatest\. Say what a tie gives/);
   assert.equal(value('greatest(record("Rosa", 3 / 4, "Theo", 6 / 8), "Same")'), "Same");
   // Points weighed by an objective: 3x + 4y here.
   assert.equal(value("greatest([Point(0, 6), Point(4, 2), Point(2, 0)], [3, 4])"), "(0, 6)");
-  assert.match(value("greatest([Point(0, 6), Point(8, 0), Point(2, 0)], [3, 4])"), /^ERROR .*Tied optimum\. Specify a tie result\./);
+  assert.match(value("greatest([Point(0, 6), Point(8, 0), Point(2, 0)], [3, 4])"), /^ERROR .*greatest found a tie: \(0, 6\) and \(8, 0\) both come to 24/);
   assert.equal(value('greatest([Point(0, 6), Point(8, 0), Point(2, 0)], [3, 4], "any point between them")'), "any point between them");
   // The greatest of plain numbers is that number however many times it comes.
   assert.equal(value("greatest([5 / 8, 3 / 4, 1 / 2, 6 / 8])"), "3/4");
   assert.match(run({ text: "Rosa ran 3/4 of a mile and Theo ran 6/8 of a mile. Who ran farther?", answer: "Rosa", check: 'greatest(record("Rosa", 3 / 4, "Theo", 6 / 8))' }),
-    /^check could not be used\. Tied optimum\. Specify a tie result\./);
+    /^check could not be used\. greatest found a tie: Rosa and Theo both come to 3\/4/);
 });
 
 /* ---------- several known mistakes ---------- */

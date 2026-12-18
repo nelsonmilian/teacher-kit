@@ -2668,7 +2668,7 @@ def test_the_answer_checker_confirms_exact_answers_with_several_roots_any_root_a
     (r"answer = '2\sqrt{2 - \sqrt{2}}'", r"answer = '\sqrt{8 - 4\sqrt{2}}'", r"but check gives 2\sqrt{2 - \sqrt{2}}."),
     # A fraction with π in it is in lowest terms, and has no root of a number below.
     (r"answer = '\frac{5}{\pi}'", r"answer = '\frac{10}{2\pi}'", r"The pack states \frac{10}{2\pi} but check gives \frac{5}{\pi}."),
-    (r"answer = '\frac{\pi + 2}{\pi}'", r"answer = '\frac{6\pi + 12}{6\pi}'", r"but check gives \frac{2 + \pi}{\pi}."),
+    (r"answer = '\frac{\pi + 2}{\pi}'", r"answer = '\frac{6\pi + 12}{6\pi}'", r"but check gives \frac{\pi + 2}{\pi}."),
     (r"answer = '5\sqrt{\frac{2}{\pi}}'", r"answer = '\sqrt{\frac{50}{\pi}}'", r"but check gives \frac{5\sqrt{2}}{\sqrt{\pi}}."),
     (r"answer = '\frac{3\sqrt{2} + 2\sqrt{3} - \sqrt{30}}{2}'", r"answer = '\frac{6}{\sqrt{2} + \sqrt{3} + \sqrt{5}}'", r"but check gives \frac{3\sqrt{2}}{2} + \sqrt{3} - \frac{\sqrt{30}}{2}."),
     # Another number is another number: the wrong root, the wrong sign inside, a decimal for π, the wrong order.
@@ -2718,7 +2718,7 @@ def test_a_root_that_does_not_come_out_is_still_told_from_what_it_equals(tmp_pat
     done = checked(write(tmp_path, body.replace(check, kept).replace(r"answer = '1 + \sqrt{2}'", r"answer = '\sqrt{\pi^2 + 9}'")))
     assert done.returncode == 0 and "  ok    inside" in done.stdout, done.stdout
     off = checked(write(tmp_path, body.replace(check, kept).replace(r"answer = '1 + \sqrt{2}'", r"answer = '\pi + 3'")))
-    assert off.returncode == 1 and "FAIL  inside" in off.stdout and r"The pack states \pi + 3 but check gives \sqrt{9 + \pi^{2}}." in off.stdout, off.stdout
+    assert off.returncode == 1 and "FAIL  inside" in off.stdout and r"The pack states \pi + 3 but check gives \sqrt{\pi^{2} + 9}." in off.stdout, off.stdout
 
 
 COMPLEX = Path(__file__).resolve().parent / "fixtures" / "complex_trig_pack.toml"
@@ -2924,7 +2924,7 @@ def test_a_form_built_by_hand_is_refused_when_it_is_not_the_polynomial_worked_ou
     built = """check = 'P(given.a, given.b, given.c).as(Sum(Product(given.a, Power(Sum("x", given.b / (2 * given.a)), 2)), given.c))'"""
     done = checked(write(tmp_path, body.replace(check, built)))
     assert done.returncode == 1 and "  FAIL  vertex" in done.stdout, done.stdout
-    assert "check could not be used. The proposed form differs in value or domain." in done.stdout, done.stdout
+    assert "check could not be used. 3(x + 2)^{2} + 7 is not 3x^2 + 12x + 7 written another way: it comes to 3x^2 + 12x + 19." in done.stdout, done.stdout
 
 
 FACTORING = Path(__file__).resolve().parent / "fixtures" / "factoring_pack.toml"
@@ -3147,12 +3147,13 @@ def test_a_formula_with_pi_or_a_root_is_confirmed_in_its_usual_writings(tmp_path
 
 @pytest.mark.parametrize("check, other, message", [
     # π is the number PI and no letter, and a Greek letter's name takes its backslash.
-    ('let r = C / (given.k * PI)', 'let r = C / (given.k * P("π"))', "check could not be used. Use a polynomial or a rational expression with named variables."),
+    ('let r = C / (given.k * PI)', 'let r = C / (given.k * P("π"))', 'check could not be used. π is the number PI and not a letter: PI * P("r") ^ 2 is πr^2.'),
     ('let t = P("\\\\theta")\nkeep(', 'let t = P("theta")\nkeep(', r'A Greek letter is written with a backslash or as itself: P("\\theta").'),
     # Roots past a quadratic, and a vertex, are worked out in whole numbers and fractions, and say so when they meet π
     # beside a letter.
     ('check = \'(PI * P("r") ^ 2 - given.area).roots()[1]\'', 'check = \'(PI * P("r") ^ 3 - given.area).roots()[0]\'',
-     "check could not be used. Use a linear or quadratic expression with exact coefficients."),
+     r"check could not be used. Cannot find the roots of \pi r^3 - 50 here: past degree 2 that is worked out in whole "
+     r"numbers and fractions, and this has a root or π beside a letter that its terms do not all hold."),
     ('check = \'(PI * P("r") ^ 2 - given.area).roots()[1]\'', 'check = \'(PI * P("r") ^ 2 - given.area).vertex()\'',
      r"Cannot find the vertex of \pi r^2 - 50 here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter."),
 ])
@@ -3685,7 +3686,7 @@ def test_the_answer_checker_confirms_checks_written_the_plain_way_with_nothing_t
     done = checked(STATED)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "21 of 21 answers confirmed." in done.stdout and "look" not in done.stdout and "FAIL" not in done.stdout, done.stdout
-    for line in ("  ok    sale   (the gap gives $55.00)", "  ok    pentagon\n        takes as known: 180", "  ok    order   (the gap gives 1/2, 9/20, 81/200)",
+    for line in ("  ok    sale   (the gap gives $55.00)", "  ok    pentagon\n        takes as known: 180", "  ok    order   (the gap gives 0.5, 0.45, 0.405)",
                  "  ok    shifted   (the gap gives a^{2} + 3a + 1)", "  ok    coins", "  ok    ticket", "  ok    area", "  ok    stadium", "  ok    flour"):
         assert line in done.stdout, (line, done.stdout)
     # The only fact marked known in the whole pack is the 180 of an angle sum: the rest is stated or looked up.
@@ -4969,7 +4970,7 @@ RULES = 'figure = { machine = ["× 3", "+ 2"], in = "?", out = 14 }'
      "The worksheet's picture: the two sides of a product of tiles are each at most 4 of the letter and 9 units, with no square, and x^2 + 2 is more."),
     # Things to match that have no match, and an answer that joins them wrong.
     ('"0.75", "2x + 6"]], as = "text" }', '"0.8", "2x + 6"]], as = "text" }', 'check could not be used. pairing: nothing in the second column is equal to thing 3 of the first, "3/4".'),
-    ('answer = "3, 1, 2"', 'answer = "1, 3, 2"', "The pack states 1, 3, 2 but check gives 3, 1, 2."),
+    ('answer = "3, 1, 2"', 'answer = "1, 3, 2"', "The pack states 1, 3, 2 and check gives 3, 1, 2: the same answers in another order."),
     # A factor tree of a prime, and a first split that is not one.
     ('figure = { factor_tree = 84, blank = "all" }', 'figure = { factor_tree = 83, blank = "all" }', "The worksheet's picture: 83 is prime, so a factor tree of it has nothing to split."),
     ('key_figure = { factor_tree = 84 }', 'key_figure = { factor_tree = 84, split = [5, 17] }', "key_figure: split says how 84 is split first: two whole numbers above 1 whose product is 84, as split = [2, 42]."),

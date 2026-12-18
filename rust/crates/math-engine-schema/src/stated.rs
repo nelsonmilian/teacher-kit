@@ -299,13 +299,31 @@ pub fn numbers_in(text: &str) -> Vec<String> {
     out
 }
 
-/// The numbers a text writes. A digit that ends a name, as in x1, A2 or H2O, is part of the name.
+/// The numbers a text writes. A digit that ends a name, as in x1, A2 or H2O, is part of the name, and so is what a
+/// letter has below it in braces, where that makes the letter one name: a_{12} and a_{n-1}. Below a word, as in
+/// \lim_{x \to 3} or \log_{3}, a number is a number.
 pub fn written_in(text: &str) -> Vec<String> {
     let mut out = String::new();
     let mut after_name = false;
-    for c in text.chars() {
+    let chars: Vec<char> = text.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        i += 1;
         if c.is_ascii_digit() && after_name {
             continue;
+        }
+        let letter = i >= 2 && chars[i - 2].is_ascii_alphabetic() && (i < 3 || !(chars[i - 3].is_ascii_alphabetic() || chars[i - 3] == '\\'));
+        if c == '_' && letter && chars.get(i) == Some(&'{') {
+            if let Some(len) = chars[i..].iter().take(12).position(|d| *d == '}') {
+                let below: String = chars[i + 1..i + len].iter().collect();
+                if math_engine_core::symbols::one(&format!("a_{{{below}}}")).is_some() {
+                    out.push(c);
+                    i += len + 1;
+                    after_name = false;
+                    continue;
+                }
+            }
         }
         after_name = c.is_ascii_alphabetic() || c == '_' || ('\u{c0}'..='\u{24f}').contains(&c);
         out.push(c);

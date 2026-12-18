@@ -91,7 +91,32 @@ pub fn vertex(var: char, a: &Q, h: &Q, k: &Q, tex: bool) -> String {
     out
 }
 
+/// What a polynomial's numbers are multiplied by to be whole numbers that share no factor: 4 for x/2 + 1/4, and 1/2
+/// for 2x + 4.
+fn whole_scale(p: &Poly) -> Q {
+    use num_integer::Integer;
+    let (mut top, mut bottom) = (num_bigint::BigInt::from(0), num_bigint::BigInt::from(1));
+    for c in p.coeffs.iter().filter(|c| !c.is_zero()) {
+        top = top.gcd(c.numer());
+        bottom = bottom.lcm(c.denom());
+    }
+    Q::new(bottom, top).unwrap_or_else(|_| Q::one())
+}
+
+/// A division written out as long division leaves it: the quotient, and what is left over the divisor in whole numbers,
+/// with the bottom's first term above zero: x^3 ÷ (2x + 1) leaves -1/8, written - \frac{1}{16x + 8}, and not
+/// - \frac{\frac{1}{8}}{2x + 1}.
 pub fn divided(q: &Poly, r: &Poly, d: &Poly, tex: bool) -> String {
+    let (over, under) = (whole_scale(r), whole_scale(d));
+    let front = under.checked_div(&over).unwrap_or_else(|_| Q::one());
+    let whole = |p: &Poly, scale: Q| p.mul(&Poly::constant(p.var, scale)).ok();
+    let integer = |n: &num_bigint::BigInt| Q::new(n.clone(), num_bigint::BigInt::from(1)).unwrap_or_else(|_| Q::one());
+    let parts = whole(r, over * integer(front.numer())).zip(whole(d, under * integer(front.denom())));
+    let (r, d) = match parts {
+        Some((r, d)) if d.leading().is_some_and(Q::is_negative) => (r.neg(), d.neg()),
+        Some(parts) => parts,
+        None => (r.clone(), d.clone()),
+    };
     let negative = r.leading().is_some_and(Q::is_negative);
     let r = if negative { r.neg() } else { r.clone() };
     let op = if negative { "-" } else { "+" };

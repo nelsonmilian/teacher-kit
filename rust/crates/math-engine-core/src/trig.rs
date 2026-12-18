@@ -125,6 +125,9 @@ impl PiExpr {
             }
         } else if self.pi_coeff.is_negative() {
             format!("{} - {pi_part}", self.rational.format_latex(false))
+        } else if self.rational.is_negative() {
+            // No minus to open where the term in π is above zero: π − 1, not −1 + π.
+            format!("{pi_part} - {}", self.rational.abs().format_latex(false))
         } else {
             format!("{} + {pi_part}", self.rational.format_latex(false))
         }
@@ -166,6 +169,8 @@ impl fmt::Display for PiExpr {
             }
         } else if self.pi_coeff.is_negative() {
             write!(f, "{} - {pi_part}", self.rational)
+        } else if self.rational.is_negative() {
+            write!(f, "{pi_part} - {}", self.rational.abs())
         } else {
             write!(f, "{} + {pi_part}", self.rational)
         }

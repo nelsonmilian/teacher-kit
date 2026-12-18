@@ -95,7 +95,7 @@ fn multiplicity(p: &Poly, x: &Value) -> Result<(usize, Value)> {
     }
     Err(bad("Could not determine multiplicity."))
 }
-fn exact_point(x: Value, y: Value) -> Value {
+pub(crate) fn exact_point(x: Value, y: Value) -> Value {
     match (&x, &y) {
         (Value::Rational(a), Value::Rational(b)) => Value::Point(Point::new(a.clone(), b.clone())),
         _ => math_engine_core::Structured::ExactPoint { x, y }.value(),
@@ -134,8 +134,14 @@ pub fn vertex(p: &Poly) -> Result<Value> {
     Ok(Value::Point(Point::new(x, y)))
 }
 pub fn holes(a: &Value, b: &Value) -> Result<Value> {
-    let letter = variable(b)?.ok_or_else(|| bad("The denominator must be nonconstant."))?;
-    let (a, b) = (poly(a, letter)?, poly(b, letter)?);
+    const TWO: &str = "holes takes the top and the bottom as they are written, before anything cancels: \
+                       holes(P(1, 0, -1), P(1, -1)) finds the hole of (x^2 - 1)/(x - 1) at (1, 2).";
+    let letter = variable(b)?
+        .ok_or_else(|| bad(&format!("The denominator must be nonconstant. {TWO}")))?;
+    let (a, b) = (
+        poly(a, letter).map_err(|_| bad(&format!("The top must be a polynomial in {letter}. {TWO}")))?,
+        poly(b, letter)?,
+    );
     let q =
         Quotient::polynomial(a, letter)?.combine("/", Quotient::polynomial(b.clone(), letter)?)?;
     let shared = b.div_rem(&q.bottom)?.0;
@@ -160,8 +166,76 @@ pub fn holes(a: &Value, b: &Value) -> Result<Value> {
     }
     Ok(Value::Set(out))
 }
+/// Work done in whole numbers and fractions, refused by name where a root or π stands beside a letter, with the way
+/// round it shown on πx: `example` finishes "take it out first and work with the rest: ...".
+pub fn beside_a_letter(doing: &str, v: &Value, example: &str) -> Option<DslError> {
+    fn exact_inside(v: &Value) -> bool {
+        match v {
+            Value::Function(f) => f.args.iter().any(exact_inside),
+            Value::Poly(_) | Value::Multi(_) | Value::Fraction(_) | Value::Rational(_) => false,
+            other => crate::coefficients::exact(other),
+        }
+    }
+    if !exact_inside(v) || crate::formulas::variables(v).ok()?.is_empty() {
+        return None;
+    }
+    let tex = v.to_latex(None).unwrap_or_else(|| v.to_string());
+    Some(bad(&format!(
+        "Cannot {doing} {tex} here: that is worked out in whole numbers and fractions, and this has a root or π \
+         beside a letter. Where the root or π multiplies the whole of it, take it out first and work with the \
+         rest: {example}"
+    )))
+}
+/// A polynomial method that works in whole numbers and fractions, refused where a root or π stands beside a letter.
+pub fn plain_only(method: &str, v: &Value) -> DslError {
+    let turns;
+    let (doing, example) = match method {
+        ".turningPoints" | ".maxima" | ".minima" | ".inflections" => {
+            let (doing, plain, times_pi) = match method {
+                ".turningPoints" => ("find the turning points of", "(-1, 2), (1, -2)", "(-1, 2π), (1, -2π)"),
+                ".maxima" => ("find the maxima of", "(-1, 2)", "(-1, 2π)"),
+                ".minima" => ("find the minima of", "(1, -2)", "(1, -2π)"),
+                _ => ("find the inflection points of", "(0, 0)", "(0, 0)"),
+            };
+            turns = format!(
+                "those of πx^3 - 3πx are where those of x^3 - 3x are, with the y-values times π: \
+                 (P(\"x\") ^ 3 - 3 * P(\"x\")){method}() is {plain}, so for πx^3 - 3πx it is {times_pi}."
+            );
+            (doing, turns.as_str())
+        }
+        ".multiplicity" => (
+            "count a root of",
+            "1 is a root of π(x - 1)^2 as many times as of (x - 1)^2: ((P(\"x\") - 1) ^ 2).multiplicity(1) is 2.",
+        ),
+        ".quotient" | ".remainder" | ".dividedBy" => (
+            "divide",
+            "πx^2 + π divided by x - 1 is π times x^2 + 1 divided by x - 1, quotient and remainder alike: \
+             (P(\"x\") ^ 2 + 1).quotient(P(\"x\") - 1) is x + 1 and its .remainder(P(\"x\") - 1) is 2, so for \
+             πx^2 + π they are π(x + 1) and 2π.",
+        ),
+        _ => (
+            if method == ".vertex" { "find the vertex of" } else { "find the vertex form of" },
+            "πx^2 - 4πx is π times x^2 - 4x, whose vertex is (P(\"x\") ^ 2 - 4 * P(\"x\")).vertex(), (2, -4): \
+             so πx^2 - 4πx has its vertex at (2, -4π) and is π(x - 2)^2 - 4π.",
+        ),
+    };
+    beside_a_letter(doing, v, example).unwrap_or_else(|| {
+        let tex = v.to_latex(None).unwrap_or_else(|| v.to_string());
+        bad(&format!(
+            "Cannot {doing} {tex} here: that takes a polynomial in one letter whose numbers are whole numbers and \
+             fractions."
+        ))
+    })
+}
 pub fn asymptotes(v: &Value) -> Result<Value> {
-    let q = quotient(v)?;
+    let q = quotient(v).map_err(|e| {
+        beside_a_letter(
+            "find the asymptotes of",
+            v,
+            "the asymptotes of πx/(x - 2) are those of x/(x - 2), with the y-values times π.",
+        )
+        .unwrap_or(e)
+    })?;
     if q.bottom.degree() == Some(0) {
         return Ok(Value::Set(vec![]));
     }
@@ -216,10 +290,27 @@ pub fn term(args: &[Value]) -> Result<Value> {
     }
     let steps = Poly::new('n', vec![-start.clone(), Q::one()]);
     if !row[0].is_zero() {
+        let count = values.len();
+        let neither = || {
+            bad(&format!(
+                "The terms do not confirm a polynomial or geometric rule. Any {count} numbers fit a polynomial of \
+                 degree {}, so its differences have to come out the same at least once, and these never do; nor \
+                 does each step multiply by one ratio, with or without a number added. Give more terms, or work \
+                 a term out from the ones before it: where each is the sum of the two before, the next after a \
+                 list t of six is t[4] + t[5].",
+                count - 1
+            ))
+        };
         // A geometric progression plus a constant has geometric differences.
-        // A fourth term is needed to check a nonzero shift.
-        let ratio = (values[2].clone() - values[1].clone())
-            .checked_div(&(values[1].clone() - values[0].clone()))?;
+        // A fourth term is needed to check a nonzero shift. Equal first terms, or a ratio of one, are no such rule.
+        let first_step = values[1].clone() - values[0].clone();
+        if first_step.is_zero() {
+            return Err(neither());
+        }
+        let ratio = (values[2].clone() - values[1].clone()).checked_div(&first_step)?;
+        if ratio.is_one() {
+            return Err(neither());
+        }
         let shift = (values[1].clone() - ratio.clone() * values[0].clone())
             .checked_div(&(Q::one() - ratio.clone()))?;
         if ratio.is_zero()
@@ -229,9 +320,7 @@ pub fn term(args: &[Value]) -> Result<Value> {
                 v[1].clone() - shift.clone() == (v[0].clone() - shift.clone()) * ratio.clone()
             })
         {
-            return Err(bad(
-                "The terms do not confirm a polynomial or geometric rule.",
-            ));
+            return Err(neither());
         }
         let q = |v| Value::Rational(v);
         let fun = |op, a, b| Function::new(op, vec![a, b]).map(Value::Function);
@@ -424,16 +513,34 @@ fn falling(p: &Sparse, count: u64) -> Result<Sparse> {
     }
     Ok(product)
 }
+/// choose(n, k) and arrange(n, k) of whole numbers. Picking more than there are is no count: choose(3, 5) is a
+/// mistake in the check, not a way to write 0.
+pub fn picked(method: &str, n: u64, k: u64) -> Result<Value> {
+    if k > n {
+        let (what, example) = if method == "arrange" {
+            ("arrange", "arrange(5, 3) is 60")
+        } else {
+            ("choose from", "choose(5, 3) is 10")
+        };
+        return Err(bad(&format!(
+            "{method}({n}, {k}): there are only {n} things to {what}. The first number is how many there are and \
+             the second how many are picked, at most the first: {example}."
+        )));
+    }
+    Ok(Value::Rational(if method == "arrange" {
+        math_engine_core::arrange(n, k)?
+    } else {
+        math_engine_core::choose(n, k)?
+    }))
+}
 pub fn counting(method: &str, args: &[Value]) -> Result<Value> {
     let p = Sparse::from_value(&args[0])?;
     if p.degree() == 0 {
         let n = crate::eval::expect_nonneg_u64(&Value::Rational(p.coefficient("")))?;
-        let count = || crate::eval::expect_nonneg_u64(&args[1]);
-        return Ok(Value::Rational(match method {
-            "factorial" => math_engine_core::factorial(n)?,
-            "arrange" => math_engine_core::arrange(n, count()?)?,
-            _ => math_engine_core::choose(n, count()?)?,
-        }));
+        if method == "factorial" {
+            return Ok(Value::Rational(math_engine_core::factorial(n)?));
+        }
+        return picked(method, n, crate::eval::expect_nonneg_u64(&args[1])?);
     }
     if method == "factorial" {
         return Ok(Value::Model {
@@ -449,6 +556,16 @@ pub fn counting(method: &str, args: &[Value]) -> Result<Value> {
     Ok(result.into_value('n'))
 }
 
+/// A factorial with a letter in it is held until another factorial divides it; any other arithmetic says so.
+pub fn factorial_held(n: &Value) -> DslError {
+    let text = n.to_string();
+    let shown = if text.contains(' ') { format!("({text})") } else { text };
+    bad(&format!(
+        "{shown}! cannot be worked out while it has a letter in it. Divide it by another factorial first: \
+         factorial(n) / factorial(n - 2) is n^2 - n. Then work with what that gives: \
+         factorial(n) / factorial(n - 2) * 3 is 3n^2 - 3n."
+    ))
+}
 pub fn factorial_ratio(a: &Value, b: &Value) -> Result<Value> {
     use num_traits::ToPrimitive;
     let read = |v: &Value| -> Result<Sparse> {

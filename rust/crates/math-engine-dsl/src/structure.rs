@@ -69,7 +69,7 @@ pub fn sequence(name: &str, vs: &[Value]) -> Result<Value> {
 pub fn primitive(f: &Value, name: Option<&Value>) -> Result<Value> {
     let mut variable = name.map(analysis::named).transpose()?;
     let whole = if let Some(var) = variable {
-        analysis::primitive(f, var)?
+        analysis::primitive(f, var).map_err(|why| analysis::past(f, why))?
     } else {
         analysis::anti(f)?
     };
@@ -101,12 +101,20 @@ pub fn piecewise(args: &[Value]) -> Result<Value> {
         }
         _ => (String::new(), args),
     };
+    const PIECES: &str = "Piecewise takes its pieces, each a rule and where it holds: \
+        Piecewise([P(\"x\") + 1, P(\"x\").where(\"<\", 2)], [5, P(\"x\").where(\">=\", 2)])";
     let items = match items {
-        [Value::List(v)] => v.as_slice(),
+        [Value::List(v)] if v.iter().all(|piece| matches!(piece, Value::List(_))) => v.as_slice(),
+        // One rule and where it holds is one piece, not a list of pieces.
+        [Value::List(_)] => {
+            return Err(bad(&format!(
+                "{PIECES}. This is one piece; a function with one rule is that rule alone."
+            )))
+        }
         items => items,
     };
     if !(2..=8).contains(&items.len()) {
-        return Err(bad("Give two to eight pieces."));
+        return Err(bad(&format!("Give two to eight pieces. {PIECES}.")));
     }
     let mut pairs = vec![];
     let mut letter = name.chars().nth(2);
@@ -188,6 +196,11 @@ pub fn apply(v: &Structured, name: &str, args: &[Value]) -> Result<Value> {
         }
         .value()),
         Structured::ExactVector { parts } => exact_vector_method(parts, name, args),
+        Structured::ExactPoint { .. } => Err(bad(&format!(
+            "{} is not a method of a point here. A point with a coordinate that is not a fraction, as (1, √2), takes \
+             slope, distance and midpoint: Point(1, sqrt(2)).distance(Point(4, 6)), and .x and .y are its coordinates.",
+            name.trim_start_matches('.')
+        ))),
         _ => Err(bad("Invalid method for this answer.")),
     }
 }

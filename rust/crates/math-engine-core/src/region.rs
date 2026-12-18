@@ -250,15 +250,22 @@ impl Region {
             s = s.replace(from, to);
         }
         let mut s = s.split_whitespace().collect::<Vec<_>>().join(" ");
+        // Words are read as words, set in LaTeX or not: \text{no solution} is no solution.
+        let words = crate::text::unwrapped(&s, crate::text::WORDS);
+        let words = words.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+        let words = words.strip_suffix('.').unwrap_or(&words);
         if self.pieces.is_empty() {
-            return matches!(
-                s.to_lowercase().as_str(),
-                "∅" | "{}" | "none" | "no solution" | "no solutions" | "sin solución"
-            );
+            return matches!(words, "∅" | "{}" | "none" | "no solution" | "no solutions" | "sin solución" | "sin soluciones");
         }
         if matches!(
-            s.as_str(),
-            "all real numbers" | "all reals" | "ℝ" | "\\mathbb{R}" | "todos los reales"
+            words,
+            "all real numbers"
+                | "all reals"
+                | "every real number"
+                | "ℝ"
+                | "\\mathbb{r}"
+                | "todos los reales"
+                | "todos los números reales"
         ) {
             s = "(-∞,∞)".into()
         }

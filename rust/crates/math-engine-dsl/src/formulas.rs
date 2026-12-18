@@ -122,6 +122,8 @@ fn undo(op: &str, value: Value) -> Result<Value> {
             in_range(op, &value)?;
             unary(&op[1..], value)
         }
+        // Only 0 has a size of 0.
+        "abs" if value.is_real_number() && Exact::from_value(&value)?.is_zero() => Ok(value),
         _ => Err(bad(
             "This function needs a choice of branch or several solutions.",
         )),
@@ -138,7 +140,94 @@ fn divide(top: Value, bottom: Value) -> Result<Value> {
     binary("/", top, bottom)
 }
 
-fn peel(mut expr: Value, mut out: Value, x: char) -> Result<Value> {
+/// What peeling one side finds: the letter on its own, or why it has no one value, however the equation is solved.
+enum Peeled {
+    Solved(Value),
+    NoOneValue(DslError),
+}
+
+/// Why the letter x, inside `op` that comes to `value`, has no one value: an inverse asked for an angle it never
+/// gives (no x has an arcsine of 2), or a function many numbers give the same value (every turn has an angle with a
+/// sine of 1/2), or an inverse whose other side has a letter, which may stand for an angle it never gives (atan x = y).
+/// None where none is known.
+fn no_one_value(op: &str, value: &Value, x: char) -> Option<DslError> {
+    let lettered = !value.is_real_number() && variables(value).is_ok_and(|v| !v.is_empty());
+    if !value.is_real_number() && !lettered {
+        return None;
+    }
+    let x = symbols::show(x, false);
+    let against = |at: i64| math_engine_core::approx::compare(value, &number(at)).ok();
+    let no_solution = |who: &str, what: &str, holds: &str| {
+        format!("No {who} has {what} of {value}: {holds}, so this equation has no solution.")
+    };
+    // Every angle, written with the inverse's .all, and an example of it.
+    let every = |inverse: &str, example: &str| {
+        format!(
+            "For every angle use {inverse}.all: {example}, and .within(0, 2 * PI) keeps the ones from 0 up to 2π."
+        )
+    };
+    let why = match op {
+        "asin" | "acos" | "atan" if lettered => {
+            let (range, example) = match op {
+                "asin" => ("from -π/2 to π/2", "Equation(asin(x), PI / 6).solvedFor(\"x\") is x = 1/2"),
+                "acos" => ("from 0 to π", "Equation(acos(x), PI / 3).solvedFor(\"x\") is x = 1/2"),
+                _ => ("between -π/2 and π/2", "Equation(atan(x), PI / 4).solvedFor(\"x\") is x = 1"),
+            };
+            format!(
+                "{x} is inside {op} here, and the other side has a letter. {op} gives only angles {range}, so {x} is \
+                 {} of the other side only where that is one of them. solvedFor undoes {op} where the other side is a \
+                 number: {example}.",
+                &op[1..]
+            )
+        }
+        "asin" | "acos" | "atan" if in_range(op, value).is_err() => match op {
+            "asin" => no_solution("number", "an arcsine", "an arcsine is an angle from -π/2 to π/2"),
+            "acos" => no_solution("number", "an arccosine", "an arccosine is an angle from 0 to π"),
+            _ => no_solution("number", "an arctangent", "an arctangent is an angle between -π/2 and π/2, never either one"),
+        },
+        "sin" | "cos" if !lettered && (against(1)?.is_gt() || against(-1)?.is_lt()) => {
+            let word = if op == "sin" { "a sine" } else { "a cosine" };
+            no_solution("angle", word, &format!("{word} is from -1 to 1"))
+        }
+        "sin" => format!(
+            "{x} is inside sin here, and every turn has angles with the same sine, so {x} has more than one value. {}",
+            every("asin", "asin.all(1 / 2) is π/6 + 2πk, 5π/6 + 2πk")
+        ),
+        "cos" => format!(
+            "{x} is inside cos here, and every turn has angles with the same cosine, so {x} has more than one value. {}",
+            every("acos", "acos.all(1 / 2) is π/3 + 2πk, 5π/3 + 2πk")
+        ),
+        "tan" => format!(
+            "{x} is inside tan here, and every half turn has an angle with the same tangent, so {x} has more than one value. {}",
+            every("atan", "atan.all(1) is π/4 + πk")
+        ),
+        "sec" | "csc" | "cot" => {
+            let (of, inverse, example) = match op {
+                "sec" => ("cos", "acos", "sec x = 2 is acos.all(1 / 2), π/3 + 2πk, 5π/3 + 2πk"),
+                "csc" => ("sin", "asin", "csc x = 2 is asin.all(1 / 2), π/6 + 2πk, 5π/6 + 2πk"),
+                _ => ("tan", "atan", "cot x = 1 is atan.all(1), π/4 + πk"),
+            };
+            format!(
+                "{x} is inside {op} here, and {op} of an angle is 1 over its {of}, which every turn has angles for, so {x} \
+                 has more than one value. For every angle use {inverse}.all of 1 over the value: {example}."
+            )
+        }
+        "abs" if lettered => format!(
+            "{x} is inside | | here, and the other side has a letter. Two numbers have each size above 0, so {x} has \
+             two values where the other side is above 0, one where it is 0, and none where it is below. solve gives the \
+             values where the other side is a number: solve(abs(x - 3) - 2) is 1, 5."
+        ),
+        "abs" if against(0)?.is_lt() => no_solution("number", "a size", "| | is never below 0"),
+        "abs" if against(0)?.is_gt() => format!(
+            "{x} is inside | | here, and two numbers have each size, so {x} has two values. solve gives both: \
+             solve(abs(x - 3) - 2) is 1, 5."
+        ),
+        _ => return None,
+    };
+    Some(bad(&why))
+}
+
+fn peel(mut expr: Value, mut out: Value, x: char) -> Result<Peeled> {
     // Each step removes one node. Do not expand two dependent branches
     // or silently throw away the original restrictions of a quotient.
     for _ in 0..=32 {
@@ -181,6 +270,9 @@ fn peel(mut expr: Value, mut out: Value, x: char) -> Result<Value> {
                 _ => return Err(bad("This operation has no supported inverse.")),
             }
         } else {
+            if let Some(why) = no_one_value(&f.op, &out, x) {
+                return Ok(Peeled::NoOneValue(why));
+            }
             undo(&f.op, out)?
         };
         expr = next.clone();
@@ -188,7 +280,7 @@ fn peel(mut expr: Value, mut out: Value, x: char) -> Result<Value> {
     let f = Algebraic::from_value(&expr)?;
     if let Ok(b) = Algebraic::from_value(&out) {
         let (d, value) = f.combine("-", b)?.isolate_power(x)?;
-        return Ok(equation::principal(value.into_value(), d)?);
+        return Ok(Peeled::Solved(equation::principal(value.into_value(), d)?));
     }
     let p = f.as_polynomial()?;
     if !f.excluded.is_empty() || p.degree_in(x) != 1 {
@@ -197,7 +289,25 @@ fn peel(mut expr: Value, mut out: Value, x: char) -> Result<Value> {
         ));
     }
     let coeff = |k| Algebraic::polynomial(p.coefficient_in(x, k)).into_value();
-    divide(binary("-", out, coeff(0))?, coeff(1))
+    Ok(Peeled::Solved(divide(binary("-", out, coeff(0))?, coeff(1))?))
+}
+
+/// Why x is not put on its own where undoing one step at a time is stuck and the equation has other letters too: the
+/// solver works on an equation in one letter. None where x is its only letter.
+fn other_letters(left: &Value, right: &Value, x: char) -> Option<DslError> {
+    let mut others = variables(left).ok()?;
+    others.extend(variables(right).ok()?);
+    others.remove(&x);
+    if others.is_empty() {
+        return None;
+    }
+    let others = others.iter().map(|c| symbols::show(*c, false)).collect::<Vec<_>>().join(", ");
+    let x = symbols::show(x, false);
+    Some(bad(&format!(
+        "{x} is not put on its own here by undoing one step at a time, and the solver takes an equation with no letter \
+         but {x}, and this one has {others} as well. solvedFor(\"{x}\") works where each step undoes: \
+         Equation(sqrt(x), y).solvedFor(\"x\") is x = y^2."
+    )))
 }
 
 pub fn isolate(eq: &Value, name: &str, called: Option<&str>) -> Result<Value> {
@@ -212,15 +322,21 @@ pub fn isolate(eq: &Value, name: &str, called: Option<&str>) -> Result<Value> {
         return Ok(equation::isolate(eq, name, called)?);
     }
     let x = symbols::one(name).ok_or_else(|| bad("Solve for one letter."))?;
+    // Undo the side with the letter step by step; where that is stuck, the solver works on the whole. Where it finds
+    // the letter has no one value, that is the answer, and is said.
+    let solver = || crate::critical::solve_unique(left, right, x).map_err(|e| other_letters(left, right, x).unwrap_or(e));
+    let peeled = |side: &Value, other: &Value| match peel(side.clone(), other.clone(), x) {
+        Ok(Peeled::Solved(v)) => Ok(v),
+        Ok(Peeled::NoOneValue(why)) => Err(why),
+        Err(_) => solver(),
+    };
     let solved = match (
         variables(left)?.contains(&x),
         variables(right)?.contains(&x),
     ) {
-        (true, false) => peel(left.clone(), right.clone(), x)
-            .or_else(|_| crate::critical::solve_unique(left, right, x))?,
-        (false, true) => peel(right.clone(), left.clone(), x)
-            .or_else(|_| crate::critical::solve_unique(left, right, x))?,
-        (true, true) => crate::critical::solve_unique(left, right, x)?,
+        (true, false) => peeled(left, right)?,
+        (false, true) => peeled(right, left)?,
+        (true, true) => solver()?,
         (false, false) => return Err(bad("Use a formula with the letter on one side only.")),
     };
     Ok(equation::make(
@@ -247,10 +363,18 @@ pub fn equal(a: &Value, b: &Value) -> Result<bool> {
         .copied()
         .collect::<BTreeSet<_>>();
     if vars.len() == 1 {
-        for x in [0, 1, -1, 2, -2] {
-            let at = |f: &Value| crate::analysis::at(f, &number(x));
+        // Whole numbers, and angles where sines and cosines have exact values: one point where both sides have a
+        // value and the two differ is a proof that they are not the same function, as sin x · 10^-50 is not 0.
+        let angles = [(1, 6), (1, 4), (1, 3), (-1, 6), (2, 3)].map(|(p, q)| {
+            Value::Pi(PiExpr::pi_multiple(math_engine_core::Rational::from_ratio(p, q).expect("nonzero")))
+        });
+        for x in [0, 1, -1, 2, -2].map(number).into_iter().chain(angles) {
+            let at = |f: &Value| crate::analysis::at(f, &x);
             if let (Ok(f), Ok(g)) = (at(a), at(b)) {
-                if f.is_real_number() && g.is_real_number() && !crate::eval::values_equal(&f, &g)? {
+                if f.is_real_number()
+                    && g.is_real_number()
+                    && matches!(crate::eval::values_equal(&f, &g), Ok(false))
+                {
                     return Ok(false);
                 }
             }

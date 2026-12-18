@@ -130,7 +130,7 @@ test("each message the guide explains is one the engine says", () => {
   const muffins = 'text = "A tray holds {given.rows} rows of {given.each} muffins. How many muffins?"\ngiven = { rows = 4, each = 6 }\n';
   const items = {
     "sq ft and ft measure different things": 'text = "A rug is {given.l} ft long and {given.w} ft wide. What is its area?"\ngiven = { l = 5, w = 3 }\nanswer = "15"\nunit = { en = "ft" }\ncheck = \'qty(given.l, "ft") * qty(given.w, "ft")\'\n',
-    "states yes but check gives true": 'text = "Is {given.a} greater than {given.b}?"\ngiven = { a = 5, b = 3 }\nanswer = "yes"\ncheck = "given.a > given.b"\n',
+    "check gives true or false": 'text = "Is {given.a} greater than {given.b}?"\ngiven = { a = 5, b = 3 }\nanswer = "yes"\ncheck = "given.a > given.b"\n',
     "only writes the answer down": muffins + 'answer = "24"\ncheck = "24"\n',
     "uses 7, which the problem does not state": muffins + 'answer = "31"\ncheck = "given.rows * given.each + 7"\n',
     "gives each, and no check reads it": muffins + 'answer = "4"\ncheck = "given.rows * 1"\n',

@@ -158,11 +158,20 @@ impl Clock {
                 );
                 return Ok(Value::Rational(Rational::from_i64(elapsed)));
             }
-            ("as", [style]) if self.style != Style::Face => {
+            ("as", [_]) if self.style == Style::Face => {
+                return Err(MathError::DomainError(format!(
+                    r#"as: {self} has no a.m. or p.m., so it is not known which half of the day it is in. Write it with a.m. or p.m.: Time("{self} p.m.").as("24")."#
+                )))
+            }
+            ("as", [style]) => {
                 self.style = match style.to_string().as_str() {
                     "12" => Style::Day,
                     "24" => Style::Military,
-                    _ => return Err(bad()),
+                    other => {
+                        return Err(MathError::DomainError(format!(
+                            r#"as takes "12" or "24", the clock to write the time on, and not "{other}": Time("7:15 p.m.").as("24") is 19:15."#
+                        )))
+                    }
                 }
             }
             _ => return Err(bad()),

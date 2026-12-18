@@ -39,7 +39,7 @@ pub(crate) fn arity(name: &str) -> Option<(usize, Option<usize>)> {
         "ordinal" | "words" => return Some((1, Some(2))),
         "zeros" | "zero" | "integral" | "maximum" | "minimum" => 3,
         "derivative" | ".derivative" => return Some((1, Some(2))),
-        "limit" => return Some((2, Some(3))),
+        "limit" => return Some((2, Some(4))),
         ".integral" => return Some((1, Some(4))),
         "Every" => return Some((2, Some(3))),
         ".where" => 3,

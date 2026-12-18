@@ -3,11 +3,14 @@
 use crate::analysis::{at, binary, infinity, scalar, slope, unary};
 use crate::{classroom::number as n, DslError};
 use math_engine_core::{approx, roots::signs, Poly, Quotient, Rational as Q, Value};
+use num_traits::ToPrimitive;
 use std::cmp::Ordering::{Equal, Greater, Less};
 type Result<T> = std::result::Result<T, DslError>;
 
+/// The words of a refusal no rule here takes: `analysis::anti` adds the function's name and what to write instead.
+pub(crate) const UNSUPPORTED: &str = "No elementary antiderivative in this class.";
 fn unsupported() -> DslError {
-    DslError::Runtime("No elementary antiderivative in this class.".into())
+    DslError::Runtime(UNSUPPORTED.into())
 }
 fn add(a: Value, b: Value) -> Result<Value> {
     binary("+", a, b)
@@ -172,7 +175,9 @@ fn ratio(multiplier: &Value, u: &Value, var: char) -> Result<Value> {
     if a == du || math_engine_core::expression::same_functions(&a, &du) {
         return Ok(n(1));
     }
-    let q = Quotient::from_value(&a, var)?.combine("/", Quotient::from_value(&du, var)?)?;
+    // A multiplier that is no polynomial over another, as 1 against the slope cos x of sin x, is no constant ratio.
+    let quotient = |v: &Value| Quotient::from_value(v, var).map_err(|_| unsupported());
+    let q = quotient(&a)?.combine("/", quotient(&du)?)?;
     if q.top.degree().unwrap_or(0) != 0 || q.bottom.degree() != Some(0) {
         return Err(unsupported());
     }
@@ -219,6 +224,54 @@ fn parts(p: &Value, factor: &Value, var: char) -> Result<Value> {
     Ok(out)
 }
 
+/// The highest whole power of a sine or cosine taken by reduction: past it the terms grow past what a key prints.
+const TRIG_POWER: i64 = 16;
+
+/// ∫sinⁿu and ∫cosⁿu for a whole n from 3 to 16, where u is a line in the letter, by the reduction formulas
+/// ∫sinⁿu du = -sinⁿ⁻¹u cos u / n + (n - 1)/n ∫sinⁿ⁻²u du and ∫cosⁿu du = cosⁿ⁻¹u sin u / n + (n - 1)/n ∫cosⁿ⁻²u du,
+/// down to u for n even or to -cos u or sin u for n odd. None where f is no such power.
+fn trig_power(f: &math_engine_core::Function, var: char) -> Result<Option<Value>> {
+    let ("^", [Value::Function(base), Value::Rational(power)]) = (f.op.as_str(), f.args.as_slice()) else {
+        return Ok(None);
+    };
+    let sine = base.op == "sin";
+    if !sine && base.op != "cos" || !power.is_integer() {
+        return Ok(None);
+    }
+    let Some(power) = power.numer().to_i64().filter(|k| (3..=TRIG_POWER).contains(k)) else {
+        return Ok(None);
+    };
+    let u = &base.args[0];
+    let rate = scalar(slope(u, var)?);
+    if !rate.is_real_number() || rate == n(0) {
+        return Ok(None);
+    }
+    let (sin, cos) = (unary("sin", u.clone())?, unary("cos", u.clone())?);
+    let (same, other) = if sine { (sin.clone(), cos.clone()) } else { (cos.clone(), sin.clone()) };
+    // Each term with its number worked out: the k-th carries the product of (j - 1)/j for the powers above it.
+    let over = match &rate {
+        Value::Rational(q) => Q::one().checked_div(q)?,
+        _ => Q::one(),
+    };
+    let mut carried = over;
+    let mut out = n(0);
+    let mut k = power;
+    while k >= 2 {
+        let c = carried.clone().checked_div(&Q::from_i64(k))?;
+        let c = if sine { -c } else { c };
+        out = add(out, mul(Value::Rational(c), mul(pow(same.clone(), n(k - 1))?, other.clone())?)?)?;
+        carried = carried * Q::from_ratio(k - 1, k)?;
+        k -= 2;
+    }
+    let last = match (k, sine) {
+        (0, _) => mul(Value::Rational(carried), u.clone())?,
+        (_, true) => mul(Value::Rational(-carried), cos)?,
+        (_, false) => mul(Value::Rational(carried), sin)?,
+    };
+    let out = add(out, last)?;
+    Ok(Some(if matches!(rate, Value::Rational(_)) { out } else { div(out, rate)? }))
+}
+
 pub fn rule(v: &Value, var: char) -> Result<Value> {
     if let Ok(q) = Quotient::from_value(v, var) {
         return rational(q);
@@ -226,6 +279,9 @@ pub fn rule(v: &Value, var: char) -> Result<Value> {
     let Value::Function(f) = v else {
         return Err(unsupported());
     };
+    if let Some(g) = trig_power(f, var)? {
+        return Ok(g);
+    }
     match f.op.as_str() {
         "*" => {
             let (a, b) = (&f.args[0], &f.args[1]);
@@ -406,6 +462,54 @@ fn tail(g: &Value, x: &Value) -> Result<Value> {
         }
         _ => Err(invalid()),
     }
+}
+/// Where f breaks off between the two ends: something it divides by, or what a log or a root is taken of, is unbroken
+/// from one end to the other and has one sign at one end and the other sign at the other, so it comes to 0 between
+/// them. Said with the ends, the part that comes to 0, and what to write instead. None where no such part is found.
+pub fn breaks_off(f: &Value, l: &Value, r: &Value) -> Option<DslError> {
+    fn parts(v: &Value, out: &mut Vec<Value>) {
+        let Value::Function(t) = v else { return };
+        let inside = |op: &str| unary(op, t.args[0].clone()).ok();
+        let part = match (t.op.as_str(), t.args.as_slice()) {
+            ("/", [_, b]) => Some(b.clone()),
+            // A negative power divides by its base, and an even root has no value below 0; an odd root goes through.
+            ("^", [a, p])
+                if p.as_rational().is_some_and(|q| {
+                    q.is_negative() || !q.is_integer() && q.denom() % 2u8 == 0u8.into()
+                }) =>
+            {
+                Some(a.clone())
+            }
+            ("ln" | "sqrt", [a]) => Some(a.clone()),
+            ("sec" | "tan", _) => inside("cos"),
+            ("csc" | "cot", _) => inside("sin"),
+            _ => None,
+        };
+        out.extend(part);
+        for arg in &t.args {
+            parts(arg, out);
+        }
+    }
+    let mut found = Vec::new();
+    parts(f, &mut found);
+    let (a, b) = (crate::numeric::real(l).ok()?, crate::numeric::real(r).ok()?);
+    let part = found.into_iter().find(|d| {
+        crate::formulas::variables(d).is_ok_and(|names| !names.is_empty())
+            && crate::quadrature::regular(d, l, r)
+            && matches!(
+                (crate::quadrature::sign_at(d, a), crate::quadrature::sign_at(d, b)),
+                (Some(x), Some(y)) if x != y && x != Equal && y != Equal
+            )
+    })?;
+    let show = |v: &Value| v.to_latex(None).unwrap_or_else(|| v.to_string());
+    Some(DslError::Runtime(format!(
+        "Between {} and {} this function breaks off, where {} is 0, so the area is not its antiderivative at the two \
+         ends. Split it where it breaks: each part, as integral(f, low, high) with ends on one side of the break, is \
+         an area of its own or has none.",
+        show(l),
+        show(r),
+        show(&part)
+    )))
 }
 pub fn check_parameters(f: &Value, l: &Value, r: &Value, var: char) -> Result<()> {
     let names = crate::formulas::variables(f)?;
