@@ -125,3 +125,19 @@ fn a_finished_writing_is_left_as_it_was_built() {
         assert_eq!(written(check), expected, "{check}");
     }
 }
+
+#[test]
+fn a_number_before_a_power_of_a_number_takes_a_dot_and_no_brackets() {
+    // Brackets are for a sign after the dot; 4 · 5ⁿ reads as it is.
+    assert_eq!(written(r#"let n=P("n"); 4*pow(5, n)"#), r"4\cdot 5^{n}");
+    assert_eq!(written(r#"let n=P("n"); 3*pow(2, n - 1)"#), r"3\cdot 2^{n - 1}");
+    assert!(states(r#"let n=P("n"); 4*pow(5, n)"#, r"4 \cdot 5^n"));
+}
+
+#[test]
+fn an_integral_left_as_written_has_a_thin_space_before_dx() {
+    assert_eq!(written(r#"Integral(P("x") ^ 3, "x", 0, 3)"#), r"\int_{0}^{3} x^{3}\,dx");
+    assert_eq!(written(r#"Integral(P("t") + 1, "t", 1, 2)"#), r"\int_{1}^{2} (t + 1)\,dt");
+    // What it writes reads back as the same integral.
+    assert!(states(r#"Integral(P("x") ^ 3, "x", 0, 3)"#, r"\int_{0}^{3} x^{3}\,dx"));
+}

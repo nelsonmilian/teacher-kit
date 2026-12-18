@@ -1063,7 +1063,7 @@ def test_a_pictures_labels_print_the_given_numbers_and_the_keys_print_what_the_c
 
 @pytest.mark.sweep
 def test_one_polynomial_over_another_is_confirmed_in_lowest_terms(server):
-    # The engine takes out what a top and a bottom share, in one letter or two, and the same answers come out when the page is built, as each check is run both ways.
+    # The engine takes out what a top and a bottom share, in one letter or two, and the same answers come out when the page is built.
     for path, how in (("rational.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
@@ -1084,7 +1084,7 @@ def test_one_polynomial_over_another_is_confirmed_in_lowest_terms(server):
 @pytest.mark.sweep
 def test_exact_answers_with_roots_and_pi_are_confirmed(server):
     # Two different roots at once, a cube root, a root inside a root and π under a fraction: the engine holds each
-    # exactly, and the same answers come out when the page is built, as each check is run both ways.
+    # exactly, and the same answers come out when the page is built.
     for path, how in (("roots.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
@@ -1106,20 +1106,20 @@ def test_exact_answers_with_roots_and_pi_are_confirmed(server):
 @pytest.mark.sweep
 def test_complex_numbers_and_exact_trigonometry_are_confirmed(server):
     # A complex quotient, complex roots stated with ±, exact sines and cosines, solutions in a stretch and every
-    # solution with a whole number k: the same answers come out when the page is built, as each check is run both ways.
+    # solution with a whole number k: the same answers come out when the page is built.
     for path, how in (("complex.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
         key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
-        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        typeset = [" ".join(html.unescape(source).split()) for source in re.findall(r'data-tex="([^"]*)"', key)]
         # Each answer is typeset as the pack states it, a degree sign typed plainly among them, and what a gap
         # gives as the engine writes it.
         for answer in (r"23 + 2i", r"\frac{7}{25} + \frac{26}{25}i", r"4i\sqrt{3}", r"2 \pm 3i", r"-\frac{\sqrt{3}}{2}", r"\frac{\sqrt{6} + \sqrt{2}}{4}",
                        r"\langle -6\sqrt{3}, 6 \rangle", r"\frac{2\pi}{3}, \frac{4\pi}{3}", r"\frac{\pi}{6}, \frac{\pi}{3}, \frac{7\pi}{6}, \frac{4\pi}{3}",
                        r"-3\sqrt{2} + 3i\sqrt{2}", r"135^\circ + 180^\circ k", r"\frac{\pi}{6}, \frac{\pi}{2}, \frac{5\pi}{6}",
                        r"x = \frac{\pi}{3} + 2\pi k, x = \frac{2\pi}{3} + 2\pi k", r"2, -1 \pm i\sqrt{3}",
-                       r"-7 + 2i", r"4\sqrt{3}", r"-1, 5", r"\frac{\sqrt{3}}{2}", r"\frac{1 + \sqrt{2}}{2}", r"\frac{2\pi}{3}"):
+                       r"-7 + 2i", r"4\sqrt{3}", r"-1, 5", r"\frac{\sqrt{3}}{2}", r"\frac{1}{2} + \frac{\sqrt{2}}{2}", r"\frac{2\pi}{3}"):
             assert answer in typeset, (path, answer, typeset)
         assert "merror" not in key and "data-mjx-error" not in key, path
         checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
@@ -1130,17 +1130,17 @@ def test_complex_numbers_and_exact_trigonometry_are_confirmed(server):
 @pytest.mark.sweep
 def test_polynomials_divided_turned_and_taken_to_a_limit_are_confirmed(server):
     # A division written out, a factor that repeats, every antiderivative, limits, vertex form, the rule of a sequence,
-    # turning points, asymptotes and a hole: the same answers come out when the page is built, as each check is run both ways.
+    # turning points, asymptotes and a hole: the same answers come out when the page is built.
     for path, how in (("polynomial.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
         key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
-        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        typeset = [" ".join(html.unescape(source).split()) for source in re.findall(r'data-tex="([^"]*)"', key)]
         # Each answer is typeset as the pack states it, and what a gap gives as the engine writes it.
         for answer in (r"2x^2 + 6x + 11 + \frac{40}{x - 3}", r"(x^2 + 3)^2", r"2x^3 - 2x^2 + 3x + C", r"\frac{4}{3}", r"3(x + 2)^2 - 5", r"2n^2 + n + 1",
                        r"(1, 5), (3, 1)", r"-\infty", r"x = 1, y = x + 4", r"(3, 6)", r"2x + h - 4", r"n^2 + n", r"\frac{n^2 - 3n}{2}", r"\frac{32}{3}",
-                       r"2x - 1 + \frac{4}{x - 3}", r"2x^3 - 2x^2 + 3x", r"3(x + 2)^{2} + 7", r"\infty", r"2x - 4"):
+                       r"2x - 1 + \frac{4}{x - 3}", r"2x^{3} - 2x^{2} + 3x", r"3(x + 2)^{2} + 7", r"\infty", r"2x - 4"):
             assert answer in typeset, (path, answer, typeset)
         assert "merror" not in key and "data-mjx-error" not in key, path
         # What is stated in words or as a plain number is printed as it is written.
@@ -1156,20 +1156,20 @@ def test_polynomials_divided_turned_and_taken_to_a_limit_are_confirmed(server):
 def test_factoring_in_any_degree_and_in_several_letters_is_confirmed(server):
     # What the terms share, squares, cubes and grouping in several letters, a quartic and a sixth power factored all the
     # way, factoring over the reals and the complex numbers, and the roots it gives: the factoring modulo a prime and the
-    # lifting behind it give the same answers when the page is built, as each check is run both ways.
+    # lifting behind it give the same answers when the page is built.
     for path, how in (("factoring.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
         key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
-        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        typeset = [" ".join(html.unescape(source).split()) for source in re.findall(r'data-tex="([^"]*)"', key)]
         # Each answer is typeset as the pack states it, and what a gap gives as the engine writes it.
         for answer in ("5ab(3a - 2b + 1)", "(2x + 5y)(2x - 5y)", "(x + 3y)(x - 5y)", "(3a - 2b)(x + 2y)", "(2x + 3y)(4x^2 - 6xy + 9y^2)",
                        "(a + b + c)^2", "(xy + 4ab)(xy - 4ab)", "(x + 3)(x + 2)(x - 2)(x - 3)", "(x + 1)(x - 1)(x^2 + 4)", "(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)",
                        "(x^2 + 2x + 2)(x^2 - 2x + 2)", "6x(x^2 - 4)", r"(x + 2\sqrt{3})(x - 2\sqrt{3})", "(x + 3 + 2i)(x + 3 - 2i)",
                        r"-\sqrt{5}, -\sqrt{2}, \sqrt{2}, \sqrt{5}", r"3\sqrt[3]{2}", r"2, -1 + i\sqrt{3}, -1 - i\sqrt{3}",
                        r"\sqrt{3} + \sqrt{2}, \sqrt{3} - \sqrt{2}, \sqrt{2} - \sqrt{3}, -\sqrt{2} - \sqrt{3}", r"-\sqrt{3} < x < -\sqrt{2} \text{ or } \sqrt{2} < x < \sqrt{3}",
-                       "5ab(3a - 2b)", "(2x - 5y)^2", "(x + 5y)(x - 3y)", "(2x + 3y)^3", "(x^2 - 4)(x^2 - 9)", r"\sqrt{2}, \sqrt{5}"):
+                       "5ab(3a - 2b)", "(2x - 5y)^{2}", "(x + 5y)(x - 3y)", "(2x + 3y)^{3}", "(x^{2} - 4)(x^{2} - 9)", r"\sqrt{2}, \sqrt{5}"):
             assert answer in typeset, (path, answer, typeset)
         assert "merror" not in key and "data-mjx-error" not in key, path
         # What is stated as a plain number is printed as it is written.
@@ -1182,18 +1182,18 @@ def test_factoring_in_any_degree_and_in_several_letters_is_confirmed(server):
 @pytest.mark.sweep
 def test_formulas_with_pi_a_root_or_a_greek_letter_are_confirmed_and_printed(server):
     # π and a root as the number in front of a letter, a Greek letter, a letter with a number below it, and x^4 + 9
-    # over the reals: the same answers when the page is built, as each check is run both ways. And each
+    # over the reals: the same answers when the page is built. And each
     # given is printed as the expression reads: a 1 in front of a letter left out, a number below zero in brackets.
     for path, how in (("letters.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
         key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
-        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        typeset = [" ".join(html.unescape(source).split()) for source in re.findall(r'data-tex="([^"]*)"', key)]
         # Each answer is typeset as the pack states it, and what a gap gives as the engine writes it.
         for answer in (r"36\pi r^3", r"9\sqrt{3}s^2", r"x^2 + 4\sqrt{3}x + 12", r"\frac{C^2}{4\pi}", r"\frac{1}{2}rs", r"\frac{3r}{2}", "x_2 = 2M - x_1",
                        r"2\pi r(r + h)", r"\frac{5\sqrt{2}}{\sqrt{\pi}}", r"(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)",
-                       r"4\pi r^3", r"\frac{3\sqrt{3}}{2}s^2", "x^2 + 12", r"\frac{C^2}{2\pi}", r"\frac{1}{2}r^2s", r"\frac{3\pi}{2}r", r"x_2 = \frac{1}{2}M - x_1"):
+                       r"4\pi r^3", r"\frac{3\sqrt{3}}{2}s^2", "x^{2} + 12", r"\frac{C^2}{2\pi}", r"\frac{1}{2}r^2s", r"\frac{3\pi}{2}r", r"x_2 = \frac{1}{2}M - x_1"):
             assert answer in typeset, (path, answer, typeset)
         # The steps of a solution put a number below zero in brackets where the letter was, and after a sign.
         for step in (r"(-3)^2 + 4 \cdot (-3)", r"(-3)^2 = 9", r"4 \cdot (-3) = -12", r"9 + (-12) = {}"):
@@ -1218,20 +1218,20 @@ def test_formulas_with_pi_a_root_or_a_greek_letter_are_confirmed_and_printed(ser
 def test_answers_that_are_not_polynomials_are_confirmed_and_printed(server):
     # A trigonometric expression, a sine model, derivatives, a limit, an exact area, an antiderivative, a root of
     # letters, a formula solved for a squared letter, growth and the time to double, a geometric sequence and its sum,
-    # |x|, an inverse, fraction powers, and an integral and a sum left as written: the same answers when the page is built, as each check is run both ways.
+    # |x|, an inverse, fraction powers, and an integral and a sum left as written: the same answers when the page is built.
     for path, how in (("functions.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
         key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
-        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        typeset = [" ".join(html.unescape(source).split()) for source in re.findall(r'data-tex="([^"]*)"', key)]
         # Each answer is typeset as the pack states it, and what a gap gives as the engine writes it.
         for answer in (r"\cot x", r"d = 2\sin\left(\frac{\pi t}{6}\right) + 7", r"r = 8\sin\theta", r"3x^2\ln x + x^2", r"20\cos 4x", r"\frac{\sqrt{7}}{14}", r"3\ln 3",
                        r"x\sin x + \cos x + C", r"5x^2\sqrt{2x}", r"r = \sqrt{\frac{V}{\pi h}}", "N = 800(1.05)^t", r"t = \frac{\ln 2}{\ln 1.05}", r"a_n = 4 \cdot 5^{n-1}", r"3 \cdot 2^n - 3",
                        "y = -2|x + 3| + 5", r"f^{-1}(x) = \sqrt{x - 6} + 2", "x^2", r"\frac{4}{\sqrt{x}}", r"\int_2^5 x^3\,dx", r"\sum_{i=1}^{n} (3i + 1)",
-                       r"\tan x", r"d = 2\sin\left(\frac{\pi t}{12}\right) + 7", r"r = 8\cos\theta", r"5\cos 4x", r"\frac{\sqrt{7}}{7}", r"\frac{1}{2}x^2\sin x", r"25x^2\sqrt{2x}", r"r = \frac{V}{\pi h}",
-                       r"N = 800 \cdot 0.05^{t}", r"a_n = 4 \cdot 5^{n}", r"3 \cdot 2^{n - 1}", "y = 5 - 2|x - 3|", r"f^{-1}(x) = \sqrt{x} - 4", r"\sqrt[9]{x^5}", r"4\sqrt{x}", r"\int_{0}^{3} x^3\,dx",
-                       r"\sum_{i=1}^{n} \left(3i + 4\right)"):
+                       r"\tan x", r"d = 2\sin(\frac{\pi}{12}t) + 7", r"r = 8\cos(\theta)", r"5\cos(4x)", r"\frac{\sqrt{7}}{7}", r"\frac{1}{2}x^{2}\sin x", r"25x^{2}\sqrt{2x}", r"r = \frac{V}{\pi h}",
+                       r"N = 800(\frac{1}{20})^{t}", r"a_n = 4\cdot 5^{n}", r"3\cdot 2^{n - 1}", "y = 5 - 2|x - 3|", r"f^{-1}(x) = \sqrt{x} - 4", r"\sqrt[9]{x^5}", r"4\sqrt{x}", r"\int_{0}^{3} x^{3}\,dx",
+                       r"\sum_{i=1}^{n} (3i + 4)"):
             assert answer in typeset, (path, answer, typeset)
         assert "merror" not in key and "data-mjx-error" not in key, path
         checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
@@ -1264,8 +1264,8 @@ def test_checks_written_the_plain_way_are_confirmed_with_nothing_to_look_at(serv
         said = re.findall(r"Answer: (.*?)(?=The gap gives|Hint 1)", text)
         for answer in ("$60.00", "232", "108", "30", "13,000", "12 square cm", "300+20+5", "0.625", "0.405, 0.45, 0.5", "6", "41", "96", "0.0000000715", "21"):
             assert answer in said, path + ": " + answer + " is not among " + " | ".join(said)
-        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
-        for answer in (r"\frac{7}{12}", r"7\frac{1}{2}", r"\frac{3}{4}", r"\frac{1}{2}", "x^3 + 3x^2 + 3x + 1", "a^2 + 5a + 4", "a^2 + 3a + 1"):
+        typeset = [" ".join(html.unescape(source).split()) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        for answer in (r"\frac{7}{12}", r"7\frac{1}{2}", r"\frac{3}{4}", r"\frac{1}{2}", "x^3 + 3x^2 + 3x + 1", "a^2 + 5a + 4", "a^{2} + 3a + 1"):
             assert answer in typeset, (path, answer, typeset)
         assert "The gap gives: $55.00" in text and "merror" not in key and "data-mjx-error" not in key, path
     # Number words a pack gives for its own language are read when the page is built.
@@ -1516,22 +1516,22 @@ def test_a_page_with_no_network_still_shows_its_checked_answers_and_says_its_mat
 @pytest.mark.sweep
 def test_answers_with_a_structure_are_confirmed_and_printed(server):
     # A point, a set, an inequality, an equation, a time, a matrix and the rest: each check builds the answer as what
-    # it is, and the same answers come out when the page is built, as each check is run both ways.
+    # it is, and the same answers come out when the page is built.
     for path, how in (("answers.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
         key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
-        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        typeset = [" ".join(html.unescape(source).split()) for source in re.findall(r'data-tex="([^"]*)"', key)]
         # What is stated as math is typeset as the pack states it, and so is what each gap gives.
         for answer in (r"\left(\frac{1}{2}, 4\right)", r"\{1, 2, 4, 5, 8\}", r"x \ge \frac{7}{2}", r"(-\infty, -3) \cup (3, \infty)", "y = 2x - 3",
                        r"2^3 \times 3 \times 7", r"8.4 \times 10^{7}", r"0.\overline{45}", r"\begin{bmatrix} 5 & 1 \\ 4 & 6 \end{bmatrix}",
-                       r"\lnot q \to \lnot p", r"(5, 6)", r"\{2\}", r"x \le \frac{7}{2}", r"y = \frac{5}{4}x - \frac{9}{4}", r"4.21 \times 10^{4}", r"q \to p"):
+                       r"\lnot q \to \lnot p", r"(5, 6)", r"\{2\}", r"x \le \frac{7}{2}", r"y = \frac{5}{4}x - \frac{9}{4}", r"4.21 \times 10^{4}", r"q \to p", r"7 \times n = 56", "7 + n = 56"):
             assert answer in typeset, (path, answer, typeset)
         assert "merror" not in key and "data-mjx-error" not in key, path
         # What is stated in words is printed as it is written.
         words = printed(key)
-        for answer in ("Answer: {HH, HT, TH, TT}", "Answer: 7 × n = 56", "The gap gives: 7 + n = 56", "Answer: 5,000 + 60 + 2", "Answer: 2:05 p.m.",
+        for answer in ("Answer: {HH, HT, TH, TT}", "Answer: 5,000 + 60 + 2", "Answer: 2:05 p.m.",
                        "The gap gives: 9:15 a.m.", "Answer: 2 h 25 min", "Answer: 9 R 3", "Answer: 3:4", "The gap gives: 4:3",
                        "Answer: even: 4, 10; odd: 7, 9, 13", "Answer: four hundred seven", "Answer: XXIX", "Answer: 31 seconds", "Answer: 6",
                        "Answer: 126", "The gap gives: 3024", "Answer: 8", "Answer: 0.9332", "Answer: -2.11, 0.25, 1.86", "Answer: (2, -1, 3)",

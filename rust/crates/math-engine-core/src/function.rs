@@ -258,9 +258,9 @@ fn sum_at_top(s: &str) -> bool {
 }
 
 /// Two factors side by side, a printed as it stands and b after it: a dot between two numbers, before a sign and after
-/// a sine or a log, and between x and x^n.
+/// a sine or a log, and between x and x^n. Only a sign puts b in brackets: 4 · 5^n needs none.
 fn times(x: &Value, a: &str, b: &str) -> String {
-    if b.starts_with('-') || (a.ends_with(|c: char| c.is_ascii_digit()) && b.starts_with(|c: char| c.is_ascii_digit())) {
+    if b.starts_with('-') {
         format!("{a}\\cdot ({b})")
     } else if b.starts_with(|c: char| c.is_ascii_digit())
         || matches!(x, Value::Function(f) if matches!(f.op.as_str(), "sin" | "cos" | "tan" | "sec" | "csc" | "cot" | "ln"))

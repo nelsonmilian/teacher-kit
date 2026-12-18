@@ -3188,9 +3188,9 @@ def test_the_answer_checker_confirms_answers_that_are_not_polynomials(tmp_path):
     for line in (r"  ok    identity   (the gap gives \tan x)", r"  ok    tide   (the gap gives d = 2\sin(\frac{\pi}{12}t) + 7)", r"  ok    polar   (the gap gives r = 8\cos(\theta))",
                  "  ok    product   (the gap gives 3x)", r"  ok    chain   (the gap gives 5\cos(4x))", r"  ok    limit   (the gap gives \frac{\sqrt{7}}{7})", "  ok    area   (the gap gives -1)",
                  r"  ok    parts   (the gap gives \frac{1}{2}x^{2}\sin x)", r"  ok    radical   (the gap gives 25x^{2}\sqrt{2x})", r"  ok    radius   (the gap gives r = \frac{V}{\pi h})",
-                 r"  ok    growth   (the gap gives N = 800(\frac{1}{20})^{t})", "  ok    double   (the gap gives 20)", r"  ok    sequence   (the gap gives a_n = 4\cdot (5^{n}))",
-                 r"  ok    series   (the gap gives 3\cdot (2^{n - 1}))", "  ok    vee   (the gap gives y = 5 - 2|x - 3|)", r"  ok    inverse   (the gap gives f^{-1}(x) = \sqrt{x} - 4)",
-                 r"  ok    power   (the gap gives \sqrt[9]{x^5})", r"  ok    rootslope   (the gap gives 4\sqrt{x})", r"  ok    riemann   (the gap gives \int_{0}^{3} x^{3} dx)",
+                 r"  ok    growth   (the gap gives N = 800(\frac{1}{20})^{t})", "  ok    double   (the gap gives 20)", r"  ok    sequence   (the gap gives a_n = 4\cdot 5^{n})",
+                 r"  ok    series   (the gap gives 3\cdot 2^{n - 1})", "  ok    vee   (the gap gives y = 5 - 2|x - 3|)", r"  ok    inverse   (the gap gives f^{-1}(x) = \sqrt{x} - 4)",
+                 r"  ok    power   (the gap gives \sqrt[9]{x^5})", r"  ok    rootslope   (the gap gives 4\sqrt{x})", r"  ok    riemann   (the gap gives \int_{0}^{3} x^{3}\,dx)",
                  r"  ok    sigma   (the gap gives \sum_{i=1}^{n} (3i + 4))"):
         assert line in done.stdout, (line, done.stdout)
 
