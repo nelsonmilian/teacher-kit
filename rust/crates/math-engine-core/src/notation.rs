@@ -123,7 +123,8 @@ pub fn format(tex: bool, sigma: bool, var: char, f: &Value, lo: &Value, hi: &Val
         let mark = if tex { "\\sum" } else { "Σ" };
         format!("{mark}_{{{var}={l}}}^{{{h}}} {body}")
     } else {
-        let mark = if tex { "\\int" } else { "∫" };
-        format!("{mark}_{{{l}}}^{{{h}}} {body} d{var}")
+        // A thin space before dx, as a book prints it.
+        let (mark, gap) = if tex { ("\\int", "\\,") } else { ("∫", " ") };
+        format!("{mark}_{{{l}}}^{{{h}}} {body}{gap}d{var}")
     }
 }

@@ -525,7 +525,7 @@ test("a letter to a fraction power is a root of it, and the laws of exponents ho
 /* ---------- answers written with Σ or ∫ ---------- */
 
 test("an integral left as it is written matches in any letter, and its value is worked out", () => {
-  printed('Integral(x ^ 2, "x", 1, 3)', "\\int_{1}^{3} x^{2} dx");
+  printed('Integral(x ^ 2, "x", 1, 3)', "\\int_{1}^{3} x^{2}\\,dx");
   assert.equal(worked('Integral(x ^ 2, "x", 1, 3).value()'), "26/3");
   assert.equal(worked('Integral(sin(x), "x", 0, PI).value()'), "2");
   assert.equal(worked('Integral(1 / x, "x", 1, E).value()'), "1");
