@@ -26,19 +26,18 @@ A teacher talks to the agent and gets artifacts: a page with a worksheet and its
 - in [examples.py](../tools/standard_audit/examples.py), the grades from [example_report.mjs](../tools/standard_audit/example_report.mjs): the key graded right, each trap not yet, and the answers in [responses.tsv](../tests/fixtures/k8/responses.tsv);
 - in [verify_cases.mjs](../tools/verify_cases.mjs), the 9–12 matrix's grades: the key taken, the wrong answer refused, and the other answers each case lists;
 - the on-screen tests in `tests/test_pages_in_browser.py` (the check button on one pack in the browser gate, the rest in the sweep), `tests/test_build_page.py`, `tests/test_example_contract.py` and `tests/test_verification_matrix.py`;
-- the grading tests in [web/test](../web/test), which stay on: they are quick, and they test `core.js`, which no one changes before the cutover.
+- the grading tests in [web/test](../web/test), which stay on: they are quick, and they test the grader in `core.js`.
 
 **`response` is both.** The Rust checker holds the key to the form a problem asks for, which is tier 1. The box grading a typed answer by that form is tier 2.
 
 ### web/core.js
 
-[core.js](../web/core.js) is one file with four jobs:
-- the JavaScript checker, with its interpreter;
-- the library the build draws and writes math with (`show`, `tex`, `plot`, `geometry`, `diagram`, `choicesOf`, `chosenLetters`, `acceptedRange`);
+[core.js](../web/core.js) is one file with three jobs:
+- the library the build draws and writes math with (`show`, `tex`, `plot`, `geometry`, `diagram`, `choicesOf`, `chosenLetters`, `acceptedRange`), and the checks a drawn key makes of its own picture (`drawnChecks`);
 - the grader of a typed answer (`gradeTyped`, `gradeTypedIn`, `structuredFits`, `typedFits`);
 - the reader of what a lesson or a story shows (`typedWrong`, `texWrong`), which the build runs on every text a lesson or a story would show. Until step 2 the players ran it as they played; now no page carries it but one to answer on screen.
 
-At build time it is tier 1, and stays until the Rust engine takes over checking: [what that waits on](cutover-parity.md). The grader is tier 2. It is not split: no work is done on the JavaScript engine before the cutover, and the proof record fingerprints the file. Instead, `tests/test_tiers.py` lists who may call the grader.
+It held the JavaScript checker too, with its interpreter, until the cutover on 2026-12-17: since then the Rust engine checks every pack ([how it took over](cutover-parity.md)). At build time the file is tier 1; the grader is tier 2. It is not split, and the proof record fingerprints the file. Instead, `tests/test_tiers.py` lists who may call the grader.
 
 ## What is not yet so
 
@@ -78,7 +77,7 @@ The answer box is off by default. `KIT_ANSWER_BOX=1` turns it on, and `python3 t
 | | Off (the default) | On |
 |---|---|---|
 | The evidence a reviewed pack gives ([examples.py](../tools/standard_audit/examples.py)) | The Rust engine confirms every answer two ways with no doubt, each checked problem has a trap, the actions are covered and the check ran a proved checker of each bound capability. The Rust checker itself refuses a trap the key would take. No grade is asked, and `responses.tsv` is not read. | All of that, and the box takes each stated answer and each `also` answer, refuses each trap and each `avoid` answer, and a problem that asks for a form has a right value in another form among its `avoid` answers. Every checked problem needs a line in `responses.tsv`. |
-| The 9–12 matrix ([verify_cases.mjs](../tools/verify_cases.mjs)) | Each case passes when both engines confirm its key, raise no doubt and refuse its wrong answer. | Also when the box takes its answer and its `also` answers and refuses its wrong answer and its `avoid` answers. |
+| The 9–12 matrix ([verify_cases.mjs](../tools/verify_cases.mjs)) | Each case passes when the Rust engine confirms its key, raises no doubt and refuses its wrong answer. | Also when the box takes its answer and its `also` answers and refuses its wrong answer and its `avoid` answers. |
 | Tests marked `answer_box` | Skipped, each with the reason, so a run says how many it left out. | Run. |
 
 What the switch changes, said plainly: with the box off, a benchmark's link no longer says anything about what a student would see typing on screen. It still says everything about the key: the answer is worked out by proved Rust code, two ways, with a trap. `responses.tsv` stays in the repository and is held to the packs again the moment the box is turned on. A pack added while the box is off may need its lines then.

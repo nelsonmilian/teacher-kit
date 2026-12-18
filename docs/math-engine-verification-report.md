@@ -2,6 +2,8 @@
 
 Checkpoint for December 14, 2026 (Miami), WASM SHA-256 beginning `658d377d0af1`.
 
+**Since then (2026-12-17):** the Rust engine replaced the JavaScript checker ([how](cutover-parity.md)). The JavaScript checker, the Compute Engine and the function-parity audit below are gone, and the matrix checks each case in Rust alone: every case that passed in both engines passes there, and a case is now said to pass, not to pass both. The browser grader in `web/core.js` stays, behind the answer box. What follows is the record as it stood on December 14.
+
 **Every Florida B.E.S.T. math benchmark in this repository (635 of 635 across all 144 parent standards) now has at least three passing auto-graded forms in both JavaScript and Rust/WASM — or 100% of its applicable cells covered (the three hands-on/construction benchmarks `MA.4.M.1.1`, `MA.5.GR.4.1`, and `MA.912.GR.5.2` each have 2 passing forms, 1 review-only direct form, and 6 non-applicable forms, with 0 untested cells). All 303 extracted function-parity programs run with zero execution errors and zero unresolved output mismatches.** Every non-direct problem form is now balanced uniformly at **39.3%–39.6%** of applicable cells (with `direct` at **58.6%** and **42.0%** overall).
 
 ## What changed
@@ -68,7 +70,6 @@ python3 tools/check.py
 uv run --frozen python -m pytest -m browser
 python3 tools/verification_matrix.py
 uv run --frozen python tools/oracle_classroom.py --seed 42 --rounds 100 --out dist/math-verification-matrix
-node tools/function_parity.mjs --out dist/math-verification-matrix
 ```
 
 The [oracle summary](../dist/math-verification-matrix/oracles.csv) records 10,300 passing cases across 103 families. Expected values use independent calculations including rational arithmetic, enumeration, SymPy and mpmath. The matrix and oracle evidence have matching input hashes. The [case log](../dist/math-verification-matrix/cases.csv), [function audit](../dist/math-verification-matrix/functions.csv) and [operation checks](../dist/math-verification-matrix/controls.csv) contain the prompts, answers, rejected alternatives and individual results.
