@@ -33,7 +33,7 @@ PARTS = ("typeset.js", "plan.js")
 
 # Selectable zero-border print & screen layout templates.
 LAYOUTS = ("editorial", "guide", "edition")
-CHECKERS = ("js", "dsl")
+CHECKERS = ("dsl",)
 LAYOUT_FONTS = {
     "editorial": "https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Instrument+Serif:ital@0;1&display=swap",
     "guide": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap",
@@ -190,7 +190,8 @@ def check(plan, base_dir=None):
                 wrong.append(f"{where} needs {'a list of lines' if many else 'text'} in {lang}.")
 
     if "checker" in plan and plan["checker"] not in CHECKERS:
-        wrong.append(f"checker must be one of: {', '.join(CHECKERS)}.")
+        wrong.append('checker is "dsl" or left out: a check is written in the math engine\'s language (reference/math-engine.md), '
+                     'and JavaScript checks are no longer run.')
     if "layout" in plan and plan["layout"] not in LAYOUTS:
         wrong.append(f"layout must be one of: {', '.join(LAYOUTS)}.")
     for img_field in ("cover", "preview"):
@@ -390,8 +391,7 @@ def quick_check(plan):
         if key in quick:
             problem[key] = quick[key]
     out = {"langs": plan.get("langs", ["en"]), "problem": [problem], "lines": plan_lines(plan)}
-    if plan.get("checker"):
-        out["checker"] = plan["checker"]
+    out["checker"] = "dsl"
     return out
 
 

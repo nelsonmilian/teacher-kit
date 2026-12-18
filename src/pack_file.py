@@ -28,7 +28,8 @@ REFERENCE = Path(__file__).resolve().parent.parent / "reference"
 LEVELS = ("practice", "stretch", "challenge")
 # The forms a problem can take, so a set asks the same idea in different ways. reference/pack-format.md says what each is.
 FORMS = ("direct", "missing", "backwards", "compare", "mistake", "always", "cases", "most", "pattern")
-# How an answer can be shown, and what a check can use by name. web/core.js defines both; a test keeps the lists the same.
+# How an answer can be shown, which web/core.js defines too, and what a check can use by name, which the math engine
+# reads: a test keeps each list the same as its other.
 SHOW_AS = ("integer", "fraction", "mixed", "decimal", "money", "percent", "scientific", "repeating", "text", "math")
 CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "rounded",
                # angles
@@ -38,12 +39,12 @@ CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "r
                "Power", "primes", "expanded", "Time", "Amount", "divide", "Ratio", "Groups", "Matrix", "Logic",
                # standard methods
                "Data", "factorial", "choose", "arrange", "binomial", "normal", "tDist", "chiSquare", "fDist", "floor", "ceil",
-               "mod", "Math", "solve", "corners", "area", "greatest", "least", "zero", "zeros", "integral", "minimum", "maximum",
+               "mod", "solve", "corners", "area", "greatest", "least", "zero", "zeros", "integral", "minimum", "maximum",
                "derivative", "limit", "asymptotes", "holes", "nthTerm", "sigma",
                # functions of a letter, and numbers with a log or e in them
                "ln", "exp", "E", "abs", "pow", "Integral", "Sigma",
-               "Network", "Schedule", "packed", "apportion", "Election", "power", "extra", "Date", "random",
-               "words", "ordinal", "number", "roman", "scientific", "show", "tex",
+               "Network", "Schedule", "packed", "apportion", "Election", "power", "extra",
+               "words", "ordinal", "number", "roman", "scientific",
                # facts the math engine owns, and rounding by figures
                "sides", "polygon", "solid", "cut", "coin", "weekday", "significant", "building", "folds", "nearest", "voronoi", "Fraction", "Mixed",
                # what a diagram of structure shows, worked out
@@ -53,7 +54,10 @@ CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "r
                "figure", "given", "keep", "known")
 # Every field a pack, a problem and the worked example can have. Any other name is refused: see unknown_fields.
 PAPERS = ("letter", "a4")
-CHECKERS = ("js", "dsl")
+CHECKERS = ("dsl",)
+# A check is written in the math engine's language, which the line checker = "dsl" may say or leave out.
+CHECKER_SAID = ('checker is "dsl" or left out: a check is written in the math engine\'s language (reference/math-engine.md), '
+                'and JavaScript checks are no longer run')
 # What a letter in a check may be said to stand for: letters = { x = "positive" }. A letter left out is any real number.
 LETTER_KINDS = ("positive",)
 ORIENTATIONS = ("portrait", "landscape")
@@ -4163,10 +4167,8 @@ def _prepare_lessons(entries, owner, langs):
     if not selected:
         return
     kind = " or ".join(sorted({"math."+entry["math"]["operation"] for entry in selected}))
-    if owner.get("checker") != "dsl":
-        raise PackError(f'{kind} needs checker = "dsl".')
-    request = {k: owner[k] for k in ("checker", "letters", "benchmarks", "sheet") if k in owner}
-    request.update(langs=langs, problem=selected)
+    request = {k: owner[k] for k in ("letters", "benchmarks", "sheet") if k in owner}
+    request.update(checker="dsl", langs=langs, problem=selected)
     try:
         process = subprocess.run(["node", str(Path(__file__).with_name("math_engine.mjs")), "lesson-pack"],
                                  input=json.dumps(request, allow_nan=False), capture_output=True, text=True, timeout=30)
@@ -5232,7 +5234,8 @@ def _check_pack(pack, name="pack", base_dir=None):
     elif "example" in pack:
         raise PackError("A worked example goes with a worksheet, and this pack has no problems: take out [example].")
     if "checker" in pack and pack["checker"] not in CHECKERS:
-        raise PackError(f'checker is "js" or "dsl", not {pack["checker"]!r}.')
+        raise PackError(f'{CHECKER_SAID}, not {pack["checker"]!r}.')
+    pack["checker"] = "dsl"
     if "letters" in pack:
         _check_letters(pack, "The pack")
     known = _known_benchmarks()
@@ -5284,7 +5287,7 @@ def check_items(items, name="items"):
     for line in unknown_fields(items, ITEMS_FIELDS, name):
         raise PackError(line)
     if "checker" in items and items["checker"] not in CHECKERS:
-        raise PackError(f'checker is "js" or "dsl", not {items["checker"]!r}.')
+        raise PackError(f'{CHECKER_SAID}, not {items["checker"]!r}.')
     if "letters" in items:
         _check_letters(items, name)
     langs = _check_langs(items)
@@ -5333,8 +5336,7 @@ def check_items(items, name="items"):
             raise PackError(f"Line {number} of lines is words, \"...\", or words in each language, {{ en = \"...\", es = \"...\" }}.")
         written.append({"where": f"Line {number}", "text": text})
     out = {"langs": langs, "problem": problems, "lines": written}
-    if items.get("checker"):
-        out["checker"] = items["checker"]
+    out["checker"] = "dsl"
     if items.get("letters"):
         out["letters"] = items["letters"]
     return out

@@ -2,13 +2,12 @@
 // Rust engine. Every example in it is run here, so it cannot say a thing the engine does not do:
 //   - each line of a ```check block gives what it says after "# gives", or is refused for what it says after "# refused:";
 //   - each ```toml block of items is checked whole by check_answers.mjs, with every answer confirmed and nothing to look at;
-//   - each row of the table under "From a JavaScript check" gives the same value in both engines;
+//   - each row of the table under "From a JavaScript check" is read the same as it is written here, or is told what to write;
 //   - each message in the table under "What a message means" is one the engine really says.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +15,6 @@ import { loadMathEngineWasm, tried } from "../../src/math_engine.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const guide = readFileSync(join(root, "reference", "math-engine.md"), "utf8");
-const K = createRequire(import.meta.url)("../core.js");
 const kit = await loadMathEngineWasm();
 
 const fenced = (tag) => [...guide.matchAll(new RegExp("```" + tag + "\\n([\\s\\S]*?)```", "g"))].map((found) => found[1]);
@@ -77,18 +75,16 @@ test("a file's run prints what a trap gives, what a check keeps and what it take
   assert.match(run(third), /  ok    third-angle   \(the gap gives 110°\)\n        takes as known: 180 \(degrees in a triangle\)\n/);
 });
 
-test("each row of the guide's table from JavaScript gives the same value in both engines", () => {
+test("each row of the guide's table from JavaScript is read the same, or is told what to write", () => {
   const table = rows("From a JavaScript check");
   assert.ok(table.length >= 22, `the table has ${table.length} rows`);
   for (const [js, dsl] of table) {
-    const left = K.runCheck(js.includes("return ") ? js : `return ${js};`);
-    assert.ok(!left.error, `${js}: ${left.error}`);
     const right = kit.evalDsl(dsl);
     assert.ok(right.ok, `${dsl}: ${right.error}`);
-    assert.equal(right.formatted, String(K.show(left.value)), `${js}  and  ${dsl}`);
-    // And the JavaScript column, handed to this engine as it stands, is told what to write, where it will not read.
+    // The JavaScript column, handed to this engine as it stands, gives the same value, or is told what to write.
     const asIs = kit.evalDsl(js);
-    if (!asIs.ok && js !== dsl) assert.match(asIs.error, /JavaScript|unknown function|unknown identifier|Expected|called with/, js);
+    if (asIs.ok) assert.equal(asIs.formatted, right.formatted, `${js}  and  ${dsl}`);
+    else assert.match(asIs.error, /JavaScript|unknown function|unknown identifier|Expected|called with/, js);
   }
 });
 
@@ -103,8 +99,7 @@ test("the JavaScript writing the guide says is read here as it stands is read", 
 
 test("the guide's words on what changes in more than writing hold", () => {
   assert.equal(kit.evalDsl("sin(30)").formatted, kit.evalDsl("sin(degrees(30))").formatted);
-  assert.equal(String(K.show(K.runCheck("return sin(degrees(30));").value)), "1/2");
-  assert.ok(K.runCheck("return sin(30);").error, "a JavaScript check does not read a bare 30 as degrees");
+  assert.equal(kit.evalDsl("sin(30)").formatted, "1/2");
   assert.equal(kit.evalDsl("primes(20)").formatted, "2, 2, 5");
   assert.equal(kit.evalDsl("primePowers(20)").formatted, "2^{2} × 5");
   assert.equal(kit.evalDsl("root(P(\"x\") ^ 2)").formatted, "|x|");

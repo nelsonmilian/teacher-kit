@@ -36,7 +36,7 @@ en = "Adds the same amount to both quantities when a ratio must stay the same."
 [example]                          # the worked example at the top of the worksheet: shows what is wanted.
                                    # It may be worded like a problem, with its own numbers or its own picture
 answer = "10"
-check = 'return F(15, 3).mul(2);'      # checked like every problem
+check = "15 / 3 * 2"               # checked like every problem
 [example.unit]
 en = "cups"
 [example.text]
@@ -51,16 +51,15 @@ form = "direct"                    # what kind of problem it is. See "Forms" bel
 answer = "6"                       # a whole number, a/b, a mixed number "1 2/5", a decimal "0.75", "$3.50", "40%", "72°", or words
 show_as = "integer"                # optional, to print another form than the one stated: integer, fraction, mixed, decimal, money, percent, text, math
 check = '''
-// JavaScript that works the answer out from the problem's numbers and returns it.
-var groups = keep("groups", F(given.eggs, given.per));   // keep: a value worked out on the way, for the solution to print
-return groups.mul(given.flour);
+# The math engine's language works the answer out from the problem's numbers: its last line is the answer.
+let groups = given.eggs / given.per
+keep("groups", groups)                 # keep: a value worked out on the way, for the solution to print
+groups * given.flour
 '''
-trap = 'return given.flour + (given.eggs - given.per);'   # the answer the gap gives: 6 more eggs, so 6 more cups
+trap = "given.flour + (given.eggs - given.per)"   # the answer the gap gives: 6 more eggs, so 6 more cups
 cross_check = '''
-// A second way: count batches of eggs until there are enough.
-var cups = 0;
-for (var eggs = given.per; eggs <= given.eggs; eggs += given.per) { cups += given.flour; }
-return cups;
+# A second way: a batch of flour for each batch of eggs, counted up to the eggs there are.
+sum(map(range(given.per, given.eggs + 1, given.per), "eggs", given.flour))
 '''
 
 [problem.given]                    # optional: the numbers the problem gives, by name. The text prints them and the checks read them
@@ -91,8 +90,8 @@ id = "p2"
 level = "stretch"
 form = "missing"
 answer = "12"
-check = 'return F(8, 2).mul(3);'
-trap = 'return 3 + (8 - 2);'           # 6 more cups, so 6 more eggs
+check = "8 / 2 * 3"
+trap = "3 + (8 - 2)"               # 6 more cups, so 6 more eggs
 [problem.unit]
 en = "eggs"
 [problem.text]
@@ -113,13 +112,13 @@ level = "challenge"
 form = "compare"
 answer = "Rosa"
 show_as = "text"
-check = 'return F(4, 6).gt(F(5, 8)) ? "Rosa" : F(5, 8).gt(F(4, 6)) ? "Theo" : "Same";'
+check = 'if 4 / 6 > 5 / 8 { "Rosa" } else if 5 / 8 > 4 / 6 { "Theo" } else { "Same" }'
 cross_check = '''
-// A second way: make both recipes for a number of eggs that 6 and 8 both go into, and compare the flour.
-var eggs = 6;
-while (eggs % 8) { eggs += 6; }
-var rosa = 4 * (eggs / 6), theo = 5 * (eggs / 8);
-return rosa > theo ? "Rosa" : theo > rosa ? "Theo" : "Same";
+# A second way: make both recipes for a number of eggs that 6 and 8 both go into, and compare the flour.
+let eggs = lcm(6, 8)
+let rosa = 4 * (eggs / 6)
+let theo = 5 * (eggs / 8)
+if rosa > theo { "Rosa" } else if theo > rosa { "Theo" } else { "Same" }
 '''
 [problem.text]
 en = "Rosa's batter uses 4 cups of flour for 6 eggs. Theo's uses 5 cups of flour for 8 eggs. Whose batter has more flour for each egg? Answer Rosa, Theo or Same."
@@ -202,17 +201,21 @@ Each of these is a field on a problem (or on a part of one). `check_answers.mjs`
 ```
 answer = "3/4"
 choices = ["5/12", "3/4", "7/10", "2/3"]
-check = 'return greatest([F(5, 12), F(3, 4), F(7, 10), F(2, 3)]);'
+check = "greatest([5 / 12, 3 / 4, 7 / 10, 2 / 3])"
 ```
 
 **Several known mistakes.** One `trap` is one mistake and gives one answer. For more, give each a table, up to four: `gives` is the code, `mistake` the words the key prints beside what it leads to. Two that lead to the same answer are refused, since the key could not tell them apart. A `trap` that returns several answers as one list is refused too, unless one mistake does lead to them all (every even number circled): write that one as a table with its `mistake`.
 
 ```
 [[problem.trap]]
-gives = 'var a = F(given.a), b = F(given.b); return F(a.n + b.n, a.d + b.d);'
+gives = '''
+let a = Fraction(given.a)
+let b = Fraction(given.b)
+(a.top + b.top) / (a.bottom + b.bottom)
+'''
 mistake = { en = "adds the tops and adds the bottoms" }
 [[problem.trap]]
-gives = 'return F(given.a).mul(F(given.b));'
+gives = "given.a * given.b"
 mistake = { en = "multiplies in place of adding" }
 ```
 
@@ -222,9 +225,9 @@ mistake = { en = "multiplies in place of adding" }
 answer = { en = "Friday", es = "viernes" }
 show_as = "text"
 check = """
-var days = { en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-             es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] };
-return days[language][(days[language].indexOf(given.start) + given.more) % known(7)];
+let days = if language == "es" { ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] }
+  else { ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] }
+days[mod(positionOf(days, given.start) + given.more, known(7))]
 """
 ```
 
@@ -234,7 +237,7 @@ return days[language][(days[language].indexOf(given.start) + given.more) % known
 answer = "1/2"
 varies = true
 wrong = ["2/5", "3/5", "7/10"]
-check = 'return answer.gt(F(given.low)) && answer.lt(F(given.high));'
+check = "answer > given.low && answer < given.high"
 ```
 
 **An answer that is about right.** For an estimate, a measurement or a reading from a graph, `within` says how far from the stated answer an answer may be: `answer = "900"` with `within = "50"` takes 850 to 950, and the key prints "about 900 (accept 850 to 950)". The check works out the exact value, which has to land in that range; it may return a decimal here. A trap has to land outside it. A list answer takes one distance for all or one for each: `within = ["0.5", "5"]`.
@@ -258,13 +261,13 @@ wide = 5
 en = "A garden is a rectangle {given.long} m long and {given.wide} m wide."
 [[problem.part]]
 answer = "26"
-check = 'return 2 * (given.long + given.wide);'
-trap = 'return given.long + given.wide;'
+check = "2 * (given.long + given.wide)"
+trap = "given.long + given.wide"
 unit = { en = "m" }
 text = { en = "How long is the fence that goes all the way round it?" }
 [[problem.part]]
 answer = "40"
-check = 'return given.long * given.wide;'
+check = "given.long * given.wide"
 unit = { en = "m²" }
 text = { en = "What is its area?" }
 [[problem.part]]
@@ -303,7 +306,7 @@ open = true
 given = { a = 3, b = 4 }
 text = { en = "Make up a story for {given.a} + {given.b}, and finish the number bond." }
 figure = { bond = ["?", "{given.a}", "{given.b}"] }
-check = 'keep("sum", given.a + given.b);'
+check = 'keep("sum", given.a + given.b)'
 key_figure = { bond = ["{kept.sum}", "{given.a}", "{given.b}"] }
 look_for = { en = ["A story that puts {given.a} things and {given.b} things together, {kept.sum} in all."] }
 ```
@@ -379,7 +382,7 @@ figure = { net = "prism", triangle = [3, 5, 4], length = 7, unit = "cm" }
 figure = { net = [[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]] }           # squares joined edge to edge: 1 where a square is
 ```
 
-A net comes from the solid, so it folds into it, and the check works the surface area out from the same numbers: `figure.edges`, `figure.radius`. Whether squares fold into a cube is `folds(figure.net)`, true or false, for a check such as `return folds(figure.net) ? "yes" : "no";`.
+A net comes from the solid, so it folds into it, and the check works the surface area out from the same numbers: `figure.edges`, `figure.radius`. Whether squares fold into a cube is `folds(figure.net)`, true or false, for a check such as `if folds(figure.net) { "yes" } else { "no" }`.
 
 ```
 figure = { tiles = [{ tile = "small triangle" }, { tile = "small triangle", join = [1, 2, 2] }] }   # tiles set side by side: the second against side 2 of the first, by its own side 2
@@ -388,7 +391,7 @@ figure = { tiles = [{ tile = "hexagon" }, { tile = "triangle", at = [2, 0], turn
 figure = { tiles = [{ tile = "trapezoid" }, { tile = "triangle", join = [1, 1] }, { tile = "triangle", join = [1, 1], slide = 1 }], show = "lines" }   # the tiles with no colour; slide moves a tile along the side it is set against
 ```
 
-The tiles are the pattern blocks, `triangle`, `square`, `rhombus`, `thin rhombus`, `trapezoid` and `hexagon`, with sides of 1 (2 along the foot of the trapezoid); the pieces of a tangram, `small triangle`, `medium triangle`, `large triangle`, `square` and `parallelogram`, measured by the side of its square; and a `rectangle` or a `right triangle` of any `size`. A tile's sides are counted anticlockwise from its first corner. The math engine sets each tile and refuses the picture where two tiles overlap, or where they leave a gap or do not join into one shape, unless `loose = true` says they lie apart. The check counts from the picture: `figure.tiles.length`.
+The tiles are the pattern blocks, `triangle`, `square`, `rhombus`, `thin rhombus`, `trapezoid` and `hexagon`, with sides of 1 (2 along the foot of the trapezoid); the pieces of a tangram, `small triangle`, `medium triangle`, `large triangle`, `square` and `parallelogram`, measured by the side of its square; and a `rectangle` or a `right triangle` of any `size`. A tile's sides are counted anticlockwise from its first corner. The math engine sets each tile and refuses the picture where two tiles overlap, or where they leave a gap or do not join into one shape, unless `loose = true` says they lie apart. The check counts from the picture: `len(figure.tiles)`.
 
 ```
 figure = { geometry = [{ triangle = "ABC", sides = [3, 4, 5] }, { right = "ABC" }, { segment = "AB", label = "3 cm" }, { segment = "BC", label = "4 cm" }, { segment = "CA", label = "?" }] }   # a diagram built step by step from its measures
@@ -573,7 +576,7 @@ figure = { algebra_tiles = ["2x + 3", "7"], as = "equation" }                   
 figure = { algebra_tiles = ["x + 2", "x + 3"], as = "product" }                               # two factors along the edges of a rectangle, and the tiles of their product inside
 ```
 
-Chips are up to 20 of each sign, and `pairs = 2` rings two zero pairs, as a key does. Algebra tiles are drawn from an expression in one letter, up to 4 squares, 10 strips and 20 units, and a list of expressions puts each in a row of its own. With `as = "product"`, `inside = false` leaves the rectangle empty to fill in. A check reads the same expression: `P(figure.algebra_tiles[0]).mul(P(figure.algebra_tiles[1]))`.
+Chips are up to 20 of each sign, and `pairs = 2` rings two zero pairs, as a key does. Algebra tiles are drawn from an expression in one letter, up to 4 squares, 10 strips and 20 units, and a list of expressions puts each in a row of its own. With `as = "product"`, `inside = false` leaves the rectangle empty to fill in. A check reads the same expression: `P(figure.algebra_tiles[0]) * P(figure.algebra_tiles[1])`.
 
 ```
 figure = { tree = [{ to = "R", p = "3/5", then = [{ to = "R", p = "2/4" }, { to = "B", p = "2/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }] }   # two draws without putting back
@@ -597,7 +600,7 @@ figure = { circuit = "(p and q) or not r" }                                     
 figure = { circuit = "(p and q) nor r", inputs = { p = 1, q = 0, r = 0 }, out = "?", names = true }   # the value on each input, a box for the output, and each gate named
 ```
 
-A logic circuit drawn from a statement with `not`, `and`, `or`, `xor`, `nand` and `nor`: up to 8 inputs and 5 gates in a row. A letter the statement uses twice is an input twice. `out` is what is written where the circuit ends: `"?"` for a box, a name such as `"X"`, or the 0 or 1 its gates give. A check reads the same statement: `Logic(figure.circuit).value(figure.inputs) ? 1 : 0`.
+A logic circuit drawn from a statement with `not`, `and`, `or`, `xor`, `nand` and `nor`: up to 8 inputs and 5 gates in a row. A letter the statement uses twice is an input twice. `out` is what is written where the circuit ends: `"?"` for a box, a name such as `"X"`, or the 0 or 1 its gates give. A check reads the same statement: `if Logic(figure.circuit).value(figure.inputs) { 1 } else { 0 }`.
 
 ```
 figure = { number_pyramid = [[""], ["", ""], [3, 5, 4]] }                                     # rows of bricks from the top down, each brick the sum of the two under it
@@ -733,7 +736,7 @@ figure = { money = ["€2", "€1", "50c", "20c", 5], currency = "euro" }       
 figure = { money = ["£1", "50p", "20p", "5p", 10], currency = "pound" }        # pound coins from 1p to £2: the 20p and 50p have seven sides
 ```
 
-Coins are drawn in proportion to the real ones, in their metal. `coin("dime")`, `coin("50c")` and `coin("£1")` are what each is worth in hundredths, so `sum(figure.money.map(function (name) { return coin(name); }))` adds a picture of coins up.
+Coins are drawn in proportion to the real ones, in their metal. `coin("dime")`, `coin("50c")` and `coin("£1")` are what each is worth in hundredths, so `sum(map(figure.money, "name", coin(name)))` adds a picture of coins up.
 
 ```
 figure = { ruler = 6, unit = "in" }                                                     # numbered from 0 to 6
@@ -886,10 +889,10 @@ answer = "small frog"                                                 # a patter
 figure = { pattern = ["big frog", "small frog", "big frog", "?"] }
 answer = "8, 12"                                                      # a pattern of numbers, written in numerals
 figure = { pattern = [2, 4, 6, "?", 10, "?"] }
-check = 'return Pattern(figure.pattern).unit;'
+check = "Pattern(figure.pattern).unit"
 answer = "star, heart, heart"                                         # the child rings the part that repeats; the key rings the checked answer
 figure = { pattern = ["star", "heart", "heart", "star", "heart", "heart", "star", "heart", "heart"], ask = "unit" }
-check = 'return Pattern(figure.pattern).mistake;'
+check = "Pattern(figure.pattern).mistake"
 answer = "5"                                                          # the child circles the thing that breaks the pattern: its place from the left
 figure = { pattern = ["red circle", "blue square", "red circle", "blue square", "blue square", "blue square"], ask = "mistake" }
 answer = "heart"                                                      # the part that repeats ringed, found by the math engine, to show it
@@ -1007,7 +1010,7 @@ parts = [
 [[problem]]
 id = "tallest"
 answer = "2"
-check = "var sizes = figure.tall; return sizes.indexOf(Math.max.apply(null, sizes)) + 1;"
+check = "positionOfLargest(figure.tall) + 1"
 figure = { pick = ["candle", "candle", "candle"], tall = [1.5, 2.5, 1], mark = "color" }
 [problem.text]
 en = "Color the tallest candle."
@@ -1015,7 +1018,7 @@ en = "Color the tallest candle."
 [[problem]]
 id = "longest"
 answer = "3"
-check = "var sizes = figure.long; return sizes.indexOf(Math.max.apply(null, sizes)) + 1;"
+check = "positionOfLargest(figure.long) + 1"
 figure = { pick = ["pencil", "pencil", "pencil"], long = [2, 1, 3] }
 [problem.text]
 en = "Circle the longest pencil."
@@ -1023,7 +1026,7 @@ en = "Circle the longest pencil."
 [[problem]]
 id = "cupcakes"
 answer = "4"
-check = "return figure.objects;"
+check = "figure.objects"
 figure = { objects = 4, as = "big cupcake" }
 choices = [3, 4, 5]
 [problem.text]
@@ -1049,7 +1052,7 @@ en = "Counting up to 5 things. Read each direction aloud, once. Let the child to
 [[problem]]
 id = "frogs"
 answer = "4"
-check = 'return figure.objects;'   # read off the picture, so the key cannot disagree with what is drawn
+check = 'figure.objects'           # read off the picture, so the key cannot disagree with what is drawn
 figure = { objects = 4, as = "big frog" }
 choices = [3, 4, 5]                # the child circles one. The key circles the checked answer
 [problem.text]                     # one direction, at most 80 characters, said the way you would say it to the child
@@ -1060,7 +1063,7 @@ en = ["Touch each frog as you say its number."]
 [[problem]]
 id = "ducks"
 answer = "5"
-check = 'return figure.objects;'
+check = 'figure.objects'
 figure = { objects = 5, as = "big duck", scatter = true }
 [problem.unit]                     # optional; printed beside the box
 en = "ducks"
@@ -1070,7 +1073,7 @@ en = "Count the ducks. Write the number."     # no choices, so the sheet prints 
 [[problem]]
 id = "blue"
 answer = "1, 3"
-check = 'return figure.pick.map(function (thing, place) { return /blue/.test(thing) ? place + 1 : 0; }).filter(Boolean).join(", ");'
+check = 'filter(range(1, len(figure.pick) + 1), "n", contains(figure.pick[n - 1], "blue"))'
 figure = { pick = ["blue fish", "red apple", "blue car", "yellow sun"] }
 [problem.text]
 en = "Circle the blue things."                # answered on the picture: no box, no choices
@@ -1122,7 +1125,7 @@ benchmarks = ["MA.K.NSO.1.3"]
 id = "stars"
 chapter = "count"                  # every page names its chapter; a chapter's pages come together, in the chapters' order
 answer = "4"
-check = 'return figure.objects;'
+check = 'figure.objects'
 figure = { objects = 4, as = "big star", row = 2 }
 story = { en = "Princess Lila counts the stars from her window." }        # at most 200 characters, read before the direction
 text = { en = "Count the stars. Write the number." }
@@ -1132,7 +1135,7 @@ for_adult = { en = "Let your child touch each star once as they count." }  # at 
 id = "duck"
 chapter = "parade"
 answer = "3"
-check = 'return figure.pick.indexOf("big duck") + 1;'
+check = 'positionOf(figure.pick, "big duck") + 1'
 figure = { pick = ["big cat", "big dog", "big duck", "big frog"], mark = "circle" }
 story = { en = "The animals march in a parade. The cat is first." }
 text = { en = "Circle the duck. Is it first, second or third?" }
@@ -1163,7 +1166,7 @@ minutes = 3
 [[problem]]
 id = "f1"
 answer = "63"
-check = "return 9 * 7;"
+check = "9 * 7"
 [problem.text]
 en = '\(9 \times 7 =\)'
 es = '\(9 \times 7 =\)'
@@ -1177,7 +1180,7 @@ For a retake or a form B: the same problems with other numbers. A problem gives 
 [[problem]]
 id = "hall"
 answer = "84"
-check = "return given.rows * given.seats;"
+check = "given.rows * given.seats"
 [problem.given]
 rows = 12
 seats = 7
@@ -1269,7 +1272,7 @@ en = "After the game: match each numeral to its dots."
 
 ### Generate a checked algebra lesson
 
-Use `checker = "dsl"` with the bundled Node checker. For a two-step equation or a one-step inequality in Florida MA.7.AR.2, write a top-level problem like this. Standalone `[[item]]` entries need only the `math` field.
+For a two-step equation or a one-step inequality in Florida MA.7.AR.2, write a top-level problem like this. Standalone `[[item]]` entries need only the `math` field.
 
 ```toml
 [[problem]]
@@ -1378,7 +1381,6 @@ response = { kind = "set" }
 
 Every divisor must be nonzero in the **original** expression. Cancelling `x − 3` leaves `x = 3` excluded. Changing `b` to 3 gives no solutions. Write `answer = "∅"` for that case. Use `math.requires = [["NotEqual", "x", 1]]` to add a separate restriction. Keep original denominators in `math` when the calculation uses a reduced polynomial.
 
-Both checkers read the same tree. For JavaScript use `checker = "js"` and change the checks to `return F(given.top, 4);` and `return given.a === given.b ? SetOf([]) : P(1, -given.b).roots();`.
 
 - Use integers or integer givens of magnitude at most 1,000,000. `Rational` takes two integers. `Add`, `Subtract`, `Multiply` and `Divide` each take two expressions. `Power` takes an expression and an integer exponent from 1 to 8.
 - `solve` takes an `Equal` relation in one real variable and up to eight `NotEqual` conditions. After exclusions the equation must reduce to degree at most two with finitely many solutions. Identities require teacher review.
@@ -1401,15 +1403,15 @@ Both checkers read the same tree. For JavaScript use `checker = "js"` and change
 | List distinct solutions in either order | `response = { kind = "set" }` |
 | Keep a sequence in order | `response = { kind = "list" }` |
 
-Choose one fraction requirement. Model it in the key. For `fraction`, `decimal`, `mixed` and `scientific`, `show_as` must agree with `response.kind`; `expanded` and `factored` require `show_as = "math"` without `within`. Solution sets and multiple selections already allow reordering. For estimates list the answers in order and use one `within` for all entries or a tolerance for each position. In the DSL give tolerances in the requested unit. Use the first language's number marks for a shared key. Students type using the displayed language. A written currency or degree sign must agree with the question.
+Choose one fraction requirement. Model it in the key. For `fraction`, `decimal`, `mixed` and `scientific`, `show_as` must agree with `response.kind`; `expanded` and `factored` require `show_as = "math"` without `within`. Solution sets and multiple selections already allow reordering. For estimates list the answers in order and use one `within` for all entries or a tolerance for each position. Give tolerances in the requested unit. Use the first language's number marks for a shared key. Students type using the displayed language. A written currency or degree sign must agree with the question.
 
 ### Check the calculation and the reasoning
 
 Use parentheses for division by a fraction, as in `2 ÷ (1/2) = 4`. In printed work the math engine also reads `1/2 ÷ 1/4` as division of two fractions and flags division by zero. For an algebraic proof, name the property used at each step. Going from `2x = 6` to `x = 3` can use `Division Property of Equality (by 2)`. The checker tests the stated factor or divisor. A valid Pythagorean equation still needs a teacher to confirm that the triangle is right.
 
 - Write LaTeX inside `\( ... \)` using single-quoted strings (`'...'`) so backslashes are preserved; use `\(\times\)` and `\(\div\)`, never letter `x`; avoid variable `p` if pairing with an animated lesson.
-- Checks run in a sandbox with `F(n, d)` (exact fractions: `add`, `sub`, `mul`, `div`, `pow`, `eq`, `lt`, `gt`, `le`, `ge`), `range(a, b)`, `sum(list)`, `log(number, base)`, `rounded(value, to)`, `figure`, and `given`, with the kinds of answer and the standard methods in the two tables below. Compute the answer—never return a literal or float. Work inside a template's `${ }` is work like any other. One kind of problem has nothing to work out but the form: it asks for its own number another way, as 5/8 as a decimal, 0.35 as a fraction, 6/8 in simplest form or 7/4 as a mixed number. There the check hands the number back as the problem writes it, `return F(5, 8);` or `return F("0.35");`, and the math engine confirms the answer is equal to it. That holds where it is the only number in the problem's text; with a second number there is something to choose or to work out, and the check does it. Several numbers asked for in another form ("write each as a decimal: 1/2, 3/4 and 5/8") are handed back as a list, `return [F(1, 2), F(3, 4), F(5, 8)];`, where they are the only numbers the text states. Write no `finally`: where a page runs checks in an interpreter, a `return` or a `break` through one is lost.
-- **Answer forms:** the key prints an answer in the form it is stated in, written as it is stated: `"0.75"`, `"1 3/4"`, `"34,206"`, `"$3.50"`, `"40%"`. That takes in the places a number is stated to (`"4.0"` rounded to the tenth, `"6.10%"`), the commas at its thousands (`"4,206"`; from 10,000 and in money the key adds them itself), the sign of its money and whether it has cents (`"$35"`, `"$1,628.89"`, `"€230.30"`, `"2.50 €"`, `"47¢"`, and `"$0.129"` for a price past the cent) and a degree sign (`"72°"`). What the gap gives is written the same way. A list of numbers is printed item by item, each in its form: `"$1.25, $2.50"`, `"1/2, 3/4"`; write a space after each comma of a list. A number may be stated in LaTeX too, `\frac{28}{3}` or `8\frac{2}{3}`, alone or in a list: it is read as the number, and the key prints it in the form `show_as` asks for, or else in the form it is written in (with `show_as = "math"` it is typeset as it stands). Any other answer written in LaTeX, such as a point, `\pm 3` or `\infty`, takes `show_as = "math"`: without it the key would print the code, and the check says so. `show_as` says another form, among them `"scientific"` (1.6 × 10^8, stated `1.6 \times 10^{8}` or `1.6 × 10^8`) and `"repeating"` (stated `0.\overline{45}`); an answer stated in either is read as that form without `show_as`. A percent with no exact decimal is stated `33 1/3%`. A percent and money are stated with their sign, and their check returns a percent as a fraction of the whole (`F(40, 100)` for 40%) and money in dollars (`F(350, 100)` for $3.50): a bare `40` shown as a percent is 4000%, and is refused. An answer may be stated as a book sets it, `7½` or `13 000`. Text a check returns is compared as text, with what changes nothing left out of account: capitals, the room around a sign or a comma, which minus sign was typed and how a.m. is dotted. So `300+20+5` matches `300 + 20 + 5`, `8 − 3 = 5` matches `8 - 3 = 5` and `7:45 AM` matches `7:45 a.m.`; words keep their letters and digits their places. When that text also reads as a number, as the date `6/12` does, add `show_as = "text"` and the key prints it as written; in that problem's words `6/1` is then printed as written too. In any other problem write a date as `June 12` or `6/12/2026`: a bare `6/12` is typeset as a fraction.
+- Checks are written in the math engine's language (see "Checks in the DSL" below), with exact numbers (`2 / 3` is two thirds, `0.1` a tenth), `range(a, b)`, `sum(list)`, `log(number, base)`, `rounded(value, to)`, `figure`, and `given`, with the kinds of answer and the standard methods in the two tables below. Compute the answer—never give a literal. One kind of problem has nothing to work out but the form: it asks for its own number another way, as 5/8 as a decimal, 0.35 as a fraction, 6/8 in simplest form or 7/4 as a mixed number. There the check hands the number back as the problem writes it, `5 / 8` or `F("0.35")`, and the math engine confirms the answer is equal to it. That holds where it is the only number in the problem's text; with a second number there is something to choose or to work out, and the check does it. Several numbers asked for in another form ("write each as a decimal: 1/2, 3/4 and 5/8") are handed back as a list, `[1 / 2, 3 / 4, 5 / 8]`, where they are the only numbers the text states.
+- **Answer forms:** the key prints an answer in the form it is stated in, written as it is stated: `"0.75"`, `"1 3/4"`, `"34,206"`, `"$3.50"`, `"40%"`. That takes in the places a number is stated to (`"4.0"` rounded to the tenth, `"6.10%"`), the commas at its thousands (`"4,206"`; from 10,000 and in money the key adds them itself), the sign of its money and whether it has cents (`"$35"`, `"$1,628.89"`, `"€230.30"`, `"2.50 €"`, `"47¢"`, and `"$0.129"` for a price past the cent) and a degree sign (`"72°"`). What the gap gives is written the same way. A list of numbers is printed item by item, each in its form: `"$1.25, $2.50"`, `"1/2, 3/4"`; write a space after each comma of a list. A number may be stated in LaTeX too, `\frac{28}{3}` or `8\frac{2}{3}`, alone or in a list: it is read as the number, and the key prints it in the form `show_as` asks for, or else in the form it is written in (with `show_as = "math"` it is typeset as it stands). Any other answer written in LaTeX, such as a point, `\pm 3` or `\infty`, takes `show_as = "math"`: without it the key would print the code, and the check says so. `show_as` says another form, among them `"scientific"` (1.6 × 10^8, stated `1.6 \times 10^{8}` or `1.6 × 10^8`) and `"repeating"` (stated `0.\overline{45}`); an answer stated in either is read as that form without `show_as`. A percent with no exact decimal is stated `33 1/3%`. A percent and money are stated with their sign, and their check returns a percent as a fraction of the whole (`40 / 100` for 40%) and money in dollars (`350 / 100` for $3.50): a bare `40` shown as a percent is 4000%, and is refused. An answer may be stated as a book sets it, `7½` or `13 000`. Text a check returns is compared as text, with what changes nothing left out of account: capitals, the room around a sign or a comma, which minus sign was typed and how a.m. is dotted. So `300+20+5` matches `300 + 20 + 5`, `8 − 3 = 5` matches `8 - 3 = 5` and `7:45 AM` matches `7:45 a.m.`; words keep their letters and digits their places. When that text also reads as a number, as the date `6/12` does, add `show_as = "text"` and the key prints it as written; in that problem's words `6/1` is then printed as written too. In any other problem write a date as `June 12` or `6/12/2026`: a bare `6/12` is typeset as a fraction.
 - **A fraction as it is written:** a check's number says nothing of how it is written, so a stated fraction is normally in lowest terms, in plain marks or in LaTeX and alone or in a list: where the check gives 3/4, `6/8`, `\frac{6}{8}` and `1/2, 6/8` are refused wherever the key would print the fraction as the pack writes it. Asked for in another form (`show_as = "decimal"`), the key prints 0.75 either way and both are taken. To accept 12/20 with a check that gives 3/5, specify `response = { kind = "fraction", denominator = 20 }`. Where the writing is the answer (3/4 with denominator 12, 2.6 as a mixed number in tenths, 4 as a fraction), the check builds it from the problem's numbers and the key prints it so: `Fraction(9, 12)`, `Fraction(3, 4).over(12)` (the same fraction over 12), `Fraction(F("2.6")).over(10).mixed()` for `2 6/10`, `Mixed(2, 6, 10)`. `.improper()`, `.simplest()` and `.value()` (the number) go the other way. The stated answer then has to be written that way: `3/4` is not `9/12`.
 - **A unit that agrees:** `unit` is one word in each language, or a word for each count the language tells apart: `en = { one = "hour", other = "hours" }` prints `1 hour` and `144 hours`. The counts are `zero`, `one`, `two`, `few`, `many` and `other`, as the language uses them (Arabic uses all six), and `other` is always given. Beside the blank on the worksheet the word is `other`, which gives nothing away. A fraction below one written as a fraction takes `one` (`3/4 hour`), or `fraction` when given (`fraction = "of an hour"`); a decimal takes `other` (`0.75 hours`). A unit that is a sign stands against its number: `°`, `%`.
 - **The unit the question asks for:** where the words ask "how many hours" or "in meters?", the unit is that one, and where they ask for an area or a volume of lengths, it is square or cubic: `cm²`, `cm^2`, `sq cm` or `square centimeters`, not `cm`. In two languages the unit is the same one in each, `meters` and `metros`. Each of these gets a `look` when it does not hold. The math engine reads the names and signs of units in English and Spanish; a thing counted (`goals`, `cups` of a count) is not a unit it holds, and is left to you.
@@ -1418,17 +1420,17 @@ Use parentheses for division by a fraction, as in `2 ÷ (1/2) = 4`. In printed w
   - **LaTeX that will not typeset** fails the problem: a brace or a `\(` left open, a bare `%` or `#` (write `\%`), `\left` without `\right`, an environment that is not closed or not known, `&` outside a table, two exponents on one base (`x^2^3`), `\frac` or `\sqrt` without its parts, and a command MathJax does not know, which a page prints in red as it was typed. A command the pack defines with `\newcommand` is known.
 - **Line breaks:** a line break in a problem's words is kept, and an empty line leaves a gap, so two plans or the lines of a table can stand one under the other. Write the text in three quotes to break it.
 - **Givens:** `[problem.given]` names the numbers a problem states (`eggs = 9`, `flour = "2 1/2"`). Its text prints each at `{given.eggs}` and its checks read `given.eggs`, so the words and the code cannot give different numbers. A picture takes them too: `"{given.long} cm"` in a label, and `"{given.long}"` alone where the picture takes a number, which is then drawn from it. Every given is printed in the text or in the picture. A given can be a list of up to 60 values, as a set of data or the roads of a network is: `times = [9, 72, 105]` prints as `9, 72, 105`, and `given.times` is the list. A word that differs by language is given in each, `start = { en = "Monday", es = "lunes" }`, and is printed in the text only.
-- **Every given is used:** a number the problem gives is one its answer comes from, so a given that no `check` or `cross_check` reads, by name or by its number written out, gets a `look`. Where a number is there to be left out, as in a problem that asks which number is not needed, the check says so: `extra(given.blue);`. For a problem with parts, a given read by any part is read.
+- **Every given is used:** a number the problem gives is one its answer comes from, so a given that no `check` or `cross_check` reads, by name or by its number written out, gets a `look`. Where a number is there to be left out, as in a problem that asks which number is not needed, the check says so, on a line of its own: `extra(given.blue)`. For a problem with parts, a given read by any part is read.
 - **An expression is given once:** where a problem prints an expression and its check works on it, give it as text, and both read the same one. `P(given.e)` reads it as the problem prints it: a product with no sign, brackets, a power, a fraction (`x/2 + 1`, `(x + 1)/(x - 1)`), several letters (`2ab + b^2`). A statement of logic is given in plain signs and words, `s = "(p and q) -> p"`, and read with `Logic(given.s)`. Inside `\( ... \)` such a given is set as math, with its brackets as typed; in a sentence it prints as typed. A given holds up to 40 characters and no backslash.
 
 ```
-check = 'return P(given.e);'                       # Simplify \({given.e}\): the same expression the words print
+check = 'P(given.e)'                              # Simplify \({given.e}\): the same expression the words print
 [problem.given]
 e = "3(2x - 4) + 5x"
 ```
 
   An expression typed whole in the check, `P("3(2x - 4) + 5x")` beside a text that prints it, is the answer written down, and is refused. One built from numbers, `P(1, 5, 6)`, is compared with the math the text prints: where it is a sign or one number away from an expression printed there (x² + 5x + 6 beside a printed x² − 5x + 6), it gets a `look`, and so does a statement of logic typed in the check that is not the one printed. Only math inside `\( ... \)` is read for this.
-- **Kept values:** `keep("groups", value)` in `check` hands a value worked out on the way to the hints and the solution, which print it at `{kept.groups}` (a third argument sets its form: `keep("rate", F(1, 4), "percent")` prints 25%). A label of `key_figure` prints one as well: `"{kept.around} cm"`. Keep every number a step works out, so no step states one typed by hand.
+- **Kept values:** `keep("groups", value)` in `check` hands a value worked out on the way to the hints and the solution, which print it at `{kept.groups}` (a third argument sets its form: `keep("rate", 1 / 4, "percent")` prints 25%). A label of `key_figure` prints one as well: `"{kept.around} cm"`. Keep every number a step works out, so no step states one typed by hand.
 - **A value inside math:** in `\( ... \)` a given prints so that the expression reads as its value does, and so does a kept value that is one number or one expression.
   - In front of a letter, a bracket, a root or π it is the number that multiplies it, so a 1 is left out and −1 is a minus sign: `{given.a}x^2 + {given.b}x` with 1 and 5 prints x² + 5x. A 1 anywhere else stays: alone, as a power, before a space or `\text{ cm}`, and in a sentence.
   - A number below zero stands in brackets after a sign of operation, after what it multiplies and before a power: `{given.a} + {given.b}` prints 5 + (−3), `2{given.b}` prints 2(−3), and `{given.b}^2` prints (−3)² and not −3², which is −9. A fraction before a power stands in brackets too, and so does a number in scientific notation beside `\times` or `\div`. Alone, after `=`, in a point or after `x \to` a number prints as it is, and brackets the text writes itself get no second pair.
@@ -1436,20 +1438,20 @@ e = "3(2x - 4) + 5x"
   - Where LaTeX reads one group, the value is that group whatever its length: `\sqrt{given.n}`, `\sqrt[3]{given.n}`, `x^{given.n}` and `\frac{given.a}{given.b}` need no second pair of braces.
   - A 0 in front of a letter would print a term that is not there, 0x, so `check_answers.mjs` reports it: leave the term out of the text, or use another number. For the usual x − 3 where a given is below zero, write the minus sign in the text and give the size of the number: `x - {given.c}` with 3.
   - A letter straight after a given is read as a letter it multiplies. Write a unit in words outside the math, or in `\text{ }`.
-- **The answer is worked out, and the work reaches it:** a check that only writes its answer down is refused, however the answer is dressed: `return 47 + 0;`, `return 47 * 1;`, a number in another base (`0x2A`), and one text typed in two pieces (`'x^3' + ' + C'`). So is a check that works something out and returns something else, `var m = F(0 - 2, 6 - 2); return "2x + y = 6";`: what it returns has to come from the work. A word answer is chosen or built by the code (`n % 2 ? "odd" : "even"`, `greatest({ Rosa: a, Theo: b })`, `polygon(5)`), never typed alone. `cross_check` and each trap are held to the same rule.
+- **The answer is worked out, and the work reaches it:** a check that only writes its answer down is refused, however the answer is dressed: `47 + 0`, `47 * 1`. So is a check that works something out and returns something else, `let m = (0 - 2) / (6 - 2)` and then `"2x + y = 6"`: what it returns has to come from the work. A word answer is chosen or built by the code (`if mod(n, 2) == 1 { "odd" } else { "even" }`, `greatest(record("Rosa", a, "Theo", b))`, `polygon(5)`), never typed alone. `cross_check` and each trap are held to the same rule.
 - **A second way is another way:** `cross_check` is refused where it is `check` again: the same code under other names, comments or spacing, or one sum or one product with its numbers in another order (`4 * 3` for `3 * 4`). Count up where the check multiplies, build a table where it scales, try each value where it solves.
-- **Numbers come from the problem:** a number `check`, `cross_check` or a trap writes must be in the problem's text, picture or given, or be 0, 1, 2 or a power of ten (1000, 0.01). Work everything else out in the code, never in your head: write `17 * 17 - 8 * 8`, not `225`, and `F("1 3/4")`, not `F(7, 4)`. For a number both 30 and 35 go into, find it: `var both = 30; while (both % 35) { both += 30; }`. Every number the code writes is read, wherever it is written: in text it puts together (`"y = " + m + "x + 9"` writes a 9), in a template, in another base, and as the length of a text typed out. Left alone are a place in a list (`row[3]`), the name of a part or of a kept value, a digit that ends a name (`x_1`, `A2`) and the words of a message. A problem states a number in more ways than digits, and each is read:
+- **Numbers come from the problem:** a number `check`, `cross_check` or a trap writes must be in the problem's text, picture or given, or be 0, 1, 2 or a power of ten (1000, 0.01). Work everything else out in the code, never in your head: write `17 * 17 - 8 * 8`, not `225`, and `F("1 3/4")`, not `7 / 4`. For a number both 30 and 35 go into, find it: `lcm(30, 35)`. Every number the code writes is read, wherever it is written, and in text it puts together too (`join(["y = ", m, "x + 9"], "")` writes a 9). Left alone are a place in a list (`row[3]`), the name of a part or of a kept value, a digit that ends a name (`x_1`, `A2`) and the words of a message. A problem states a number in more ways than digits, and each is read:
   - a number word in English or Spanish, of one word or several, and a fraction word: `five twelfths`, `one hundred twenty`, `dos mil quinientos`, `siete centésimos`. Another language gives its words in `[number_words.<code>]`;
   - the name of a shape that has a number in it: `pentagon` states 5, `hexagonal` 6, `octaedro` 8, `icosahedron` 20. A square and a cube state no count: look those up, below;
   - a percent, which states its decimal and what an amount grows or shrinks by at that rate: `4.5%` states 0.045, 1.045 and 0.955, and so does `4.5 percent` or `4.5 por ciento`;
   - a number set in type: `x³` states 3, `2½` is 2 1/2, and `12 500` with a space is 12,500;
   - the end of a range: `range(1, 7)` is the numbers 1 to 6, so its 7 is stated where 6 is, and so is the 5 of `made < 5` where 4 is. A power of ten may be written `1e-12`.
 
-  A stated number states itself, and a decimal the number after its point (0.75 states 75). Its digits are stated only to a check that takes the whole number apart: `40 + 6` and `4 + 6` for 46, `23 * 10 + 23 * 4` for 23 × 14, each digit there as itself or as what it stands for. One digit on its own, the 6 of a stated 60 or the 4 of 46, is a number someone worked out: write `60 / 10`, or `Math.floor(46 / 10)`.
+  A stated number states itself, and a decimal the number after its point (0.75 states 75). Its digits are stated only to a check that takes the whole number apart: `40 + 6` and `4 + 6` for 46, `23 * 10 + 23 * 4` for 23 × 14, each digit there as itself or as what it stands for. One digit on its own, the 6 of a stated 60 or the 4 of 46, is a number someone worked out: write `60 / 10`, or `floor(46 / 10)`.
 
   A picture states what it writes and shows: its labels, its values, the points on a plane, the numbers along a number line. Where a thing is drawn in a scene, how large it is and which way it is turned, and how far the axes of a plane run, state nothing. Nor does an expression a graph is drawn from (`fn`, `relation`, `where`, the expression of a `sign_chart`): the graph of x² − 4 prints no 4. A check that is about the graph reads it, `P(figure.curves[0].fn)`, or the words print the function from a given that the picture draws too: `fn = "{given.f}"`.
 
-  How many times a loop turns is looked at like any other number. A fact the math engine knows is looked up, not typed, and so it is checked: `sides("hexagon")` is 6 (and 4 for a square, a rectangle, a rhombus, a trapezoid; 0 for a circle), `polygon(5)` is `"pentagon"` and `polygon(5, "es")` is `"pentágono"`, `solid("cube").faces` is 6 with `.edges` and `.vertices` beside it (prisms, pyramids and the five regular solids; a cylinder, a cone and a sphere have `.flat` and `.curved`, since books count their faces and edges in different ways, and `.rolls` is true for those three), `cut("cone", "parallel")` is `"circle"`, the shape a flat cut leaves (`"parallel"` to the base, `"perpendicular"` to it through the middle, or `"slanted"` on a round solid; `cut(figure)` reads both from a picture of a solid with a cut), `building([[2, 1, 1]]).cubes` is 4 for a solid of unit cubes by its layout (with `.surface`, `.front`, `.side`, `.top` and `.seen`), `folds([[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]])` is true where the squares fold into a cube, `nearest(figure.points, [7, 4])` is the site nearest a place and `voronoi(figure.points).vertices` the corners where the cells about the sites meet, `coin("dime")` is 10 cents (a penny, a nickel, a dime, a quarter, a half dollar, a dollar), and `Amount(1, "week").to("days")` is 7 for a time or a length. A shape or a solid is named in English or Spanish. A check that is `known(6)` and nothing else is the answer written down, and is refused. Mark any other fact the problem takes as known with `known(60)`: everything written inside its brackets is marked, as in `known(F(4, 3))`, and a fact marked once is known wherever the problem's code writes it again, in `check`, `cross_check` or a trap. A number in a line a check writes out for `Network`, `Schedule` or `Election` is looked at like any other: give those lines in a given. Otherwise `check_answers.mjs` prints `look` and exits 1, and the page's key says to look again in place of saying every answer was confirmed.
+  A fact the math engine knows is looked up, not typed, and so it is checked: `sides("hexagon")` is 6 (and 4 for a square, a rectangle, a rhombus, a trapezoid; 0 for a circle), `polygon(5)` is `"pentagon"` and `polygon(5, "es")` is `"pentágono"`, `solid("cube").faces` is 6 with `.edges` and `.vertices` beside it (prisms, pyramids and the five regular solids; a cylinder, a cone and a sphere have `.flat` and `.curved`, since books count their faces and edges in different ways, and `.rolls` is true for those three), `cut("cone", "parallel")` is `"circle"`, the shape a flat cut leaves (`"parallel"` to the base, `"perpendicular"` to it through the middle, or `"slanted"` on a round solid; `cut(figure)` reads both from a picture of a solid with a cut), `building([[2, 1, 1]]).cubes` is 4 for a solid of unit cubes by its layout (with `.surface`, `.front`, `.side`, `.top` and `.seen`), `folds([[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]])` is true where the squares fold into a cube, `nearest(figure.points, [7, 4])` is the site nearest a place and `voronoi(figure.points).vertices` the corners where the cells about the sites meet, `coin("dime")` is 10 cents (a penny, a nickel, a dime, a quarter, a half dollar, a dollar), and `Amount(1, "week").to("days")` is 7 for a time or a length. A shape or a solid is named in English or Spanish. A check that is `known(6)` and nothing else is the answer written down, and is refused. Mark any other fact the problem takes as known with `known(60)`: everything written inside its brackets is marked, as in `known(4 / 3)`, and a fact marked once is known wherever the problem's code writes it again, in `check`, `cross_check` or a trap. A number in a line a check writes out for `Network`, `Schedule` or `Election` is looked at like any other: give those lines in a given. Otherwise `check_answers.mjs` prints `look` and exits 1, and the page's key says to look again in place of saying every answer was confirmed.
 - **A known fact can say which fact it is:** `known(180, "degrees in a triangle")` prints its name beside it in the run, `takes as known: 180 (degrees in a triangle)`. A name the math engine holds is checked: `known(14, "ounces in a pound")` is refused, since a pound is 16 ounces. And the words of a problem name facts of their own. One that names minutes and hours has a 60 in it; one that names a nickel, a 5. Where the code never uses that number and never has the math engine look it up (`Amount(135, "min").to("h")`, `coin("nickel")`), and puts in its place a number it takes as known without a name, or a power of ten the problem does not state, `check_answers.mjs` prints `look` and says which fact: 135 minutes divided by 100 is not hours. Use the fact, or name the other one. Unit names are read in English and Spanish, in the text and in `unit`.
 - **Numbers on the key's picture:** every place `key_figure` differs from `figure`, and every number of a `key_figure` with no `figure` under it, is read, with its sign or unit or without: `81°`, `13 cm`, `$4.50`. Where the worksheet's picture leaves a blank (`"?"` or `""`), the key's number there is the answer (`"{}"`, or `{answer.2}`, `{answer.b}`), a value the check kept, or one of the problem's givens. Where the key adds a thing or changes a number, it may also be any number the problem states, or the parts of one the key takes apart whole, 20 and 3 for 23 beside an area model. Anything else is a number nothing checked, and gets a `look`: `keep` it in the check, and better still write it `"{kept.name}"` in a label, so the key cannot show another. A longer number line, another scale on a graph and where a thing is drawn claim nothing.
 - **The key's picture shows the answer:** what `key_figure` adds is set beside the answer the check gives, and a picture that shows another is refused.
@@ -1466,132 +1468,146 @@ e = "3(2x - 4) + 5x"
   - A picture holds together, or it is refused: the labels of a strip's parts add up to its `total`; three numbers labelled on a triangle's sides can be a triangle's; a right-angle mark in a `scene` stands where two sides meet at 90°. An angle labelled with one size and drawn at another gets a `look`.
   - A curve or a line the picture draws beside a graph the words print, `\(y = x^2 - 2x - 3\)`, is that graph, whether it is drawn from `poly` or from `fn`. Where it is a sign or a number away, it gets a `look`: draw the one printed, or have the check read the one drawn, `figure.curves[0].poly` or `P(figure.curves[0].fn)`. A line or a curve the key adds is held the same way, to the graphs the text, the solution, `key_steps` and `look_for` print: a key that draws another line than the one in the text prints it in the solution, `\(y = 2x + 1\)`.
   - An expression of a picture that the math engine cannot read, a curve none of which lies on its plane, a region that is nowhere on it, and a sign chart that leaves out a number where the sign changes are refused: the page would draw nothing, or a chart with a wrong sign. That holds for a picture inside `pick` or `match`, for an open problem and for a piece of a page to print.
-  - The numbers a picture writes are text: `"5"` in a bond, a table or a label. A check that adds two of them joins them, `"5" + "3"` is `"53"`, so one whose result changes when they are read as numbers is refused. Say which is meant: `Number(figure.bond[1])` or `F(figure.bond[1])` for the number.
+  - A number a picture writes in quotes, `"5"` in a bond or a table, is read as the number, as a given is: `figure.bond[1] + figure.bond[2]` adds 5 and 3.
   - Where the picture says how many to mark, `any = 3`, and the check reads it, the words say that number in each language, in digits or in words: "Color 3 apples." Another number there is refused.
-- **Rounding:** round with `rounded(value, 0.01)`, on the exact number. `toFixed` and `toPrecision` are refused, since they round the number as the computer holds it, and `(2.675).toFixed(2)` is 2.67; so is text with a computer's error written out, as `String(0.1 + 0.2)` is. Where the problem names the place, "to the nearest tenth", "two decimal places", "a la centena más cercana", "to the nearest 5", and the check rounds to another, `check_answers.mjs` prints `look`. A percent is held as a fraction of the whole, so the nearest tenth of a percent is `rounded(value, 0.001)`.
+- **Rounding:** round with `rounded(value, 0.01)`, on the exact number. Where the problem names the place, "to the nearest tenth", "two decimal places", "a la centena más cercana", "to the nearest 5", and the check rounds to another, `check_answers.mjs` prints `look`. A percent is held as a fraction of the whole, so the nearest tenth of a percent is `rounded(value, 0.001)`.
 - **Capitals in a text answer:** a word may be stated small, with a capital first or all in capitals (`odd`, `Odd`, `ODD`), and so may the word a phrase opens with. Capitals count where they are the meaning: in a name of one letter (side `a` is not vertex `A`) and inside a word (`mL` is not `ML`). State such an answer the way the check gives it.
-- **Large numbers:** plain arithmetic is exact only up to 9,007,199,254,740,991, and a whole number past that is refused. Work with `F` from the start (`F(3).pow(40)`, `F(a).mul(b)`), and write a given that large in quotes: `n = "12345678901234567"`.
-- **Math answers** (`show_as = "math"`, `answer` in LaTeX): `P("x")` is a letter and `P(1, -5, 6)` is x² − 5x + 6 (`add`, `sub`, `mul`, `pow`, `at`, `roots()`, `factored()`); `root(12)` is 2√3; `PI` is π. Each stays exact. A polynomial is stated multiplied out with its like terms combined, in any order and with a fraction either way: `7 - 2x + 3x^3` matches 3x³ − 2x + 7, and `\frac{x}{2} + \frac{2}{3}`, `0.5x + \frac{2}{3}` and `\frac{3x + 4}{6}` match ½x + ⅔. A factoring is stated as its factors, the brackets in any order and the terms in each either way round: `(2 + x)(x - 2)` and `-(2 - x)(x + 2)` match (x + 2)(x − 2). One left partly done does not match either way: like terms apart, a doubled sign (`3x + -2`), a bracket multiplied out, or a factor written twice where its power goes. A number with roots or π in it is stated in any usual way: see **Roots and π** below. A check may return a list, such as `P(1, -5, 6).roots()`, stated in any order: `answer = "3, 2"`. Where the order is the answer, `check` and `trap` each return `Ordered(list)`, which matches in its own order only: a plain list would take the trap's order for the answer, and `check_answers.mjs` says so. `roots()` gives every real solution or refuses, so none is dropped. `factored()` factors completely, in any degree and in one letter or several: see **Factoring** under **Polynomials** below.
+- **Large numbers:** a check's arithmetic is exact at any size (`3 ^ 40`, `given.a * given.b`). Write a given past 9,007,199,254,740,991 in quotes: `n = "12345678901234567"`.
+- **Math answers** (`show_as = "math"`, `answer` in LaTeX): `P("x")` is a letter and `P(1, -5, 6)` is x² − 5x + 6 (`+`, `-`, `*`, `^`, `.at`, `.roots()`, `.factored()`); `root(12)` is 2√3; `PI` is π. Each stays exact. A polynomial is stated multiplied out with its like terms combined, in any order and with a fraction either way: `7 - 2x + 3x^3` matches 3x³ − 2x + 7, and `\frac{x}{2} + \frac{2}{3}`, `0.5x + \frac{2}{3}` and `\frac{3x + 4}{6}` match ½x + ⅔. A factoring is stated as its factors, the brackets in any order and the terms in each either way round: `(2 + x)(x - 2)` and `-(2 - x)(x + 2)` match (x + 2)(x − 2). One left partly done does not match either way: like terms apart, a doubled sign (`3x + -2`), a bracket multiplied out, or a factor written twice where its power goes. A number with roots or π in it is stated in any usual way: see **Roots and π** below. A check may return a list, such as `P(1, -5, 6).roots()`, stated in any order: `answer = "3, 2"`. Where the order is the answer, `check` and `trap` each return `Ordered(list)`, which matches in its own order only: a plain list would take the trap's order for the answer, and `check_answers.mjs` says so. `roots()` gives every real solution or refuses, so none is dropped. `factored()` factors completely, in any degree and in one letter or several: see **Factoring** under **Polynomials** below.
 
 ```
 answer = '6x + 6'                                  # Simplify 2(x + 3) + 4x. "6 + 6x" matches too, "2x + 6 + 4x" does not
 show_as = "math"
-check = 'var x = P("x"); return x.add(3).mul(2).add(x.mul(4));'
+check = '(P("x") + 3) * 2 + P("x") * 4'
 answer = '2(x + 2)(x - 2)'                         # Factor 2x^2 - 8. "2(x - 2)(2 + x)" matches too, "2(x^2 - 4)" does not
-check = 'return P(2, 0, -8).factored();'
+check = 'P(2, 0, -8).factored()'
 answer = '2\sqrt{3}'                               # the positive solution of x^2 = 12. "\sqrt{12}" does not match
-check = 'return root(12);'
+check = 'root(12)'
 answer = '\frac{9\pi}{2}'                          # the area of a half circle of radius 3
-check = 'return PI.mul(3 * 3).div(2);'
+check = 'PI * 3 * 3 / 2'
 ```
 
-- **Roots and π:** `root(41)` is √41, `root(20, 3)` is the cube root of 20 (any root up to the 60th), and `F(5).pow(F(3, 4))` is the fourth root of 125. They work like fractions (`add`, `sub`, `mul`, `div`, `pow`, `neg`) and the number stays exact, whatever is in it:
-  - two different roots, or π beside a root or itself: `root(41).add(root(26))`, `PI.mul(root(3))`, `PI.pow(2)`;
-  - π or roots under a fraction: `F(10).div(PI.mul(2))` is 5/π, and `F(1).div(root(2).add(root(3)))` is √3 − √2;
-  - the root of a number that has a root in it: `root(F(3).add(root(8)))` is 1 + √2, and `root(F(4).add(root(8)))` stays √(4 + 2√2).
+- **Roots and π:** `root(41)` is √41, `root(20, 3)` is the cube root of 20 (any root up to the 60th), and `5 ^ (3 / 4)` is the fourth root of 125. They work like fractions (`+`, `-`, `*`, `/`, `^`) and the number stays exact, whatever is in it:
+  - two different roots, or π beside a root or itself: `root(41) + root(26)`, `PI * root(3)`, `PI ^ 2`;
+  - π or roots under a fraction: `10 / (PI * 2)` is 5/π, and `1 / (root(2) + root(3))` is √3 − √2;
+  - the root of a number that has a root in it: `root(3 + root(8))` is 1 + √2, and `root(4 + root(8))` stays √(4 + 2√2).
 
-  Every root comes out simplified and like roots combine: `root(16, 3).add(root(54, 3))` is 5∛2. `eq`, `lt`, `gt`, `le`, `ge` and `cmp` compare two of them exactly, with no rounding: `root(10).gt(PI)` is true. `rounded(value, 0.001)` rounds one, `sum(list)` adds a list of them, and `.toNumber()` hands one to `Math`.
+  Every root comes out simplified and like roots combine: `root(16, 3) + root(54, 3)` is 5∛2. `==`, `<`, `>`, `<=` and `>=` compare two of them exactly, with no rounding: `root(10) > PI` is true. `rounded(value, 0.001)` rounds one, and `sum(list)` adds a list of them.
 
   State the answer written out, with nothing left to do, in any usual way. The terms go in any order, and a fraction goes in front or over all: `\frac{8\pi}{3} - 4\sqrt{3}`, `\frac{8\pi - 12\sqrt{3}}{3}` and `\frac{8}{3}\pi - 4\sqrt{3}` all match. So do `∛2` for `\sqrt[3]{2}`, `5^{3/4}` for `\sqrt[4]{125}`, and `5\sqrt{\frac{2}{\pi}}` for `\frac{5\sqrt{2}}{\sqrt{\pi}}`. These do not match: a root with something left to take out (`\sqrt{12}`, `\sqrt[3]{54}`, `\sqrt{3 + 2\sqrt{2}}`), like terms left apart, a fraction not in lowest terms (`\frac{10}{2\pi}`), and a root of a number below the line (`\frac{6}{\sqrt{3}}`).
 
-  The root of a sum is taken apart only where it comes out as square roots. Any other is kept whole: `root(PI.add(3).pow(2))` stays √(9 + 6π + π²). It is still proved to be π + 3 where the two are compared or the answer is stated, so state π + 3. A number with two such roots in it may be refused with `Too close to tell which side of zero ... is on`: work it out without one of them. Dividing by a number with many different roots in it is refused too.
+  The root of a sum is taken apart only where it comes out as square roots. Any other is kept whole: `root((PI + 3) ^ 2)` stays √(9 + 6π + π²). It is still proved to be π + 3 where the two are compared or the answer is stated, so state π + 3. A number with two such roots in it may be refused with `Too close to tell which side of zero ... is on`: work it out without one of them. Dividing by a number with many different roots in it is refused too.
 
 ```
 answer = '5 + \sqrt{41} + \sqrt{26}'               # the perimeter of a triangle with sides 5, √41 and √26
 show_as = "math"
-check = 'return root(41).add(root(26)).add(5);'
+check = 'root(41) + root(26) + 5'
 answer = '5\sqrt[3]{2}'                            # ∛16 + ∛54. "\sqrt[3]{16} + \sqrt[3]{54}" does not match
-check = 'return root(16, 3).add(root(54, 3));'
+check = 'root(16, 3) + root(54, 3)'
 answer = '\frac{5}{\pi}'                           # the radius of a circle 10 cm around. "\frac{10}{2\pi}" does not match
-check = 'return F(10).div(PI.mul(2));'
+check = '10 / (PI * 2)'
 answer = '\frac{\sqrt{6} + \sqrt{2}}{4}'           # √(2 + √3) over 2. "\frac{\sqrt{2 + \sqrt{3}}}{2}" does not match
-check = 'return root(F(2).add(root(3))).div(2);'
+check = 'root(2 + root(3)) / 2'
 ```
 
-- **π or a root beside a letter:** a polynomial takes any exact number in front of a letter. `P("r").pow(2).mul(PI)` is πr², `P("s").pow(2).mul(root(3)).div(4)` is (√3/4)s², and `P("x").mul(root(18))` is 3√2x. `add`, `sub`, `mul`, `pow`, `div`, `at`, `derivative`, `integral`, `degree`, `coef` and `leading` work with them exactly: (x + √2)(x − √2) is x² − 2, and the derivative of (4π/3)r³ is 4πr². One polynomial over another is put in lowest terms with no root left below: 2πr over πr² is 2/r, and x over √2y is √2x/(2y). `Equation(...).solvedFor`, `Line` and `.where` take them too: V = πr²h solved for h is h = V/(πr²).
+- **π or a root beside a letter:** a polynomial takes any exact number in front of a letter. `P("r") ^ 2 * PI` is πr², `P("s") ^ 2 * root(3) / 4` is (√3/4)s², and `P("x") * root(18)` is 3√2x. `+`, `-`, `*`, `^`, `/`, `.at`, `.derivative`, `.integral`, `.degree`, `.coef` and `.leading` work with them exactly: (x + √2)(x − √2) is x² − 2, and the derivative of (4π/3)r³ is 4πr². One polynomial over another is put in lowest terms with no root left below: 2πr over πr² is 2/r, and x over √2y is √2x/(2y). `Equation(...).solvedFor`, `Line` and `.where` take them too: V = πr²h solved for h is h = V/(πr²).
 
   A number of several terms is written a term at a time: (2 + π)r is `2r + \pi r`, a binomial. State the answer in any usual way: `\frac{4\pi}{3}r^3`, `\frac{4}{3}\pi r^3` and `\frac{4\pi r^3}{3}` all match, as do `3x\sqrt{2}` for 3√2x and `(2 + \pi)r` for 2r + πr. These do not match: a root not simplified (`\sqrt{18}x`), a fraction not in lowest terms (`\frac{8\pi r^3}{6}`), a root left below (`\frac{x}{\sqrt{2}y}`), a decimal for π or the root, and π or the root dropped.
 
   `factored()` puts in front the number every term holds: 2πr² + 2πrh is 2πr(h + r), πR² − πr² is π(R + r)(R − r), and 2r + πr is (2 + π)r. `roots()` solves degree 1 and 2 exactly: πr² − 50 has ±5√2/√π. `factored("reals")` writes a factor with a root beside its letter: x⁴ + 1 is (x² − √2x + 1)(x² + √2x + 1).
 
-  What is worked out in whole numbers and fractions refuses a root or π beside a letter, and says so: `roots()` past degree 2, `factored()` of what is left once the shared number is out (πx² + √2x + 1), `quotient`, `remainder`, `turningPoints`, `vertex`, `multiplicity`, `limit`, `asymptotes`, `holes`, and `standard()` of an equation. Where every term holds the same number, divide it out first: `p.div(PI)`.
+  What is worked out in whole numbers and fractions refuses a root or π beside a letter, and says so: `roots()` past degree 2, `factored()` of what is left once the shared number is out (πx² + √2x + 1), `quotient`, `remainder`, `turningPoints`, `vertex`, `multiplicity`, `limit`, `asymptotes`, `holes`, and `standard()` of an equation. Where every term holds the same number, divide it out first: `p / PI`.
 
 ```
 answer = '36\pi r^3'                               # the volume of a sphere of radius 3r. "36r^3\pi" matches too, "113.1r^3" does not
 show_as = "math"
-check = 'return P("r").mul(given.k).pow(3).mul(PI).mul(F(given.n, given.d));'
+check = '(P("r") * given.k) ^ 3 * PI * given.n / given.d'
 answer = 'h = \frac{3V}{\pi r^2}'                  # V = (1/3)πr^2h solved for h
-check = 'var r = P("r"), h = P("h"); return Equation(P("V"), r.pow(2).mul(h).mul(PI).div(given.d)).solvedFor("h");'
+check = 'Equation(P("V"), P("r") ^ 2 * P("h") * PI / given.d).solvedFor("h")'
 answer = '2\pi r(r + h)'                           # Factor 2πr^2 + 2πrh. "2\pi(r^2 + rh)" does not match
-check = 'var r = P("r"), h = P("h"); return r.pow(2).mul(PI).mul(given.k).add(r.mul(h).mul(PI).mul(given.k)).factored();'
+check = '''
+let r = P("r")
+let h = P("h")
+(r ^ 2 * PI * given.k + r * h * PI * given.k).factored()
+'''
 ```
 
-- **Greek letters and letters with a number below:** a Greek letter is a letter like any other. In a check it is `P("\\theta")`, with the backslash written twice, or `P("θ")`; in a stated answer it is `\theta` or `θ`. The two ways one is drawn are one letter (`\varphi` and `\phi`, `\vartheta` and `\theta`), and π is the number `PI`, never a letter. A letter with a number or a letter below it is its own letter: `P("x_1")`, `P("v_0")`, `P("\\theta_0")`. `.at({ "\\theta": PI.div(2) })`, `.solvedFor("\\theta")` and `.derivative("\\theta")` name one the same way, and an inequality can be in one: `0 \le \theta < 2\pi`. An expression is written with its Latin letters first and its Greek ones after (rθ, ½r²θ), and Δ before them all (Δx). It is stated in any order.
+- **Greek letters and letters with a number below:** a Greek letter is a letter like any other. In a check it is `P("\\theta")`, with the backslash written twice, or `P("θ")`; in a stated answer it is `\theta` or `θ`. The two ways one is drawn are one letter (`\varphi` and `\phi`, `\vartheta` and `\theta`), and π is the number `PI`, never a letter. A letter with a number or a letter below it is its own letter: `P("x_1")`, `P("v_0")`, `P("\\theta_0")`. `.at(record("\\theta", PI / 2))`, `.solvedFor("\\theta")` and `.derivative("\\theta")` name one the same way, and an inequality can be in one: `0 \le \theta < 2\pi`. An expression is written with its Latin letters first and its Greek ones after (rθ, ½r²θ), and Δ before them all (Δx). It is stated in any order.
 
 ```
 answer = '\frac{1}{2}r^2\theta'                    # the area of a sector. "\frac{\theta r^2}{2}" and "0.5r^2θ" match too
 show_as = "math"
-check = 'return P("r").pow(2).mul(P("\\theta")).div(given.d);'
+check = 'P("r") ^ 2 * P("\\theta") / given.d'
 answer = 'x_2 = 2M - x_1'                          # M = (x_1 + x_2)/2 solved for x_2. "x_2 = 2M - x" does not match
-check = 'return Equation(P("M"), P("x_1").add(P("x_2")).div(given.d)).solvedFor("x_2");'
+check = 'Equation(P("M"), (P("x_1") + P("x_2")) / given.d).solvedFor("x_2")'
 ```
 
-- **Complex numbers:** `I` is i and `Complex(3, 2)` is 3 + 2i, each part a number of any kind above. They work like fractions (`add`, `sub`, `mul`, `div`, `neg`, `pow` with a whole power, `eq`), and a result with no imaginary part left is the real number again: `I.mul(I)` is −1. `z.conj()` is the conjugate, `z.abs()` the size, `z.re()` and `z.im()` the two parts, and `z.arg()` the angle from −π to π. `Complex.root(-12)` is 2i√3: the square root of any number, real or complex (`root(-12)` is refused, since a check for real numbers should not turn complex by accident). `Complex.polar(2, PI.div(3))` is 1 + i√3, the number with that size at that angle. `P(1, -2, 5).complexRoots()` is every root, real and complex, where `roots()` is the real ones only. Complex numbers are not in an order, so `lt` and `gt` are refused, and `rounded` and `Math` take a part of one, not the whole.
+- **Complex numbers:** `I` is i and `Complex(3, 2)` is 3 + 2i, each part a number of any kind above. They work like fractions (`+`, `-`, `*`, `/`, `^` with a whole power, `==`), and a result with no imaginary part left is the real number again: `I * I` is −1. `z.conj()` is the conjugate, `z.abs()` the size, `z.re()` and `z.im()` the two parts, and `z.arg()` the angle from −π to π. `Complex.root(-12)` is 2i√3: the square root of any number, real or complex (`root(-12)` is refused, since a check for real numbers should not turn complex by accident). `Complex.polar(2, PI / 3)` is 1 + i√3, the number with that size at that angle. `P(1, -2, 5).complexRoots()` is every root, real and complex, where `roots()` is the real ones only. Complex numbers are not in an order, so `<` and `>` are refused, and `rounded` takes a part of one, not the whole.
 
   State the answer written out as a + bi, in any usual way: `\frac{1}{2} + \frac{5}{2}i`, `\frac{1 + 5i}{2}` and `0.5 + 2.5i` all match, and so do `2i\sqrt{3}` and `2\sqrt{3}i`. These do not match: a quotient left undivided (`\frac{3 + 2i}{1 - i}`), a power of i (`5 - i^3`), `\sqrt{-12}`, and a fraction not in lowest terms. Two answers that differ by a sign can be stated as one with `\pm` or `±`, in any list of answers: `1 \pm 2i`, `\frac{-1 \pm i\sqrt{3}}{2}`, `\pm 7`.
 
 ```
 answer = '\frac{1}{2} + \frac{5}{2}i'              # (3 + 2i) ÷ (1 − i). "\frac{3 + 2i}{1 - i}" does not match
 show_as = "math"
-check = 'return Complex(3, 2).div(Complex(1, -1));'
+check = 'Complex(3, 2) / Complex(1, -1)'
 answer = '1 \pm 2i'                                # Solve x^2 − 2x + 5 = 0
-check = 'return P(1, -2, 5).complexRoots();'
+check = 'P(1, -2, 5).complexRoots()'
 answer = '2i\sqrt{3}'                              # Simplify √(−12). "\sqrt{-12}" and "i\sqrt{12}" do not match
-check = 'return Complex.root(-12);'
+check = 'Complex.root(-12)'
 answer = "5"                                       # how far 5 + 2i is from 1 − i on the complex plane
-check = 'return Complex(5, 2).sub(Complex(1, -1)).abs();'
+check = 'abs(Complex(5, 2) - Complex(1, -1))'
 ```
 
-- **Angles and trigonometry:** an angle is a number in radians, `PI.div(6)`, and `degrees(30)` is the same angle. `inDegrees(PI.div(6))` is 30. `sin`, `cos`, `tan`, `sec`, `csc` and `cot` of an angle are exact wherever square roots can write the value: at every multiple of 3° (π/60), which takes in every angle of the unit circle, 15°, 75° and 18°, and at any of those halved once or twice (22.5°, 7.5°). `sin(PI.div(3))` is √3/2, `cos(degrees(15))` is (√6 + √2)/4 and `tan(PI.div(8))` is √2 − 1. Any other angle is refused: work in decimals there, `rounded(Math.sin(1.2), 0.001)`. `sin(30)` is refused too, since 30 radians is not 30°: write `sin(degrees(30))`. With a letter inside, each is a function of that letter, `sin(P("x").mul(2))`: see **Functions of a letter** below.
+- **Angles and trigonometry:** an angle is a plain number of degrees, `30`, or a multiple of π in radians, `PI / 6`, which is the same angle. `degrees(30)` says the 30 is in degrees, and `inDegrees(PI / 6)` is 30. `sin`, `cos`, `tan`, `sec`, `csc` and `cot` of an angle are exact wherever square roots can write the value: at every multiple of 3° (π/60), which takes in every angle of the unit circle, 15°, 75° and 18°, and at any of those halved once or twice (22.5°, 7.5°). `sin(PI / 3)` is √3/2, `cos(15)` is (√6 + √2)/4 and `tan(PI / 8)` is √2 − 1. Any other angle is refused: work in decimals there, `rounded(sin(1), 0.001)`. With a letter inside, each is a function of that letter, `sin(2 * P("x"))`: see **Functions of a letter** below.
 
-  `asin`, `acos` and `atan` give the angle back, exactly, from −π/2 to π/2, 0 to π and −π/2 to π/2: `asin(F(1, 2))` is π/6 and `acos(root(2).div(-2))` is 3π/4. The angle is handed back only when its sine, worked out exactly, is the number given. A number that is the sine of none of the angles above is refused: `asin(F(1, 5))` is a decimal's work, `rounded(Math.asin(0.2), 0.001)`.
+  `asin`, `acos` and `atan` give the angle back, exactly, from −π/2 to π/2, 0 to π and −π/2 to π/2: `asin(1 / 2)` is π/6 and `acos(-root(2) / 2)` is 3π/4. The angle is handed back only when its sine, worked out exactly, is the number given. A number that is the sine of none of the angles above has no exact angle, and is refused as it stands: `asin(1 / 5)` is. Rounded, it is a decimal, as any angle is: `rounded(inDegrees(asin(1 / 5)), 0.1)` is 11.5, and the angles of a 3-4-5 triangle are `rounded(inDegrees(atan(3 / 4)), 0.1)`, 36.9, and 53.1.
 
-  `asin.all(F(1, 2))` is every angle whose sine is 1/2, and so with `acos.all` and `atan.all`. Each takes one number or a list, such as the roots of a quadratic in sin x, and a number that is the sine of no angle adds nothing. From there:
-  - `.within(0, PI.mul(2))` lists the ones with 0 ≤ x < 2π, in order. A third argument closes the ends another way: `within(0, PI.mul(2), "[]")`.
-  - `.add`, `.sub`, `.mul` and `.div` move or scale every one: `asin.all(F(1, 2)).div(2)` is every x with sin 2x = 1/2.
+  `asin.all(1 / 2)` is every angle whose sine is 1/2, and so with `acos.all` and `atan.all`. Each takes one number or a list, such as the roots of a quadratic in sin x, and a number that is the sine of no angle adds nothing. From there:
+  - `.within(0, 2 * PI)` lists the ones with 0 ≤ x < 2π, in order. A third argument closes the ends another way: `within(0, 2 * PI, "[]")`.
+  - `.add`, `.sub`, `.mul` and `.div` move or scale every one: `asin.all(1 / 2).div(2)` is every x with sin 2x = 1/2.
   - `.and(other)` joins two, `.inDegrees()` turns the whole into degrees, and `.letter("n")` writes it with n.
-  - Returned whole, it is the general solution, π/6 + 2πk and 5π/6 + 2πk, written with the fewest starts and the shortest step that say it: `acos.all(0)` is π/2 + πk. `Every(start, step)` builds one outright: `Every(PI.div(4), PI)` is π/4 + πk, and `Every(30, 360, "°")` is 30° + 360°k.
+  - Returned whole, it is the general solution, π/6 + 2πk and 5π/6 + 2πk, written with the fewest starts and the shortest step that say it: `acos.all(0)` is π/2 + πk. `Every(start, step)` builds one outright: `Every(PI / 4, PI)` is π/4 + πk, and `Every(30, 360, "°")` is 30° + 360°k.
 
   A stated general solution matches when it names the same set of angles, however it is put: the families in any order, `2k\pi` or `2\pi k`, any letter, `x =` in front, `\pm \frac{\pi}{3} + 2\pi k` for two families, two families where one would do, and `k \in \mathbb{Z}` or `\text{ for any integer } k` after. One in degrees carries its degree signs, `30° + 360°k` or `30^\circ + 360^\circ k`, and one in radians has none. With no angle in it, it is stated `no solution`.
 
 ```
 answer = '-\frac{\sqrt{3}}{2}'                     # cos(5π/6), exactly. "-0.866" does not match
 show_as = "math"
-check = 'return cos(PI.mul(5).div(6));'
+check = 'cos(PI * 5 / 6)'
 answer = '\langle 4, 4\sqrt{3} \rangle'            # a vector of length 8 at 60°
-check = 'var a = degrees(60); return Vector(cos(a).mul(8), sin(a).mul(8));'
+check = 'Vector(cos(60) * 8, sin(60) * 8)'
 answer = '\frac{\pi}{6}, \frac{5\pi}{6}'           # Solve 2 sin x − 1 = 0 for 0 ≤ x < 2π
-check = 'return asin.all(F(1, 2)).within(0, PI.mul(2));'
+check = 'asin.all(1 / 2).within(0, 2 * PI)'
 answer = '\frac{\pi}{6}, \frac{\pi}{2}, \frac{5\pi}{6}'   # Solve 2 sin²x − 3 sin x + 1 = 0 for 0 ≤ x < 2π
-check = 'return asin.all(P(2, -3, 1).roots()).within(0, PI.mul(2));'
+check = 'asin.all(P(2, -3, 1).roots()).within(0, 2 * PI)'
 answer = 'x = \frac{\pi}{6} + 2\pi k, x = \frac{5\pi}{6} + 2\pi k'   # every solution of 2 sin x − 1 = 0
-check = 'return asin.all(F(1, 2));'
+check = 'asin.all(1 / 2)'
 answer = '135° + 180°k'                            # every solution of tan x = −1, in degrees
-check = 'return atan.all(-1).inDegrees();'
+check = 'atan.all(-1).inDegrees()'
 ```
 
-- **One polynomial over another** (a rational expression): `div` by a polynomial gives it in lowest terms, with what the top and the bottom share taken out, in one letter or several. `P(1, 0, -9).div(P(1, 5, 6))` is (x − 3)/(x + 2), and `F(1).div(P("x"))` is 1/x. It adds, subtracts, multiplies and divides like a polynomial (`add`, `sub`, `mul`, `div`, `pow`, `at`), so a sum of fractions and a fraction inside a fraction come out as one fraction. Where nothing with a letter is left under it, it is a polynomial again and takes `factored()` and `roots()`. `.top()` and `.bottom()` are its two polynomials, and `.derivative()` is its derivative in lowest terms. State the answer as one fraction in lowest terms, with whole numbers, each of the top and the bottom multiplied out or left in factors: `\frac{7x - 7}{(x + 2)(x - 5)}` and `\frac{7x - 7}{x^2 - 3x - 10}` both match. A fraction with a factor left in, or a sum of fractions, does not. Where the expression has no value is asked of the bottom the problem gives: `P(1, 5, 6).roots()` is −3 and −2.
+- **One polynomial over another** (a rational expression): `.div` by a polynomial gives it in lowest terms, with what the top and the bottom share taken out, in one letter or several. `P(1, 0, -9).div(P(1, 5, 6))` is (x − 3)/(x + 2), and `1 / P("x")` is 1/x. `/` between two polynomials in one letter is long division, and is refused where something is left over. A rational expression adds, subtracts, multiplies and divides like a polynomial (`+`, `-`, `*`, `/`, `^`, `.at`), so a sum of fractions and a fraction inside a fraction come out as one fraction. Where nothing with a letter is left under it, it is a polynomial again and takes `factored()` and `roots()`. `.top()` and `.bottom()` are its two polynomials, and `.derivative()` is its derivative in lowest terms. State the answer as one fraction in lowest terms, with whole numbers, each of the top and the bottom multiplied out or left in factors: `\frac{7x - 7}{(x + 2)(x - 5)}` and `\frac{7x - 7}{x^2 - 3x - 10}` both match. A fraction with a factor left in, or a sum of fractions, does not. Where the expression has no value is asked of the bottom the problem gives: `P(1, 5, 6).roots()` is −3 and −2.
 
 ```
 answer = '\frac{x - 3}{x + 2}'                     # Simplify (x^2 - 9)/(x^2 + 5x + 6). "\frac{2x - 6}{2x + 4}" does not match
 show_as = "math"
-check = 'return P(1, 0, -given.square).div(P(1, given.middle, given.last));'
+check = 'P(1, 0, -given.square).div(P(1, given.middle, given.last))'
 answer = '\frac{7x - 7}{(x + 2)(x - 5)}'           # 3/(x + 2) + 4/(x - 5), as one fraction
-check = 'var x = P("x"); return F(given.a).div(x.add(given.p)).add(F(given.b).div(x.sub(given.q)));'
+check = '''
+let x = P("x")
+given.a / (x + given.p) + given.b / (x - given.q)
+'''
 answer = '\frac{3ab}{2a + 3b}'                     # (6a^2b - 9ab^2)/(4a^2 - 9b^2)
-check = 'var a = P("a"), b = P("b"); return a.pow(2).mul(b).mul(6).sub(a.mul(b.pow(2)).mul(9)).div(a.pow(2).mul(4).sub(b.pow(2).mul(9)));'
+check = '''
+let a = P("a")
+let b = P("b")
+(6 * a ^ 2 * b - 9 * a * b ^ 2) / (4 * a ^ 2 - 9 * b ^ 2)
+'''
 answer = 'f^{-1}(x) = \frac{4x + 2}{3 - x}'        # the inverse of f(x) = (3x - 2)/(x + 4): swap the letters, solve for y
-check = 'var x = P("x"), y = P("y"); return Equation(x, y.mul(3).sub(2).div(y.add(4))).solvedFor("y", "f^{-1}(x)");'
+check = '''
+let y = P("y")
+Equation(P("x"), (3 * y - 2).div(y + 4)).solvedFor("y", "f^{-1}(x)")
+'''
 ```
 
 - **Polynomials: parts, dividing, zeros, turning points and limits.** Each of these is exact.
@@ -1601,81 +1617,89 @@ check = 'var x = P("x"), y = P("y"); return Equation(x, y.mul(3).sub(2).div(y.ad
   - **Factoring:** `factored()` factors completely over the whole numbers, whatever the degree and with one letter or several. x⁴ + 4 is (x² − 2x + 2)(x² + 2x + 2), x⁶ − 1 is (x + 1)(x − 1)(x² − x + 1)(x² + x + 1), 12x²y + 18xy² is 6xy(2x + 3y), x² + 5xy + 6y² is (x + 3y)(x + 2y), x³ − 8y³ is (x − 2y)(x² + 2xy + 4y²) and ax + ay + bx + by is (a + b)(x + y). A factor it leaves does not factor with whole numbers. `factored("gcf")` takes out only what every term shares, 6x(x² − 4), for a problem that asks for that step alone. In one letter, `factored("reals")` goes on to factors with a root in them, (x + √2)(x − √2)(x² + 2) for x⁴ − 4, and `factored("complex")` to the letter less a number every time, (x + 2i)(x − 2i) for x² + 4. Each matches as those factors and no others: `6x(x^2 - 4)` does not match the complete factoring, and `6x(x + 2)(x - 2)` does not match `factored("gcf")`. A bracket with a root or i in it is stated with the number written out and in simplest form: `(x - 1 + \sqrt{2})`, `(x + 3 - 2i)`, and not `(x + \sqrt{12})` for (x + 2√3). Over the reals a factor that never comes to zero has a root beside its letter where its numbers call for one: x⁴ + 1 is (x² − √2x + 1)(x² + √2x + 1), and x³ − 2 is (x − ∛2)(x² + ∛2x + ∛4). Where that number has two terms, as in x⁵ − 1, state it as one number in front of the letter, `x^2 + \frac{1 - \sqrt{5}}{2}x + 1`, or a term at a time. Refused, each with its reason: `"reals"` and `"complex"` in more than one letter; over the reals, a polynomial whose roots are not written with roots, as x³ − 3x + 1 is; and a polynomial too large to factor, which is one letter past degree 160, or several letters whose degrees, each plus one, multiply to more than 161 once what the terms share is out.
   - **Slopes and areas:** `.derivative()`, with `.derivative("y")` to say the letter when there are several. `.integral()` with no ends is every antiderivative, stated with `+ C`, and `.integral(0, 2)` is the area between two ends. `.antiderivative()` is the one with no constant, for a check to work with. A sine, a log, a root of x and the rest take the same three: see **Functions of a letter** below.
   - **Turning points:** `.turningPoints()`, `.maxima()`, `.minima()` and `.inflections()` are lists of points. For a quadratic, `.vertex()` is the point and `.vertexForm()` is 3(x + 2)² − 5, which matches only vertex form: `3x^2 + 12x + 7` does not.
-  - **Limits:** `limit(f, 2)` is the limit of a polynomial or of one over another at a number, exact at a hole, and `limit(f, Infinity)` is the limit far out. A third argument takes one side: `limit(f, 3, "-")` from the left, `"+"` from the right. Where the function grows without end the answer is `\infty` or `-\infty`, and where the two sides differ it is `does not exist` (`DNE` matches too). `asymptotes(f)` is a list of equations, the vertical ones and then the horizontal or the slant one; a vertical one stands at a root as well as at a fraction, x = −√2 and x = √2 for 1/(x² − 2). `holes(top, bottom)` takes the two polynomials as the problem gives them, since dividing them cancels the hole away, and gives the points. `limit` takes a function of a letter as well, sin x / x at 0: see **Functions of a letter** below.
-  - **A rule from terms:** `nthTerm([4, 11, 22, 37, 56])` is 2n² + n + 1, the polynomial rule whose first term is at n = 1 (`nthTerm(terms, 0)` starts at n = 0). Terms that are each the one before times the same number have a rule with n in a power: `nthTerm([5, 10, 20, 40])` is 5 · 2ⁿ⁻¹ and `nthTerm([27, 18, 12, 8])` is 27(2/3)ⁿ⁻¹. So do terms that are multiplied by the same number and then have the same number added: `nthTerm([1, 5, 17, 53])` is 2 · 3ⁿ⁻¹ − 1, the closed form of aₙ = 3aₙ₋₁ + 2. It refuses terms that show neither kind of rule, as 1, 1, 2, 3, 5, 8 do not: the differences, or the ratio, have to come out the same at least once more than the rule needs. A closed form is proved against its recurrence with `.at`: `f.at({ n: n.add(1) }).sub(f.mul(3)).sub(2)` is 0.
-  - **A sum as a formula:** `sigma(P("i").pow(2), "i", 1, P("n"))` is the sum of i² for i from 1 to n, as a polynomial in n, and with a number at each end it is a number: `sigma(P("k").mul(3).add(2), "k", 1, 20)` is 670. What is added is a polynomial in the counting letter, and other letters can be anywhere in it, so the terms of a Riemann sum add up to one fraction in n, and `limit(sum, Infinity)` is the area. `.factored()` gives the form the books print: `\frac{n(n + 1)(2n + 1)}{6}`. Terms that grow by one ratio, as 3 · 2ᵏ, are added up to a formula too: see **Functions of a letter** below.
-  - **Counting with a letter:** `factorial`, `choose` and `arrange` take a polynomial in a letter. `factorial(n.add(1)).div(factorial(n.sub(1)))` is n² + n, and `choose(n, 2)` is ½n² − ½n.
-  - **Putting in:** `.at({ x: 3 })` puts a number in for one letter and keeps the rest, and a letter can be given an expression: `f.at({ x: x.add(h) })` is f(x + h). With one letter the expression goes in alone: `f.at(a.add(1))` is f(a + 1). `.pow(-2)` is one over the square.
+  - **Limits:** `limit(f, 2)` is the limit of a polynomial or of one over another at a number, exact at a hole, and `limit(f, "inf")` is the limit far out. A third argument takes one side: `limit(f, 3, "-")` from the left, `"+"` from the right. Where the function grows without end the answer is `\infty` or `-\infty`, and where the two sides differ it is `does not exist` (`DNE` matches too). `asymptotes(f)` is a list of equations, the vertical ones and then the horizontal or the slant one; a vertical one stands at a root as well as at a fraction, x = −√2 and x = √2 for 1/(x² − 2). `holes(top, bottom)` takes the two polynomials as the problem gives them, since dividing them cancels the hole away, and gives the points. `limit` takes a function of a letter as well, sin x / x at 0: see **Functions of a letter** below.
+  - **A rule from terms:** `nthTerm([4, 11, 22, 37, 56])` is 2n² + n + 1, the polynomial rule whose first term is at n = 1 (`nthTerm(terms, 0)` starts at n = 0). Terms that are each the one before times the same number have a rule with n in a power: `nthTerm([5, 10, 20, 40])` is 5 · 2ⁿ⁻¹ and `nthTerm([27, 18, 12, 8])` is 27(2/3)ⁿ⁻¹. So do terms that are multiplied by the same number and then have the same number added: `nthTerm([1, 5, 17, 53])` is 2 · 3ⁿ⁻¹ − 1, the closed form of aₙ = 3aₙ₋₁ + 2. It refuses terms that show neither kind of rule, as 1, 1, 2, 3, 5, 8 do not: the differences, or the ratio, have to come out the same at least once more than the rule needs. A closed form is proved against its recurrence with `.at`: `f.at(record("n", n + 1)) - f * 3 - 2` is 0.
+  - **A sum as a formula:** `sigma(P("i") ^ 2, "i", 1, P("n"))` is the sum of i² for i from 1 to n, as a polynomial in n, and with a number at each end it is a number: `sigma(3 * P("k") + 2, "k", 1, 20)` is 670. What is added is a polynomial in the counting letter, and other letters can be anywhere in it, under the line too, so the terms of a Riemann sum, `sigma(P("k") ^ 2 / P("n") ^ 3, "k", 1, P("n"))`, add up to one fraction in n, and `limit` of it at `"inf"` is the area, 1/3. `.factored()` gives the form the books print: `\frac{n(n + 1)(2n + 1)}{6}`. Terms that grow by one ratio, as 3 · 2ᵏ, are added up to a formula too: see **Functions of a letter** below.
+  - **Counting with a letter:** `factorial`, `choose` and `arrange` take a polynomial in a letter. `factorial(n + 1) / factorial(n - 1)` is n² + n, and `choose(n, 2)` is ½n² − ½n.
+  - **Putting in:** `.at(record("x", 3))` puts a number in for one letter and keeps the rest, and a letter can be given an expression: `f.at(record("x", x + h))` is f(x + h). With one letter the expression goes in alone: `f.at(a + 1)` is f(a + 1). `^ -2` is one over the square.
   - **The form of the answer:** a polynomial matches with its terms in any order. `.standard()` asks for standard form, highest power first. `.as(form)` asks for a form the check builds from `Sum`, `Product` and `Power`, and refuses one that does not come to the polynomial. A part of the form can be a polynomial or a number with a root or i in it, so a second way that finds factors one at a time hands them back as `p.as(Product(P(1, 2), P(1, -2)))`, or `p.as(Product(found))` for a list of them, stated in any order like a factoring. A form with a root in it, `Product(Sum("x", root(2)), Difference("x", root(2)))`, is multiplied out and compared like any other, in any number of letters. A form with i in it is set beside a polynomial in one letter by its value. `.anyForm()` takes any way of writing the same thing, factored or not, simplified or not (`x^{-2}` for 1/x²): use it only when the form is not what is asked. `choose(n, 2).factored()` is stated `\frac{n(n - 1)}{2}` or `\frac{1}{2}n(n - 1)`.
-  - **Decimals and plain arithmetic:** a number in front of a letter is stated as a decimal or a fraction, `2.5x + 10` or `\frac{5}{2}x + 10`, and the key prints the one stated. `keep("line", p, "decimal")` prints a kept polynomial or equation with decimals in a step, and so does `p.tex("decimal")` in text a check builds. A decimal reaches a polynomial in quotes, `F("2.5")`, and so a given that is one is written `rate = "2.50"`. `*`, `-`, `/` and `<` do not work on an expression with a letter and are refused, as is a loop that counts up to one: use `.mul()`, `.sub()`, `.div()`, and `factorial(n)` for n!.
+  - **Decimals and plain arithmetic:** a number in front of a letter is stated as a decimal or a fraction, `2.5x + 10` or `\frac{5}{2}x + 10`, and the key prints the one stated. `keep("line", p, "decimal")` prints a kept polynomial or equation with decimals in a step. A decimal in a check is exact, `P(2.5, 10)`, and a given that is one is written in quotes, `rate = "2.50"`. The signs `+`, `-`, `*`, `/` and `^` work on an expression with a letter, and a comparison such as `<` is refused.
 
 ```
 answer = 'x^2 + 2x + \frac{5}{x - 2}'              # Divide x^3 - 4x + 5 by x - 2. "x^2 + 2x R 5" matches too
 show_as = "math"
-check = 'return P(1, 0, -given.b, given.c).dividedBy(P(1, -given.r));'
+check = 'P(1, 0, -given.b, given.c).dividedBy(P(1, -given.r))'
 answer = "2"                                       # the multiplicity of the zero 3 of x^3 - 5x^2 + 3x + 9
-check = 'return P(1, -given.b, given.c, given.d).multiplicity(given.zero);'
+check = 'P(1, -given.b, given.c, given.d).multiplicity(given.zero)'
 answer = '2x^3 - 2x^2 + 3x + C'                    # the integral of 6x^2 - 4x + 3. With no "+ C" it does not match
 show_as = "math"
-check = 'return P(given.a, -given.b, given.c).integral();'
+check = 'P(given.a, -given.b, given.c).integral()'
 answer = '3(x + 2)^2 - 5'                          # 3x^2 + 12x + 7 in vertex form
 show_as = "math"
-check = 'return P(given.a, given.b, given.c).vertexForm();'
+check = 'P(given.a, given.b, given.c).vertexForm()'
 answer = '\frac{4}{3}'                             # the limit of (x^2 - 4)/(x^2 - x - 2) as x goes to 2
 show_as = "math"
-check = 'return limit(P(1, 0, -given.a).div(P(1, -1, -given.b)), given.at);'
+check = 'limit(P(1, 0, -given.a).div(P(1, -1, -given.b)), given.at)'
 answer = 'x = 1, y = x + 4'                        # the asymptotes of (x^2 + 3x - 1)/(x - 1)
 show_as = "math"
-check = 'return asymptotes(P(1, given.b, -given.c).div(P(1, -given.r)));'
+check = 'asymptotes(P(1, given.b, -given.c).div(P(1, -given.r)))'
 answer = '2n^2 + n + 1'                            # a rule for 4, 11, 22, 37, 56
 show_as = "math"
-check = 'return nthTerm(given.terms);'
+check = 'nthTerm(given.terms)'
 answer = '(x^2 + 2x + 2)(x^2 - 2x + 2)'            # Factor x^4 + 4. It has no real zero, and still it factors
 show_as = "math"
-check = 'var x = P("x"); return x.pow(4).add(given.c).factored();'
+check = '(P("x") ^ 4 + given.c).factored()'
 answer = '(2x + 3y)(4x^2 - 6xy + 9y^2)'            # Factor 8x^3 + 27y^3. "(2x + 3y)^3" does not match
 show_as = "math"
-check = 'var x = P("x"), y = P("y"); return x.pow(3).mul(given.p).add(y.pow(3).mul(given.q)).factored();'
+check = '(P("x") ^ 3 * given.p + P("y") ^ 3 * given.q).factored()'
 answer = '6x(x^2 - 4)'                             # Take the greatest common factor out of 6x^3 - 24x, and no more
 show_as = "math"
-check = 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("gcf");'
+check = '''
+let x = P("x")
+(x ^ 3 * given.a - x * given.b).factored("gcf")
+'''
 answer = '(x + 2\sqrt{3})(x - 2\sqrt{3})'          # Factor x^2 - 12 over the real numbers
 show_as = "math"
-check = 'return P(1, 0, -given.c).factored("reals");'
+check = 'P(1, 0, -given.c).factored("reals")'
 answer = '\pm\sqrt{2}, \pm\sqrt{5}'                # Solve x^4 - 7x^2 + 10 = 0. "\sqrt{2}, \sqrt{5}" alone does not match
 show_as = "math"
-check = 'return P(1, 0, -given.b, 0, given.c).roots();'
+check = 'P(1, 0, -given.b, 0, given.c).roots()'
 answer = '\frac{n(n + 1)}{2}'                      # 1 + 2 + 3 + ... + n as a formula
 show_as = "math"
-check = 'return sigma(P("i"), "i", 1, P("n")).factored();'
+check = 'sigma(P("i"), "i", 1, P("n")).factored()'
 answer = "f'(x) = 6x - 5"                          # the derivative of f(x) = 3x^2 - 5x + 1
-check = '''return Equation("f'(x)", P(given.a, -given.b, 1).derivative());'''
+check = '''Equation("f'(x)", P(given.a, -given.b, 1).derivative())'''
 answer = '2x + h - 4'                              # (f(x + h) - f(x))/h for f(x) = x^2 - 4x
 show_as = "math"
-check = 'var x = P("x"), h = P("h"), f = x.pow(given.two).sub(x.mul(given.b)); return f.at({ x: x.add(h) }).sub(f).div(h);'
+check = '''
+let x = P("x")
+let h = P("h")
+let f = x ^ given.two - x * given.b
+(f.at(record("x", x + h)) - f) / h
+'''
 ```
 
-- **Functions of a letter: sines, logs, powers with the letter in them, roots and |x|.** An answer need not be a polynomial. Each of these takes an expression as well as a number, and what it gives works as a polynomial does (`add`, `sub`, `mul`, `div`, `pow`, `neg`, `at`), alone or as a side of an `Equation`:
-  - `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, `asin`, `acos` and `atan`: `sin(P("x").mul(2))` is sin 2x.
+- **Functions of a letter: sines, logs, powers with the letter in them, roots and |x|.** An answer need not be a polynomial. Each of these takes an expression as well as a number, and what it gives works as a polynomial does (`+`, `-`, `*`, `/`, `^`, `.at`), alone or as a side of an `Equation`:
+  - `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, `asin`, `acos` and `atan`: `sin(2 * P("x"))` is sin 2x.
   - `ln(x)` is the natural log and `log(x, 2)` the log to the base 2 (`log(x, 10)` prints log x). `exp(x)` is eˣ and `E` is the number e. `pow(2, x)` is 2ˣ: the base, then the power, each a number or an expression.
-  - `root(x)` is √x and `root(x, 3)` its cube root. `x.pow(F(3, 2))` is x√x. `abs(x)` is |x|.
+  - `root(x)` is √x and `root(x, 3)` its cube root. `x ^ (3 / 2)` is x√x. `abs(x)` is |x|.
 
-  Each comes out simplified. sin²x + cos²x is 1 and tan x · cos x is sin x. `ln(E.pow(2))` is 2 and `ln(8).div(ln(2))` is 3. `pow(2, x).mul(8)` is 2ˣ⁺³. `root(x.pow(3).mul(12))` is 2x√(3x). The log of a product is held as a sum, ln 3 + ln x, and matches either writing. The stated answer is that simplified form, in any usual writing of it: `\sin^2 x + \cos^2 x` is refused for 1, `\sqrt{x^2 - 2x + 1}` for |x − 1|, `\sqrt[6]{x^2}` for ∛|x|, `\sqrt[3]{1 - x}` for −∛(x − 1), and `|\sin x|^2` for sin²x, whose bars have nothing to do.
-  - **A letter is any real number** unless the pack says otherwise, in both engines and in grading. So `root(x.pow(2))` is |x|, `root(x.pow(5).mul(y.pow(2)).mul(18))` is 3x²|y|√(2x), the sixth root of (x − 1)² is ∛|x − 1|, the fourth root of x² is √|x|, and `ln(x.pow(2))` is 2 ln|x|. `ln(x.mul(y))` stays ln(xy), since xy is above zero where x and y are both below zero and ln x + ln y is not; ln(x³) is 3 ln x, since both need x above zero. For the same reason two letters under one even root stay under it together: `root(x.pow(3).mul(y))` is |x|√(xy), `root(x).mul(root(y))` is √x √y and not √(xy), and v = √(2E/m) is not √(2E)/√m or √(2Em)/m, which have no value or another one where E and m are both below zero. `root(x.pow(2)).at(-3)` is 3, and √x = −3 has no solution.
+  Each comes out simplified. sin²x + cos²x is 1. `ln(E ^ 2)` is 2 and `ln(8) / ln(2)` is 3. `pow(2, x) * 8` is 2ˣ⁺³. `root(12 * x ^ 3)` is 2x√(3x). The log of a product is held as a sum, ln 3 + ln x, and matches either writing. The stated answer is that simplified form, in any usual writing of it: `\sin^2 x + \cos^2 x` is refused for 1, `\sqrt{x^2 - 2x + 1}` for |x − 1|, `\sqrt[6]{x^2}` for ∛|x|, `\sqrt[3]{1 - x}` for −∛(x − 1), and `|\sin x|^2` for sin²x, whose bars have nothing to do.
+  - **A letter is any real number** unless the pack says otherwise, in the math engine and in grading. So `root(x ^ 2)` is |x|, the sixth root of (x − 1)² is ∛|x − 1|, the fourth root of x² is √|x|, and `ln(x ^ 2)` is 2 ln|x|. `ln(x * y)` stays ln(xy), since xy is above zero where x and y are both below zero and ln x + ln y is not; ln(x³) is 3 ln x, since both need x above zero. For the same reason two letters under one even root stay under it together: `root(x ^ 3 * y)` is |x|√(xy), `root(x) * root(y)` is √x √y and not √(xy), and v = √(2E/m) is not √(2E)/√m or √(2Em)/m, which have no value or another one where E and m are both below zero. `root(x ^ 2).at(-3)` is 3, and √x = −3 has no solution.
   - **Letters said to be above zero.** When the problem says its letters are positive, as a book does with "assume all letters are positive", say so beside the checks:
 
     ```toml
     letters = { x = "positive", y = "positive" }   # the pack, a problem, a part, the example, an items file or one item
     ```
 
-    Then `root(x.pow(2))` is x, `root(x.pow(5).mul(y.pow(2)).mul(18))` is 3x²y√(2x), `ln(x.pow(2).mul(y))` is 2 ln x + ln y, A = Peʳᵗ solved for t is (ln A − ln P)/r, and v = √(2E/m) matches √(2E)/√m and √(2Em)/m where E and m are said to be above zero. A problem's `letters` add to the pack's, and a part has its problem's. The stated answer is the simplest form: `|x|` is refused where `x` is said to be above zero, and the check says to write `x`. A student who types |x| or √(x²) for it is right. Each name is one letter (x, A or θ), not e, i or π, and `"positive"` is the only kind for now. Write it in `letters`, never in `given`. A formula solved for a letter gives the root above zero whether or not it is said: A = πr² gives r = √(A/π).
-  - **Domains.** A stated answer keeps the real domain of the check: the root of x² is `|x|` and not `x`, (√x)² is not `x`, the root of 12x³ is `2x\sqrt{3x}` (both need `x \ge 0`), ln(ex) is `\ln(x) + 1`, and rational holes such as `x/x` are never dropped inside functions. A JavaScript check may print a form with points the original lacks, as cos x for sin x · cot x, or (√(x + 1))² as x + 1: its value is right wherever the original has one, and the DSL keeps the form the check is written in. `.at(...)` gives the exact value where there is one and leaves the rest as it is: `sin(x).at(PI.div(6))` is 1/2, `ln(x).at(E)` is 1 and `ln(x).at(2)` is ln 2. For a decimal, round it: `rounded(ln(x).at(2), 0.01)`.
-  - **Derivatives:** `.derivative()` takes the product, quotient and chain rules: `x.pow(3).mul(ln(x)).derivative()` is 3x² ln x + x². With two letters, name the one: `.derivative("x")`.
-  - **Antiderivatives and areas:** `.integral()` is every antiderivative, stated with `+ C`, and `.integral(2, 6)` is the exact area between two ends: 3 ln 3 for 3/x. It finds powers and roots of x, 1/x, eˣ and aˣ, the sines and cosines, a function of a line or of a power of x with its derivative beside it (substitution), a polynomial beside eˣ, sin x, cos x or ln x (parts), and one polynomial over another (partial fractions, which gives logs and an arctan). Every result is proved by taking its derivative before it is handed back. Past that it refuses by name, as for sin⁴x or e^(x²), and says to work the area in decimals: `rounded(integral(f, 0, 1), 0.001)`. An area takes the antiderivative with its bars, so 1/x from −3 to −1 is −ln 3 and tan x from 2 to 3 is ln|cos 2| − ln|cos 3|, about −0.867. An area across a place where the function breaks off is refused (1/x from −2 to 6, tan x from 0 to π). An end can be `Infinity`: 1/x² from 1 on is 1, and 1/x from 1 on is refused, since it grows without end.
-  - **Where a derivative is zero:** `Equation(f.derivative(), 0).solvedFor("x")` solves it where the letter stands in one place: ln x + 1 gives x = e⁻¹, and eˣ − 2 gives x = ln 2. With eˣ in every term, divide it out and take the roots of the polynomial that is left: for x²eˣ, `f.derivative().div(exp(x)).roots()` is −2 and 0. For sines and cosines, find the angles with `asin.all`, `acos.all` or `atan.all`, and prove each one: `f.derivative().at(PI.div(3))` is 0. The point is `Point(1, f.at(1))`, stated `(1, \frac{1}{e})` or `(1, e^{-1})`. No one call finds every zero of such a function exactly: `zeros(f, low, high)` finds them in decimals, to count them and to round.
-  - **Limits:** `limit(f, 0)` is exact here too: sin x / x is 1, (1 − cos x)/x² is 1/2, and `limit(pow(P(1).add(F(1).div(x)), x), Infinity)` is e. A third argument takes one side, `"+"` or `"-"`.
-  - **Solving for a letter:** `Equation(left, right).solvedFor("x")` undoes a power, a root, a log, a power with the letter in it and an inverse sine, cosine or tangent. 2ˣ = 11 gives x = log₂ 11, 800(1.05)ᵗ = 1600 gives t = ln 2 / ln 1.05, ln(x + 1) = 2 gives x = e² − 1, and A = πr² gives r = √(A/π). An even power gives the root above zero, as a length is. A letter inside a sine or inside | | has more than one answer and is refused: use `asin.all` for every angle, or solve each case and return the list. A letter that is squared and stands alone as well is refused too. The inverse of a quadratic on its right half comes from the vertex, `var v = f.vertex(); root(x.sub(v.y)).add(v.x)` where the number in front of x² is 1, and `f.at({ x: inverse })` comes back to x.
-  - **The sum of a geometric sequence:** `sigma(pow(2, P("k")).mul(3), "k", 0, P("n").sub(1))` is 3 · 2ⁿ − 3. With `Infinity` at the top it is the sum of the whole series, 12 for 6(1/2)ᵏ from k = 0, and it is refused where the terms do not shrink. Other terms with a function in them are added up only between two whole numbers.
+    Then `root(x ^ 2)` is x, `root(18 * x ^ 5 * y ^ 2)` is 3x²y√(2x), `ln(x ^ 2 * y)` is 2 ln x + ln y, A = Peʳᵗ solved for t is (ln A − ln P)/r, and v = √(2E/m) matches √(2E)/√m and √(2Em)/m where E and m are said to be above zero. A problem's `letters` add to the pack's, and a part has its problem's. The stated answer is the simplest form: `|x|` is refused where `x` is said to be above zero, and the check says to write `x`. A student who types |x| or √(x²) for it is right. Each name is one letter (x, A or θ), not e, i or π, and `"positive"` is the only kind for now. Write it in `letters`, never in `given`. A formula solved for a letter gives the root above zero whether or not it is said: A = πr² gives r = √(A/π).
+  - **Domains.** A stated answer keeps the real domain of the check: the root of x² is `|x|` and not `x`, (√x)² is not `x`, the root of 12x³ is `2x\sqrt{3x}` (both need `x \ge 0`), ln(ex) is `\ln(x) + 1`, and rational holes such as `x/x` are never dropped inside functions. Where a shorter form has points the original lacks, as cos x for sin x · cot x, or x + 1 for (√(x + 1))², the check keeps the form it is written in. `.at(...)` gives the exact value where there is one and leaves the rest as it is: `sin(x).at(PI / 6)` is 1/2, `ln(x).at(E)` is 1 and `ln(x).at(2)` is ln 2. For a decimal, round it: `rounded(ln(x).at(2), 0.01)`.
+  - **Derivatives:** `.derivative()` takes the product, quotient and chain rules: `(x ^ 3 * ln(x)).derivative()` is 3x² ln x + x². With two letters, name the one: `.derivative("x")`.
+  - **Antiderivatives and areas:** `.integral()` is every antiderivative, stated with `+ C`, and `.integral(2, 6)` is the exact area between two ends: 3 ln 3 for 3/x. It finds powers and roots of x, 1/x, eˣ and aˣ, the sines and cosines, a function of a line or of a power of x with its derivative beside it (substitution), a polynomial beside eˣ, sin x, cos x or ln x (parts), and one polynomial over another (partial fractions, which gives logs and an arctan). Every result is proved by taking its derivative before it is handed back. Past that it refuses by name, as for sin⁴x or e^(x²), and says to work the area in decimals: `rounded(integral(f, 0, 1), 0.001)`. An area takes the antiderivative with its bars, so 1/x from −3 to −1 is −ln 3 and tan x from 2 to 3 is ln|cos 2| − ln|cos 3|, about −0.867. An area across a place where the function breaks off is refused (1/x from −2 to 6, tan x from 0 to π). An end can be `"inf"`: 1/x² from 1 on is 1, and 1/x from 1 on is refused, since it grows without end.
+  - **Where a derivative is zero:** `Equation(f.derivative(), 0).solvedFor("x")` solves it where the letter stands in one place: ln x + 1 gives x = e⁻¹, and eˣ − 2 gives x = ln 2. With eˣ in every term, divide it out and take the roots of the polynomial that is left: for x²eˣ, `(f.derivative() / exp(x)).roots()` is −2 and 0. For sines and cosines, find the angles with `asin.all`, `acos.all` or `atan.all`, and prove each one: `f.derivative().at(PI / 3)` is 0. The point is `Point(1, f.at(1))`, stated `(1, \frac{1}{e})` or `(1, e^{-1})`. No one call finds every zero of such a function exactly: `zeros(f, low, high)` finds them in decimals, to count them and to round.
+  - **Limits:** `limit(f, 0)` is exact here too: sin x / x is 1, (1 − cos x)/x² is 1/2, and `limit(pow(1 + 1 / x, x), "inf")` is e. A third argument takes one side, `"+"` or `"-"`.
+  - **Solving for a letter:** `Equation(left, right).solvedFor("x")` undoes a power, a root, a log, a power with the letter in it and an inverse sine, cosine or tangent. 2ˣ = 11 gives x = log₂ 11, 800(1.05)ᵗ = 1600 gives t = ln 2 / ln 1.05, ln(x + 1) = 2 gives x = e² − 1, and A = πr² gives r = √(A/π). An even power gives the root above zero, as a length is. A letter inside a sine or inside | | has more than one answer and is refused: use `asin.all` for every angle, or solve each case and return the list. A letter that is squared and stands alone as well is refused too. The inverse of a quadratic on its right half comes from the vertex, `let v = f.vertex()` and then `root(x - v.y) + v.x` where the number in front of x² is 1, and `f.at(inverse)` comes back to x.
+  - **The sum of a geometric sequence:** `sigma(3 * pow(2, P("k")), "k", 0, P("n") - 1)` is 3 · 2ⁿ − 3. With `"inf"` at the top it is the sum of the whole series, 12 for 6(1/2)ᵏ from k = 0, and it is refused where the terms do not shrink. Other terms with a function in them are added up only between two whole numbers.
   - **An integral or a sum left as it is written:** `Integral(f, "x", 2, 5)` and `Sigma(f, "i", 1, P("n"))` are the answer to "write the integral" and "write it in sigma notation". Each names its letter. A stated one matches when it is the same integral or sum, in any letter, and for a sum with its range moved as well: `\sum_{i=0}^{n-1} (3i + 4)` for the sum of 3i + 1 from 1 to n. Its value does not match it. A sum after a sigma goes in brackets. `.value()` works it out.
   - **Decimals:** `zero`, `zeros`, `minimum`, `maximum`, `derivative(f, at)` and `integral(f, low, high)` take these functions as they take a `P`. Round what they give.
 
@@ -1684,40 +1708,43 @@ check = 'var x = P("x"), h = P("h"), f = x.pow(given.two).sub(x.mul(given.b)); r
 ```
 answer = '\cot x'                                  # Simplify csc x cos x. "\frac{\cos x}{\sin x}" does not match
 show_as = "math"
-check = 'var x = P("x"); return csc(x).mul(cos(x));'
+check = 'csc(P("x")) * cos(P("x"))'
 answer = '3x^2\ln x + x^2'                         # the derivative of x^3 ln x. "x^2(3\ln x + 1)" matches too
-check = 'var x = P("x"); return x.pow(given.p).mul(ln(x)).derivative();'
+check = '''
+let x = P("x")
+(x ^ given.p * ln(x)).derivative()
+'''
 answer = 'x\sin x + \cos x + C'                    # the integral of x cos x. With no "+ C" it does not match
-check = 'var x = P("x"); return x.mul(cos(x)).integral();'
+check = '(P("x") * cos(P("x"))).integral()'
 answer = '3\ln 3'                                  # the area under y = 3/x from 2 to 6. "\ln 27" matches too, "3.296" does not
-check = 'return P(given.k).div(P("x")).integral(given.a, given.b);'
+check = '(given.k / P("x")).integral(given.a, given.b)'
 answer = 't = \frac{\ln 2}{\ln 1.05}'              # Solve 800(1.05)^t = 1600. "t = \log_{1.05} 2" matches too
-check = 'var t = P("t"); return Equation(pow(F(100 + given.rate, 100), t).mul(given.start), given.start * 2).solvedFor("t");'
+check = 'Equation(pow((100 + given.rate) / 100, P("t")) * given.start, given.start * 2).solvedFor("t")'
 answer = 'r = \sqrt{\frac{V}{\pi h}}'              # V = πr^2h solved for r
-check = 'var r = P("r"), h = P("h"); return Equation(P("V"), r.pow(given.p).mul(h).mul(PI)).solvedFor("r");'
+check = 'Equation(P("V"), P("r") ^ given.p * P("h") * PI).solvedFor("r")'
 answer = '5x^2\sqrt{2x}'                           # Simplify √(50x^5). "\sqrt{50x^5}" does not match
-check = 'return root(P("x").pow(given.p).mul(given.c));'
+check = 'root(P("x") ^ given.p * given.c)'
 answer = 'y = -2|x + 3| + 5'                       # y = |x| made twice as steep, turned over, moved 3 left and 5 up
-check = 'return Equation(P("y"), abs(P("x").add(given.left)).mul(-given.steep).add(given.up));'
+check = 'Equation(P("y"), abs(P("x") + given.left) * -given.steep + given.up)'
 answer = '3 \cdot 2^n - 3'                         # 3 + 6 + 12 + ... to n terms. "3(2^n - 1)" matches too
-check = 'return sigma(pow(given.ratio, P("k")).mul(given.first), "k", 0, P("n").sub(1));'
+check = 'sigma(pow(given.ratio, P("k")) * given.first, "k", 0, P("n") - 1)'
 answer = '\int_2^5 x^3\,dx'                        # the limit of a Riemann sum, written as an integral. "\frac{609}{4}" does not match
-check = 'return Integral(P("x").pow(given.p), "x", given.start, given.start + given.width);'
+check = 'Integral(P("x") ^ given.p, "x", given.start, given.start + given.width)'
 ```
 
 - **Answers of other kinds:** when the answer is more than one number or one expression, the check builds it as what it is, and the stated answer matches however it is usually written: order where order does not count, spacing, `>=` or `\ge`, a decimal or a fraction inside. State it the way the key should print it. Add `show_as = "math"` only when it is written in LaTeX (`\`, `^` or `_`); there a set's braces are `\{ \}`. A check may return a list of these, and `keep` takes one.
-- **The order of a list:** a list a check builds, `[a, b]`, is stated in that order: "the smaller first", a quotient and then what is left, a table read down. Solutions come in no order, so a list the math engine works out is stated in any order: `roots()`, `complexRoots()`, `zeros`, `turningPoints()`, `within`, `mode()`, `outliers()`, `corners` and their like. For any other list whose order does not count, say so: `return AnyOrder([a, b]);`. A stated answer that has the right things in another order is refused with that advice.
-- **How many answers a question has:** `greatest` and `least` pick one, and refuse a tie between two different things rather than take the first. `greatest({ Rosa: F(3, 4), Theo: F(5, 8) })` returns the name; a second argument says what a tie gives, `greatest({ Rosa: a, Theo: b }, "Same")`, and so does a third after `by`. Two things `check_answers.mjs` sends back to be looked at: a problem that asks to solve an equation with two solutions and states one (return them all, as `P(...).roots()` does, or say which is wanted, as "the positive solution" or "where x is not 0" does); and an inequality whose sign the check types itself, `"x > " + n`, since dividing by a number below zero turns it (build it, `P("x").mul(-2).where(">", 6)`, or choose the sign in the code).
+- **The order of a list:** a list a check builds, `[a, b]`, is stated in that order: "the smaller first", a quotient and then what is left, a table read down. Solutions come in no order, so a list the math engine works out is stated in any order: `roots()`, `complexRoots()`, `zeros`, `turningPoints()`, `within`, `mode()`, `outliers()`, `corners` and their like. For any other list whose order does not count, say so: `AnyOrder([a, b])`. A stated answer that has the right things in another order is refused with that advice.
+- **How many answers a question has:** `greatest` and `least` pick one, and refuse a tie between two different things rather than take the first. `greatest(record("Rosa", 3 / 4, "Theo", 5 / 8))` returns the name; a second argument says what a tie gives, `greatest(record("Rosa", a, "Theo", b), "Same")`, and so does a third after `by`. Two things `check_answers.mjs` sends back to be looked at: a problem that asks to solve an equation with two solutions and states one (return them all, as `P(...).roots()` does, or say which is wanted, as "the positive solution" or "where x is not 0" does); and an inequality whose sign the check types itself, `join(["x >", n], " ")`, since dividing by a number below zero turns it (build it, `(P("x") * -2).where(">", 6)`, or choose the sign in the code).
 
 | The answer is | The check returns | Stated as, for example |
 |---|---|---|
 | a point, a vector | `Point(1, 2)`, `Vector(4, 1)` | `(1/2, 3)`, `(0.5, 3)`, `\left(\frac{1}{2}, 3\right)`; `<6, 4>`, `\langle 6, 4 \rangle` |
 | a set | `SetOf([1, 2, 3])` | `{3, 1, 2}`, `\{1, 2, 3\}`, `∅` |
-| an inequality, an interval | `P("x").mul(3).sub(4).where(">=", 1)`, `Interval(3, Infinity, "[)")` | `x >= 5/3`, `x \ge \frac{5}{3}`, `[5/3, ∞)`, `x < -2 or x > 2` |
-| every solution, with a whole number k | `asin.all(F(1, 2))`, `Every(30, 360, "°")` | `\frac{\pi}{6} + 2\pi k, \frac{5\pi}{6} + 2\pi k`, `x = π/6 + 2πn, x = 5π/6 + 2πn`, `30° + 360°k` |
+| an inequality, an interval | `(3 * P("x") - 4).where(">=", 1)`, `Interval(3, "inf", "[)")` | `x >= 5/3`, `x \ge \frac{5}{3}`, `[5/3, ∞)`, `x < -2 or x > 2` |
+| every solution, with a whole number k | `asin.all(1 / 2)`, `Every(30, 360, "°")` | `\frac{\pi}{6} + 2\pi k, \frac{5\pi}{6} + 2\pi k`, `x = π/6 + 2πn, x = 5π/6 + 2πn`, `30° + 360°k` |
 | an equation | `Equation(left, right)`, `Line(Point(2, 2), Point(6, 0))` | `x + 2y = 6`, `y = -\frac{1}{2}x + 3`, `6 × n = 48` |
-| an inequality as it is written, in one letter or several | `Inequality(P("x").mul(2).add(3), "<=", 11)`, `Inequality(Line(Point(0, 1), 2), "<=")` | `2x + 3 <= 11`, `2x + 3 \le 11`; `y \le 2x + 1`, `2x - y >= -1` |
-| the rule of a function in pieces | `Piecewise([x.add(1), x.where("<", 2)], [5, x.where(">=", 2)])` | `\begin{cases} x + 1 & x < 2 \\ 5 & x \ge 2 \end{cases}`, `x + 1 if x < 2; 5 if x >= 2` |
+| an inequality as it is written, in one letter or several | `Inequality(2 * P("x") + 3, "<=", 11)`, `Inequality(Line(Point(0, 1), 2), "<=")` | `2x + 3 <= 11`, `2x + 3 \le 11`; `y \le 2x + 1`, `2x - y >= -1` |
+| the rule of a function in pieces | `Piecewise([x + 1, x.where("<", 2)], [5, x.where(">=", 2)])` | `\begin{cases} x + 1 & x < 2 \\ 5 & x \ge 2 \end{cases}`, `x + 1 if x < 2; 5 if x >= 2` |
 | numbers left unworked | `Product(2, Sum(8, 7))`, `Power(10, 3)`, `primes(360)`, `expanded(3425)` | `2 × (8 + 7)`, `10^3`, `2^3 \times 3^2 \times 5`, `3,000 + 400 + 20 + 5` |
 | answers in a set order, or in any | `[a, b, c]` or `Ordered([a, b, c])`; `AnyOrder([a, b])` | `1/4, 0.3, 2/5`; `3, -2` or `-2, 3` |
 | a time of day | `Time("11:35 a.m.").add(95)` | `1:10 p.m.`, `1:10 PM` |
@@ -1725,7 +1752,7 @@ check = 'return Integral(P("x").pow(given.p), "x", given.start, given.start + gi
 | a quotient and what is left | `divide(23, 3)` | `7 R 2`, `7 remainder 2` |
 | a ratio | `Ratio(12, 20).simplest()` | `3:5`, `3 to 5` |
 | a fraction as it is written | `Fraction(3, 4).over(12)`, `Mixed(2, 6, 10)` | `9/12`, `\frac{9}{12}`; `2 6/10` |
-| things sorted into groups | `Groups({ even: [4, 10], odd: [7, 9] })`, `Groups([[1, 4], [2, 5]])` | `even: 4, 10; odd: 7, 9`; `1, 4; 2, 5` |
+| things sorted into groups | `Groups(record("even", [4, 10], "odd", [7, 9]))`, `Groups([[1, 4], [2, 5]])` | `even: 4, 10; odd: 7, 9`; `1, 4; 2, 5` |
 | a matrix | `Matrix([[2, 2], [3, 4]]).inverse()` | `\begin{bmatrix} 2 & -1 \\ -\frac{3}{2} & 1 \end{bmatrix}`, `[[2, -1], [-3/2, 1]]` |
 | a statement in logic | `Logic("p -> q").contrapositive()`, `Logic("p xor q")`, with `nand` and `nor` | `\lnot q \to \lnot p`, `~q -> ~p`, `p \oplus q` |
 | a number in words, a Roman numeral | `words(325)`, `words(325, "es")`, `ordinal(3)`, `roman(29)` | `three hundred twenty-five`, `trescientos veinticinco`, `third`, `XXIX` |
@@ -1733,16 +1760,16 @@ check = 'return Integral(P("x").pow(given.p), "x", given.start, given.start + gi
   What each can do on the way to the answer:
   - `Point`, `Vector`: `.x .y .z`, `.midpoint(q)`, `.distance(q)` (exact, `2\sqrt{13}`), `.slope(q)`, `.add .sub .times(k) .dot(v) .length()`; `area([points in order])`.
   - `SetOf`: `.union .intersect .minus`, `.has(x)`, `.size`, `.subsets()`, `.list()`.
-  - `Interval(low, high, ends)` with ends `"()"`, `"[]"`, `"[)"` or `"(]"` and `Infinity` for no end: `.or .and`, `.except(5)`, `.has(x)`, `.of("t")` to name its letter. `poly.where(sign, value)` solves a first- or second-degree inequality, and says `all real numbers` or `no solution`.
-  - `Equation`: a side is a number, a letter, `P(...)`, one polynomial over another, an unworked `Sum`/`Product`, or a name such as `"f(x)"`, `"a_n"`, `"f'(x)"`, `"y'"`, `"\\hat{y}"` (stated `\hat{y}` or `ŷ`) or `"dy/dx"` (stated `\frac{dy}{dx}` or `dy/dx`). `P("a_{n-1}")` is a letter with a subscript. It matches any equation that says the same thing, so state the form the problem asks for. `.standard()`, `.solvedFor("y")` for a letter to the first power, with numbers or letters beside it or under a fraction (1/p + 1/q = 1/f solved for q is q = fp/(p − f)), `.solvedFor("y", "f^{-1}(x)")` to write a name on the left in its place (a letter that is squared, under a root, in a log or in a power is solved for as well: see **Functions of a letter** above), `.meets(other)`; `Line(point, point or slope)`.
-  - `Inequality(left, sign, right)` is an inequality left as it is written: the answer to "write an inequality", and the one a shaded region of a plane stands for. `where` is for solving one. The sign is `<`, `<=`, `>`, `>=` or `!=`, and a side is whatever a side of an `Equation` is, with no letter underneath. `Inequality(equation, sign)` puts the sign between the two sides of an equation, so `Inequality(Line(Point(0, 1), 2), "<=")` is y ≤ 2x + 1. It matches any inequality that says the same thing, `2x + 1 >= y` or `2x - y >= -1`, and never one turned round: −y ≤ −2x − 1 says y ≥ 2x + 1. `.has(Point(1, 3))` says whether a point fits, the letters taken in the order of the alphabet, and `.has({ a: 2, c: 5 })` names them. A system is a list: `AnyOrder([Inequality(...), Inequality(...)])`, stated `y <= 2x + 1, y > -x`. On the key, `shade = [{ where = ["{}"] }]` shades where the answer holds.
-  - `Piecewise([rule, where it holds], ...)` takes two to eight pieces. A rule is a number or anything with a letter in it, and where it holds is worked out with `where` or is an `Interval`: `Piecewise([x.mul(3), Interval(0, 5, "[]")], [x.mul(2).add(5), x.where(">", 5)])`. A name can come first, `Piecewise("C(x)", ...)`. Two pieces that both hold at a number are refused. It is stated as cases, with or without `f(x) =` before them and with `\text{if }` or a comma in a row, or in a line, `3x if 0 <= x <= 5; 2x + 5 if x > 5`; its pieces in any order, and `otherwise` for where one of them holds. `.at(4)` is its value at a number. A check reads the pieces from a graph it is about: `P(figure.curves[0].fn)` and `figure.curves[0].to`.
+  - `Interval(low, high, ends)` with ends `"()"`, `"[]"`, `"[)"` or `"(]"` and `"inf"` or `"-inf"` for no end: `.or .and`, `.except(5)`, `.has(x)`, `.of("t")` to name its letter. `poly.where(sign, value)` solves a first- or second-degree inequality, and says `all real numbers` or `no solution`.
+  - `Equation`: a side is a number, a letter, `P(...)`, one polynomial over another, an unworked `Sum`/`Product`, or a name such as `"f(x)"`, `"a_n"`, `"f'(x)"`, `"y'"`, `"\\hat{y}"` (stated `\hat{y}` or `ŷ`) or `"dy/dx"` (stated `\frac{dy}{dx}` or `dy/dx`). It matches any equation that says the same thing, so state the form the problem asks for. `.standard()`, `.solvedFor("y")` for a letter to the first power, with numbers or letters beside it or under a fraction (1/p + 1/q = 1/f solved for q is q = fp/(p − f)), `.solvedFor("y", "f^{-1}(x)")` to write a name on the left in its place (a letter that is squared, under a root, in a log or in a power is solved for as well: see **Functions of a letter** above), `.meets(other)`; `Line(point, point or slope)`.
+  - `Inequality(left, sign, right)` is an inequality left as it is written: the answer to "write an inequality", and the one a shaded region of a plane stands for. `where` is for solving one. The sign is `<`, `<=`, `>`, `>=` or `!=`, and a side is whatever a side of an `Equation` is, with no letter underneath. `Inequality(equation, sign)` puts the sign between the two sides of an equation, so `Inequality(Line(Point(0, 1), 2), "<=")` is y ≤ 2x + 1. It matches any inequality that says the same thing, `2x + 1 >= y` or `2x - y >= -1`, and never one turned round: −y ≤ −2x − 1 says y ≥ 2x + 1. `.has(Point(1, 3))` says whether a point fits, the letters taken in the order of the alphabet, and `.has(record("a", 2, "c", 5))` names them. A system is a list: `AnyOrder([Inequality(...), Inequality(...)])`, stated `y <= 2x + 1, y > -x`. On the key, `shade = [{ where = ["{}"] }]` shades where the answer holds.
+  - `Piecewise([rule, where it holds], ...)` takes two to eight pieces. A rule is a number or anything with a letter in it, and where it holds is worked out with `where` or is an `Interval`: `Piecewise([3 * x, Interval(0, 5, "[]")], [2 * x + 5, x.where(">", 5)])`. A name can come first, `Piecewise("C(x)", ...)`. Two pieces that both hold at a number are refused. It is stated as cases, with or without `f(x) =` before them and with `\text{if }` or a comma in a row, or in a line, `3x if 0 <= x <= 5; 2x + 5 if x > 5`; its pieces in any order, and `otherwise` for where one of them holds. `.at(4)` is its value at a number. A check reads the pieces from a graph it is about: `P(figure.curves[0].fn)` and `figure.curves[0].to`.
   - `Sum`, `Product`, `Difference`, `Quotient`, `Power` match by how they are put together, never by their value (`.value()` works it out). `primes(n).repeated()` is 2 × 2 × 3 and `.list()` the factors; `expanded(n).places()` is 3 × 1,000 + 4 × 100.
   - `Time(text)` or `Time(11, 35, "a.m.")`: `.add(95)`, `.add(2, "h")`, `.sub`, `.until(later)` in minutes, `.hour .minute`, and `.as("24")` or `.as("12")` for the same time on the other clock, 7:15 p.m. as 19:15. A time written with a.m. or p.m. is stated with one.
   - `Amount(5, "ft", 3, "in")`: `.to("in")` is the number, `.as("ft", "in")` the amount in those units, `.add .sub .times .cmp`. Lengths, weights, capacities and times, customary and metric, each within its own kind.
   - `divide(a, b)`: `.quotient`, `.remainder`. `Ratio`: `.simplest()`, `.times(k)`, `.total()`, `.share(40)`.
   - `Matrix`: `.add .sub .mul` (a matrix or a number), `.transpose()`, `.det()`, `.inverse()`, `.entry(row, column)`.
-  - `Logic`: `->`, `<->`, `~`, `&`, `|` or the words `not and or`: `.converse() .inverse() .contrapositive() .not()`, `.table()` (the last column, T and F, rows from all true down), `.value({ p: true })`, `.equivalent(other)`, `.always()`.
+  - `Logic`: `->`, `<->`, `~`, `&`, `|` or the words `not and or`: `.converse() .inverse() .contrapositive() .not()`, `.table()` (the last column, T and F, rows from all true down), `.value(record("p", true))`, `.equivalent(other)`, `.always()`.
   - `words` reads back with `number("forty-six")`, and `roman("XXIX")` is 29.
 
 - **Standard methods:** a check calls these and does not carry the method itself.
@@ -1752,37 +1779,37 @@ check = 'return Integral(P("x").pow(given.p), "x", given.start, given.start + gi
 | a set of data | `Data(list)`: `.mean() .median() .mode() .range() .min() .max() .q1() .q3() .iqr() .five() .outliers() .whiskers() .mad() .sd(kind) .variance(kind)` with kind `"sample"` or `"population"`, `.frequency(x)`, `.count`. Quartiles are the medians of the halves with the middle value left out, or `.q1("inclusive")`. `.line(ys)` is the line of best fit (`.slope .intercept .at(x) .equation()`), `.r(ys)` the correlation |
 | counting and chance | `factorial(n)`, `arrange(n, r)`, `choose(n, r)`, exact however large, and with a letter for n; `binomial(n, p)`: `.exactly(k) .atMost(k) .atLeast(k) .between(a, b) .mean() .sd()` |
 | areas under a curve | `normal(mean, sd)`, `tDist(df)`, `chiSquare(df)`, `fDist(df1, df2)`: `.below(x) .above(x) .between(a, b) .outside(a, b) .beyond(x)` (both tails), `.cutoff(area below)`. Not exact: round them |
-| whole parts | `floor(x)`, `ceil(x)`, `mod(a, b)`, `rounded(x, to, "up")` or `"down"`, `significant(x, figures)`, exact on fractions. `Math.floor`, `Math.ceil` and `Math.round` refuse a worked-out decimal too near the line to call, as `0.7 / 0.1` is |
+| whole parts | `floor(x)`, `ceil(x)`, `mod(a, b)`, `rounded(x, to, "up")` or `"down"`, `significant(x, figures)`, exact on fractions |
 | equations and regions | `solve(rows)`: each row the numbers in front of the letters, then what they come to. `corners(rows)`: each row `[a, b, "<=", c]` for ax + by ≤ c, giving the corners as points; `greatest(list, by)` and `least(list, by)` pick one, and refuse a tie unless told what it gives |
 | zeros, slopes and areas of any curve | `zero(f, low, high)`, `zeros(f, low, high)`, `minimum(f, low, high)` and `maximum` (`.at .value`), `derivative(f, at)`, `integral(f, low, high)`, where `f` is a function, a `P`, or a function of a letter built with `sin`, `ln`, `root` and the rest. Not exact: round them. A `P` has `.derivative()`, `.integral()` and `.integral(a, b)`, `.turningPoints()` and `limit(f, at)`, exact: see **Polynomials** above |
 | networks | `Network(["AB 4", "BC 2", "AC 5"])`, each road its two ends and its length: `.tree()` (`.weight .roads`), `.shortest("A", "C")` (`.length .path`), `.colors()`, `.degree("A")`, `.odd()`, `.total()`, `.connected()`. A set of roads is a network too |
-| trees, relations, machines | `Tree(figure.tree)`, branches as the picture takes them: `.chance("R", "R")`, `.chance(function (path) { return path[0] !== path[1]; })`, `.paths()` (`.path .chance`), `.leaves`. `Relation([[1, 4], [2, 5], [1, 6]])`: `.function() .oneToOne() .domain() .range() .outputs(1)`. `Machine(["× 3", "+ 2"])`: `.out(4)`, `.in(14)`, and `.out(P("x"))` for its rule |
+| trees, relations, machines | `Tree(figure.tree)`, branches as the picture takes them: `.chance("R", "R")`, `.paths()` (`.path .chance`), so `sum(map(filter(Tree(figure.tree).paths(), "w", w.path[0] != w.path[1]), "w", w.chance))` is the chance the two draws differ, `.leaves`. `Relation([[1, 4], [2, 5], [1, 6]])`: `.function() .oneToOne() .domain() .range() .outputs(1)`. `Machine(["× 3", "+ 2"])`: `.out(4)`, `.in(14)`, and `.out(P("x"))` for its rule |
 | pyramids, matching | `bricks([[""], ["", ""], [3, 5, 4]])` fills a number pyramid in, rows from the top: `[0][0]` is its top brick. `pairing([["3/4", "1/2"], ["0.5", "0.75"]])` gives, for each thing of the first list, the place of its equal in the second: 2, 1 |
 | schedules, packing | `Schedule(["A 3", "B 2 A", "C 4 A B"])`, each job its name, its time and the jobs before it: `.length() .critical() .start("C") .finish .late .slack`, and `.paths()`, every chain of jobs from a first to a last. `packed(sizes, room)` fills bins first-fit, or with `"decreasing"`, `"next"`, `"best"`, `"worst"` |
 | votes and seats | `Election(["12 ABC", "8 BCA", "5 CAB"])`: `.plurality() .borda() .runoff() .pairwise() .condorcet()`, `.first("A") .points("A") .prefer("A", "B") .majority()`. `apportion(populations, seats, "hamilton")`, or `"jefferson"`, `"adams"`, `"webster"`, `"huntington-hill"`. `power(weights, quota, "banzhaf")` or `"shapley"` |
 | a number inside built text | `show(x, "decimal")`, `tex(x)`, `x.show(form)`, `x.tex()`; `scientific(x)` gives `.mantissa` and `.power` |
 | shapes and their kinds | `Shape([[0, 0], [5, 0], [8, 4], [3, 4]])` or `Shape("hexagon")`: `.name` (the most exact, `rhombus`), `.sides .regular .convex .right .acute .obtuse .parallel` (pairs of parallel sides), `.symmetry` (lines of symmetry) `.turns` (its order of turn symmetry), `.bySides` and `.byAngles` for a triangle, `.is("rectangle")`. `always("square", "rhombus")` says whether a shape of one kind is always, sometimes or never one of the other; `"es"` last gives `siempre`, `a veces`, `nunca` |
-| always, sometimes or never | `claim(P("x^2"), ">", P("x"), "real")` for polynomials, exact, over `"real"`, `"integer"`, `"whole"`, `"counting"`, `"even"`, `"odd"`, `"positive"`, `"negative"` or an `Interval`; `claim(function (n) { ... }, "whole")` tries cases, which shows sometimes when it finds a case each way and decides a list or a span such as `[1, 20]`; `divides(3, P("n^3 - n"), "integer")` |
+| always, sometimes or never | `claim(P("x^2"), ">", P("x"), "real")` for polynomials, exact, over `"real"`, `"integer"`, `"whole"`, `"counting"`, `"even"`, `"odd"`, `"positive"`, `"negative"`, an `Interval` or a span of whole numbers such as `[1, 20]`; `divides(3, P("n^3 - n"), "integer")` |
 | patterns | `Pattern(["star", "heart", "heart", "star", "?"])`: `.unit .period .missing .next .at(k)`, `.mistake` (the place of the one thing that breaks it, from 1) and `.belongs` (what goes there) |
 | moves of the plane | `image([[1, 2], [4, 2]], "reflect over the x-axis", "translate 3, -2")`: each move in turn, `translate a, b`, `reflect over` the x-axis, the y-axis, `y = x`, `y = -x`, `x = 2` or `y = -1`, `rotate 90` (180, 270; `clockwise`; `about (1, 1)`), `dilate 2` (`about (1, 1)`) |
-| arguments, studies, samples | `inference(["p -> q", "~q"], "~p")` names the form: modus ponens, modus tollens, hypothetical syllogism, disjunctive syllogism and the rest, and the fallacies affirming the consequent and denying the antecedent; `follows(premises, conclusion)` is true or false from the truth table. `study({ assigned: true })` is an experiment (`whole`: a census, `asked`: a survey, else an observational study); `sampling({ every: 10 })` a systematic sample (`random`, `groups = "each"` stratified, `"whole"` cluster, `volunteers`, `easy` convenience) |
+| arguments, studies, samples | `inference(["p -> q", "~q"], "~p")` names the form: modus ponens, modus tollens, hypothetical syllogism, disjunctive syllogism and the rest, and the fallacies affirming the consequent and denying the antecedent; `follows(premises, conclusion)` is true or false from the truth table. `study(record("assigned", true))` is an experiment (`whole`: a census, `asked`: a survey, else an observational study); `sampling(record("every", 10))` a systematic sample (`random`, `groups = "each"` stratified, `"whole"` cluster, `volunteers`, `easy` convenience) |
 
-  Where two answers are equally right (two shortest trees, a tie for the last seat, a tied vote), the method refuses and says so: change the numbers or ask for what is not in doubt. `sort()` with nothing in its brackets orders numbers as words and is refused: use `Data(list).sorted()` or `sort(function (a, b) { return a - b; })`.
+  Where two answers are equally right (two shortest trees, a tie for the last seat, a tied vote), the method refuses and says so: change the numbers or ask for what is not in doubt. `sort(list)` and `Data(list).sorted()` put numbers in order, the smallest first.
 
 ```
 answer = '\left(\frac{1}{2}, 3\right)'             # the midpoint of (-3, 4) and (4, 2). "(0.5, 3)" matches too
 show_as = "math"
-check = 'return Point(given.ax, given.ay).midpoint(Point(given.bx, given.by));'
+check = 'Point(given.ax, given.ay).midpoint(Point(given.bx, given.by))'
 answer = 'x \ge \frac{5}{3}'                        # Solve 3x - 4 >= 1. "[5/3, ∞)" matches too
 show_as = "math"
-check = 'return P("x").mul(given.a).sub(given.b).where(">=", given.c);'
+check = '(P("x") * given.a - given.b).where(">=", given.c)'
 answer = "1:10 p.m."                               # starts 11:35 a.m. and lasts 95 minutes
-check = 'return Time(given.start).add(given.minutes);'
+check = 'Time(given.start).add(given.minutes)'
 answer = "64"                                      # the median of times = [9, 72, 105, 64, 8]
-check = 'return Data(given.times).median();'
+check = 'Data(given.times).median()'
 answer = "0.8907"                                  # the area below z = 1.23, to four decimal places
 show_as = "decimal"
-check = 'return rounded(normal().below(given.z), 0.0001);'
+check = 'rounded(normal().below(given.z), 0.0001)'
 ```
 
 - **Always, sometimes or never:** a check that answers with one of these words decides it with `always`, `claim` or `divides`. One that returns a word it typed is refused or sent back to be looked at: trying a few cases cannot show always, and a word typed in a check checks nothing. Where a trapezoid is one of the kinds and the answer turns on it, say which definition the class uses, `always("parallelogram", "trapezoid", "inclusive")` (at least one pair of parallel sides) or `"exclusive"` (exactly one), and the math engine refuses to guess.
@@ -1799,60 +1826,44 @@ proof = [
 ]
 proof_show = "statements"
 answer = "sometimes"                               # Always, sometimes or never: a rhombus is a square
-check = 'return always("rhombus", "square");'
+check = 'always("rhombus", "square")'
 answer = "always"                                  # Always, sometimes or never: n^2 + n is even, for a whole number n
-check = 'return divides(2, P("n^2 + n"), "whole");'
+check = 'divides(2, P("n^2 + n"), "whole")'
 answer = "affirming the consequent"                # If it rains the field is wet. The field is wet, so it rained.
-check = 'return inference(["p -> q", "q"], "p");'
+check = 'inference(["p -> q", "q"], "p")'
 ```
 
-- **Powers and logarithms:** `F(2).pow(-3)` is 1/8 and `F(8).pow(F(2, 3))` is 4. `log(8, 2)` is 3, the power of 2 that gives 8: the number first, then its base. Both are exact and never hand back a near decimal: `F(8).pow(F(1, 2))` is 2√2, and where no fraction is the power, the log stays as it is. `log(6, 2)` is log₂ 6, stated `\log_2 6`, `\frac{\ln 6}{\ln 2}` or `1 + \log_2 3`. `ln(x)` is the natural log, and `E` is e. `Math.E` is a decimal near e and `log` refuses it by name: `ln(3)`, not `log(3, Math.E)`.
-- **Rounded decimals:** where the answer is a decimal no fraction gives exactly, the problem's text says what to round to, the check works the value with `Math` and rounds it with `rounded(value, to)`, and the problem has `show_as = "decimal"`. `to` is what it rounds to: `0.001` for three decimal places, `100` for the nearest hundred, `F(1, 4)` for the nearest quarter, and nothing for the nearest whole number. A half rounds away from zero. `rounded` takes a fraction, `root(2)` or `PI` as well, and rounds those exactly. It refuses a decimal the computer worked out that lies too near a half to call: work that one with `F`. `significant(value, 3)` rounds to three significant figures the same way, finding the step from the size of the value: `significant(F(1, 13983816), 3)` is 0.0000000715, and a third argument `"up"` or `"down"` says which way.
+- **Powers and logarithms:** `2 ^ -3` is 1/8 and `8 ^ (2 / 3)` is 4. `log(8, 2)` is 3, the power of 2 that gives 8: the number first, then its base. Both are exact and never hand back a near decimal: `8 ^ (1 / 2)` is 2√2, and where no fraction is the power, the log stays as it is. `log(6, 2)` is log₂ 6, stated `\log_2 6`, `\frac{\ln 6}{\ln 2}` or `1 + \log_2 3`. `ln(x)` is the natural log, and `E` is e.
+- **Rounded decimals:** where the answer is a decimal no fraction gives exactly, the problem's text says what to round to, the check works the value out and rounds it with `rounded(value, to)`, and the problem has `show_as = "decimal"`. `to` is what it rounds to: `0.001` for three decimal places, `100` for the nearest hundred, `1 / 4` for the nearest quarter, and nothing for the nearest whole number. A half rounds away from zero. `rounded` takes a fraction, `root(2)` or `PI` as well, and rounds those exactly. `significant(value, 3)` rounds to three significant figures the same way, finding the step from the size of the value: `significant(1 / 13983816, 3)` is 0.0000000715, and a third argument `"up"` or `"down"` says which way.
 
 ```
 answer = "-5/2"                                    # Solve 4^x = 1/32
-check = 'return log(F(1, 32), 4);'
+check = 'log(1 / 32, 4)'
 answer = "0.778"                                   # Evaluate log 6. Round to three decimal places
 show_as = "decimal"
-check = 'return rounded(Math.log10(6), 0.001);'
+check = 'rounded(log(6, 10), 0.001)'
 answer = "4603"                                    # the model h = -8005 ln(P / 101300), at P = 57000, to the nearest meter
-check = 'return rounded(-8005 * Math.log(given.pressure / 101300));'
+check = 'rounded(-8005 * ln(given.pressure / 101300))'
 answer = "1.41"                                    # the diagonal of a unit square, to the nearest hundredth
 show_as = "decimal"
-check = 'return rounded(root(1 + 1), 0.01);'
+check = 'rounded(root(1 + 1), 0.01)'
 ```
 
-- **One answer on every computer:** a check runs when the pack is checked and when its page is built, never in the page: the page shows what the build worked out, so it opens the same in any viewer, with no network. `check_answers.mjs` and `build_page.py` run every check twice, as the computer runs it and in an interpreter that runs it a step at a time. They refuse a check that gives another answer, keeps another value or fails in the interpreter, so the key is the same whichever computer builds the page. What a device does its own way is taken out of a check's hands, and each refusal says what to write instead:
-  - **`Math` is the same on every device.** `Math.sin`, `Math.log`, `Math.exp`, `Math.pow`, `Math.hypot` and the rest give the correctly rounded number, where a device's own may differ in the last digit. `**` is refused, since a device rounds it its own way: write `Math.pow(1.05, 30)`, or `F(2).pow(64)`, which is exact at any size.
-  - **Numbers at random come from a seed.** `Math.random()` is refused, since the answer would change each time. `var draw = random(given.seed);` gives the same numbers every time, on every device: `draw()` is from 0 up to 1, `draw.whole(1, 6)` a whole number from 1 to 6, `draw.pick(list)` one of a list and `draw.shuffled(list)` the list in a drawn order. The problem states the seed.
-  - **A date has no time zone and no now.** `new Date("2028-03-01")`, `new Date("2028-03-01T14:30")` and `new Date(2028, 2, 1)` (the month counts from 0) are that date as written, on every device, and `getDay()`, `getHours()` and the rest read it back the same way. `new Date()` and `Date.now()` are refused, since the answer would change with the day. A date in text is written year first; `"March 1, 2028"` is refused, and the 30th of February is no date.
-  - **A sort compares with a number:** `sort(function (a, b) { return a - b; })`, and `a.cmp(b)` for exact numbers. A comparison that answers true or false (`a > b`) orders a list one way on one device and another way on the next, and is refused.
-  - **Nothing is written the device's way.** `toLocaleString`, `localeCompare` and `Intl` are refused. The key writes a number each language's way itself: return the number.
-  - **A check is written in the JavaScript of 2019,** which the interpreter reads: `var`, `let` and `const`, arrow functions, classes, templates, spread. Newer writing is refused by name, in every place, with the older way: `a?.b`, `a ?? b`, `a ||= b`, `12n` (`F` is exact at any size), `1_000` and a look-behind in a pattern. So is a function newer than some devices: `list.at(-1)` (write `list[list.length - 1]`), `findLast`, `toSorted`, `toReversed`, `Object.hasOwn`, the methods of a set. Anything else the interpreter cannot read, such as a field declared in a class, is refused on the command line.
-  - **A check has the names this guide lists and what it declares itself.** `console`, `setTimeout`, `fetch`, `structuredClone`, `window`, `globalThis`, `process` and `require` are there in some places and not in others, and are refused. A check's own `var window = ...` is its own.
-  - **How far a check may go:** 1,000,000 turns of its loops and calls, and calls 100 deep. The turns are counted, so a check is stopped at the same place on a fast device and a slow one. One that needs more is doing by brute force what a shorter way does: stop the loop where the answer is found, loop over fewer numbers, or count with a formula. A check that never ends is stopped after 2 seconds on the command line, and the rest of the pack is still checked; a page stops it, names its problem and still checks the others.
+- **One answer on every computer:** a check runs when the pack is checked and when its page is built, never in the page: the page shows what the build worked out, so it opens the same in any viewer, with no network. The math engine works every check out exactly, with no numbers drawn at random and no clock, so the key is the same whichever computer builds the page, and on any day.
 
 ```
-answer = "4"                                       # how many of 30 spins of a spinner numbered 1 to 6 land on 6, drawn from seed 7
-check = '''
-var spin = random(given.seed), sixes = 0;
-for (var turn = 0; turn < given.spins; turn++) { if (spin.whole(1, given.sides) === given.sides) { sixes += 1; } }
-return sixes;
-'''
-answer = "121"                                     # the days from start = "2027-11-01" to end = "2028-03-01"
-check = 'return (new Date(given.end) - new Date(given.start)) / known(86400000);'
 answer = "55, 58, 59"                              # the three fastest of times = [58, 61, 55, 64, 59], fastest first
-check = 'return given.times.slice().sort(function (a, b) { return a - b; }).slice(0, given.places);'
+check = 'slice(sort(given.times), 0, given.places)'
 answer = "4.32"                                    # 1 dollar at 5% a year for 30 years, to the nearest cent
 show_as = "decimal"
-check = 'return rounded(Math.pow(1 + given.percent / 100, given.years), 0.01);'
+check = 'rounded((1 + given.percent / 100) ^ given.years, 0.01)'
 ```
 
 ## Checks in the DSL (`checker = "dsl"`)
 
-A pack, a plan or an items file can have its checks worked out by the Rust math engine: `checker = "dsl"` at the top. The checks are then written in a small math language that is not JavaScript, and everything else in the pack stays as it is: givens, kept values, traps, cross checks, pictures, parts, versions, the rules on numbers and on writing an answer down. `check_answers.mjs` runs it the same way, and so does a page. The `math-engine` skill teaches this language in full, with worked items, the way from a JavaScript check and what each message means; this section is its summary.
+Every check of a pack, a plan or an items file is worked out by the Rust math engine, and written in its small math language. `checker = "dsl"` at the top of a file names that language, and may be left out; JavaScript checks are no longer run, and `checker = "js"` is refused. Everything else in the pack is as the sections above say: givens, kept values, traps, cross checks, pictures, parts, versions, the rules on numbers and on writing an answer down. `check_answers.mjs` runs every check, and `build_page.py` runs them again as it builds the page. The `math-engine` skill teaches this language in full, with worked items, the way from a JavaScript check and what each message means; this section is its summary.
 
-**Which one to use.** `"js"` is the default, and what every section above describes. Use `"dsl"` when each check fits the math engine's declarative language. It reads numbers as exact (`2/3` is two thirds, `0.1` is a tenth), preserves strict real domains throughout, and holds units to what they measure: an area in `ft` or a length in `sq ft` is refused. The DSL now covers the full classroom helper surface (exact arithmetic, units, polynomials and rational expressions, equations and inequalities, elementary functions and calculus, geometry, data and distributions, matrices, sequences, logic and discrete math). A pack uses one engine for all its checks; stay on `"js"` when a check needs arbitrary JavaScript loops, custom closures, `Date`, `random`, or procedural `Math` code.
+**What it holds to.** It reads numbers as exact (`2/3` is two thirds, `0.1` is a tenth), preserves strict real domains throughout, and holds units to what they measure: an area in `ft` or a length in `sq ft` is refused. It covers the classroom helpers: exact arithmetic, units, polynomials and rational expressions, equations and inequalities, elementary functions and calculus, geometry, data and distributions, matrices, sequences, logic and discrete math. It has no loop, no function of your own, no clock and no number drawn at random: `math-engine.md` says what to write in their place, under "What the language lacks".
 
 **How a check reads.** Each line is `let name = value`. The last line is the answer, with no `return`. There is no `var`, no loop and no `;`. `#` starts a comment.
 
@@ -1866,23 +1877,23 @@ trap = "given.eaten / given.slices"      # what a student with the gap gives
 ```
 
 - **Numbers and signs.** `+ - * /`, `^` for a power, and `mod(a, b)` for a remainder. A comparison is `== != < <= > >=`, joined with `&&`, `||` and `!`. A choice is written `if mod(given.n, 2) == 0 { "even" } else { "odd" }`, and an `else` is always given. Text is written in double quotes.
-- **Stated answers.** A stated number is read as in JavaScript, however it is written: `0.75`, `3/4`, `75%`, `\frac{3}{4}`, `8\frac{2}{3}`, alone, in a list (`\frac{1}{2}, \frac{3}{4}`), in roots (`\pm\frac{1}{2}`) and in a point. The same answers are refused, with the same notes: a fraction not in lowest terms where the key prints it as written (`6/8`, `\frac{6}{8}`, `1/2, 6/8`), a percent stated without its sign, and an answer in LaTeX that is no number and has no `show_as = "math"` (`\pm 3`, `(\frac{3}{2}, 3)`, `\infty`). A limit that is no number is stated `does not exist`, `DNE` or `\text{does not exist}`.
+- **Stated answers.** A stated number is read however it is written: `0.75`, `3/4`, `75%`, `\frac{3}{4}`, `8\frac{2}{3}`, alone, in a list (`\frac{1}{2}, \frac{3}{4}`), in roots (`\pm\frac{1}{2}`) and in a point. These answers are refused, each with a note: a fraction not in lowest terms where the key prints it as written (`6/8`, `\frac{6}{8}`, `1/2, 6/8`), a percent stated without its sign, and an answer in LaTeX that is no number and has no `show_as = "math"` (`\pm 3`, `(\frac{3}{2}, 3)`, `\infty`). A limit that is no number is stated `does not exist`, `DNE` or `\text{does not exist}`.
 - **Lists and points.** A list is `[a, b, c]`, and its first item is `xs[0]`. `let (l, w, h) = figure.edges` names the items of a list. `Point(x, y)` has `.x` and `.y`. `map(xs, "n", step)` and `filter(xs, "n", test)` take a step to each item or keep the ones that fit. `sort`, `slice`, `contains`, `positionOf`, `positionOfLargest` and `positionOfSmallest` order, cut, search and place a list, and `split`, `join`, `startsWith`, `endsWith` and `lastWord` read words. `math-engine.md` shows each, under "Lists and words".
-- **A fraction as it is written.** `Fraction(a, b)` and `Mixed(w, a, b)` take `.over(d)`, `.mixed()`, `.improper()` and `.simplest()` as in JavaScript, and in the DSL also `.decimal()`, the same amount in decimal notation (shown with `show_as = "decimal"`, and refused for a fraction such as 1/3 with no decimal that ends), `.equivalent(other)`, whether two fractions name the same amount, and `.words()`, the fraction in Florida's word form, four-thirds, or with `.words("numeral")` its numeral-word form, 4 thirds (shown with `show_as = "text"`, for a top from 1 to 20 and a bottom from 2 to 12). `Fraction("four-thirds")` and `Fraction("4 thirds")` read either form back as 4/3, keeping the top and bottom as written. Each passes a proved check the check names: `.over` and `.simplest` the equivalence check, `.mixed` and `.improper` the mixed-number check, `.decimal` the decimal check, `.equivalent` the equivalence check, and `.words` and reading words the word-form check. A rewriting that leaves the writing as it was names none: writing a fraction down, 7/100 over 100, or 3/4 in lowest terms or as a mixed number.
+- **A fraction as it is written.** `Fraction(a, b)` and `Mixed(w, a, b)` take `.over(d)`, `.mixed()`, `.improper()` and `.simplest()`, and also `.decimal()`, the same amount in decimal notation (shown with `show_as = "decimal"`, and refused for a fraction such as 1/3 with no decimal that ends), `.equivalent(other)`, whether two fractions name the same amount, and `.words()`, the fraction in Florida's word form, four-thirds, or with `.words("numeral")` its numeral-word form, 4 thirds (shown with `show_as = "text"`, for a top from 1 to 20 and a bottom from 2 to 12). `Fraction("four-thirds")` and `Fraction("4 thirds")` read either form back as 4/3, keeping the top and bottom as written. Each passes a proved check the check names: `.over` and `.simplest` the equivalence check, `.mixed` and `.improper` the mixed-number check, `.decimal` the decimal check, `.equivalent` the equivalence check, and `.words` and reading words the word-form check. A rewriting that leaves the writing as it was names none: writing a fraction down, 7/100 over 100, or 3/4 in lowest terms or as a mixed number.
 - **Units.** A unit goes with its number: `qty(given.l, "ft")`. Quantities multiply into `sq ft` and `cu ft`, and adding a length to an area is refused. `unit(q, "in")` puts an amount into another unit of the same kind, and `q / qty(1, "min")` is the plain number of minutes in it. An answer whose `unit` is another unit of the same kind is turned into it before it is compared: a check that gives 3 ft confirms 36 with `unit = { en = "in" }`.
 - **Kept values, known facts and numbers to leave out.** `keep("each", each, "money")` stands alone on a line, and so does `extra(given.blue)`. The form named in a `keep` is one of `integer`, `fraction`, `mixed`, `decimal`, `money`, `percent`, `scientific`, `repeating`, `math`, `set` and `text`. `known(60)` marks a number the problem takes as known, inside the line that uses it: `given.h * known(60)`.
 - **Exact numbers.** Use `PI^2`, `E`, `sqrt(x)`, `root(x, n)` or `x^(1/3)`. Root indices run from 1 to 64. An odd root of a negative number is real, so `root(-2, 3)` gives −∛2. Use `show_as = "math"` for an exact expression. Round only where asked, as in `round(PI^2, 2)` or `rounded(PI^2, 0.01)` for 9.87.
 - **Logs and exponentials.** `ln(8) / ln(2)` and `log(8, 2)` both give 3. Give the number first and the base second. Both must be positive and the base must differ from 1. Use products and quotients of rational numbers, roots, π and e. `exp(ln(12) - ln(3))` gives 4. On symbolic expressions, `pow(2, P("n").add(3))` matches `8 \cdot 2^n`, negative constant bases shift by integers (`8(-1/2)^{n-1}` matches `-16(-1/2)^n`), and positive constant factors pull out of `ln(...)` while preserving the original real domain and rational holes.
 - **Polynomials and rational expressions.** `P(given.e)` reads a given such as `e = "3(2x - 4) + 5x"`. `P(1, 5, 6)` means x² + 5x + 6, with coefficients from the highest power down. Polynomials and rational functions support `+`, `-`, `*`, `/`, `.add`, `.sub`, `.mul`, `.div`, `.pow`, `.at`, `.top()`, `.bottom()`, `.factored(...)`, `.dividedBy`, `.quotient`, `.remainder`, `.vertex()`, `.vertexForm()`, `.standard()`, `.as(...)`, `.anyForm()`, `.turningPoints()`, `.maxima()`, `.minima()`, `.inflections()`, `asymptotes(f)`, `holes(top, bottom)`, `sigma(...)`, `nthTerm(...)`, as well as `poly_eval`, `poly_deriv`, `poly_anti`, `poly_int` and `poly_gcd`.
-- **Elementary functions, calculus and limits.** `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, `asin`, `acos`, `atan`, `ln`, `log`, `exp`, `pow`, `sqrt`, `root` and `abs` work symbolically on expressions while keeping strict real domains (`root(P("x").pow(2))` matches `|x|` and refuses `x`, unless the pack says `letters = { x = "positive" }`, as in a JavaScript check). The stated answer has nothing left to do in it, as in JavaScript: `\sqrt{12x^3}`, `\sin x\cot x`, `\frac{6\sin x}{4}`, `\sec^2 x - 1` for tan²x, `\sin^2 x + \cos^2 x` for 1, `\sqrt{x^2 - 2x + 1}` for |x − 1|, `\sqrt[6]{x^2}` for ∛|x|, `|x|^2` for x², `\ln 2 + 2\ln 3` for ln 18 and `e^1 - 1` are refused, and the check says what it gives. The DSL's own printing of its answer is taken where it reads back as the same function. It prints its answer finished, as JavaScript does: `1` for sin²x + cos²x, `5\sqrt{3x}` for √(12x) + √(27x), `|x - 1|` for √((x − 1)²), `\cot x` for csc x · cos x, `2^{n + 1}` for 3 · 2ⁿ − 2ⁿ and `\arctan x + C` for the antiderivative of 1/(x² + 1), and `\frac{1}{2}\sqrt{\frac{S}{\pi}}` for √(S/4π). Where the shorter form is another function, it prints what the check built: `\sin x\cdot \cot x` has no value at 0 and cos x has one, so cos x is not its key. `.derivative()` and `.integral()` / `.integral(a, b)` handle polynomials, rationals, elementary functions, substitution, integration by parts, partial fractions and convergent improper integrals. `limit(f, at)` and one-sided `limit(f, at, "+")` / `limit(f, at, "-")` accept finite points, `"inf"` and `"-inf"` using exact directed limits, asymptotics, L'Hôpital's rule, squeeze arguments and oscillation checks. For numerical roots and extrema over a bounded interval, use `rounded(zero(f, low, high), step)`, `rounded(zeros(f, low, high), step)`, `rounded(zeros(f, low, high)[k], step)`, and `maximum(f, low, high)` / `minimum(f, low, high)` (with `.at` and `.value`, rounded when irrational). `rounded(integral(f, low, high), step)` works an area in decimals where no antiderivative is found, also where a root comes to zero at an end: `root(1 - x^2)` from 0 to 1 is π/4, 0.785. A root that is below zero between the ends, or that comes to zero under a fraction, is refused. An exact area with a log of a cosine in it, as `tan(x).integral(2, 3)`, rounds too, the cosine of a number there being in radians.
+- **Elementary functions, calculus and limits.** `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, `asin`, `acos`, `atan`, `ln`, `log`, `exp`, `pow`, `sqrt`, `root` and `abs` work symbolically on expressions while keeping strict real domains (`root(P("x") ^ 2)` matches `|x|` and refuses `x`, unless the pack says `letters = { x = "positive" }`). The stated answer has nothing left to do in it: `\sqrt{12x^3}`, `\sin x\cot x`, `\frac{6\sin x}{4}`, `\sec^2 x - 1` for tan²x, `\sin^2 x + \cos^2 x` for 1, `\sqrt{x^2 - 2x + 1}` for |x − 1|, `\sqrt[6]{x^2}` for ∛|x|, `|x|^2` for x², `\ln 2 + 2\ln 3` for ln 18 and `e^1 - 1` are refused, and the check says what it gives. The math engine's own printing of its answer is taken where it reads back as the same function. It prints its answer finished: `1` for sin²x + cos²x, `5\sqrt{3x}` for √(12x) + √(27x), `|x - 1|` for √((x − 1)²), `\cot x` for csc x · cos x, `2^{n + 1}` for 3 · 2ⁿ − 2ⁿ and `\arctan x + C` for the antiderivative of 1/(x² + 1), and `\frac{1}{2}\sqrt{\frac{S}{\pi}}` for √(S/4π). Where the shorter form is another function, it prints what the check built: `\sin x\cdot \cot x` has no value at 0 and cos x has one, so cos x is not its key. `.derivative()` and `.integral()` / `.integral(a, b)` handle polynomials, rationals, elementary functions, substitution, integration by parts, partial fractions and convergent improper integrals. `limit(f, at)` and one-sided `limit(f, at, "+")` / `limit(f, at, "-")` accept finite points, `"inf"` and `"-inf"` using exact directed limits, asymptotics, L'Hôpital's rule, squeeze arguments and oscillation checks. For numerical roots and extrema over a bounded interval, use `rounded(zero(f, low, high), step)`, `rounded(zeros(f, low, high), step)`, `rounded(zeros(f, low, high)[k], step)`, and `maximum(f, low, high)` / `minimum(f, low, high)` (with `.at` and `.value`, rounded when irrational). `rounded(integral(f, low, high), step)` works an area in decimals where no antiderivative is found, also where a root comes to zero at an end: `root(1 - x^2)` from 0 to 1 is π/4, 0.785. A root that is below zero between the ends, or that comes to zero under a fraction, is refused. An exact area with a log of a cosine in it, as `tan(x).integral(2, 3)`, rounds too, the cosine of a number there being in radians.
 - **Solving.** `solve(p)` and `.roots()` give the distinct real roots in ascending order, including elementary equations and derivatives (`f.derivative().roots()`). `solve(P(1, 0, 0, -2))` gives ∛2. `solve_complex(p)` and `.complexRoots()` include nonreal roots, so `solve_complex(P(1, 0, 2))` gives ±i√2. `Equation(left, right).solvedFor(letter)` isolates a letter in linear, rational, polynomial and elementary equations (including two-sided derivative equations). Write ∅ for no roots. Use a space after the comma for `1, 250` as `1,250` is one number. The checker refuses a problem if it cannot prove the complete solution set. The optional `math` statement for a real equation still requires degree at most two after exclusions.
 - **Complex numbers.** Write `I * sqrt(2)` or `Complex(0, sqrt(2))`. Use `re(z)`, `im(z)`, `conj(z)` and `abs(z)` (or `.re`, `.im`, `.conj()`, `.abs()`, `.arg()`) for the parts, conjugate, magnitude and angle.
-- **Angles.** In the DSL, `sin(18)`, `sin(deg(18))`, `sin(degrees(18))` and `sin(PI/10)` agree. Plain numbers give degrees and multiples of π give radians. `sin`, `cos`, `tan`, `sec`, `csc` and `cot` are exact at multiples of ¾° where defined. `asin`, `acos` and `atan` return the principal angle in radians; `asin.all`, `acos.all`, `atan.all` and `Every` build general solutions (`.within(...)`, `.inDegrees()`, `.letter(...)`). `in_degrees(asin(1/2))` gives 30.
-- **Equations, inequalities and structured answers.** `Equation`, `Line`, `Inequality`, `Piecewise`, `solve_ineq(a, b, ">")`, `p.where(">=", c)` (including quadratic and multi-ray solutions), `Interval(low, low_closed, high, high_closed)` or `Interval(low, high, "[)")` with `"inf"` and `"-inf"`, `Fraction`, `Mixed`, `Ratio`, `Time`, `Amount`, `Groups`, `AnyOrder`, `Ordered`, `Sum`, `Difference`, `Product`, `Quotient`, `Power`, `expanded`, `primePowers`, `Integral` and `Sigma` work as in `"js"`.
+- **Angles.** `sin(18)`, `sin(deg(18))`, `sin(degrees(18))` and `sin(PI/10)` agree. Plain numbers give degrees and multiples of π give radians. `sin`, `cos`, `tan`, `sec`, `csc` and `cot` are exact at multiples of ¾° where defined. `asin`, `acos` and `atan` return the principal angle in radians; `asin.all`, `acos.all`, `atan.all` and `Every` build general solutions (`.within(...)`, `.inDegrees()`, `.letter(...)`). `in_degrees(asin(1/2))` gives 30.
+- **Equations, inequalities and structured answers.** `Equation`, `Line`, `Inequality`, `Piecewise`, `solve_ineq(a, b, ">")`, `p.where(">=", c)` (including quadratic and multi-ray solutions), `Interval(low, low_closed, high, high_closed)` or `Interval(low, high, "[)")` with `"inf"` and `"-inf"`, `Fraction`, `Mixed`, `Ratio`, `Time`, `Amount`, `Groups`, `AnyOrder`, `Ordered`, `Sum`, `Difference`, `Product`, `Quotient`, `Power`, `expanded`, `primePowers`, `Integral` and `Sigma` work as the sections above say.
 - **Classroom helpers.** `F`, `abs`, `floor`, `ceil`, `round`, `rounded`, `significant`, `min`, `max`, `sum`, `prod`, `len`, `range`, `gcd`, `lcm`, `factorial`, `choose`, `arrange`, `primes`, `is_prime`, `divide`, `greatest`, `least`, `Data` (and `mean`, `median`, `mode`, `quartiles`, `variance`, `sample_variance`, `linreg`), `binomial`, `binomial_pmf`, `binomial_cdf`, `normal`, `tDist`, `chiSquare`, `fDist`, `Matrix` (`det`, `transpose`, `inv`, `solve_linear`, `solve`, `corners`), `Point`, `Vector` (`dist`, `midpoint`, `slope`, `line_through`, `dot`, `cross`, `polygon_area`, `area`), `Shape`, `image`, `always`, `claim`, `divides`, `Logic`, `inference`, `follows`, `study`, `sampling`, `Network`, `Schedule`, `Election`, `apportion`, `power`, `packed`, `Tree`, `Relation`, `Machine`, `Pattern`, `bricks`, `pairing`, `sides`, `polygon`, `solid`, `cut`, `building`, `folds`, `nearest`, `voronoi`, `coin`, `words`, `number`, `ordinal`, `roman`, `set`, `SetOf`, `contains` and `intersect`.
 - **Answers that vary.** With `varies = true` the check is handed the student's answer as `answer` and returns true or false: `answer > 1/3 && answer < 1/2`. `fits(given.a / given.b)` is true when the answer is that number in any written form, for "write 3/4 another way".
 
-A message that names a JavaScript method names it as the page engine does. In the DSL the same thing is written in the forms above.
+A message may name a JavaScript method, as the kit's own code names it. In a check the same thing is written in the forms above.
 
 ## Items without a page
 
@@ -1899,10 +1910,10 @@ lines = [                          # other words you will give whose math is to 
 id = "retry"
 text = "Find 2/3 + 1/6."
 answer = "5/6"
-check = 'return F(2, 3).add(F(1, 6));'
+check = "2 / 3 + 1 / 6"
 ```
 
-With `checker = "dsl"` at the top, the checks are written as in the section above. Run `node check_answers.mjs --items items.toml`. Every item's answer is worked out by its check and every line is read as a problem's words are. Give nothing while the run ends with a `FAIL` or a `look`.
+The checks are written as in the section above. Run `node check_answers.mjs --items items.toml`. Every item's answer is worked out by its check and every line is read as a problem's words are. Give nothing while the run ends with a `FAIL` or a `look`.
 
 ## Rules only you can keep
 

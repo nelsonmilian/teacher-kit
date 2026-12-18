@@ -24,11 +24,10 @@ KIT = ROOT / "plugins" / "teacher-kit"
 SKILLS = KIT / "skills"
 
 # skill: (scripts from src/, files and folders from reference/)
-# "web" means the page kit in web/, which lands in scripts/web/. Its tests stay behind, and so does the algebra
-# library (web/vendor, loaded by algebra.mjs): a second opinion for the tests only, which never ships.
+# "web" means the page kit in web/, which lands in scripts/web/. Its tests stay behind.
 PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "lookup.py", "privacy_scan.py", "web", "web/wasm/math_engine.wasm"]
 # What checks a few items given in a chat, with no page: check_answers.mjs --items, which reads them with pack_file.py.
-ITEMS = ["check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "pack_file.py", "lookup.py", "privacy_scan.py", "web/core.js", "web/sval.min.js", "web/sval.LICENSE", "web/wasm/math_engine.wasm"]
+ITEMS = ["check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "pack_file.py", "lookup.py", "privacy_scan.py", "web/core.js", "web/wasm/math_engine.wasm"]
 NEEDS = {
     "kit-check": (["env_check.py"], []),
     "create-enrichment": (ITEMS, ["pack-format.md"]),
@@ -57,7 +56,7 @@ def script_files(name):
         for file in sorted((ROOT / "web").rglob("*")):
             # The map's own script and styles come in by name, for the standards-map skill; web/wasm, by name too.
             inside = file.relative_to(ROOT / "web").parts
-            if file.is_file() and "test" not in inside and "vendor" not in inside and "wasm" not in inside and file.name != "algebra.mjs" and not file.name.startswith("map."):
+            if file.is_file() and "test" not in inside and "wasm" not in inside and not file.name.startswith("map."):
                 yield file, KIT / "scripts" / "web" / file.relative_to(ROOT / "web")
     else:
         yield ROOT / "src" / name, KIT / "scripts" / name

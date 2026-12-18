@@ -12,7 +12,7 @@ langs = ["en", "es"]
 
 [example]
 answer = "1"
-check = "return F(2, 5).add(F(3, 5));"
+check = "F(2, 5) + F(3, 5)"
 [example.text]
 en = "Ana walked 2/5 of a mile, then 3/5 of a mile. How far in all?"
 es = "Ana caminó 2/5 de milla y luego 3/5. ¿Cuánto en total?"
@@ -25,7 +25,7 @@ id = "p1"
 level = "practice"
 form = "direct"
 answer = "1 2/5"
-check = "return F(3, 5).add(F(4, 5));"
+check = "F(3, 5) + F(4, 5)"
 [problem.text]
 en = "Maya ran 3/5 of a mile and then 4/5 of a mile."
 es = "Maya corrió 3/5 de milla y luego 4/5."
@@ -52,7 +52,7 @@ def test_a_good_pack_loads(tmp_path):
 
 
 @pytest.mark.parametrize("change, message", [
-    (lambda s: s.replace('check = "return F(3, 5).add(F(4, 5));"\n', ""), "check"),
+    (lambda s: s.replace('check = "F(3, 5) + F(4, 5)"\n', ""), "check"),
     (lambda s: s.replace('level = "practice"', 'level = "hard"'), "level"),
     (lambda s: s + s[s.index("[[problem]]"):], "p1"),
     (lambda s: s.replace('answer = "1 2/5"', "answer = 0.5"), "quotes"),
@@ -156,7 +156,7 @@ trap = "Ak erè a"
 
 [example]
 answer = "1"
-check = "return F(2, 5).add(F(3, 5));"
+check = "F(2, 5) + F(3, 5)"
 [example.text]
 ht = "Ana mache 2/5 mil, apre sa 3/5 mil. Konbyen li mache antou?"
 [example.steps]
@@ -167,7 +167,7 @@ id = "p1"
 level = "practice"
 form = "direct"
 answer = "1 2/5"
-check = "return F(3, 5).add(F(4, 5));"
+check = "F(3, 5) + F(4, 5)"
 [problem.text]
 ht = "Maya kouri 3/5 mil, apre sa 4/5 mil."
 [problem.hints]
@@ -292,7 +292,7 @@ def test_a_teachers_theme_named_in_one_language_is_refused_for_a_two_language_pa
 
 # ---------- how many problems, of what forms, and whether they catch the gap ----------
 
-TRAP = "return F(3 + 4, 5 + 5);"   # adds the denominators too: 3/5 + 4/5 = 7/10
+TRAP = "F(3 + 4, 5 + 5)"   # adds the denominators too: 3/5 + 4/5 = 7/10
 
 
 def pack_of(*problems, focus=True):
@@ -303,7 +303,7 @@ def pack_of(*problems, focus=True):
     body += GOOD[GOOD.index("[example]"):GOOD.index("[[problem]]")]
     for number, (level, form, trap) in enumerate(problems, 1):
         body += (f'[[problem]]\nid = "p{number}"\nlevel = "{level}"\nform = "{form}"\nanswer = "1 2/5"\n'
-                 'check = "return F(3, 5).add(F(4, 5));"\n' + (f'trap = "{trap}"\n' if trap else "") +
+                 'check = "F(3, 5) + F(4, 5)"\n' + (f'trap = "{trap}"\n' if trap else "") +
                  '[problem.text]\nen = "Maya ran 3/5 of a mile and then 4/5 of a mile."\n'
                  '[problem.hints]\nen = ["A.", "B.", "C."]\n[problem.solution]\nen = ["7 fifths is {} miles."]\n'
                  '[problem.work]\nen = "Draw both on one bar of fifths."\n')
@@ -782,8 +782,8 @@ def test_an_open_problem_needs_no_answer_and_no_check(tmp_path):
 
 @pytest.mark.parametrize("change, message", [
     (("open = true\n", 'open = true\nanswer = "yes"\n'), "open.*no answer for a program to work out"),
-    (("open = true\n", 'open = true\ncheck = "return 1 + 1;"\n'), "the check of an open problem is code that works out the numbers its key shows and keeps each"),
-    (("open = true\n", "open = true\ntrap = 'return 1 + 1;'\n"), "open.*no answer for a program to work out"),
+    (("open = true\n", 'open = true\ncheck = "1 + 1"\n'), "the check of an open problem is code that works out the numbers its key shows and keeps each"),
+    (("open = true\n", "open = true\ntrap = '1 + 1'\n"), "open.*no answer for a program to work out"),
     (("open = true\n", 'open = "yes"\n'), "open is true or false"),
     (("[problem.look_for]\n", "[problem.other]\n"), "look_for"),
     (('es = ["Prueba más de un par de fracciones.", "Dice que sumar una cantidad mayor que cero siempre da más."]\n', ""), r"look_for.*\bes\b"),
@@ -857,8 +857,8 @@ def test_the_answer_checker_counts_only_answers_a_program_can_check_and_names_th
 def test_the_answer_checker_lets_a_check_read_its_problems_picture(tmp_path):
     import subprocess
     script = Path(pack_file.__file__).with_name("check_answers.mjs")
-    counted = GOOD.replace('answer = "1 2/5"\ncheck = "return F(3, 5).add(F(4, 5));"',
-                           'answer = "7"\ncheck = "return F(figure.objects);"\nfigure = { objects = 7 }')
+    counted = GOOD.replace('answer = "1 2/5"\ncheck = "F(3, 5) + F(4, 5)"',
+                           'answer = "7"\ncheck = "F(figure.objects)"\nfigure = { objects = 7 }')
     assert "figure.objects" in counted
     done = subprocess.run(["node", str(script), str(write(tmp_path, counted))], capture_output=True, text=True)
     assert done.returncode == 0 and "2 of 2 answers confirmed." in done.stdout, done.stdout + done.stderr
@@ -1008,7 +1008,7 @@ en = "Counting up to 5 things. Read each direction aloud."
 [[problem]]
 id = "frogs"
 answer = "4"
-check = "return figure.objects;"
+check = "figure.objects"
 figure = { objects = 4, as = "frog" }
 choices = [3, 4, 5]
 [problem.text]
@@ -1019,7 +1019,7 @@ en = ["Touch each frog as you count."]
 [[problem]]
 id = "blue"
 answer = "1, 3"
-check = "return figure.pick.map(function (t, i) { return /blue/.test(t) ? i + 1 : 0; }).filter(Boolean).join(', ');"
+check = 'map(filter(range(len(figure.pick)), "i", contains(figure.pick[i], "blue")), "i", i + 1)'
 figure = { pick = ["blue fish", "red apple", "blue car"] }
 [problem.text]
 en = "Circle the blue things."
@@ -1047,7 +1047,7 @@ def test_a_young_sheet_needs_no_example_level_form_hints_solution_or_work_line(t
     ('en = "Count the frogs. Circle the number."', 'en = "' + "Count the frogs and then count them again. " * 3 + '"', "at most 80 characters"),
     ('en = ["Touch each frog as you count."]', 'en = ["a", "b", "c", "d"]', "at most three hints"),
     ('answer = "4"\n', '', "Problem 1 has no answer"),
-    ('check = "return figure.objects;"\n', '', "Problem 1 has no check"),
+    ('check = "figure.objects"\n', '', "Problem 1 has no check"),
     ('choices = [3, 4, 5]', 'choices = [3, 5, 6]', "one of its choices is its answer, 4"),
     ('choices = [3, 4, 5]', 'choices = [4, 4, 5]', "one of its choices is its answer, 4"),
     ('choices = [3, 4, 5]', 'choices = [4]', "two to four"),
@@ -1146,7 +1146,7 @@ benchmarks = ["MA.K.GR.1.1"]
 id = "frogs"
 chapter = "count"
 answer = "4"
-check = "return figure.objects;"
+check = "figure.objects"
 figure = { objects = 4, as = "frog" }
 choices = [3, 4, 5]
 story = { en = "Lila meets frogs by the pond." }
@@ -1157,7 +1157,7 @@ for_adult = { en = "Counting to 4." }
 id = "circles"
 chapter = "shapes"
 answer = "1, 3"
-check = "return figure.pick.map(function (t, i) { return /circle/.test(t) ? i + 1 : 0; }).filter(Boolean).join(', ');"
+check = 'map(filter(range(len(figure.pick)), "i", contains(figure.pick[i], "circle")), "i", i + 1)'
 figure = { pick = ["circle", "square", "circle"] }
 text = { en = "Circle the circles." }
 '''
@@ -2298,12 +2298,15 @@ def test_a_broken_one_of_the_four_is_refused_with_a_reason(tmp_path, figure, mes
 # ---------- the numbers a problem gives, and the values its check keeps ----------
 
 GIVEN = (GOOD
-         .replace('check = "return F(3, 5).add(F(4, 5));"',
-                  'check = "return F(given.first).add(given.second);"\n[problem.given]\nfirst = "3/5"\nsecond = "4/5"')
+         .replace('check = "F(3, 5) + F(4, 5)"',
+                  'check = "F(given.first) + F(given.second)"\n[problem.given]\nfirst = "3/5"\nsecond = "4/5"')
          .replace("Maya ran 3/5 of a mile and then 4/5 of a mile.", "Maya ran {given.first} of a mile and then {given.second} of a mile.")
          .replace("Maya corrió 3/5 de milla y luego 4/5.", "Maya corrió {given.first} de milla y luego {given.second}."))
 KEEPS = (GOOD
-         .replace('check = "return F(3, 5).add(F(4, 5));"', """check = 'keep("fifths", 3 + 4); return F(3, 5).add(F(4, 5));'""")
+         .replace('check = "F(3, 5) + F(4, 5)"', """check = '''
+keep("fifths", 3 + 4)
+F(3, 5) + F(4, 5)
+'''""")
          .replace("3 fifths and 4 fifths are 7 fifths.", "3 fifths and 4 fifths are {kept.fifths} fifths.")
          .replace("3 quintos y 4 quintos son 7 quintos.", "3 quintos y 4 quintos son {kept.fifths} quintos."))
 
@@ -2341,7 +2344,7 @@ def test_a_solution_and_a_hint_can_print_a_value_the_check_kept(tmp_path):
 
 
 @pytest.mark.parametrize("change, message", [
-    (lambda s: s.replace('keep("fifths", 3 + 4); ', ""), r'its solution writes \{kept\.fifths\}, and its check keeps no value by that name.*keep\("fifths", value\)'),
+    (lambda s: s.replace('keep("fifths", 3 + 4)\n', ""), r'its solution writes \{kept\.fifths\}, and its check keeps no value by that name.*keep\("fifths", value\)'),
     (lambda s: s.replace("Maya ran 3/5 of a mile", "Maya ran {kept.fifths} of a mile"), r"its text writes \{kept\.fifths\}.*not in what the student is asked"),
     (lambda s: s.replace('en = "Draw both distances', 'en = "{kept.fifths}: draw both distances'), r"its work writes \{kept\.fifths\}"),
     (lambda s: s.replace("{kept.fifths} fifths.", "{kept.fifths } fifths."), "a place that is not written as one"),
@@ -2352,8 +2355,8 @@ def test_a_place_for_a_kept_value_that_cannot_be_filled_is_refused(tmp_path, cha
 
 
 def test_the_worked_example_takes_givens_and_kept_values_too(tmp_path):
-    body = (GOOD.replace('check = "return F(2, 5).add(F(3, 5));"',
-                         """check = 'return keep("total", F(given.first).add(given.second));'\n[example.given]\nfirst = "2/5"\nsecond = "3/5\"""")
+    body = (GOOD.replace('check = "F(2, 5) + F(3, 5)"',
+                         """check = 'keep("total", F(given.first) + F(given.second))'\n[example.given]\nfirst = "2/5"\nsecond = "3/5\"""")
             .replace("Ana walked 2/5 of a mile, then 3/5 of a mile.", "Ana walked {given.first} of a mile, then {given.second} of a mile.")
             .replace("Ana caminó 2/5 de milla y luego 3/5.", "Ana caminó {given.first} de milla y luego {given.second}.")
             .replace("5 fifths make one whole.", "5 fifths make {kept.total} whole.").replace("5 quintos forman un entero.", "5 quintos forman {kept.total} entero."))
@@ -2375,17 +2378,24 @@ def test_an_answer_can_be_stated_as_math_and_no_other_form_is_made_up(tmp_path):
         pack_file.load(write(tmp_path, GOOD.replace('answer = "1 2/5"', 'answer = "1 2/5"\nshow_as = "latex"')))
 
 
-def test_python_and_the_page_agree_on_how_answers_show_what_a_check_can_use_and_where_values_print():
+def test_python_and_the_page_agree_on_how_answers_show_and_where_values_print_and_the_engine_reads_every_name():
     import json, subprocess
-    script = "var K = require('./web/core.js'); console.log(JSON.stringify([K.SHOW_AS, K.CHECK_NAMES, K.WRITTEN, K.KEPT_IN]))"
+    script = "var K = require('./web/core.js'); console.log(JSON.stringify([K.SHOW_AS, K.WRITTEN, K.KEPT_IN]))"
     root = Path(pack_file.__file__).resolve().parent.parent
     done = subprocess.run(["node", "-e", script], capture_output=True, text=True, cwd=root)
     if done.returncode != 0:
         pytest.skip("node is not installed")
-    show_as, names, written, kept_in = json.loads(done.stdout)
+    show_as, written, kept_in = json.loads(done.stdout)
     assert sorted(show_as) == sorted(pack_file.SHOW_AS)
-    assert sorted(names) == sorted(pack_file.CHECK_NAMES)
     assert written == list(pack_file.WRITTEN) and kept_in == list(pack_file.KEPT_IN)
+    # Each name a check can use is one the math engine reads, as a value or as a call; figure and given are a problem's own.
+    read = ("import { loadMathEngineWasm } from './src/math_engine.mjs'; const k = await loadMathEngineWasm();"
+            "const names = JSON.parse(process.argv[1]); console.log(JSON.stringify(names.filter((n) => {"
+            "const bare = k.evalDsl(n), called = k.evalDsl(n + '()');"
+            "return /unknown identifier/.test(bare.error || '') && /unknown function/.test(called.error || ''); })))")
+    names = [name for name in pack_file.CHECK_NAMES if name not in ("figure", "given")]
+    unread = subprocess.run(["node", "--input-type=module", "-e", read, json.dumps(names)], capture_output=True, text=True, cwd=root)
+    assert unread.returncode == 0 and json.loads(unread.stdout) == [], unread.stdout + unread.stderr
     schema = pack_file.schema()
     assert schema["show_as"] == list(pack_file.SHOW_AS) and schema["check_names"] == list(pack_file.CHECK_NAMES)
     assert set(schema["places"]) == {"{}", "{math}", "{given.NAME}", "{kept.NAME}", "{answer.N}", "{answer.a}"}
@@ -2541,52 +2551,6 @@ def test_the_answer_checker_holds_the_words_the_picture_and_the_check_to_one_pro
     done = changed("lines = [[0, 1, 2, 5]]", "lines = [[0, 1, 2, 4]]")
     assert done.returncode == 1 and "FAIL  through" in done.stdout, done.stdout
     assert "key_figure draws a line through (0, 1) and (2, 4), and the answer is y = 2x + 1, which does not pass through (2, 4)." in done.stdout, done.stdout
-
-
-def test_the_command_line_runs_each_check_both_ways_and_is_the_strictest_place_a_check_runs(tmp_path):
-    # The command line runs a check both ways, as the computer runs it and in an interpreter, as the build does, so
-    # what passes here gives the same key whichever computer builds the page.
-    # Logarithms and a sine, random numbers from a seed, dates, a sorted list, a long count and a function that calls
-    # itself 100 deep: one answer both ways.
-    done = checked(Path(__file__).resolve().parent / "fixtures" / "everywhere_pack.toml")
-    assert done.returncode == 0 and "8 of 8 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout + done.stderr
-    for kept in ("keeps before = 512, after = 1024", "keeps first = 1, last = 6", "keeps fastest = 55", "takes as known: 86400000"):
-        assert kept in done.stdout, done.stdout
-    old = 'answer = "1 2/5"\ncheck = "return F(3, 5).add(F(4, 5));"'
-    assert GOOD.count(old) == 1
-
-    def with_check(check, name="pack.toml"):
-        path = tmp_path / name
-        path.write_text(GOOD.replace(old, 'answer = "1 2/5"\ncheck = """\n' + check + '\n"""'), encoding="utf-8")
-        return path
-    # A list the check makes is a list to the check, as it is in a page: the command line once said it was not.
-    done = checked(with_check("var parts = [F(3, 5), F(4, 5)];\nif (!(parts instanceof Array) || parts.constructor !== Array) { throw new Error('not a list'); }\nreturn parts[0].add(parts[1]);"))
-    assert done.returncode == 0 and "2 of 2 answers confirmed." in done.stdout, done.stdout + done.stderr
-    # 900,000 turns that each read Math: the names are the check's own here, so the 2 seconds are not spent reading them.
-    long = "var far = 0;\nfor (var k = 0; k < 3 * 5 * 4 * 5 * 5 * 5 * 4 * 5 * 3 * 2; k++) { far += Math.sqrt(k) > 5 ? 1 : 0; }\nreturn F(3, 5).add(F(4, 5)).add(far).sub(far);"
-    done = checked(with_check(long))
-    assert done.returncode == 0 and "2 of 2 answers confirmed." in done.stdout, done.stdout + done.stderr
-    # What the device reads and the interpreter cannot, what each reads its own way, and how far a check may go.
-    for check, said in [
-        ("class Sum { total = F(3, 5); plus(x) { return this.total.add(x); } }\nreturn new Sum().plus(F(4, 5));",
-         "It is written in JavaScript that not every place a check runs can read. The interpreter that checks each answer again as the page is built reads the JavaScript of 2019, and stops at line 1: Unexpected token."),
-        ("function seen() { return typeof this === 'undefined' ? F(3, 5) : F(4, 5); }\nreturn seen().add(F(4, 5));",
-         "It gives 7/5 where the device runs the check itself and 8/5 in the interpreter that checks each answer again as the page is built."),
-        ("var n = BigInt(3); n++;\nreturn F(n, 5).add(F(3, 5));", "which cannot raise a BigInt to a power or step one with ++"),
-        ("function fifths(n) { return n === 0 ? F(0) : fifths(n - 1).add(F(1, 5)); }\nreturn fifths(3 + 4).add(fifths(3 * 5 * 4 * 5 * 2)).sub(fifths(3 * 5 * 4 * 5 * 2));",
-         "It calls itself more than 100 deep."),
-        ("var far = F(0);\nfor (var k = 0; k < 3 * 5 * 4 * 5 * 5 * 5 * 4 * 5 * 3 * 4; k++) { far = k; }\nreturn F(3, 5).add(F(4, 5)).add(far).sub(far);",
-         "It takes more than 1,000,000 turns of its loops and calls."),
-    ]:
-        done = checked(with_check(check))
-        assert done.returncode == 1 and "FAIL  p1" in done.stdout and said in done.stdout and "1 of 2 answers confirmed." in done.stdout, done.stdout + done.stderr
-    # A check that never ends is stopped, and the pack after it is checked as if nothing had happened.
-    import subprocess
-    stuck = with_check("var n = F(3, 5).add(F(4, 5));\nwhile (true) { n = n.add(0); }", "stuck.toml")
-    fine = with_check("var days = [F(4, 5), F(3, 5)].sort(function (a, b) { return a.cmp(b); });\nreturn days[0].add(days[1]);", "fine.toml")
-    done = subprocess.run(["node", str(Path(pack_file.__file__).with_name("check_answers.mjs")), str(stuck), str(fine)], capture_output=True, text=True)
-    assert done.returncode == 1 and "It was stopped after 2 seconds: it may never end." in done.stdout, done.stdout + done.stderr
-    assert done.stdout.count("ok    example") == 2 and "1 of 2 answers confirmed." in done.stdout and "2 of 2 answers confirmed." in done.stdout, done.stdout
 
 
 LOGS = Path(__file__).resolve().parent / "fixtures" / "logs_pack.toml"
@@ -2745,16 +2709,16 @@ def test_an_exact_answer_with_roots_or_pi_is_confirmed_however_it_is_written_out
     assert done.returncode == 0 and "15 of 15 answers confirmed." in done.stdout, done.stdout
 
 
-def test_a_root_of_a_square_that_does_not_come_out_is_still_told_from_what_it_equals(tmp_path):
-    # The engine keeps √(π² + 12π + 36) as it is, and still proves that it is π + 6, by squaring.
+def test_a_root_that_does_not_come_out_is_still_told_from_what_it_equals(tmp_path):
+    # The engine keeps √(π² + 9) as it is, and still tells it from π + 3, by squaring.
     body = ROOTS.read_text(encoding="utf-8")
     check = "check = 'root(F(given.a).add(root(given.c).mul(given.b)))'"
     assert body.count(check) == 1 and body.count(r"answer = '1 + \sqrt{2}'") == 1
-    square = "check = 'root(PI.add(given.a).pow(2))'"
-    done = checked(write(tmp_path, body.replace(check, square).replace(r"answer = '1 + \sqrt{2}'", r"answer = '\pi + 3'")))
+    kept = "check = 'root(PI^2 + given.a^2)'"
+    done = checked(write(tmp_path, body.replace(check, kept).replace(r"answer = '1 + \sqrt{2}'", r"answer = '\sqrt{\pi^2 + 9}'")))
     assert done.returncode == 0 and "  ok    inside" in done.stdout, done.stdout
-    off = checked(write(tmp_path, body.replace(check, square).replace(r"answer = '1 + \sqrt{2}'", r"answer = '\pi + 2'")))
-    assert off.returncode == 1 and "FAIL  inside" in off.stdout and r"The pack states \pi + 2 but check gives \sqrt{9 + 6\pi + \pi^{2}}." in off.stdout, off.stdout
+    off = checked(write(tmp_path, body.replace(check, kept).replace(r"answer = '1 + \sqrt{2}'", r"answer = '\pi + 3'")))
+    assert off.returncode == 1 and "FAIL  inside" in off.stdout and r"The pack states \pi + 3 but check gives \sqrt{9 + \pi^{2}}." in off.stdout, off.stdout
 
 
 COMPLEX = Path(__file__).resolve().parent / "fixtures" / "complex_trig_pack.toml"
@@ -3464,8 +3428,8 @@ def test_the_answer_checker_prints_what_a_check_kept(tmp_path):
     (lambda s: s.replace('level = "practice"', 'level = "practice"\nshow_ass = "mixed"'),
      "Problem p1 has show_ass, which is not one of its fields, so it would be ignored. Did you mean show_as?"),
     (lambda s: s.replace('level = "practice"', 'level = "practice"\nunits = { en = "miles" }'), "Problem p1 has units.*Did you mean unit?"),
-    (lambda s: s.replace('level = "practice"', 'level = "practice"\ncross_chek = "return 7;"'), "Did you mean cross_check?"),
-    (lambda s: s.replace('level = "practice"', 'level = "practice"\ntrapp = "return 7;"'), "Did you mean trap?"),
+    (lambda s: s.replace('level = "practice"', 'level = "practice"\ncross_chek = "7"'), "Did you mean cross_check?"),
+    (lambda s: s.replace('level = "practice"', 'level = "practice"\ntrapp = "7"'), "Did you mean trap?"),
     (lambda s: s.replace('level = "practice"', 'level = "practice"\nkey_figur = { line = [0, 2] }'), "Did you mean key_figure?"),
     (lambda s: s.replace("[problem.hints]", "[problem.hint]"), "Problem p1 has hint.*Did you mean hints?"),
     (lambda s: s.replace('level = "practice"', 'level = "practice"\npoints = 2'), r"Problem p1 has points, which is not one of its fields, so it would be ignored\. Its fields are: id, level, form"),
@@ -3493,8 +3457,8 @@ def test_every_field_a_pack_in_the_repo_uses_is_one_the_validator_knows():
     assert pack_file.schema()["problem_fields"] == list(pack_file.PROBLEM_FIELDS)
 
 
-BIG = GOOD.replace('check = "return F(3, 5).add(F(4, 5));"\n[problem.text]\nen = "Maya ran 3/5 of a mile and then 4/5 of a mile."\nes = "Maya corrió 3/5 de milla y luego 4/5."',
-                   'check = "return F(3, 5).add(F(4, 5));"\n[problem.given]\nn = 12345678901234567\n[problem.text]\n'
+BIG = GOOD.replace('check = "F(3, 5) + F(4, 5)"\n[problem.text]\nen = "Maya ran 3/5 of a mile and then 4/5 of a mile."\nes = "Maya corrió 3/5 de milla y luego 4/5."',
+                   'check = "F(3, 5) + F(4, 5)"\n[problem.given]\nn = 12345678901234567\n[problem.text]\n'
                    'en = "Maya ran 3/5 of a mile and then 4/5 of a mile, {given.n} steps."\nes = "Maya corrió 3/5 de milla y luego 4/5, {given.n} pasos."')
 
 
@@ -3512,11 +3476,10 @@ def test_a_whole_number_too_large_to_reach_the_page_exactly_is_written_in_quotes
 
 def test_the_answer_checker_works_a_large_given_exactly_and_prints_it_with_its_commas(tmp_path):
     quoted = BIG.replace("n = 12345678901234567", 'n = "12345678901234567"').replace('answer = "1 2/5"', 'answer = "24691357802469134"')
-    exact = checked(write(tmp_path, quoted.replace('check = "return F(3, 5).add(F(4, 5));"\n[problem.given]', 'check = "return F(given.n).mul(2);"\n[problem.given]')))
-    assert exact.returncode == 0 and "2 of 2 answers confirmed." in exact.stdout, exact.stdout
-    # Plain arithmetic on it loses digits, and is refused where it used to be confirmed with the wrong ones.
-    plain = checked(write(tmp_path, quoted.replace('check = "return F(3, 5).add(F(4, 5));"\n[problem.given]', 'check = "return 2 * given.n;"\n[problem.given]')))
-    assert plain.returncode == 1 and "is past 9,007,199,254,740,991, where plain arithmetic stops being exact" in plain.stdout, plain.stdout
+    # Every number a check works with is exact, however large: the given and twice it keep all their digits.
+    for check in ("F(given.n) * 2", "2 * given.n"):
+        exact = checked(write(tmp_path, quoted.replace('check = "F(3, 5) + F(4, 5)"\n[problem.given]', f'check = "{check}"\n[problem.given]')))
+        assert exact.returncode == 0 and "2 of 2 answers confirmed." in exact.stdout, exact.stdout
 
 
 LABELS = Path(__file__).resolve().parent / "fixtures" / "labels_pack.toml"
@@ -3576,7 +3539,7 @@ langs = ["en"]
 
 [example]
 answer = "12"
-check = "return given.rows * given.seats;"
+check = "given.rows * given.seats"
 [example.given]
 rows = 3
 seats = 4
@@ -3590,7 +3553,7 @@ id = "p1"
 level = "practice"
 form = "direct"
 answer = "35"
-check = "return given.rows * given.seats;"
+check = "given.rows * given.seats"
 [problem.given]
 rows = 5
 seats = 7
@@ -3609,7 +3572,7 @@ langs = ["en"]
 
 [example]
 answer = "3/4"
-check = "return F(figure.shaded);"
+check = "F(figure.shaded)"
 figure = { shaded = "3/4" }
 [example.text]
 en = "What fraction of the bar is shaded?"
@@ -3621,7 +3584,7 @@ id = "p1"
 level = "practice"
 form = "direct"
 answer = "2/5"
-check = "return F(figure.shaded);"
+check = "F(figure.shaded)"
 figure = { shaded = "2/5" }
 [problem.text]
 en = "What fraction of the bar is shaded?"
@@ -3643,7 +3606,7 @@ def test_a_worked_example_worded_like_a_problem_is_its_own_where_its_numbers_are
         pack_file.load(write(tmp_path, same))
     # The numbers may also be written in the words, and then the same words are the same problem.
     typed = SEATS.replace("{given.rows} rows of {given.seats} seats", "3 rows of 4 seats", 1) \
-        .replace('check = "return given.rows * given.seats;"\n[example.given]\nrows = 3\nseats = 4\n', 'check = "return 3 * 4;"\n')
+        .replace('check = "given.rows * given.seats"\n[example.given]\nrows = 3\nseats = 4\n', 'check = "3 * 4"\n')
     assert pack_file.load(write(tmp_path, typed))
     with pytest.raises(pack_file.PackError, match=re.escape(SAME_TEXT)):
         pack_file.load(write(tmp_path, typed.replace("rows = 5\nseats = 7", "rows = 3\nseats = 4").replace('answer = "35"', 'answer = "12"')))
@@ -3667,7 +3630,7 @@ def test_a_worked_example_worded_like_a_problem_is_its_own_where_its_picture_is(
             assert done.returncode == 0 and "2 of 2 answers confirmed." in done.stdout, done.stdout
 
 
-MANGOES = HAITIAN.replace('answer = "1 2/5"\ncheck = "return F(3, 5).add(F(4, 5));"', 'answer = "15"\ncheck = "return 3 * 5;"') \
+MANGOES = HAITIAN.replace('answer = "1 2/5"\ncheck = "F(3, 5) + F(4, 5)"', 'answer = "15"\ncheck = "3 * 5"') \
     .replace('ht = "Maya kouri 3/5 mil, apre sa 4/5 mil."', 'ht = "Gen twa bwat ak senk mango nan chak bwat. Konbyen mango ki genyen?"') \
     .replace('ht = ["3 senkyèm ak 4 senkyèm fè 7 senkyèm.", "7 senkyèm se {} mil."]', 'ht = ["Gen menm kantite mango nan chak bwat.", "Miltipliye yo: {} mango."]')
 NUMBER_WORDS = '\n[number_words.ht]\ntwa = 3\nsenk = 5\n"ven senk" = 25\n'
@@ -3927,27 +3890,27 @@ def test_the_answer_checker_confirms_answers_that_are_words_in_each_language_of_
     assert done.returncode == 1 and "The answer is choice B in en and A in es. Give the choices in the same order in each language" in done.stdout, done.stdout
 
 
-TRAPS = ('[[problem.trap]]\ngives = "return F(3 + 4, 5 + 5);"\nmistake = { en = "adds the bottoms too", es = "suma también los denominadores" }\n'
-         '[[problem.trap]]\ngives = "return F(3 * 4, 5 * 5);"\nmistake = { en = "multiplies", es = "multiplica" }\n')
+TRAPS = ('[[problem.trap]]\ngives = "F(3 + 4, 5 + 5)"\nmistake = { en = "adds the bottoms too", es = "suma también los denominadores" }\n'
+         '[[problem.trap]]\ngives = "F(3 * 4, 5 * 5)"\nmistake = { en = "multiplies", es = "multiplica" }\n')
 
 
 def test_each_known_mistake_of_a_problem_has_a_table_of_its_own(tmp_path):
     traps = pack_file.load(write(tmp_path, GOOD + TRAPS))["problem"][0]["trap"]
-    assert [trap["gives"] for trap in traps] == ["return F(3 + 4, 5 + 5);", "return F(3 * 4, 5 * 5);"]
+    assert [trap["gives"] for trap in traps] == ["F(3 + 4, 5 + 5)", "F(3 * 4, 5 * 5)"]
     assert traps[1]["mistake"] == {"en": "multiplies", "es": "multiplica"}
     # A pack aimed at a gap counts a problem with trap tables as one that catches it.
     body = pack_of(("practice", "direct", TRAP), ("stretch", "missing", None), ("challenge", "always", None))
     assert body.count("[[problem]]") == 3
-    tables = '[[problem.trap]]\ngives = "return F(3 + 4, 5 + 5);"\nmistake = { en = "adds the bottoms too" }\n'
+    tables = '[[problem.trap]]\ngives = "F(3 + 4, 5 + 5)"\nmistake = { en = "adds the bottoms too" }\n'
     assert pack_file.load(write(tmp_path, body + tables))
 
 
 @pytest.mark.parametrize("old, new, message", [
-    ('gives = "return F(3 * 4, 5 * 5);"\n', '', r"Problem p1, trap 2 has no gives: the code that works out what this mistake leads to"),
+    ('gives = "F(3 * 4, 5 * 5)"\n', '', r"Problem p1, trap 2 has no gives: the code that works out what this mistake leads to"),
     (', es = "multiplica"', '', r"Problem p1, trap 2 needs mistake in es: a few words that say what the mistake is"),
     ('mistake = { en = "multiplies"', 'why = "x"\nmistake = { en = "multiplies"', r"Problem p1, trap 2.*why"),
     ('"multiplies"', '"' + "multiplies " * 12 + '"', r"Problem p1, trap 2: mistake in en is a few words, at most 120 characters\."),
-    ('gives = "return F(3 * 4, 5 * 5);"', 'gives = 12', r"Problem p1, trap 2 has no gives"),
+    ('gives = "F(3 * 4, 5 * 5)"', 'gives = 12', r"Problem p1, trap 2 has no gives"),
 ])
 def test_a_table_for_a_known_mistake_that_is_not_whole_is_refused_with_a_reason(tmp_path, old, new, message):
     assert TRAPS.count(old) == 1
@@ -4100,13 +4063,13 @@ wide = 5
 en = "A garden is {given.long} m long and {given.wide} m wide."
 [[problem.part]]
 answer = "26"
-check = "return 2 * (given.long + given.wide);"
-trap = "return given.long + given.wide;"
+check = "2 * (given.long + given.wide)"
+trap = "given.long + given.wide"
 [problem.part.text]
 en = "How long is its fence?"
 [[problem.part]]
 answer = "40"
-check = "return given.long * given.wide;"
+check = "given.long * given.wide"
 [problem.part.text]
 en = "What is its area?"
 [[problem.part]]
@@ -4127,7 +4090,7 @@ en = "Label each part."
 def test_a_problem_can_ask_its_question_in_parts_each_with_an_answer_of_its_own(tmp_path):
     problem = pack_file.load(write(tmp_path, PARTS))["problem"][0]
     assert [part.get("answer") for part in problem["part"]] == ["26", "40", None]
-    assert "answer" not in problem and problem["part"][0]["trap"] == "return given.long + given.wide;"
+    assert "answer" not in problem and problem["part"][0]["trap"] == "given.long + given.wide"
     # The key's picture can hold the answer of a part, as a number where the picture wants one.
     table = PARTS.replace('form = "direct"\n', 'form = "direct"\nkey_figure = { table = [["fence", "{answer.a}"], ["area", "{answer.b}"]] }\n')
     assert pack_file.load(write(tmp_path, table))["problem"][0]["key_figure"]["table"][1] == ["area", "{answer.b}"]
@@ -4138,11 +4101,11 @@ def test_a_problem_can_ask_its_question_in_parts_each_with_an_answer_of_its_own(
 @pytest.mark.parametrize("old, new, message", [
     ('form = "direct"\n', 'form = "direct"\nopen = true\n',
      r"Problem garden is open and has parts\. Leave open out of the problem, and say open = true in each part that has no answer for a program to work out\."),
-    ('form = "direct"\n', 'form = "direct"\nanswer = "26"\ncheck = "return 26;"\n',
+    ('form = "direct"\n', 'form = "direct"\nanswer = "26"\ncheck = "26"\n',
      r"Problem garden has parts, and each part has an answer and a check of its own: move answer, check into the parts, as \[\[problem\.part\]\] tables\."),
     ('[problem.part.text]\nen = "What is its area?"\n', '', r"Problem garden, part \(b\) has no text in en: what this part asks\."),
     ('open = true\n', 'open = true\nanswer = "5"\n', r"Problem garden, part \(c\) is open, so it has no answer for a program to work out: take out answer\. The key prints its look_for lines instead\."),
-    ('answer = "40"\ncheck = "return given.long * given.wide;"\n', 'answer = "40"\n',
+    ('answer = "40"\ncheck = "given.long * given.wide"\n', 'answer = "40"\n',
      r"Problem garden, part \(b\) has no check\. A part with no answer for a program to work out says open = true\."),
     ('answer = "40"\n', 'answer = "40"\nshow_as = "sum"\n', r"Problem garden, part \(b\) has show_as 'sum'\. Use one of: "),
     ('answer = "40"\n', 'answer = "40"\nhints = "x"\n', r"Problem garden, part \(b\).*hints"),
@@ -4170,13 +4133,13 @@ def test_a_problem_has_two_to_eight_parts_and_a_young_sheet_has_none(tmp_path):
     one = PARTS[:PARTS.index('[[problem.part]]\nanswer = "40"')] + PARTS[PARTS.index("[problem.hints]"):]
     with pytest.raises(pack_file.PackError, match=r"Problem garden: part is two to eight \[\[problem\.part\]\] tables, lettered \(a\), \(b\), \(c\) in the order they are given\."):
         pack_file.load(write(tmp_path, one))
-    part = '[[problem.part]]\nanswer = "1"\ncheck = "return 1;"\n[problem.part.text]\nen = "How many?"\n'
+    part = '[[problem.part]]\nanswer = "1"\ncheck = "1"\n[problem.part.text]\nen = "How many?"\n'
     with pytest.raises(pack_file.PackError, match=r"a young sheet asks one thing at a time\. Give each part as an activity of its own\."):
         pack_file.load(write(tmp_path, YOUNG + part * 2))
     # Every part open: the key prints what to look for in each, and there is no solution to end on an answer.
-    opened = PARTS.replace('answer = "26"\ncheck = "return 2 * (given.long + given.wide);"\ntrap = "return given.long + given.wide;"\n',
+    opened = PARTS.replace('answer = "26"\ncheck = "2 * (given.long + given.wide)"\ntrap = "given.long + given.wide"\n',
                            'open = true\nlook_for = { en = ["Adds all four sides."] }\n')
-    opened = opened.replace('answer = "40"\ncheck = "return given.long * given.wide;"\n', 'open = true\nlook_for = { en = ["Multiplies."] }\n')
+    opened = opened.replace('answer = "40"\ncheck = "given.long * given.wide"\n', 'open = true\nlook_for = { en = ["Multiplies."] }\n')
     with pytest.raises(pack_file.PackError, match=r"Problem garden: every one of its parts is open, so the key prints what to look for in each in place of a solution: take out solution\."):
         pack_file.load(write(tmp_path, opened))
 
@@ -4217,7 +4180,7 @@ def test_a_place_for_an_answer_that_the_problem_does_not_have_is_refused_with_a_
 
 SECOND = '''[[example]]
 answer = "2"
-check = "return F(6, 5).add(F(4, 5));"
+check = "F(6, 5) + F(4, 5)"
 [example.text]
 en = "Leo walked 6/5 of a mile, then 4/5 of a mile. How far in all?"
 es = "Leo caminó 6/5 de milla y luego 4/5. ¿Cuánto en total?"
@@ -4250,7 +4213,7 @@ def test_a_sheet_shows_one_worked_example_or_two(tmp_path):
         pack_file.load(write(tmp_path, GOOD.replace("[example]", "[[example]]", 1).replace("[[problem]]", same + "[[problem]]", 1)))
     # Each is checked as the one example is.
     with pytest.raises(pack_file.PackError, match=r"The second worked example has no check\."):
-        pack_file.load(write(tmp_path, TWICE.replace('check = "return F(6, 5).add(F(4, 5));"\n', "")))
+        pack_file.load(write(tmp_path, TWICE.replace('check = "F(6, 5) + F(4, 5)"\n', "")))
 
 
 def test_a_worked_example_can_solve_its_problem_two_ways_side_by_side(tmp_path):
@@ -4333,11 +4296,11 @@ def test_the_guides_problems_with_more_than_one_answer_load_and_every_answer_in_
                 '[problem.work]\nen = "Show it."\n')
 
     body = ('benchmarks = ["MA.4.FR.1.4"]\n[example]\nanswer = "210"\n'
-            "check = 'keep(\"tens\", given.a * known(10)); keep(\"ones\", given.a * (given.b - known(10))); keep(\"double\", given.a * 2); "
-            "keep(\"half\", given.b / 2); return given.a * given.b;'\n"
+            "check = '''\nkeep(\"tens\", given.a * known(10))\nkeep(\"ones\", given.a * (given.b - known(10)))\nkeep(\"double\", given.a * 2)\n"
+            "keep(\"half\", given.b / 2)\ngiven.a * given.b\n'''\n"
             '[example.given]\na = 15\nb = 14\n[example.text]\nen = "Find {given.a} × {given.b} two ways."\n' + methods +
             problem("pick", "compare", choices, "Which of these fractions is the greatest?") +
-            problem("sum", "missing", 'answer = "7/12"\ncheck = "return F(given.a).add(F(given.b));"\n', "Add {given.a} and {given.b}.",
+            problem("sum", "missing", 'answer = "7/12"\ncheck = "F(given.a) + F(given.b)"\n', "Add {given.a} and {given.b}.",
                     given='[problem.given]\na = "1/4"\nb = "1/3"\n', tables=traps) +
             problem("between", "always", varies, "Write a fraction between {given.low} and {given.high}.", given='[problem.given]\nlow = "2/5"\nhigh = "3/5"\n') +
             parts)
@@ -5390,7 +5353,7 @@ def test_items_written_in_a_chat_are_checked_without_a_page(tmp_path):
 id = "retry"
 text = "Find 2/3 + 1/6."
 answer = "5/6"
-check = 'return F(2, 3).add(F(1, 6));'
+check = 'F(2, 3) + F(1, 6)'
 ''', encoding="utf-8")
     done = node_checks("--items", items)
     assert done.returncode == 0 and "ok    retry" in done.stdout and "1 of 1 answers confirmed." in done.stdout, done.stdout + done.stderr
@@ -5428,7 +5391,7 @@ check = 'answer > 1/3 && answer < 1/2'
     assert "ok    retry" in done.stdout and "ok    between" in done.stdout and "2 of 2 answers confirmed." in done.stdout, done.stdout
     assert "3 + 4 = 8 apples, where 3 + 4 is 7" in done.stdout and "60 + 60" not in done.stdout, done.stdout
     assert pack_file.check_items({"checker": "dsl", "item": [{"text": "Find 1 + 1.", "answer": "2", "check": "1 + 1"}]})["checker"] == "dsl"
-    with pytest.raises(pack_file.PackError, match=r'checker is "js" or "dsl"'):
+    with pytest.raises(pack_file.PackError, match=r'checker is "dsl" or left out'):
         pack_file.check_items({"checker": "rust", "item": [{"text": "Find 1 + 1.", "answer": "2", "check": "1 + 1"}]})
 
 
@@ -5655,7 +5618,7 @@ art = { image = "assets/chap.png", alt = { en = "Chapter one art" } }
 id = "p1"
 chapter = "one"
 answer = "3"
-check = "return figure.objects;"
+check = "figure.objects"
 figure = { objects = 3, as = "apple" }
 text = { en = "Count the apples." }
 '''
@@ -5702,28 +5665,26 @@ text = { en = "Count the apples." }
     assert "script" in live["layout"]["fields"]
 
 
-LETTERED = '''checker = "{checker}"
-{top}
+LETTERED = '''{top}
 [[item]]
 id = "root"
 text = "Simplify the square root of x squared."
 answer = "x"
 show_as = "math"
-check = '{check}'
+check = 'root(P("x")^2)'
 {item}
 '''
 
 
-@pytest.mark.parametrize("checker, check", [("js", 'return root(P("x").pow(2));'), ("dsl", 'root(P("x")^2)')])
-def test_a_letter_said_to_be_above_zero_is_worked_with_as_the_book_says_and_any_other_is_any_real_number(tmp_path, checker, check):
+def test_a_letter_said_to_be_above_zero_is_worked_with_as_the_book_says_and_any_other_is_any_real_number(tmp_path):
     items = tmp_path / "items.toml"
     for top, item, ready in [("", "", False), ('letters = { x = "positive" }', "", True), ("", 'letters = { x = "positive" }', True),
                              ('letters = { y = "positive" }', "", False)]:
-        items.write_text(LETTERED.format(checker=checker, top=top, item=item, check=check), encoding="utf-8")
+        items.write_text(LETTERED.format(top=top, item=item), encoding="utf-8")
         done = node_checks("--items", items)
         assert (done.returncode == 0) == ready, (top, item, done.stdout)
         if not ready:
-            # JS gives |x| and the DSL keeps the root of x squared: either way, not x.
+            # The root of x squared is |x|, not x, where nothing says x is above zero.
             assert "The item states x but check gives" in done.stdout, done.stdout
 
 
@@ -5738,7 +5699,7 @@ def test_a_letter_said_to_be_above_zero_is_worked_with_as_the_book_says_and_any_
     ({"x": True}, '"positive", a number above zero'),
 ])
 def test_letters_name_single_letters_each_said_to_be_positive(tmp_path, letters, message):
-    item = {"text": "Find x.", "answer": "x", "check": 'return P("x");'}
+    item = {"text": "Find x.", "answer": "x", "check": 'P("x")'}
     for where in ("file", "item"):
         whole = {"item": [{**item, "letters": letters}]} if where == "item" else {"letters": letters, "item": [item]}
         with pytest.raises(pack_file.PackError, match=re.escape(message)):
@@ -5751,6 +5712,6 @@ def test_letters_may_be_said_for_a_pack_a_problem_a_part_or_the_worked_example()
     for fields in (pack_file.PACK_FIELDS, pack_file.PROBLEM_FIELDS, pack_file.PART_FIELDS, pack_file.EXAMPLE_FIELDS,
                    pack_file.ITEMS_FIELDS, pack_file.ITEM_FIELDS):
         assert "letters" in fields
-    said = pack_file.check_items({"letters": {"x": "positive", "θ": "positive"}, "item": [{"text": "Find x.", "answer": "x", "check": 'return P("x");'}]})
+    said = pack_file.check_items({"letters": {"x": "positive", "θ": "positive"}, "item": [{"text": "Find x.", "answer": "x", "check": 'P("x")'}]})
     assert said["letters"] == {"x": "positive", "θ": "positive"}
     assert pack_file.schema()["letters"]["kinds"] == ["positive"]

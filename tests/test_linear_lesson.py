@@ -53,6 +53,8 @@ def test_reject_changes_in_author_input(change):
         pack_file.check_items({"checker": "dsl", "item": [item]})
 
 
-def test_js_cannot_bypass_generated_lesson():
-    with pytest.raises(pack_file.PackError, match="dsl"):
-        pack_file.check_items({"item": [{"math": {"operation": "isolate", "statement": "3x+2=5"}}]})
+def test_a_generated_lesson_needs_no_checker_line_and_javascript_is_refused():
+    item = {"math": {"operation": "isolate", "statement": "3x+2=5"}}
+    assert pack_file.check_items({"item": [dict(item)]})["problem"][0]["answer"] == "x = 1"
+    with pytest.raises(pack_file.PackError, match="JavaScript checks are no longer run"):
+        pack_file.check_items({"checker": "js", "item": [item]})
