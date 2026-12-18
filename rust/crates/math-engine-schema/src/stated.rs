@@ -612,7 +612,17 @@ pub fn drawn_in(figure: &JsonValue) -> Vec<String> {
     figure_values(figure, true)
 }
 
+/// The words a picture prints, on a label or in a cell, as it draws them: its numbers are where it puts things, how
+/// tall a bar stands, which numbers it leaves blank, and not a numeral on the sheet.
+pub fn drawn_words_in(figure: &JsonValue) -> Vec<String> {
+    values_of(figure, true, true)
+}
+
 fn figure_values(figure: &JsonValue, drawn: bool) -> Vec<String> {
+    values_of(figure, drawn, false)
+}
+
+fn values_of(figure: &JsonValue, drawn: bool, words: bool) -> Vec<String> {
     fn scalar(v: &JsonValue) -> Option<String> {
         match v {
             JsonValue::String(s) => Some(s.clone()),
@@ -620,23 +630,23 @@ fn figure_values(figure: &JsonValue, drawn: bool) -> Vec<String> {
             _ => None,
         }
     }
-    fn walk(v: &JsonValue, placed: bool, drawn: bool, out: &mut Vec<String>) {
+    fn walk(v: &JsonValue, placed: bool, drawn: bool, words: bool, out: &mut Vec<String>) {
         match v {
             JsonValue::Null | JsonValue::Bool(_) => {}
-            JsonValue::Array(items) => items.iter().for_each(|i| walk(i, placed, drawn, out)),
+            JsonValue::Array(items) => items.iter().for_each(|i| walk(i, placed, drawn, words, out)),
             JsonValue::Object(map) => {
                 for (name, value) in map {
                     if name == "scene" {
                         match value {
-                            JsonValue::Array(parts) => parts.iter().for_each(|p| walk(p, true, drawn, out)),
-                            other => walk(other, true, drawn, out),
+                            JsonValue::Array(parts) => parts.iter().for_each(|p| walk(p, true, drawn, words, out)),
+                            other => walk(other, true, drawn, words, out),
                         }
                         continue;
                     }
                     if drawn && name == "parts" {
                         if let JsonValue::Array(parts) = value {
                             if parts.iter().all(JsonValue::is_array) {
-                                parts.iter().for_each(|p| walk(p.get(1).unwrap_or(&JsonValue::Null), placed, drawn, out));
+                                parts.iter().for_each(|p| walk(p.get(1).unwrap_or(&JsonValue::Null), placed, drawn, words, out));
                                 continue;
                             }
                         }
@@ -653,7 +663,7 @@ fn figure_values(figure: &JsonValue, drawn: bool) -> Vec<String> {
                             if let JsonValue::Object(step) = step {
                                 for key in ["label", "text"] {
                                     if let Some(label) = step.get(key) {
-                                        walk(label, placed, drawn, out);
+                                        walk(label, placed, drawn, words, out);
                                     }
                                 }
                             }
@@ -661,15 +671,16 @@ fn figure_values(figure: &JsonValue, drawn: bool) -> Vec<String> {
                         continue;
                     }
                     if !laid_out(map, name, placed) && !expressed(map, name) {
-                        walk(value, placed, drawn, out);
+                        walk(value, placed, drawn, words, out);
                     }
                 }
             }
+            JsonValue::Number(_) if words => {}
             other => out.extend(scalar(other)),
         }
     }
     let mut out = Vec::new();
-    walk(figure, false, drawn, &mut out);
+    walk(figure, false, drawn, words, &mut out);
     out
 }
 

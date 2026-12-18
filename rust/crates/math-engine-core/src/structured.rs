@@ -158,6 +158,7 @@ fn matches_pieces(pieces: &[(Value, Region)], s: &str) -> bool {
         return false;
     }
     let mut open = pieces.iter().collect::<Vec<_>>();
+    let mut rest = None;
     for row in rows {
         let Some((rule, domain)) = [
             "&", " if ", " when ", " for ", " where ", " si ", " cuando ", " para ",
@@ -166,12 +167,40 @@ fn matches_pieces(pieces: &[(Value, Region)], s: &str) -> bool {
         .find_map(|separator| row.split_once(separator)) else {
             return false;
         };
+        // x^2 - 1, & \text{if } x > 0: the comma after a rule and the word before its condition are words.
+        let rule = rule.trim().trim_end_matches(',');
+        let mut domain = domain.trim();
+        if let Some(inner) = domain.strip_prefix("\\text{").and_then(|t| t.split_once('}')) {
+            let (word, after) = inner;
+            if word.trim() == "otherwise" || after.trim().is_empty() && ["en otro caso", "de lo contrario"].contains(&word.trim()) {
+                domain = "otherwise";
+            } else if ["if", "when", "for", "where", "si", "cuando", "para"].contains(&word.trim()) {
+                domain = after.trim();
+            }
+        }
+        // The rule that holds otherwise holds wherever no other does: it is the piece left.
+        if domain == "otherwise" {
+            if rest.is_some() {
+                return false;
+            }
+            rest = Some(rule);
+            continue;
+        }
         let Some(i) = open.iter().position(|(v, r)| {
-            r.matches(domain) && v.matches_answer(rule.trim(), None, None).unwrap_or(false)
+            r.matches(domain) && v.matches_answer(rule, None, None).unwrap_or(false)
         }) else {
             return false;
         };
         open.remove(i);
+    }
+    if let Some(rule) = rest {
+        let [(v, _)] = open.as_slice() else {
+            return false;
+        };
+        if !v.matches_answer(rule, None, None).unwrap_or(false) {
+            return false;
+        }
+        open.clear();
     }
     open.is_empty()
 }
@@ -184,6 +213,8 @@ impl Structured {
         match self {
             Self::Groups { .. } => false,
             Self::Sequence { items, .. } => items.iter().any(Value::is_math),
+            // Arithmetic written out, 300 + 20 + 5, is math only with a letter, a root or π in it.
+            Self::Expression { notation } => notation.total.as_ref().is_none_or(Value::is_math),
             _ => true,
         }
     }
@@ -304,7 +335,7 @@ impl Structured {
                             "{}{}{}",
                             show(rule),
                             if tex { " & " } else { " if " },
-                            domain.format(tex)
+                            domain.format_inequality(tex)
                         )
                     })
                     .collect::<Vec<_>>()

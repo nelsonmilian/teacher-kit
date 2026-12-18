@@ -47,12 +47,18 @@ pub fn pairing(input: &Value) -> Result<Value> {
             .collect()
     };
     let right = read(b)?;
+    let written = list(a)?;
     let mut answers = vec![];
-    for item in read(a)? {
+    for (at, item) in read(a)?.into_iter().enumerate() {
         let mut choices = right.iter().enumerate().filter(|(_, x)| **x == item);
-        let i = choices.next().ok_or_else(|| error("No matching item."))?.0;
+        // Which thing has no match, or more than one, as the first column writes it.
+        let which = || format!("thing {} of the first, \"{}\"", at + 1, label(&written[at]).unwrap_or_else(|_| written[at].to_string()));
+        let i = choices
+            .next()
+            .ok_or_else(|| error(&format!("pairing: nothing in the second column is equal to {}.", which())))?
+            .0;
         if choices.next().is_some() {
-            return Err(error("More than one matching item."));
+            return Err(error(&format!("pairing: more than one thing in the second column is equal to {}.", which())));
         }
         answers.push(number((i + 1) as i64));
     }

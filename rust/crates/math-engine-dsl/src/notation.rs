@@ -94,12 +94,25 @@ fn pair(name: &str, a: Expression, b: Expression) -> Result<Expression> {
         if op == BinOp::Pow {
             return format!("{x}^{{{}}}", if tex { &b.latex } else { &b.text });
         }
+        // A number before a letter or a bracket is written beside it, as algebra writes 3(x + 2)^2 and 6n, and so are
+        // two brackets with letters in them, (x - 2)(x + 2). A product of numbers keeps its sign, 2 × (8 + 7), and so
+        // does a fraction, which would read as one number with it.
+        let right = wrap(&b, true);
+        let bracketed = |s: &str| s.starts_with('(') && s.ends_with(')');
+        if op == BinOp::Mul
+            && b.total.is_none()
+            && (a.total.is_some() && !x.contains(['/', '(', '.', ' '])
+                && right.starts_with(|c: char| c == '(' || c.is_alphabetic() || c == '\\')
+                || a.total.is_none() && bracketed(&x) && bracketed(&right))
+        {
+            return format!("{x}{right}");
+        }
         let sign = match (op, tex) {
             (BinOp::Mul, true) => "\\times",
             (BinOp::Div, true) => "\\div",
             _ => mark,
         };
-        format!("{x} {sign} {}", wrap(&b, true))
+        format!("{x} {sign} {right}")
     };
     let text = render(false);
     let latex = render(true);

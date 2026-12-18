@@ -518,6 +518,12 @@ impl Shape {
         }
     }
 }
+/// What one side of an equation in one letter leaves of the other, over one denominator, read as the sides are
+/// written: the top of left - right, 56 - 7n for 56 ÷ n = 7. None where a side cannot be read so.
+pub(crate) fn equation_gap(left: &str, right: &str, letter: char) -> Option<Poly> {
+    let side = |s: &str| parse(s, false)?.quotient(letter);
+    Some(side(left)?.combine("-", side(right)?).ok()?.top)
+}
 pub(crate) fn proper_fraction(s: &str, a: &Sparse, b: &Sparse) -> bool {
     let Some(shape) = parse(s, false) else {
         return false;

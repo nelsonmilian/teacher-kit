@@ -15477,7 +15477,11 @@
       }
       return out;
     }
-    // y = 2x + 1, or the polynomial alone: what is zero along the graph.
+    // y = 2x + 1, or the polynomial alone: what is zero along the graph. Where the checks are the math engine's, the
+    // answer is the equation the pack states, which the check confirmed.
+    if (typeof answered === "string" && /^[^=<>≤≥]+=[^=<>≤≥]+$/.test(answered)) {
+      try { var halves = answered.split("="); answered = new Equation(new Expr(readMath(halves[0])), new Expr(readMath(halves[1]))); } catch (error) { /* not one to draw */ }
+    }
     var gap = null, said = "";
     if (answered instanceof Equation && !answered.names.length && answered.gap.letters().every(function (name) { return name === "x" || name === "y"; })) { gap = answered.gap; said = answered.tex(); }
     if (answered instanceof Poly && answered.letters().join("") === "x" && plainNumbers(answered)) { gap = P("y").sub(answered); said = "y = " + answered.tex(); }

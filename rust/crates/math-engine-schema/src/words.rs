@@ -14,7 +14,7 @@ use math_engine_core::{from_local, NumberMarks, Poly, Rational, ShowAs, Value};
 use regex_lite::Regex;
 use serde_json::Value as JsonValue;
 
-use crate::stated::{drawn_in, marks_in, numbers_in, plain, set_plain, written_in, Stated};
+use crate::stated::{drawn_in, drawn_words_in, marks_in, numbers_in, plain, set_plain, written_in, Stated};
 
 /// A pattern of these checks. One that does not compile matches nothing, so a check is skipped and never stops the
 /// run; the test below compiles every one.
@@ -241,7 +241,11 @@ fn grouped_at(before: &str) -> bool {
 }
 
 fn in_front_at(before: &str, after: &str) -> bool {
-    regex!(r"^(?:[A-Za-z(]|\\(?:left\s*\(|sqrt|pi)(?:[^A-Za-z]|$))").is_match(after) && !before.ends_with(|c: char| c.is_ascii_digit() || c == '.')
+    // A letter, a bracket, a root, π or another Greek letter: \\theta and θ as much as x.
+    let greek = after.starts_with(|c: char| matches!(c, 'α'..='ω' | 'Α'..='Ω'))
+        || regex!(r"^\\([A-Za-z]+)").captures(after).is_some_and(|c| math_engine_core::symbols::is_greek(&c[1]));
+    (greek || regex!(r"^(?:[A-Za-z(]|\\(?:left\s*\(|sqrt|pi)(?:[^A-Za-z]|$))").is_match(after))
+        && !before.ends_with(|c: char| c.is_ascii_digit() || c == '.')
 }
 
 /// A value written into math so that what stands around it reads as its value does: x + {given.c} is x + (-3), and
@@ -737,7 +741,7 @@ fn picture_shows_answer(problem: &JsonValue, working: &[&str], answers: &[String
     if example || problem.get("varies").and_then(JsonValue::as_bool) == Some(true) || working.is_empty() || !working.iter().any(|c| works_out(c)) {
         return None;
     }
-    let printed = drawn_in(figure);
+    let printed = drawn_words_in(figure);
     if printed.iter().any(|t| t.contains(['?', '□', '…']) || t.contains("__") || t.contains("...")) {
         return None;
     }

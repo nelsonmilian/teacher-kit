@@ -238,7 +238,14 @@ pub(crate) fn apply(name: &str, vals: Vec<Value>) -> Result<Value, MathError> {
                         Some((text(&args[0])?, args.get(1).map(text).transpose()?)),
                     )
                 }
-                "Network" => return crate::discrete::network(list(&source[0])?, method, args),
+                // A network's roads have no order of their own: a set of them, as subsets() gives, is a network too.
+                "Network" => {
+                    let roads = match &source[0] {
+                        Value::Set(roads) => roads.as_slice(),
+                        other => list(other)?,
+                    };
+                    return crate::discrete::network(roads, method, args);
+                }
                 "Schedule" => return crate::discrete::schedule(list(&source[0])?, method, args),
                 "Election" => return crate::election::election(list(&source[0])?, method, args),
                 _ => {}
@@ -329,7 +336,9 @@ pub(crate) fn apply(name: &str, vals: Vec<Value>) -> Result<Value, MathError> {
             Ok(Value::Written(math_engine_core::Writing::new(name, &vals)?))
         }
         "Pattern" | "Network" | "Schedule" | "Election" => {
-            list(&vals[0])?;
+            if !(name == "Network" && matches!(vals[0], Value::Set(_))) {
+                list(&vals[0])?;
+            }
             Ok(Value::Model {
                 name: name.into(),
                 args: vals,

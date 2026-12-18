@@ -598,9 +598,10 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                 roots.push(z_plus.into_value());
             }
         }
-        deg => {
+        _ => {
             return Err(MathError::DomainError(format!(
-                "cannot find all roots of the remaining degree-{deg} polynomial exactly"
+                "Cannot find these roots exactly: {rem} cannot be factored, and its roots are not written with roots \
+                 here. zeros finds them as decimals: zeros(p, -10, 10)."
             )));
         }
     }

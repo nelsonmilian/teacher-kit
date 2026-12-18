@@ -69,6 +69,8 @@ fn side(v: &Value, left: bool) -> Result<Value> {
         | Value::Fraction(_)
         | Value::Algebraic(_)
         | Value::Function(_) => Ok(v.clone()),
+        // A side written as a model writes it, Product(7, "n") for 7 × n, is kept as it is written.
+        Value::Structured(item) if matches!(item.as_ref(), Structured::Expression { .. }) => Ok(v.clone()),
         x if x.is_number() => Ok(v.clone()),
         _ => Err(bad("Use a mathematical quantity on each side of Equation.")),
     }
@@ -102,7 +104,28 @@ pub(crate) fn matches(left: &Value, right: &Value, raw: &str) -> bool {
     };
     // The same equation with its sides the other way round, 6 sin θ = r for r = 6 sin θ. A name such as f(x) stays
     // on the left.
-    both(a, b) || (!matches!(left, Value::Text(_)) && both(b, a))
+    both(a, b) || (!matches!(left, Value::Text(_)) && both(b, a)) || same_model(left, right, a, b)
+}
+/// An equation with a side written as a model writes it, 7 × n = 56, is the same one stated another way when it says
+/// the same of its one letter, however it is arranged: 56 ÷ n = 7 and n × 7 = 56, but not 7 + n = 56.
+fn same_model(left: &Value, right: &Value, a: &str, b: &str) -> bool {
+    let written = |v: &Value| match v {
+        Value::Structured(item) => match item.as_ref() {
+            Structured::Expression { notation } => Some((notation.text.clone(), true)),
+            _ => None,
+        },
+        Value::Rational(q) => Some((q.to_string(), false)),
+        _ => None,
+    };
+    let (Some((l, one)), Some((r, two))) = (written(left), written(right)) else { return false };
+    let letters = l.chars().chain(r.chars()).filter(|c| c.is_alphabetic()).collect::<std::collections::BTreeSet<_>>();
+    let [letter] = letters.into_iter().collect::<Vec<_>>()[..] else { return false };
+    let gap = |l: &str, r: &str| crate::expression::equation_gap(l, r, letter).filter(|p| p.degree().is_some());
+    let (Some(mine), Some(stated)) = ((one || two).then(|| gap(&l, &r)).flatten(), gap(a.trim(), b.trim())) else {
+        return false;
+    };
+    let (Some(x), Some(y)) = (mine.leading(), stated.leading()) else { return false };
+    x.checked_div(y).is_ok_and(|k| stated.scale(&k) == mine)
 }
 /// The formula helper takes a principal root. The equation solver and
 /// polynomial root APIs keep all real solutions, including both signs.

@@ -12,6 +12,7 @@ mod coefficients;
 mod factorization;
 mod fraction;
 mod gcd;
+mod several;
 pub use coefficients::{Algebraic, Terms};
 pub use fraction::Fraction;
 
@@ -826,41 +827,12 @@ impl Factored {
                     .collect(),
             );
         }
-        let vars = rest
-            .0
-            .keys()
-            .flat_map(|s| s.chars())
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>();
         if rest.degree() > 0 {
             let mut parts = vec![];
             if only_common || rest.degree() == 1 {
                 parts.push(rest)
-            } else if let [x] = vars.as_slice() {
-                for p in crate::solver::rational_parts(&rest.univariate(*x)?)? {
-                    parts.push(Sparse::from_poly(&p))
-                }
-            } else if vars.len() == 2 && rest.0.keys().all(|k| k.chars().count() == rest.degree()) {
-                // Homogenize each factor after substituting the second letter
-                // by 1. Common powers of either variable have been removed.
-                let mut coeffs = vec![Q::zero(); rest.degree() + 1];
-                for (k, v) in &rest.0 {
-                    coeffs[k.matches(vars[0]).count()] = v.clone()
-                }
-                for p in crate::solver::rational_parts(&Poly::new(vars[0], coeffs))? {
-                    let degree = p.degree().unwrap_or(0);
-                    let mut part = Sparse::default();
-                    for (i, q) in p.coeffs.into_iter().enumerate() {
-                        part.insert(
-                            vars[0].to_string().repeat(i) + &vars[1].to_string().repeat(degree - i),
-                            q,
-                        );
-                    }
-                    parts.push(part);
-                }
             } else {
-                return Err(bad("Use a univariate or homogeneous binary polynomial, or request the greatest common factor."));
+                parts.extend(rest.factors_in_letters()?)
             }
             for part in parts {
                 let (factor, _) = part.primitive()?;

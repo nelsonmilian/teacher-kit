@@ -6,6 +6,11 @@ use std::cmp::Ordering;
 pub struct Sturm {
     row: Vec<Poly>,
     pub bound: Rational,
+    /// Past degree 16 a Sturm sequence grows too large, and the roots in a stretch are counted by Descartes' rule of
+    /// signs. A count of 0 or 1 is exact; a larger one is an upper bound, so each half of the stretch is counted again.
+    /// A repeated root never counts down to one, so after 16 halvings the polynomial is counted again with each root
+    /// taken once, at most 48 times. Taking them once is slow past degree 16, and so is done only where it is needed.
+    descartes: bool,
 }
 
 fn limit() -> MathError {
@@ -14,7 +19,7 @@ fn limit() -> MathError {
 
 impl Sturm {
     pub fn new(p: &Poly) -> Result<Self, MathError> {
-        if !matches!(p.degree(), Some(1..=16)) || p.coeffs.iter().any(|q| q.bits() > 128) {
+        if !matches!(p.degree(), Some(1..=64)) || p.coeffs.iter().any(|q| q.bits() > 128) {
             return Err(limit());
         }
         let lead = p.leading().ok_or_else(limit)?.abs();
@@ -26,6 +31,9 @@ impl Sturm {
             .unwrap_or_else(Rational::zero)
             .checked_div(&lead)?
             + Rational::one();
+        if p.degree() > Some(16) {
+            return Ok(Self { row: vec![p.clone()], bound, descartes: true });
+        }
         let common = p.gcd(&p.derivative())?;
         let simple = p.div_rem(&common)?.0;
         let mut row = vec![simple.clone(), simple.derivative()];
@@ -39,7 +47,7 @@ impl Sturm {
             }
             row.push(next);
         }
-        Ok(Self { row, bound })
+        Ok(Self { row, bound, descartes: false })
     }
 
     fn changes(&self, x: &Rational) -> usize {
@@ -57,9 +65,34 @@ impl Sturm {
         changes
     }
     fn open_count(&self, a: &Rational, b: &Rational) -> Result<usize, MathError> {
+        if self.descartes {
+            return self.sign_changes(a, b);
+        }
         self.changes(a)
             .checked_sub(self.changes(b) + usize::from(self.row[0].eval(b).is_zero()))
             .ok_or_else(limit)
+    }
+
+    /// The sign changes of (1 + t)^n p((a + b t) / (1 + t)), whose positive roots t are the roots of p in (a, b).
+    fn sign_changes(&self, a: &Rational, b: &Rational) -> Result<usize, MathError> {
+        let p = &self.row[0];
+        let n = p.coeffs.len() - 1;
+        let (ends, grow) = (Poly::new(p.var, vec![a.clone(), b.clone()]), Poly::new(p.var, vec![Rational::one(), Rational::one()]));
+        let mut ups = vec![Poly::constant(p.var, Rational::one())];
+        let mut downs = ups.clone();
+        for k in 0..n {
+            ups.push(ups[k].mul(&ends)?);
+            downs.push(downs[k].mul(&grow)?);
+        }
+        let mut moved = Poly::zero(p.var);
+        for (k, c) in p.coeffs.iter().enumerate() {
+            moved = moved.add(&ups[k].mul(&downs[n - k])?.scale(c))?;
+        }
+        if moved.coeffs.iter().any(|q| q.bits() > 4096) {
+            return Err(limit());
+        }
+        let signs: Vec<bool> = moved.coeffs.iter().filter(|q| !q.is_zero()).map(Rational::is_negative).collect();
+        Ok(signs.windows(2).filter(|pair| pair[0] != pair[1]).count())
     }
 
     /// Each returned pair either coincides at an exact root, or bounds exactly one
@@ -68,6 +101,31 @@ impl Sturm {
         &self,
         a: &Rational,
         b: &Rational,
+    ) -> Result<Vec<(Rational, Rational)>, MathError> {
+        Ok(self.isolated(a, b)?.0)
+    }
+
+    /// The brackets, and the polynomial whose sign says which side of each root a point is on.
+    fn isolated(&self, a: &Rational, b: &Rational) -> Result<(Vec<(Rational, Rational)>, Poly), MathError> {
+        match self.brackets(a, b, if self.descartes { 16 } else { 512 }) {
+            Err(stuck) if self.descartes => {
+                let p = &self.row[0];
+                let simple = p.div_rem(&p.gcd(&p.derivative())?)?.0;
+                if simple.degree() == p.degree() {
+                    return Err(stuck);
+                }
+                let once = Sturm::new(&simple)?;
+                Ok((once.brackets(a, b, if once.descartes { 48 } else { 512 })?, once.row[0].clone()))
+            }
+            found => Ok((found?, self.row[0].clone())),
+        }
+    }
+
+    fn brackets(
+        &self,
+        a: &Rational,
+        b: &Rational,
+        most: usize,
     ) -> Result<Vec<(Rational, Rational)>, MathError> {
         if a > b || a.bits().max(b.bits()) > 512 {
             return Err(limit());
@@ -94,7 +152,7 @@ impl Sturm {
                 continue;
             }
             steps += 1;
-            if steps > 512 {
+            if steps > most {
                 return Err(limit());
             }
             let mid = (l.clone() + r.clone()).checked_div(&Rational::from_i64(2))?;
@@ -103,7 +161,11 @@ impl Sturm {
             if hit {
                 out.push((mid.clone(), mid.clone()))
             }
-            let right = n.checked_sub(left + usize::from(hit)).ok_or_else(limit)?;
+            let right = if self.descartes {
+                self.open_count(&mid, &r)?
+            } else {
+                n.checked_sub(left + usize::from(hit)).ok_or_else(limit)?
+            };
             stack.push((l, mid.clone(), left));
             stack.push((mid, r, right));
         }
@@ -151,8 +213,9 @@ impl Sturm {
         };
         let mut out = Vec::new();
         let half = step.checked_div(&Rational::from_i64(2))?;
-        for (mut l, mut r) in self.isolate(a, b)? {
-            let neg = self.row[0].eval(&l).is_negative();
+        let (found, sign) = self.isolated(a, b)?;
+        for (mut l, mut r) in found {
+            let neg = sign.eval(&l).is_negative();
             let mut steps = 0;
             loop {
                 let (x, y) = (round(&l)?, round(&r)?);
@@ -166,7 +229,7 @@ impl Sturm {
                         Some("down") => y,
                         _ => x + half.clone(),
                     };
-                    if self.row[0].eval(&tie).is_zero() {
+                    if sign.eval(&tie).is_zero() {
                         out.push(round(&tie)?);
                         break;
                     }
@@ -176,7 +239,7 @@ impl Sturm {
                     return Err(limit());
                 }
                 let m = (l.clone() + r.clone()).checked_div(&Rational::from_i64(2))?;
-                let v = self.row[0].eval(&m);
+                let v = sign.eval(&m);
                 if v.is_zero() {
                     out.push(round(&m)?);
                     break;

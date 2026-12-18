@@ -26,9 +26,12 @@ impl Factored {
         }
         let letters = value.variables();
         if wide && (letters.len() != 1 || (mode == Some("complex") && letters.contains(&'i'))) {
-            return Err(bad(
-                "Use a single variable distinct from the imaginary unit.",
-            ));
+            // Over the reals or the complex numbers, a factor in two letters would put a root beside a letter.
+            let named = letters.iter().map(char::to_string).collect::<Vec<_>>().join(" and ");
+            return Err(bad(&format!(
+                "factored(\"{}\") takes a polynomial in one letter other than i, and this has {named}.",
+                mode.unwrap_or_default()
+            )));
         }
         let (p, scale) = value
             .proportional()?

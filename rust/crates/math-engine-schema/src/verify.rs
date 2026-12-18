@@ -19,7 +19,7 @@ pub struct ItemCheckResult {
     pub ok: bool,
     pub computed: Option<String>,
     pub kept: Kept,
-    pub traps: Vec<String>,
+    pub traps: Vec<JsonValue>,
     /// What each trap gives where it is a plain number, "3/20", or a list of them, beside its writing in `traps`: the
     /// page writes it the way the stated answer is written, 15% beside 75%, in the marks of each language.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -108,9 +108,11 @@ pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
             }
         }
         if !pack.is_young() && !pack.is_drill() {
+            // A proof has no answer to work out a second way: the reasons it gives are its working.
             if prob.level == Some(Level::Challenge)
                 && prob.open != Some(true)
                 && prob.part.is_none()
+                && prob.proof.is_none()
                 && prob.cross_check.is_none()
             {
                 errs.push(format!(
@@ -130,12 +132,24 @@ pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
             }
             if prob.open != Some(true) && prob.proof.is_none() && prob.part.is_none() {
                 if let Some(sol) = &prob.solution {
+                    // An answer that states several things may state each in its place instead: {answer.1}, {answer.2}.
+                    let things = langs
+                        .iter()
+                        .filter_map(|lang| prob.answer.as_ref().and_then(|a| a.as_str_for(lang)))
+                        .map(|text| math_engine_core::value::answer_items(&text).len())
+                        .min()
+                        .unwrap_or(0);
                     for lang in &langs {
-                        let last_has_slot = sol
-                            .get(lang)
+                        let steps = sol.get(lang);
+                        let last_has_slot = steps
                             .and_then(|s| s.last())
                             .is_some_and(|line| line.contains("{}"));
-                        if !last_has_slot {
+                        let each_in_place = things > 1
+                            && steps.is_some_and(|s| {
+                                let said = s.join(" ");
+                                (1..=things).all(|at| said.contains(&format!("{{answer.{at}}}")))
+                            });
+                        if !last_has_slot && !each_in_place {
                             errs.push(format!(
                                 "problem '{}' final solution step in '{lang}' must include '{{}}'",
                                 prob.id
@@ -175,6 +189,21 @@ struct Ctx<'a> {
     young: bool,
     /// The letters the pack says are above zero.
     letters: BTreeSet<char>,
+    /// The one language a run is held to, where a problem's answer is worked out in each language.
+    only: Option<String>,
+    /// Where a run is held to one language: the letter of the choice it takes as the answer there, for the run over
+    /// every language to hold one letter for all.
+    chose: Option<&'a std::cell::RefCell<Vec<(String, String)>>>,
+}
+
+impl Ctx<'_> {
+    /// The languages a run holds its answer to: the one it is run in, or every one.
+    fn held(&self) -> Vec<&String> {
+        match &self.only {
+            Some(one) => vec![one],
+            None => self.langs.iter().collect(),
+        }
+    }
 }
 
 /// letters = { x = "positive" } as the set of letters above zero.
@@ -324,6 +353,8 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
         number_words: pack.number_words.as_ref(),
         young: pack.is_young(),
         letters: positive_letters(pack.letters.as_ref()),
+        only: None,
+        chose: None,
     };
     let mut results = Vec::new();
 
@@ -728,6 +759,8 @@ pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
         number_words: None,
         young: false,
         letters: BTreeSet::new(),
+        only: None,
+        chose: None,
     };
     let mut results = Vec::new();
     if let Some(chk) = &plan.check {
@@ -818,6 +851,35 @@ fn shown_like(v: &Value, show_as: Option<ShowAs>, stated: &str) -> String {
     shown(v, show_as)
 }
 
+/// What a trap gives, and what a check gives where it comes to another answer, as the key prints it: a number as the
+/// answer is written, which the page writes again from `trap_numbers`, and math in LaTeX, which it typesets:
+/// \\frac{\\sqrt{7}}{7}, a rule in cases, a point with a root in it.
+fn key_text(v: &Value, show_as: Option<ShowAs>, stated: &str) -> String {
+    let typeset = v.is_math()
+        || show_as == Some(ShowAs::Math)
+        || matches!(v, Value::Point(_) | Value::Coordinates(_) | Value::Vector(_) | Value::Interval(_) | Value::Set(_)) && !plain_number(v).is_null();
+    // A stretch of the number line, where the answer states one as inequalities, is written in them: -1 < x < 3.
+    if let Value::Region(region) = v {
+        if stated.contains(['<', '>', '≤', '≥']) || stated.contains("\\le") || stated.contains("\\ge") {
+            return region.format_inequality(true);
+        }
+    }
+    // A set, where the answer writes one in braces, is written in them: \{2\}.
+    if let Value::Set(items) = v {
+        if !items.is_empty() && (stated.trim_start().starts_with("\\{") || stated.trim_start().starts_with('{')) {
+            if let Ok(tex) = v.format_latex(show_as) {
+                return format!("\\{{{tex}\\}}");
+            }
+        }
+    }
+    if typeset && plain_number(v).is_null() {
+        if let Ok(tex) = v.format_latex(show_as) {
+            return tex;
+        }
+    }
+    shown_like(v, show_as, stated)
+}
+
 /// A value that is a plain number, or a list of them, as text the page reads back: "3/20", ["1/2", "3/4"]. Anything
 /// else is null, and is printed as the engine writes it.
 fn plain_number(v: &Value) -> JsonValue {
@@ -829,6 +891,41 @@ fn plain_number(v: &Value) -> JsonValue {
         _ => JsonValue::Null,
     }
 }
+
+/// Where the pack has not said how its first language writes numbers, and text in it is a number written with a comma
+/// for the decimal, 2,5 or 12.500, that fits there read so: how the pack says it writes them. Empty where none fits.
+fn writing_hint(ctx: &Ctx, text: &str, fits: impl Fn(&str) -> bool) -> String {
+    let Some(lang) = ctx.langs.first() else { return String::new() };
+    if ctx.numbers.and_then(|n| n.get(lang.as_str())).is_some() {
+        return String::new();
+    }
+    let comma = math_engine_core::NumberMarks { decimal: ",".into(), thousands: ".".into(), digits: None };
+    let plain = math_engine_core::from_local(text, &comma);
+    if plain == text || !fits(&plain) {
+        return String::new();
+    }
+    format!(" If that is how the pack's language writes its numbers, the pack says so and they are read that way: [numbers.{lang}] with decimal = \",\".")
+}
+
+/// Where the pack states a decimal and a check gives an exact number that is no fraction, within a unit of the
+/// decimal's last place, the decimal is that number rounded, and the check is to round it as the problem asks.
+fn rounding_hint(worked: &Value, stated: &str) -> Option<String> {
+    let (_, places) = stated.trim().split_once('.')?;
+    if places.is_empty() || !places.bytes().all(|b| b.is_ascii_digit()) || matches!(worked, Value::Rational(_)) {
+        return None;
+    }
+    let near = Rational::parse(stated.trim()).ok()?;
+    let step = Rational::from_ratio(1, 10_i64.checked_pow(u32::try_from(places.len()).ok()?)?).ok()?;
+    let (low, high) = math_engine_core::approx::bounds(worked, 64)?;
+    let written = format!("0.{}1", "0".repeat(places.len() - 1));
+    (low > near.clone() - step.clone() && high < near + step).then(|| {
+        format!(" It gives that number exactly, and the pack states it rounded. Where the problem asks for a rounded decimal, round it: rounded(value, {written}).")
+    })
+}
+
+/// How a check gives a fraction as it is written, where that writing is the answer.
+const BUILT: &str = "Where the written fraction is the answer, check builds it from the problem's numbers: Fraction(9, 12), \
+                     Fraction(3, 4).over(12), Mixed(2, 6, 10).";
 
 fn stated_value(answer: &str) -> Option<Rational> {
     Rational::parse_written(answer).ok()
@@ -1034,13 +1131,17 @@ fn unit_error_note(
     in_lang: &str,
     err: &MathError,
 ) -> String {
-    let gives = shown(worked, show_as);
+    let gives = key_text(worked, show_as, raw);
     match (err, unit) {
         (MathError::DimensionMismatch { left, .. }, Some(to)) => format!(
             "The pack states {} {to}{} but {name} gives {gives}: {left} and {to} measure different things.",
             raw.trim(),
             if multi_lang { format!(" (in {lang})") } else { String::new() },
         ),
+        // A number of another kind is a different answer, -i where check gives -1, and is said to be one.
+        _ if math_engine_core::Complex::parse(raw.trim()).is_ok() => {
+            format!("The pack states {}{in_lang} but {name} gives {gives}.", raw.trim())
+        }
         _ if err.to_string().contains("parse error") || err.to_string().contains("invalid number") => format!(
             "The pack states {}{in_lang}, which the kit cannot read as an answer, and {name} gives {gives}.",
             raw.trim()
@@ -1097,7 +1198,7 @@ fn conflicting_mark(worked: &Value, answer: &str, unit: Option<&str>) -> Option<
 /// Compare both exact and approximate keys in the requested unit, in every language.
 fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey], errors: &mut Vec<String>) -> bool {
     let before = errors.len();
-    for (i, lang) in ctx.langs.iter().enumerate() {
+    for (i, lang) in ctx.held().into_iter().enumerate() {
         let key = keys.get(i).unwrap_or(&keys[0]);
         let (raw, local) = (key.raw.trim(), key.plain.as_str());
         let unit = unit_in(item, lang);
@@ -1123,7 +1224,10 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
         };
         let note = match verdict {
             Ok(true) => continue,
-            Err(e) => unit_error_note(name, worked, raw, item.show_as, unit, lang, ctx.langs.len() > 1, &in_lang, &e),
+            Err(e) => {
+                let writing = writing_hint(ctx, local, |plain| worked.matches_answer(plain, item.show_as, unit).unwrap_or(false));
+                unit_error_note(name, worked, raw, item.show_as, unit, lang, ctx.langs.len() > 1, &in_lang, &e) + &writing
+            }
             Ok(false) => match worked {
                 Value::Text(t) if math_engine_core::text::as_read(raw) == math_engine_core::text::as_read(t) => format!(
                     "The pack states {raw}{in_lang} but {name} gives {t}. They differ only in their capitals, which count \
@@ -1134,7 +1238,7 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
                     let printed = if converted.is_some() || matches!(worked, Value::Quantity { .. }) {
                         shown(worked, item.show_as)
                     } else {
-                        shown_like(worked, item.show_as, local)
+                        key_text(worked, item.show_as, local)
                     };
                     let value = printed.trim_end_matches('.');
                     let conversion = converted.unwrap_or_default();
@@ -1144,7 +1248,9 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
                         format!("The pack states about {raw}{in_lang}, and takes {ends}, but {name} gives {value}{conversion}. \
                                  State what {name} works out, rounded as the problem asks, or take answers further off with within.")
                     } else {
-                        format!("The pack states {raw}{in_lang} but {name} gives {value}{conversion}.")
+                        let rounding = rounding_hint(worked, local).unwrap_or_default();
+                        let writing = writing_hint(ctx, local, |plain| worked.matches_answer(plain, item.show_as, unit).unwrap_or(false));
+                        format!("The pack states {raw}{in_lang} but {name} gives {value}{conversion}.{rounding}{writing}")
                     }
                 }
             },
@@ -1550,6 +1656,10 @@ fn response_matches(item: &Item, answer: &str) -> bool {
 
 /// Each check runs with the letters the pack and the item say are above zero.
 fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
+    // An answer given in each language is worked out in each, with that language and its givens.
+    if ctx.only.is_none() && ctx.langs.len() > 1 && matches!(item.answer, AnswerValue::PerLang(_)) {
+        return each_language(item, ctx);
+    }
     let mut letters = ctx.letters.clone();
     letters.extend(positive_letters(item.letters));
     // A proved check that fails anywhere in the item refuses the item: nothing it worked out is reported.
@@ -1557,6 +1667,69 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         Ok((result, _)) => result,
         Err(refused) => failed(&item.id, &refused.to_string()),
     }
+}
+
+/// A problem whose answer is given in each language, and worked out in each: its check is handed `language` and the
+/// givens of that language, and what it gives there is held to what the pack states there. A note that holds in
+/// every language is said once, and one that holds in one says where.
+fn each_language(item: &Item, ctx: &Ctx) -> ItemCheckResult {
+    let chosen = std::cell::RefCell::new(Vec::new());
+    let each: Vec<(String, ItemCheckResult)> = ctx
+        .langs
+        .iter()
+        .map(|lang| {
+            let one = Ctx {
+                langs: ctx.langs.clone(),
+                numbers: ctx.numbers,
+                number_words: ctx.number_words,
+                young: ctx.young,
+                letters: ctx.letters.clone(),
+                only: Some(lang.clone()),
+                chose: Some(&chosen),
+            };
+            (lang.clone(), math_engine_dsl::in_language(lang, || check_item(item, &one)))
+        })
+        .collect();
+    let mut out = each[0].1.clone();
+    out.ok = each.iter().all(|(_, r)| r.ok);
+    for field in [0, 1] {
+        let lines = |r: &ItemCheckResult| -> Vec<String> { if field == 0 { r.errors.clone() } else { r.doubts.clone() } };
+        let mut merged: Vec<String> = Vec::new();
+        for (lang, result) in &each {
+            for line in lines(result) {
+                let everywhere = each.iter().all(|(_, other)| lines(other).contains(&line));
+                let said = if everywhere { line } else { format!("In {lang}: {line}") };
+                if !merged.contains(&said) {
+                    merged.push(said);
+                }
+            }
+        }
+        if field == 0 { out.errors = merged } else { out.doubts = merged }
+    }
+    // Where the answer is given in each language, the key prints one letter for both.
+    let chosen = chosen.into_inner();
+    if out.errors.is_empty() && chosen.iter().any(|(_, letters)| *letters != chosen[0].1) {
+        out.ok = false;
+        out.errors.push(format!(
+            "The answer is choice {}. Give the choices in the same order in each language, so one letter is the answer in both.",
+            chosen.iter().map(|(lang, letters)| format!("{letters} in {lang}")).collect::<Vec<_>>().join(" and ")
+        ));
+    }
+    // What a trap gives, in each language where it gives another word in each: Thursday and jueves.
+    for (at, first) in each[0].1.traps.clone().into_iter().enumerate() {
+        let said: Vec<(&String, Option<&JsonValue>)> = each.iter().map(|(lang, r)| (lang, r.traps.get(at))).collect();
+        if said.iter().any(|(_, one)| *one != Some(&first)) && said.iter().all(|(_, one)| one.is_some()) {
+            out.traps[at] = JsonValue::Object(said.into_iter().map(|(lang, one)| (lang.clone(), one.cloned().unwrap_or_default())).collect());
+        }
+    }
+    for (_, result) in &each[1..] {
+        for fact in &result.known {
+            if !out.known.contains(fact) {
+                out.known.push(fact.clone());
+            }
+        }
+    }
+    out
 }
 
 /// A checked number line for a single real half-line. The diagram's
@@ -1580,12 +1753,18 @@ fn check_ray(raw: &JsonValue, value: &Value) -> bool {
 }
 
 fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
-    let read_given = item.given.map(|g| given_in(g, &ctx.langs[0], ctx));
+    let read_given = item.given.map(|g| given_in(g, ctx.held()[0], ctx));
     let item = &Item { given: read_given.as_ref(), ..item.clone() };
     let mut errors: Vec<String> = Vec::new();
     let mut doubts: Vec<String> = Vec::new();
-    let primary = ctx.langs[0].as_str();
-    let languages = if matches!(item.answer, AnswerValue::PerLang(_)) { &ctx.langs[..] } else { &ctx.langs[..1] };
+    let primary = ctx.held()[0].as_str();
+    let languages = if let Some(one) = &ctx.only {
+        std::slice::from_ref(one)
+    } else if matches!(item.answer, AnswerValue::PerLang(_)) {
+        &ctx.langs[..]
+    } else {
+        &ctx.langs[..1]
+    };
     let keys = match languages.iter().map(|lang| read_key(item, ctx, lang)).collect::<Result<Vec<_>, _>>() {
         Ok(keys) => keys,
         Err(note) => return ItemCheckResult { id: item.id.clone(), errors: vec![note], ..Default::default() },
@@ -1679,7 +1858,19 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
             let (kept, known) = vary("check", item.check, item, answer, &mut errors).unwrap_or_default();
             parse(item.check).ok().map(|program| Ran { program, value: None, kept, known })
         } else {
-            run_code("check", item.check, item, false, &told, &mut errors)
+            let ran = run_code("check", item.check, item, false, &told, &mut errors);
+            // A given written 2,5 is text, which a check cannot work with: where it is a number in the pack's writing,
+            // say so.
+            if ran.as_ref().is_some_and(|r| r.value.is_none()) {
+                for (field, text) in item.given.and_then(JsonValue::as_object).into_iter().flatten().filter_map(|(k, v)| Some((k, v.as_str()?))) {
+                    let hint = writing_hint(ctx, text, |plain| Rational::parse(plain).is_ok());
+                    if !hint.is_empty() {
+                        errors.push(format!("given.{field} is {text}, which check cannot read as a number.{hint}"));
+                        break;
+                    }
+                }
+            }
+            ran
         }
     });
     let (check, certified) = match ran {
@@ -1715,7 +1906,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                 if !matches!(item.response, Some(Response::Fraction { denominator: Some(_), .. })) {
                     errors.push(format!(
                         "The pack states {}, which is not in lowest terms, and check gives the number {lowest}: a number says \
-                         nothing of how it is written. State {lowest}.",
+                         nothing of how it is written. {BUILT} Where it is not, state {lowest}.",
                         answer.trim()
                     ));
                 }
@@ -1723,7 +1914,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                 if list_not_lowest(local, items, item.show_as) {
                     errors.push(format!(
                         "The pack states {}, with a fraction that is not in lowest terms, and check gives numbers: a number \
-                         says nothing of how it is written. State each fraction in lowest terms.",
+                         says nothing of how it is written. {BUILT} Where it is not, state each fraction in lowest terms.",
                         answer.trim()
                     ));
                 }
@@ -1816,7 +2007,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                 continue;
             }
         }
-        trap_outputs.push(shown_like(&wrong, item.show_as, answer));
+        trap_outputs.push(key_text(&wrong, item.show_as, answer));
         trap_numbers.push(plain_number(&wrong));
         trap_names.push(name);
     }
@@ -1891,7 +2082,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     if errors.is_empty() && !ctx.young && item.choices.is_some() {
         if let Some(worked) = worked {
             let mut chosen: Vec<(String, String)> = Vec::new();
-            for lang in &ctx.langs {
+            for lang in ctx.held() {
                 let choices = choices_in(item.choices, lang);
                 if choices.is_empty() {
                     continue;
@@ -1901,6 +2092,9 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                 let marks = marks_in(ctx.numbers, if keys.len() > 1 { lang } else { primary });
                 let mut notes = Vec::new();
                 if let Some(letters) = choice_notes(item, &choices, &stated, unit, marks.as_ref(), worked, &mut notes) {
+                    if let Some(chose) = ctx.chose {
+                        chose.borrow_mut().push((lang.clone(), letters.clone()));
+                    }
                     chosen.push((lang.clone(), letters));
                 }
                 for note in notes {
@@ -1925,7 +2119,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         ok: errors.is_empty(),
         computed,
         kept,
-        traps: trap_outputs,
+        traps: trap_outputs.into_iter().map(JsonValue::String).collect(),
         trap_numbers: if trap_numbers.iter().all(JsonValue::is_null) { Vec::new() } else { trap_numbers },
         known,
         doubts,

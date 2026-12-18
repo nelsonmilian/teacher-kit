@@ -26,7 +26,8 @@ pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
         "round" => (1, Some(2)),
         "range" => (1, Some(3)),
         "root" => (1, Some(2)),
-        "log" | "gcd" | "lcm" | "poly_eval" | "poly_gcd" | "dist" | "midpoint" | "slope" | "line_through" | "dot" | "cross"
+        "gcd" | "lcm" => (2, None),
+        "log" | "poly_eval" | "poly_gcd" | "dist" | "midpoint" | "slope" | "line_through" | "dot" | "cross"
         | "solve_linear" | "contains" | "intersect" | "choose" | "arrange" | "mod" | "linreg"
         | "rect_area" | "triangle_area" | "line_relation" | "cond_prob" | "unit_rate"
         | "relative_freq" | "prism_volume" | "pyramid_volume" | "angle_pair" | "similar_sss"
@@ -40,7 +41,7 @@ pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
         "Interval" => (2, Some(4)),
         "P" => (1, None),
         "set" => (0, None),
-        _ => return crate::classroom::arity(name),
+        _ => return crate::lists::arity(name).or_else(|| crate::classroom::arity(name)),
     })
 }
 
@@ -78,7 +79,7 @@ pub fn validate_static(program: &Program, roots: &[&str]) -> Result<(), DslError
 /// A let line gives a new name to a new value. It cannot give one to PI, E, I, figure, given, kept or a function, nor
 /// give a name a second value: `let figure = 62` would read as if the answer came from the figure.
 fn check_binding(name: &str, scope: &HashSet<String>) -> Result<(), DslError> {
-    if BUILTIN_CONSTS.contains(&name) || matches!(name, "figure" | "given" | "kept" | "answer") || builtin_arity(name).is_some() {
+    if BUILTIN_CONSTS.contains(&name) || matches!(name, "figure" | "given" | "kept" | "answer" | "language") || builtin_arity(name).is_some() {
         return Err(DslError::Static(format!(
             "let {name} = ...: {name} already means something in a check. Give the value a name of its own"
         )));
@@ -99,6 +100,12 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
                 Ok(())
             } else if name == "Math" {
                 Err(DslError::Static(MATH.into()))
+            } else if name == "language" {
+                Err(DslError::Static(
+                    "language names the language an answer is read in, and a check has it where the problem gives its \
+                     answer in each language, answer = { en = \"yes\", es = \"sí\" }: there it is checked in each"
+                        .into(),
+                ))
             } else {
                 Err(DslError::Static(format!("unknown identifier '{name}'")))
             }
@@ -131,6 +138,29 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
                     "function '{name}' called with {} argument(s)",
                     args.len()
                 )));
+            }
+            // map(list, "x", body) and filter(list, "x", test): the body knows x, the item, and nothing outside does.
+            if matches!(name.as_str(), "map" | "filter") {
+                let Expr::Str(var) = &args[1] else {
+                    return Err(DslError::Static(format!(
+                        "{name} names each item in quotes: {name}(list, \"x\", ...), and then x is the item"
+                    )));
+                };
+                let usable = var.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                    && var.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+                if !usable {
+                    return Err(DslError::Static(format!("{name} names each item with a word, as \"shape\", not \"{var}\"")));
+                }
+                if BUILTIN_CONSTS.contains(&var.as_str()) || matches!(var.as_str(), "figure" | "given" | "kept" | "answer" | "language")
+                    || builtin_arity(var).is_some() || scope.contains(var) {
+                    return Err(DslError::Static(format!(
+                        "{name}(list, \"{var}\", ...): {var} already means something in this check. Give each item a name of its own"
+                    )));
+                }
+                check_expr(&args[0], scope)?;
+                let mut inner = scope.clone();
+                inner.insert(var.clone());
+                return check_expr(&args[2], &inner);
             }
             for arg in args {
                 check_expr(arg, scope)?;

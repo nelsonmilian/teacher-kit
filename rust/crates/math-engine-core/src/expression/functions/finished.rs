@@ -250,6 +250,22 @@ impl Proof {
         if factors.iter().any(|f| matches!(f, Shape::Number(q) if q.is_one())) {
             return Ok(true);
         }
+        // A letter is written once to a number power: x^{1/3} x^{5/3} is x^2, and x · x^2 is x^3. x · x^n is not
+        // x^{n + 1} where both are 0, and a root of x is another factor, as x√x is written.
+        let letters: Vec<char> = factors
+            .iter()
+            .filter_map(|f| match f {
+                Shape::Letter(c) => Some(*c),
+                Shape::Power(a, b) if number(b) => match &**a {
+                    Shape::Letter(c) => Some(*c),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        if letters.iter().enumerate().any(|(at, c)| letters[at + 1..].contains(c)) {
+            return Ok(true);
+        }
         let mut values = Vec::new();
         for f in &factors {
             values.push(self.read(f)?);

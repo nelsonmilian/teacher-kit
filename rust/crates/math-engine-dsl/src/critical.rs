@@ -2090,7 +2090,7 @@ fn bounded_trig_roots(df: &Value, var: char, lo: &Value, hi: &Value) -> Result<V
         series = series.transform("sub", &[b.into_value()])?;
     }
     series = series.transform("div", &[a.into_value()])?;
-    let Value::List(candidates) = series.within(&[lo.clone(), hi.clone(), Value::Text("()".into())])? else {
+    let Value::Set(candidates) = series.within(&[lo.clone(), hi.clone(), Value::Text("()".into())])? else {
         return Err(unsupported());
     };
     let zero = Value::Rational(Q::zero());
