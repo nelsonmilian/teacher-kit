@@ -108,6 +108,7 @@ test("a time is written on the other clock with as", () => {
   assert.equal(value('Time("7:15 p.m.").as("24")'), "19:15");
   assert.equal(value('Time("19:15").as("12")'), "7:15 p.m.");
   assert.equal(value('Time("12:05 a.m.").as("24")'), "0:05");
+  assert.match(value('Time("7:15").as("24")'), /^ERROR .*no a\.m\. or p\.m\./);
   assert.equal(run({ text: "Write 7:15 p.m. on a 24-hour clock.", answer: "19:15", figure: { clock: "7:15 p.m." }, check: 'Time(figure.clock).as("24")' }), "ok");
 });
 
@@ -253,6 +254,7 @@ test("a calendar sets a month out from the day its first falls on, and weekday f
   assert.equal(value("weekday(figure.calendar, 12)", { calendar: "2027-03" }), "Friday");
   assert.equal(value('weekday("2026-12-08")'), "Tuesday");
   assert.equal(value("weekday(figure.calendar, 1)", { calendar: [30, "wednesday"] }), "Wednesday");
+  assert.match(value("weekday(figure.calendar, 31)", { calendar: [30, "wednesday"] }), /^ERROR .*1 to 30/);
   // A month of six weeks has six rows of days, and with start = "monday" Monday comes first.
   const august = draw({ calendar: "2026-08", start: "monday" });
   assert.equal(all(august, "rect", "part").length, 42);

@@ -356,7 +356,10 @@ impl Sparse {
                     _ => size.to_string(),
                 })
             }
-            for ch in k.chars().collect::<BTreeSet<_>>() {
+            // Δ is read with the letter after it, as in Δx, so it comes first: 2Δx and not 2xΔ.
+            let mut letters = k.chars().collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>();
+            letters.sort_by_key(|c| *c != 'Δ');
+            for ch in letters {
                 let symbol = crate::symbols::show(ch, tex);
                 if tex
                     && symbol.starts_with(|c: char| c.is_ascii_alphabetic())
@@ -780,7 +783,14 @@ impl Comparison {
         };
         let (Ok(left), Ok(right)) = (Sparse::read(&s[..i]), Sparse::read(&s[i + c.len_utf8()..]))
         else {
-            return false;
+            // An equation with a letter below a line, d/t = 60 for d = 60t, is this one once the line is cleared.
+            let rest = &s[i + c.len_utf8()..];
+            return self.op == "="
+                && c == '='
+                && !rest.contains('=')
+                && self.left.add(&self.right.neg()).is_ok_and(|gap| {
+                    crate::expression::same_cleared(&Fraction::polynomial(gap), &s[..i], rest)
+                });
         };
         let (Ok(a), Ok(b)) = (self.left.add(&self.right.neg()), left.add(&right.neg())) else {
             return false;

@@ -201,9 +201,9 @@ test("a list is in the order its check builds it, so a trap in another order is 
   const down = (wrap) => "let up = sort([0.45, 0.5, 0.405])\n" + wrap + "([up[2], up[1], up[0]])";
   const plain = checked({ ...order, answer: "0.405, 0.45, 0.5", check: up, trap: down("") });
   assert.deepEqual([plain.ok, plain.notes, plain.traps], [true, [], ["0.5, 0.45, 0.405"]]);
-  assert.match(run({ ...order, answer: "0.5, 0.45, 0.405", check: up }), /^The pack states 0\.5, 0\.45, 0\.405 but check gives 0\.405, 0\.45, 0\.5\./);
+  assert.match(run({ ...order, answer: "0.5, 0.45, 0.405", check: up }), /^The pack states 0\.5, 0\.45, 0\.405 and check gives 0\.405, 0\.45, 0\.5: the same answers in another order\. .*State them in that order\. Where the order does not count, check returns AnyOrder\(\[a, b\]\)\./);
   // In a list whose order does not count, the same list in another order is the right answer, and a trap cannot give it.
-  assert.match(run({ ...order, answer: "0.405, 0.45, 0.5", check: "AnyOrder(" + up + ")", trap: down("AnyOrder") }), /^The trap gives the right answer, 1\/2, 9\/20, 81\/200, so this problem cannot show the gap/);
+  assert.match(run({ ...order, answer: "0.405, 0.45, 0.5", check: "AnyOrder(" + up + ")", trap: down("AnyOrder") }), /^The trap gives the same list as the answer in another order, 0\.5, 0\.45, 0\.405, and it is a list whose order does not count\. Where the order is the answer, check and trap each return a plain list, \[a, b\]/);
   const result = checked({ ...order, answer: "0.405, 0.45, 0.5", check: "Ordered(" + up + ")", trap: down("Ordered") });
   assert.deepEqual([result.ok, result.notes], [true, []]);
   assert.match(run({ ...order, answer: "0.5, 0.45, 0.405", check: "Ordered(" + up + ")" }), /The pack states 0\.5, 0\.45, 0\.405/);
@@ -266,13 +266,13 @@ test("the tables of facts: shapes, solids and coins, by name in English and in S
   // What rolls is what has a curved surface.
   assert.equal(value('join(filter(["cube", "cone", "square pyramid", "sphere", "cylinder"], "name", solid(name).rolls), " ")'), "cone sphere cylinder");
   assert.equal(all('solid("cone").curved').value, 1);
-  assert.match(all('solid("cylinder").faces').error, /missing result field '\.faces'/);
-  assert.match(all('solid("cone").edges').error, /missing result field '\.edges'/);
+  assert.match(all('solid("cylinder").faces').error, /Books do not agree on the faces of a cylinder\. solid\("cylinder"\)\.flat is how many flat faces it has, 2/);
+  assert.match(all('solid("cone").edges').error, /Books do not agree on the edges of a cone/);
   assert.deepEqual(["penny", "nickel", "dime", "quarter", "half dollar", "dollar", "pennies", "Dimes", "quarters"].map((name) => all('coin("' + name + '")').value), [1, 5, 10, 25, 50, 100, 1, 10, 25]);
   // A name the kit does not know is refused, and so is no name.
-  assert.match(all('sides("blob")').error, /No unambiguous sides result for blob/);
-  assert.match(all('solid("donut")').error, /No unambiguous solid result for donut/);
-  assert.match(all('coin("euro")').error, /No unambiguous coin result for euro/);
+  assert.match(all('sides("blob")').error, /sides does not know "blob"\. It knows triangle, quadrilateral/);
+  assert.match(all('solid("donut")').error, /solid does not know "donut"\. It knows cube/);
+  assert.match(all('coin("euro")').error, /coin does not know "euro"\. It knows penny, nickel, dime/);
   assert.match(all("sides(6)").error, /Expected a text argument/);
   assert.match(all("polygon(2)").error, /A polygon needs a whole number of sides from 3 to 12/);
   assert.match(all('polygon(5, "pt")').error, /Use en or es/);
@@ -315,9 +315,10 @@ test("math a check builds matches the answer however its LaTeX is spaced or spel
     check: 'let h = 3\nlet k = -2\nlet r = 5\nEquation((P("x") - h) ^ 2 + (P("y") - k) ^ 2, r ^ 2)' };
   for (const answer of ["(x - 3)^2 + (y + 2)^2 = 25", "(x-3)^2+(y+2)^2=25"]) { assert.equal(run({ ...circle, answer }), "ok", answer); }
   assert.match(run({ ...circle, answer: "(x-3)^2+(y-2)^2=25" }), /The pack states/);
-  // Words a check sets in a row are compared as they are spaced.
+  // Math a check sets in a row as text is read as LaTeX sets it: room, and a sign's other name, change nothing.
   const limit = { text: "As x grows, what does 6/(2x) + 3 go to? Write it with an arrow.", show_as: "math", check: 'join(["f(x) \\\\to ", 6 / 2], "")' };
-  for (const answer of ["f(x) \\to 3", "f(x)\\to 3"]) { assert.equal(run({ ...limit, answer }), "ok", answer); }
+  for (const answer of ["f(x) \\to 3", "f(x) \\rightarrow 3", "f(x)\\to 3"]) { assert.equal(run({ ...limit, answer }), "ok", answer); }
+  assert.match(run({ ...limit, answer: "f(x) \\leftarrow 3" }), /The pack states/);
   const half = { text: "Write 6 over 4 as a fraction of x.", show_as: "math", check: '(6 / 2) * P("x") / (4 / 2)' };
   for (const answer of ["\\frac{3x}{2}", "\\dfrac{3x}{2}", "\\frac{3x}{2} "]) { assert.equal(run({ ...half, answer }), "ok", answer); }
   const least = { text: "Solve 2x \\ge 10 and write it with the sign.", show_as: "math", check: '(P("x") * 2).where(">=", 10)' };

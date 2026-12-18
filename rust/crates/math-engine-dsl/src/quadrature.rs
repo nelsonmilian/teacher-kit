@@ -167,6 +167,19 @@ impl Expr {
                     f.args.iter().map(Self::new).collect::<Option<_>>()?,
                 )
             }
+            // A polynomial, or one over another, with a root or π among its numbers, as πx^3 - x.
+            Value::Algebraic(f) => {
+                let letters = f.variables();
+                if letters.len() != 1 {
+                    return None;
+                }
+                let x = letters.first()?.to_string();
+                let numbers = |p: &math_engine_core::Terms| -> Option<Self> {
+                    let all = (0..=p.degree()).map(|i| real(&p.coefficient(&x.repeat(i)).into_value()).ok());
+                    Some(Self::Poly(all.collect::<Option<_>>()?))
+                };
+                Self::Call("/".into(), vec![numbers(&f.top)?, numbers(&f.bottom)?])
+            }
             _ => Self::Constant(real(v).ok()?),
         })
     }
@@ -309,6 +322,97 @@ impl Expr {
 fn failure() -> DslError {
     DslError::Runtime("Cannot bound this integral continuously to the requested precision.".into())
 }
+/// Where f crosses zero between a and b, each crossing held between two decimals, without writing f out as one
+/// polynomial. A panel is set aside only where its bounds show that f keeps one sign on it, or that its slope keeps one
+/// sign and f has the same sign at both ends. A crossing is counted only on a panel where the slope keeps one sign, so f
+/// crosses there once, and then halved down to where the decimals end. A panel these do not settle, as one with a zero
+/// that only touches, or a break, leaves the whole question unanswered: None.
+pub fn crossings(f: &Value, a: &Q, b: &Q) -> Option<Vec<(f64, f64)>> {
+    use std::cmp::Ordering::{self, Greater};
+    let expr = Expr::on(f, Some((a, b)))?;
+    let (a, b) = (real(&Value::Rational(a.clone())).ok()?, real(&Value::Rational(b.clone())).ok()?);
+    if !(a < b) {
+        return None;
+    }
+    let sign_of = |v: Span| -> Option<Ordering> {
+        if v.0 > 0. {
+            Some(Greater)
+        } else if v.1 < 0. {
+            Some(Less)
+        } else {
+            None
+        }
+    };
+    let at = |x: f64| expr.eval(Span::wide(x, x)).map(|s| s[0]);
+    // The zero on [l, r], where f has the sign `left` at l and the slope never comes to 0, halved down.
+    let refine = |mut l: f64, mut r: f64, left: Ordering, slope: Span| -> Option<(f64, f64)> {
+        let least = slope.0.abs().min(slope.1.abs());
+        for _ in 0..1100 {
+            let mid = (l + r) / 2.;
+            if mid <= l || mid >= r {
+                break;
+            }
+            let value = at(mid)?;
+            match sign_of(value) {
+                Some(s) if s == left => l = mid,
+                Some(_) => r = mid,
+                // Too near zero for its sign to be known: the zero is within |f(mid)| / least |slope| of mid.
+                None => {
+                    let reach = value.0.abs().max(value.1.abs()) / least * (1. + 1e-9) + f64::MIN_POSITIVE;
+                    return Some(((mid - reach).max(l), (mid + reach).min(r)));
+                }
+            }
+        }
+        Some((l, r))
+    };
+    let mut found = Vec::new();
+    let mut panels = vec![(a, b, 0u32)];
+    let mut budget = 8192;
+    while let Some((l, r, depth)) = panels.pop() {
+        budget -= 1;
+        if budget == 0 {
+            return None;
+        }
+        if let Some(s) = expr.eval(Span::wide(l, r)) {
+            if sign_of(s[0]).is_some() {
+                continue;
+            }
+            if sign_of(s[1]).is_some() {
+                match (sign_of(at(l)?), sign_of(at(r)?)) {
+                    (Some(x), Some(y)) if x == y => continue,
+                    (Some(x), Some(_)) => {
+                        found.push(refine(l, r, x, s[1])?);
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        // Split off the middle, so that a zero at a simple fraction, as 1/2 of [0, 1], is inside a panel and not at
+        // its end, where its sign could never be told.
+        let mid = l + (r - l) * 0.4876543;
+        if depth >= 60 || mid <= l || mid >= r {
+            return None;
+        }
+        panels.push((l, mid, depth + 1));
+        panels.push((mid, r, depth + 1));
+    }
+    found.sort_by(|x, y| x.0.total_cmp(&y.0));
+    Some(found)
+}
+
+/// The sign of f at x where its bounds there settle it: None where they do not, or where f has no value.
+pub fn sign_at(f: &Value, x: f64) -> Option<std::cmp::Ordering> {
+    let v = Expr::new(f)?.eval(Span::wide(x, x))?[0];
+    if v.0 > 0. {
+        Some(std::cmp::Ordering::Greater)
+    } else if v.1 < 0. {
+        Some(Less)
+    } else {
+        None
+    }
+}
+
 /// Check a closed interval, bisecting when an interval bound alone cannot
 /// rule out a pole. No point samples are used to assert continuity.
 pub fn regular(f: &Value, a: &Value, b: &Value) -> bool {

@@ -120,11 +120,22 @@ pub fn data(method: &str, source: &[Value], args: &[Value]) -> Result<Value> {
                 }
             }
         }
+        ("variance" | "sd", []) => {
+            return Err(error(&format!(
+                ".{method}() takes which one is meant: \"sample\" divides by one less than the count, and \
+                 \"population\" by the count, as Data([2, 4, 6]).{method}(\"sample\")."
+            )))
+        }
         ("variance" | "sd", [kind]) => {
             let sample = match text(kind)? {
                 "sample" => true,
                 "population" => false,
-                _ => return Err(error("Specify sample or population.")),
+                _ => {
+                    return Err(error(&format!(
+                        "Specify sample or population: \"sample\" divides by one less than the count, and \
+                         \"population\" by the count, as Data([2, 4, 6]).{method}(\"sample\")."
+                    )))
+                }
             };
             let v = variance(&xs, sample)?;
             if method == "variance" {
@@ -271,15 +282,16 @@ pub fn corners(rows: &[Value]) -> Result<Value> {
 }
 
 pub fn pick(name: &str, args: &[Value]) -> Result<Value> {
-    let mut best = None;
-    let mut tied = false;
+    let mut best: Option<(Value, Value)> = None;
+    // The thing that ties with the best so far, to name in the refusal.
+    let mut tied = None;
     let mut offer = |key: Value, score: Value, unique: bool| -> Result<()> {
         let better = match &best {
             None => true,
             Some((_, prior)) => {
                 let cmp = math_engine_core::approx::compare(&score, prior)?;
                 if cmp.is_eq() && unique {
-                    tied = true;
+                    tied = Some(key.clone());
                 }
                 if name == "greatest" {
                     cmp.is_gt()
@@ -290,10 +302,11 @@ pub fn pick(name: &str, args: &[Value]) -> Result<Value> {
         };
         if better {
             best = Some((key, score));
-            tied = false;
+            tied = None;
         }
         Ok(())
     };
+    let named = matches!(args[0], Value::Record(_));
     let tie = match &args[0] {
         Value::Record(map) => {
             for (key, value) in map {
@@ -334,10 +347,18 @@ pub fn pick(name: &str, args: &[Value]) -> Result<Value> {
             args.get(2)
         }
     };
-    if tied {
-        return tie
-            .cloned()
-            .ok_or_else(|| error("Tied optimum. Specify a tie result."));
+    if let (Some(other), Some((first, score))) = (tied, &best) {
+        return tie.cloned().ok_or_else(|| {
+            let how = if named {
+                format!(r#"{name}(record("Rosa", 4, "Theo", 4), "Same")"#)
+            } else {
+                format!(r#"{name}(points, [3, 4], "Same")"#)
+            };
+            error(&format!(
+                "{name} found a tie: {first} and {other} both come to {score}, so neither is the {name}. Say what a \
+                 tie gives: {how}."
+            ))
+        });
     }
     best.map(|(v, _)| v)
         .ok_or_else(|| error("An empty list has no extrema."))

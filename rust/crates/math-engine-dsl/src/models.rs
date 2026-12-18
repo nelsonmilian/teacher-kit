@@ -10,6 +10,39 @@ use num_traits::ToPrimitive;
 use std::collections::BTreeMap;
 type Result<T> = std::result::Result<T, MathError>;
 
+/// A field a result leaves out on purpose, with why and what to ask for instead: the roads of the shortest tree where two
+/// trees are as short. Reading it refuses with that reason, where a field the result never had says which it has.
+pub(crate) fn withheld(why: String) -> Value {
+    Value::Model { name: "withheld".into(), args: vec![Value::Text(why)] }
+}
+
+/// A field of a result, by its name.
+pub(crate) fn field_of(
+    mut fields: BTreeMap<String, Value>,
+    name: &str,
+) -> std::result::Result<Value, DslError> {
+    match fields.remove(name) {
+        Some(Value::Model { name: kind, args }) if kind == "withheld" => {
+            Err(DslError::Runtime(args.first().map(Value::to_string).unwrap_or_default()))
+        }
+        Some(value) => Ok(value),
+        None => {
+            let mut has = fields
+                .iter()
+                .filter(|(_, v)| !matches!(v, Value::Model { name, .. } if name == "withheld"))
+                .map(|(k, _)| format!(".{k}"))
+                .collect::<Vec<_>>();
+            let last = has.pop();
+            let list = match (has.is_empty(), last) {
+                (_, None) => String::from("nothing"),
+                (true, Some(one)) => one,
+                (false, Some(one)) => format!("{} and {one}", has.join(", ")),
+            };
+            Err(DslError::Runtime(format!("This result has no .{name}. It has {list}.")))
+        }
+    }
+}
+
 fn label(v: &Value) -> Result<String> {
     match v {
         Value::Text(s) if !s.trim().is_empty() && s.len() <= 512 => Ok(s.clone()),
@@ -42,6 +75,13 @@ pub fn pairing(input: &Value) -> Result<Value> {
                 if let Ok(q) = Q::parse(&s) {
                     return Ok(Sparse::constant(q));
                 }
+                // A word, tall or short, is no product of its letters: three letters or more with nothing else.
+                if s.chars().all(|c| c.is_alphabetic() || c == ' ') && s.chars().filter(|c| c.is_alphabetic()).count() >= 3 {
+                    return Err(error(&format!(
+                        "pairing cannot read \"{}\" as a number or an expression, so the check says which things match.",
+                        s.trim()
+                    )));
+                }
                 Sparse::read(&s)
             })
             .collect()
@@ -65,12 +105,43 @@ pub fn pairing(input: &Value) -> Result<Value> {
     Ok(Value::List(answers))
 }
 
+/// A rule of a function machine, a sign and then a number, as "× 3", and the step it takes, or the step back from it.
 fn rule(v: &Value, inverse: bool) -> Result<(BinOp, Q)> {
-    let mut chars = text(v)?.trim().chars();
-    let op = chars
-        .next()
-        .ok_or_else(|| error("Give a sign and a number."))?;
-    let n = Q::parse(&chars.as_str().trim().replace('–', "-"))?;
+    let written = text(v)?.trim();
+    let unread = || {
+        error(&format!(
+            r#"Machine takes rules, each a sign and a number: Machine(["× 3", "+ 2"]). The signs are + - × ÷ and ^, and "{written}" is not one."#
+        ))
+    };
+    let backwards = |why: &str| {
+        error(&format!(
+            r#".in cannot run the rule "{written}" backwards: {why}. Ask what comes out instead, with .out(...)."#
+        ))
+    };
+    let mut chars = written.chars();
+    let op = chars.next().ok_or_else(unread)?;
+    let n = Q::parse(&chars.as_str().trim().replace(['–', '−'], "-")).map_err(|_| unread())?;
+    match op {
+        '÷' | '/' | ':' if n.is_zero() => {
+            return Err(error(&format!(
+                r#"A machine rule cannot divide by 0, and "{written}" does. Divide by another number, as "÷ 2"."#
+            )))
+        }
+        '×' | '*' | '·' | 'x' if inverse && n.is_zero() => {
+            return Err(backwards("a rule that multiplies by 0 gives 0 whatever goes in"))
+        }
+        '^' if !(n.is_integer() && n >= Q::zero() && n <= Q::from_i64(6)) => {
+            return Err(error(&format!(
+                r#"A machine rule raises to a whole power from 0 to 6, and "{written}" does not. "^ 2" squares what goes in."#
+            )))
+        }
+        '^' if inverse => {
+            return Err(backwards(
+                "a rule that raises to a power cannot be run backwards to one number, as 16 comes out of 4 and of -4",
+            ))
+        }
+        _ => {}
+    }
     let op = match op {
         '+' => {
             if inverse {
@@ -101,11 +172,7 @@ fn rule(v: &Value, inverse: bool) -> Result<(BinOp, Q)> {
             }
         }
         '^' if !inverse && n.is_integer() && n >= Q::zero() && n <= Q::from_i64(6) => BinOp::Pow,
-        _ => {
-            return Err(error(
-                "Invalid machine rule or operation with no unique inverse.",
-            ))
-        }
+        _ => return Err(unread()),
     };
     Ok((op, n))
 }
@@ -304,8 +371,8 @@ pub fn weekday(args: &[Value]) -> Result<Value> {
         "Friday",
         "Saturday",
     ];
-    let bad =
-        || error("Use a date YYYY-MM-DD, a month and day, or [length, first weekday] and a day.");
+    const SAID: &str = r#"weekday takes a date, weekday("2027-03-12"), or a month and a day of it: weekday("2027-03", 12), or weekday([30, "Wednesday"], 12) for a month of 30 days whose first is a Wednesday."#;
+    let bad = || error(SAID);
     let whole = |v: &Value| {
         rational(v)
             .ok()
@@ -313,7 +380,9 @@ pub fn weekday(args: &[Value]) -> Result<Value> {
             .and_then(|q| q.numer().to_u32())
             .ok_or_else(bad)
     };
-    let mut day = args.get(1).map(whole).transpose()?;
+    // The day asked for, and how it is written, to say which day is not in the month.
+    let mut day = args.get(1).map(|v| whole(v).ok());
+    let mut written = args.get(1).map(Value::to_string);
     let (first, length) = match &args[0] {
         Value::List(items) => {
             let [n, d] = items.as_slice() else {
@@ -323,7 +392,7 @@ pub fn weekday(args: &[Value]) -> Result<Value> {
             let index = DAYS
                 .iter()
                 .position(|s| s.eq_ignore_ascii_case(d))
-                .ok_or_else(bad)?;
+                .ok_or_else(|| error(&format!("{SAID} \"{d}\" is not a day of the week.")))?;
             (index as u32, whole(n)?)
         }
         Value::Text(s) => {
@@ -343,7 +412,8 @@ pub fn weekday(args: &[Value]) -> Result<Value> {
                 return Err(bad());
             }
             if let Some(d) = split.get(2) {
-                day = Some(d.parse::<u32>().map_err(|_| bad())?)
+                day = Some(d.parse::<u32>().ok());
+                written = Some(d.to_string());
             }
             let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
             let months = [
@@ -368,8 +438,12 @@ pub fn weekday(args: &[Value]) -> Result<Value> {
         }
         _ => return Err(bad()),
     };
-    let d = day
-        .filter(|n| *n >= 1 && *n <= length && length <= 31)
-        .ok_or_else(bad)?;
+    if !(1..=31).contains(&length) {
+        return Err(error(&format!("{SAID} A month has 1 to 31 days, and this one has {length}.")));
+    }
+    let d = day.flatten().filter(|n| (1..=length).contains(n)).ok_or_else(|| {
+        let not = written.map(|w| format!(", not {w}")).unwrap_or_default();
+        error(&format!("{SAID} The day is a whole number from 1 to {length}{not}."))
+    })?;
     Ok(Value::Text(DAYS[((first + d - 1) % 7) as usize].into()))
 }

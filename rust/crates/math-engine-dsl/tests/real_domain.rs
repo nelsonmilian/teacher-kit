@@ -147,9 +147,9 @@ fn a_root_and_a_letter_beside_its_power_print_as_a_book_writes_them() {
         ("let x=P(\"x\"); tan(x).integral(2, 3)", r"-\ln|\cos 3| + \ln|\cos 2|"),
         // A number of two terms stands in brackets before what it multiplies.
         ("let x=P(\"x\"); (PI+1)*sin(x)", r"(1 + \pi)\sin x"),
-        ("let x=P(\"x\"); (sqrt(2)-3)*sin(x)/sqrt(x)", r"\frac{(-3 + \sqrt{2})\sin x}{\sqrt{x}}"),
+        ("let x=P(\"x\"); (sqrt(2)-3)*sin(x)/sqrt(x)", r"\frac{(\sqrt{2} - 3)\sin x}{\sqrt{x}}"),
         ("let x=P(\"x\"); (sqrt(2)+1)*ln(x)+1", r"(1 + \sqrt{2})\ln x + 1"),
-        ("let x=P(\"x\"); sin(x)*(PI-1)", r"(-1 + \pi)\sin x"),
+        ("let x=P(\"x\"); sin(x)*(PI-1)", r"(\pi - 1)\sin x"),
         // The whole numbers of a product are one number in front.
         ("let x=P(\"x\"); (sin(3*x)^2).derivative()", r"6\sin(3x)\cdot \cos(3x)"),
         ("let x=P(\"x\"); let y=P(\"y\"); root(x^3*y, 3)*1", r"x\sqrt[3]{y}"),
@@ -171,6 +171,7 @@ fn a_printing_that_reads_as_another_function_is_not_the_key() {
     // These were printed for (π + 1) sin x and (√2 − 3) sin x / √x, and taken as their keys.
     assert!(!key("let x=P(\"x\"); (PI+1)*sin(x)", r"1 + \pi\sin x"));
     assert!(!key("let x=P(\"x\"); (sqrt(2)-3)*sin(x)/sqrt(x)", r"\frac{-3 + \sqrt{2}\sin x}{\sqrt{x}}"));
+    assert!(!key("let x=P(\"x\"); (sqrt(2)-3)*sin(x)/sqrt(x)", r"\frac{\sqrt{2} - 3\sin x}{\sqrt{x}}"));
     assert!(key("let x=P(\"x\"); (PI+1)*sin(x)", r"(1 + \pi)\sin x"));
     assert!(key("let x=P(\"x\"); (sqrt(2)-3)*sin(x)/sqrt(x)", r"-\frac{(3 - \sqrt{2})\sin x}{\sqrt{x}}"));
 }

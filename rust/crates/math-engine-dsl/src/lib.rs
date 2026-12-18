@@ -39,6 +39,7 @@ pub use eval::{given_in_picture, Candidate, EvalOutcome, Evaluator, Kept, KeptEn
 pub use parser::parse;
 pub use restate::{literal_text, marked_known, same_working, writes_down, written, Working, Written};
 pub use parser::{pieces, Piece};
+pub use facts::looked_up_facts;
 pub use steps::{bare, plain_math, read_poly, segments, solutions, typed_holding, typed_wrong, unaccent, unquoted, UNIT_NAMES};
 
 use math_engine_core::MathError;

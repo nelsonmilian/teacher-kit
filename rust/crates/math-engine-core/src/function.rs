@@ -74,9 +74,17 @@ impl Function {
         }
         let whole = Value::Function(self.clone());
         // A finished printing from the normal form replaces one with something left to do, or with more parts: |x − 1|
-        // for √(x² − 2x + 1).
+        // for √(x² − 2x + 1). It replaces one that reads unfinished too, where it does not: e^{2x} for (e^{x})^{2}, and
+        // \frac{\pi}{2\sqrt{x}} for a fraction over a root with a fraction on top.
+        let unfinished = crate::expression::reads_unfinished;
         match crate::expression::finished_print(&whole) {
-            Some(text) if crate::expression::fewer_parts(&text, &built) || !crate::expression::finished_function(&whole, &built, 0) => text,
+            Some(text)
+                if crate::expression::fewer_parts(&text, &built)
+                    || !crate::expression::finished_function(&whole, &built, 0)
+                    || (unfinished(&built) && !unfinished(&text)) =>
+            {
+                text
+            }
             _ => built,
         }
     }
@@ -117,14 +125,21 @@ impl Function {
                 format!("\\arc{}({})", &s[1..], display(x))
             }
             (op, [x]) => {
-                let s = display(x);
+                let mut s = display(x);
+                // The sign of an angle below zero comes out, as a book writes it: sin(−x) is −sin x, and cos(−x) is
+                // cos x.
+                let mut sign = "";
+                if matches!(op, "sin" | "cos" | "tan" | "sec" | "csc" | "cot") && s.starts_with('-') && !sum_at_top(&s) {
+                    s.remove(0);
+                    sign = if matches!(op, "cos" | "sec") { "" } else { "-" };
+                }
                 if s.len() == 1 {
-                    format!("\\{op} {s}")
+                    format!("{sign}\\{op} {s}")
                 } else if matches!(x, Value::Function(f) if f.op == "abs") {
                     // ln|x|, as a book writes it, and not ln(|x|).
-                    format!("\\{op}{s}")
+                    format!("{sign}\\{op}{s}")
                 } else {
-                    format!("\\{op}({s})")
+                    format!("{sign}\\{op}({s})")
                 }
             }
             // a + -b is a - b, and a - -b is a + b.
@@ -154,7 +169,12 @@ impl Function {
                 let mut text = String::new();
                 let mut last: Option<&Value> = None;
                 for f in constants {
-                    let b = atom(f);
+                    let mut b = atom(f);
+                    // A sign in a factor comes out in front of the product: 3 sin(−x) is −3 sin x.
+                    if b.starts_with('-') && !sum_at_top(&b) {
+                        b.remove(0);
+                        number = -number;
+                    }
                     text = match last {
                         None => b,
                         Some(x) => times(x, &text, &b),
@@ -188,6 +208,22 @@ impl Function {
                     format!("\\sqrt[{}]{{{}}}", q.denom(), display(x))
                 }
             }
+            // A whole power of a sine and its kin goes on the name, as a book writes it: \sin^{3} x, and not (\sin x)^{3}.
+            ("^", [Value::Function(f), Value::Rational(q)])
+                if q.is_integer() && !q.is_negative() && !q.is_zero()
+                    && matches!(f.op.as_str(), "sin" | "cos" | "tan" | "sec" | "csc" | "cot") =>
+            {
+                let name = format!("\\{}", f.op);
+                let text = f.as_built();
+                let (sign, call) = match text.strip_prefix('-') {
+                    Some(call) => (if num_integer::Integer::is_odd(q.numer()) { "-" } else { "" }, call),
+                    None => ("", text.as_str()),
+                };
+                match call.strip_prefix(&name) {
+                    Some(rest) => format!("{sign}{name}^{{{q}}}{rest}"),
+                    None => format!("({text})^{{{q}}}"),
+                }
+            }
             ("^", [x, y]) => {
                 let a = display(x);
                 let base = if a.len() == 1
@@ -216,9 +252,10 @@ impl Function {
             return q.format() == text.trim() || q.matches(text);
         }
 
-        // What the engine prints is its own key, where it reads back as the same function.
+        // What the engine prints is its own key, where it reads back as the same function, and so is the same writing
+        // with its brackets and braces as a student types them: (\cos x)^2 for \cos^{2} x.
         let printed = self.format();
-        if !printed.is_empty() && text.trim() == printed {
+        if !printed.is_empty() && (text.trim() == printed || crate::expression::same_writing(text, &printed)) {
             return crate::expression::reads_back(&Value::Function(self.clone()), text);
         }
         let principal = match (self.op.as_str(), self.args.as_slice()) {
@@ -264,6 +301,8 @@ fn times(x: &Value, a: &str, b: &str) -> String {
         format!("{a}\\cdot ({b})")
     } else if b.starts_with(|c: char| c.is_ascii_digit())
         || matches!(x, Value::Function(f) if matches!(f.op.as_str(), "sin" | "cos" | "tan" | "sec" | "csc" | "cot" | "ln"))
+        // A power of a sine ends in its angle too: \sin^{2} x\cdot x.
+        || matches!(x, Value::Function(f) if f.op == "^" && matches!(f.args.first(), Some(Value::Function(g)) if matches!(g.op.as_str(), "sin" | "cos" | "tan" | "sec" | "csc" | "cot")))
         // x beside x^n is x · x^n, not xx^n.
         || (a.ends_with(|c: char| c.is_alphabetic()) && a.chars().last() == b.chars().next())
     {

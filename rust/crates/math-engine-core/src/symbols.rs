@@ -1,6 +1,7 @@
 //! One canonical symbol per variable, shared by the algebra and answer readers.
-//! π stays a constant. Greek spelling variants and a single alphanumeric
-//! subscript are accepted. No table of user-controlled names is retained.
+//! π stays a constant. Greek spelling variants are accepted, and so is a subscript of one letter or digit, a number
+//! from 10 to 99, or a small letter with 1 to 9 added or taken away: a_1, a_{12}, a_{n-1}. No table of
+//! user-controlled names is retained.
 const GREEK: &[(&str, char)] = &[
     ("alpha", 'α'),
     ("beta", 'β'),
@@ -88,9 +89,16 @@ fn canonical(c: char) -> char {
 
 // The polynomial kernel stores each variable in one char. Use a reversible
 // private range internally, reject it in raw input and decode it for output.
+// A letter has one of three kinds of thing below it, each in a range of its own: one letter or digit, a_1 and a_n;
+// a number from 10 to 99, a_{12}; and a small letter with 1 to 9 added or taken away, a_{n-1} and a_{k+2}.
 const FIRST: u32 = 0xf0000;
 const LATIN: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const SUB: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const BASES: usize = LATIN.len() + GREEK.len();
+const SMALL: &str = "abcdefghijklmnopqrstuvwxyz";
+const TENS: usize = BASES * SUB.len();
+const SHIFTS: usize = TENS + BASES * 90;
+const END: usize = SHIFTS + BASES * SMALL.len() * 18;
 fn position(c: char) -> Option<usize> {
     if c.is_ascii() {
         return LATIN.find(c);
@@ -100,15 +108,39 @@ fn position(c: char) -> Option<usize> {
         .position(|&(_, x)| x == c)
         .map(|i| i + LATIN.len())
 }
-fn decode(c: char) -> Option<(char, char)> {
-    let n = (c as u32).checked_sub(FIRST)? as usize;
-    let i = n / SUB.len();
-    let base = if i < LATIN.len() {
-        LATIN.as_bytes()[i] as char
-    } else {
-        GREEK.get(i - LATIN.len())?.1
+/// The one char a letter is kept as with this below it, or None where what is below is none of the three kinds.
+fn subscript(base: usize, below: &[char]) -> Option<char> {
+    let n = match below {
+        [c] if c.is_ascii_alphanumeric() => base * SUB.len() + SUB.find(*c)?,
+        [a, b] if ('1'..='9').contains(a) && b.is_ascii_digit() => {
+            TENS + base * 90 + (*a as usize - '0' as usize) * 10 + (*b as usize - '0' as usize) - 10
+        }
+        [l, sign @ ('+' | '-'), d] if l.is_ascii_lowercase() && ('1'..='9').contains(d) => {
+            let step = usize::from(*sign == '-') * 9 + (*d as usize - '1' as usize);
+            SHIFTS + (base * SMALL.len() + SMALL.find(*l)?) * 18 + step
+        }
+        _ => return None,
     };
-    Some((base, SUB.as_bytes()[n % SUB.len()] as char))
+    char::from_u32(FIRST + n as u32)
+}
+fn decode(c: char) -> Option<(char, String)> {
+    let n = (c as u32).checked_sub(FIRST)? as usize;
+    let letter = |i: usize| if i < LATIN.len() { Some(LATIN.as_bytes()[i] as char) } else { GREEK.get(i - LATIN.len()).map(|g| g.1) };
+    if n < TENS {
+        return Some((letter(n / SUB.len())?, (SUB.as_bytes()[n % SUB.len()] as char).to_string()));
+    }
+    if n < SHIFTS {
+        let k = n - TENS;
+        return Some((letter(k / 90)?, (k % 90 + 10).to_string()));
+    }
+    if n < END {
+        let k = n - SHIFTS;
+        let (step, rest) = (k % 18, k / 18);
+        let sign = if step >= 9 { '-' } else { '+' };
+        let small = SMALL.as_bytes()[rest % SMALL.len()] as char;
+        return Some((letter(rest / SMALL.len())?, format!("{small}{sign}{}", step % 9 + 1)));
+    }
+    None
 }
 pub fn variable(c: char) -> bool {
     position(c).is_some() || decode(c).is_some()
@@ -126,7 +158,11 @@ pub fn show(c: char, tex: bool) -> String {
     }
     if let Some(sub) = index {
         text.push('_');
-        text.push(sub)
+        if sub.len() == 1 {
+            text.push_str(&sub)
+        } else {
+            text.push_str(&format!("{{{sub}}}"))
+        }
     }
     text
 }
@@ -188,15 +224,23 @@ pub fn normalize(raw: &str) -> Option<String> {
         if chars.peek() == Some(&'_') {
             let base = position(letter)?;
             chars.next();
-            let brace = chars.peek() == Some(&'{');
-            if brace {
+            // In braces what is below may be more than one char, and room in it changes nothing: a_{n - 1}.
+            let mut below = vec![];
+            if chars.peek() == Some(&'{') {
                 chars.next();
+                loop {
+                    match chars.next()? {
+                        '}' => break,
+                        c if c.is_whitespace() => {}
+                        _ if below.len() >= 3 => return None,
+                        '−' => below.push('-'),
+                        c => below.push(c),
+                    }
+                }
+            } else {
+                below.push(chars.next()?);
             }
-            let index = SUB.find(chars.next()?)?;
-            if brace && chars.next() != Some('}') {
-                return None;
-            }
-            out.push(char::from_u32(FIRST + (base * SUB.len() + index) as u32)?);
+            out.push(subscript(base, &below)?);
         } else {
             out.push(letter)
         }
@@ -250,5 +294,37 @@ mod tests {
         assert_eq!(one(r"\vartheta_{0}"), one("θ_0"));
         assert_eq!(one(r"\thetax"), None);
         assert_eq!(one("π"), None);
+    }
+
+    #[test]
+    fn a_term_before_or_after_the_nth_is_a_letter_of_its_own() {
+        let before = one("a_{n-1}").expect("a_{n-1} is one letter");
+        let after = one("a_{n+1}").expect("a_{n+1} is one letter");
+        let nth = one("a_n").unwrap();
+        assert!(before != after && before != nth && after != nth && one("a_{n-2}") != Some(before));
+        // However it is spaced or its minus typed, and written back in braces.
+        assert_eq!(one("a_{n - 1}"), Some(before));
+        assert_eq!(one("a_{n−1}"), Some(before));
+        assert_eq!(show(before, true), "a_{n-1}");
+        assert_eq!(show(after, false), "a_{n+1}");
+        assert_eq!(one(r"\theta_{k+9}").map(|c| show(c, true)), Some(r"\theta_{k+9}".into()));
+        assert_eq!(one("F_{n-2}").map(|c| show(c, false)), Some("F_{n-2}".into()));
+        // A number from 10 to 99 below is one letter too, and stays apart from the one-digit ones.
+        let tenth = one("a_{10}").unwrap();
+        assert!(tenth != one("a_1").unwrap() && tenth != one("a_{99}").unwrap());
+        assert_eq!(show(tenth, true), "a_{10}");
+        // Each code reads back as the letter it is written for, in every range.
+        for (base, i) in [("A", 0), ("z", 1), (r"\Omega", 2)] {
+            for below in ["0", "Z", "10", "99", "a+1", "n-1", "z-9", "z+9"] {
+                let c = one(&format!("{base}_{{{below}}}")).unwrap_or_else(|| panic!("{base}_{{{below}}} {i}"));
+                assert_eq!(one(&show(c, true)), Some(c));
+                assert_eq!(one(&show(c, false)), Some(c));
+            }
+        }
+        // Anything else below is no letter: a sum of two letters, a step of 10 or 0, a capital before the step, three
+        // digits.
+        for refused in ["a_{n+m}", "a_{n-10}", "a_{n+0}", "a_{N-1}", "a_{100}", "a_{05}", "a_{n-1", "a_{}"] {
+            assert_eq!(one(refused), None, "{refused}");
+        }
     }
 }

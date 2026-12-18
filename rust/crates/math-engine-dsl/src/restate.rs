@@ -19,8 +19,41 @@ pub enum Working {
 }
 
 /// The names that only wrap what is written: F(3, 4) is 3/4 written down, as P("x + 1") is x + 1, and join(["x", "+ C"], " ")
-/// is one text typed in pieces.
-const WRAPS: &[&str] = &["F", "P", "known", "set", "Sum", "Product", "Difference", "Quotient", "Power", "Complex", "Point", "Vector", "Interval", "Matrix", "qty", "unit", "join"];
+/// is one text typed in pieces. So is each kind of answer built from its parts as they stand: Equation(P("x"), 5) is
+/// x = 5, Logic("p and q") a statement, AnyOrder([7, 3]) two numbers and Fraction(9, 12) one fraction, written down.
+const WRAPS: &[&str] = &[
+    "F", "P", "known", "set", "Sum", "Product", "Difference", "Quotient", "Power", "Complex", "Point", "Vector", "Interval", "Matrix", "qty", "unit",
+    "join", "Equation", "Inequality", "Piecewise", "Logic", "SetOf", "AnyOrder", "Ordered", "Groups", "record", "Time", "Amount", "Ratio",
+    "Fraction", "Mixed",
+];
+
+/// A number as a check writes it: 0.778, -7, F(3, 4), F("1.5"). None for anything worked out.
+fn written_number(e: &Expr) -> Option<Rational> {
+    match e {
+        Expr::Number(r) => Some(r.clone()),
+        Expr::Unary { op: UnaryOp::Neg, expr } => written_number(expr).map(|r| -r),
+        Expr::Call { name, args } if name == "F" => match args.as_slice() {
+            [Expr::Str(text)] => Rational::parse(text.trim()).ok(),
+            [one] => written_number(one),
+            [top, bottom] => written_number(top)?.checked_div(&written_number(bottom)?).ok(),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// rounded(0.778, 0.001) rounds nothing: the number is written rounded already, to the place it is rounded to.
+fn rounds_nothing(name: &str, args: &[Expr]) -> bool {
+    if !matches!(name, "rounded" | "round") {
+        return false;
+    }
+    let Some(value) = args.first().and_then(written_number) else { return false };
+    let step = match args.get(1) {
+        Some(step) => written_number(step),
+        None => Some(Rational::from_i64(1)),
+    };
+    step.filter(|s| !s.is_zero()).and_then(|s| value.checked_div(&s).ok()).is_some_and(|places| places.is_integer())
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Status {
@@ -49,7 +82,9 @@ fn status(e: &Expr, env: &HashMap<String, Status>) -> Status {
             "PI" | "I" | "E" | "language" => Fixed,
             other => env.get(other).copied().unwrap_or(Worked),
         },
-        Expr::Field { target, .. } => status(target, env),
+        // Reading a part of a value asks something of it: SetOf(["A", "B", "B"]).size counts what is in it, as
+        // given.rows reads the problem.
+        Expr::Field { .. } => Worked,
         Expr::Index { target, index } => {
             if status(target, env) == Fixed && status(index, env) == Fixed {
                 Fixed
@@ -78,6 +113,9 @@ fn status(e: &Expr, env: &HashMap<String, Status>) -> Status {
         Expr::Call { name, args } => {
             if name == "keep" {
                 return args.get(1).map_or(Fixed, |v| status(v, env));
+            }
+            if rounds_nothing(name, args) {
+                return Fixed;
             }
             if WRAPS.contains(&name.as_str()) && args.iter().all(|a| status(a, env) == Fixed) {
                 return Fixed;

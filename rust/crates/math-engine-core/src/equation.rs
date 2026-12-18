@@ -104,7 +104,12 @@ pub(crate) fn matches(left: &Value, right: &Value, raw: &str) -> bool {
     };
     // The same equation with its sides the other way round, 6 sin θ = r for r = 6 sin θ. A name such as f(x) stays
     // on the left.
-    both(a, b) || (!matches!(left, Value::Text(_)) && both(b, a)) || same_model(left, right, a, b)
+    both(a, b) || (!matches!(left, Value::Text(_)) && both(b, a)) || same_model(left, right, a, b) || cleared(left, right, a, b)
+}
+/// An equation with a letter below a line, x/y = 3 for 1/y = 3/x, is this one once each line is cleared.
+fn cleared(left: &Value, right: &Value, a: &str, b: &str) -> bool {
+    let gap = || Fraction::from_value(left)?.combine("-", Fraction::from_value(right)?);
+    !matches!(left, Value::Text(_)) && gap().is_ok_and(|gap| crate::expression::same_cleared(&gap, a, b))
 }
 /// An equation with a side written as a model writes it, 7 × n = 56, is the same one stated another way when it says
 /// the same of its one letter, however it is arranged: 56 ÷ n = 7 and n × 7 = 56, but not 7 + n = 56.

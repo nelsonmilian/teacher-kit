@@ -927,7 +927,8 @@ test("an answer a check returns as text is compared as text: a date with a slash
   assert.equal(judged({ answer: "  rosa ", check: 'if given.a < given.b { "Rosa" } else { "Leo" }' }).ok, true);
   assert.equal(judged({ answer: "June 12", check: 'join(["June", given.days + 1], "  ")' }).ok, true, "room between words changes nothing");
   // Text is not read as a number to make it match.
-  assert.deepEqual(judged({ answer: "0.5", check: 'join([given.a - 1, given.a], "/")' }).notes, ["The pack states 0.5 but check gives 1/2."]);
+  // Where the value is the same, the note says to return the number itself, as the key writes it the pack's way.
+  assert.deepEqual(judged({ answer: "0.5", check: 'join([given.a - 1, given.a], "/")' }).notes, ["The pack states 0.5 but check gives 1/2. The value is the same, and check gives it as text, which is compared as it is written. Return the number itself: the key writes it the way the pack states it."]);
   assert.deepEqual(judged({ answer: "0.6", check: 'join([given.a - 1, given.a], "/")' }).notes, ["The pack states 0.6 but check gives 1/2."]);
 });
 

@@ -684,11 +684,22 @@ impl Terms {
             0 => return Ok((vec![], vec![])),
             1 => return Ok((vec![c.neg().div(&b)?.into_value()], vec![true])),
             2 => (),
-            _ => {
-                return Err(bad(
-                    "Use a linear or quadratic expression with exact coefficients.",
-                ))
-            }
+            // Past degree 2, a number every term holds comes out, and the rest is solved in whole numbers and
+            // fractions: πx^3 - 3πx has the roots of x^3 - 3x.
+            _ => match self.proportional()? {
+                Some((p, _)) => return Self::shared_zeros(&p, x, complex),
+                None => {
+                    return Err(MathError::DomainError(format!(
+                        "Cannot find the roots of {} here: past degree 2 that is worked out in whole numbers and \
+                         fractions, and this has a root or π beside a letter that its terms do not all hold. Where \
+                         one number multiplies the whole of it, it is taken out first: the roots of πx^3 - 3πx are \
+                         those of x^3 - 3x, as (PI * P(\"x\") ^ 3 - 3 * PI * P(\"x\")).roots() gives. For the roots \
+                         of this one as decimals, zeros(f, low, high) finds them between two ends: \
+                         rounded(zeros(PI * P(\"x\") ^ 3 - P(\"x\"), -2, 2), 0.01) is -0.56, 0, 0.56.",
+                        self.format()
+                    )))
+                }
+            },
         }
         let d = b.mul(&b)?.add(&n(-4).mul(&a)?.mul(&c)?)?;
         let center = b.neg().div(&n(2).mul(&a)?)?;
@@ -713,6 +724,26 @@ impl Terms {
             ],
             vec![true, true],
         ))
+    }
+    /// The roots of a polynomial in whole numbers and fractions, in increasing order, and whether each changes the
+    /// sign: one where the polynomial and an even count of its derivatives are 0 does not.
+    fn shared_zeros(p: &Sparse, x: char, complex: bool) -> Result<(Vec<Value>, Vec<bool>)> {
+        let roots = crate::solver::solve_poly(&p.univariate(x)?, complex)?;
+        if complex {
+            return Ok((roots.clone(), vec![true; roots.len()]));
+        }
+        let p = Self::from_sparse(p);
+        let mut flips = Vec::with_capacity(roots.len());
+        for root in &roots {
+            let at = BTreeMap::from([(x, Self::number(Exact::from_value(root)?))]);
+            let (mut times, mut slope) = (0usize, p.clone());
+            while times <= p.degree() && slope.substitute(&at)?.0.is_empty() {
+                times += 1;
+                slope = slope.derivative(x)?;
+            }
+            flips.push(times % 2 == 1);
+        }
+        Ok((roots, flips))
     }
     pub fn region(&self, x: char, op: &str) -> Result<crate::Region> {
         let sign = self.leading().sign()?;

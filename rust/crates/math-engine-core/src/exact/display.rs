@@ -30,20 +30,36 @@ fn log(arg: &str, p: &Rational, tex: bool) -> String {
     }
 }
 
-// Recombine a linear sum of prime logs where it makes the key shorter.
-fn log_argument(sum: &Sum) -> Option<Rational> {
+// Recombine a linear sum of prime logs where it makes the key shorter: ln 2 + 2 ln 3 is ln 18, and 3 ln 2 is ln 8.
+// Where that one log is of a fraction, the number the logs share stays in front, so the fraction is short: 5 ln 5 −
+// 5 ln 2 is 5 ln(5/2), and not ln(3125/32).
+fn log_argument(sum: &Sum) -> Option<(BigInt, Rational)> {
     if sum.is_empty() {
         return None;
     }
-    let mut arg = Rational::one();
+    let mut share = BigInt::from(0);
     for (p, c) in sum {
-        let [(Atom::Ln(n), k)] = p.powers.as_slice() else {
+        let [(Atom::Ln(_), k)] = p.powers.as_slice() else {
             return None;
         };
         if p.imag || !k.is_one() || !c.is_integer() {
             return None;
         }
-        let power = c.numer().to_i32()?;
+        share = share.gcd(c.numer());
+    }
+    // Logs all below zero are written one at a time, -3 ln 2; logs all above zero are one log of a whole number, ln 8.
+    if sum.iter().all(|(_, c)| c.is_negative()) {
+        return None;
+    }
+    if sum.iter().all(|(_, c)| !c.is_negative()) {
+        share = BigInt::one();
+    }
+    let mut arg = Rational::one();
+    for (p, c) in sum {
+        let [(Atom::Ln(n), _)] = p.powers.as_slice() else {
+            return None;
+        };
+        let power = (c.numer() / &share).to_i32()?;
         if power.unsigned_abs() > 64 {
             return None;
         }
@@ -52,7 +68,7 @@ fn log_argument(sum: &Sum) -> Option<Rational> {
             return None;
         }
     }
-    Some(arg)
+    Some((share, arg))
 }
 
 fn root(index: u32, n: &str, tex: bool) -> String {
@@ -167,15 +183,30 @@ fn render(sum: &Sum, tex: bool) -> String {
     if sum.is_empty() {
         return "0".into();
     }
-    if let Some(arg) = log_argument(sum) {
+    if let Some((share, arg)) = log_argument(sum) {
+        let front = if share.is_one() { String::new() } else { share.to_string() };
         if arg.is_integer() {
-            return log(&arg.to_string(), &Rational::one(), tex);
+            return format!("{front}{}", log(&arg.to_string(), &Rational::one(), tex));
         } else if !arg.numer().is_one() {
-            return if tex { format!(r"\ln({})", arg.format_latex(false)) } else { format!("ln({arg})") };
+            return if tex { format!(r"{front}\ln({})", arg.format_latex(false)) } else { format!("{front}ln({arg})") };
+        }
+    }
+    // The terms in the order a book writes them: the real part before the imaginary, -2 + πi; the highest power of π
+    // and e first, as in a polynomial, π³ − 4π and π² + 1; and no minus to open where a real term above zero can,
+    // 3 − π² and e − 1.
+    let mut ordered: Vec<_> = sum.iter().collect();
+    let degree = |p: &Product| {
+        p.powers.iter().filter(|(a, _)| matches!(a, Atom::Pi | Atom::E)).fold(Rational::zero(), |d, (_, k)| d + k.clone())
+    };
+    ordered.sort_by(|(a, _), (b, _)| a.imag.cmp(&b.imag).then_with(|| degree(b).cmp(&degree(a))));
+    if ordered.first().is_some_and(|(_, c)| c.is_negative()) {
+        if let Some(at) = ordered.iter().position(|(p, c)| !p.imag && !c.is_negative()) {
+            let first = ordered.remove(at);
+            ordered.insert(0, first);
         }
     }
     let mut out = String::new();
-    for (p, c) in sum {
+    for (p, c) in ordered {
         if c.is_negative() {
             out.push_str(if out.is_empty() { "-" } else { " - " });
         } else if !out.is_empty() {

@@ -104,7 +104,7 @@ A picture's values are read the same way, as `figure.edges` or `figure.unit`. A 
 | `record` | values with names, to pick one from | `record("Rosa", 5, "Theo", 7)`, read by name as `scores.Theo`; `maximum(f, 0, 5)`, read with `.at` and `.value` |
 | `bool` | true or false | `given.a > given.b` |
 
-A check's answer is a number, an expression, a point, a set, a list or text. True or false is the answer only where the problem says `varies = true`. To answer yes or no, choose the word: `if given.a > given.b { "yes" } else { "no" }`.
+A check's answer is a number, an expression, a point, a set, a list or text. True or false is the answer only where the problem says `varies = true`, or where the answer is the word itself and the problem says `show_as = "text"`. To answer yes or no, choose the word: `if given.a > given.b { "yes" } else { "no" }`.
 
 ### Exact numbers
 
@@ -123,7 +123,7 @@ in_degrees(asin(1 / 2))         # gives 30
 round(PI ^ 2, 2)                # gives 987/100
 rounded(PI * 4 ^ 2, 0.01)       # gives 5027/100
 floor(7 / 2)                    # gives 3
-sqrt(-4)                        # refused: square root of negative number is not real
+sqrt(-4)                        # refused: The square root of -4 is not a real number. Complex.root(-4)
 tan(90)                         # refused: tan(90°) is undefined
 sin(1)                          # refused: exact trig needs a multiple of 3/4°
 rounded(sin(1), 0.001)          # gives 17/1000
@@ -679,7 +679,7 @@ To move a whole file, copy it first. Take out `checker = "js"`, change the check
 | `Solve for a single letter` | A letter is one character, and `P("ab")` is a times b. Name the unknown with one letter. |
 | `cannot multiply pi_expr and quantity` | A unit does not go with π or a root. Round first, `qty(rounded(PI * given.d, 0.1), "cm")`, or work with the plain numbers. |
 | `An estimate needs explicit rounding` | Round it to the place the problem asks for: `rounded(value, 0.01)`. |
-| `states yes but check gives true` | Choose the word with `if ... { "yes" } else { "no" }`. |
+| `check gives true or false` | True or false is an answer only where answers vary. Where the problem asks whether something holds, choose the word with `if ... { "yes" } else { "no" }`; where the answer is the word itself, add `show_as = "text"`. |
 | `only writes the answer down` | The check has to work the answer out from the problem's numbers. |
 | `uses 7, which the problem does not state` | Read the number from `given`, work it out, or mark a known fact with `known(7)`. |
 | `gives each, and no check reads it` | Read `given.each` in the check, or say it is left out with `extra(given.each)`. |

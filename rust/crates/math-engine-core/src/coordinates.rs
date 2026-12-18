@@ -131,6 +131,10 @@ impl Coordinates {
                     _ => Err(bad()),
                 }
             }
+            "slope" if self.parts.len() == 2 && b.parts[0] == self.parts[0] => {
+                let at = |c: &Self| Point { x: c.parts[0].clone(), y: c.parts[1].clone() };
+                Err(crate::geom::no_slope(&at(self), &at(&b)))
+            }
             "slope" if self.parts.len() == 2 => Ok(scalar(
                 (b.parts[1].clone() - self.parts[1].clone())
                     .checked_div(&(b.parts[0].clone() - self.parts[0].clone()))?,

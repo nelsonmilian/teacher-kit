@@ -128,8 +128,145 @@ pub fn capitals_agree(one: &str, other: &str) -> bool {
     })
 }
 
+/// The signs LaTeX has two names for, with the one name each is read as, and the commands that set nothing down.
+const SAME_SIGN: &[(&str, &str)] = &[
+    ("geq", "\\ge"),
+    ("geqslant", "\\ge"),
+    ("leq", "\\le"),
+    ("leqslant", "\\le"),
+    ("neq", "\\ne"),
+    ("gt", ">"),
+    ("lt", "<"),
+    ("rightarrow", "\\to"),
+    ("gets", "\\leftarrow"),
+    ("iff", "\\leftrightarrow"),
+    ("neg", "\\lnot"),
+    ("wedge", "\\land"),
+    ("vee", "\\lor"),
+    ("cdot", "\\times"),
+    ("emptyset", "\\varnothing"),
+    ("lbrace", "\\{"),
+    ("rbrace", "\\}"),
+    ("dfrac", "\\frac"),
+    ("tfrac", "\\frac"),
+    ("left", ""),
+    ("right", ""),
+];
+/// Signs typed plainly, each with its LaTeX: >= and ≥ are \ge, -> and → are \to. The longer first, so that <=> is
+/// not read as <= and then >.
+const TYPED_SIGN: &[(&str, &str)] = &[
+    ("<->", "\\leftrightarrow "),
+    ("<=>", "\\leftrightarrow "),
+    ("->", "\\to "),
+    ("=>", "\\to "),
+    (">=", "\\ge "),
+    ("<=", "\\le "),
+    ("!=", "\\ne "),
+    ("↔", "\\leftrightarrow "),
+    ("⇔", "\\leftrightarrow "),
+    ("→", "\\to "),
+    ("⇒", "\\to "),
+    ("≥", "\\ge "),
+    ("≤", "\\le "),
+    ("≠", "\\ne "),
+    ("×", "\\times "),
+    ("*", "\\times "),
+    ("·", "\\times "),
+    ("⋅", "\\times "),
+    ("÷", "\\div "),
+    ("−", "-"),
+    ("–", "-"),
+    ("∞", "\\infty "),
+    ("∪", "\\cup "),
+    ("∩", "\\cap "),
+    ("π", "\\pi "),
+    ("∅", "\\varnothing "),
+    ("¬", "\\lnot "),
+    ("∧", "\\land "),
+    ("∨", "\\lor "),
+    ("±", "\\pm "),
+    ("∈", "\\in "),
+];
+
+/// Math written as text, as LaTeX sets it, with what changes nothing left out of account: room, \left and \right,
+/// \dfrac for \frac, braces round one character after ^ or _, a sign LaTeX has two names for (\geq is \ge,
+/// \rightarrow is \to, \cdot is \times) and a sign typed plainly for its LaTeX (>= and ≥ are \ge). Capitals count.
+fn math_key(text: &str) -> String {
+    // Words are words, set in LaTeX or not: \text{no solution} is no solution.
+    let mut typed = unwrapped(text.trim(), WORDS);
+    for (from, to) in TYPED_SIGN {
+        typed = typed.replace(from, to);
+    }
+    let chars: Vec<char> = typed.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_whitespace() {
+            i += 1;
+            continue;
+        }
+        if c != '\\' {
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        let start = i + 1;
+        let mut end = start;
+        while end < chars.len() && chars[end].is_ascii_alphabetic() {
+            end += 1;
+        }
+        if end == start {
+            // \, \; \: \! and "\ " are room. Any other sign after a backslash is kept: \{ and \%.
+            match chars.get(start) {
+                Some(n) if ",;:! ".contains(*n) => {}
+                Some(n) => {
+                    out.push('\\');
+                    out.push(*n);
+                }
+                None => out.push('\\'),
+            }
+            i = start + 1;
+            continue;
+        }
+        let name: String = chars[start..end].iter().collect();
+        let written = SAME_SIGN.iter().find(|(from, _)| *from == name).map_or(format!("\\{name}"), |(_, to)| to.to_string());
+        out.push_str(&written);
+        // A letter after a command's name is kept apart from it, as LaTeX reads it: \lnot q is not \lnotq.
+        let next = chars[end..].iter().find(|c| !c.is_whitespace());
+        if written.ends_with(|c: char| c.is_ascii_alphabetic()) && next.is_some_and(char::is_ascii_alphabetic) {
+            out.push(' ');
+        }
+        i = end;
+    }
+    // x^{2} is x^2, and a_{1} is a_1.
+    let chars: Vec<char> = out.chars().collect();
+    let mut key = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if matches!(chars[i], '^' | '_') && chars.get(i + 1) == Some(&'{') && chars.get(i + 3) == Some(&'}') && !matches!(chars[i + 2], '\\' | '{' | '}') {
+            key.push(chars[i]);
+            key.push(chars[i + 2]);
+            i += 4;
+            continue;
+        }
+        key.push(chars[i]);
+        i += 1;
+    }
+    key
+}
+
+/// Whether math a check writes as text says what the stated answer says, as LaTeX sets the two: x \geq 3 is x \ge 3
+/// and x >= 3, f(x) \rightarrow 3 is f(x) \to 3, and 2 \cdot 3 is 2 \times 3.
+pub fn same_math(stated: &str, worked: &str) -> bool {
+    stated.len() <= 4096 && worked.len() <= 4096 && math_key(stated) == math_key(worked)
+}
+
 /// The commands of LaTeX that wrap words and say nothing more.
 pub(crate) const WRAPS: &[&str] = &["text", "textrm", "mathrm", "mathit", "operatorname"];
+/// What LaTeX sets as words, with the room between them: \mathrm and \operatorname set letters and leave the room
+/// out, so \mathrm{no solution} reads nosolution, and it is not taken for the words.
+pub(crate) const WORDS: &[&str] = &["text", "textrm"];
 
 /// A stated answer with what LaTeX wraps round words taken off, where nothing is wrapped inside it: with "text",
 /// \text{does not exist} is does not exist, and \textbf{no} stays as it is.
@@ -250,5 +387,41 @@ mod tests {
         assert!(same_text("7:45 AM", "7:45 a.m."));
         assert!(same_text("8 − 3 = 5", "8 - 3 = 5"));
         assert!(!same_text("1 000", "1000"));
+    }
+
+    #[test]
+    fn math_as_text_reads_a_sign_by_one_name_however_it_is_spelled_or_typed() {
+        for stated in [r"x \geq 3", r"x \ge 3", "x >= 3", "x ≥ 3", r"x\geqslant3", r"x \, \ge 3"] {
+            assert!(same_math(stated, r"x \ge 3"), "{stated}");
+        }
+        for stated in [r"f(x) \rightarrow 3", r"f(x) \to 3", "f(x) -> 3", "f(x) → 3", r"f(x)\to3"] {
+            assert!(same_math(stated, r"f(x) \to 3"), "{stated}");
+        }
+        for stated in [r"2 \times 3", r"2 \cdot 3", "2 × 3", "2 · 3", "2 * 3"] {
+            assert!(same_math(stated, r"2 \cdot 3"), "{stated}");
+        }
+        assert!(same_math(r"\dfrac{3x}{2}", r"\frac{3x}{2}"));
+        assert!(same_math(r"\left(x - 3\right)^{2} + y^2 = 25", "(x - 3)^2 + y^{2} = 25"));
+        assert!(same_math(r"\neg q \rightarrow \neg p", r"\lnot q \to \lnot p"));
+        assert!(same_math(r"\{1, 2\}", r"\lbrace 1, 2 \rbrace"));
+        assert!(same_math(r"x \ne 2", "x != 2") && same_math(r"x \le 2", "x <= 2"));
+        assert!(same_math(r"\text{no solution}", "no solution") && same_math(r"x < 1 \text{ or } x > 2", "x < 1 or x > 2"));
+        assert!(!same_math(r"\mathrm{no solution}", "no solution") && !same_math(r"\textbf{no solution}", "no solution"));
+        // What is said stays: another sign, another number, another letter or a capital is another answer.
+        for (stated, worked) in [
+            (r"x \le 3", r"x \ge 3"),
+            (r"x > 3", r"x \ge 3"),
+            (r"x \ge 4", r"x \ge 3"),
+            (r"y \ge 3", r"x \ge 3"),
+            (r"X \ge 3", r"x \ge 3"),
+            (r"f(x) \leftarrow 3", r"f(x) \to 3"),
+            (r"2 + 3", r"2 \cdot 3"),
+            (r"\lnot q \to p", r"\lnot q \to \lnot p"),
+            (r"x^{23}", "x^2 3"),
+        ] {
+            assert!(!same_math(stated, worked), "{stated} for {worked}");
+        }
+        // A letter after a command stays apart from it: \le q is not the command \leq.
+        assert!(!same_math(r"a \le q", r"a \leq"));
     }
 }

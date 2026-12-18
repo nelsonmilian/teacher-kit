@@ -238,3 +238,122 @@ fn a_number_after_a_bracket_multiplies_it() {
     );
     states("P(1, 0, -4).factored()", &["(x + 2)(x - 2)", "(x - 2)(x + 2)", "-(2 - x)(x + 2)"], &["1(x + 2)(x - 2)", "(x + 2)1(x - 2)", "x^2 - 4"]);
 }
+
+#[test]
+fn an_equation_with_a_letter_below_a_line_is_the_one_it_leaves_when_the_line_is_cleared() {
+    let speed = r#"Equation(P("d"), 60 * P("t"))"#;
+    states(
+        speed,
+        &["d/t = 60", r"\frac{d}{t} = 60", "60 = d/t", r"\frac{d}{2t} = 30", "d/t - 60 = 0", r"\frac{d - 60t}{t} = 0", "t = d/60"],
+        &["d/t = 6", "t/d = 60", "d/t = 60t", "d/t > 60", "d/t = 60 = d/t", "d/(t - t) = 60", "d/k = 60"],
+    );
+    // A divisor that is zero wherever the equation holds leaves an equation no number makes true: x^2/x = 0 is not
+    // x = 0, nor is (x - 1)/(x - 1) = 0 the same as x = 1.
+    states(r#"Equation(P("x"), 0)"#, &["x = 0"], &[r"\frac{x^2}{x} = 0", "x/x = 0"]);
+    states(r#"Equation(P("x"), 1)"#, &["x = 1", r"\frac{x}{2} = \frac{1}{2}"], &[r"\frac{(x - 1)^2}{x - 1} = 0", "(x^2 - 1)/(x - 1) = 2"]);
+    // Two letters below a line, and a check built with a line of its own, the other way round.
+    states(r#"Equation(P("x") * P("y"), 12)"#, &["x = 12/y", "12/x = y", "1/x = y/12"], &["x = 12y", "x/y = 12"]);
+    states(r#"Equation(P("d") / P("t"), 60)"#, &["d/t = 60", "d = 60t", "60t = d"], &["d = 6t", "t = 60d"]);
+    // An inequality is never cleared of a letter below: 1/x < 2 is not 1 < 2x where x is below zero.
+    let below = math_engine_core::Comparison::new(
+        math_engine_core::Sparse::read("1").unwrap(),
+        "<",
+        math_engine_core::Sparse::read("2x").unwrap(),
+    )
+    .unwrap();
+    assert!(below.matches("1 < 2x") && !below.matches("1/x < 2") && !below.matches("1/x > 2"));
+}
+
+#[test]
+fn a_term_before_or_after_the_nth_is_a_letter_of_its_own() {
+    let rule = r#"[Equation(P("a_1"), 3), Equation(P("a_n"), P("a_{n-1}") + 4)]"#;
+    states(rule, &["a_1 = 3, a_n = a_{n-1} + 4", "a_{1} = 3, a_n = a_{n - 1} + 4", "a_1 = 3, a_n - a_{n-1} = 4"], &[
+        "a_1 = 3, a_n = a_{n-1} + 3",
+        "a_n = a_{n - 1} + 4, a_{1} = 3",
+        "a_1 = 3, a_n = a_{n+1} + 4",
+        "a_1 = 3, a_n = a_{n-2} + 4",
+        "a_1 = 3, a_n = a_n - 1 + 4",
+    ]);
+    states(r#"P("a_{n-1}") + 4"#, &["a_{n-1} + 4", "4 + a_{n - 1}"], &["a_{n+1} + 4", "a_n - 1 + 4", "a_{n-1} + 5"]);
+    // Two terms back and one ahead are letters too, and the key writes each in braces.
+    let fib = value(r#"Equation(P("a_{n+1}"), P("a_n") + P("a_{n-1}"))"#);
+    assert_eq!(fib.format_latex(None).unwrap(), "a_{n+1} = a_n + a_{n-1}");
+    states(r#"Equation(P("F_n"), P("F_{n-1}") + P("F_{n-2}"))"#, &["F_n = F_{n-1} + F_{n-2}", "F_n = F_{n-2} + F_{n-1}"], &["F_n = F_{n-1} + F_{n-1}", "F_n = F_{n+1} + F_{n-2}"]);
+    states(r#"Equation(P("a_{10}"), 39)"#, &["a_{10} = 39"], &["a_1 = 39", "a_{11} = 39"]);
+    // Such a letter travels as it is written, and comes back the same letter.
+    let v = value(r#"P("a_{n-1}") * P("a_{12}") + P("a_n")"#);
+    let encoded = serde_json::to_string(&v).unwrap();
+    assert!(encoded.contains("a_{n-1}") && !encoded.chars().any(|c| c as u32 >= 0xf0000), "{encoded}");
+    assert_eq!(serde_json::from_str::<Value>(&encoded).unwrap(), v);
+}
+
+#[test]
+fn a_fraction_in_pi_loses_what_its_top_and_bottom_share() {
+    // π² − 1 over π + 1 is π − 1: the key prints it so, and that writing, not the fraction left to cancel, is taken.
+    let printed = value("(PI ^ 2 - 1) / (PI + 1)").format_latex(None).unwrap();
+    assert_eq!(printed, r"\pi - 1");
+    states("(PI ^ 2 - 1) / (PI + 1)", &[r"\pi - 1", "π − 1", r"-1 + \pi"], &[r"\frac{\pi^2 - 1}{\pi + 1}", r"\frac{-1 + \pi^{2}}{1 + \pi}", r"\pi + 1"]);
+    states("(PI ^ 2 + 2 * PI + 1) / (PI ^ 2 - 1)", &[r"\frac{\pi + 1}{\pi - 1}", r"\frac{1 + \pi}{-1 + \pi}"], &[r"\frac{\pi^2 + 2\pi + 1}{\pi^2 - 1}", r"\frac{\pi - 1}{\pi + 1}"]);
+    states("(E ^ 2 - 1) / (E - 1)", &["e + 1"], &[r"\frac{e^2 - 1}{e - 1}"]);
+    // Nothing shared, nothing goes: 1/(π + 1) stays, in either order, and a sum of two such is put over one line.
+    states("1 / (PI + 1)", &["1/(π + 1)", r"\frac{1}{1 + \pi}"], &[r"\frac{\pi - 1}{\pi^2 - 1}"]);
+    states("1 / (PI + 1) + 1 / (PI - 1)", &[r"\frac{2\pi}{\pi^2 - 1}"], &[r"\frac{2\pi + 2}{\pi^2 + \pi - \pi - 1}"]);
+    assert!(value("1 / (PI + 1) + 1 / (PI - 1)").format_latex(None).unwrap().starts_with(r"\frac{2\pi}{"));
+}
+
+#[test]
+fn words_set_in_latex_are_read_as_the_words() {
+    states(r#"(P("x") ^ 2 + 1).where(">", 0)"#, &[r"\text{all real numbers}", "all real numbers", r"\text{All real numbers}", r"\mathbb{R}"], &[r"\text{no solution}", r"\text{all real numbers except 0}"]);
+    states(r#"(P("x") ^ 2 + 1).where("<", 0)"#, &[r"\text{no solution}", "no solution", r"\text{No solution.}", r"\emptyset"], &[r"\text{all real numbers}", r"\textbf{no solution}", r"\mathrm{no solution}"]);
+    states(r#"(P("x") ^ 2 - 4).where("<", 0)"#, &["-2 < x < 2"], &[r"\text{all real numbers}", r"\text{no solution}"]);
+    states("asin.all(2)", &[r"\text{no solution}", "no solution", r"\text{sin solución}"], &[r"\text{all real numbers}"]);
+    states(r#"Interval("-inf", "inf")"#, &[r"\text{all real numbers}", "all real numbers"], &[r"\text{no solution}", r"\mathrm{all real numbers}"]);
+}
+
+#[test]
+fn groups_with_names_are_named_with_or_without_a_colon_and_in_brackets() {
+    let sorted = r#"Groups(record("primes", [2, 3, 5], "composites", [4, 6]))"#;
+    states(
+        sorted,
+        &["primes: 2, 3, 5; composites: 4, 6", "composites 6, 4; primes 5, 3, 2", "Primes (2, 3, 5); Composites (4, 6)", "primes = [5, 3, 2]; composites = {4, 6}", r"primes \{2, 3, 5\}; composites \{4, 6\}"],
+        &["primes: 2, 3; composites: 4, 5, 6", "primes: 2, 3, 5", "primes 2, 3, 5; composite 4, 6", "primesx 2, 3, 5; composites 4, 6", "primes (2, 3), 5; composites 4, 6", "composites 2, 3, 5; primes 4, 6"],
+    );
+    states("Groups([[1, 4, 7], [2, 5, 8], [3, 6, 9]])", &["1, 4, 7; 2, 5, 8; 3, 6, 9", "{3, 6, 9}, {7, 4, 1}, {2, 5, 8}", "(1, 4, 7); [2, 5, 8]; 3, 6, 9"], &["1, 4; 2, 5, 8; 3, 6, 9, 7"]);
+    // Points in a group keep their brackets: (1, 2), (3, 4) is two points, and not one pair of brackets round it all.
+    states(r#"Groups(record("on", [Point(1, 2), Point(3, 4)], "off", [Point(0, 0)]))"#, &["on: (1, 2), (3, 4); off: (0, 0)", "on (3, 4), (1, 2); off (0, 0)"], &["on: (1, 2); off: (3, 4), (0, 0)"]);
+}
+
+#[test]
+fn as_says_what_a_form_comes_to_where_it_is_not_the_polynomial() {
+    let refused = |check: &str| run(check, None, None).err().unwrap_or_else(|| panic!("{check} was taken")).to_string();
+    let m = refused("P(1, 0, -4).as(Product(P(1, 2), P(1, -3)))");
+    assert!(m.contains("(x + 2)(x - 3) is not x^2 - 4 written another way: it comes to x^2 - x - 6") && m.contains("Build the form"), "{m}");
+    let m = refused(r#"P(6, -5).as(Sum(Product(6, Difference("x", 2)), 8))"#);
+    assert!(m.contains("6(x - 2) + 8 is not 6x - 5 written another way: it comes to 6x - 4"), "{m}");
+    let m = refused(r#"P(1, 0, -12).as(Product(Sum("x", sqrt(12)), Difference("x", sqrt(3))))"#);
+    assert!(m.contains(r"is not x^2 - 12 written another way: it comes to x^2 + \sqrt{3}x - 6"), "{m}");
+    // A form of a higher degree that agrees with the polynomial at its first places is still told apart.
+    let m = refused(r#"P(1, 0, -2).as(Product(Sum("x", sqrt(2)), Difference("x", sqrt(2)), Sum(Product("x", Sum("x", -1), Sum("x", -2)), 1)))"#);
+    assert!(m.contains("it comes to x^5 - 3x^4 + 7x^2 - 4x - 2"), "{m}");
+    // A form with the same value that leaves a number out says which.
+    let m = refused("P(1, 1).as(Quotient(P(1, 0, -1), P(1, -1)))");
+    assert!(m.contains("it comes to x + 1 where x - 1 is not 0, and has no value where it is"), "{m}");
+    // A form given as text is no form: it has the same value, or it comes to another, and the builders are named.
+    let m = refused(r#"P(6, -5).as("6(x - 2) + 7")"#);
+    assert!(m.contains(r#""6(x - 2) + 7" is text, and it has the same value as 6x - 5"#) && m.contains("Sum(Product(6, Difference(\"x\", 2)), 7)"), "{m}");
+    let m = refused(r#"P(6, -5).as("6(x - 2) + 8")"#);
+    assert!(m.contains("it is not 6x - 5 written another way: it comes to 6x - 4") && m.contains("as takes a form built with Sum, Product"), "{m}");
+    // With i in it, a form in one letter is set beside the polynomial by its value at a whole number.
+    let form = math_engine_core::Structured::Expression {
+        notation: math_engine_core::Expression {
+            text: "(x - (-3 + 2i))(x - (3 - 2i))".into(),
+            latex: String::new(),
+            precedence: 2,
+            total: None,
+            digits: None,
+        },
+    }
+    .value();
+    let m = math_engine_core::expression::form_refused(&value("P(1, 6, 13)"), &form);
+    assert!(m.contains("at x = 0 it comes to -5 + 12i, and x^2 + 6x + 13 to 13"), "{m}");
+}

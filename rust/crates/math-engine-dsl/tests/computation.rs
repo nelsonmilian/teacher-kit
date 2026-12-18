@@ -74,14 +74,14 @@ fn the_root_of_an_exact_square_is_its_size() {
         shows(&format!("let x = {x}\nsqrt(x * x) - x"), "0");
     }
     // One that is no square stays under its root.
-    shows("sqrt(PI ^ 2 + 1)", "√(1 + π^2)");
+    shows("sqrt(PI ^ 2 + 1)", "√(π^2 + 1)");
     // A polynomial in several letters, or with π or a root among its numbers.
     shows(r#"sqrt((P("x") + P("y")) ^ 2)"#, "|x + y|");
     shows(r#"sqrt(P("a") ^ 2 - 2 * P("a") * P("b") + P("b") ^ 2)"#, "|a - b|");
     shows(r#"root((P("x") - P("y")) ^ 4, 4)"#, "|x - y|");
     shows(r#"root((P("x") + P("y")) ^ 3, 3)"#, "x + y");
     shows(r#"sqrt((P("x") + P("y")) ^ 2 + 1)"#, r"\sqrt{x^2 + 2xy + y^2 + 1}");
-    shows(r#"sqrt((2 * PI * P("x") + 1) ^ 2).at(-1)"#, "-1 + 2π");
+    shows(r#"sqrt((2 * PI * P("x") + 1) ^ 2).at(-1)"#, "2π - 1");
 }
 
 #[test]
@@ -149,7 +149,7 @@ fn every_angle_with_a_value_and_a_start_beside_pi() {
     shows("acos.all([2])", "∅");
     shows("asin.all([1/2, 2, -3, 1])", "π/6 + 2πk, π/2 + 2πk, 5π/6 + 2πk");
     // Degrees of a start beside π are not a number of degrees, so they are not written.
-    refuses("Every(0.34, 2 * PI).inDegrees()", "compatible bases");
+    refuses("Every(0.34, 2 * PI).inDegrees()", "no exact number of degrees");
 }
 
 #[test]

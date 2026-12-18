@@ -166,7 +166,10 @@ impl Writer<'_> {
         if bottom.leading().sign().ok()?.is_lt() {
             (top, bottom) = (top.neg(), bottom.neg());
         }
-        let negative = top.count() > 0 && top.terms().all(|(_, c)| c.sign().is_ok_and(|s| s.is_lt()));
+        // The minus comes out in front where every part of the top is below zero, and not where one term below zero
+        // is written with a part above it: (1 − √2)/(2√x) and not −(√2 − 1)/(2√x).
+        let below = |c: &Exact| c.sign().is_ok_and(|s| s.is_lt());
+        let negative = top.count() > 0 && top.terms().all(|(_, c)| c.summands().all(|part| below(&part)));
         if negative {
             top = top.neg();
         }
@@ -200,7 +203,17 @@ impl Writer<'_> {
         }
         let mut out = String::new();
         for (key, c) in ordered(p) {
-            for part in c.summands() {
+            let mut parts: Vec<Exact> = c.summands().collect();
+            // No minus to open where a part of the first number above zero can go first: √2 − 1 and not −1 + √2, as
+            // the number is written on its own.
+            let below = |c: &Exact| c.sign().is_ok_and(|s| s.is_lt());
+            if out.is_empty() && parts.first().is_some_and(below) {
+                if let Some(at) = parts.iter().position(|part| !below(part)) {
+                    let first = parts.remove(at);
+                    parts.insert(0, first);
+                }
+            }
+            for part in parts {
                 let term = self.term(key, &part, over)?;
                 match (out.is_empty(), term.strip_prefix('-')) {
                     (true, _) => out.push_str(&term),
@@ -530,6 +543,55 @@ pub(crate) fn fewer_parts(text: &str, than: &str) -> bool {
         (Some(a), Some(b)) => parts(&a) < parts(&b),
         _ => false,
     }
+}
+
+/// Whether two writings are the same marks read as written, in brackets, braces and spaces as they come: \cos^2 x is
+/// (\cos x)^{2}, and (\sqrt{x + 1})^2 is (\sqrt{x + 1})^{2}. A fraction of numbers is not its value, \frac{4}{2} is
+/// not 2, and a mark for times is part of the writing: \sin x \cot x is not \sin x\cdot \cot x.
+pub(crate) fn same_writing(text: &str, than: &str) -> bool {
+    let marks = |s: &str| s.matches("\\cdot").count() + s.matches("\\times").count() + s.matches(['*', '·', '×']).count();
+    marks(text) == marks(than)
+        && matches!((parse_with(text, false, true), parse_with(than, false, true)), (Some(a), Some(b)) if a == b)
+}
+
+/// Whether a printing reads as less than finished, though nothing is left to work out in it, so that a book would write
+/// it otherwise: a fraction inside a fraction, \frac{\frac{\pi}{2}}{\sqrt{x}}; a number beside a fraction, which reads
+/// as a mixed number, 3\frac{1}{2\sqrt{x}}; a power of a power, (e^{x})^{2}; and a log of a product with e in it,
+/// \ln(ex). This is about the printing alone: a key stated so is still read as it is.
+pub(crate) fn reads_unfinished(text: &str) -> bool {
+    /// A fraction in a part, outside its powers: 2^{\frac{1}{2}} has none.
+    fn fraction(s: &Shape) -> bool {
+        match s {
+            Shape::Division(..) => true,
+            Shape::Number(q) => !q.is_integer(),
+            Shape::Neg(x) | Shape::Power(x, _) => fraction(x),
+            Shape::Sum(xs) | Shape::Product(xs) => xs.iter().any(fraction),
+            _ => false,
+        }
+    }
+    fn e(s: &Shape) -> bool {
+        matches!(s, Shape::Letter('e')) || matches!(s, Shape::Power(base, _) if matches!(**base, Shape::Letter('e')))
+    }
+    fn look(s: &Shape) -> bool {
+        match s {
+            Shape::Division(a, b) => fraction(a) || fraction(b) || look(a) || look(b),
+            Shape::Product(xs) => {
+                // A whole number and then a fraction with a number on top, as 3\frac{1}{2\sqrt{x}}: a log in another
+                // base, 3\log_{2}(x), is read as a fraction of logs and is not one.
+                let mixed = xs.windows(2).any(|w| {
+                    matches!(&w[0], Shape::Number(q) if q.is_integer())
+                        && matches!(&w[1], Shape::Division(top, _) if matches!(**top, Shape::Number(_)))
+                });
+                mixed || xs.iter().any(look)
+            }
+            Shape::Call("ln", x) => matches!(&**x, Shape::Product(xs) if xs.iter().any(e)) || look(x),
+            Shape::Power(a, b) => matches!(**a, Shape::Power(..)) || look(a) || look(b),
+            Shape::Call(_, x) | Shape::Root(_, x) | Shape::Neg(x) => look(x),
+            Shape::Sum(xs) => xs.iter().any(look),
+            Shape::Number(_) | Shape::Letter(_) => false,
+        }
+    }
+    parse_with(text, false, true).is_some_and(|s| look(&s))
 }
 
 /// A finished printing of v from the proof's normal form, where there is one that reads back as v on its domain:

@@ -867,9 +867,18 @@ impl Web {
         let mut out = BTreeMap::new();
         out.insert("weight".to_string(), Value::Rational(weight));
         // Every optimum has the same weight, even if its edges are ambiguous.
-        if unique {
-            out.insert("roads".to_string(), Value::List(road_names));
-        }
+        out.insert(
+            "roads".to_string(),
+            if unique {
+                Value::List(road_names)
+            } else {
+                crate::models::withheld(
+                    "More than one tree is the shortest here, so a problem cannot ask which roads it has. Ask for its \
+                     length: tree().weight."
+                        .into(),
+                )
+            },
+        );
         Ok(Value::Record(out))
     }
 
@@ -965,10 +974,15 @@ impl Web {
         })?;
 
         if ways[end] > 1 {
-            return Ok(Value::Record(BTreeMap::from([(
-                "length".into(),
-                Value::Rational(end_dist),
-            )])));
+            let why = format!(
+                "More than one way from {} to {} is the shortest, so a problem cannot ask which it is. Ask for its \
+                 length: shortest(\"{}\", \"{}\").length.",
+                self.names[start], self.names[end], self.names[start], self.names[end]
+            );
+            return Ok(Value::Record(BTreeMap::from([
+                ("length".into(), Value::Rational(end_dist)),
+                ("path".into(), crate::models::withheld(why)),
+            ])));
         }
 
         let mut path = Vec::new();

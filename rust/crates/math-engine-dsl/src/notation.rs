@@ -52,12 +52,17 @@ fn leaf(x: &Value) -> Result<Expression> {
             }
         }
         Value::Rational(q) => return number(q.clone(), false),
+        // A polynomial that is a number is that number: Product(P(3), P(1, 2)) is 3(x + 2).
+        Value::Poly(p) if p.degree().unwrap_or(0) == 0 => {
+            return number(p.coeffs.first().cloned().unwrap_or_else(Q::zero), false)
+        }
+        Value::Multi(p) if p.degree() == 0 => return number(p.coefficient(""), false),
         v if matches!(v, Value::Poly(_) | Value::Multi(_)) || v.is_number() => {
             let latex = v.format_latex(None)?;
             return Ok(Expression {
                 text: latex.clone(),
+                precedence: holds(&latex),
                 latex,
-                precedence: 1,
                 total: v.is_number().then(|| v.clone()),
                 digits: None,
             });
@@ -67,6 +72,79 @@ fn leaf(x: &Value) -> Result<Expression> {
     Err(bad(
         "Use numbers, letters, polynomials or arithmetic expressions.",
     ))
+}
+/// How tightly a value, as its LaTeX writes it, holds together in an operation, on the scale of `pair`: a sum or a
+/// difference 1, a term with a sign or with parts side by side 2 (-x, 3x, 2\pi), one part to a power 3 (x^{2}), and one
+/// part alone 4 (x, \pi, \sqrt{3}, \frac{\pi}{2}). So x - \sqrt{3} takes no brackets, and \pi times x^{2} is \pi x^{2}.
+fn holds(latex: &str) -> u8 {
+    let chars: Vec<char> = latex.chars().collect();
+    // Where the group opened at i closes, past its closing mark.
+    let close = |mut i: usize| {
+        let (open, shut) = match chars[i] {
+            '(' => ('(', ')'),
+            '[' => ('[', ']'),
+            _ => ('{', '}'),
+        };
+        let mut depth = 0;
+        while i < chars.len() {
+            if chars[i] == open {
+                depth += 1;
+            } else if chars[i] == shut {
+                depth -= 1;
+                if depth == 0 {
+                    return i + 1;
+                }
+            }
+            i += 1;
+        }
+        chars.len()
+    };
+    // A sign in front makes a term of it, -x or -3, unless a sum follows: -3 + 2i is a sum.
+    let signed = chars.first() == Some(&'-');
+    let (mut parts, mut powered, mut i) = (0, false, usize::from(signed));
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            '+' | '-' => return 1,
+            ' ' => {
+                i += 1;
+                continue;
+            }
+            '^' | '_' => {
+                powered = c == '^';
+                i += 1;
+                if i < chars.len() {
+                    i = if matches!(chars[i], '{' | '(') { close(i) } else { i + 1 };
+                }
+                continue;
+            }
+            '(' | '{' | '[' => i = close(i),
+            '\\' => {
+                i += 1;
+                while i < chars.len() && chars[i].is_ascii_alphabetic() {
+                    i += 1;
+                }
+                // The groups a command takes are part of it: \sqrt[3]{x}, \frac{a}{b}.
+                while i < chars.len() && matches!(chars[i], '{' | '[') {
+                    i = close(i);
+                }
+            }
+            c if c.is_ascii_digit() || c == '.' => {
+                while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.') {
+                    i += 1;
+                }
+            }
+            _ => i += 1,
+        }
+        parts += 1;
+        powered = false;
+    }
+    match (parts, powered) {
+        _ if signed => 2,
+        (1, false) => 4,
+        (1, true) => 3,
+        _ => 2,
+    }
 }
 fn pair(name: &str, a: Expression, b: Expression) -> Result<Expression> {
     let (op, mark, prec) = match name {
@@ -80,10 +158,12 @@ fn pair(name: &str, a: Expression, b: Expression) -> Result<Expression> {
     let render = |tex: bool| {
         let wrap = |v: &Expression, right: bool| {
             let s = if tex { &v.latex } else { &v.text };
+            // A sign never follows another: x + (-1), 8 - (-3) and x - (-3 + 2i), as a book writes them.
             if v.precedence < prec
                 || v.precedence == prec
                     && (op == BinOp::Pow
                         || right && matches!(op, BinOp::Sub | BinOp::Div | BinOp::Mul))
+                || right && matches!(op, BinOp::Add | BinOp::Sub) && s.starts_with('-')
             {
                 format!("({s})")
             } else {
@@ -94,18 +174,22 @@ fn pair(name: &str, a: Expression, b: Expression) -> Result<Expression> {
         if op == BinOp::Pow {
             return format!("{x}^{{{}}}", if tex { &b.latex } else { &b.text });
         }
-        // A number before a letter or a bracket is written beside it, as algebra writes 3(x + 2)^2 and 6n, and so are
-        // two brackets with letters in them, (x - 2)(x + 2). A product of numbers keeps its sign, 2 × (8 + 7), and so
-        // does a fraction, which would read as one number with it.
+        // A number before a letter or a bracket is written beside it, as algebra writes 3(x + 2)^2, 6n and \pi x^{2},
+        // and so is what has letters in it before a bracket with letters in it, (x - 2)(x + 2), x(x - 1) and
+        // 2(x + 1)(x - 1). A
+        // product of numbers keeps its sign, 2 × (8 + 7), and so does a fraction, which would read as one number with it.
         let right = wrap(&b, true);
         let bracketed = |s: &str| s.starts_with('(') && s.ends_with(')');
         if op == BinOp::Mul
             && b.total.is_none()
             && (a.total.is_some() && !x.contains(['/', '(', '.', ' '])
                 && right.starts_with(|c: char| c == '(' || c.is_alphabetic() || c == '\\')
-                || a.total.is_none() && bracketed(&x) && bracketed(&right))
+                || a.total.is_none() && x.ends_with(|c: char| c == ')' || c.is_alphabetic()) && bracketed(&right))
         {
-            return format!("{x}{right}");
+            // A command's name ends where a space is: \pi x, not \pix.
+            let command = x.rsplit_once('\\').is_some_and(|(_, name)| !name.is_empty() && name.chars().all(|c| c.is_ascii_alphabetic()));
+            let gap = if command && right.starts_with(|c: char| c.is_alphabetic()) { " " } else { "" };
+            return format!("{x}{gap}{right}");
         }
         let sign = match (op, tex) {
             (BinOp::Mul, true) => "\\times",

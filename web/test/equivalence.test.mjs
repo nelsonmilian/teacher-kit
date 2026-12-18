@@ -444,7 +444,7 @@ test("author verification respects explicit list order even for naturally unorde
   const check=change=>checkedPack({checker:"dsl",langs:["en"],problem:[{...item,...change}]})[0];
   const out=check({response:{kind:"list"}});
   assert.equal(out.ok,false);
-  assert.match(out.notes.join(" "),/The pack states \(1, 1\), \(-1, 9\) but check gives \(-1, 9\), \(1, 1\)/);
+  assert.match(out.notes.join(" "),/The pack states \(1, 1\), \(-1, 9\) and check gives \(-1, 9\), \(1, 1\): the same answers in another order/);
   const listed=check({response:{kind:"list"},answer:"(-1, 9), (1, 1)"});
   assert.ok(listed.ok,JSON.stringify(listed.notes));
 });
@@ -472,11 +472,11 @@ test("relation domains and ranges grade integer members as exact numbers", () =>
 test("a tiny nonzero analytic difference cannot pass as an exact identity", () => {
   // Each is either found unequal or refused as an equality the engine cannot prove: never taken as the same.
   for (const [bad, said] of [
-    ['sin(P("x")).mul(F(1,10).pow(50)).eq(0)', /Cannot prove equality of these two functions/],
-    ['sin(P("x")).mul(F(1,10).pow(50).add(1)).eq(sin(P("x")))', /Cannot prove equality of these two functions/],
+    ['sin(P("x")).mul(F(1,10).pow(50)).eq(0)', "false"],
+    ['sin(P("x")).mul(F(1,10).pow(50).add(1)).eq(sin(P("x")))', "false"],
     ['ln(3).add(F(1,10).pow(50)).eq(ln(3))', "false"],
     ['exp(P("x")).add(P("x").mul(F(1,10).pow(42))).eq(exp(P("x")))', "false"],
-    ['cos(P("x").sub(PI.div(2))).eq(sin(P("x")).neg())', /Cannot prove equality of these two functions/]
+    ['cos(P("x").sub(PI.div(2))).eq(sin(P("x")).neg())', "false"]
   ]) {
     const out=worked(bad);
     if (typeof said === "string") assert.equal(out.formatted,said,bad);

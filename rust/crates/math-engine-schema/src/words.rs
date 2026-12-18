@@ -1491,8 +1491,8 @@ fn typed_sign(check: &str, worked: &Value) -> Option<String> {
     (signs.len() == 1).then(|| {
         format!(
             "check types the sign of {} itself, so nothing worked out which way it points: dividing by a number below \
-             zero turns it. Have the kit solve the inequality: solve_ineq(a, b, \">\") solves a·x > b, and turns the sign \
-             where a is below zero.",
+             zero turns it. Have the kit solve the inequality: (-2 * P(\"x\")).where(\">\", 6) is x < -3, and so is \
+             solve_ineq(-2, -6, \">\"), which solves a·x + b > 0.",
             worked.trim()
         )
     })

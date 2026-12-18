@@ -230,9 +230,10 @@ test("pairing joins each thing to the one equal to it, as a number or as an expr
   assert.equal(value('pairing([["x^2 - 1", "(x + 1)^2"], ["x^2 + 2x + 1", "(x - 1)(x + 1)"]])'), "2, 1");
   assert.match(value('pairing([["3/4", "1/2"], [0.5, 0.8]])'), /nothing in the second column is equal to thing 1 of the first, "3\/4"/);
   assert.match(value('pairing([["3/4", "1/2"], [0.5, "2/4", 0.75]])'), /more than one thing in the second column is equal to thing 2 of the first/);
+  assert.match(value('pairing([["tall"], ["short"]])'), /pairing cannot read "short" as a number or an expression, so the check says which things match/);
   assert.match(value("pairing([1, 2])"), /^ERROR .*Expected a list, received rational/);
   assert.equal(run({ answer: "3, 1, 2", check: "pairing(figure.match)", figure: { match: [["2(x + 3)", "x + x", "3/4"], ["2x", "0.75", "2x + 6"]], as: "text" }, text: "Join each thing on the left to its equal." }), "ok");
-  assert.match(run({ answer: "1, 3, 2", check: "pairing(figure.match)", figure: { match: [["2(x + 3)", "x + x", "3/4"], ["2x", "0.75", "2x + 6"]], as: "text" }, text: "Join each thing on the left to its equal." }), /The pack states 1, 3, 2 but check gives 3, 1, 2/);
+  assert.match(run({ answer: "1, 3, 2", check: "pairing(figure.match)", figure: { match: [["2(x + 3)", "x + x", "3/4"], ["2x", "0.75", "2x + 6"]], as: "text" }, text: "Join each thing on the left to its equal." }), /The pack states 1, 3, 2 and check gives 3, 1, 2: the same answers in another order\. .*State them in that order\./);
 });
 
 /* ---------- trees ---------- */
@@ -350,7 +351,9 @@ test("Machine runs its rules forwards and backwards, and a machine that shows an
   assert.equal(value('Machine(figure.machine).out(P("x"))', { machine: ["× 3", "+ 2"] }), "3x + 2");
   assert.equal(value('Machine(["- 5", "÷ 2", "^ 2"]).out(13)'), "16");
   assert.equal(value('Machine("x 2", "+ 1/2").out("1/4")'), "1");
-  assert.match(value('Machine(["^ 2"]).in(16)'), /^ERROR .*operation with no unique inverse/);
+  assert.match(value('Machine(["^ 2"]).in(16)'), /^ERROR .*a rule that raises to a power cannot be run backwards to one number/);
+  assert.match(value('Machine(["plus 2"]).out(1)'), /^ERROR .*The signs are \+ - × ÷ and \^, and "plus 2" is not one\./);
+  assert.match(value('Machine(["÷ 0"]).out(1)'), /^ERROR .*A machine rule cannot divide by 0/);
   assert.deepEqual(notes({ machine: ["× 3", "+ 2"], in: 4, out: 14 }), []);
   assert.deepEqual(notes({ machine: ["?"], in: [1, 2], out: [5, 10] }), []);
   assert.match(notes({ machine: ["× 3", "+ 2"], in: 4, out: 15 })[0], /shows 4 going in and 15 coming out, and its rules turn 4 into 14/);

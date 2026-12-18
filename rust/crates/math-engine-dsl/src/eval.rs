@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use math_engine_core::approx;
 use math_engine_core::rational::{subst_literal, CmpOp, RelOp};
 use math_engine_core::{
-    affine_model, angle_pair, arc_sector, are_independent, arith_seq, arrange, avg_rate,
-    binomial_cdf, binomial_pmf, box_surface_area, choose, cond_prob, count_groups, equal_share,
+    affine_model, angle_pair, arc_sector, are_independent, arith_seq, avg_rate,
+    binomial_cdf, binomial_pmf, box_surface_area, cond_prob, count_groups, equal_share,
     factorial, geom_seq, histogram, hypotenuse, is_prime, line_relation, linear_regression, mean,
     median, modes, point_on_circle, polygon_angle_sum, polygon_area, polygon_perimeter,
     prime_factors, prism_volume, proportion, pyramid_volume, quartiles, rect_area, relative_freq,
@@ -299,9 +299,7 @@ impl Evaluator {
                         Ok(EnvVal::Val(crate::facts::pattern(crate::classroom::list(&args[0])?,name,None)?)),
                     EnvVal::Val(Value::Written(w)) => w.field(name).map(EnvVal::Val)
                         .ok_or_else(|| DslError::Runtime(format!("missing part '.{name}'"))),
-                    EnvVal::Val(Value::Record(mut map)) => map.remove(name)
-                        .map(EnvVal::Val)
-                        .ok_or_else(|| DslError::Runtime(format!("missing result field '.{name}'"))),
+                    EnvVal::Val(Value::Record(map)) => crate::models::field_of(map, name).map(EnvVal::Val),
                     EnvVal::Val(Value::List(items) | Value::Tuple(items) | Value::Set(items)) if name == "length" =>
                         Ok(EnvVal::Val(Value::Rational(Rational::from_i64(items.len() as i64)))),
                     EnvVal::Val(Value::Set(items)) if name=="size"=>Ok(EnvVal::Val(crate::classroom::number(items.len() as i64))),
@@ -351,8 +349,10 @@ impl Evaluator {
                     return match seq {
                         EnvVal::Json(JsonValue::Object(map)) => map.get(field).cloned().map(EnvVal::Json)
                             .ok_or_else(|| DslError::Runtime(format!("this table has no field \"{field}\""))),
-                        EnvVal::Val(Value::Record(mut map)) => map.remove(field).map(EnvVal::Val)
-                            .ok_or_else(|| DslError::Runtime(format!("this record has no field \"{field}\""))),
+                        EnvVal::Val(Value::Record(map)) if map.contains_key(field) =>
+                            crate::models::field_of(map, field).map(EnvVal::Val),
+                        EnvVal::Val(Value::Record(_)) =>
+                            Err(DslError::Runtime(format!("this record has no field \"{field}\""))),
                         _ => Err(DslError::Runtime(format!("a list is read by a place, list[0], and \"{field}\" is a word"))),
                     };
                 }
@@ -570,11 +570,18 @@ impl Evaluator {
         if matches!(name,"mod"|"log"|"ln"|"exp"|"floor"|"ceil"|"Complex"|"Point"|"Vector"|"binomial"|"root"|"sqrt"|"degrees"|"inDegrees") ||
             matches!(name,".add"|".sub"|".div"|".mul"|".pow"|".mod"|".eq"|".lt"|".le"|".gt"|".ge"|".cmp") && vals[0].is_number(){
             for v in &mut vals{
-                if let Value::Text(s)=v{*v=Value::Rational(Rational::parse(s)?)}
+                if let Value::Text(s)=v{*v=Value::Rational(number_text(s)?)}
             }
         }
         if matches!(name,"rounded"|"significant") && matches!(&vals[0],Value::Text(_)){
             vals[0]=Value::Rational(crate::data::rational(&vals[0])?);
+        }
+        if matches!(name,"rounded"|"round"|"significant"|"floor"|"ceil"|".floor"|".ceil"){
+            if let Some(v)=vals.first().filter(|v|v.is_number() && !v.is_real_number() && !matches!(v,Value::Complex(c) if c.is_real())){
+                return Err(DslError::Runtime(format!(
+                    "{v} is a complex number, and {} takes a real one. Take a part of it, z.re(), z.im() or z.abs(): rounded(Complex(1, 2).abs(), 0.01) is 2.24.",
+                    name.trim_start_matches('.'))));
+            }
         }
         let name=match name{
             ".floor"|".ceil"|".abs"|".conj"|".im"|".re"|".mod"=>&name[1..],
@@ -609,9 +616,23 @@ impl Evaluator {
             ".sign"=>crate::classroom::number(order_of(&vals[0],&crate::classroom::number(0))? as i64),
             ".arg"=>{
                 let z=Exact::from_value(&vals[0])?;
+                if z.is_zero(){
+                    return Err(DslError::Runtime("Zero has no angle, so arg() takes a number other than 0: Complex(-1, 1).arg() is 3π/4.".into()));
+                }
                 let length=nth_root(&z.mul(&z.conj())?.into_value(),2)?;
                 let ratio=eval_binary(BinOp::Div,z.part(false).into_value(),length)?;
-                let angle=simplify_pi_value(trig::inverse_angle("acos",&ratio)?);
+                // An angle with no exact value, as that of 3 + 4i, has one only as a decimal, as acos(3/5) does.
+                let angle=match trig::inverse_angle("acos",&ratio){
+                    Ok(angle)=>simplify_pi_value(angle),
+                    Err(e)=>match crate::numeric::inverse("acos",&ratio){
+                        Ok(estimate) if self.rounding=>estimate,
+                        Ok(_)=>return Err(MathError::DomainError(format!(
+                            "The angle of {} has no exact value here, so arg() gives it only as a decimal. Round it: \
+                             rounded(Complex(3, 4).arg(), 0.01) is 0.93, and rounded(inDegrees(Complex(3, 4).arg()), 0.1) \
+                             is 53.1 in degrees.",vals[0])).into()),
+                        Err(_)=>return Err(e.into()),
+                    },
+                };
                 if order_of(&z.part(true).into_value(),&crate::classroom::number(0))?.is_lt(){eval_unary(UnaryOp::Neg,angle)?}else{angle}
             }
             ".has" if matches!(vals[0],Value::Comparison(_))=>crate::formulas::contains(&vals[0],&vals[1])?,
@@ -636,16 +657,23 @@ impl Evaluator {
                 (Value::Comparison(a),Value::Comparison(b))=>Value::Point(a.meets(b)?),
                 _=>return Err(DslError::Runtime("Use two linear equations.".into()))
             }
-            ".solvedFor"=>crate::formulas::isolate(&vals[0],crate::classroom::text(&vals[1])?,
-                vals.get(2).map(crate::classroom::text).transpose()?)?,
+            ".solvedFor"=>{
+                let letter=crate::classroom::text(&vals[1])?;
+                has_letter(&vals[0],letter)?;
+                crate::formulas::isolate(&vals[0],letter,vals.get(2).map(crate::classroom::text).transpose()?)?
+            }
             "Sum"|"Difference"|"Product"|"Power"|"Quotient"|"expanded"|"primePowers"|".repeated"=>crate::notation::written(name,&vals)?,
             ".list" if matches!(vals[0],Value::List(_))=>vals[0].clone(),
             "Every"|"asin.all"|"acos.all"|"atan.all"=>crate::structure::periodic(name,&vals)?,
             "Groups"=>crate::structure::groups(&vals[0])?,
             "AnyOrder"|"Ordered"=>crate::structure::sequence(name,&vals)?,
             "Piecewise"=>crate::structure::piecewise(&vals)?,
+            ".integral" if vals.len()==2 && !matches!(vals[1],Value::Text(_))=>return Err(DslError::Runtime(
+                "integral takes both ends, as f.integral(0, 2), the letter it is taken in, as f.integral(\"x\"), or nothing for every antiderivative, as f.integral().".into())),
             ".integral" if vals.len()<=2=>crate::structure::primitive(&vals[0],vals.get(1))?,
             ".integral" if vals.len()==4=>crate::analysis::integrate_in(&vals[0],&vals[1],&vals[2],crate::analysis::named(&vals[3])?)?,
+            ".slope"|".distance"|".midpoint"|"slope"|"dist"|"midpoint" if vals.len()==2 && vals.iter().any(crate::coefficients::exact_point)=>
+                crate::coefficients::points(name,&vals[0],&vals[1])?,
             method if method.starts_with('.') && matches!(vals.first(),Some(Value::Structured(_)))=>{
                 let Value::Structured(item)=&vals[0] else{unreachable!()};
                 crate::structure::apply(item,method,&vals[1..])?
@@ -664,7 +692,7 @@ impl Evaluator {
             "sin"|"cos"|"tan"|"sec"|"cot"|"csc"|"asin"|"acos"|"atan"|"ln"|"exp"|"sqrt"|"abs" if crate::analysis::expression(&vals[0])=>{
                 crate::analysis::unary(name,vals[0].clone())?
             }
-            ".at" if matches!(vals[0],Value::Fraction(_))=>crate::fractions::at(&vals[0],&vals[1])?,
+            ".at" if matches!(vals[0],Value::Fraction(_))=>crate::fractions::at(&vals[0],&vals[1]).map_err(|e|crate::limits::undefined_at(&vals[0],&vals[1],e))?,
             ".at" if matches!(vals[0],Value::Function(_)) && matches!(vals[1],Value::Record(_))=>{
                 let Value::Record(map)=&vals[1]else{unreachable!()};
                 let x=crate::analysis::variable(&vals[0])?.ok_or_else(||DslError::Runtime("No variable to replace.".into()))?;
@@ -700,7 +728,7 @@ impl Evaluator {
             }
             ".as" if matches!(vals[0],Value::Poly(_)|Value::Multi(_)|Value::Function(_)|Value::Fraction(_)|Value::Algebraic(_))=>{
                 let accepted=matches!(&vals[1..],[Value::Structured(item)] if matches!(item.as_ref(),math_engine_core::Structured::Expression{notation} if math_engine_core::expression::equivalent(&vals[0],&notation.text)));
-                if !accepted{return Err(DslError::Runtime("The proposed form differs in value or domain.".into()))}
+                if !accepted{return Err(DslError::Runtime(math_engine_core::expression::form_refused(&vals[0],&vals[1])))}
                 vals[1].clone()
             }
             ".roots" if vals.len()==1 && matches!(vals[0],Value::Function(_)|Value::Fraction(_))=>crate::polynomial::solve(&vals[0])?,
@@ -714,6 +742,10 @@ impl Evaluator {
             ".coef"|".multiplicity"|".turningPoints"|".minima"|".maxima"|".inflections"|
             ".at"|".leading"|".constant"|".termCount"|".name"|".degree"|".quotient"|".remainder"|".roots"|".complexRoots"
                 if matches!(vals[0],Value::Poly(_)|Value::Multi(_)) =>crate::polynomial::method(name,&vals)?,
+            // These are worked out in whole numbers and fractions: with π or a root beside a letter, say so.
+            ".dividedBy"|".vertexForm"|".multiplicity"|".turningPoints"|".minima"|".maxima"|".inflections"|
+            ".quotient"|".remainder" if matches!(vals[0],Value::Algebraic(_))=>
+                return Err(crate::polynomial::plain_only(name,&vals[0])),
             ".div" if matches!(&vals[0],Value::Model{name,..} if name=="factorial")=>crate::polynomial::factorial_ratio(&vals[0],&vals[1])?,
             ".neg"=>eval_unary(UnaryOp::Neg,vals[0].clone())?,
             ".mul"|".div"|".add"|".sub"|".pow" if vals.len()==2 &&
@@ -725,17 +757,20 @@ impl Evaluator {
             },
             ".at" if crate::analysis::symbolic(&vals[0])=>{
                 crate::analysis::variable(&vals[0])?;
-                crate::analysis::at(&vals[0],&vals[1])?
+                crate::analysis::at(&vals[0],&vals[1]).map_err(|e|crate::limits::undefined_at(&vals[0],&vals[1],e))?
             }
             "integral"|".integral" if vals.len()==3=>crate::analysis::integral(&vals[0],&vals[1],&vals[2])?,
             "Integral"|"Sigma"=>crate::notation::bounded_sum(name=="Sigma",&vals)?,
             "sigma"=>crate::analysis::sigma(&vals[0],&vals[1],&vals[2],&vals[3])?,
+            "limit" if matches!(vals[1],Value::Text(_)) && crate::analysis::infinity(&vals[1]).is_none()=>crate::limits::limit_in(&vals)?,
+            "limit" if vals.len()>3=>return Err(DslError::Runtime(
+                "limit takes the expression, where its letter goes and a side: limit(f, 0, \"+\"). With more than one letter, name the one that moves: limit(f, \"h\", 0).".into())),
             "limit"=>crate::analysis::limit(&vals[0],&vals[1],vals.get(2))?,
             "minimum"|"maximum"=>crate::analysis::extremum(name,&vals)?,
             "zeros"|"zero"=>Value::Model{name:name.into(),args:vals},
             "F" => match vals.as_slice() {
                 [Value::Rational(r)] => Value::Rational(r.clone()),
-                [Value::Text(s)] => Value::Rational(Rational::parse(s)?),
+                [Value::Text(s)] => Value::Rational(number_text(s)?),
                 [Value::Poly(p)] if p.degree().unwrap_or(0)==0=>Value::Rational(p.coeffs.first().cloned().unwrap_or_else(Rational::zero)),
                 [Value::Rational(n), Value::Rational(d)] => Value::Rational(n.checked_div(d)?),
                 _ => {
@@ -794,6 +829,13 @@ impl Evaluator {
                     )));
                 }
                 let val = vals[1].clone();
+                // A kept value is printed in a step as one number or one expression, the way each language writes it.
+                if matches!(val, Value::List(_) | Value::Tuple(_)) {
+                    return Err(DslError::Runtime(format!(
+                        "keep({key:?}, ...) takes one value, not a list. Keep each value a step prints under a name of \
+                         its own: keep(\"{key}_1\", ...), keep(\"{key}_2\", ...)"
+                    )));
+                }
                 if let Some(before) = self.kept.get(key.as_str()) {
                     if !values_equal(&before.value, &val).unwrap_or(false) {
                         return Err(DslError::Runtime(format!(
@@ -1101,12 +1143,19 @@ impl Evaluator {
                 let numerator=eval_binary(BinOp::Mul,vals[0].clone(),crate::classroom::number(180))?;
                 eval_binary(BinOp::Div,numerator,Value::Pi(PiExpr::pi()))?
             }
+            // An angle in radians, in degrees: a multiple of π gives a whole or a fraction, and any other real angle,
+            // as one radian, gives 180/π times itself, as inDegrees does.
             "in_degrees" => match &vals[0] {
-                Value::Pi(p) => Value::Rational(p.to_degrees()?),
+                Value::Pi(p) if p.to_degrees().is_ok() => Value::Rational(p.to_degrees()?),
                 Value::Rational(r) if r.is_zero() => Value::Rational(Rational::zero()),
+                v if v.is_real_number() || crate::numeric::is_estimate(v) => {
+                    let numerator=eval_binary(BinOp::Mul,v.clone(),crate::classroom::number(180))?;
+                    eval_binary(BinOp::Div,numerator,Value::Pi(PiExpr::pi()))?
+                }
                 other => {
                     return Err(DslError::Runtime(format!(
-                        "in_degrees() expects a π-multiple angle in radians, got {}",
+                        "in_degrees() takes an angle in radians, a number as PI / 6 or 1, and gives it in degrees; \
+                         got {}",
                         other.type_name()
                     )))
                 }
@@ -1143,6 +1192,10 @@ impl Evaluator {
                     if let Some(name) = math_engine_core::symbols::spelled_greek(text) {
                         return Err(DslError::Runtime(format!(
                             "A Greek letter is written with a backslash or as itself: P(\"\\\\{name}\").")));
+                    }
+                    if matches!(text.trim(),"\\pi"|"π"){
+                        return Err(DslError::Runtime(
+                            "π is the number PI and not a letter: PI * P(\"r\") ^ 2 is πr^2.".into()));
                     }
                     math_engine_core::expression::read_given(text)?
                 } else if vals.iter().any(crate::coefficients::exact) {
@@ -1223,9 +1276,7 @@ impl Evaluator {
             ".vertex"=>match &vals[0]{
                 Value::Poly(p)=>crate::polynomial::vertex(p)?,
                 // A quadratic with π or a root in it, πr² - 50, is one: its vertex is what is past the engine.
-                Value::Algebraic(f) => return Err(DslError::Runtime(format!(
-                    "Cannot find the vertex of {} here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter.",
-                    f.format()))),
+                Value::Algebraic(_) => return Err(crate::polynomial::plain_only(".vertex",&vals[0])),
                 _=>return Err(DslError::Runtime("A vertex requires a quadratic.".into())),
             },
             "holes"=>crate::polynomial::holes(&vals[0],&vals[1])?,
@@ -1620,14 +1671,11 @@ impl Evaluator {
             // ---------- Combinatorics, Number Theory & Statistics ----------
             "factorial"|"choose"|"arrange" if matches!(vals[0],Value::Poly(_)|Value::Multi(_))=>crate::polynomial::counting(name,&vals)?,
             "factorial" => Value::Rational(factorial(expect_nonneg_u64(&vals[0])?)?),
-            "choose" => Value::Rational(choose(
+            "choose" | "arrange" => crate::polynomial::picked(
+                name,
                 expect_nonneg_u64(&vals[0])?,
                 expect_nonneg_u64(&vals[1])?,
-            )?),
-            "arrange" => Value::Rational(arrange(
-                expect_nonneg_u64(&vals[0])?,
-                expect_nonneg_u64(&vals[1])?,
-            )?),
+            )?,
             "primes" => {
                 let ps = prime_factors(expect_nonneg_u64(&vals[0])?)?;
                 Value::List(
@@ -1718,6 +1766,48 @@ fn round_for_a_decimal(e: MathError, rounding: bool, example: &str) -> MathError
         MathError::DomainError(why) if !rounding => MathError::DomainError(format!("{why}; for a decimal, round it, as {example}")),
         e => e,
     }
+}
+
+/// A number a check writes as text, as F("3/4") or F("1 1/4"). One written with a decimal comma, 2,5 as some
+/// languages write it, is refused with the way a check writes it: with a point, whatever the pack's language.
+fn number_text(s: &str) -> Result<Rational, DslError> {
+    Rational::parse(s).map_err(|e| {
+        let t = s.trim();
+        match t.strip_prefix('-').unwrap_or(t).split_once(',') {
+            Some((whole, part)) if [whole, part].iter().all(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())) => {
+                MathError::ParseError(format!(
+                    "Cannot make a number from {t}. A check writes a decimal with a point, whatever the pack's language: F(\"{}\").",
+                    t.replacen(',', ".", 1)
+                ))
+                .into()
+            }
+            _ => e.into(),
+        }
+    })
+}
+
+/// `.solvedFor` names a letter the equation has. Another is refused with the letters it does have.
+fn has_letter(equation: &Value, name: &str) -> Result<(), DslError> {
+    let Some(x) = math_engine_core::symbols::one(name) else { return Ok(()) };
+    let letters: std::collections::BTreeSet<char> = match equation {
+        Value::Comparison(c) => c.left.variables().into_iter().chain(c.right.variables()).collect(),
+        Value::Structured(item) => match item.as_ref() {
+            math_engine_core::Structured::Equation { left, right } => {
+                let (Ok(mut all), Ok(more)) = (crate::formulas::variables(left), crate::formulas::variables(right)) else {
+                    return Ok(());
+                };
+                all.extend(more);
+                all
+            }
+            _ => return Ok(()),
+        },
+        _ => return Ok(()),
+    };
+    let Some(first) = letters.iter().next().filter(|_| !letters.contains(&x)) else { return Ok(()) };
+    let first = math_engine_core::symbols::show(*first, false);
+    Err(DslError::Runtime(format!(
+        "There is no {name} in this equation, so it cannot be solved for {name}. Name a letter it has: .solvedFor(\"{first}\")."
+    )))
 }
 
 fn angle_as_degrees(v: &Value) -> Result<Rational, DslError> {
@@ -1937,6 +2027,11 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
     use BinOp::*;
     if op==Div && matches!(&left,Value::Model{name,..} if name=="factorial"){
         return crate::polynomial::factorial_ratio(&left,&right)
+    }
+    for side in [&left,&right]{
+        if let Value::Model{name,args}=side{
+            if name=="factorial" && args.len()==1{return Err(crate::polynomial::factorial_held(&args[0]))}
+        }
     }
     if crate::numeric::is_estimate(&left) || crate::numeric::is_estimate(&right){
         return Ok(crate::numeric::binary(op,&left,&right)?)
@@ -2213,8 +2308,11 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
             (Value::Poly(a), Value::Poly(b)) => {
                 let (q, rem) = a.div_rem(&b)?;
                 if !rem.is_zero() {
+                    // `/` between two polynomials divides out whole; the fraction is .div, as the guide says.
                     return Err(DslError::Math(MathError::DomainError(format!(
-                        "polynomial division has nonzero remainder {rem}"
+                        "polynomial division has nonzero remainder {rem}. / between two polynomials divides out \
+                         whole; for the fraction write .div, as P(\"x\").div(P(\"x\") - 2) is x/(x - 2), and \
+                         .dividedBy gives the quotient and the remainder"
                     ))));
                 }
                 Ok(Value::Poly(q))
@@ -2367,6 +2465,19 @@ fn nth_root(v: &Value, n: u64) -> Result<Value, DslError> {
     if !(1..=64).contains(&n) {
         return Err(DslError::Runtime("root takes n from 1 to 64".into()));
     }
+    // A square root of a number below zero is complex, which the root of a real number does not turn into by itself.
+    let below_zero = |x: &Value| x.is_real_number() && approx::compare(x, &Value::Rational(Rational::zero())).is_ok_and(|o| o.is_lt());
+    let real = match v {
+        Value::Complex(c) if n == 2 && c.is_real() => Some(Value::Rational(c.re.clone())),
+        _ => None,
+    };
+    if let Some(x) = real.as_ref().or(Some(v)).filter(|x| n == 2 && below_zero(x)) {
+        let said = match x {
+            Value::Rational(q) => format!("Complex.root({q}) is the complex one."),
+            _ => "Complex.root(z) is the complex one, as Complex.root(-4) is 2i.".into(),
+        };
+        return Err(MathError::DomainError(format!("The square root of {x} is not a real number. {said}")).into());
+    }
     Ok(match v {
         Value::Rational(q) => Exact::nth_root(q, n)?,
         _ => Exact::from_value(v)?.root(n as u32)?.into_value(),
@@ -2383,6 +2494,12 @@ fn fractional_power(base: Value, exp: &Rational) -> Result<Value, DslError> {
         .ok()
         .filter(|p| p.unsigned_abs() <= 10_000)
         .ok_or_else(|| DslError::Runtime("exponent out of range".into()))?;
+    if base.is_number() && !base.is_real_number() {
+        let root = if q == 2 { " Its square root is Complex.root(z): Complex.root(Complex(3, 4)) is 2 + i." } else { "" };
+        return Err(DslError::Runtime(format!(
+            "A complex number takes a whole power, as I ^ 23 is -i, and {exp} is not whole.{root}"
+        )));
+    }
     if let Value::Rational(b) = &base {
         let whole = p.div_euclid(q as i64);
         let rest = p.rem_euclid(q as i64);

@@ -153,6 +153,47 @@ fn point(v: &Value) -> Result<(Exact, Exact)> {
         _ => Err(bad("Give a point.")),
     }
 }
+/// A point with a coordinate that is not a fraction, as (1, √2).
+pub fn exact_point(v: &Value) -> bool {
+    matches!(v, Value::Structured(item) if matches!(item.as_ref(), Structured::ExactPoint { .. }))
+}
+/// The slope, distance or midpoint of two points where a coordinate is exact, as (1, √2), worked in exact numbers:
+/// `method` is slope, distance, dist or midpoint, with a point before it as a method.
+pub fn points(method: &str, a: &Value, b: &Value) -> Result<Value> {
+    let name = method.trim_start_matches('.');
+    let ((ax, ay), (bx, by)) = match (point(a), point(b)) {
+        (Ok(p), Ok(q)) => (p, q),
+        _ if method.starts_with('.') => {
+            return Err(bad(&format!(
+                "{name} takes another point: Point(1, sqrt(2)).{name}(Point(3, 4))."
+            )))
+        }
+        _ => {
+            return Err(bad(&format!(
+                "{name} takes two points: {name}(Point(1, sqrt(2)), Point(3, 4))."
+            )))
+        }
+    };
+    let (dx, dy) = (bx.add(&ax.neg())?, by.add(&ay.neg())?);
+    let two = Exact::rational(Rational::from_i64(2));
+    Ok(match name {
+        "slope" if dx.is_zero() && dy.is_zero() => {
+            return Err(bad(&format!("{a} twice is one point, and a slope takes two different points.")))
+        }
+        "slope" if dx.is_zero() => {
+            return Err(bad(&format!(
+                "The line through {a} and {b} goes straight up, so it has no slope. Its equation is x = {}.",
+                ax.into_value()
+            )))
+        }
+        "slope" => dy.div(&dx)?.into_value(),
+        "midpoint" => crate::polynomial::exact_point(
+            ax.add(&bx)?.div(&two)?.into_value(),
+            ay.add(&by)?.div(&two)?.into_value(),
+        ),
+        _ => dx.mul(&dx)?.add(&dy.mul(&dy)?)?.root(2)?.into_value(),
+    })
+}
 pub fn line(a: &Value, b: &Value) -> Result<Value> {
     let (x, y) = point(a)?;
     let slope = if b.is_real_number() {

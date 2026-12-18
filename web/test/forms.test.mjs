@@ -390,7 +390,7 @@ test("a language that writes 1.234,5 is read that way and printed that way", () 
   assert.match(key({ ...bottles, text: "Una botella tiene 2,5 litros. ¿Cuántos litros hay en 3 botellas?", given: undefined, check: 'F("2.5") * 3' }, { langs: ["es"] }).ok,
     /^The pack states 7,5, which the kit cannot read as an answer, and check gives 15\/2\./);
   // A check writes its numbers the kit's way, and one written another way is refused.
-  assert.match(key({ ...bottles, check: 'F("2,5") * 3' }, COMMA).ok, /^check could not be used\. invalid number: "2,5"/);
+  assert.match(key({ ...bottles, check: 'F("2,5") * 3' }, COMMA).ok, /^check could not be used\. Cannot make a number from 2,5\. A check writes a decimal with a point, whatever the pack's language: F\("2\.5"\)\./);
 });
 
 test("a pack that writes its numbers another way and has not said so is told how to say it", () => {

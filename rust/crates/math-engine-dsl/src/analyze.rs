@@ -6,6 +6,36 @@ use crate::DslError;
 /// Built-in mathematical constants recognized by static scope validation.
 pub const BUILTIN_CONSTS: &[&str] = &["PI", "I", "E"];
 
+/// What a helper takes, said where a check gives it too few or too many things.
+fn usage(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "apportion" => {
+            "apportion takes the populations, the seats and the method: apportion([3200, 1800, 5000], 10, \
+             \"hamilton\"). The methods are hamilton, jefferson, adams, webster and huntington-hill"
+        }
+        "power" => {
+            "power takes the weights, the quota and the index: power([4, 3, 2], 6, \"banzhaf\") or \
+             power([4, 3, 2], 6, \"shapley\")"
+        }
+        "integral" => {
+            "integral takes the function and both ends, as integral(f, 0, 2); f.integral() is its antiderivative"
+        }
+        "zero" | "zeros" => "it takes the function and where to look, the lower end first: zero(f, 0, 2)",
+        "maximum" | "minimum" => "it takes the function and where to look, the lower end first: maximum(f, 0, 5)",
+        "sigma" => "sigma takes what is added, its counting letter and the two ends: sigma(P(\"k\") ^ 2, \"k\", 1, 4)",
+        "limit" => {
+            "limit takes the expression and where its letter goes, and a side if one is meant: limit(f, 2) or \
+             limit(f, 2, \"+\"); with more than one letter, name the one that moves: limit(f, \"h\", 0)"
+        }
+        "choose" | "arrange" => "it takes how many there are and how many are picked: choose(5, 2)",
+        "holes" => {
+            "holes takes the top and the bottom as they are written, before anything cancels: \
+             holes(P(1, 0, -1), P(1, -1))"
+        }
+        _ => return None,
+    })
+}
+
 /// Known built-in DSL functions and their `(min_args, max_args)` arity bounds.
 pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
     Some(match name {
@@ -135,8 +165,9 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
                 .ok_or_else(|| DslError::Static(format!("unknown function '{name}'")))?;
             if args.len() < min || max.is_some_and(|m| args.len() > m) {
                 return Err(DslError::Static(format!(
-                    "function '{name}' called with {} argument(s)",
-                    args.len()
+                    "function '{name}' called with {} argument(s){}",
+                    args.len(),
+                    usage(name).map(|how| format!(": {how}")).unwrap_or_default()
                 )));
             }
             // map(list, "x", body) and filter(list, "x", test): the body knows x, the item, and nothing outside does.

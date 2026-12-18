@@ -191,41 +191,42 @@ pub unsafe extern "C" fn check_plan_toml(ptr: *const u8, len: usize) -> u64 {
 /// Evaluate one typed-DSL expression given JSON `{ expr, figure?, given?, show_as?, letters? }`.
 #[no_mangle]
 pub unsafe extern "C" fn eval_dsl(ptr: *const u8, len: usize) -> u64 {
-    let resp = match read_utf8(ptr, len)
-        .and_then(|s| serde_json::from_str::<EvalRequest>(&s).map_err(|e| format!("JSON error: {e}")))
-    {
-        Ok(req) => guarded(
-            || match math_engine_core::assume::with_positive(
-                req.letters
-                    .iter()
-                    .flatten()
-                    .filter(|(_, kind)| kind.as_str() == "positive")
-                    .filter_map(|(name, _)| name.chars().next().filter(|_| name.chars().count() == 1))
-                    .collect(),
-                || math_engine_dsl::run(&req.expr, req.figure.as_ref(), req.given.as_ref()),
-            ) {
-                Ok(out) => {
-                    let formatted = out
-                        .value
-                        .format_as(req.show_as)
-                        .unwrap_or_else(|_| out.value.to_string());
-                    let latex = out.value.to_latex(req.show_as);
-                    EvalResponse {
-                        ok: true,
-                        value: Some(out.value),
-                        formatted: Some(formatted),
-                        latex,
-                        kept: out.kept,
-                        error: None,
-                    }
-                }
-                Err(e) => EvalResponse::refused(e.to_string()),
-            },
-            EvalResponse::refused,
-        ),
+    let resp = match read_utf8(ptr, len) {
+        Ok(text) => evaluated(&text),
         Err(e) => EvalResponse::refused(e),
     };
     write_output(serde_json::to_vec(&resp).unwrap_or_default())
+}
+
+/// One expression worked out and written, with the letters said to be above zero held so while it is worked out and
+/// while it is written, as a pack's check is: √(x²) is x where x is above zero.
+fn evaluated(request: &str) -> EvalResponse {
+    let req = match serde_json::from_str::<EvalRequest>(request) {
+        Ok(req) => req,
+        Err(e) => return EvalResponse::refused(format!("JSON error: {e}")),
+    };
+    let positive = req
+        .letters
+        .iter()
+        .flatten()
+        .filter(|(_, kind)| kind.as_str() == "positive")
+        .filter_map(|(name, _)| name.chars().next().filter(|_| name.chars().count() == 1))
+        .collect();
+    guarded(
+        || {
+            math_engine_core::assume::with_positive(positive, || {
+                match math_engine_dsl::run(&req.expr, req.figure.as_ref(), req.given.as_ref()) {
+                    Ok(out) => {
+                        let formatted = out.value.format_as(req.show_as).unwrap_or_else(|_| out.value.to_string());
+                        let latex = out.value.to_latex(req.show_as);
+                        EvalResponse { ok: true, value: Some(out.value), formatted: Some(formatted), latex, kept: out.kept, error: None }
+                    }
+                    Err(e) => EvalResponse::refused(e.to_string()),
+                }
+            })
+        },
+        EvalResponse::refused,
+    )
 }
 
 #[derive(Deserialize)]
@@ -289,4 +290,27 @@ pub unsafe extern "C" fn linear_problem(ptr: *const u8, len: usize) -> u64 {
             serde_json::json!({"ok":false,"status":status,"error":error.to_string()})
         });
     write_output(serde_json::to_vec(&report).unwrap_or_default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::evaluated;
+
+    #[test]
+    fn a_letter_said_to_be_above_zero_is_held_so_where_the_value_is_written() {
+        // √(x²) is |x| for any x, and x where x is above zero, as a pack with letters = { x = "positive" } prints it.
+        let any = evaluated(r#"{"expr":"sqrt(P(\"x\")^2)"}"#);
+        assert_eq!(any.latex.as_deref(), Some("|x|"));
+        let above = evaluated(r#"{"expr":"sqrt(P(\"x\")^2)","letters":{"x":"positive"}}"#);
+        assert_eq!(above.latex.as_deref(), Some("x"));
+        assert_eq!(above.formatted.as_deref(), Some("x"));
+    }
+
+    #[test]
+    fn an_infinite_limit_is_written_in_latex() {
+        let up = evaluated(r#"{"expr":"limit(1/P(\"x\")^2, 0)"}"#);
+        assert_eq!(up.latex.as_deref(), Some(r"\infty"));
+        let down = evaluated(r#"{"expr":"limit(-1/P(\"x\")^2, 0)"}"#);
+        assert_eq!(down.latex.as_deref(), Some(r"-\infty"));
+    }
 }

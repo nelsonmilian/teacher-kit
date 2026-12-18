@@ -299,6 +299,141 @@ pub fn limit(f: &Value, x: &Value, side: Option<&Value>) -> Result<Value> {
     }
 }
 
+/// `limit(f, "h", 0)`: the limit as the named letter nears a number or "inf", with every other letter left as it
+/// is. With no other letter it is the limit as `limit(f, 0)` takes it. With others, f is one polynomial over another;
+/// in lowest terms, a bottom that is not 0 where h is 0 gives the limit as the top over the bottom there, for each
+/// value of the other letters where that bottom is not 0, as the difference quotient of 1/x comes to -1/x^2.
+pub fn limit_in(args: &[Value]) -> Result<Value> {
+    let name = crate::classroom::text(&args[1])?;
+    let var = math_engine_core::symbols::one(name).ok_or_else(|| {
+        bad(&format!(
+            "limit names one letter that moves, and \"{name}\" is not one: limit(f, \"h\", 0) is what f comes to as h \
+             nears 0."
+        ))
+    })?;
+    let Some(target) = args.get(2) else {
+        return Err(bad(&format!(
+            "limit with a named letter takes where it goes next: limit(f, \"{name}\", 0)."
+        )));
+    };
+    let side = args.get(3);
+    let f = &args[0];
+    let names = crate::formulas::variables(f)?;
+    if !names.contains(&var) {
+        if names.is_empty() {
+            return limit(f, target, side);
+        }
+        // Nothing in f moves with the letter: it is its own limit, once the target and side are ones limit takes.
+        limit(&number(0), target, side)?;
+        return Ok(f.clone());
+    }
+    if names.len() == 1 {
+        return limit(f, target, side);
+    }
+    limit(&number(0), target, side)?;
+    let others = names
+        .iter()
+        .filter(|&&c| c != var)
+        .map(|&c| math_engine_core::symbols::show(c, false))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let shown = math_engine_core::symbols::show(var, false);
+    let left = if names.len() > 2 { "letters" } else { "a letter" };
+    let not_rational = || {
+        bad(&format!(
+            "A limit in {shown} with {others} left as {left} is taken of one polynomial over another, as the \
+             difference quotient (f.at(record(\"x\", x + h)) - f) / h of a polynomial or fraction f. Give {others} \
+             a value first, or build f from polynomials."
+        ))
+    };
+    let fraction = math_engine_core::Fraction::from_value(f).map_err(|_| not_rational())?;
+    let common = fraction.top.gcd(&fraction.bottom)?;
+    let top = fraction.top.exact_div(&common)?;
+    let bottom = fraction.bottom.exact_div(&common)?;
+    use math_engine_core::{Fraction, Sparse};
+    let whole = |top: Sparse, bottom: Sparse, excluded: Vec<Sparse>| -> Result<Value> {
+        let out = Fraction { top, bottom, excluded }
+            .combine("*", Fraction::polynomial(Sparse::constant(Q::one())))?;
+        Ok(out.into_value()?)
+    };
+    if let Some(sign) = infinity(target) {
+        let (m, n) = (top.degree_in(var), bottom.degree_in(var));
+        if m < n {
+            return Ok(number(0));
+        }
+        if m == n {
+            return whole(top.coefficient_in(var, m), bottom.coefficient_in(var, n), Vec::new());
+        }
+        let toward = if sign < 0 { "-inf" } else { "inf" };
+        return Err(bad(&format!(
+            "As {shown} goes to {toward} the top has the higher power of {shown}, so this grows without end, up or \
+             down depending on {others}: it has no limit as one expression in {others}."
+        )));
+    }
+    let Value::Rational(c) = target else {
+        return Err(bad(&format!(
+            "A limit in {shown} with {others} left as {left} is taken where {shown} nears a whole number or a \
+             fraction, as limit(f, \"{shown}\", 0)."
+        )));
+    };
+    let at = BTreeMap::from([(shown.clone(), Value::Rational(c.clone()))]);
+    let bottom_there = bottom.substitute(&at)?;
+    if bottom_there.term_count() == 0 {
+        return Err(bad(&format!(
+            "As {shown} nears {c} the bottom of this, in lowest terms, comes to 0 for every value of {others}, and \
+             the top does not: it grows without end, so it has no limit as one expression in {others}."
+        )));
+    }
+    let mut kept = Vec::new();
+    for p in &fraction.excluded {
+        let q = p.substitute(&at)?;
+        if q.degree() > 0 {
+            kept.push(q);
+        }
+    }
+    whole(top.substitute(&at)?, bottom_there, kept)
+}
+
+/// A division by zero met in giving a letter its value, said with where and what to write instead: what the
+/// expression comes to as the letter nears that number is its limit.
+pub fn undefined_at(f: &Value, point: &Value, why: DslError) -> DslError {
+    let zero = match &why {
+        DslError::Math(math_engine_core::MathError::DivisionByZero) => true,
+        DslError::Runtime(s) | DslError::Math(math_engine_core::MathError::DomainError(s)) => {
+            s.to_lowercase().starts_with("division by zero")
+        }
+        _ => false,
+    };
+    if !zero {
+        return why;
+    }
+    let names = crate::formulas::variables(f).unwrap_or_default();
+    let (letter, value) = match point {
+        Value::Record(map) if map.len() == 1 => {
+            let (k, v) = map.iter().next().expect("one entry");
+            match math_engine_core::symbols::one(k) {
+                Some(c) => (c, v.clone()),
+                None => return why,
+            }
+        }
+        v if names.len() == 1 => (*names.iter().next().expect("one letter"), v.clone()),
+        _ => return why,
+    };
+    if !value.is_real_number() {
+        return why;
+    }
+    let shown = math_engine_core::symbols::show(letter, false);
+    let call = if names.len() > 1 {
+        format!("limit(f, \"{shown}\", {value})")
+    } else {
+        format!("limit(f, {value})")
+    };
+    bad(&format!(
+        "division by zero: this has no value where {shown} = {value}, for it divides by 0 there. For what it comes \
+         to as {shown} nears {value}, take the limit: {call}."
+    ))
+}
+
 /// Replace `abs(u)` with `u` or `-u` wherever `u` has a certified strict sign along `approach`.
 fn resolve_abs(f: &Value, var: char, approach: &Approach, depth: usize) -> Result<Value> {
     if depth > MAX_DEPTH {
@@ -389,6 +524,24 @@ fn poly_lim(p: &Poly, approach: &Approach) -> Result<Lim> {
             Ok(Lim::Finite(val, Side::Exact))
         }
     }
+}
+
+/// A top that is not 0 over a polynomial bottom that is 0 where x goes grows without end, as quotient_lim finds for
+/// whole-number coefficients; this is the same with a root or π among them, as πx/(x - 2) near 2. Just to the right
+/// its sign is the top's times that of the bottom's first derivative that is not 0 there, and to the left it turns
+/// over for each odd count of derivatives taken.
+fn pole(top_value: &Value, bottom: &Value, var: char, x0: &Value, from_right: bool) -> Result<Lim> {
+    let top_sign = approx::compare(top_value, &number(0))?;
+    let mut derivative = bottom.clone();
+    for order in 1..=64usize {
+        derivative = slope(&derivative, var)?;
+        let sign = approx::compare(&at(&derivative, x0)?, &number(0))?;
+        if !sign.is_eq() {
+            let negative = (top_sign.is_lt() ^ sign.is_lt()) ^ (!from_right && order % 2 == 1);
+            return Ok(if negative { Lim::NegInf } else { Lim::PosInf });
+        }
+    }
+    Err(bad("Unsupported expression in limit."))
 }
 
 fn quotient_lim(q: &Quotient, approach: &Approach) -> Result<Lim> {
@@ -1569,7 +1722,7 @@ fn eval_lim(f: &Value, var: char, approach: &Approach, depth: usize) -> Result<L
         }
         let top = Algebraic::polynomial(alg.top.clone()).into_value();
         let bot = Algebraic::polynomial(alg.bottom.clone()).into_value();
-        if let Some((x0, _)) = approach.finite() {
+        if let Some((x0, from_right)) = approach.finite() {
             let tv = at(&top, x0)?;
             let bv = at(&bot, x0)?;
             if !approx::compare(&bv, &number(0))?.is_eq() {
@@ -1579,6 +1732,7 @@ fn eval_lim(f: &Value, var: char, approach: &Approach, depth: usize) -> Result<L
             if approx::compare(&tv, &number(0))?.is_eq() {
                 return lhopital(&top, &bot, var, approach, depth);
             }
+            return pole(&tv, &bot, var, x0, from_right);
         }
     }
     let Value::Function(t) = f else {

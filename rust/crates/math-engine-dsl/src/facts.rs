@@ -2,6 +2,17 @@
 use super::classroom::{error, language, number, text};
 use math_engine_core::{MathError, Value};
 use num_traits::ToPrimitive;
+
+/// What a check that only writes a fact down, as `known(6)` for a hexagon's sides, is told besides: a fact the math
+/// engine knows is looked up, and so is checked. Empty where the check marks nothing known.
+pub fn looked_up_facts(pieces: &[crate::Piece]) -> &'static str {
+    if pieces.iter().any(|p| p.word() == Some("known")) {
+        " A fact the math engine knows is looked up, and so is checked: sides(\"hexagon\"), solid(\"cube\").faces, \
+         coin(\"dime\"), Amount(1, \"week\").to(\"days\")."
+    } else {
+        ""
+    }
+}
 use std::collections::BTreeMap;
 
 const POLYGONS: [(&str, &str); 10] = [
@@ -16,56 +27,94 @@ const POLYGONS: [(&str, &str); 10] = [
     ("hendecagon", "endecágono"),
     ("dodecagon", "dodecágono"),
 ];
+/// Shapes named for what they are, in English and in Spanish, with how many sides each has.
+const NAMED_SIDES: [(&str, &str, i64); 9] = [
+    ("square", "cuadrado", 4),
+    ("rectangle", "rectángulo", 4),
+    ("rhombus", "rombo", 4),
+    ("parallelogram", "paralelogramo", 4),
+    ("trapezoid", "trapecio", 4),
+    ("kite", "cometa", 4),
+    ("circle", "círculo", 0),
+    ("oval", "óvalo", 0),
+    ("ellipse", "elipse", 0),
+];
 pub(crate) fn sides(s: &str) -> Option<i64> {
-    Some(match s {
-        "square" | "rectangle" | "rhombus" | "parallelogram" | "trapezoid" | "kite"
-        | "cuadrado" | "rectángulo" | "rombo" | "paralelogramo" | "trapecio" | "cometa" => 4,
-        "octógono" => 8,
-        "nonágono" => 9,
-        "circle" | "oval" | "ellipse" | "círculo" | "óvalo" | "elipse" => 0,
-        _ => 3 + POLYGONS.iter().position(|(en, es)| s == *en || s == *es)? as i64,
-    })
+    match s {
+        "octógono" => return Some(8),
+        "nonágono" => return Some(9),
+        _ => {}
+    }
+    if let Some((.., n)) = NAMED_SIDES.iter().find(|(en, es, _)| s == *en || s == *es) {
+        return Some(*n);
+    }
+    Some(3 + POLYGONS.iter().position(|(en, es)| s == *en || s == *es)? as i64)
 }
+/// Coins by what they are called or what is written on them, with what each is worth in cents.
+const COINS: [(&str, i64); 22] = [
+    ("penny", 1),
+    ("nickel", 5),
+    ("dime", 10),
+    ("quarter", 25),
+    ("half dollar", 50),
+    ("dollar", 100),
+    ("1c", 1),
+    ("2c", 2),
+    ("5c", 5),
+    ("10c", 10),
+    ("20c", 20),
+    ("50c", 50),
+    ("€1", 100),
+    ("€2", 200),
+    ("1p", 1),
+    ("2p", 2),
+    ("5p", 5),
+    ("10p", 10),
+    ("20p", 20),
+    ("50p", 50),
+    ("£1", 100),
+    ("£2", 200),
+];
 fn coin(s: &str) -> Option<i64> {
-    Some(match s {
-        "penny" | "pennies" | "1c" | "1p" => 1,
-        "2c" | "2p" => 2,
-        "nickel" | "5c" | "5p" => 5,
-        "dime" | "10c" | "10p" => 10,
-        "20c" | "20p" => 20,
-        "quarter" => 25,
-        "half dollar" | "50c" | "50p" => 50,
-        "dollar" | "dollar coin" | "€1" | "£1" => 100,
-        "€2" | "£2" => 200,
-        _ => return None,
-    })
+    let s = match s {
+        "pennies" => "penny",
+        "dollar coin" => "dollar",
+        other => other,
+    };
+    COINS.iter().find(|(name, _)| *name == s).map(|(_, cents)| *cents)
 }
+/// Solids by their names in English and then Spanish, with their flat faces, edges and corners. A solid with a curved
+/// surface has no edges here: books do not agree on them.
+const SOLIDS: [(&[&str], i64, i64, i64); 9] = [
+    (&["cube", "cubo"], 6, 12, 8),
+    (&["rectangular prism", "cuboid", "box", "prisma rectangular", "caja"], 6, 12, 8),
+    (&["tetrahedron", "tetraedro"], 4, 6, 4),
+    (&["octahedron", "octaedro"], 8, 12, 6),
+    (&["dodecahedron", "dodecaedro"], 12, 30, 20),
+    (&["icosahedron", "icosaedro"], 20, 30, 12),
+    (&["cylinder", "cilindro"], 2, 0, 0),
+    (&["cone", "cono"], 1, 0, 0),
+    (&["sphere", "esfera", "ball"], 0, 0, 0),
+];
+/// The bases a prism or a pyramid is named for, in English and then Spanish, and how many sides each has.
+const BASES: [(&[&str], i64); 5] = [
+    (&["triangular"], 3),
+    (&["square", "cuadrada", "cuadrangular"], 4),
+    (&["pentagonal"], 5),
+    (&["hexagonal"], 6),
+    (&["octagonal"], 8),
+];
 fn solid(s: &str) -> Option<Value> {
-    let (flat, edges, corners) = match s {
-        "cylinder" | "cilindro" => (2, 0, 0),
-        "cone" | "cono" => (1, 0, 0),
-        "sphere" | "esfera" | "ball" => (0, 0, 0),
-        "cube" | "cubo" | "rectangular prism" | "cuboid" | "box" | "prisma rectangular"
-        | "caja" => (6, 12, 8),
-        "tetrahedron" | "tetraedro" => (4, 6, 4),
-        "octahedron" | "octaedro" => (8, 12, 6),
-        "dodecahedron" | "dodecaedro" => (12, 30, 20),
-        "icosahedron" | "icosaedro" => (20, 30, 12),
-        _ => {
+    let (flat, edges, corners) = match SOLIDS.iter().find(|(names, ..)| names.contains(&s)) {
+        Some((_, flat, edges, corners)) => (*flat, *edges, *corners),
+        None => {
             let prism = s
                 .strip_suffix(" prism")
                 .or_else(|| s.strip_prefix("prisma "));
             let base = prism
                 .or_else(|| s.strip_suffix(" pyramid"))
                 .or_else(|| s.strip_prefix("pirámide "))?;
-            let n = match base {
-                "triangular" => 3,
-                "square" | "cuadrada" | "cuadrangular" => 4,
-                "pentagonal" => 5,
-                "hexagonal" => 6,
-                "octagonal" => 8,
-                _ => return None,
-            };
+            let (_, n) = BASES.iter().find(|(names, _)| names.contains(&base))?;
             if prism.is_some() {
                 (n + 2, 3 * n, 2 * n)
             } else {
@@ -78,45 +127,90 @@ fn solid(s: &str) -> Option<Value> {
         ("curved".to_owned(), number(i64::from(edges == 0))),
         ("rolls".to_owned(), Value::Bool(edges == 0)),
     ]);
-    // Textbooks disagree on the edges of curved solids. Only expose unambiguous counts.
-    if edges > 0 {
-        info.extend([
-            ("faces".into(), number(flat)),
-            ("edges".into(), number(edges)),
-            ("vertices".into(), number(corners)),
-        ]);
+    // Textbooks disagree on the faces, edges and corners of a curved solid, so it gives its flat and curved faces.
+    for (part, count) in [("faces", flat), ("edges", edges), ("vertices", corners)] {
+        let known = if edges > 0 {
+            number(count)
+        } else {
+            crate::models::withheld(format!(
+                r#"Books do not agree on the {part} of a {s}. solid("{s}").flat is how many flat faces it has, {flat}, and .curved how many curved, 1."#
+            ))
+        };
+        info.insert(part.into(), known);
     }
     Some(Value::Record(info))
 }
-fn section(s: &str, how: &str, es: bool) -> Option<Value> {
-    let (parallel, across, slant) = match s {
-        "cylinder" => ("circle", "rectangle", "ellipse"),
-        "cone" => ("circle", "triangle", "ellipse"),
-        "frustum" => ("circle", "trapezoid", "ellipse"),
-        "sphere" => ("circle", "circle", "circle"),
-        "hemisphere" => ("circle", "semicircle", ""),
-        "cube" => ("square", "square", ""),
-        "rectangular prism" | "box" | "cuboid" => ("rectangle", "rectangle", ""),
-        "prism" | "triangular prism" => ("triangle", "rectangle", ""),
-        "pentagonal prism" => ("pentagon", "rectangle", ""),
-        "hexagonal prism" => ("hexagon", "rectangle", ""),
-        "octagonal prism" => ("octagon", "rectangle", ""),
-        "trapezoidal prism" => ("trapezoid", "rectangle", ""),
-        "triangular pyramid" => ("triangle", "triangle", ""),
-        "square pyramid" | "pyramid" => ("square", "triangle", ""),
-        "rectangular pyramid" => ("rectangle", "triangle", ""),
-        "pentagonal pyramid" => ("pentagon", "triangle", ""),
-        "hexagonal pyramid" => ("hexagon", "triangle", ""),
-        "octagonal pyramid" => ("octagon", "triangle", ""),
-        _ => return None,
-    };
+/// The names a lookup knows, for a refusal that lists them.
+fn known_names(name: &str) -> String {
+    let list = |names: Vec<&str>| names.join(", ");
+    match name {
+        "sides" => format!(
+            "{}, {}, or the same name in Spanish, as hexágono",
+            list(POLYGONS.iter().map(|p| p.0).collect()),
+            list(NAMED_SIDES.iter().map(|p| p.0).collect())
+        ),
+        "coin" => list(COINS.iter().map(|c| c.0).collect()),
+        "solid" => {
+            let bases = BASES.iter().map(|b| b.0[0]).collect::<Vec<_>>();
+            format!(
+                "{}, a {} or {} prism or pyramid, or the same name in Spanish, as cubo",
+                list(SOLIDS.iter().map(|s| s.0[0]).collect()),
+                list(bases[..bases.len() - 1].to_vec()),
+                bases[bases.len() - 1]
+            )
+        }
+        _ => list(SECTIONS.iter().map(|s| s.0[0]).collect()),
+    }
+}
+/// What a cut through each solid leaves: level with the base, square to the base through the middle, and slanted
+/// where that leaves one shape wherever it runs.
+const SECTIONS: [(&[&str], &str, &str, &str); 18] = [
+    (&["cylinder"], "circle", "rectangle", "ellipse"),
+    (&["cone"], "circle", "triangle", "ellipse"),
+    (&["frustum"], "circle", "trapezoid", "ellipse"),
+    (&["sphere"], "circle", "circle", "circle"),
+    (&["hemisphere"], "circle", "semicircle", ""),
+    (&["cube"], "square", "square", ""),
+    (&["rectangular prism", "box", "cuboid"], "rectangle", "rectangle", ""),
+    (&["triangular prism", "prism"], "triangle", "rectangle", ""),
+    (&["pentagonal prism"], "pentagon", "rectangle", ""),
+    (&["hexagonal prism"], "hexagon", "rectangle", ""),
+    (&["octagonal prism"], "octagon", "rectangle", ""),
+    (&["trapezoidal prism"], "trapezoid", "rectangle", ""),
+    (&["triangular pyramid"], "triangle", "triangle", ""),
+    (&["square pyramid", "pyramid"], "square", "triangle", ""),
+    (&["rectangular pyramid"], "rectangle", "triangle", ""),
+    (&["pentagonal pyramid"], "pentagon", "triangle", ""),
+    (&["hexagonal pyramid"], "hexagon", "triangle", ""),
+    (&["octagonal pyramid"], "octagon", "triangle", ""),
+];
+/// The shape a cut through a known solid leaves, or the ways it can be cut where it is not cut one of them.
+fn section(s: &str, how: &str, es: bool) -> Result<Value, MathError> {
+    let (parallel, across, slant) = SECTIONS
+        .iter()
+        .find(|(names, ..)| names.contains(&s))
+        .map(|(_, a, b, c)| (*a, *b, *c))
+        .ok_or_else(|| error(&format!(r#"cut does not know "{s}". It knows {}."#, known_names("cut"))))?;
     let shape = match how {
         "parallel" => parallel,
         "perpendicular" => across,
         "slanted" if !slant.is_empty() => slant,
-        _ => return None,
+        _ => return Err(ways(s, !slant.is_empty())),
     };
-    named(shape, es)
+    named(shape, es).ok_or_else(|| ways(s, !slant.is_empty()))
+}
+/// The ways a solid is cut, where a check asks for another.
+fn ways(s: &str, slanted: bool) -> MathError {
+    let mut list = vec![format!(r#"cut("{s}", "parallel")"#), format!(r#"cut("{s}", "perpendicular")"#)];
+    if slanted {
+        list.push(format!(r#"cut("{s}", "slanted")"#));
+    }
+    error(&format!(
+        "cut takes a solid and how it is cut: {}. parallel is level with the base, and perpendicular is square to the \
+         base through the middle.{}",
+        list.join(", "),
+        if slanted { "" } else { " The shape a slanted cut leaves on this solid depends on where it runs." }
+    ))
 }
 /// The name of a flat shape a cut leaves, in English or Spanish.
 fn named(shape: &str, es: bool) -> Option<Value> {
@@ -149,7 +243,6 @@ fn drawn_cut(figure: &BTreeMap<String, Value>, es: bool) -> Result<Value, MathEr
         (_, Some(kind)) => text(kind)?,
         _ => return Err(error("cut(figure) reads the solid the picture draws, and this picture draws none.")),
     };
-    let unknown = || error(&format!("No unambiguous cut result for {solid}."));
     let pyramid = solid == "pyramid";
     let sides = match figure.get("sides") {
         None => None,
@@ -170,15 +263,15 @@ fn drawn_cut(figure: &BTreeMap<String, Value>, es: bool) -> Result<Value, MathEr
         },
         ("pyramid" | "prism", _, Some(4)) | ("pyramid", _, None) => "square",
         ("pyramid" | "prism", _, Some(n)) => POLYGONS[n - 3].0,
-        _ => return section(solid, how, es).ok_or_else(unknown),
+        _ => return section(solid, how, es),
     };
     let shape = match how {
         "parallel" => base,
         "perpendicular" if pyramid => "triangle",
         "perpendicular" => "rectangle",
-        _ => return Err(unknown()),
+        _ => return Err(ways(solid, false)),
     };
-    named(shape, es).ok_or_else(unknown)
+    named(shape, es).ok_or_else(|| ways(solid, false))
 }
 pub fn fact(name: &str, args: &[Value]) -> Result<Value, MathError> {
     if let (Some(Value::Record(figure)), "cut") = (args.first(), name) {
@@ -212,16 +305,26 @@ pub fn fact(name: &str, args: &[Value]) -> Result<Value, MathError> {
     } else {
         None
     };
-    let lookup = |s: &str| match name {
-        "coin" => coin(s).map(number),
-        "sides" => sides(s).map(number),
-        "solid" => solid(s),
-        _ => cut.and_then(|(how, es)| section(s, how, es)),
+    let known = |s: &str| match name {
+        "coin" => coin(s).is_some(),
+        "sides" => sides(s).is_some(),
+        "solid" => solid(s).is_some(),
+        _ => SECTIONS.iter().any(|(names, ..)| names.contains(&s)),
     };
-    lookup(&s)
-        .or_else(|| s.strip_suffix("es").and_then(lookup))
-        .or_else(|| s.strip_suffix('s').and_then(lookup))
-        .ok_or_else(|| error(&format!("No unambiguous {name} result for {s}.")))
+    // The name as the table holds it: as written, or without the s or es of a plural.
+    let one = [Some(s.as_str()), s.strip_suffix("es"), s.strip_suffix('s')]
+        .into_iter()
+        .flatten()
+        .find(|s| known(s))
+        .ok_or_else(|| error(&format!(r#"{name} does not know "{s}". It knows {}."#, known_names(name))))?;
+    match (name, cut) {
+        ("coin", _) => coin(one).map(number),
+        ("sides", _) => sides(one).map(number),
+        ("solid", _) => solid(one),
+        (_, Some((how, es))) => return section(one, how, es),
+        _ => None,
+    }
+    .ok_or_else(|| error(&format!(r#"{name} does not know "{s}". It knows {}."#, known_names(name))))
 }
 
 /// Infer the shortest repeated unit. If it is broken, identify a unique

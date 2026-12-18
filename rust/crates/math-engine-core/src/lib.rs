@@ -144,7 +144,7 @@ mod tests {
         assert_eq!(inv_r2.format_latex(), "\\frac{\\sqrt{2}}{2}");
         let denom = RadicalSum::from_rational(Rational::one()).add(&r2);
         let rat = RadicalSum::from_rational(Rational::one()).div(&denom).unwrap();
-        assert_eq!(rat.format_latex(), "-1 + \\sqrt{2}");
+        assert_eq!(rat.format_latex(), "\\sqrt{2} - 1");
     }
 
     #[test]

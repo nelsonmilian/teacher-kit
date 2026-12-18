@@ -120,6 +120,19 @@ pub fn compare(a: &Value, b: &Value) -> Result<std::cmp::Ordering, MathError> {
     if let (Value::Rational(x), Value::Rational(y)) = (a, b) {
         return Ok(x.cmp(y));
     }
+    // A complex number with no imaginary part is the real number it is: Complex(3, 0) < 4. Any other complex number
+    // has no place in an order, so it is refused with what can be compared instead.
+    match (a, b) {
+        (Value::Complex(z), _) if z.is_real() => return compare(&Value::Rational(z.re.clone()), b),
+        (_, Value::Complex(z)) if z.is_real() => return compare(a, &Value::Rational(z.re.clone())),
+        _ => {}
+    }
+    if let Some(z) = [a, b].into_iter().find(|v| v.is_number() && !v.is_real_number()) {
+        return Err(MathError::TypeError(format!(
+            "{z} is a complex number, and complex numbers have no order: none is larger or smaller than another. \
+             Compare a part or the size: Complex(1, 2).re() < 3, or Complex(1, 2).abs() < 3."
+        )));
+    }
     if let (Some(ra), Some(rb)) = (nonneg_sqrt_radicand(a), nonneg_sqrt_radicand(b)) {
         let ord = ra.cmp(&rb);
         let op = match ord {

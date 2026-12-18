@@ -96,8 +96,8 @@ fn a_writing_that_keeps_the_domain_is_left_as_it_was_built() {
     for (check, expected) in [
         (r#"let x=P("x"); sin(x)*cot(x)"#, r"\sin x\cdot \cot x"),
         (r#"let x=P("x"); tan(x)*cos(x)"#, r"\tan x\cdot \cos x"),
-        (r#"let x=P("x"); (1 - cos(x)^2)/sin(x)"#, r"\frac{1 - (\cos x)^{2}}{\sin x}"),
-        (r#"let x=P("x"); sec(x)^2 - tan(x)^2"#, r"(\sec x)^{2} - (\tan x)^{2}"),
+        (r#"let x=P("x"); (1 - cos(x)^2)/sin(x)"#, r"\frac{1 - \cos^{2} x}{\sin x}"),
+        (r#"let x=P("x"); sec(x)^2 - tan(x)^2"#, r"\sec^{2} x - \tan^{2} x"),
         (r#"let x=P("x"); x/root(x)"#, r"\frac{x}{\sqrt{x}}"),
         (r#"let x=P("x"); root(x + 1)^2"#, r"(\sqrt{x + 1})^{2}"),
         (r#"let x=P("x"); (root(x) + 1)*(root(x) - 1)"#, r"(\sqrt{x} + 1)(\sqrt{x} - 1)"),

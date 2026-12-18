@@ -177,7 +177,7 @@ test("several points are stated in the order the check builds them, or in any or
 test("points measure distance, slope and area exactly, and vectors add and project", () => {
   assert.equal(workedTex("Point(0, 0).distance(Point(4, 6))"), "2\\sqrt{13}");
   assert.equal(worked("Point(1, 1).slope(Point(4, 3))"), "2/3");
-  assert.match(value("slope(Point(1, 1), Point(1, 3))").error, /vertical line has undefined slope/);
+  assert.match(value("slope(Point(1, 1), Point(1, 3))").error, /goes straight up, so it has no slope\. Its equation is x = 1: Line\(Point\(1, 1\), Point\(1, 3\)\)/);
   assert.equal(worked("area([Point(0, 0), Point(4, 0), Point(4, 3)])"), "6");
   assert.equal(workedTex("let a = Vector(4, 1)\nlet b = Vector(2, 3)\nb.times(a.dot(b) / b.dot(b))"), "\\langle \\frac{22}{13}, \\frac{33}{13} \\rangle");
   assert.equal(worked("Vector(3, 4).length()"), "5");
@@ -221,8 +221,8 @@ test("a quadratic inequality is worked out from its roots", () => {
   states(inside, ["-2 < x < 2", "(-2, 2)"], ["-2 <= x <= 2", "x < 2"]);
   states({ ...inside, check: 'P("x").pow(2).sub(given.c).where(">=", 0)' }, ["x <= -2 or x >= 2", "(-\\infty, -2] \\cup [2, \\infty)"], ["x < -2 or x > 2"]);
   // Every number, no number, and ends that are roots.
-  states({ words: "x^2 + 1 > 0", given: { c: 1 }, check: 'P("x").pow(2).add(given.c).where(">", 0)', show_as: "math" }, ["all real numbers", "(-\\infty, \\infty)"], ["x > 0"]);
-  states({ words: "x^2 + 1 < 0", given: { c: 1 }, check: 'P("x").pow(2).add(given.c).where("<", 0)', show_as: "math" }, ["no solution", "∅"], ["x < 0"]);
+  states({ words: "x^2 + 1 > 0", given: { c: 1 }, check: 'P("x").pow(2).add(given.c).where(">", 0)', show_as: "math" }, ["all real numbers", "\\text{all real numbers}", "(-\\infty, \\infty)"], ["x > 0"]);
+  states({ words: "x^2 + 1 < 0", given: { c: 1 }, check: 'P("x").pow(2).add(given.c).where("<", 0)', show_as: "math" }, ["no solution", "\\text{no solution}", "∅"], ["x < 0"]);
   states({ words: "x^2 - 2 < 0", given: { c: 2 }, check: 'P("x").pow(2).sub(given.c).where("<", 0)', show_as: "math" }, ["-\\sqrt{2} < x < \\sqrt{2}"], ["-2 < x < 2"]);
 });
 test("intervals join, meet and leave numbers out", () => {
@@ -253,8 +253,10 @@ test("an equation that models a situation matches however it is arranged", () =>
   const bags = { words: "6 bags hold 48 apples", given: { bags: 6, apples: 48 }, check: 'Equation(Product(given.bags, "n"), given.apples)', show_as: "math" };
   states(bags, ["6 × n = 48", "n × 6 = 48", "6n = 48", "48 ÷ n = 6", "48 = 6 × n"], ["6 + n = 48", "6 × n = 84"]);
 });
-test("an equation can name a function", () => {
+test("an equation can name a function or a term of a sequence", () => {
   states({ words: "2 3", given: { m: 2, b: 3 }, check: 'Equation("f(x)", P("x") * given.m + given.b)', show_as: "math" }, ["f(x) = 2x + 3", "f(x) = 3 + 2x"], ["f(x) = 3x + 2", "y = 2x + 3"]);
+  const sequence = { words: "3, 7, 11", given: { first: 3, second: 7 }, show_as: "math", check: 'let d = given.second - given.first\n[Equation(P("a_1"), given.first), Equation(P("a_n"), P("a_{n-1}") + d)]' };
+  states(sequence, ["a_1 = 3, a_n = a_{n-1} + 4", "a_{1} = 3, a_n = a_{n - 1} + 4"], ["a_1 = 3, a_n = a_{n-1} + 3", "a_n = a_{n - 1} + 4, a_{1} = 3"]);
 });
 
 /* ---------- one polynomial over another ---------- */
@@ -396,7 +398,7 @@ test("a cube root, or any root, comes out simplified and stays exact", () => {
 });
 test("a root inside a root comes out where it can and is kept where it cannot", () => {
   assert.equal(workedTex("sqrt(3 + sqrt(2) * 2)"), "1 + \\sqrt{2}");
-  assert.equal(workedTex("sqrt((3 - sqrt(5)) / 2)"), "-\\frac{1}{2} + \\frac{\\sqrt{5}}{2}");
+  assert.equal(workedTex("sqrt((3 - sqrt(5)) / 2)"), "\\frac{\\sqrt{5}}{2} - \\frac{1}{2}");
   // The cosine of 15 degrees, from the half-angle formula.
   assert.equal(workedTex("sqrt(2 + sqrt(3)) / 2"), "\\frac{\\sqrt{2}}{4} + \\frac{\\sqrt{6}}{4}");
   assert.equal(workedTex("sqrt(10 + sqrt(24) + sqrt(40) + sqrt(60))"), "\\sqrt{2} + \\sqrt{3} + \\sqrt{5}");
@@ -408,15 +410,15 @@ test("a root inside a root comes out where it can and is kept where it cannot", 
   assert.equal(workedTex("let r = sqrt(4 + sqrt(2) * 2)\nr * r"), "4 + 2\\sqrt{2}");
   assert.equal(worked("let r = sqrt(4 + sqrt(2) * 2)\n1 / r * r"), "1");
   assert.equal(workedTex("root(1 + root(2, 3), 3) ^ 3"), "1 + \\sqrt[3]{2}");
-  assert.match(value("sqrt(1 - sqrt(2))").error, /even root of negative number is not real/);
+  assert.match(value("sqrt(1 - sqrt(2))").error, /is not a real number\. Complex\.root\(z\) is the complex one/);
 });
 test("a number is divided by π, by roots and by sums of them", () => {
   assert.equal(workedTex("10 / (PI * 2)"), "\\frac{5}{\\pi}");
-  assert.equal(workedTex("1 / (PI + 1)"), "\\frac{1}{1 + \\pi}");
-  assert.equal(workedTex("(PI + 2) / PI"), "\\frac{2 + \\pi}{\\pi}");
-  assert.equal(workedTex("1 / (PI + 1) + 1 / (PI - 1)"), "\\frac{2\\pi}{-1 + \\pi^{2}}");
+  assert.equal(workedTex("1 / (PI + 1)"), "\\frac{1}{\\pi + 1}");
+  assert.equal(workedTex("(PI + 2) / PI"), "\\frac{\\pi + 2}{\\pi}");
+  assert.equal(workedTex("1 / (PI + 1) + 1 / (PI - 1)"), "\\frac{2\\pi}{\\pi^{2} - 1}");
   assert.equal(workedTex("sqrt(50 / PI)"), "\\frac{5\\sqrt{2}}{\\sqrt{\\pi}}");
-  assert.equal(workedTex("1 / (sqrt(2) + sqrt(3))"), "-\\sqrt{2} + \\sqrt{3}");
+  assert.equal(workedTex("1 / (sqrt(2) + sqrt(3))"), "\\sqrt{3} - \\sqrt{2}");
   assert.equal(workedTex("1 / (1 + root(2, 3))"), "\\frac{1}{3} - \\frac{\\sqrt[3]{2}}{3} + \\frac{\\sqrt[3]{4}}{3}");
   assert.equal(workedTex("6 / (sqrt(2) + sqrt(3) + sqrt(5))"), "\\frac{3\\sqrt{2}}{2} + \\sqrt{3} - \\frac{\\sqrt{30}}{2}");
   assert.match(value("1 / (sqrt(2) - sqrt(2))").error, /division by zero/);
@@ -456,7 +458,7 @@ test("π under a fraction is stated in lowest terms, with no root of a number be
   exact("area 50", { area: 50 }, "sqrt(given.area / PI)",
     ["\\frac{5\\sqrt{2}}{\\sqrt{\\pi}}", "5\\sqrt{\\frac{2}{\\pi}}", "\\frac{5\\sqrt{2\\pi}}{\\pi}"], ["\\sqrt{\\frac{50}{\\pi}}", "\\frac{\\sqrt{50}}{\\sqrt{\\pi}}"]);
   exact("1 over root 2 plus root 3", { a: 2, b: 3 }, "1 / (sqrt(given.a) + sqrt(given.b))",
-    ["\\sqrt{3} - \\sqrt{2}", "-\\sqrt{2} + \\sqrt{3}"], ["\\frac{1}{\\sqrt{2} + \\sqrt{3}}", "\\sqrt{2} - \\sqrt{3}"]);
+    ["\\sqrt{3} - \\sqrt{2}", "\\sqrt{3} - \\sqrt{2}"], ["\\frac{1}{\\sqrt{2} + \\sqrt{3}}", "\\sqrt{2} - \\sqrt{3}"]);
 });
 test("a number with one root or π in it is stated in any order and with its fraction in front or over all", () => {
   exact("side 8, so 64 and 16", { side: 8, half: 4 }, "PI * (given.half * given.half) + given.side * given.side",
@@ -480,7 +482,7 @@ test("a mismatch names the written-out number the check gives", () => {
 });
 test("roots and π go where a number goes: in a sum, in a point, in a list", () => {
   assert.equal(workedTex("sum([sqrt(2) * 2, sqrt(2) * 3, sqrt(3)])"), "5\\sqrt{2} + \\sqrt{3}");
-  assert.equal(workedTex("sum([PI, PI ^ 2])"), "\\pi + \\pi^{2}");
+  assert.equal(workedTex("sum([PI, PI ^ 2])"), "\\pi^{2} + \\pi");
   assert.equal(worked("sum([1, 2, 3])"), "6");
   states({ words: "legs 1 and 1, and 1 and 2", given: { a: 1, b: 2 }, check: "Point(sqrt(given.b) + sqrt(given.a + given.b), PI ^ given.b)", show_as: "math" },
     ["(\\sqrt{2} + \\sqrt{3}, \\pi^2)", "\\left(\\sqrt{3} + \\sqrt{2}, \\pi^2\\right)"], ["(\\sqrt{5}, \\pi^2)"]);
@@ -586,19 +588,19 @@ test("two answers stated as one with ± are the two", () => {
   states({ words: "3 and 1, then 8 and 2", given: { a: 3, b: 1, c: 8, d: 2 }, check: '[join([given.a, given.b], " ± "), join([given.c, given.d], " ± ")]' }, ["3 ± 1, 8 ± 2"], ["3 ± 1"]);
 });
 test("a complex number is not in an order and is not a decimal, and each refusal says what to do", () => {
-  assert.match(value("sqrt(-4)").error, /square root of negative number is not real/);
-  assert.match(value("Complex(1, 2) < 3").error, /cannot compare complex and rational/);
-  assert.match(value("3 > I").error, /cannot compare rational and complex/);
+  assert.match(value("sqrt(-4)").error, /The square root of -4 is not a real number\. Complex\.root\(-4\) is the complex one\./);
+  assert.match(value("Complex(1, 2) < 3").error, /1 \+ 2i is a complex number, and complex numbers have no order: none is larger or smaller than another\. Compare a part or the size: Complex\(1, 2\)\.re\(\) < 3, or Complex\(1, 2\)\.abs\(\) < 3\./);
+  assert.match(value("3 > I").error, /i is a complex number, and complex numbers have no order/);
   assert.equal(worked("if 3 == I { 1 } else { 0 }"), "0");
   assert.equal(worked("if Complex(1, 2) == Complex(1, 2) { 1 } else { 0 }"), "1");
-  assert.match(value("rounded(Complex(1, 2), 0.1)").error, /complex/);
+  assert.match(value("rounded(Complex(1, 2), 0.1)").error, /1 \+ 2i is a complex number, and rounded takes a real one\. Take a part of it, z\.re\(\), z\.im\(\) or z\.abs\(\)/);
   assert.equal(worked("rounded(Complex(1, 2).abs(), 0.01)"), "56/25");
   assert.match(value("Complex(1, I)").error, /complex parts must be real/);
   assert.equal(worked("I ^ 2026"), "-1");
   assert.equal(workedTex("(Complex(1, 1) / sqrt(2)) ^ 1001"), "\\frac{\\sqrt{2}}{2} + \\frac{i \\sqrt{2}}{2}");
   assert.equal(worked("Complex(3, 2) ^ 200 / Complex(3, 2) ^ 198"), "5 + 12i");
   assert.match(value('Complex(1, 2) + P("x")').error, /cannot add complex and polynomial/);
-  assert.match(value("Complex(3, 4).arg()").error, /acos\(3\/5\) is not a supported exact angle/);
+  assert.match(value("Complex(3, 4).arg()").error, /The angle of 3 \+ 4i has no exact value here, so arg\(\) gives it only as a decimal\. Round it: rounded\(Complex\(3, 4\)\.arg\(\), 0\.01\) is 0\.93/);
   assert.match(run({ words: "Solve x^2 - 2x + 5 = 0.", given: { a: 1, b: -2, c: 5 }, check: "P(given.a, given.b, given.c).complexRoots()", answer: "1 \\pm 2i" }), /Add show_as = "math"/);
   assert.match(run({ words: "i to the power 23", given: { n: 23 }, check: "I ^ given.n", answer: "i", show_as: "math" }), /The pack states i but check gives -i\./);
 });
@@ -681,7 +683,7 @@ test("a ratio matches part by part, however its sign is written", () => {
 test("things sorted into groups match in any order, the groups and what is in them", () => {
   const sorted = { words: "2, 3, 4, 5, 6", given: { all: [2, 3, 4, 5, 6] },
     check: 'Groups(record("primes", filter(given.all, "n", is_prime(n)), "composites", filter(given.all, "n", !is_prime(n))))' };
-  states(sorted, ["primes: 2, 3, 5; composites: 4, 6", "composites: 6, 4; primes: 5, 3, 2", "Primes: 2, 3, 5; Composites: 4, 6"], ["primes: 2, 3; composites: 4, 5, 6", "primes: 2, 3, 5"]);
+  states(sorted, ["primes: 2, 3, 5; composites: 4, 6", "composites: 6, 4; primes: 5, 3, 2", "Primes: 2, 3, 5; Composites: 4, 6", "composites 6, 4; primes 5, 3, 2", "Primes (2, 3, 5); Composites (4, 6)"], ["primes: 2, 3; composites: 4, 5, 6", "primes: 2, 3, 5"]);
   const classes = { words: "1 to 9, by 3", given: { last: 9, by: 3 }, check: 'Groups(map(range(given.by), "k", filter(range(1, given.last + 1), "x", mod(x, given.by) == k)))' };
   states(classes, ["1, 4, 7; 2, 5, 8; 3, 6, 9", "3, 6, 9; 1, 4, 7; 2, 5, 8", "{3, 6, 9}, {7, 4, 1}, {2, 5, 8}"], ["1, 4; 2, 5, 8; 3, 6, 9, 7"]);
 });
@@ -799,7 +801,7 @@ test("the measures of a set of data are exact", () => {
   assert.equal(worked(`Data(${scores}).sd("population")`), "2");
   assert.equal(worked(`rounded(Data(${scores}).sd("sample"), 0.01)`), "107/50");
   // The spread is the sample's or the population's, and the check says which.
-  assert.match(value(`Data(${scores}).sd()`).error, /Unknown data method or wrong number of arguments/);
+  assert.match(value(`Data(${scores}).sd()`).error, /"sample" divides by one less than the count, and "population" by the count/);
   assert.equal(worked('Data(["2.5", "3.5"]).mean()'), "3");
   assert.equal(worked("Data([4, 4, 4]).frequency(4)"), "3");
   assert.match(value("Data([1, 2, 3])").error, /Select a result from Data/);
@@ -925,6 +927,8 @@ test("a network gives its shortest tree, its shortest way and its fewest colours
 test("a network that is not joined up, or has no such place, is refused with what is wrong", () => {
   assert.equal(worked('Network(["AB 1", "BC 1", "AC 1"]).tree().weight'), "2");
   assert.equal(worked('Network(["AB 1", "BC 1", "AD 1", "DC 1"]).shortest("A", "C").length'), "2");
+  assert.match(value('Network(["AB 1", "BC 1", "AC 1"]).tree().roads').error, /More than one tree is the shortest/);
+  assert.match(value('Network(["AB 1", "BC 1", "AD 1", "DC 1"]).shortest("A", "C").path').error, /More than one way from A to C is the shortest/);
   assert.match(value('Network(["AB", "CD"]).tree().weight').error, /not all joined up/);
   assert.match(value('Network(["AB", "CD"]).shortest("A", "D").length').error, /no way leads from A to D/);
   assert.match(value('Network(["AB 4"]).degree("Z")').error, /no place named "Z". Its places are A, B/);
@@ -1102,7 +1106,7 @@ test("a number with a root or π that every term holds is factored out in front"
   const made = (code) => workedTex(LETTERS + code);
   assert.equal(made("r.pow(2).mul(PI).mul(2).add(r.mul(h).mul(PI).mul(2)).factored()"), "2\\pi r(h + r)");
   assert.equal(made('P("R").pow(2).mul(PI).sub(r.pow(2).mul(PI)).factored()'), "\\pi(R + r)(R - r)");
-  assert.equal(made("r.mul(2).add(r.mul(PI)).factored()"), "(2 + \\pi)r");
+  assert.equal(made("r.mul(2).add(r.mul(PI)).factored()"), "(\\pi + 2)r");
   assert.equal(made('P("a").pow(2).sub(P("b").pow(2)).mul(root(3)).div(4).factored()'), "\\frac{\\sqrt{3}}{4}(a + b)(a - b)");
   assert.equal(made('x.pow(2).mul(PI).mul(6).add(x.mul(PI).mul(9)).factored("gcf")'), "3\\pi x(2x + 3)");
   // Terms with no root or π in common are refused.
@@ -1121,18 +1125,22 @@ test("the roots of a polynomial with a root or π in it are found to degree 2", 
   assert.equal(made("r.pow(2).mul(PI).sub(50).roots()"), "\\frac{-5\\sqrt{2}}{\\sqrt{\\pi}}, \\frac{5\\sqrt{2}}{\\sqrt{\\pi}}");
   assert.equal(made('x.pow(2).sub(4).mul(PI).where("<", 0)'), "(-2, 2)");
   assert.equal(made('x.mul(root(2)).sub(4).where("<=", 0)'), "(-\\infty, 2\\sqrt{2}]");
-  assert.match(value(LETTERS + "x.pow(3).mul(PI).sub(1).roots()").error, /Use a linear or quadratic expression with exact coefficients/);
+  // Past degree 2, a number every term holds comes out; where they hold none, the refusal says so.
+  assert.equal(made("x.pow(3).sub(x.mul(3)).mul(PI).roots()"), "-\\sqrt{3}, 0, \\sqrt{3}");
+  assert.match(value(LETTERS + "x.pow(3).mul(PI).sub(1).roots()").error, /Cannot find the roots of \\pi x\^3 - 1 here: past degree 2 that is worked out in whole numbers and fractions, and this has a root or π beside a letter that its terms do not all hold\./);
   const disc = { words: "a disc of area 50, π", given: { area: 50 }, check: 'P("r").pow(2).mul(PI).sub(given.area).roots()[1]', show_as: "math" };
   states(disc, ["\\frac{5\\sqrt{2}}{\\sqrt{\\pi}}", "\\frac{5\\sqrt{2\\pi}}{\\pi}"], ["\\frac{50}{\\pi}", "\\frac{5\\sqrt{2}}{\\pi}", "3.99"]);
 });
 test("work done in whole numbers and fractions refuses a root or π beside a letter by name", () => {
   const refused = (code, message) => assert.match(value(LETTERS + code).error, message, code);
-  refused("x.pow(2).mul(PI).sub(4).turningPoints()", /expression with exact coefficients has no method \.turningPoints\(\)/);
+  refused("x.pow(2).mul(PI).sub(4).turningPoints()", /Cannot find the turning points of \\pi x\^2 - 4 here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter\. Where the root or π multiplies the whole of it, take it out first/);
   refused("x.pow(2).mul(PI).sub(4).vertex()", /Cannot find the vertex of \\pi x\^2 - 4 here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter\./);
-  refused("x.pow(2).mul(PI).sub(4).quotient(x.sub(1))", /expression with exact coefficients has no method \.quotient\(\)/);
-  refused("x.pow(2).mul(PI).sub(4).multiplicity(2)", /expression with exact coefficients has no method \.multiplicity\(\)/);
-  refused("limit(x.pow(2).mul(PI).sub(4).div(x.sub(1)), 1)", /Unsupported expression in limit/);
-  refused("asymptotes(x.mul(PI).div(x.sub(2)))", /Expected a bounded rational function of one variable/);
+  refused("x.pow(2).mul(PI).sub(4).quotient(x.sub(1))", /Cannot divide \\pi x\^2 - 4 here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter\./);
+  refused("x.pow(2).mul(PI).sub(4).multiplicity(2)", /Cannot count a root of \\pi x\^2 - 4 here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter\./);
+  // A limit with one is worked out: the top is π - 4 where the bottom comes to 0.
+  assert.equal(worked(LETTERS + "limit(x.pow(2).mul(PI).sub(4).div(x.sub(1)), 1)"), "does not exist");
+  assert.equal(worked(LETTERS + 'limit(x.pow(2).mul(PI).sub(4).div(x.sub(1)), 1, "+")'), "-∞");
+  refused("asymptotes(x.mul(PI).div(x.sub(2)))", /Cannot find the asymptotes of \\frac\{\\pi x\}\{x - 2\} here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter\./);
 });
 test("a line and an equation take a root or π among their numbers", () => {
   assert.equal(workedTex("Line(Point(0, 0), Point(1, root(3)))"), "y = \\sqrt{3}x");
@@ -1171,8 +1179,8 @@ test("a Greek letter is a letter, typed with a backslash or as itself", () => {
   states(turn, ["0 \\le \\theta < 2\\pi", "0 \\le θ < 2π"], ["0 \\le x < 2\\pi", "0 < \\theta < 2\\pi", "\\theta < 2\\pi"]);
   assert.equal(workedTex('P("θ").sub(PI.mul(2)).where("<", 0)'), "(-\\infty, 2\\pi)");
   // π is the number, and a name without its backslash is no letter.
-  assert.match(value('P("\\\\pi")').error, /Use a polynomial or a rational expression with named variables/);
-  assert.match(value('P("π")').error, /Use a polynomial or a rational expression with named variables/);
+  assert.match(value('P("\\\\pi")').error, /π is the number PI and not a letter: PI \* P\("r"\) \^ 2 is πr\^2\./);
+  assert.match(value('P("π")').error, /π is the number PI and not a letter/);
   assert.match(value('P("theta")').error, /A Greek letter is written with a backslash or as itself: P\("\\\\theta"\)\./);
   const arc = { words: "an arc of radius r and angle θ", given: { p: 1 }, check: 'P("r").mul(P("\\\\theta").pow(given.p))', show_as: "math" };
   states(arc, ["r\\theta", "\\theta r", "rθ", "r\\vartheta"], ["r + \\theta", "r\\phi", "r", "r\\theta^2"]);
@@ -1262,7 +1270,7 @@ test("a rule in pieces has a value at a number, and each number has one piece", 
   states({ words: "f is x + 1 below 2 and 5 from 2 on.", given: { up: 1, at: 2, flat: 5 }, check: jump + "f", show_as: "math" }, ["\\begin{cases} x + 1 & x < 2 \\\\ 5 & x \\ge 2 \\end{cases}", "x + 1 if x < 2; 5 if x >= 2"], ["x + 1 if x <= 2; 5 if x > 2"]);
   assert.equal(worked(jump + "f.at(2)", { up: 1, at: 2, flat: 5 }), "5");
   assert.match(value('let x = P("x")\nPiecewise([x, x.where("<=", 2)], [5, x.where(">=", 2)])').error, /Two pieces overlap/);
-  assert.match(value('let x = P("x")\nPiecewise([x, x.where("<", 2)])').error, /Expected a list, received polynomial/);
+  assert.match(value('let x = P("x")\nPiecewise([x, x.where("<", 2)])').error, /Piecewise takes its pieces, each a rule and where it holds/);
   assert.match(value('Piecewise([P("x"), 2], [5, 3])').error, /Give each piece an interval or solved inequality/);
 });
 
@@ -1297,21 +1305,21 @@ test("sines, cosines and tangents of the usual angles are exact", () => {
   assert.equal(workedTex("cot(PI / 6)"), "\\sqrt{3}");
 });
 test("angles from the sum, difference and half-angle formulas are exact too", () => {
-  assert.equal(workedTex("sin(degrees(15))"), "-\\frac{\\sqrt{2}}{4} + \\frac{\\sqrt{6}}{4}");
+  assert.equal(workedTex("sin(degrees(15))"), "\\frac{\\sqrt{6}}{4} - \\frac{\\sqrt{2}}{4}");
   assert.equal(workedTex("cos(degrees(15))"), "\\frac{\\sqrt{2}}{4} + \\frac{\\sqrt{6}}{4}");
   assert.equal(workedTex("tan(degrees(15))"), "2 - \\sqrt{3}");
   assert.equal(workedTex("cos(degrees(105))"), "\\frac{\\sqrt{2}}{4} - \\frac{\\sqrt{6}}{4}");
   assert.equal(workedTex("tan(PI * 5 / 12)"), "2 + \\sqrt{3}");
   assert.equal(workedTex("cos(PI / 8)"), "\\frac{\\sqrt{2 + \\sqrt{2}}}{2}");
   assert.equal(workedTex("sin(degrees(22.5))"), "\\frac{\\sqrt{2 - \\sqrt{2}}}{2}");
-  assert.equal(workedTex("tan(PI / 8)"), "-1 + \\sqrt{2}");
-  assert.equal(workedTex("sin(degrees(18))"), "-\\frac{1}{4} + \\frac{\\sqrt{5}}{4}");
+  assert.equal(workedTex("tan(PI / 8)"), "\\sqrt{2} - 1");
+  assert.equal(workedTex("sin(degrees(18))"), "\\frac{\\sqrt{5}}{4} - \\frac{1}{4}");
   assert.equal(workedTex("cos(PI / 5)"), "\\frac{1}{4} + \\frac{\\sqrt{5}}{4}");
   assert.equal(workedTex("cos(degrees(18))"), "\\frac{\\sqrt{10 + 2\\sqrt{5}}}{4}");
   assert.equal(workedTex("tan(degrees(36))"), "\\sqrt{5 - 2\\sqrt{5}}");
   assert.equal(workedTex("cos(degrees(7.5))"), "\\frac{\\sqrt{8 + 2\\sqrt{2} + 2\\sqrt{6}}}{4}");
   assert.equal(workedTex("cos(degrees(11.25))"), "\\frac{\\sqrt{2 + \\sqrt{2 + \\sqrt{2}}}}{2}");
-  assert.equal(workedTex("sin(degrees(6))"), "-\\frac{1}{8} + \\frac{\\sqrt{30 - 6\\sqrt{5}}}{8} - \\frac{\\sqrt{5}}{8}");
+  assert.equal(workedTex("sin(degrees(6))"), "\\frac{\\sqrt{30 - 6\\sqrt{5}}}{8} - \\frac{1}{8} - \\frac{\\sqrt{5}}{8}");
   // They are the numbers the formulas give: the engine proves each equal, not near.
   assert.equal(worked("sin(degrees(15)) == (sqrt(6) - sqrt(2)) / 4 && cos(degrees(105)) == (sqrt(2) - sqrt(6)) / 4"), "true");
   assert.equal(worked("let a = degrees(45)\nlet b = degrees(30)\nsin(degrees(75)) == sin(a) * cos(b) + cos(a) * sin(b)"), "true");
@@ -1421,10 +1429,10 @@ test("every solution in degrees says so, and a start and a step can be given out
   assert.equal(workedTex("atan.all(1).inDegrees()"), "45^\\circ + 180^\\circ k");
   assert.equal(workedTex("Every(1, 1)"), "k");
   assert.equal(workedTex("Every(1 / 2, 2).and(Every(3 / 2, 2))"), "\\frac{1}{2} + k");
-  assert.match(value("Every(1, 0)").error, /nonzero periods/);
+  assert.match(value("Every(1, 0)").error, /Every takes a step that is not zero/);
   assert.match(value("Every(1)").error, /'Every' called with 1 argument\(s\)/);
-  assert.match(value("Every(0, 1).and(Every(0, PI))").error, /Use compatible bases/);
-  assert.match(value('Every(0, 1).and(Every(0, 1, "°"))').error, /in the same angle units/);
+  assert.match(value("Every(0, 1).and(Every(0, PI))").error, /These steps do not fit together/);
+  assert.match(value('Every(0, 1).and(Every(0, 1, "°"))').error, /both in degrees or both in radians/);
 });
 test("a vector from its length and its angle has exact components", () => {
   states({ words: "Length 8, 60° above the x-axis", given: { length: 8, angle: 60 }, check: "let a = degrees(given.angle)\nVector(cos(a) * given.length, sin(a) * given.length)", show_as: "math" },
@@ -1604,7 +1612,7 @@ test("roots are found from the complete factoring: a root of a root, any root, a
   assert.equal(workedTex("P(1, -1, 0, -2, 2).roots()"), "1, \\sqrt[3]{2}");
   assert.equal(workedTex("P(1, 0, 0, 0, -5, 0, 0, 0, 6).roots()"), "-\\sqrt[4]{3}, -\\sqrt[4]{2}, \\sqrt[4]{2}, \\sqrt[4]{3}");
   // A root of a number with a root in it comes out as a sum of roots where it does, and is left as it is where it does not.
-  assert.equal(workedTex("P(1, 0, -10, 0, 1).roots()"), "-\\sqrt{2} - \\sqrt{3}, \\sqrt{2} - \\sqrt{3}, -\\sqrt{2} + \\sqrt{3}, \\sqrt{2} + \\sqrt{3}");
+  assert.equal(workedTex("P(1, 0, -10, 0, 1).roots()"), "-\\sqrt{2} - \\sqrt{3}, \\sqrt{2} - \\sqrt{3}, \\sqrt{3} - \\sqrt{2}, \\sqrt{2} + \\sqrt{3}");
   assert.equal(workedTex("P(1, 0, -4, 0, -1).roots()"), "-\\sqrt{2 + \\sqrt{5}}, \\sqrt{2 + \\sqrt{5}}");
   // A factor that is never zero adds no real root, and does not stand in the way of the others.
   assert.equal(worked("P(1, 0, 0, 0, 0, 1).roots()"), "-1");
@@ -1686,17 +1694,17 @@ test("a product is put together from polynomials and from numbers with a root or
   mathStates(two, [["6(x + y)(x - y)", "math"], ["6(x - y)(y + x)", "math"]], [["(6x + 6y)(x - y)", "math"], ["6(x^2 - y^2)", "math"]]);
   assert.equal(worked("Product(P(1, 2), P(1, 2))"), "(x + 2)(x + 2)");
   assert.equal(worked("Power(P(1, 2), 2)"), "(x + 2)^{2}");
-  assert.match(value("P(1, 0, -4).as(Product(P(1, 2), P(1, -3)))").error, /The proposed form differs in value or domain/);
+  assert.match(value("P(1, 0, -4).as(Product(P(1, 2), P(1, -3)))").error, /\(x \+ 2\)\(x - 3\) is not x\^2 - 4 written another way: it comes to x\^2 - x - 6/);
   // With a root or i in it, a form is set beside the polynomial by its value, worked out exactly.
   const reals = { words: "x^2 - 12", given: { c: 12 }, check: 'P(1, 0, -given.c).as(Product(Sum("x", sqrt(given.c)), Difference("x", sqrt(given.c))))' };
   mathStates(reals, [["(x + 2\\sqrt{3})(x - 2\\sqrt{3})", "math"], ["(x - 2\\sqrt{3})(2\\sqrt{3} + x)", "math"]], [["(x + \\sqrt{12})(x - \\sqrt{12})", "math"], ["(x + 2\\sqrt{3})^2", "math"], ["x^2 - 12", "math"]]);
   const complex = { words: "x^2 + 6x + 13", given: { b: 6, c: 13 }, check: 'let root1 = Complex(-3, 2)\nP(1, given.b, given.c).as(Product(Difference("x", root1), Difference("x", root1.conj())))' };
   mathStates(complex, [["(x + 3 + 2i)(x + 3 - 2i)", "math"], ["(x + 3 - 2i)(x + 3 + 2i)", "math"]], [["(x - 3 - 2i)(x - 3 + 2i)", "math"], ["x^2 + 6x + 13", "math"]]);
   assert.equal(worked('P(1, 0, 4).as(Product(Sum("x", Product(2, "i")), Difference("x", Product(2, "i"))))'), "(x + 2i)(x - 2i)");
-  assert.match(value('P(1, 0, -12).as(Product(Sum("x", sqrt(12)), Difference("x", sqrt(3))))').error, /The proposed form differs in value or domain/);
-  assert.match(value('P(1, 6, 13).as(Product(Difference("x", Complex(-3, 2)), Difference("x", Complex(3, -2))))').error, /The proposed form differs in value or domain/);
+  assert.match(value('P(1, 0, -12).as(Product(Sum("x", sqrt(12)), Difference("x", sqrt(3))))').error, /is not x\^2 - 12 written another way: it comes to x\^2 \+ \\sqrt\{3\}x - 6/);
+  assert.match(value('P(1, 6, 13).as(Product(Difference("x", Complex(-3, 2)), Difference("x", Complex(3, -2))))').error, /is not x\^2 \+ 6x \+ 13 written another way: at x = 0 it comes to/);
   // A form of a higher degree that agrees with the polynomial at its first places is still told apart.
-  assert.match(value('P(1, 0, -2).as(Product(Sum("x", sqrt(2)), Difference("x", sqrt(2)), Sum(Product("x", Sum("x", -1), Sum("x", -2)), 1)))').error, /The proposed form differs in value or domain/);
+  assert.match(value('P(1, 0, -2).as(Product(Sum("x", sqrt(2)), Difference("x", sqrt(2)), Sum(Product("x", Sum("x", -1), Sum("x", -2)), 1)))').error, /it comes to x\^5 - 3x\^4 \+ 7x\^2 - 4x - 2/);
 });
 test("factoring holds on polynomials made at random from factors known not to factor", () => {
   let state = 4242;
@@ -1910,7 +1918,8 @@ test("a form can be asked for by name, built by hand and proved, or left open", 
   // A form put together by hand is handed back only when it comes to the polynomial worked out.
   const built = { words: "The 2nd term is 7 and each term is 6 more.", given: { at: 2, term: 7, step: 6 }, check: 'let n = P("n")\nlet rule = (n - given.at) * given.step + given.term\nrule.as(Sum(Product(given.step, Difference("n", given.at)), given.term))' };
   mathStates(built, [["6(n - 2) + 7", "math"], ["7 + 6(n - 2)", "math"]], [["6n - 5", "math"], ["6(n - 2) + 8", "math"]]);
-  assert.match(value('P(6, -5).as(Sum(Product(6, Difference("x", 2)), 8))').error, /The proposed form differs in value or domain/);
+  assert.match(value('P(6, -5).as(Sum(Product(6, Difference("x", 2)), 8))').error, /is not 6x - 5 written another way: it comes to 6x - 4/);
+  assert.match(value('P(6, -5).as("6(x - 2) + 7")').error, /"6\(x - 2\) \+ 7" is text, and it has the same value as 6x - 5: as takes a form built with Sum, Product, Power, Difference and Quotient/);
   // Negative powers: the fraction is the answer, and with anyForm() the power may be stated.
   assert.equal(workedTex('P("x").pow(-3)'), "\\frac{1}{x^3}");
   mathStates({ words: "x^2 / x^5", given: { a: 2, b: 5 }, check: 'P("x").pow(given.a - given.b)' }, [["\\frac{1}{x^3}", "math"]], [["x^{-3}", "math"], ["\\frac{1}{x^2}", "math"]]);
@@ -2021,7 +2030,7 @@ test("an equation takes a name with a mark on it: a derivative, a fitted value, 
   states({ words: "x^2 + y^2 = 25", given: { r: 25 }, show_as: "math", check: slope.replace("x ^ 2 + y ^ 2", "x ^ 2 + y ^ 2 - given.r") },
     ["\\frac{dy}{dx} = -\\frac{x}{y}", "dy/dx = -x/y", "\\dfrac{dy}{dx} = \\dfrac{-x}{y}"], ["\\frac{dy}{dx} = \\frac{x}{y}", "\\frac{dx}{dy} = -\\frac{x}{y}"]);
   // A plain letter on the left is still a letter of the equation, and a name that is none of these is refused.
-  states({ words: "60 an hour", given: { rate: 60 }, show_as: "math", check: 'Equation("d", P("t") * given.rate)' }, ["d = 60t"], ["d = 6t"]);
+  states({ words: "60 an hour", given: { rate: 60 }, show_as: "math", check: 'Equation("d", P("t") * given.rate)' }, ["d = 60t", "d/t = 60"], ["d = 6t", "d/t = 6"]);
   assert.match(value('Equation("hat", 12)').error, /Use a letter, a function name or a computed expression in Equation/);
 });
 test("a letter given no value stays, and one can be given an expression", () => {
