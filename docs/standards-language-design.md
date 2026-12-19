@@ -1,6 +1,6 @@
 # Standards and the DSL: design brief
 
-Status: Phase 1 is implemented and committed at `920064b` (2026-12-18). Phase 2 is next.
+Status: Phase 1 is implemented and committed at `920064b` (2026-12-18). Phase 2 is implemented (2026-12-18); what it chose is under its heading in section 4. Phase 3 is next. Section 1 records the state before Phase 1.
 
 Teacher Kit mixes three things that should stay separate:
 
@@ -232,7 +232,7 @@ Done when:
 - Florida sample page content and answers match the previous build.
 - Docs and skills show v2 syntax with no `benchmarks` or `practices`.
 
-### Phase 2 — Engine cycle (Rust and proof, one batch)
+### Phase 2 — Engine cycle (Rust and proof, one batch) — done
 
 1. Replace the Florida classifier with neutral math facts and `Family`. Make admission depend on math support and fix one-step equations. Remove standard-code wording and graph branches.
 2. Stop passing citations or `benchmarks` to the engine. Remove `math.benchmark` gating from the schema.
@@ -248,6 +248,15 @@ Done when:
 - A valid two-step inequality with `graph = false` is computed and passes the math check. Only the audit rejects it for a graph-required benchmark.
 - All tested fallback and replay behavior for all/no solutions, swapped sides, endpoint closure, and exact roots is preserved.
 - The proof record is fresh and the call-site audit passes.
+
+What Phase 2 chose:
+
+- `linear::Family` in `math-engine-core` is `Alone`, `OneStep`, `TwoStep`, `Collect` (the unknown on both sides or repeated, with one operation at most) and `MultiStep`. It is read from the original statement and returned beside the derivation, never serialized. Only a `MultiStep` equation replays its cancellation to a numerical equality, as `MA.8.AR.2.1` did.
+- A generated linear lesson is refused only for its math: no step to teach (the unknown alone, or cancelling at once), a story or words prompt on a family that collects terms, a story on an inequality, a graph of an equation, or a domain, letter or language it cannot show. Newly admitted: one-step equations, two-step inequalities without a graph, any other pair of operations, and inequalities or single-operation equations that collect terms.
+- The derivation is `input`, `variable`, `steps`, `answer`, `shade` and `outcome`; power facts are `input`, `variable`, `exponent`, `target` and `answer`. A certificate an older kit wrote with a `benchmark` key is accepted with that key ignored (WASM `linear_problem`, `math_engine.mjs verify-roots`); any other extra key is refused.
+- `benchmarks`, `practices` and `standard` on `Pack` and `Plan`, and `benchmark` on the lessons, stay in the Rust types as `IgnoredAny`, so a version 1 TOML file still reads; nothing reads them. Python sends none of them: `pack_file.for_engine` gives `--json` and the on-screen pack, and `_prepare_lessons` asks for lessons without them. The one JSON a page is both drawn and checked from keeps its `citations`, which WASM `check_pack_json` drops with the other runtime keys, so the text reaches serde unparsed and every integer stays exact. `cite` or `format_version` in an engine payload is refused by name. The worksheet audit reads a pack's codes from its file. The Phase 1 projection of version 2 Florida codes into `benchmarks` is gone.
+- The Rust TOML readers (`from_toml`: CLI `validate`, WASM `validate_pack_toml`, `check_pack_toml`, `check_plan_toml`) take format version 1, with or without `format_version = 1`, and refuse any other version with one message that names it and points to `src/pack_file.py` and `src/lesson_plan.py`.
+- The audit reads which generated lessons are a benchmark's from `lesson=` rules in `reviewed.py` (relation, operations undone, whether terms are collected, or `power_roots`), applied to the certificate by `standards.lesson_fits`. A benchmark that requires a graph needs the lesson's key ray. The 298 K-8 reviewed rows, 278 links and 20 rubric-only rows are unchanged.
 
 ### Phase 3 — Cleanup and audit expansion
 

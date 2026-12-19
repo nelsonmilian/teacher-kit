@@ -24,9 +24,32 @@ PDF = "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best
 # The claims of the statement list, as the map names them. The runner has Lean's comparator judge each one.
 PROOFS = {name.replace("_", " "): pair for name, pair in CLAIMS.items()}
 
-# A lesson the engine generates is checked in its standard's pack: the derivation says which benchmark it is for.
+# A lesson the engine generates is checked in its standard's pack. The engine names no standard: the review's lesson
+# rule says which of its lessons are a benchmark's, from what its certificate shows (LESSON).
 # A benchmark bound through a worksheet pack names its problems by required action, and has a pack of its own.
 FIXTURES = {"MA.7.AR.2": "ma7_linear.toml", "MA.8.AR.2": "ma8_ar2.toml"}
+
+# The steps of a linear lesson that undo an operation on the unknown, and those that collect like terms first.
+UNDO = {"add", "subtract", "multiply", "divide", "subtract_from"}
+COLLECT = {"simplify", "subtract_term"}
+
+
+def lesson_facts(problem, derivation):
+    """What a generated lesson's certificate shows of it: its operation; for a linear lesson its relation, how many
+    operations on the unknown it undoes, and whether it collects like terms, as an unknown that cancels does."""
+    if problem["math"]["operation"] != "isolate":
+        return dict(operation=problem["math"]["operation"])
+    rules = [step["rule"] for step in derivation["steps"]]
+    return dict(operation="isolate", relation="equation" if derivation["input"][1] == "=" else "inequality",
+                operations=sum(rule in UNDO for rule in rules),
+                collects=any(rule in COLLECT for rule in rules) or derivation["outcome"] != "isolated")
+
+
+def lesson_fits(rule, facts):
+    """Whether a lesson with these facts is an example of the benchmark whose review gives this rule. A linear lesson
+    that collects like terms fits only a rule that asks for it."""
+    rule = {"operation": "isolate", "collects": False} | rule if rule.get("operation", "isolate") == "isolate" else rule
+    return all(facts.get(key) == value for key, value in rule.items())
 
 
 def generic(row):
@@ -80,12 +103,13 @@ def check_examples(index):
     import subprocess
     import sys
 
-    examples = {}
+    examples, problems = {}, {}
     for parent, name in FIXTURES.items():
         path = ROOT/"tests/fixtures"/name
         pack = subprocess.check_output([sys.executable, ROOT/"src/pack_file.py", "--json", path], text=True)
         results = json.loads(subprocess.check_output(["node", ROOT/"src/math_engine.mjs","pack-json"],
                                                       input=pack, text=True))
+        problems.update(((parent, p["id"]), p) for p in json.loads(pack).get("problem", []))
         for r in results:
             if r.get("ok") and r.get("derivation"):
                 examples[parent, r["id"]] = r
@@ -104,12 +128,15 @@ def check_examples(index):
             continue
         linear = "linear grammar" in row.get("links", [])
         assignments, readers = {}, {}
+        if row.get("examples") and not row.get("lesson"):
+            raise ValueError(f"Review required for {row['code']}: its generated examples need a lesson rule")
         for problem in row.get("examples", []):
-            result = examples.get((row["standard"], problem))
-            if not result or result["derivation"]["benchmark"] != row["code"]:
+            result, lesson = examples.get((row["standard"], problem)), problems.get((row["standard"], problem))
+            if not result or not lesson or not lesson_fits(row["lesson"], lesson_facts(lesson, result["derivation"])):
                 raise ValueError(f"Missing or misclassified example {problem} for {row['code']}")
             d = result["derivation"]
-            if ["graph"] in row["requires"] and not d.get("shade"):
+            # A graph the benchmark requires is the review's to ask for: the lesson draws its ray in the key.
+            if ["graph"] in row["requires"] and not (lesson.get("key_figure") or {}).get("shade"):
                 raise ValueError(f"Missing required graph in {problem}")
             assignments[problem] = d["input"]
             if linear:

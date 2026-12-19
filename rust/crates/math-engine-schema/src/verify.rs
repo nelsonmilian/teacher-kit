@@ -170,12 +170,12 @@ pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
 /// Validate a pack's schema and work out every example and problem with the DSL (`math-engine-dsl`): each check, second way
 /// and trap, in every language the pack is in.
 pub fn check_pack_toml(toml_src: &str) -> PackCheckReport {
-    let pack: Pack = match toml::from_str(toml_src) {
+    let pack: Pack = match crate::types::from_toml(toml_src, "TOML") {
         Ok(p) => p,
         Err(err) => {
             return PackCheckReport {
                 ok: false,
-                schema_errors: vec![format!("TOML schema error: {err}")],
+                schema_errors: vec![err],
                 results: Vec::new(),
             };
         }
@@ -415,9 +415,9 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
         let worked = math_engine_core::certify::scope(|| {
             let generated = match &prob.math {
                 Some(Statement::Isolate(task)) => Some(crate::linear::check(
-                    &prob.id, task, &raw, &ctx.langs, pack.benchmarks.as_deref(), &ctx.letters)),
+                    &prob.id, task, &raw, &ctx.langs, &ctx.letters)),
                 Some(Statement::PowerRoots(task)) => Some(crate::power::check(
-                    &prob.id, task, &raw, &ctx.langs, pack.benchmarks.as_deref(), &ctx.letters)),
+                    &prob.id, task, &raw, &ctx.langs, &ctx.letters)),
                 _ => None,
             };
             if let Some(result) = generated {
@@ -755,12 +755,12 @@ fn check_parts(prob: &ProblemSpec, raw: &JsonValue, parts: &[JsonValue], ctx: &C
 
 /// Validate a `plan.toml` schema and check its quick-check item if present.
 pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
-    let plan: Plan = match toml::from_str(toml_src) {
+    let plan: Plan = match crate::types::from_toml(toml_src, "plan TOML") {
         Ok(p) => p,
         Err(err) => {
             return PackCheckReport {
                 ok: false,
-                schema_errors: vec![format!("plan TOML schema error: {err}")],
+                schema_errors: vec![err],
                 results: Vec::new(),
             };
         }

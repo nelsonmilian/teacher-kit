@@ -13,11 +13,14 @@ DRAFT = "DRAFT "
 # "candidate" deliberately cannot carry a test or proof credit for this grade.
 # "examples" is a list of the lessons the engine generates for the benchmark, or, for a benchmark bound through a
 # worksheet pack of its own in tests/fixtures/k8, the pack's problems under each required action they show.
-def entry(page, requires, scope, remaining, *, bound=(), extra=(), candidate=(), examples=(), rubric=None):
+# "lesson" says which generated lessons are this benchmark's, as their certificates show it (standards.py, LESSON):
+# the engine names no standard, so the review does.
+def entry(page, requires, scope, remaining, *, bound=(), extra=(), candidate=(), examples=(), rubric=None, lesson=None):
     kept = {action: list(ids) for action, ids in examples.items()} if isinstance(examples, dict) else list(examples)
     mirrored = {action: list(ids) for action, ids in rubric.items()} if isinstance(rubric, dict) else {}
-    return dict(page=page, requires=[x.split("|") for x in requires], scope=scope, remaining=remaining,
-                bound=list(bound), extra=list(extra), candidate=list(candidate), examples=kept, rubric=mirrored)
+    out = dict(page=page, requires=[x.split("|") for x in requires], scope=scope, remaining=remaining,
+               bound=list(bound), extra=list(extra), candidate=list(candidate), examples=kept, rubric=mirrored)
+    return dict(out, lesson=dict(lesson)) if lesson else out
 
 
 REVIEW = {
@@ -1063,11 +1066,13 @@ REVIEW = {
         "One operation, rational parameters, all four signs and both placements.",
         "Free text needs a faithful model. Check graph display bounds independently.",
         bound=["linear.solve","linear.ray"], extra=["grade seven","compact grade seven","undefined"],
-        examples=["reverse","reverse-compact","difference","difference-compact"]),
+        examples=["reverse","reverse-compact","difference","difference-compact"],
+        lesson=dict(relation="inequality", operations=1)),
     "MA.7.AR.2.2": entry(85, ["write equation", "solve"],
         "Two operations with rational terms, either placement, grouped or distributed, math or real context.",
         "Only fixed templates check the model and its interpretation. Review independent story translations.",
-        bound=["linear.solve"], extra=["grade seven","compact grade seven"], examples=["balance","total","noon","noon-compact"]),
+        bound=["linear.solve"], extra=["grade seven","compact grade seven"], examples=["balance","total","noon","noon-compact"],
+        lesson=dict(relation="equation", operations=2)),
     # MA.7.AR.3
     "MA.7.AR.3.1": entry(85, ["solve"],
         "Multi-step real-world percent problems, using percentages and ratios. Discounts, markups, simple interest, tax, tips, fees, percent increase, percent decrease and percent error.",
@@ -1230,16 +1235,16 @@ REVIEW = {
         "Rational linear equations including terms on both sides. Grouped and compact ax+b=cx+d allow 95 bits per component.",
         "Longer expressions and repeated variables still need a connection from their source syntax to the affine row.",
         bound=["linear.solve","linear.balance"], extra=["two slopes","compact two slopes"],
-        examples=["balance","every","none"]),
+        examples=["balance","every","none"], lesson=dict(relation="equation", collects=True)),
     "MA.8.AR.2.2": entry(94, ["solve", "symbols", "graph"],
         "Rational scale and shift, grouped or distributed, both placements and four signs.",
         "The ray proof addresses membership. Display limits and scoring the rendered graph need separate checks.",
         bound=["linear.solve","linear.ray"], extra=["inequality and ray","compact inequality and ray"],
-        examples=["ray","ray-compact"]),
+        examples=["ray","ray-compact"], lesson=dict(relation="inequality", operations=2)),
     "MA.8.AR.2.3": entry(95, ["find every real solution"],
         "Square of an unknown with a whole target or cube with an integer target. Include zero and both signs where applicable.",
         "Target magnitude is limited to 32 bits. Wider spellings and the radical library still need verification.",
-        bound=["roots.solve"], examples=["square","cube","zero","root"]),
+        bound=["roots.solve"], examples=["square","cube","zero","root"], lesson=dict(operation="power_roots")),
     # MA.8.AR.3
     "MA.8.AR.3.1": entry(95, ["classify as proportional or not"],
         "A linear relationship given as a table, graph, equation or written description.",

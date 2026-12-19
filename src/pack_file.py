@@ -1,7 +1,7 @@
 """Load a pack file and check its structure, before any page is built.
 
     python3 pack_file.py PACK.toml          check it
-    python3 pack_file.py --json PACK.toml   check it and print it as JSON (used by check_answers.mjs)
+    python3 pack_file.py --json PACK.toml   check it and print it as JSON, as the math engine is handed it (used by check_answers.mjs)
 
 This checks that everything a page needs is there and well formed. The optional math.isolate
 and math.power_roots shorthands use the bundled Rust engine through Node to generate checked classroom fields.
@@ -4162,8 +4162,10 @@ def _prepare_lessons(entries, owner, langs):
     if not selected:
         return
     kind = " or ".join(sorted({"math."+entry["math"]["operation"] for entry in selected}))
-    request = {k: owner[k] for k in ("letters", "benchmarks", "sheet") if k in owner}
-    request.update(checker="dsl", langs=langs, problem=selected)
+    # The engine is handed the math alone: what the pack cites, and a lesson's math.benchmark, never change it.
+    request = {k: owner[k] for k in ("letters", "sheet") if k in owner}
+    request.update(checker="dsl", langs=langs, problem=[
+        {**entry, "math": {k: v for k, v in entry["math"].items() if k != "benchmark"}} for entry in selected])
     try:
         process = subprocess.run(["node", str(Path(__file__).with_name("math_engine.mjs")), "lesson-pack"],
                                  input=json.dumps(request, allow_nan=False), capture_output=True, text=True, timeout=30)
@@ -5037,9 +5039,8 @@ def _chapter_cite(chapter, version):
 
 def _read_cited(pack, name, warnings):
     """What a pack cites, read first: its format version, which nothing else is read before, then [cite] and the
-    Florida codes format version 1 lists in benchmarks and practices. A format version 2 pack's Florida codes are
-    written into benchmarks and practices, which the math engine still reads; nothing else it cites goes to the
-    engine."""
+    Florida codes format version 1 lists in benchmarks and practices. None of it goes to the math engine
+    (for_engine)."""
     version, said = format_version(pack, name)
     if said:
         raise PackError(said)
@@ -5052,7 +5053,8 @@ def _read_cited(pack, name, warnings):
                  for item in [problem] + [part for part in problem.get("part") or [] if isinstance(part, dict)]]
         if any(isinstance(math, dict) and "benchmark" in math for math in maths):
             warnings.append("math.benchmark is the format version 1 way to name the Florida benchmark of a generated lesson. "
-                            "It is read for now, and format version 3 takes it out: cite the benchmark in [cite].")
+                            "What a lesson is for never changes its math, so the engine does not read it, and format "
+                            "version 3 takes it out: cite the benchmark in [cite].")
     try:
         practices = not wrong and lookup.cites_practices(cite)
     except lookup.CatalogError as error:
@@ -5060,27 +5062,31 @@ def _read_cited(pack, name, warnings):
     return Cited(version, cite, wrong, practices)
 
 
-def _projected(pack, cited):
-    """A format version 2 pack, with the Florida codes it cites in benchmarks and practices, where format version 1 has
-    them and the math engine reads them. The pack given is left as it was, so it can be checked again."""
-    if cited.version < 2 or cited.wrong:
-        return pack
-    out = dict(pack)
-    for field, codes in zip(("benchmarks", "practices"), lookup.florida_codes_cited(cited.cite)):
-        if codes:
-            out[field] = codes
-        else:
-            out.pop(field, None)
-    return out
+# What a pack cites, in each format version: it says what the work is for, and never how its math is worked.
+CITATIONS = ("citations", "format_version", "cite", "benchmarks", "practices", "standard")
 
 
 def for_engine(pack):
-    """The pack as the math engine is handed it: what format version 1 has, and none of the citations, which say what
-    the work is for and never how its math is worked."""
-    out = {key: value for key, value in pack.items() if key not in ("citations", "format_version", "cite")}
+    """The pack as the math engine is handed it: its math, with none of what it cites, in any format version. --json
+    prints it, and generated lessons are asked for with none of it (_prepare_lessons)."""
+    out = {key: value for key, value in pack.items() if key not in CITATIONS}
+
+    def bare(table, fields):
+        return {key: value for key, value in table.items() if key not in fields} if isinstance(table, dict) else table
+
+    def lesson(item):
+        if not isinstance(item, dict):
+            return item
+        item = dict(item, math=bare(item["math"], ("benchmark",))) if isinstance(item.get("math"), dict) else item
+        return dict(item, part=[lesson(part) for part in item["part"]]) if isinstance(item.get("part"), list) else item
+
     if isinstance(out.get("chapter"), list):
-        out["chapter"] = [{key: value for key, value in chapter.items() if key != "cite"} if isinstance(chapter, dict) else chapter
-                          for chapter in out["chapter"]]
+        out["chapter"] = [bare(chapter, ("cite", "benchmarks")) for chapter in out["chapter"]]
+    for field in ("example", "problem"):
+        if isinstance(out.get(field), list):
+            out[field] = [lesson(item) for item in out[field]]
+        elif isinstance(out.get(field), dict):
+            out[field] = lesson(out[field])
     return out
 
 
@@ -5088,16 +5094,15 @@ def check(pack, name="pack", base_dir=None, version=None, warnings=None):
     """Raise PackError with a reason when the pack is not usable. Return the pack, with answers as text.
 
     A pack with versions is checked in each of them; version: the one to return, A when not given. The pack returned
-    says which it is, in version, and what they all are, in versions. It is as the math engine reads it, as format
-    version 1 has it: what it cites is not in it, and check_cited gives that too. warnings: a list to put each
-    warning on, a field format version 2 still reads and version 3 takes out."""
+    says which it is, in version, and what they all are, in versions. It keeps the fields it was written with but
+    format_version and [cite], which check_cited reads, and for_engine gives what the math engine is handed of it.
+    warnings: a list to put each warning on, a field format version 2 still reads and version 3 takes out."""
     return check_cited(pack, name, base_dir, version, warnings)[0]
 
 
 def check_cited(pack, name="pack", base_dir=None, version=None, warnings=None):
     """check, and what the pack cites, resolved for its page: (pack, citations), as lookup.snapshot gives them."""
     cited = _read_cited(pack, name, warnings)
-    pack = _projected(pack, cited)
     letters = _versions(pack)
     if version is not None and version not in letters:
         raise PackError(f"--version {version}: this pack has versions {', '.join(letters)}." if len(letters) > 1 else
@@ -5121,14 +5126,7 @@ def check_cited(pack, name="pack", base_dir=None, version=None, warnings=None):
         chapter_cite, _ = _chapter_cite(chapter, cited.version)
         if chapter_cite:
             chapters[chapter["id"]] = chapter_cite
-        if "cite" in chapter:
-            # As format version 1 has it: the Florida standards a chapter works to, in its benchmarks.
-            florida = lookup.florida_codes_cited(chapter_cite)[0]
-            chapter.pop("cite")
-            if florida:
-                chapter["benchmarks"] = florida
-            else:
-                chapter.pop("benchmarks", None)
+        chapter.pop("cite", None)
     done.pop("format_version", None)
     done.pop("cite", None)
     return done, lookup.snapshot(cited.cite, cited.version, done["langs"], done.get("words"), chapters)
@@ -5506,13 +5504,17 @@ def schema():
         "forms": list(FORMS),
         "show_as": list(SHOW_AS),
         "math": {"operations": ["evaluate", "solve", "isolate", "power_roots"],
+                 # A generated lesson is admitted for its math. math.benchmark is read by no one, so a lesson is the
+                 # same whatever it is for; cite what it is for in [cite].
                  "power_roots": {"checker": "dsl", "required": ["statement"],
-                                 "optional": ["variable", "domain", "benchmark"],
-                                 "benchmarks": ["MA.8.AR.2.3"], "langs": ["en", "es"],
+                                 "optional": ["variable", "domain"], "legacy": ["benchmark"], "langs": ["en", "es"],
                                  "forms": ["x^2=p", "x^3=q"], "max_magnitude": 4294967295},
                  "isolate": {"checker": "dsl", "required": ["statement"], "prompt": ["symbols", "words", "tickets", "temperature"],
-                             "optional": ["variable", "domain", "benchmark", "prompt", "graph", "steps"],
-                             "benchmarks": ["MA.7.AR.2.1", "MA.7.AR.2.2", "MA.8.AR.2.1", "MA.8.AR.2.2"], "langs": ["en", "es"]}, "expressions": list(MATH_OPS), "relation": "Equal",
+                             "optional": ["variable", "domain", "prompt", "graph", "steps"], "legacy": ["benchmark"],
+                             "solves": ["one operation on the unknown", "two operations on the unknown",
+                                        "the unknown on both sides or repeated, with the symbols prompt"],
+                             "graph": "an inequality's ray, drawn when graph = true", "langs": ["en", "es"]},
+                 "expressions": list(MATH_OPS), "relation": "Equal",
                  "domain": "real", "requires": "NotEqual", "nodes": MATH_NODES, "depth": MATH_DEPTH},
         "response": {"kinds": list(RESPONSE_KINDS), "isolated": ["variable"], "fraction": ["denominator", "simplified"], "scientific": ["figures"]},
         "letters": {"kinds": list(LETTER_KINDS), "where": ["pack", "problem", "part", "example", "items", "item"],

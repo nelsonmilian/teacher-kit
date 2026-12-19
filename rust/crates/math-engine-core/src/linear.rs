@@ -79,11 +79,12 @@ pub enum Outcome {
     All,
     Empty,
 }
+/// A certificate is its math alone: the statement, its unknown, the steps
+/// that replay, the solution set, its ray and how the unknown ended.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Derivation {
     pub input: Line,
     pub variable: char,
-    pub benchmark: Option<&'static str>,
     pub steps: Vec<Step>,
     pub answer: Value,
     pub shade: Option<Line>,
@@ -343,6 +344,30 @@ fn read_side(text: &str, variable: &mut Option<char>) -> Result<Expression> {
     Ok(value)
 }
 
+/// What the original statement asks, read from its structure and never from
+/// a proposed route. A lesson chooses its replay, words and prompts from it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Family {
+    /// The unknown is alone, so nothing is left to undo.
+    Alone,
+    /// One operation on the unknown to undo.
+    OneStep,
+    /// Two operations on the unknown, undone last first.
+    TwoStep,
+    /// The unknown is on both sides or repeated, with one operation at most.
+    Collect,
+    /// The unknown is on both sides or repeated, among several operations.
+    /// An equation of this family can cancel to all numbers or none.
+    MultiStep,
+}
+
+impl Family {
+    /// Like terms are collected before the unknown is alone.
+    pub fn collects(self) -> bool {
+        matches!(self, Self::Collect | Self::MultiStep)
+    }
+}
+
 /// Which syntax the original statement matched. Both routes use the same school fractions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -422,26 +447,22 @@ impl Task {
         })
     }
 
-    fn benchmark(&self) -> Option<&'static str> {
-        let history = match &self.work.plan {
-            Plan::Balance { multistep } => {
-                return (*multistep && self.work.sign == Sign::Eq).then_some("MA.8.AR.2.1")
-            }
-            Plan::Invert { history, .. } => history,
-        };
-        let scale = |r: Undo| matches!(r, Undo::Divide | Undo::Multiply);
-        let shift = |r: Undo| matches!(r, Undo::Add | Undo::Subtract);
-        match (self.work.sign, history) {
-            (Sign::Eq, History::Two(a, b)) if scale(a.rule) != scale(b.rule) => Some("MA.7.AR.2.2"),
-            (Sign::Eq, _) => None,
-            (_, History::One(_)) => Some("MA.7.AR.2.1"),
-            (_, History::Two(a, b))
-                if scale(a.rule) && shift(b.rule) || shift(a.rule) && scale(b.rule) =>
-            {
-                Some("MA.8.AR.2.2")
-            }
-            _ => None,
+    fn family(&self) -> Family {
+        match &self.work.plan {
+            Plan::Balance { multistep: true } => Family::MultiStep,
+            Plan::Balance { multistep: false } => Family::Collect,
+            Plan::Invert { history, .. } => match history {
+                History::X => Family::Alone,
+                History::One(_) => Family::OneStep,
+                History::Two(_, _) => Family::TwoStep,
+            },
         }
+    }
+
+    // Only an equation that collects terms among several operations shows
+    // how its unknown cancels, down to a true or false numerical equality.
+    fn cancels_with_steps(&self) -> bool {
+        self.family() == Family::MultiStep && self.work.sign == Sign::Eq
     }
 
     fn line(&self, left: &Affine, right: &Affine) -> Result<Line> {
@@ -631,21 +652,30 @@ fn replay(t: &Task, steps: &[Step], goal: Sign, bound: &Ratio) -> Result<()> {
     Ok(())
 }
 
-/// Return the reader chosen for the original bytes alongside the checked lesson.
-/// The reader is independent of the step certificate a caller can supply.
-pub fn derive_with_reader(
-    statement: &str,
-    proposed: Option<&[Step]>,
-) -> Result<(Derivation, LinearReader)> {
+/// A checked lesson with what its original statement is: the reader its bytes
+/// matched and its family. Neither depends on a step certificate a caller supplies.
+pub struct Derived {
+    pub derivation: Derivation,
+    pub reader: LinearReader,
+    pub family: Family,
+}
+
+/// Return the reader chosen for the original bytes and the family of the
+/// original statement alongside the checked lesson.
+pub fn derive_with_reader(statement: &str, proposed: Option<&[Step]>) -> Result<Derived> {
     let t = Task::parse(statement)?;
-    let reader = t.reader;
-    Ok((derive_task(t, proposed)?, reader))
+    let (reader, family) = (t.reader, t.family());
+    Ok(Derived {
+        derivation: derive_task(t, proposed)?,
+        reader,
+        family,
+    })
 }
 
 /// Check an alleged derivation against an external statement. The endpoint
 /// comes from elimination, independently of the proposed sequence of moves.
 pub fn derive(statement: &str, proposed: Option<&[Step]>) -> Result<Derivation> {
-    Ok(derive_with_reader(statement, proposed)?.0)
+    Ok(derive_with_reader(statement, proposed)?.derivation)
 }
 
 fn derive_task(t: Task, proposed: Option<&[Step]>) -> Result<Derivation> {
@@ -654,7 +684,7 @@ fn derive_task(t: Task, proposed: Option<&[Step]>) -> Result<Derivation> {
         Solution::Isolated(goal, bound) => (*goal, bound),
         Solution::Constant(all) => {
             let all = *all;
-            let (benchmark, steps) = if t.benchmark() == Some("MA.8.AR.2.1") {
+            let steps = if t.cancels_with_steps() {
                 let steps = match proposed {
                     Some(s) if s.len() <= 16 => s.to_vec(),
                     Some(_) => return Err(limit()),
@@ -673,12 +703,12 @@ fn derive_task(t: Task, proposed: Option<&[Step]>) -> Result<Derivation> {
                 {
                     return Err(invalid("finish with a true or false numerical equality"));
                 }
-                (t.benchmark(), steps)
+                steps
             } else {
                 if proposed.is_some_and(|s| !s.is_empty()) {
                     return Err(invalid("constant comparisons have no isolation steps"));
                 }
-                (None, vec![])
+                vec![]
             };
             let answer = Value::Region(Region::signed(
                 variable,
@@ -691,7 +721,6 @@ fn derive_task(t: Task, proposed: Option<&[Step]>) -> Result<Derivation> {
             return Ok(Derivation {
                 input: t.input,
                 variable,
-                benchmark,
                 steps,
                 answer,
                 shade: None,
@@ -712,11 +741,9 @@ fn derive_task(t: Task, proposed: Option<&[Step]>) -> Result<Derivation> {
         goal.text(),
         Sparse::constant(bound),
     )?);
-    let benchmark = t.benchmark();
     Ok(Derivation {
         input: t.input,
         variable,
-        benchmark,
         steps,
         answer,
         shade,
@@ -757,6 +784,44 @@ mod tests {
         ] {
             assert!(derive(s, None).is_err(), "{s}");
         }
+    }
+    #[test]
+    fn the_family_is_read_from_the_statement_alone() {
+        for (source, family) in [
+            ("x=3", Family::Alone),
+            ("5<x", Family::Alone),
+            ("x+2=5", Family::OneStep),
+            ("14>15-x", Family::OneStep),
+            ("3x+2=5", Family::TwoStep),
+            ("24=3(t+2)", Family::TwoStep),
+            ("1/2>=-2/3*(x-1)", Family::TwoStep),
+            ("x=2x", Family::Collect),
+            ("x=x+1", Family::Collect),
+            ("3x+2=5x+6", Family::MultiStep),
+            ("2x+1<3x+1", Family::MultiStep),
+        ] {
+            assert_eq!(derive_with_reader(source, None).unwrap().family, family, "{source}");
+        }
+        // A proposed route changes the explanation, never what the statement is.
+        let d = derive("3x+2=5", None).unwrap();
+        let routed = derive_with_reader("3x+2=5", Some(&d.steps)).unwrap();
+        assert_eq!(routed.family, Family::TwoStep);
+    }
+    #[test]
+    fn only_an_equation_that_collects_among_several_operations_shows_how_it_cancels() {
+        for (source, outcome, steps) in [
+            ("2(x+1)=2x+2", Outcome::All, true),
+            ("2(x+1)=2x+3", Outcome::Empty, true),
+            ("x=x+1", Outcome::Empty, false),
+            ("0x=0", Outcome::All, false),
+            ("2(x+1)<2x+3", Outcome::All, false),
+        ] {
+            let d = derive(source, None).unwrap();
+            assert_eq!((d.outcome, !d.steps.is_empty()), (outcome, steps), "{source}");
+        }
+        let d = derive("x+2=5", None).unwrap();
+        assert_eq!(d.answer.to_string(), "x = 3");
+        assert_eq!(d.steps.iter().map(|s| s.rule).collect::<Vec<_>>(), [Rule::Subtract]);
     }
 }
 

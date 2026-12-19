@@ -64,14 +64,17 @@ test("an exact answer cannot replace the assigned equation, domain, wording or s
     p=>p.answer="5",p=>p.answer="3,-3",p=>p.check='power_roots("x^2=9")',
     p=>p.math.statement="z^2=25",p=>p.math.domain="positive",p=>p.math.variable="t",
     p=>p.text.en="Find only the positive solution.",p=>p.solution.es[0]="Usa un solo signo.",
-    p=>p.response.kind="list",p=>p.math.benchmark="MA.8.AR.2.1",p=>p.math.steps=[],
+    p=>p.response.kind="list",p=>p.math.steps=[],
   ]){
     const copy=structuredClone(pack);
     edit(copy.problem[0]);
     assert.equal(kit.checkPackJson(copy).ok,false,String(edit));
   }
   assert.equal(kit.checkPackJson({...pack,letters:{x:"positive"}}).ok,false);
-  assert.equal(kit.checkPackJson({...pack,benchmarks:["MA.8.AR.2.2"]}).ok,false);
+  // What the lesson is for, in a field an older format version has, is read by no one.
+  const coded=structuredClone(pack);
+  coded.problem[0].math.benchmark="MA.8.AR.2.1";
+  assert.deepEqual(kit.checkPackJson({...coded,benchmarks:["MA.8.AR.2.2"]}),kit.checkPackJson(pack));
   assert.equal(kit.checkPackJson({...pack,checker:"js"}).ok,false);
   for(const statement of ["x^2=-2","x^3=1/2","x^4=16","x+1=2","x^3=1 2","x^2=4294967296","x^2=y^2"]){
     assert.equal(kit.powerLesson(statement).ok,false,statement);

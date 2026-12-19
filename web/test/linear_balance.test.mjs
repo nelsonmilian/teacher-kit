@@ -4,19 +4,18 @@ import {loadMathEngineWasm, reportToKitResults} from "../../src/math_engine.mjs"
 import Core from "../core.js";
 
 const kit = await loadMathEngineWasm();
-const benchmark = "MA.8.AR.2.1";
 
 function exercise(statement) {
-  const math = {operation: "isolate", statement, benchmark};
+  const math = {operation: "isolate", statement};
   const problem = {id:"balance", level:"practice", form:"direct", math};
-  const pack = {checker:"dsl", langs:["en","es"], benchmarks:[benchmark], problem:[problem]};
+  const pack = {checker:"dsl", langs:["en","es"], problem:[problem]};
   const report = kit.checkPackJson(pack);
   assert.equal(report.ok, true, JSON.stringify(report));
   Object.assign(problem, report.results[0].lesson);
   const recheck = kit.checkPackJson(pack);
   assert.equal(recheck.ok, true, JSON.stringify(recheck));
   const result = JSON.parse(JSON.stringify(reportToKitResults(recheck,pack)[0]));
-  assert.equal(result.derivation.benchmark, benchmark);
+  assert.equal(Object.hasOwn(result.derivation, "benchmark"), false);
   return {pack, problem, d:result.derivation, grade: text => Core.gradeTyped(problem,text,{result})};
 }
 
@@ -122,11 +121,19 @@ test("equal coefficients teach and grade all values and no values without dividi
   }
 });
 
-test("multi-step lessons reject wrong benchmarks, stories, nonlinear expressions and multiple unknowns",()=>{
-  for(const options of [{graph:true},{benchmark:"MA.7.AR.2.2"},{prompt:"tickets"},{prompt:"words"},{prompt:"temperature"}]){
+test("multi-step lessons refuse graphs of equations, stories, nonlinear expressions and multiple unknowns",()=>{
+  for(const options of [{graph:true},{prompt:"tickets"},{prompt:"words"},{prompt:"temperature"}]){
     assert.equal(kit.linearLesson("3x+2=5x+6",options).ok,false);
   }
-  for(const statement of ["x*x=x+1","x/x=2","(x-x)*x=3","(x+2)/(x-x+1)=3","2x+1=2y+3","2x+1<3x+5"]){
-    assert.equal(kit.linearLesson(statement,{benchmark}).ok,false,statement);
+  for(const statement of ["x*x=x+1","x/x=2","(x-x)*x=3","(x+2)/(x-x+1)=3","2x+1=2y+3"]){
+    assert.equal(kit.linearLesson(statement).ok,false,statement);
   }
+  // A code from an older format version is read by no one, and an inequality collects its terms as an equation does.
+  assert.deepEqual(kit.linearLesson("3x+2=5x+6",{benchmark:"MA.7.AR.2.2"}),kit.linearLesson("3x+2=5x+6"));
+  const ray=kit.linearLesson("2x+1<3x+5",{graph:true});
+  assert.equal(ray.ok,true,JSON.stringify(ray));
+  assert.equal(ray.lesson.answer,"x > -4");
+  assert.deepEqual(ray.derivation.steps.map(s=>s.rule),["subtract_term","subtract","divide"]);
+  assert.deepEqual(ray.lesson.key_figure.shade,[["-4","right","open"]]);
+  assert.equal(kit.linearLesson("2x+1<3x+5",{prompt:"words"}).ok,false);
 });

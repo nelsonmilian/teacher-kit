@@ -1,6 +1,6 @@
 """Standards catalogs and the citations a pack, a plan or a chapter makes from them (docs/standards-language-design.md,
-Phase 1). A citation says what the work is for: it is checked against the kit's catalogs, printed with its framework's
-heading and link, and never handed to the math engine, which is given what format version 1 gives it."""
+Phases 1 and 2). A citation says what the work is for: it is checked against the kit's catalogs, printed with its
+framework's heading and link, and never handed to the math engine, whose lessons are the same whatever they are for."""
 import json
 import re
 import shutil
@@ -216,7 +216,8 @@ def test_a_version_two_pack_may_cite_more_than_six_codes_from_several_frameworks
     assert [group["framework"] for group in groups] == [FL, CA, MA], "grouped by framework in the kit's order"
     assert [entry["code"] for entry in groups[1]["standards"]["codes"]] == ["4.NF.3.a", "4.NF.3.c", "4.NF.3.d"]
     assert [entry["code"] for entry in groups[1]["practices"]["codes"]] == ["MP.4"]
-    assert loaded["benchmarks"] == ["MA.4.FR.2.2", "MA.4.FR.2.1", "MA.4.FR.2.3"] and loaded["practices"] == ["MA.K12.MTR.2.1"]
+    assert [entry["code"] for entry in groups[0]["standards"]["codes"]] == ["MA.4.FR.2.2", "MA.4.FR.2.1", "MA.4.FR.2.3"]
+    assert not {"benchmarks", "practices", "cite", "format_version"} & set(loaded), "nothing cited is written back as version 1"
 
 
 def test_a_version_two_pack_is_warned_once_for_each_field_version_one_cites_in(tmp_path):
@@ -306,6 +307,81 @@ def test_a_chapter_works_to_a_framework_and_code_together(tmp_path):
     assert pack_file.load(path), "a chapter that says nothing leaves the pack's citations as they are"
 
 
+# --- The math engine reads the math alone (Phase 2) ----------------------------------------------------------------
+
+# Generated lessons of every kind the engine makes, each with no word of what it is for.
+LESSONS = """
+checker = "dsl"
+example = false
+langs = ["en", "es"]
+""" + "".join(f"""
+[[problem]]
+id = "{name}"
+level = "practice"
+form = "{("direct", "cases", "backwards")[at % 3]}"
+math = {{ operation = "{operation}", statement = "{statement}"{extra} }}
+""" for at, (name, operation, statement, extra) in enumerate([
+    ("one-step", "isolate", "x + 2 = 5", ""),
+    ("two-step", "isolate", "3x+5=23", ', prompt = "tickets"'),
+    ("both-sides", "isolate", "3x+2=5x+6", ""),
+    ("every", "isolate", "2(x+1)=2x+2", ""),
+    ("ray", "isolate", "14>15-x", ', prompt = "words", graph = true'),
+    ("plain-ray", "isolate", "1/2>=-2/3*(x-1)", ", graph = false"),
+    ("drawn-ray", "isolate", "1/2>=-2/3*(x-1)", ", graph = true"),
+    ("roots", "power_roots", "x^2=12", ""),
+]))
+
+
+@node
+def test_a_lesson_is_the_same_with_no_citation_a_florida_citation_or_a_california_one(tmp_path, monkeypatch):
+    heads = {
+        "none": "",
+        "florida": v2(cite(**{FL: ["MA.7.AR.2.1", "MA.7.AR.2.2", "MA.8.AR.2.1", "MA.8.AR.2.2", "MA.8.AR.2.3"]})),
+        "california": v2(cite(**{CA: ["7.EE.4.a", "7.EE.4.b", "8.EE.7.b", "8.EE.2"]})),
+        # Format version 1, with a code on a lesson that names some other benchmark: read by no one.
+        "version one": 'benchmarks = ["MA.6.NSO.1.1"]\n',
+    }
+    sent, run = [], subprocess.run
+
+    def watched(command, *args, **kwargs):
+        if command[-1:] == ["lesson-pack"]:
+            sent.append(json.loads(kwargs["input"]))
+        return run(command, *args, **kwargs)
+
+    monkeypatch.setattr(pack_file.subprocess, "run", watched)
+    packs, results = {}, {}
+    for name, head in heads.items():
+        text = head + LESSONS
+        if name == "version one":
+            text = text.replace('operation = "isolate"', 'operation = "isolate", benchmark = "MA.7.AR.2.1"')
+        path = tmp_path / f"{name}.toml"
+        path.write_text(text, encoding="utf-8")
+        packs[name] = pack_file.for_engine(pack_file.load(path))
+        checked = subprocess.run(["node", str(ROOT / "src" / "math_engine.mjs"), "pack-json"], input=json.dumps(packs[name]),
+                                 capture_output=True, text=True)
+        assert checked.returncode == 0, checked.stdout + checked.stderr
+        results[name] = json.loads(checked.stdout)
+    # What each lesson is asked, said, hinted, worked and drawn, and what the engine certifies of it, are the same.
+    plain = packs["none"]
+    assert [p["id"] for p in plain["problem"]] == ["one-step", "two-step", "both-sides", "every", "ray", "plain-ray", "drawn-ray", "roots"]
+    for name in heads:
+        assert packs[name] == plain, name
+        assert results[name] == results["none"], name
+    assert all("benchmark" not in p["math"] for p in plain["problem"])
+    # The engine was handed the same request each time, with nothing cited in it.
+    assert len(sent) == len(heads) and all(request == sent[0] for request in sent)
+    assert not {"benchmarks", "practices", "standard", "cite", "format_version"} & set(sent[0])
+    assert all("benchmark" not in problem["math"] for problem in sent[0]["problem"])
+    by_id = {p["id"]: p for p in plain["problem"]}
+    assert by_id["one-step"]["answer"] == "x = 3"
+    # A two-step inequality computes whether its ray is drawn or not; only the audit asks for the graph.
+    assert by_id["plain-ray"]["answer"] == by_id["drawn-ray"]["answer"] == "x ≥ 1/4"
+    assert "key_figure" not in by_id["plain-ray"] and by_id["drawn-ray"]["key_figure"]["shade"] == [["1/4", "right", "closed"]]
+    certified = {r["id"]: r["derivation"] for r in results["none"]}
+    assert certified["plain-ray"] == certified["drawn-ray"] and "benchmark" not in certified["one-step"]
+    assert "benchmark" not in certified["roots"] and certified["roots"]["exponent"] == 2
+
+
 # --- Florida packs and plans as they were --------------------------------------------------------------------------
 
 SAMPLES = ["aquarium-surface-and-volume", "princess-drawing-book", "counting-to-five"]
@@ -321,7 +397,8 @@ def test_a_florida_pack_written_in_version_two_is_the_same_to_the_engine_and_on_
     warnings = []
     one, two = pack_file.load(old), pack_file.load(new, warnings=warnings)
     assert warnings == []
-    assert one == two, "the math engine is handed the same pack"
+    assert pack_file.for_engine(one) == pack_file.for_engine(two), "the math engine is handed the same pack"
+    assert not {"citations", "format_version", "cite", "benchmarks", "practices"} & set(pack_file.for_engine(one))
     assert not {"citations", "format_version", "cite"} & set(two)
     pages = []
     for path in (old, new):
@@ -341,7 +418,9 @@ def test_the_math_engine_reading_a_pack_file_itself_refuses_version_two_by_name(
     plan.write_text(f'format_version = 2\ncite = {{ "{FL}" = ["MA.5.FR.2.1"] }}\n', encoding="utf-8")
     for command, file in (("validate", path), ("pack", path), ("plan", plan)):
         done = subprocess.run(["node", str(ROOT / "src" / "math_engine.mjs"), command, str(file)], capture_output=True, text=True)
-        assert done.returncode != 0 and "format_version" in done.stdout + done.stderr, (command, done.stdout, done.stderr)
+        said = done.stdout + done.stderr
+        assert done.returncode != 0 and "format_version = 2" in said and "format version 1 only" in said, (command, said)
+        assert "unknown field" not in said, "the field is named as a later version's, never as a mistake"
 
 
 @node

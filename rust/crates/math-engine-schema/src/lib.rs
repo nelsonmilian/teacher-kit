@@ -11,7 +11,7 @@ pub mod types;
 pub mod verify;
 
 pub use types::{
-    ArtPosition, BookFrame, BookStyle, CheckerKind, Form, Grade, LayoutTable, Level, Orientation,
+    from_toml, ArtPosition, BookFrame, BookStyle, CheckerKind, Form, Grade, LayoutTable, Level, Orientation,
     Pack, Paper, Plan, PlanCheck, PlanLayout, SheetKind, Strip, WorkSpace,
 };
 pub use verify::{check_pack_with, 

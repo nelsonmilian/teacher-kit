@@ -1,10 +1,9 @@
 //! A checked, exact set of real roots with a sign argument and substitution.
 use crate::verify::ItemCheckResult;
 use math_engine_core::{power, Value};
+use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
-
-const CODE: &str = "MA.8.AR.2.3";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -12,7 +11,9 @@ pub struct Lesson {
     pub statement: String,
     pub variable: Option<char>,
     pub domain: Option<String>,
-    pub benchmark: Option<String>,
+    /// A standard code that format versions 1 and 2 still accept. The engine does not read it.
+    #[serde(default, skip_serializing)]
+    pub benchmark: Option<IgnoredAny>,
 }
 
 // The target fits in u32. For a cube this takes at most 1,625 trial bases.
@@ -180,18 +181,15 @@ pub fn check(
     task: &Lesson,
     raw: &Json,
     langs: &[String],
-    benchmarks: Option<&[String]>,
     positive: &std::collections::BTreeSet<char>,
 ) -> Result<ItemCheckResult, String> {
     let p = power::solve(&task.statement).map_err(|e| e.to_string())?;
-    if task.benchmark.as_ref().is_some_and(|b| b != CODE)
-        || benchmarks.is_some_and(|list| !list.iter().any(|b| b == CODE))
-        || task.domain.as_deref().is_some_and(|s| s != "real")
+    if task.domain.as_deref().is_some_and(|s| s != "real")
         || positive.contains(&p.variable)
         || task.variable.is_some_and(|x| x != p.variable)
     {
         return Err(format!(
-            "the original statement requires {CODE} with {} real",
+            "the original statement requires {} real",
             p.variable
         ));
     }
@@ -207,7 +205,7 @@ pub fn check(
     for lang in langs {
         teach(&mut f, &p, lang)?;
     }
-    let facts = json!({"input":task.statement, "variable":p.variable, "benchmark":CODE,
+    let facts = json!({"input":task.statement, "variable":p.variable,
         "exponent":p.exponent, "target":p.target, "answer":p.answer});
     crate::generated::checked(id, raw, f, answer, facts)
 }

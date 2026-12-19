@@ -50,10 +50,13 @@ def build(samples, out, repo=None):
         (out / f"{sample.name}.html").write_text(
             build_page.build(sample / "pack.toml", lesson if lesson.exists() else None, story_path=story if story.exists() else None),
             encoding="utf-8")
-        pack = pack_file.load(sample / "pack.toml")
+        pack, citations = pack_file.load_cited(sample / "pack.toml")
         answers += sum(1 for problem in pack.get("problem", []) if not problem.get("open"))   # an open problem states no answer
         first = pack["langs"][0]
-        meta = " · ".join(part for part in (level_name(pack.get("grade", "")), ", ".join(pack.get("benchmarks", []))) if part)
+        # The standards it cites, from any framework: benchmarks as format version 1 lists them, or [cite].
+        codes = pack.get("benchmarks") or [entry["code"] for group in citations["groups"]
+                                           for entry in group.get("standards", {}).get("codes", [])]
+        meta = " · ".join(part for part in (level_name(pack.get("grade", "")), ", ".join(codes)) if part)
         about = pack.get("focus") or pack.get("for_adult") or {}    # a young sheet says what it practises in its line for the adult
         # The same tabs the page shows: only the things this pack has (web/pages.js, tabsOf).
         shown = lesson.exists() or story.exists()

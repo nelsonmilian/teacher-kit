@@ -2413,11 +2413,11 @@ def test_python_and_the_page_agree_on_how_answers_show_and_where_values_print_an
     assert schema["show_as"] == list(pack_file.SHOW_AS) and schema["check_names"] == list(pack_file.CHECK_NAMES)
     assert set(schema["places"]) == {"{}", "{math}", "{given.NAME}", "{kept.NAME}", "{answer.N}", "{answer.a}"}
     assert schema["math"]["operations"] == ["evaluate", "solve", "isolate", "power_roots"]
-    assert schema["math"]["isolate"]["benchmarks"] == [
-        "MA.7.AR.2.1", "MA.7.AR.2.2", "MA.8.AR.2.1", "MA.8.AR.2.2",
-    ]
-    powers = schema["math"]["power_roots"]
-    assert powers["benchmarks"] == ["MA.8.AR.2.3"]
+    # A generated lesson names no standard: math.benchmark is a legacy field the engine does not read.
+    isolate, powers = schema["math"]["isolate"], schema["math"]["power_roots"]
+    for lesson in (isolate, powers):
+        assert "benchmarks" not in lesson and "benchmark" not in lesson["optional"] and lesson["legacy"] == ["benchmark"]
+    assert isolate["optional"] == ["variable", "domain", "prompt", "graph", "steps"]
     assert powers["required"] == ["statement"] and powers["forms"] == ["x^2=p", "x^3=q"]
     assert powers["max_magnitude"] == 2**32 - 1
     assert set(schema["response"]["kinds"]) == {"fraction", "decimal", "money", "mixed", "scientific", "set", "list", "expanded", "factored", "isolated"}
