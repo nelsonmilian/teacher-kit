@@ -25,9 +25,11 @@ SKILLS = KIT / "skills"
 
 # skill: (scripts from src/, files and folders from reference/)
 # "web" means the page kit in web/, which lands in scripts/web/. Its tests stay behind.
-PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "lookup.py", "privacy_scan.py", "web", "web/wasm/math_engine.wasm"]
+PAGE = ["pack_file.py", "shared.py", "build_page.py", "check_answers.mjs", "play_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "lookup.py", "privacy_scan.py", "web",
+        "web/wasm/math_engine.wasm"]
 # What checks a few items given in a chat, with no page: check_answers.mjs --items, which reads them with pack_file.py.
-ITEMS = ["check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "pack_file.py", "lookup.py", "privacy_scan.py", "web/core.js", "web/wasm/math_engine.wasm"]
+ITEMS = ["check_answers.mjs", "play_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "pack_file.py", "shared.py", "lookup.py", "privacy_scan.py", "web/core.js",
+         "web/wasm/math_engine.wasm"]
 # The standards catalogs, which lookup.py reads to check what a pack, a plan or an items file cites: every skill
 # whose scripts read a citation has them.
 STANDARDS = "standards"
@@ -44,10 +46,10 @@ NEEDS = {
     "math-engine": (ITEMS, [STANDARDS, "pack-format.md", "math-engine.md"]),
     "story-lesson": (PAGE, [STANDARDS, "topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "math-engine.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], [STANDARDS, "topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md"]),
-    "lesson-plan": (["lesson_plan.py", "pack_file.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "web", "web/wasm/math_engine.wasm"],
+    "lesson-plan": (["lesson_plan.py", "pack_file.py", "shared.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "play_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "web", "web/wasm/math_engine.wasm"],
                     [STANDARDS, "topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "best-alignment.json", "NOTICE.md", "from-a-standard.md",
                      "pack-format.md"]),
-    "standards-map": (["build_map.py", "lookup.py", "web/map.js", "web/map.css"], [STANDARDS, "topics", "best-math.json", "best-access.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
+    "standards-map": (["build_map.py", "shared.py", "lookup.py", "web/map.js", "web/map.css"], [STANDARDS, "topics", "best-math.json", "best-access.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
 }
 
 

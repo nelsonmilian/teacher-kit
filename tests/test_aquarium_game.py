@@ -2,6 +2,7 @@
 import json
 import re
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -39,12 +40,14 @@ def test_game_html_uses_pinned_jsdelivr_threejs_and_allowed_urls():
 
 def test_game_missions_match_rust_wasm_verified_pack_answers_units_and_traps():
     pack = tomllib.loads(PACK.read_text(encoding="utf-8"))
-    wasm = subprocess.run(
-        ["node", str(ROOT / "src" / "math_engine.mjs"), "pack", str(PACK)],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+    # The sample is written in format version 2: pack_file.py reads it and hands the engine its math, as a page's build does.
+    math = subprocess.run([sys.executable, str(ROOT / "src" / "pack_file.py"), "--json", str(PACK)],
+                          capture_output=True, text=True, check=True).stdout
+    engine = (ROOT / "src" / "math_engine.mjs").as_uri()
+    script = (f"import {{ loadMathEngineWasm }} from {json.dumps(engine)}; const kit = await loadMathEngineWasm(); "
+              "let raw = ''; for await (const chunk of process.stdin) raw += chunk; "
+              "process.stdout.write(JSON.stringify(kit.checkPackJson(raw)));")
+    wasm = subprocess.run(["node", "--input-type=module", "-e", script], input=math, capture_output=True, text=True, check=True)
     report = json.loads(wasm.stdout)
     assert report["ok"]
     by_id = {row["id"]: row for row in report["results"]}

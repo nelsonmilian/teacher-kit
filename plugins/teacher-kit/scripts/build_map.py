@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from lookup import PRACTICES, load_access
+from shared import code_safe, json_safe
 
 HERE = Path(__file__).resolve().parent
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
@@ -173,7 +174,7 @@ def data(mapping):
 
 
 def _safe_json(value):
-    return json.dumps(value, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\u0021--")
+    return json_safe(json.dumps(value, ensure_ascii=False))
 
 
 BODY = """<div class="map-wrap">
@@ -209,7 +210,7 @@ def build(mapping=None, fragment=False):
     """Return the map page as text."""
     payload = data(mapping if mapping is not None else mapping_on_disk())
     css = (WEB / "map.css").read_text(encoding="utf-8")
-    script = (WEB / "map.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
+    script = code_safe((WEB / "map.js").read_text(encoding="utf-8"))
     head = "\n".join([
         "<title>Standards Map</title>",
         '<meta name="claude:viewport-fit-sides" content="cover">',

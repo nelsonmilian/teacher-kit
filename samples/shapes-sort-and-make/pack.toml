@@ -1,7 +1,11 @@
+format_version = 2
 checker = "dsl"
 grade = "PK"
 sheet = "young"                    # the sheet for children who do not read yet: an adult reads each direction aloud
 langs = ["en", "es"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.D.1", "V.D.2", "V.D.3"]
 
 [theme]
 base = "classic"
@@ -22,23 +26,6 @@ es = "Triángulos y otras figuras"
 [for_adult]
 en = "Telling triangles, squares and circles apart, whatever their size or the way they are turned. Do the two activities with the cards first. Read each direction on the sheet aloud, once."
 es = "Distinguir triángulos, cuadrados y círculos, sin importar su tamaño ni cómo estén girados. Haga primero las dos actividades con las tarjetas. Lea cada instrucción de la hoja en voz alta, una vez."
-
-# Florida's standards for four-year-olds are not B.E.S.T. benchmarks, so each is cited with its wording.
-# These three lines are what `lookup.py benchmark shapes --grade PK` prints.
-[[standard]]
-code = "V.D.1"
-from = "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017)"
-text = "Recognize and name circles, squares, triangles and rectangles of different sizes and turned different ways."
-
-[[standard]]
-code = "V.D.2"
-from = "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017)"
-text = "Describe and sort flat and solid shapes by features such as size, sides and corners."
-
-[[standard]]
-code = "V.D.3"
-from = "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017)"
-text = "Make a flat shape from other shapes, such as a rectangle from two squares."
 
 # ---------- things to do: a card for the adult who leads each one ----------
 

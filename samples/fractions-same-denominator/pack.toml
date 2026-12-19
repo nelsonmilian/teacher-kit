@@ -3,9 +3,12 @@
 #
 # Each problem states its answer and carries a check: a few lines of Python that work the
 # answer out. The kit refuses to hand out a pack until every check agrees with its answer.
+format_version = 2
 checker = "dsl"
 grade = 4
-benchmarks = ["MA.4.FR.2.2"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.4.FR.2.2"]
 
 [title]
 en = "Adding and subtracting with the same denominator"

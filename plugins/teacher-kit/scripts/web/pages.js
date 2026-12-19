@@ -18,7 +18,7 @@
     en: {
       worksheet: "Worksheet", key: "Answer key", name: "Name", date: "Date", answer: "Answer", hint: "Hint",
       gap: "What this set works on", grade: "Grade {} content", highSchool: "High school content", kindergarten: "Kindergarten content",
-      benchmarks: "Florida B.E.S.T. benchmarks", standards: "Standards", practices: "Florida thinking and reasoning practices",
+      benchmarks: "Standards", standards: "Standards", practices: "Thinking and reasoning practices",
       solution: "One way to solve it", glance: "Answers at a glance", example: "Here's how", showWork: "Show your work:",
       directions: "Show your work in the grid under each problem.",
       language: "English", practice: "Practice", stretch: "Stretch", challenge: "Challenge", score: "Score", theme: "Classic", trap: "The gap gives",
@@ -41,8 +41,8 @@
       highSchool: "Contenido de bachillerato (high school)", kindergarten: "Contenido de kínder", language: "Español",
       practice: "Práctica", stretch: "Un paso más",
       challenge: "Reto", score: "Puntos", theme: "Clásico", trap: "El error da",
-      benchmarks: "Puntos de referencia B.E.S.T. de Florida", standards: "Estándares", solution: "Una manera de resolverlo",
-      practices: "Prácticas de pensamiento y razonamiento de Florida",
+      benchmarks: "Estándares", standards: "Estándares", solution: "Una manera de resolverlo",
+      practices: "Prácticas de pensamiento y razonamiento",
       glance: "Respuestas de un vistazo", example: "Así se hace", showWork: "Muestra tu trabajo:", directions: "Muestra tu trabajo en la cuadrícula debajo de cada problema.",
       lookFor: "Qué buscar", notChecked: "Ningún programa puede revisar esta respuesta. Lea el razonamiento del estudiante.",
       statement: "Afirmaciones", reason: "Razones",
@@ -415,8 +415,8 @@
 
   // What a pack cites, grouped by framework, as pack_file.py resolved it from the standards catalogs: in each group
   // its standards and its practices, each with its heading in every language and its codes with their links. A
-  // pack drawn without them, as a test draws one, has its Florida codes in benchmarks and practices, their links in
-  // benchmark_links and the kit's words for their headings.
+  // pack drawn without them, as a test draws one, has its codes in benchmarks and practices, their links in
+  // benchmark_links and the kit's neutral words for their headings. A catalog's own heading is always its.
   var LINK_URL = /^https:\/\/[^\s"'<>]+$/;
   function citeGroups(pack) {
     var given = pack && pack.citations && Array.isArray(pack.citations.groups) ? pack.citations.groups : null;
@@ -1741,14 +1741,14 @@
     ]).filter(Boolean).join("\n");
   }
 
-  // Florida codes high school benchmarks MA.912: one band for grades 9 to 12, called high school, not "grade 912".
+  // High school as one band, written HS or as Florida's codes write it (MA.912), is called high school, not "grade 912".
   // Kindergarten is MA.K, called kindergarten, not "grade K".
   // words: the language's words (wordsFor); without them, the kit's own for en and es.
   function gradeName(lang, grade, words) {
     words = words || WORDS[lang] || WORDS.en;
     if (isKindergarten(grade)) { return words.kindergarten; }
     if (isPreK(grade)) { return words.preK; }
-    return Number(grade) === 912 ? words.highSchool : words.grade.replace("{}", NOW.numbers ? counted(grade, lang) : grade);
+    return /^\s*(HS|912)\s*$/i.test(String(grade)) ? words.highSchool : words.grade.replace("{}", NOW.numbers ? counted(grade, lang) : grade);
   }
 
   // What a key needs of the checks, from their results: traps, what each known mistake leads to, by the id of its

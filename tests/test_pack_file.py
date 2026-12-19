@@ -5836,3 +5836,89 @@ def test_chat_figure_templates_preserve_label_normalization_and_validate_the_fil
     item["_figure_template"] = {"dice": ["{given.a}", "{given.b}"]}
     with pytest.raises(pack_file.PackError, match="_figure_template"):
         pack_file.check_items({"item": [item]})
+
+
+# --- What a pack writes in a language of its own, and the places it fills in -------------------------------------
+
+def test_cards_to_match_read_number_words_a_pack_gives_for_its_own_language(tmp_path):
+    cards = '\n[[material]]\nmatch = 2\npieces = [{ label = "twa" }, 3, { label = "ven senk" }, 25]\n[material.title]\nht = "Pè yo"\n'
+    printed = MANGOES.replace("[words.ht]\n", '[words.ht]\nmaterials = "Pou enprime"\ncutOut = "Koupe chak moso."\n', 1) + NUMBER_WORDS
+    assert pack_file.load(write(tmp_path, printed + cards))["material"][0]["match"] == 2
+    with pytest.raises(pack_file.PackError, match=re.escape("pieces 1 to 2 are a set to match, and they show 5 and 3")):
+        pack_file.load(write(tmp_path, printed + cards.replace('"twa"', '"senk"')))
+    with pytest.raises(pack_file.PackError, match="the math engine reads no one number"):
+        pack_file.load(write(tmp_path, printed + cards.replace('"twa"', '"kat"')))
+
+
+@pytest.mark.parametrize("change, said", [
+    (lambda s: s.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Maya ran 3/5 of a mile and then 4/5 of a mile: {}."'),
+     "its text has {}, the place where the key prints the checked answer, and the answer is printed in solution and key_figure only"),
+    (lambda s: s.replace('en = ["A.", "B.", "C."]', 'en = ["A {}.", "B.", "C."]', 1), "its hints has {}"),
+    (lambda s: s.replace('en = "Draw both distances on one bar of fifths."', 'en = "Draw {} on one bar of fifths."'), "its work has {}"),
+    (lambda s: s.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Maya ran { } of a mile."'), "its text has { }"),
+    (lambda s: s.replace('en = ["A.", "B.", "C."]', 'en = ["Look at {math}.", "B.", "C."]', 1), "its hints has {math}, which prints the math statement"),
+    (lambda s: s.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Find { math }."'), "its text has { math }. Write {math}"),
+    (lambda s: s.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Find {math}."'), "{math} needs a math statement"),
+])
+def test_a_place_the_kit_fills_in_is_written_only_where_it_is_filled_in(tmp_path, change, said):
+    """{} and {math} anywhere else would print on the page as they are written."""
+    with pytest.raises(pack_file.PackError, match=re.escape(said)):
+        pack_file.load(write(tmp_path, change(GOOD)))
+
+
+def test_latex_braces_are_latex_and_not_places(tmp_path):
+    body = GOOD.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', "en = 'Maya ran \\(\\frac{3}{5}\\) of a mile and then \\(\\frac{4}{5}\\) of a mile.'")
+    assert "frac{3}{5}" in pack_file.load(write(tmp_path, body))["problem"][0]["text"]["en"]
+
+
+def test_a_list_answer_may_state_more_than_nine_things_and_each_has_its_place(tmp_path):
+    answer = ", ".join(str(n) for n in range(1, 12))
+    body = GOOD.replace('answer = "1 2/5"\ncheck = "F(3, 5) + F(4, 5)"', f'answer = "{answer}"\ncheck = "range(1, 12)"') \
+        .replace('"3 fifths and 4 fifths are 7 fifths."', '"The tenth is {answer.10} and the eleventh {answer.11}."') \
+        .replace('"3 quintos y 4 quintos son 7 quintos."', '"El décimo es {answer.10} y el undécimo {answer.11}."')
+    assert pack_file.load(write(tmp_path, body))["problem"][0]["answer"] == answer
+    with pytest.raises(pack_file.PackError, match=re.escape("writes {answer.12}, the thing numbered 12 of a list answer, and the answer states 11")):
+        pack_file.load(write(tmp_path, body.replace("{answer.11}", "{answer.12}")))
+
+
+def test_every_unknown_field_and_every_problem_that_is_wrong_is_said_at_once(tmp_path):
+    with pytest.raises(pack_file.PackError) as caught:
+        pack_file.load(write(tmp_path, "colour = 1\nsize = 2\n" + GOOD))
+    assert "has colour, which is not one of its fields" in str(caught.value) and "has size, which is not one of its fields" in str(caught.value)
+    second = GOOD[GOOD.index("[[problem]]"):].replace('id = "p1"', 'id = "p2"').replace('level = "practice"', 'level = "hard"')
+    with pytest.raises(pack_file.PackError) as caught:
+        pack_file.load(write(tmp_path, GOOD.replace('form = "direct"', 'form = "sideways"') + second))
+    said = str(caught.value)
+    assert said.startswith("Problem p1 has form 'sideways'") and "Problem p2 has level 'hard'" in said
+
+
+def test_the_grade_helpers_are_one_for_the_pack_and_the_plan():
+    import lesson_plan
+    import shared
+    assert pack_file.is_pre_k is lesson_plan.is_pre_k is shared.is_pre_k
+    assert pack_file.is_kindergarten is lesson_plan.is_kindergarten is shared.is_kindergarten
+    assert [shared.is_high_school(grade) for grade in ("HS", "hs", 912, "912", 9, 12, "K")] == [True, True, True, True, False, False, False]
+
+
+ITEM = {"id": "retry", "text": {"en": "Find 2/3 + 1/6."}, "answer": "5/6", "check": "F(2, 3) + F(1, 6)"}
+
+
+def test_an_item_writes_its_places_only_where_they_are_filled_in():
+    assert pack_file.check_items({"langs": ["en"], "item": [ITEM]})["problem"][0]["answer"] == "5/6"
+    for text, said in (("Find {}.", "its text has {}"), ("Find {answer.1}.", "writes {answer.1}"),
+                       ("Find {math}.", "{math} needs a math statement"), ("Find {kept.sum}.", "its text writes {kept.sum}")):
+        with pytest.raises(pack_file.PackError, match=re.escape(said)):
+            pack_file.check_items({"langs": ["en"], "item": [dict(ITEM, text={"en": text})]})
+
+
+def test_a_version_two_items_file_naming_a_lessons_benchmark_is_warned_and_a_benchmark_is_a_code():
+    lesson = {"math": {"operation": "isolate", "statement": "3x + 2 = 5", "benchmark": "MA.7.AR.2.2"}}
+    warnings = []
+    pack_file.check_items({"format_version": 2, "item": [lesson]}, warnings=warnings)
+    assert warnings == [pack_file.MATH_BENCHMARK_WARNING]
+    warnings = []
+    pack_file.check_items({"item": [lesson]}, warnings=warnings)
+    assert warnings == [], "format version 1 is read as it always was"
+    for junk in ("", 7, ["MA.7.AR.2.2"]):
+        with pytest.raises(pack_file.PackError, match=re.escape("math.benchmark is a code in quotes")):
+            pack_file.check_items({"item": [{"math": dict(lesson["math"], benchmark=junk)}]})

@@ -24,6 +24,7 @@ from pathlib import Path
 import lookup
 import pack_file
 from pack_file import PackError
+from shared import code_safe as _code_safe, json_safe as _json_safe
 
 HERE = Path(__file__).resolve().parent
 # Inside the plugin the web files sit next to this script; in the repository they are in web/.
@@ -32,25 +33,21 @@ WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
 IMAGE_SHARED = 1024
 _IMAGE = re.compile(r"data:image/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{%d,}" % IMAGE_SHARED)
 FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
-_LESSON = re.compile(r"^\s*export\s+default\s+async\s+function\s+lesson\s*\(\s*k\s*,\s*M\s*\)", re.M)
-_STORY = re.compile(r"^\s*export\s+default\s+function\s+story\s*\(\s*S\s*\)", re.M)
+# What a lesson and a story must be, in the one file check_answers.mjs reads too.
+PLAY_RULES = json.loads((HERE / "play_rules.json").read_text(encoding="utf-8"))
+_LESSON = re.compile(PLAY_RULES["lesson"]["head"], re.M)
+_STORY = re.compile(PLAY_RULES["story"]["head"], re.M)
 # manim-web classes/helpers verified broken or unsupported in the kit's player.
-BANNED_MANIM = (
-    "Circumscribe", "Flash", "FocusOn", "ShowPassingFlash", "Broadcast",
-    "DoubleArrow", "CurvedArrow", "ArcBetweenPoints", "BulletedList",
-    "setColorByGradient", "Histogram", "BoxPlot", "ScatterPlot", "BarChart",
-    "PieChart", "ValueTracker", "alwaysRedraw", "addUpdater", "TracedPath",
-    "makeDraggable", "makeSlider", "makeClickable", "BraceLabel", "LabeledLine",
-)
+BANNED_MANIM = tuple(PLAY_RULES["banned_manim"])
 _BANNED_MANIM_RE = re.compile(r"\b(" + "|".join(BANNED_MANIM) + r")\b")
 _DIRECT_TEXT_RE = re.compile(r"\bM\.(Text|MathTex)\b")
 # The math a lesson or a story used to work out as it played. It is declared in checked now, and the build works it out.
 _ENGINE_RE = re.compile(r"\b(?:k|S)\.(?:F|value|confirm)\b|(?<![.\w$])F\s*\(|\{[^{}]*\bF\b[^{}]*\}\s*=\s*(?:k|S)\b")
-_CHECKED = re.compile(r"^([ \t]*)export\s+(const\s+checked\s*=)", re.M)
+_CHECKED = re.compile(PLAY_RULES["checked"], re.M)
 _OTHER_EXPORT = re.compile(r"\bexport\b(?!\s+default\s+(?:async\s+)?function\s+(?:lesson|story)\b)(?!\s+const\s+checked\b)")
 _TEX_CALL_RE = re.compile(r"\bk\.tex\(\s*([\"'])((?:\\.|(?!\1).)*)\1")
-STORY_LOOKS = ("flat", "sketch", "paper", "chalk")
-STORY_EASES = ("sineInOut", "smooth", "expoOut", "backOut", "longTail", "linear")
+STORY_LOOKS = tuple(PLAY_RULES["story_looks"])
+STORY_EASES = tuple(PLAY_RULES["story_eases"])
 _STORY_LOOK_RE = re.compile(r"\blook\s*:\s*[\"']([^\"']+)[\"']")
 _CAMERA_EASE_RE = re.compile(r"\[\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*,\s*[\"']([^\"']+)[\"']\s*\]")
 
@@ -73,11 +70,6 @@ BODY = """<div class="kit-wrap">
   <section class="kit-panel" id="kit-panel-key" hidden><div id="kit-key"></div></section>
   <section class="kit-panel" id="kit-panel-checks" hidden><div id="kit-checks"></div></section>
 </div>"""
-
-
-def _json_safe(text):
-    """JSON inside a <script> element: escape every "</" (a valid JSON escape), so nothing can close the element."""
-    return text.replace("</", "<\\/").replace("<!--", "<\\u0021--")
 
 
 def drawn(payload, mode="--page", extra=(), why="Its answers are checked here, before the page is built"):
@@ -109,19 +101,16 @@ def shared_images(text):
     return _IMAGE.sub(keep, text), images
 
 
-def _code_safe(text):
-    """JavaScript inside a <script> element: only the sequences that would close or comment it are escaped.
-    A blanket "</" escape would change regular expressions such as /</g."""
-    return re.sub(r"</(script)", r"<\\/\1", text, flags=re.I).replace("<!--", "<\\!--")
-
-
 def _strip_js_comments(source):
-    return re.sub(r"//[^\n]*|/\*.*?\*/", "", source, flags=re.S)
+    """A lesson's or a story's code with its comments taken out and its strings as they are: // in a string, as in a
+    link, is part of the string and not a comment."""
+    return _code_only(source, keep_strings=True)
 
 
-def _code_only(source):
+def _code_only(source, keep_strings=False):
     """A lesson's or a story's code with its comments and the text of its strings taken out, for a rule about what the
-    code calls: F( in a string is a word, not a call. What a template string works out in ${ } stays."""
+    code calls: F( in a string is a word, not a call. What a template string works out in ${ } stays. keep_strings:
+    take out the comments alone."""
     out, at, n = [], 0, len(source)
     while at < n:
         if source.startswith("//", at):
@@ -147,10 +136,11 @@ def _code_only(source):
                 while end < n and depth:
                     depth += {"{": 1, "}": -1}.get(source[end], 0)
                     end += 1
-                out.append(" " + _code_only(source[start:end - 1]) + " ")
+                if not keep_strings:
+                    out.append(" " + _code_only(source[start:end - 1]) + " ")
             else:
                 end += 1
-        out.append(quote * 2)
+        out.append(source[at:end + 1] if keep_strings else quote * 2)
         at = end + 1
     return "".join(out)
 
@@ -174,7 +164,7 @@ _SAY_SINGLE_RE = re.compile(r"\bk\.say\(\s*([\"'])(?:\\.|(?!\1).)*\1\s*\)")
 def check_lesson_source(source, lang_count=1):
     """Static checks for lesson.js enforcing rules previously held only in animation-guide.md."""
     if not _LESSON.search(source):
-        raise PackError("A lesson file must define one function: export default async function lesson(k, M) { ... }")
+        raise PackError(PLAY_RULES["lesson"]["needs"])
     code = _strip_js_comments(source)
     banned = sorted(set(_BANNED_MANIM_RE.findall(code)))
     if banned:
@@ -198,7 +188,7 @@ def check_lesson_source(source, lang_count=1):
 def check_story_source(source):
     """Static checks for story.js: the rules a story must follow before it is built."""
     if not _STORY.search(source):
-        raise PackError("A story file must define one function: export default function story(S) { ... }")
+        raise PackError(PLAY_RULES["story"]["needs"])
     code = _strip_js_comments(source)
     for key in ("beats", "camera", "draw"):
         if not re.search(rf"\b{key}\b", code):
@@ -374,7 +364,8 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     body = "\n".join([BODY, *data, *scripts])
     if fragment:
         return head + "\n" + body + "\n"
-    return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+    # The page is in the language it opens in before its script runs, which keeps the document's language in step.
+    return (f'<!doctype html>\n<html lang="{html.escape(opens)}">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
             f"{head}\n</head>\n<body>\n{body}\n</body>\n</html>\n")
 

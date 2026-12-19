@@ -27,10 +27,12 @@ import { loadMathEngineWasm, reportToKitResults } from "./math_engine.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const web = existsSync(join(here, "web")) ? join(here, "web") : join(here, "..", "web");
 let wasmKitPromise = null;
-// How a lesson's and a story's files begin, and the math each declares beside its function.
-const LESSON_HEAD = /^\s*export\s+default\s+async\s+function\s+lesson\s*\(\s*k\s*,\s*M\s*\)/m;
-const STORY_HEAD = /^\s*export\s+default\s+function\s+story\s*\(\s*S\s*\)/m;
-const CHECKED_HEAD = /^([ \t]*)export\s+(const\s+checked\s*=)/m;
+// How a lesson's and a story's files begin, and the math each declares beside its function: in play_rules.json, which
+// build_page.py reads for the same rules.
+const PLAY_RULES = JSON.parse(readFileSync(join(here, "play_rules.json"), "utf8"));
+const LESSON_HEAD = new RegExp(PLAY_RULES.lesson.head, "m");
+const STORY_HEAD = new RegExp(PLAY_RULES.story.head, "m");
+const CHECKED_HEAD = new RegExp(PLAY_RULES.checked, "m");
 // A pack's answers, checked by the Rust engine, with what its page draws and typesets checked beside them.
 async function checkWithWasm(text) {
   wasmKitPromise = wasmKitPromise || loadMathEngineWasm();
@@ -240,8 +242,7 @@ function numberOf(value) {
 async function readPlay(kind, path, langs, order, colors) {
   const source = readFileSync(path, "utf8"), head = kind === "story" ? STORY_HEAD : LESSON_HEAD;
   if (!head.test(source)) {
-    return { notes: [kind === "story" ? "A story file must define one function: export default function story(S) { ... }"
-      : "A lesson file must define one function: export default async function lesson(k, M) { ... }"] };
+    return { notes: [PLAY_RULES[kind].needs] };
   }
   const sandbox = vm.createContext({}, { microtaskMode: "afterEvaluate" });
   vm.runInContext("var window = globalThis;", sandbox);

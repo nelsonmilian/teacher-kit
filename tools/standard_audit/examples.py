@@ -24,6 +24,9 @@ import tomllib
 
 import capabilities
 from files import HERE, ROOT, WASM, digest
+
+sys.path.insert(0, str(ROOT/"src"))
+import lookup  # noqa: E402  the kit's catalogs, which say what a pack cites in any format version
 from rust_proof.verify import CLAIMS
 
 PACKS = ROOT/"tests/fixtures/k8"
@@ -44,6 +47,18 @@ _reports = {}
 
 def pack_path(code):
     return PACKS/f"{code}.toml"
+
+
+def cited(path):
+    """The standards a pack cites, codes only, as the catalogs resolve them: format version 1's benchmarks or version
+    2's [cite], from any framework. A practice is not a standard the pack is for. None where it cites none."""
+    table = tomllib.loads(path.read_text(encoding="utf-8"))
+    version, said = lookup.format_version(table, path.name)
+    cite, wrong = lookup.citations(table, version or 1, "pack")
+    if said or wrong:
+        raise ValueError(f"{path.name}: {said or ' '.join(wrong)}")
+    codes = [one["code"] for _, entries in lookup.resolve(cite) for one in entries if one["kind"] in lookup.CONTENT]
+    return codes or None
 
 
 def carriers(capability):
@@ -113,7 +128,7 @@ def reports(codes):
         said = json.loads(subprocess.check_output(["node", REPORTER], input=json.dumps(request), text=True))
         _reports.clear()
         # What the pack cites never goes to the math engine, so it is read from the file the review holds.
-        cites = {code: tomllib.loads(pack_path(code).read_text(encoding="utf-8")).get("benchmarks") for code in codes}
+        cites = {code: cited(pack_path(code)) for code in codes}
         _reports[key] = {code: dict(request[code], report=said[code], answer_box=box, cites=cites[code]) for code in codes}
     return _reports[key]
 

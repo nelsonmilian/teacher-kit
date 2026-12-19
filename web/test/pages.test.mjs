@@ -139,6 +139,9 @@ test("high school content (Florida's grade code 912) is called high school, not 
   assert.doesNotMatch(sheet("en", high), /912/);
   assert.match(sheet("es", high), /bachillerato/);
   assert.equal(P.gradeName("en", 912), "High school content");
+  assert.equal(P.gradeName("en", "HS"), "High school content");
+  assert.equal(P.gradeName("en", "hs"), "High school content");
+  assert.equal(P.gradeName("en", 10), "Grade 10 content");
   assert.equal(P.gradeName("en", 5), "Grade 5 content");
 });
 
@@ -794,14 +797,16 @@ test("a standard from anywhere is named at the foot of each sheet, by its code o
 });
 test("the key prints each such standard in full: its code, its wording and whose it is", () => {
   const page = key("en", { ...ENGLISH, standard: OTHER });
-  assert.ok(page.includes("Florida B.E.S.T. benchmarks: MA.4.FR.2.2"));
+  // A pack drawn without the citations pack_file.py resolves has the kit's neutral words; a catalog names its own.
+  assert.ok(page.includes("Standards: MA.4.FR.2.2"));
+  assert.ok(!page.includes("Florida"));
   assert.match(page, /<div class="standards small"><p><b>Standards<\/b><\/p>/);
   assert.ok(page.includes("<li><b>K.CC.B.4</b> Connect counting to cardinality. <i>Common Core State Standards for Mathematics</i></li>"));
   assert.ok(page.includes("<li>Counts a group of up to ten things &amp; says how many. <i>Our school's &lt;b&gt;pre-K&lt;/b&gt; goals</i></li>"));
   assert.ok(!key("en", ENGLISH).includes('class="standards'), "a pack with none prints no such heading");
   const practised = { ...ENGLISH, practices: ["MA.K12.MTR.6.1"] };
-  assert.ok(key("en", practised).includes("Florida thinking and reasoning practices: MA.K12.MTR.6.1"));
-  assert.ok(key("es", { ...only(PACK, "es"), langs: ["es"], practices: ["MA.K12.MTR.6.1"] }).includes("Prácticas de pensamiento y razonamiento de Florida: MA.K12.MTR.6.1"));
+  assert.ok(key("en", practised).includes("Thinking and reasoning practices: MA.K12.MTR.6.1"));
+  assert.ok(key("es", { ...only(PACK, "es"), langs: ["es"], practices: ["MA.K12.MTR.6.1"] }).includes("Prácticas de pensamiento y razonamiento: MA.K12.MTR.6.1"));
   assert.deepEqual(P.cited(practised), ["MA.4.FR.2.2", "MA.K12.MTR.6.1"]);
   assert.ok(!key("en", ENGLISH).includes("reasoning practices"), "a pack with none prints no such line");
   const alone = key("en", { ...ENGLISH, benchmarks: [], standard: OTHER });

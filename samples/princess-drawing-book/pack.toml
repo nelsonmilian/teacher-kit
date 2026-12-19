@@ -2,15 +2,18 @@
 # the back. Its pictures print in outline, to be colored in. Every kindergarten benchmark has a chapter, and each page
 # is a moment of one story: a year with Princess Lila and Pip, her little dragon. Build it in one language at a time,
 # --lang en or --lang es, for two books.
+format_version = 2
 checker = "dsl"
 grade = "K"
 sheet = "book"
 langs = ["en", "es"]
 paper = "letter"
-benchmarks = ["MA.K.NSO.1.1", "MA.K.NSO.1.2", "MA.K.NSO.1.3", "MA.K.NSO.1.4", "MA.K.NSO.2.1", "MA.K.NSO.2.2", "MA.K.NSO.2.3",
-              "MA.K.NSO.3.1", "MA.K.NSO.3.2", "MA.K.AR.1.1", "MA.K.AR.1.2", "MA.K.AR.1.3", "MA.K.AR.2.1", "MA.K.M.1.1",
-              "MA.K.M.1.2", "MA.K.M.1.3", "MA.K.GR.1.1", "MA.K.GR.1.2", "MA.K.GR.1.3", "MA.K.GR.1.4", "MA.K.GR.1.5",
-              "MA.K.DP.1.1"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.K.NSO.1.1", "MA.K.NSO.1.2", "MA.K.NSO.1.3", "MA.K.NSO.1.4", "MA.K.NSO.2.1",
+                          "MA.K.NSO.2.2", "MA.K.NSO.2.3", "MA.K.NSO.3.1", "MA.K.NSO.3.2", "MA.K.AR.1.1",
+                          "MA.K.AR.1.2", "MA.K.AR.1.3", "MA.K.AR.2.1", "MA.K.M.1.1", "MA.K.M.1.2", "MA.K.M.1.3",
+                          "MA.K.GR.1.1", "MA.K.GR.1.2", "MA.K.GR.1.3", "MA.K.GR.1.4", "MA.K.GR.1.5", "MA.K.DP.1.1"]
 
 [layout]
 orientation = "portrait"
@@ -47,57 +50,57 @@ es = "Matemáticas de kínder para contar, dibujar y colorear"
 
 [[chapter]]
 id = "count"
-benchmarks = ["MA.K.NSO.1.1", "MA.K.NSO.1.2"]
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1", "MA.K.NSO.1.2"] }
 title = { en = "Counting in the castle", es = "Contamos en el castillo" }
 
 [[chapter]]
 id = "parade"
-benchmarks = ["MA.K.NSO.1.3"]
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.3"] }
 title = { en = "The royal parade", es = "El desfile real" }
 
 [[chapter]]
 id = "compare"
-benchmarks = ["MA.K.NSO.1.4", "MA.K.NSO.2.3"]
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.4", "MA.K.NSO.2.3"] }
 title = { en = "More or fewer?", es = "¿Más o menos?" }
 
 [[chapter]]
 id = "shapes"
-benchmarks = ["MA.K.GR.1.1", "MA.K.GR.1.2", "MA.K.GR.1.4"]
+cite = { "us-fl.best-math-2025" = ["MA.K.GR.1.1", "MA.K.GR.1.2", "MA.K.GR.1.4"] }
 title = { en = "Shapes all around", es = "Figuras por todas partes" }
 
 [[chapter]]
 id = "solids"
-benchmarks = ["MA.K.GR.1.1", "MA.K.GR.1.3"]
+cite = { "us-fl.best-math-2025" = ["MA.K.GR.1.1", "MA.K.GR.1.3"] }
 title = { en = "Shapes you can hold", es = "Figuras que puedes tocar" }
 
 [[chapter]]
 id = "build"
-benchmarks = ["MA.K.GR.1.5"]
+cite = { "us-fl.best-math-2025" = ["MA.K.GR.1.5"] }
 title = { en = "Build with shapes", es = "Construye con figuras" }
 
 [[chapter]]
 id = "measure"
-benchmarks = ["MA.K.M.1.1", "MA.K.M.1.2", "MA.K.M.1.3"]
+cite = { "us-fl.best-math-2025" = ["MA.K.M.1.1", "MA.K.M.1.2", "MA.K.M.1.3"] }
 title = { en = "Tall and small", es = "Alto y bajito" }
 
 [[chapter]]
 id = "sort"
-benchmarks = ["MA.K.DP.1.1"]
+cite = { "us-fl.best-math-2025" = ["MA.K.DP.1.1"] }
 title = { en = "Sorting the treasure", es = "Ordenamos el tesoro" }
 
 [[chapter]]
 id = "party"
-benchmarks = ["MA.K.NSO.3.1", "MA.K.NSO.3.2", "MA.K.AR.1.3", "MA.K.AR.2.1"]
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.3.1", "MA.K.NSO.3.2", "MA.K.AR.1.3", "MA.K.AR.2.1"] }
 title = { en = "The royal tea party", es = "La merienda real" }
 
 [[chapter]]
 id = "ten"
-benchmarks = ["MA.K.AR.1.1", "MA.K.AR.1.2"]
+cite = { "us-fl.best-math-2025" = ["MA.K.AR.1.1", "MA.K.AR.1.2"] }
 title = { en = "Make ten", es = "Formamos diez" }
 
 [[chapter]]
 id = "big"
-benchmarks = ["MA.K.NSO.2.1", "MA.K.NSO.2.2"]
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.2.1", "MA.K.NSO.2.2"] }
 title = { en = "Big numbers", es = "Números grandes" }
 
 # ---------- the things this book draws ----------

@@ -1,9 +1,12 @@
 # Sample pack in the soccer theme: percents of a whole (grade 6 content).
 # Made for a student who loves soccer (fútbol). The problems are original. Teams and players are invented.
+format_version = 2
 checker = "dsl"
 grade = 6
-benchmarks = ["MA.6.AR.3.4", "MA.6.NSO.3.5"]
 theme = "soccer"
+
+[cite]
+"us-fl.best-math-2025" = ["MA.6.AR.3.4", "MA.6.NSO.3.5"]
 
 [title]
 en = "Match stats: percents"

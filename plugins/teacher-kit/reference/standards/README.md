@@ -12,7 +12,7 @@ first opens it, refuses one that is missing or does not hold to it, and checks e
 | `us-fl.early-learning-math-2017.json` | Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten: Mathematical Thinking | 23 standards |
 | `us-ca.ccssm-2013.json` | California Common Core State Standards: Mathematics (2013) | 498 standards, 9 practices |
 | `us-ma.frameworks-math-2017.json` | Massachusetts Curriculum Framework for Mathematics (2017) | 815 standards, 8 practices |
-| `us-tx.teks-math-2025.json` | Texas Essential Knowledge and Skills for Mathematics (19 TAC Chapter 111, July 2025 current rules) | 1,096 standards |
+| `us-tx.teks-math-2025.json` | Texas Essential Knowledge and Skills for Mathematics (19 TAC Chapter 111, July 2025 current rules) | 949 standards, 147 practices |
 
 The two Florida catalogs are built from the Florida reference files beside this folder (`best-math.json`,
 `best-access.json`, `early-learning-math.json` and the practices in `lookup.py`) by `tools/build_catalogs.py` in the
@@ -38,5 +38,13 @@ Notes on the data:
   Standards Navigator (for example `AI.A-SSE.A.1`). Texas identifiers are the Texas Administrative
   Code citation for each student expectation (for example `§111.26(b)(2)(A)`).
 - High-school entries in Massachusetts and Texas carry `course` and omit `levels` because the
-  frameworks assign those standards to courses rather than grades. California high-school entries
-  carry the CDE grade range expanded into `levels`.
+  frameworks assign those standards to courses rather than grades, so no grade is held against
+  them. California high-school entries carry the CDE grade range expanded into `levels`, which a
+  pack's `grade = "HS"` (or Florida's `912`) matches.
+- Texas' mathematical process standards (the "(1)" expectations of every grade and course: 84 in
+  K-8, 63 in the high school courses) are kind `practice`, printed under their own heading, like
+  California's and Massachusetts' Standards for Mathematical Practice. A lesson plan cites at least
+  one standard beside them.
+- `jurisdiction` is an ISO 3166 country code, alone or with a subdivision (`US`, `US-TX`,
+  `GB-ENG`). A framework the kit does not ship is added with its catalog file, a line in
+  `index.json`, and nothing in the code.

@@ -31,12 +31,15 @@ footer { color: var(--muted); font-size: .92rem; max-width: 42rem; }
 
 
 def level_name(grade):
-    """The level of a sample's content, in words: Florida's 912 is high school, K is kindergarten, and PK is pre-K."""
+    """The level of a sample's content, in words: HS or Florida's 912 is high school, K is kindergarten, PK is pre-K and
+    a grade from 1 to 12 is that grade."""
     if pack_file.is_pre_k(grade):
         return "Pre-K content"
     if pack_file.is_kindergarten(grade):
         return "Kindergarten content"
-    return "High school content" if grade == 912 else f"Grade {grade} content"
+    if pack_file.is_high_school(grade):
+        return "High school content"
+    return f"Grade {grade} content" if str(grade).strip() else ""
 
 
 def build(samples, out, repo=None):
@@ -53,9 +56,10 @@ def build(samples, out, repo=None):
         pack, citations = pack_file.load_cited(sample / "pack.toml")
         answers += sum(1 for problem in pack.get("problem", []) if not problem.get("open"))   # an open problem states no answer
         first = pack["langs"][0]
-        # The standards it cites, from any framework: benchmarks as format version 1 lists them, or [cite].
-        codes = pack.get("benchmarks") or [entry["code"] for group in citations["groups"]
-                                           for entry in group.get("standards", {}).get("codes", [])]
+        # The standards it cites, as the catalogs resolved them in any format version and framework, then the code of
+        # each standard from anywhere else that has one.
+        codes = [entry["code"] for group in citations["groups"] for entry in group.get("standards", {}).get("codes", [])]
+        codes += [one["code"] for one in pack.get("standard") or [] if one.get("code")]
         meta = " · ".join(part for part in (level_name(pack.get("grade", "")), ", ".join(codes)) if part)
         about = pack.get("focus") or pack.get("for_adult") or {}    # a young sheet says what it practises in its line for the adult
         # The same tabs the page shows: only the things this pack has (web/pages.js, tabsOf).
@@ -81,8 +85,8 @@ def build(samples, out, repo=None):
         "student loves, with an animated or story lesson if you want one. Each sample below is such a page.</p>\n"
         '<p class="lede"><a href="standards-map.html">Open the Standards Map</a> to choose what to teach: every Florida '
         "benchmark from kindergarten through high school, with the mistakes students commonly make on each.</p>\n" + "\n".join(cards) +
-        f"\n<footer><p>{answers} answers across {len(cards)} samples. Each page works out every answer and matches it to "
-        "its key every time it opens; a wrong one hides the key. The wording is checked by people, not by a program."
+        f"\n<footer><p>{answers} answers across {len(cards)} samples. Every answer was worked out by code and matched to "
+        "its key when its page was built. The wording is checked by people, not by a program."
         f"{source}</p></footer>\n</main>\n</body>\n</html>\n")
     (out / "index.html").write_text(page, encoding="utf-8")
     return answers

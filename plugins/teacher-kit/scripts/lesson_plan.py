@@ -24,6 +24,7 @@ from pathlib import Path
 import pack_file
 import privacy_scan
 import lookup
+from shared import code_safe as _code_safe, is_high_school, is_kindergarten, is_pre_k, json_safe as _json_safe, strings
 from lookup import PRACTICES, check_standards, format_version, unknown_fields
 
 HERE = Path(__file__).resolve().parent
@@ -61,7 +62,7 @@ PHASES = {
     "independent": ("On their own", "Por su cuenta"), "check": ("Quick check", "Comprobación rápida"),
 }
 WORDS = {
-    "en": {"goal": "Goal", "success": "How you will know", "start": "Where they start", "benchmarks": "Florida B.E.S.T. benchmarks",
+    "en": {"goal": "Goal", "success": "How you will know", "start": "Where they start", "benchmarks": "Standards",
            "standards": "Standards", "from": "From",
            "practices": "Thinking and reasoning practised", "materials": "Materials", "flow": "The lesson", "min": "min",
            "ask": "Ask", "listen": "Listen for", "skills": "Skill map", "skillsNote": "Levels: 0 unaware, 1 heard of it, 2 can follow along, "
@@ -71,7 +72,7 @@ WORDS = {
            "checking": "Working the answer out.", "confirmed": "The answer was worked out by code when this page was built.",
            "notOk": "The answer could not be confirmed. Fix the plan's check before using it.",
            "method": "Method", "print": "To print, use your browser's Print command. If you are viewing it in chat, open the file in a browser tab first."},
-    "es": {"goal": "Objetivo", "success": "Cómo lo sabrá", "start": "Punto de partida", "benchmarks": "Puntos de referencia B.E.S.T. de Florida",
+    "es": {"goal": "Objetivo", "success": "Cómo lo sabrá", "start": "Punto de partida", "benchmarks": "Estándares",
            "standards": "Estándares", "from": "De",
            "practices": "Razonamiento que se practica", "materials": "Materiales", "flow": "La lección", "min": "min",
            "ask": "Pregunte", "listen": "Escuche si", "skills": "Mapa de habilidades", "skillsNote": "Niveles: 0 no lo conoce, 1 lo ha oído, "
@@ -99,16 +100,6 @@ SOME_PLANS = ("benchmarks", "standards", "from")
 PAGE_WORDS = tuple(key for key in WORDS["en"] if key not in SOME_PLANS) + ("language", "grade", "highSchool")
 
 
-def is_kindergarten(grade):
-    """Whether a plan's grade is kindergarten: written "K", as in Florida's codes (MA.K), or 0, as the reference numbers it."""
-    return str(grade).strip().upper() in ("K", "0")
-
-
-def is_pre_k(grade):
-    """Whether a plan's grade is pre-K, content for four-year-olds: written "PK"."""
-    return str(grade).strip().upper() == "PK"
-
-
 def needed_words(plan, standards=False, practices=()):
     """The words this plan's page prints, in every language. Kindergarten and pre-K have names, so only their plans
     need those words, and a heading is needed only by a plan that has something to put under it. standards: whether
@@ -133,17 +124,6 @@ _MATH = re.compile(r"\\\((.+?)\\\)", re.S)
 
 class PlanError(Exception):
     """The plan does not hold together yet. The message says everything that needs fixing."""
-
-
-def _strings(value):
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for inner in value.values():
-            yield from _strings(inner)
-    elif isinstance(value, list):
-        for inner in value:
-            yield from _strings(inner)
 
 
 def _order(phases, wanted):
@@ -330,12 +310,14 @@ def check(plan, base_dir=None, warnings=None):
                 pack_file._check_letters(quick, "The quick check")
             except pack_file.PackError as error:
                 wrong.append(str(error))
-        # Its given numbers, its picture and its unit, read as a pack reads a problem's.
-        if any(key in quick for key in ("given", "figure", "unit")) and isinstance(quick.get("text"), dict):
+        # Its given numbers, its picture and its unit, read as a pack reads a problem's. A place in its text is read
+        # whether or not it gives any numbers: {given.name} with no given would print as it is written.
+        if isinstance(quick.get("text"), dict):
             problem = {**quick, "id": "check", "level": "practice"}
             try:
                 pack_file._check_unit(problem, "The quick check", langs)
                 given = pack_file._check_given(problem, "The quick check", langs, written=("text",), kept_in=(), stated_in=("text",))
+                pack_file._check_answer_places(problem, "The quick check", ())
                 pack_file._write_given(problem, given, "The quick check")
                 if "figure" in problem:
                     pack_file._check_figure(problem["figure"], "The quick check", langs)
@@ -344,12 +326,20 @@ def check(plan, base_dir=None, warnings=None):
             except pack_file.PackError as error:
                 wrong.append(str(error))
 
-    for value in _strings(plan):
+    # Only the quick check is filled in from what a check works out. A place anywhere else in the plan would print as
+    # it is written.
+    for where, value in strings({key: plan[key] for key in plan if key not in ("check", "words")}):
+        found = re.search(r"\{\s*(given|kept|answer|math)\b[^{}]*\}", pack_file._LATEX.sub("", value))
+        if found:
+            wrong.append(f"{where.lstrip('.')} has {found[0]}, a place that only the quick check ([check]) has filled in. "
+                         f"Write the number or the words themselves.")
+            break
+    for _, value in strings(plan):
         if _CONTROL.search(value):
             wrong.append("Some text has a control character in it. Write LaTeX such as \\frac in single quotes ('...'), where a backslash stays a backslash.")
             break
     # Skip scanning base64 data URIs for privacy false positives.
-    text_only = [s for s in _strings(plan) if not s.startswith("data:image/")]
+    text_only = [s for _, s in strings(plan) if not s.startswith("data:image/")]
     stops = sorted({finding.kind for finding in privacy_scan.scan("\n".join(text_only)) if finding.stop})
     if stops:
         wrong.append(f"The plan has something that could identify a student or family ({', '.join(stops)}). Take it out.")
@@ -482,7 +472,7 @@ def _build_parts(plan):
             return word(plan, lang, "preK")
         if not grade:
             return None
-        return word(plan, lang, "highSchool") if grade == 912 else word(plan, lang, "grade").replace("{}", str(grade))
+        return word(plan, lang, "highSchool") if is_high_school(grade) else word(plan, lang, "grade").replace("{}", str(grade))
 
     def meta_list(lang):
         return [x for x in (level_in(lang), f"{plan['minutes']} {word(plan, lang, 'min')}",
@@ -968,14 +958,6 @@ def body(plan, layout=None):
     return _body_editorial(plan, parts)
 
 
-def _code_safe(text):
-    return re.sub(r"</(script)", r"<\\/\1", text, flags=re.I).replace("<!--", "<\\!--")
-
-
-def _json_safe(text):
-    return text.replace("</", "<\\/").replace("<!--", "<\\u0021--")
-
-
 def _drawn(data):
     """Check the plan's quick check and the math in its words, and draw its quick check, pictures and answer, as
     check_answers.mjs --plan-page does: the page carries what was drawn and none of the engine that drew it."""
@@ -1022,7 +1004,8 @@ def build(path, fragment=False, layout=None, warnings=None):
     page = "\n".join([body(plan, layout=chosen), f'<script type="application/json" id="kit-plan">{_json_safe(json.dumps(data, ensure_ascii=False))}</script>', *scripts])
     if fragment:
         return head + "\n" + page + "\n"
-    return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+    # The plan opens in its first language; plan.js keeps the document's language in step as it is switched.
+    return (f'<!doctype html>\n<html lang="{html.escape(plan["langs"][0])}">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"{head}\n</head>\n<body>\n{page}\n</body>\n</html>\n")
 

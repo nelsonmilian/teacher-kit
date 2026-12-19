@@ -10,19 +10,31 @@ import { loadMathEngineWasm } from "../../src/math_engine.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
 
-test("math_engine.wasm validates every sample pack.toml schema with zero Rust/Python runtime", async () => {
+test("math_engine.wasm validates every format version 1 pack.toml schema with zero Rust/Python runtime", async () => {
   const kit = await loadMathEngineWasm();
   assert.match(kit.version(), /^\d+\.\d+\.\d+$/);
+  // The engine reads TOML in format version 1 alone: the fixtures, and three samples as version 1 wrote them.
+  const fixtures = join(ROOT, "tests", "fixtures");
+  const packs = readdirSync(fixtures).filter((name) => name.endsWith("_pack.toml")).map((name) => join(fixtures, name))
+    .concat(readdirSync(join(fixtures, "format_v1")).filter((name) => name.endsWith(".pack.toml")).map((name) => join(fixtures, "format_v1", name)));
+  for (const packPath of packs) {
+    const res = kit.validatePackToml(readFileSync(packPath, "utf8"));
+    assert.equal(res.ok, true, `${packPath}: ${res.errors.join("; ")}`);
+  }
+  assert.ok(packs.length >= 30, `expected >= 30 version 1 packs, validated ${packs.length}`);
+  // The samples are written in version 2, which pack_file.py reads and hands the engine as its math: the engine,
+  // handed one itself, says so by name and checks nothing.
   const samplesDir = join(ROOT, "samples");
   let count = 0;
   for (const name of readdirSync(samplesDir)) {
     const packPath = join(samplesDir, name, "pack.toml");
     if (!existsSync(packPath)) continue;
     const res = kit.validatePackToml(readFileSync(packPath, "utf8"));
-    assert.equal(res.ok, true, `${name}: ${res.errors.join("; ")}`);
+    assert.equal(res.ok, false, name);
+    assert.match(res.errors.join(" "), /format_version = 2, and the math engine reads TOML in format version 1 only/, name);
     count += 1;
   }
-  assert.ok(count >= 15, `expected >= 15 sample packs, validated ${count}`);
+  assert.ok(count >= 15, `expected >= 15 sample packs, read ${count}`);
 });
 
 test("math_engine.wasm enforces dimensional units, anti-restatement, cross_check distinctness, and step math", async () => {

@@ -1,6 +1,6 @@
 # Standards and the DSL: design brief
 
-Status: Phase 1 is implemented and committed at `920064b` (2026-12-18). Phase 2 is implemented (2026-12-18); what it chose is under its heading in section 4. Phase 3 is next. Section 1 records the state before Phase 1.
+Status: Phase 1 is implemented and committed at `920064b` (2026-12-18). Phase 2 is implemented at `e628e19` (2026-12-18); what it chose is under its heading in section 4. Phase 3's migration of the samples is done (2026-12-19); what is left of Phase 3 is under its heading. Section 1 records the state before Phase 1.
 
 Teacher Kit mixes three things that should stay separate:
 
@@ -206,7 +206,7 @@ Rules:
 | `same_as` relations and catalog aliases | Copy entries during catalog preparation | Duplication or code spelling errors become common |
 | Error codes, source spans, full diagnostic collection | Field paths and current messages cover most author errors | Tooling or editor integration needs machine-readable diagnostics |
 | Universal schema generation | Two contracts have two authorities, and generators stale the proof | Manual parity becomes error-prone |
-| Migrating every fixture to v2 | v2 is additive during transition | Phase 3 removes legacy fields |
+| Migrating every fixture to v2 | v2 is additive during transition; the test fixtures keep testing version 1 | Phase 3 removes legacy fields |
 | Per-page framework selection | Grouping by framework works for most packs | A pack cites frameworks the teacher does not want in one options |
 
 ## 4. Work order
@@ -260,10 +260,12 @@ What Phase 2 chose:
 
 ### Phase 3 — Cleanup and audit expansion
 
-1. Migrate samples, fixtures, and bundled skills to `[cite]`.
-2. Remove legacy `benchmarks`, `practices`, and `math.benchmark` in format version 3.
-3. Make the map, verification matrix, and audit tooling framework-aware where they are used. Keep Florida audit counts stable.
+1. Migrate samples, fixtures, and bundled skills to `[cite]`. **Samples done** (2026-12-19): all 17 sample packs and 2 sample plans are format version 2, and the pre-K sample cites Florida's early learning catalog (`V.D.1`–`V.D.3`) instead of three `[[standard]]` tables. Every sample page and plan builds byte for byte as before except that one, whose key now prints the catalog's heading and links in place of the free text. Three samples and one plan as version 1 wrote them are kept in `tests/fixtures/format_v1/`, so the parity tests still read version 1. The test fixtures stay version 1 on purpose.
+2. Remove legacy `benchmarks`, `practices`, and `math.benchmark` in format version 3. Not started: no format version 3 yet.
+3. Make the map, verification matrix, and audit tooling framework-aware where they are used. Keep Florida audit counts stable. **Partly done:** the audit's example reader resolves what a pack cites in either version through `lookup`, and the site's index reads codes from the resolved citations. The standards map (`build_map.py`, `web/map.js`) and the verification matrix stay Florida-only: they rely on Florida's code grammar (parent benchmarks, strands, topics, alignment, MTR pages), which no other catalog carries. They wait for section 3's trigger, a second framework with reviewed examples.
 4. Add California and Massachusetts reviewed rules only when reviewed examples exist.
+
+Done beside Phase 3 (2026-12-19): page and plan headings no longer name Florida when a pack cites no Florida code ("Standards", "Thinking and reasoning practices"); a page's `<html lang>` is the language it opens in; `HS` is a high school grade like `912`; a pack in a language the kit does not read gives its `[number_words]` to its pages to print too; Texas' process standards are kind `practice` with their own heading; a stray or malformed `{}`, `{ }`, `{math}`, `{given.x}` or `{answer.N}` is refused where it would print as written, in packs, items and plans; independent errors (unknown fields, bad problems) are said together; a catalog jurisdiction may be any `CC` or `CC-SUB` code; and a made-up framework works with nothing but its catalog file and a line in `index.json`.
 
 ## 5. DSL design practices
 
@@ -344,6 +346,6 @@ These were wrong or overstated in earlier versions of this brief. Keep them righ
 - Python lowering to legacy `[[standard]]` is not sufficient: it loses identity, hits the six-entry limit, and bypasses direct Rust TOML consumers. Use a canonical resolved model and separate projections.
 - The proof record fingerprints enumerated proof and runtime inputs, not every Rust file.
 - “One benchmark per example pack” applies to ordinary reviewed worksheet fixtures. Generated lessons share multi-benchmark fixtures.
-- `show_as` and `response.kind` have distinct roles. The real gap is unvalidated implications such as `isolated`, `expanded`, and `factored` needing `show_as = "math"`.
-- `{math}` is a valid placeholder and belongs in the list.
+- `show_as` and `response.kind` have distinct roles. The implications are validated: a `response.kind` of `isolated`, `expanded` or `factored` needs `show_as = "math"`, without `within` (`pack_file._check_response`).
+- `{math}` is a valid placeholder and belongs in the list. It is refused where nothing fills it in: in a hint, the work, the solution, or a problem with no math statement, and as `{ math }`.
 - An evidence tier like `bound` belongs to the audit contract, not a citation. A citation never asserts coverage.

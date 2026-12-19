@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 grade = 5
-benchmarks = ["MA.5.FR.2.1", "MA.5.AR.1.2"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.5.FR.2.1", "MA.5.AR.1.2"]
 
 [theme]
 base = "classic"

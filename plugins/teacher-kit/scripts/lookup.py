@@ -207,6 +207,8 @@ CATALOG_VERSION = 1
 KINDS = ("standard", "access_point", "practice")
 CONTENT = ("standard", "access_point")
 # reference/standards/schema.json, field by field: a test keeps the two the same.
+# Where a framework is from: a country's ISO 3166 code, then a region's and any smaller part's (US, US-FL, GB-ENG).
+JURISDICTION = r"[A-Z]{2}(-[A-Z0-9]+)*"
 CATALOG_FIELDS = ("schema_version", "id", "name", "short_name", "jurisdiction", "edition", "headings", "source",
                   "text_on_pages", "entries")
 CATALOG_REQUIRED = ("schema_version", "id", "name", "short_name", "jurisdiction", "edition", "headings", "source", "entries")
@@ -274,12 +276,13 @@ def _index(folder):
     return tuple(frameworks)
 
 
-def installed(folder=STANDARDS):
-    """The frameworks the kit has, by id, in the order a page prints them."""
-    return list(_index(str(folder)))
+def installed(folder=None):
+    """The frameworks the kit has, by id, in the order a page prints them. folder is where the catalogs are; left out,
+    the kit's own (STANDARDS), read when it is called, so a framework is added with its file and index.json alone."""
+    return list(_index(str(folder or STANDARDS)))
 
 
-def catalog(framework, folder=STANDARDS):
+def catalog(framework, folder=None):
     """One framework's catalog, checked. Raise CatalogError where the kit does not have it, or its file is missing or
     unusable: a citation is never let through unchecked."""
     known = installed(folder)
@@ -290,7 +293,7 @@ def catalog(framework, folder=STANDARDS):
                                f"the work is written to; another edition needs a kit that has it.")
         raise CatalogError(f"{framework} is not a framework the kit has. It has {', '.join(known)}: lookup.py frameworks "
                            f"lists them. {OTHER_STANDARDS}")
-    return _catalog(str(Path(folder) / f"{framework}.json"), framework)
+    return _catalog(str(Path(folder or STANDARDS) / f"{framework}.json"), framework)
 
 
 @functools.lru_cache(maxsize=None)
@@ -344,8 +347,8 @@ def catalog_problems(data, framework=None):
     for name in ("name", "short_name", "edition"):
         if name in data and not _text(data[name]):
             wrong.append(f"its {name} is not a line of text.")
-    if "jurisdiction" in data and not re.fullmatch(r"[A-Z]{2}-[A-Z]{2}", str(data["jurisdiction"])):
-        wrong.append("its jurisdiction is not a code such as US-FL.")
+    if "jurisdiction" in data and not re.fullmatch(JURISDICTION, str(data["jurisdiction"])):
+        wrong.append("its jurisdiction is not a code such as US, US-FL or GB-ENG: a country's two letters, then its parts.")
     headings = data.get("headings")
     if "headings" in data and not (isinstance(headings, dict) and "standards" in headings and set(headings) <= set(HEADING_FIELDS)
                                    and all(_lang_text(value) for value in headings.values())):
@@ -420,7 +423,7 @@ def _said(whose, line):
     return f"{whose}: {line}" if whose else line
 
 
-def read_cite(cite, whose="", folder=STANDARDS):
+def read_cite(cite, whose="", folder=None):
     """A [cite] table, framework id = [codes]. Returns ({framework: [code, ...]}, what is wrong, a line for each)."""
     shape = (f'[cite] names each framework by its id and lists the codes cited from it: "{FLORIDA}" = ["MA.6.AR.1.1"]. '
              f"lookup.py frameworks lists the ids.")
@@ -446,7 +449,7 @@ def read_cite(cite, whose="", folder=STANDARDS):
     return out, wrong
 
 
-def read_florida(table, kind, folder=STANDARDS):
+def read_florida(table, kind, folder=None):
     """benchmarks and practices, the fields format version 1 cites Florida's B.E.S.T. codes in: benchmarks its
     benchmarks and their access points, practices its thinking and reasoning practices. kind: "pack" or "plan", whose
     words differ. Returns ({FLORIDA: [code, ...]} or {}, what is wrong)."""
@@ -488,7 +491,7 @@ def legacy_warning(field, where=""):
             f'version 3 takes it out: cite them in [cite] instead, under "{FLORIDA}".')
 
 
-def citations(table, version, kind, folder=STANDARDS, warnings=None):
+def citations(table, version, kind, folder=None, warnings=None):
     """What a pack or a plan cites from the catalogs: [cite] in format version 2, and Florida's codes in benchmarks and
     practices, which version 2 still reads with a warning. kind: "pack" or "plan". Returns ({framework: [code, ...]},
     what is wrong); each warning goes on warnings, a list."""
@@ -509,7 +512,7 @@ def citations(table, version, kind, folder=STANDARDS, warnings=None):
     return cite, wrong
 
 
-def resolve(cite, folder=STANDARDS):
+def resolve(cite, folder=None):
     """Each cited code's catalog record, grouped by framework in the order the kit lists its frameworks, each group
     with its codes in the order they are cited: [(catalog, [entry, ...])]."""
     if not cite:
@@ -519,9 +522,9 @@ def resolve(cite, folder=STANDARDS):
             for framework in sorted(cite, key=order.index)]
 
 
-def florida_codes_cited(cite, folder=STANDARDS):
-    """The Florida codes a citation makes, as format version 1 lists them and the math engine still reads them:
-    (benchmarks, practices). The engine is handed these, and no citation."""
+def florida_codes_cited(cite, folder=None):
+    """The Florida codes a citation makes, split as format version 1 lists them: (benchmarks, practices). A plan names
+    Florida's practices in the kit's own words (lesson_plan.needed_words). The math engine reads none of them."""
     if FLORIDA not in cite:
         return [], []
     book = catalog(FLORIDA, folder)
@@ -530,15 +533,15 @@ def florida_codes_cited(cite, folder=STANDARDS):
             [code for code in codes if book.by_code[code]["kind"] == "practice"])
 
 
-def cites_practices(cite, folder=STANDARDS):
+def cites_practices(cite, folder=None):
     return any(entry["kind"] == "practice" for _, entries in resolve(cite, folder) for entry in entries)
 
 
 def grade_levels(grade):
-    """The levels a grade stands for, as catalogs write them: K for kindergarten (also 0), PK, 1 to 12, and 912, the
-    high school band Florida's codes use, which is levels 9 to 12."""
+    """The levels a grade stands for, as catalogs write them: K for kindergarten (also 0), PK, 1 to 12, and high school
+    as one band, HS or 912 as Florida's codes write it, which is levels 9 to 12."""
     text = str(grade).strip().upper()
-    return {"K"} if text in ("K", "0") else {"9", "10", "11", "12"} if text == "912" else {text}
+    return {"K"} if text in ("K", "0") else {"9", "10", "11", "12"} if text in ("HS", "912") else {text}
 
 
 def level_name(levels):
@@ -550,7 +553,7 @@ def level_name(levels):
     return "levels " + ", ".join(levels)
 
 
-def grade_and_citations(grade, cite, version, what, folder=STANDARDS):
+def grade_and_citations(grade, cite, version, what, folder=None):
     """grade is the grade of the content, and a catalog says which levels each of its standards is for. Where none of
     the standards and access points cited is for the grade, one of the two is wrong: a grade 3 sheet that cites a high
     school standard. Standards of two grades may stand together, as a skill and the one it builds on do; practices do
@@ -592,7 +595,7 @@ def kit_version():
     return ""
 
 
-def snapshot(cite, version, langs, words=None, chapters=None, folder=STANDARDS):
+def snapshot(cite, version, langs, words=None, chapters=None, folder=None):
     """What a page prints of the citations, resolved once and carried in the page, so it needs no catalog: grouped by
     framework, each framework's heading in each language, and each code with its kind, its link, its levels and its
     summary in each language where its catalog lets a page print it. chapters: each chapter's citations, by its id,

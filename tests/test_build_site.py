@@ -122,3 +122,8 @@ def test_a_sample_with_no_worksheet_links_what_it_has_and_adds_no_answers(tmp_pa
     front = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
     assert 'href="hide-and-count.html#activity">Activity card</a>' in front and 'href="hide-and-count.html#materials">To print</a>' in front
     assert "hide-and-count.html#worksheet" not in front and "hide-and-count.html#key" not in front
+
+
+def test_high_school_is_named_whether_it_is_written_hs_or_912():
+    assert build_site.level_name("HS") == build_site.level_name(912) == "High school content"
+    assert build_site.level_name(10) == "Grade 10 content" and build_site.level_name("") == ""

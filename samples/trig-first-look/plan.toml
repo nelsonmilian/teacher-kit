@@ -1,11 +1,13 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.T.1.1", "MA.912.T.1.2"]
-practices = ["MA.K12.MTR.4.1", "MA.K12.MTR.5.1"]
 langs = ["en"]
 who = "one"
 minutes = 45
 method = "socratic"
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.1.1", "MA.912.T.1.2", "MA.K12.MTR.4.1", "MA.K12.MTR.5.1"]
 
 [title]
 en = "A first look at trigonometry, one student, by questions"

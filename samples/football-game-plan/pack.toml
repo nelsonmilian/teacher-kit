@@ -1,10 +1,13 @@
 # Sample pack in the football theme: keeping a ratio the same (grade 6 content).
 # Made for a student who loves football. The math is the same gap as the paint lesson: adding
 # the same amount to both parts of a ratio. The problems are original. Teams and players are invented.
+format_version = 2
 checker = "dsl"
 grade = 6
-benchmarks = ["MA.6.AR.3.2", "MA.6.AR.3.3", "MA.6.AR.3.5"]
 theme = "football"
+
+[cite]
+"us-fl.best-math-2025" = ["MA.6.AR.3.2", "MA.6.AR.3.3", "MA.6.AR.3.5"]
 
 [title]
 en = "Game plan: keep the ratio"

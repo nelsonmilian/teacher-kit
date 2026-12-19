@@ -6,7 +6,7 @@ A pack is a TOML file validated by `scripts/pack_file.py` and built by `scripts/
 
 ```toml
 format_version = 2                 # the version of this format the pack is written in, before anything else: see "Standards"
-grade = 6                          # the grade level of the content, not the student's own grade ("PK" is pre-K, "K" kindergarten, 912 high school)
+grade = 6                          # the grade level of the content, not the student's own grade ("PK" is pre-K, "K" kindergarten, "HS" or 912 high school)
 cite = { "us-fl.best-math-2025" = ["MA.6.AR.3.3"] }   # each framework by its id, with codes scripts/lookup.py returned: see "Standards"
 langs = ["en"]                     # the language the students read: any code, one or two. See "Languages" below
 
@@ -175,7 +175,7 @@ Format version 1 is a pack that does not say `format_version`. It cites Florida'
 
 Each language says the same problem. Where a pack has two or more, the numbers each text states are compared with the first language's: a number in digits in one has to be in the other, in digits or in words (`six` beside `6`), and each prints the same givens. A number that differs gets a `look` from `check_answers.mjs`, and so do the same numbers in another order, 24 among 6 in one and 6 among 24 in the other. Givens settle it: `{given.apples}` is the same number wherever a language puts it in its sentence. An amount keeps its unit: 7 cm in one language and 7 m in the other gets a `look` too, where the math engine knows the unit (its name in English or Spanish, or its sign). What the words mean is not compared, so read the two side by side.
 
-Write natural classroom language in `langs`: one language, or up to four. A page shows one, or two side by side; for a pack in more, `build_page.py --langs en,ht` picks the one or two a page shows (by default its first two), and each page built from the one pack has the same numbers, givens and checks. Every text is in every language, and the checks read each. A lesson gives a text in each of the pack's languages, in the pack's order, and the page says the ones it shows. For languages beyond `en`/`es`, supply `[words.<code>]` (run `pack_file.py` or `--schema` for required keys). Where such a pack writes a number as a word, give the word too, in quotes, in `[number_words.<code>]`: `"três" = 3`, `"vinte e cinco" = 25`. The answer checks then read it as a number the problem states. Disclose AI-written languages not yet reviewed by a fluent speaker.
+Write natural classroom language in `langs`: one language, or up to four. A page shows one, or two side by side; for a pack in more, `build_page.py --langs en,ht` picks the one or two a page shows (by default its first two), and each page built from the one pack has the same numbers, givens and checks. Every text is in every language, and the checks read each. A lesson gives a text in each of the pack's languages, in the pack's order, and the page says the ones it shows. For languages beyond `en`/`es`, supply `[words.<code>]` (run `pack_file.py` or `--schema` for required keys). Where such a pack writes a number as a word, give the word too, in quotes, in `[number_words.<code>]`: `"três" = 3`, `"vinte e cinco" = 25`. The answer checks then read it as a number the problem states, and the pages to print read it on a card to match or a piece to put in order. Disclose AI-written languages not yet reviewed by a fluent speaker.
 
 Where a language writes a number another way than 1,234.5, the pack says how, and the math engine reads that language's text and prints its numbers that way: answers, what the gaps give, the numbers on a picture and the numbers of the problems.
 
@@ -305,7 +305,9 @@ en = ["The fence is 2 × ({given.long} + {given.wide}) = {answer.a} m.", "The ar
 en = "Label what you find for each part."
 ```
 
-**The things of a list answer, one at a time.** `{}` is the whole answer. Where an answer states several things (`answer = "9, 15"`), `{answer.1}` is the first and `{answer.2}` the second, in the steps of the solution and in `key_figure`: `key_figure = { bond = ["{given.total}", "{answer.1}", "{answer.2}"] }`. A solution that states each thing in its place needs no `{}` in its last step. These places are for the key only: not the text, the hints or the sheet's own picture.
+**The things of a list answer, one at a time.** `{}` is the whole answer. Where an answer states several things (`answer = "9, 15"`), `{answer.1}` is the first and `{answer.2}` the second, in the steps of the solution and in `key_figure`: `key_figure = { bond = ["{given.total}", "{answer.1}", "{answer.2}"] }`. A solution that states each thing in its place needs no `{}` in its last step. These places are for the key only: not the text, the hints or the sheet's own picture. A list of more than nine things numbers on: `{answer.10}`, `{answer.11}`.
+
+**A place is written only where it is filled in.** `{}` and `{answer.N}` go in the solution and `key_figure` (and an example's steps); `{math}` in the text of a problem with a math statement; `{given.name}` and `{kept.name}` where the section above says. Anywhere else, and spelled any other way (`{ }`, `{ math }`), a place would print as written, so it is refused. A plan's quick check and its steps are held to the same rule. Braces in LaTeX, `\(\frac{3}{5}\)`, are LaTeX and not places.
 
 **Two worked examples, or one solved two ways.** Give `[[example]]` twice for two examples (each with its own numbers). To show two methods side by side, give one example two `[[example.method]]` tables in place of `steps`, each with a `name` and two to five `steps`, which print the one checked answer at `{}` and what the check kept.
 
@@ -1920,7 +1922,7 @@ A message may name a JavaScript method, as the kit's own code names it. In a che
 
 ## Items without a page
 
-A few items given in a chat and not on a page (a guided item, a retry, a transfer check, the right answer a report gives) are checked the same way from an items file. It may say `format_version`, as a pack does, and cites nothing. `lines` comes first, before any `[[item]]`; each item is read as a problem is, with `text`, `answer` and `check`, and optionally `given`, `unit`, `show_as`, `figure`, `look_for`, `trap`, `choices`, `varies` with `wrong`, `within`, `cross_check` and `letters`; up to 12 items. A `letters` table before the first item holds for every item.
+A few items given in a chat and not on a page (a guided item, a retry, a transfer check, the right answer a report gives) are checked the same way from an items file. It may say `format_version`, as a pack does, and cites nothing: in version 2, an item's `math.benchmark` is warned once, as a pack's is, and it is a code in quotes or it is refused. `lines` comes first, before any `[[item]]`; each item is read as a problem is, with `text`, `answer` and `check`, and optionally `given`, `unit`, `show_as`, `figure`, `look_for`, `trap`, `choices`, `varies` with `wrong`, `within`, `cross_check` and `letters`; up to 12 items. A `letters` table before the first item holds for every item.
 
 ```toml
 langs = ["en"]                     # optional: en if left out

@@ -384,7 +384,10 @@ def test_a_lesson_is_the_same_with_no_citation_a_florida_citation_or_a_californi
 
 # --- Florida packs and plans as they were --------------------------------------------------------------------------
 
+# The samples are written in format version 2. These are three of them as format version 1 wrote them, kept so that
+# version 1 is read as it always was: each beside its sample's own folder, for its pictures and its lesson.
 SAMPLES = ["aquarium-surface-and-volume", "princess-drawing-book", "counting-to-five"]
+VERSION_ONE = ROOT / "tests" / "fixtures" / "format_v1"
 
 
 @node
@@ -392,22 +395,24 @@ SAMPLES = ["aquarium-surface-and-volume", "princess-drawing-book", "counting-to-
 def test_a_florida_pack_written_in_version_two_is_the_same_to_the_engine_and_on_its_page(tmp_path, sample):
     source = ROOT / "samples" / sample / "pack.toml"
     shutil.copytree(source.parent, tmp_path / sample, ignore=shutil.ignore_patterns("*.pdf", "*.gif", "*.html", "worksheet.png", "plan.png"))
-    old, new = tmp_path / sample / "pack.toml", tmp_path / sample / "pack-v2.toml"
+    old, new, kept = tmp_path / sample / "pack-v1.toml", tmp_path / sample / "pack-v2.toml", tmp_path / sample / "pack.toml"
+    old.write_text((VERSION_ONE / f"{sample}.pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     new.write_text(mechanical(old.read_text(encoding="utf-8")), encoding="utf-8")
+    assert "format_version = 2" in kept.read_text(encoding="utf-8"), "the sample itself is written in version 2"
     warnings = []
-    one, two = pack_file.load(old), pack_file.load(new, warnings=warnings)
+    one, two, three = pack_file.load(old), pack_file.load(new, warnings=warnings), pack_file.load(kept, warnings=warnings)
     assert warnings == []
-    assert pack_file.for_engine(one) == pack_file.for_engine(two), "the math engine is handed the same pack"
+    assert pack_file.for_engine(one) == pack_file.for_engine(two) == pack_file.for_engine(three), "the math engine is handed the same pack"
     assert not {"citations", "format_version", "cite", "benchmarks", "practices"} & set(pack_file.for_engine(one))
     assert not {"citations", "format_version", "cite"} & set(two)
     pages = []
-    for path in (old, new):
+    for path in (old, new, kept):
         page = build_page.build(str(path))
         data = json.loads(re.search(r'id="kit-page">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
         pages.append(data)
-    assert pages[0]["modes"] == pages[1]["modes"]
-    assert pages[0]["citations"]["groups"] == pages[1]["citations"]["groups"]
-    assert (pages[0]["citations"]["format_version"], pages[1]["citations"]["format_version"]) == (1, 2)
+    assert pages[0]["modes"] == pages[1]["modes"] == pages[2]["modes"]
+    assert pages[0]["citations"]["groups"] == pages[1]["citations"]["groups"] == pages[2]["citations"]["groups"]
+    assert [one["citations"]["format_version"] for one in pages] == [1, 2, 2]
     assert pages[1]["citations"]["kit"] == json.loads((ROOT / "plugins/teacher-kit/.claude-plugin/plugin.json").read_text())["version"]
 
 
@@ -441,6 +446,122 @@ def test_a_pack_citing_only_california_builds_with_nothing_of_floridas(tmp_path)
     assert "joining and separating parts" not in shown
 
 
+def _shown(path):
+    """What a built page shows, every tab in every language, as text."""
+    page = build_page.build(str(path))
+    data = json.loads(re.search(r'id="kit-page">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
+    return json.dumps(data["modes"], ensure_ascii=False)
+
+
+def _lookup(*arguments):
+    return subprocess.run([sys.executable, str(ROOT / "src" / "lookup.py"), *arguments], capture_output=True, text=True)
+
+
+@node
+def test_a_pack_citing_only_massachusetts_builds_with_nothing_of_floridas(tmp_path):
+    path = write(tmp_path, "grade = 4\n" + v2(cite(**{MA: ["4.NF.B.3.a", "MP.2"]})))
+    engine = pack_file.for_engine(pack_file.load(path))
+    assert not {"benchmarks", "practices", "cite", "citations"} & set(engine)
+    shown = _shown(path)
+    assert "Florida" not in shown and "B.E.S.T." not in shown
+    assert "Massachusetts Mathematics Framework standards" in shown and "Estándares del marco de matemáticas de Massachusetts" in shown
+    assert "Massachusetts Standards for Mathematical Practice" in shown and "4.NF.B.3.a" in shown
+    # Massachusetts' terms are not confirmed for printing its wording either.
+    assert lookup.catalog(MA).data["text_on_pages"] is False
+
+
+def test_massachusetts_pre_k_standards_are_held_to_pre_k():
+    assert lookup.grade_and_citations("PK", {MA: ["PK.CC.A.1"]}, 2, "the pack") is None
+    assert "pre-K" in lookup.grade_and_citations(4, {MA: ["PK.CC.A.1"]}, 2, "the pack")
+    found = _lookup("benchmark", "count", "--grade", "PK", "--framework", MA)
+    assert found.returncode == 0 and re.search(r"^PK\.CC\.", found.stdout, re.M) and "(pre-K, " in found.stdout
+
+
+@node
+def test_a_pack_citing_only_texas_builds_with_its_rule_codes(tmp_path):
+    path = write(tmp_path, "grade = 4\n" + v2(cite(**{TX: ["§111.6(b)(3)(E)", "§111.6(b)(1)(A)"]})))
+    engine = pack_file.for_engine(pack_file.load(path))
+    assert not {"benchmarks", "practices", "cite", "citations"} & set(engine)
+    shown = _shown(path)
+    assert "Florida" not in shown
+    assert "Texas Essential Knowledge and Skills for Mathematics: " in shown and "§111.6(b)(3)(E)" in shown
+    # Texas' process standards are its practices: they print under their own heading, after its standards.
+    lines = re.findall(r'<p class=\\"small\\">(Texas [^:]+): <a[^>]*>([^<]+)</a>', shown)
+    assert lines[:2] == [("Texas Essential Knowledge and Skills for Mathematics", "§111.6(b)(3)(E)"),
+                         ("Texas mathematical process standards", "§111.6(b)(1)(A)")]
+    assert lookup.catalog(TX).data["text_on_pages"] is True
+
+
+def test_texas_levels_courses_and_process_standards():
+    book = lookup.catalog(TX)
+    process = [entry for entry in book.entries if entry.get("domain") == "Mathematical process standards"]
+    assert process and all(entry["kind"] == "practice" for entry in process)
+    assert all(entry["kind"] != "practice" for entry in book.entries if entry.get("domain") != "Mathematical process standards")
+    # A grade 6 student expectation of the 2025 Middle School Advanced Mathematics course is held to grade 6.
+    assert book.by_code["§111.29(c)(2)(A)"]["course"] == "Middle School Advanced Mathematics"
+    assert lookup.grade_and_citations(6, {TX: ["§111.29(c)(2)(A)"]}, 2, "the pack") is None
+    assert lookup.grade_and_citations(4, {TX: ["§111.29(c)(2)(A)"]}, 2, "the pack")
+    # A high school course's expectation has no grade, so no grade is held against it: 9, HS or Florida's 912.
+    assert "levels" not in book.by_code["§111.39(c)(2)(A)"] and book.by_code["§111.39(c)(2)(A)"]["course"] == "Algebra I"
+    for grade in (9, "HS", 912, 3):
+        assert lookup.grade_and_citations(grade, {TX: ["§111.39(c)(2)(A)"]}, 2, "the pack") is None
+    # HS is the high school band, as 912 is.
+    assert lookup.grade_levels("HS") == lookup.grade_levels(912) == {"9", "10", "11", "12"}
+    assert lookup.grade_and_citations("HS", {CA: ["A-SSE.1.a"]}, 2, "the pack") is None
+    found = _lookup("benchmark", "fractions", "--grade", "4", "--framework", TX)
+    assert found.returncode == 0 and "§111.6(b)(3)(E)" in found.stdout and "(grade 4, " in found.stdout
+    assert f'"{TX}"' in _lookup("frameworks").stdout or TX in _lookup("frameworks").stdout
+
+
+def test_a_texas_plan_needs_a_student_expectation_beside_its_process_standards():
+    only = _plan(format_version=2, grade=4, cite={TX: ["§111.6(b)(1)(A)"]})
+    del only["benchmarks"], only["practices"]
+    with pytest.raises(PlanError, match=r"needs at least one standard it teaches to.*A practice is how the work is done"):
+        lesson_plan.check(only)
+    both = dict(only, cite={TX: ["§111.6(b)(3)(E)", "§111.6(b)(1)(A)"]})
+    page = lesson_plan.body(lesson_plan.check(both))
+    refs = page[page.index('class="plan-refs"'):]
+    assert refs.index("Texas Essential Knowledge") < refs.index("§111.6(b)(3)(E)") < refs.index("§111.6(b)(1)(A)")
+    assert "Florida" not in refs
+
+
+@node
+def test_a_framework_the_kit_never_had_needs_its_catalog_and_no_code(tmp_path, folder, monkeypatch):
+    """A new framework, anywhere, is its catalog file and a line in index.json: nothing in the code names one."""
+    custom = "test.custom-math-2026"
+    (folder / f"{custom}.json").write_text(json.dumps({
+        "schema_version": 1, "id": custom, "name": "Custom Mathematics Standards", "short_name": "Custom math",
+        "jurisdiction": "GB-ENG", "edition": "2026",
+        "headings": {"standards": {"en": "Custom mathematics standards", "es": "Estándares de matemáticas propios"},
+                     "practices": {"en": "Custom ways of working", "es": "Formas de trabajar propias"}},
+        "source": {"document": "A school's own standards", "url": "https://example.org/standards", "retrieved": "2026-12-19"},
+        "text_on_pages": True,
+        "entries": [
+            {"code": "Y4.F.1", "kind": "standard", "text": "Add fractions with the same denominator.", "levels": ["4"]},
+            {"code": "Y4.F.2", "kind": "standard", "text": "Compare fractions.", "levels": ["4"]},
+            {"code": "WW.1", "kind": "practice", "text": "Explain a method."},
+        ]}), encoding="utf-8")
+    index = json.loads((folder / "index.json").read_text(encoding="utf-8"))
+    (folder / "index.json").write_text(json.dumps(dict(index, frameworks=index["frameworks"] + [custom])), encoding="utf-8")
+    monkeypatch.setattr(lookup, "STANDARDS", folder)
+    lookup._index.cache_clear()
+    assert lookup.installed()[-1] == custom
+    plain = pack_file.for_engine(pack_file.load(write(tmp_path, "grade = 4\n", "plain.toml")))
+    path = write(tmp_path, "grade = 4\n" + v2(cite(**{custom: ["Y4.F.1", "WW.1"]})))
+    loaded, citations = pack_file.load_cited(path)
+    assert pack_file.for_engine(loaded) == plain, "the engine is handed the same math, cited or not"
+    [group] = citations["groups"]
+    assert group["framework"] == custom and [one["code"] for one in group["standards"]["codes"]] == ["Y4.F.1"]
+    assert [one["code"] for one in group["practices"]["codes"]] == ["WW.1"]
+    shown = _shown(path)
+    assert "Custom mathematics standards: " in shown and "Estándares de matemáticas propios" in shown and "Custom ways of working" in shown
+    assert "https://example.org/standards" in shown and "Florida" not in shown
+    with pytest.raises(pack_file.PackError, match=r"Y4\.F\.9"):
+        pack_file.load(write(tmp_path, "grade = 4\n" + v2(cite(**{custom: ["Y4.F.9"]})), "unknown.toml"))
+    with pytest.raises(pack_file.PackError, match=r"grade 4|for grade|levels|grade"):
+        pack_file.load(write(tmp_path, "grade = 7\n" + v2(cite(**{custom: ["Y4.F.1"]})), "grade.toml"))
+
+
 def _plan(**changes):
     from test_lesson_plan import plan
     return plan(**changes)
@@ -462,14 +583,14 @@ def test_a_plan_cites_in_version_two_and_needs_a_standard_beside_its_practices()
 
 def test_a_florida_plan_written_in_version_two_prints_the_same(tmp_path):
     source = ROOT / "samples" / "aquarium-surface-and-volume" / "plan.toml"
-    text = source.read_text(encoding="utf-8")
-    old, new = tmp_path / "old" / "plan.toml", tmp_path / "new" / "plan.toml"
-    for path, body in ((old, text), (new, mechanical(text))):
+    text = (VERSION_ONE / "aquarium-surface-and-volume.plan.toml").read_text(encoding="utf-8")
+    old, new, kept = tmp_path / "old" / "plan.toml", tmp_path / "new" / "plan.toml", tmp_path / "kept" / "plan.toml"
+    for path, body in ((old, text), (new, mechanical(text)), (kept, source.read_text(encoding="utf-8"))):
         path.parent.mkdir()
         path.write_text(body, encoding="utf-8")
         for asset in source.parent.glob("assets"):
             shutil.copytree(asset, path.parent / "assets")
-    assert lesson_plan.body(lesson_plan.load(old)) == lesson_plan.body(lesson_plan.load(new))
+    assert lesson_plan.body(lesson_plan.load(old)) == lesson_plan.body(lesson_plan.load(new)) == lesson_plan.body(lesson_plan.load(kept))
 
 
 def test_a_plan_citing_two_frameworks_prints_each_under_its_own_heading():

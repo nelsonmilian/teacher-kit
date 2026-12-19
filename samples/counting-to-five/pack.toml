@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 grade = "K"
 sheet = "young"                    # the sheet for children who do not read yet: an adult reads each direction aloud
 langs = ["en", "es"]
-benchmarks = ["MA.K.NSO.1.1", "MA.K.NSO.1.4", "MA.K.GR.1.1"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.K.NSO.1.1", "MA.K.NSO.1.4", "MA.K.GR.1.1"]
 
 [theme]
 base = "classic"

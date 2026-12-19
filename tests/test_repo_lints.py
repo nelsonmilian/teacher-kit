@@ -173,3 +173,21 @@ def test_every_guide_a_source_names_is_in_the_repo():
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             missing += [f"{name}:{number} names {guide}" for guide in named.findall(line) if guide not in guides]
     assert not missing, "Guides named but not in the repo:\n" + "\n".join(missing)
+
+
+def test_a_link_in_a_lessons_string_is_not_read_as_a_comment_hiding_the_code_after_it():
+    # // in a string is part of the string: the rest of its line is still code, and still checked.
+    with pytest.raises(pack_file.PackError, match="unsupported"):
+        build_page.check_lesson_source('export default async function lesson(k, M) { await k.say("See https://example.org"); new M.BarChart({}); }')
+    assert build_page._strip_js_comments('a("x // y"); // gone\nb(`${1} // z`); /* gone */ c()') == 'a("x // y"); \nb(`${1} // z`);  c()'
+
+
+def test_the_page_builder_and_the_checker_hold_a_lesson_and_a_story_to_the_rules_in_one_file():
+    rules = json.loads((ROOT / "src" / "play_rules.json").read_text(encoding="utf-8"))
+    checker = (ROOT / "src" / "check_answers.mjs").read_text(encoding="utf-8")
+    assert 'readFileSync(join(here, "play_rules.json")' in checker and "export\\\\s+default" not in checker
+    assert build_page.STORY_LOOKS == tuple(rules["story_looks"]) and build_page.STORY_EASES == tuple(rules["story_eases"])
+    stage = (ROOT / "web" / "stage.js").read_text(encoding="utf-8")
+    assert re.search(r"var LOOKS = (\[[^\]]*\])", stage).group(1) == json.dumps(rules["story_looks"]).replace('", "', '", "')
+    eases = re.search(r"var ease = \{(.*?)\n  \};", stage, re.S).group(1)
+    assert sorted(re.findall(r"^\s*(\w+): function", eases, re.M)) == sorted(rules["story_eases"]), "the eases a story may name are the ones the stage draws"

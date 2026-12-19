@@ -24,40 +24,78 @@ mod tests {
     use super::*;
     use std::path::PathBuf;
 
-    #[test]
-    fn parses_every_existing_sample_pack_schema_in_repo() {
+    /// The files of `dir` whose names end in `ending`, read as text.
+    fn files(dir: &str, ending: &str) -> Vec<(PathBuf, String)> {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..").join(dir);
+        let mut found: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.to_string_lossy().ends_with(ending))
+            .map(|path| {
+                let text = std::fs::read_to_string(&path).unwrap();
+                (path, text)
+            })
+            .collect();
+        found.sort();
+        found
+    }
+
+    /// Each sample's file of one name: the samples are written in format version 2.
+    fn samples(name: &str) -> Vec<(PathBuf, String)> {
         let samples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../samples");
-        let mut checked = 0usize;
-        for entry in std::fs::read_dir(&samples).unwrap() {
-            let path = entry.unwrap().path().join("pack.toml");
-            if !path.exists() {
-                continue;
-            }
-            let src = std::fs::read_to_string(&path).unwrap();
-            let pack: Pack = toml::from_str(&src)
-                .unwrap_or_else(|e| panic!("failed to parse {}: {e}", path.display()));
-            let errs = validate_pack_schema(&pack);
-            assert!(errs.is_empty(), "{}: {errs:?}", path.display());
-            checked += 1;
-        }
-        assert!(checked >= 15, "expected >= 15 sample packs, checked {checked}");
+        let mut found: Vec<_> = std::fs::read_dir(&samples)
+            .unwrap()
+            .map(|entry| entry.unwrap().path().join(name))
+            .filter(|path| path.exists())
+            .map(|path| {
+                let text = std::fs::read_to_string(&path).unwrap();
+                (path, text)
+            })
+            .collect();
+        found.sort();
+        found
     }
 
     #[test]
-    fn parses_every_existing_sample_plan_schema_in_repo() {
-        let samples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../samples");
-        let mut checked = 0usize;
-        for entry in std::fs::read_dir(&samples).unwrap() {
-            let path = entry.unwrap().path().join("plan.toml");
-            if !path.exists() {
-                continue;
-            }
-            let src = std::fs::read_to_string(&path).unwrap();
-            let _plan: Plan = toml::from_str(&src)
+    fn parses_every_format_version_one_pack_in_repo() {
+        // The engine reads TOML in format version 1: the fixtures, and three samples as version 1 wrote them.
+        let mut packs = files("tests/fixtures", "_pack.toml");
+        packs.extend(files("tests/fixtures/format_v1", ".pack.toml"));
+        for (path, src) in &packs {
+            let pack: Pack = from_toml(src, "TOML")
                 .unwrap_or_else(|e| panic!("failed to parse {}: {e}", path.display()));
-            checked += 1;
+            let errs = validate_pack_schema(&pack);
+            assert!(errs.is_empty(), "{}: {errs:?}", path.display());
         }
-        assert!(checked >= 2, "expected >= 2 sample plans, checked {checked}");
+        assert!(packs.len() >= 30, "expected >= 30 version 1 packs, checked {}", packs.len());
+    }
+
+    #[test]
+    fn parses_every_format_version_one_plan_in_repo() {
+        let mut plans = files("tests/fixtures", "_plan.toml");
+        plans.extend(files("tests/fixtures/format_v1", ".plan.toml"));
+        for (path, src) in &plans {
+            let _plan: Plan = from_toml(src, "plan TOML")
+                .unwrap_or_else(|e| panic!("failed to parse {}: {e}", path.display()));
+        }
+        assert!(plans.len() >= 2, "expected >= 2 version 1 plans, checked {}", plans.len());
+    }
+
+    #[test]
+    fn refuses_each_sample_written_in_format_version_two_by_name() {
+        // pack_file.py and lesson_plan.py read a sample and hand the engine its math as JSON.
+        let pack_files = samples("pack.toml");
+        let plan_files = samples("plan.toml");
+        for (path, src) in pack_files.iter().chain(plan_files.iter()) {
+            let said = if path.ends_with("plan.toml") {
+                from_toml::<Plan>(src, "plan TOML").err()
+            } else {
+                from_toml::<Pack>(src, "TOML").err()
+            };
+            let said = said.unwrap_or_else(|| panic!("{} was read", path.display()));
+            assert!(said.contains("format_version = 2"), "{}: {said}", path.display());
+        }
+        assert!(pack_files.len() >= 15 && plan_files.len() >= 2);
     }
 
     #[test]

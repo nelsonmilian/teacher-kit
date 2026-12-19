@@ -508,3 +508,12 @@ def test_story_script_inlines_local_images_and_rejects_escape_paths(files):
     (files / "bad_story.js").write_text(story_src.replace("assets/bg.png", "../outside.png"), encoding="utf-8")
     with pytest.raises(build_page.PackError, match=r"relative path inside"):
         build_page.build(files / "pack.toml", story_path=files / "bad_story.js")
+
+
+def test_the_page_says_the_language_it_opens_in(files):
+    """Before its script runs, the document is in the language the page opens in, for a reader and a printer."""
+    assert build_page.build(files / "pack.toml").startswith('<!doctype html>\n<html lang="en">')
+    from test_pack_file import three_languages
+    (files / "three.toml").write_text(three_languages('langs = ["en", "es"]\n' + PACK), encoding="utf-8")
+    assert build_page.build(files / "three.toml", lang="es").startswith('<!doctype html>\n<html lang="es">')
+    assert build_page.build(files / "three.toml", lang="both").startswith('<!doctype html>\n<html lang="en">')

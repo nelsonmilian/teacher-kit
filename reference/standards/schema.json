@@ -10,7 +10,7 @@
     "id": { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" },
     "name": { "type": "string", "minLength": 1 },
     "short_name": { "type": "string", "minLength": 1 },
-    "jurisdiction": { "type": "string", "pattern": "^[A-Z]{2}-[A-Z]{2}$" },
+    "jurisdiction": { "type": "string", "pattern": "^[A-Z]{2}(-[A-Z0-9]+)*$" },
     "edition": { "type": "string", "minLength": 1 },
     "headings": {
       "type": "object",

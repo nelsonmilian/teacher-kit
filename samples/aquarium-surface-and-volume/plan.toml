@@ -1,7 +1,6 @@
+format_version = 2
 grade = 6
 checker = "dsl"
-benchmarks = ["MA.6.GR.2.3", "MA.6.GR.2.4"]
-practices = ["MA.K12.MTR.2.1", "MA.K12.MTR.4.1", "MA.K12.MTR.7.1"]
 langs = ["en"]
 who = "class"
 minutes = 45
@@ -9,6 +8,9 @@ method = "explicit"
 layout = "editorial"
 cover = "assets/banner.jpg"
 preview = "assets/examples-preview.png"
+
+[cite]
+"us-fl.best-math-2025" = ["MA.6.GR.2.3", "MA.6.GR.2.4", "MA.K12.MTR.2.1", "MA.K12.MTR.4.1", "MA.K12.MTR.7.1"]
 
 [[visual]]
 caption.en = "Plate I · 4 by 3 by 2 ft Net (52 sq ft)"

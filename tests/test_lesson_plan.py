@@ -549,3 +549,35 @@ def test_quick_check_reads_givens_from_a_numeric_picture(tmp_path):
     page = page_of(p, tmp_path)
     assert '"dice": [4, 5]' in page
     assert "{given.a}" not in page and "{given.b}" not in page
+
+
+# ---------- the places a plan fills in ----------
+
+def test_the_quick_check_has_its_places_read_whether_or_not_it_gives_numbers():
+    refused(plan(check={**GOOD["check"], "text": T("What is {given.top} + 1/3?")}), r"writes \{given\.top\}, and its given has no top")
+    refused(plan(check={**GOOD["check"], "text": T("What is 1/2 + 1/3? {}")}), r"its text has \{\}")
+    refused(plan(check={**GOOD["check"], "text": T("What is 1/2 + 1/3, {answer.1}?")}), r"writes \{answer\.1\}")
+
+
+def test_a_place_outside_the_quick_check_is_refused_and_not_printed_as_written():
+    p = plan()
+    p["step"][1]["do"] = T("Model {given.top} with strips.")
+    refused(p, r"step\[1\]\.do\.en has \{given\.top\}, a place that only the quick check")
+    p = plan()
+    p["mistake"][0]["move"] = T("Ask whether {math} is more than 1/2.")
+    refused(p, r"mistake\[0\]\.move\.en has \{math\}")
+    p = plan()
+    p["step"][1]["do"] = T("Model \\(\\frac{1}{2}\\) with strips.")
+    assert lesson_plan.check(p)
+
+
+def test_a_plan_in_high_school_is_named_high_school_whether_written_hs_or_912():
+    for grade in ("HS", 912):
+        page = lesson_plan.body(lesson_plan.check(plan(grade=grade, benchmarks=["MA.912.AR.1.1"], practices=[])))
+        assert "High school content" in page and "Grade HS" not in page and "Grade 912" not in page
+
+
+def test_a_plan_page_says_the_language_it_opens_in(tmp_path):
+    path = tmp_path / "plan.toml"
+    path.write_text((ROOT / "samples" / "trig-first-look" / "plan.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    assert lesson_plan.build(str(path)).startswith('<!doctype html>\n<html lang="en">')

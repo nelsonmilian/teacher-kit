@@ -1,6 +1,8 @@
 # K-8 state standards: engine gaps to track
 
-Status: open. Last inspected against the current engine and the three new catalogs
+Status: open. K8-01 is closed: the three phases of `docs/standards-language-design.md`
+are built (catalogs and `[cite]`, neutral generated lessons, the samples in format
+version 2). Last inspected against the current engine and the three new catalogs
 in `reference/standards/`, after the JavaScript-to-DSL cutover (`0536ead`). Recheck
 engine symbols before starting work.
 
@@ -19,7 +21,7 @@ Catalogs now present:
 | --- | --- | --- |
 | `us-ca.ccssm-2013` | 289 standards | 9 practices (MP.1–MP.8, MP.3.1) |
 | `us-ma.frameworks-math-2017` | 330 standards, plus 13 Pre-K | 8 practices (MP.1–MP.8) |
-| `us-tx.teks-math-2025` | 449 entries from the 2012 K-8 TEKS and 198 entries from the 2025 Middle School Advanced Mathematics courses | 84 process-standard entries and 62 personal-financial-literacy entries across the K-8 levels |
+| `us-tx.teks-math-2025` | 449 entries from the 2012 K-8 TEKS and 198 entries from the 2025 Middle School Advanced Mathematics courses | 84 process-standard entries (catalog kind `practice`) and 62 personal-financial-literacy entries across the K-8 levels |
 
 The engine already has broad K-8 arithmetic, fraction, geometry, measurement,
 probability, and linear-algebra helpers. The 84-capability map reports 64 proved
@@ -31,22 +33,31 @@ content, not a rewrite of existing capability types.
 
 | ID | Priority | Area | Affects | Status |
 | --- | --- | --- | --- | --- |
-| K8-01 | Blocker | Standards citations, grades, labels, and generated lessons | CA, MA, TX | Open |
+| K8-01 | Blocker | Standards citations, grades, labels, and generated lessons | CA, MA, TX | Closed |
 | K8-02 | High | Texas personal financial literacy | TX | Open |
 | K8-03 | High | Statistics spread, quartiles, and proofs | CA, MA, TX | Open |
 | K8-04 | High | Random sampling and simulation | CA, MA, TX | Open |
 | K8-05 | High | Curved measurement and surface areas | CA, MA, TX | Open |
 | K8-06 | High | Grade-8 advanced algebra and generated lessons | TX (2025 courses); part of CA/MA | Open |
-| K8-07 | Medium | Practices, process standards, and Pre-K rubric path | CA, MA, TX | Open |
+| K8-07 | Medium | Practices, process standards, and Pre-K rubric path | CA, MA, TX | Partly done: kinds and levels; rubric path open |
 | K8-08 | Medium | Two-way tables, scatter plots, correlation, compound events | CA, MA, TX | Open |
 | K8-09 | Blocker for coverage claims | CA/MA/TX routes and reviewed evidence | CA, MA, TX | Open |
 | K8-10 | Medium | Unproved K-8-relevant capabilities | TX, CA, MA | Open |
 
 ### K8-01. Standards citations, grades, labels, and generated lessons
 
-**Affects:** every CA, MA, and TX entry.
+**Status: closed.** Phase 1 (`920064b`) added the catalog loader, `[cite]` by
+framework and code, resolved citation records, `levels`/`course` checks, and
+catalog headings and links. Phase 2 (`e628e19`) made generated lessons the same
+for any standard or none: `math.benchmark` is a citation and the engine reads no
+code. Phase 3 wrote every sample in format version 2. A CA-only, MA-only, TX-only
+and a made-up framework's pack, page and plan are tested
+(`tests/test_standards_catalogs.py`); `PK` (Massachusetts `PK.CC.A.1`) and `HS`
+grades validate, and a high school course entry has no grade held against it. The
+one-step equation is admitted (`x + 3 = 7` gets a generated lesson). The record of
+the state before is kept below.
 
-**Current state.**
+**State before.**
 
 - `src/pack_file.py` accepts only Florida B.E.S.T. codes in `benchmarks`, Florida
   MTR codes in `practices`, and at most six free-text `[[standard]]` entries. It
@@ -234,7 +245,6 @@ proved helpers or are explicitly rubric-only.
 - Add helpers and proved claims for function transformations, domain/range where
   applicable, correlation, and the existing unproved capabilities that these
   standards need.
-- Fix the one-step-equation admission bug as part of K8-01/K8-06.
 
 **Done when:** the grade-8 advanced Texas content is either checkable with proved
 claims or explicitly routed to worksheet/rubric evidence; generated-lesson limits
@@ -253,14 +263,18 @@ are documented.
   and young-learner pictures. The missing piece is the alignment/audit
   classification: these entries must be marked as practice or reader-judged
   evidence, not engine capabilities.
-- MA Pre-K has no level handling in the current validation path.
+- MA Pre-K is held to its `PK` level now: a pre-K pack may cite `PK.CC.A.1`, and
+  a grade 4 pack citing it is refused.
+- Texas' mathematical process standards (84 K-8 entries, and 63 more in the high
+  school courses) are catalog kind `practice`, printed under "Texas mathematical
+  process standards"; a plan citing only them is refused, as one citing only
+  practices of any framework is.
 
 **Work.**
 
-- Add practice/process kinds and a reader-judged evidence path to the catalog and
-  audit model.
-- Support `PK` levels and align Pre-K standards with existing early-learning
-  pictures and open problems.
+- Done: practice/process kinds in the catalogs, and `PK` levels.
+- Add a reader-judged evidence path to the audit model.
+- Align Pre-K standards with existing early-learning pictures and open problems.
 - Ensure reports separate “citable”, “engine-checked”, and “reader-judged”.
 
 **Done when:** practices and process standards do not appear as unexplained
@@ -302,7 +316,12 @@ proved helpers or documented rubric treatment.
 - `tools/standard_audit/capability_routes.tsv` and `reviewed.py` are keyed to the
   635 Florida benchmarks. There are no CA/MA/TX routes, requirements, or reviewed
   example packs.
-- The new catalogs have no loader in the engine or audit tools yet.
+- The catalogs load through `src/lookup.py`, and the audit's example reader
+  (`tools/standard_audit/examples.py`) reads what a pack cites in either format
+  version through it. The routes, the requirements, the standards map
+  (`src/build_map.py`, `web/map.js`) and the verification matrix still read
+  Florida's code grammar (parent benchmarks, strands, alignment): no other
+  catalog has parent codes or strands yet.
 
 **Work.**
 
@@ -358,8 +377,7 @@ cycle and one batched `python3 tools/check.py --release`.
 
 ## Suggested order
 
-1. K8-01 (catalog loader, citations, neutral generated lessons). This unlocks all
-   three catalogs and is already specified in `docs/standards-language-design.md`.
+1. K8-01 (catalog loader, citations, neutral generated lessons). Done.
 2. K8-03 and K8-04 (statistics proofs/convention and deterministic simulation).
 3. K8-02 (finance helpers), K8-05 (curved measure), and K8-08 (bivariate helpers).
 4. K8-06 (grade-8 advanced algebra and generated lessons), then K8-07 (rubric and

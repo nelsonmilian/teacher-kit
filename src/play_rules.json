@@ -1,0 +1,21 @@
+{
+  "about": "What a lesson.js or a story.js the page plays must be. build_page.py and check_answers.mjs both read this file, so the two hold a lesson and a story to the same rules. Each pattern is a regular expression read line by line (^ is the start of a line) in Python and in JavaScript alike.",
+  "lesson": {
+    "head": "^\\s*export\\s+default\\s+async\\s+function\\s+lesson\\s*\\(\\s*k\\s*,\\s*M\\s*\\)",
+    "needs": "A lesson file must define one function: export default async function lesson(k, M) { ... }"
+  },
+  "story": {
+    "head": "^\\s*export\\s+default\\s+function\\s+story\\s*\\(\\s*S\\s*\\)",
+    "needs": "A story file must define one function: export default function story(S) { ... }"
+  },
+  "checked": "^([ \\t]*)export\\s+(const\\s+checked\\s*=)",
+  "banned_manim": [
+    "Circumscribe", "Flash", "FocusOn", "ShowPassingFlash", "Broadcast",
+    "DoubleArrow", "CurvedArrow", "ArcBetweenPoints", "BulletedList",
+    "setColorByGradient", "Histogram", "BoxPlot", "ScatterPlot", "BarChart",
+    "PieChart", "ValueTracker", "alwaysRedraw", "addUpdater", "TracedPath",
+    "makeDraggable", "makeSlider", "makeClickable", "BraceLabel", "LabeledLine"
+  ],
+  "story_looks": ["flat", "sketch", "paper", "chalk"],
+  "story_eases": ["sineInOut", "smooth", "expoOut", "backOut", "longTail", "linear"]
+}
