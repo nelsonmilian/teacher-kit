@@ -15,9 +15,7 @@ struct Integers {
 }
 
 fn integer(v: &Value) -> Result<i64> {
-    v.as_rational()
-        .filter(|q| q.is_integer())
-        .and_then(|q| q.numer().to_i64())
+    crate::helpers::whole_number(v)
         .filter(|n| n.unsigned_abs() <= 9_007_199_254_740_991)
         .ok_or_else(|| error("Expected a whole number in range."))
 }
@@ -312,6 +310,12 @@ fn attained(p: &Poly, d: Domain) -> Result<Vec<Ordering>> {
         .collect())
 }
 
+/// Whether a positive whole number divides another, decided by the proved division check.
+fn divides_whole(by: i64, n: i64) -> Result<bool> {
+    let (by, n) = (u128::from(by.unsigned_abs()), u128::from(n.unsigned_abs()));
+    Ok(math_engine_core::rational::div_rem_whole(n, by)?.1 == 0)
+}
+
 pub fn decide(name: &str, args: &[Value]) -> Result<Value> {
     let (args, es) = match args {
         [args @ .., Value::Text(lang)] if lang == "en" || lang == "es" => (args, lang == "es"),
@@ -324,7 +328,10 @@ pub fn decide(name: &str, args: &[Value]) -> Result<Value> {
             if a <= 0 {
                 return Err(error("Divisors must be positive."));
             }
-            verdict((a..=b).map(|k| n % k == 0), es)
+            let held = (a..=b)
+                .map(|k| divides_whole(k, n))
+                .collect::<Result<Vec<_>>>()?;
+            verdict(held.into_iter(), es)
         }
         ("claim", [a, op, b, rest @ ..]) if rest.len() <= 1 => {
             let gap = match in_letters(a, b)? {
@@ -360,7 +367,7 @@ pub fn decide(name: &str, args: &[Value]) -> Result<Value> {
                 return Err(error("Divisor must be positive."));
             }
             if v.as_rational().is_some() {
-                return Ok(Value::Bool(integer(v)? % m == 0));
+                return Ok(Value::Bool(divides_whole(m, integer(v)?)?));
             }
             let p = poly(v, 'x')?;
             let Domain::Discrete(z) = domain(rest.first(), "integer")? else {

@@ -174,6 +174,38 @@ impl Point {
         Ok(Poly::new('x', vec![b, m]))
     }
 
+    /// The line through this point with slope m, y = m*x + b, as a degree <= 1 `Poly` in `'x'`: the point is on it,
+    /// by the proved point-on-line check.
+    pub fn line_with_slope(&self, m: &Rational) -> Poly {
+        let b = self.y.clone() - m.clone() * self.x.clone();
+        crate::certified!(
+            crate::school::geometry::check_point_on_line(
+                &m.to_ratio(),
+                &Rational::from_i64(-1).to_ratio(),
+                &(-b.clone()).to_ratio(),
+                &self.x.to_ratio(),
+                &self.y.to_ratio(),
+            ),
+            "line with a slope failed proved point-on-line check"
+        );
+        Poly::new('x', vec![b, m.clone()])
+    }
+
+    /// The vertical line x = c through this point and another straight above or below it: c, with both points on
+    /// the line by the proved point-on-line check.
+    pub fn vertical_through(&self, other: &Self) -> Result<Rational, MathError> {
+        if self.x != other.x || self == other {
+            return Err(no_slope(self, other));
+        }
+        let (one, zero, c) = (Rational::one().to_ratio(), Rational::zero().to_ratio(), self.x.to_ratio());
+        crate::certified!(
+            crate::school::geometry::check_point_on_line(&one, &zero, &c, &self.x.to_ratio(), &self.y.to_ratio())
+                && crate::school::geometry::check_point_on_line(&one, &zero, &c, &other.x.to_ratio(), &other.y.to_ratio()),
+            "vertical line failed proved point-on-line check"
+        );
+        Ok(self.x.clone())
+    }
+
     pub fn format_latex(&self) -> String {
         format!("({}, {})", self.x.format_latex(false), self.y.format_latex(false))
     }
@@ -298,8 +330,12 @@ impl Vector2 {
         out
     }
 
+    /// The length of the vector: the exact nonnegative square root of dx² + dy², held to the proved root check.
     pub fn magnitude(&self) -> Result<RadicalSum, MathError> {
-        RadicalSum::sqrt_rational(&(self.dx.clone() * self.dx.clone() + self.dy.clone() * self.dy.clone()))
+        let sum = self.dx.clone() * self.dx.clone() + self.dy.clone() * self.dy.clone();
+        let rad = RadicalSum::sqrt_rational(&sum)?;
+        certify_nonneg_sqrt(&sum, &rad);
+        Ok(rad)
     }
 
     pub fn format_latex(&self) -> String {

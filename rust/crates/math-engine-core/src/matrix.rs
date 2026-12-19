@@ -144,8 +144,10 @@ impl Matrix {
         let mut det = Rational::one();
         for col in 0..n {
             let pivot_row = (col..n).find(|&r| !a[r][col].is_zero());
+            // No pivot: the matrix is singular, and its determinant 0 is checked below like any other.
             let Some(pr) = pivot_row else {
-                return Ok(Rational::zero());
+                det = Rational::zero();
+                break;
             };
             if pr != col {
                 a.swap(pr, col);

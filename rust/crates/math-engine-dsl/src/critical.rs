@@ -12,16 +12,14 @@ use num_integer::Integer;
 use num_traits::{One, ToPrimitive};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
+use crate::helpers::bad;
+use crate::helpers::has_var;
 
 type Result<T> = std::result::Result<T, DslError>;
 
 const MAX_DEPTH: usize = 32;
 const MAX_ATOM_DEG: usize = 8;
 const MAX_POWER: u32 = 16;
-
-fn bad(msg: &str) -> DslError {
-    DslError::Runtime(msg.into())
-}
 
 fn unsupported() -> DslError {
     bad("Cannot solve this elementary expression with a complete exact proof.")
@@ -110,10 +108,6 @@ fn small_int(v: &Value) -> Option<i32> {
         .filter(|q| q.is_integer())
         .and_then(|q| q.numer().to_i32())
         .filter(|n| n.unsigned_abs() <= MAX_POWER)
-}
-
-fn has_var(v: &Value, var: char) -> Result<bool> {
-    Ok(crate::formulas::variables(v)?.contains(&var))
 }
 
 /// Convert a purely rational/algebraic subexpression (no exp/ln/sqrt in `var`)

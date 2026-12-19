@@ -3,6 +3,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use math_engine_core::{MathError, Rational, Value};
 use num_traits::ToPrimitive;
+use crate::helpers::within_bits;
+use crate::helpers::number_in_text;
 
 type Pt = (Rational, Rational);
 
@@ -15,7 +17,6 @@ const MAX_SITE_LEN: usize = 1024;
 const MAX_IMAGE_POINTS: usize = 4096;
 const MAX_IMAGE_MOVES: usize = 256;
 const MAX_MOVE_STR_LEN: usize = 512;
-const MAX_NUM_STR_LEN: usize = 256;
 const MAX_INPUT_BITS: u64 = 512;
 const MAX_WORK_BITS: u64 = 8192;
 
@@ -49,146 +50,37 @@ pub fn spatial(name: &str, args: &[Value]) -> Result<Value, MathError> {
     }
 }
 
-fn check_bits(r: &Rational, limit: u64, context: &str) -> Result<(), MathError> {
-    if r.bits() > limit {
-        Err(MathError::DomainError(format!(
-            "{}: number exceeds precision limit.",
-            context
-        )))
-    } else {
-        Ok(())
-    }
-}
-
 fn add_checked(a: Rational, b: Rational, context: &str) -> Result<Rational, MathError> {
     let r = a + b;
-    check_bits(&r, MAX_WORK_BITS, context)?;
+    within_bits(&r, MAX_WORK_BITS, context)?;
     Ok(r)
 }
 
 fn sub_checked(a: Rational, b: Rational, context: &str) -> Result<Rational, MathError> {
     let r = a - b;
-    check_bits(&r, MAX_WORK_BITS, context)?;
+    within_bits(&r, MAX_WORK_BITS, context)?;
     Ok(r)
 }
 
 fn mul_checked(a: Rational, b: Rational, context: &str) -> Result<Rational, MathError> {
     let r = a * b;
-    check_bits(&r, MAX_WORK_BITS, context)?;
+    within_bits(&r, MAX_WORK_BITS, context)?;
     Ok(r)
 }
 
 fn div_checked(a: Rational, b: &Rational, context: &str) -> Result<Rational, MathError> {
     let r = a.checked_div(b)?;
-    check_bits(&r, MAX_WORK_BITS, context)?;
+    within_bits(&r, MAX_WORK_BITS, context)?;
     Ok(r)
-}
-
-fn parse_unsigned_int_rational(digits: &str, context: &str) -> Result<Rational, MathError> {
-    let stripped = digits.trim_start_matches('0');
-    let canon = if stripped.is_empty() { "0" } else { stripped };
-    let r = Rational::parse(canon)?;
-    check_bits(&r, MAX_INPUT_BITS, context)?;
-    Ok(r)
-}
-
-fn parse_rational_str(raw: &str, context: &str) -> Result<Rational, MathError> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Err(MathError::DomainError(format!(
-            "{}: expected a number, got empty text.",
-            context
-        )));
-    }
-    if trimmed.len() > MAX_NUM_STR_LEN {
-        return Err(MathError::DomainError(format!(
-            "{}: number is too long.",
-            context
-        )));
-    }
-    let (neg, body) = if let Some(rest) = trimmed.strip_prefix('-') {
-        (true, rest)
-    } else if let Some(rest) = trimmed.strip_prefix('\u{2212}') {
-        (true, rest)
-    } else {
-        (false, trimmed)
-    };
-    if body.is_empty() {
-        return Err(MathError::DomainError(format!(
-            "{}: invalid number \"{}\".",
-            context, raw
-        )));
-    }
-    let value = if let Some((num_s, den_s)) = body.split_once('/') {
-        if num_s.is_empty()
-            || den_s.is_empty()
-            || !num_s.bytes().all(|b| b.is_ascii_digit())
-            || !den_s.bytes().all(|b| b.is_ascii_digit())
-        {
-            return Err(MathError::DomainError(format!(
-                "{}: invalid fraction \"{}\".",
-                context, raw
-            )));
-        }
-        let n = parse_unsigned_int_rational(num_s, context)?;
-        let d = parse_unsigned_int_rational(den_s, context)?;
-        if d.is_zero() {
-            return Err(MathError::DomainError(format!(
-                "{}: division by zero in \"{}\".",
-                context, raw
-            )));
-        }
-        n.checked_div(&d)?
-    } else if let Some((int_s, frac_s)) = body.split_once('.') {
-        if (int_s.is_empty() && frac_s.is_empty())
-            || !int_s.bytes().all(|b| b.is_ascii_digit())
-            || !frac_s.bytes().all(|b| b.is_ascii_digit())
-        {
-            return Err(MathError::DomainError(format!(
-                "{}: invalid decimal \"{}\".",
-                context, raw
-            )));
-        }
-        let mut combined = String::with_capacity(int_s.len() + frac_s.len());
-        combined.push_str(int_s);
-        combined.push_str(frac_s);
-        let n = parse_unsigned_int_rational(&combined, context)?;
-        if frac_s.is_empty() || n.is_zero() {
-            n
-        } else {
-            let mut pow10 = String::with_capacity(1 + frac_s.len());
-            pow10.push('1');
-            for _ in 0..frac_s.len() {
-                pow10.push('0');
-            }
-            let d = Rational::parse(&pow10)?;
-            n.checked_div(&d)?
-        }
-    } else {
-        if !body.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(MathError::DomainError(format!(
-                "{}: invalid number \"{}\".",
-                context, raw
-            )));
-        }
-        parse_unsigned_int_rational(body, context)?
-    };
-    let signed = if neg && !value.is_zero() {
-        -value
-    } else {
-        value
-    };
-    check_bits(&signed, MAX_INPUT_BITS, context)?;
-    Ok(signed)
 }
 
 fn fraction_of(val: &Value, context: &str) -> Result<Rational, MathError> {
     match val {
         Value::Rational(r) => {
-            check_bits(r, MAX_INPUT_BITS, context)?;
+            within_bits(r, MAX_INPUT_BITS, context)?;
             Ok(r.clone())
         }
-        Value::Text(s) => parse_rational_str(s, context),
+        Value::Text(s) => number_in_text(s, context, MAX_INPUT_BITS),
         _ => Err(MathError::DomainError(format!(
             "{}: expected a number.",
             context
@@ -602,8 +494,8 @@ fn is_point_container(v: &Value) -> bool {
 fn extract_point(v: &Value) -> Result<Pt, MathError> {
     match v {
         Value::Point(pt) => {
-            check_bits(&pt.x, MAX_INPUT_BITS, "image")?;
-            check_bits(&pt.y, MAX_INPUT_BITS, "image")?;
+            within_bits(&pt.x, MAX_INPUT_BITS, "image")?;
+            within_bits(&pt.y, MAX_INPUT_BITS, "image")?;
             Ok((pt.x.clone(), pt.y.clone()))
         }
         Value::Tuple(items) | Value::List(items) if items.len() == 2 => {
@@ -694,7 +586,7 @@ fn split_num_prefix(s: &str) -> Option<(&str, &str)> {
 
 fn parse_move_number(text: &str) -> Result<Rational, MathError> {
     let clean: String = text.chars().filter(|c| !c.is_whitespace()).collect();
-    parse_rational_str(&clean, "image")
+    number_in_text(&clean, "image", MAX_INPUT_BITS)
 }
 
 fn parse_optional_about(s: &str) -> Result<Option<Pt>, MathError> {

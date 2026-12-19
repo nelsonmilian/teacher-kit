@@ -1,5 +1,6 @@
 use math_engine_core::{MathError, Rational, Value};
 use num_traits::ToPrimitive;
+use crate::helpers::error as err;
 
 const MAX_TEXT_LEN: usize = 1024;
 const MAX_WORDS: usize = 128;
@@ -164,10 +165,6 @@ pub fn vocabulary(name: &str, args: &[Value]) -> Result<Value, MathError> {
     }
 }
 
-fn err(msg: impl Into<String>) -> MathError {
-    MathError::DomainError(msg.into())
-}
-
 fn language_of(arg: Option<&Value>, doing: &str) -> Result<Lang, MathError> {
     match arg {
         None => Ok(Lang::En),
@@ -180,13 +177,10 @@ fn language_of(arg: Option<&Value>, doing: &str) -> Result<Lang, MathError> {
 }
 
 fn whole_in_range(val: &Value, min: u64, max: u64, msg: &str) -> Result<u64, MathError> {
-    match val {
-        Value::Rational(r) if r.is_integer() && !r.is_negative() => match r.numer().to_u64() {
-            Some(n) if n >= min && n <= max => Ok(n),
-            _ => Err(err(msg)),
-        },
-        _ => Err(err(msg)),
-    }
+    crate::helpers::whole_number(val)
+        .and_then(|n| u64::try_from(n).ok())
+        .filter(|n| (min..=max).contains(n))
+        .ok_or_else(|| err(msg))
 }
 
 fn bare(text: &str) -> String {

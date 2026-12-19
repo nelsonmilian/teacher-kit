@@ -6,6 +6,7 @@ use num_traits::ToPrimitive;
 
 use crate::classroom::{error, list, number, text};
 use crate::data::rational;
+use crate::helpers::within_bits;
 
 const MAX_BITS: u64 = 4096;
 const MAX_PACK_ITEMS: usize = 1000;
@@ -28,15 +29,6 @@ pub fn allocation(name: &str, args: &[Value]) -> Result<Value, MathError> {
             "unknown allocation function: {name}"
         ))),
     }
-}
-
-fn check_bits(r: &Rational, ctx: &str) -> Result<(), MathError> {
-    if r.bits() > MAX_BITS {
-        return Err(MathError::DomainError(format!(
-            "{ctx}: fraction grew too large"
-        )));
-    }
-    Ok(())
 }
 
 fn normalize_label(s: &str) -> String {
@@ -73,7 +65,7 @@ fn packed(args: &[Value]) -> Result<Value, MathError> {
         return Err(error("packed: too many items (at most 1000)."));
     }
     let hold = rational(room_v)?;
-    check_bits(&hold, "packed")?;
+    within_bits(&hold, MAX_BITS, "packed")?;
     let mut chosen: Option<PackWay> = None;
     let mut down = false;
     if let Some(v) = how_v {
@@ -105,7 +97,7 @@ fn packed(args: &[Value]) -> Result<Value, MathError> {
     let mut all = Vec::with_capacity(sizes.len());
     for item in sizes {
         let x = rational(item)?;
-        check_bits(&x, "packed")?;
+        within_bits(&x, MAX_BITS, "packed")?;
         if x.is_negative() || x.is_zero() || x > hold {
             return Err(MathError::DomainError(format!(
                 "packed: {x} does not go into a bin that holds {hold}."
@@ -143,13 +135,13 @@ fn packed(args: &[Value]) -> Result<Value, MathError> {
         match at.and_then(|i| bins.get_mut(i)) {
             Some(bin) => {
                 let rem = bin.left.clone() - x.clone();
-                check_bits(&rem, "packed")?;
+                within_bits(&rem, MAX_BITS, "packed")?;
                 bin.left = rem;
                 bin.items.push(Value::Rational(x));
             }
             None => {
                 let rem = hold.clone() - x.clone();
-                check_bits(&rem, "packed")?;
+                within_bits(&rem, MAX_BITS, "packed")?;
                 bins.push(Bin {
                     items: vec![Value::Rational(x)],
                     left: rem,
@@ -207,7 +199,7 @@ fn divisor_claim(
     }
     .ok_or_else(|| error("apportion: divisor overflow"))?;
     let score = base.checked_div(&Rational::from_i64(denom))?;
-    check_bits(&score, "apportion")?;
+    within_bits(&score, MAX_BITS, "apportion")?;
     Ok(score)
 }
 
@@ -234,7 +226,7 @@ fn apportion(args: &[Value]) -> Result<Value, MathError> {
     let mut people = Vec::with_capacity(counts.len());
     for item in counts {
         let p = rational(item)?;
-        check_bits(&p, "apportion")?;
+        within_bits(&p, MAX_BITS, "apportion")?;
         if p.is_negative() || p.is_zero() {
             return Err(error(APPORTION_SAID));
         }
@@ -251,7 +243,7 @@ fn apportion(args: &[Value]) -> Result<Value, MathError> {
         let mut all = Rational::zero();
         for p in &people {
             all = all + p.clone();
-            check_bits(&all, "apportion")?;
+            within_bits(&all, MAX_BITS, "apportion")?;
         }
         let total_r = Rational::from_i64(total);
         let mut got = vec![0i64; people.len()];
@@ -259,7 +251,7 @@ fn apportion(args: &[Value]) -> Result<Value, MathError> {
         let mut assigned = 0i64;
         for (i, p) in people.iter().enumerate() {
             let share = (p.clone() * total_r.clone()).checked_div(&all)?;
-            check_bits(&share, "apportion")?;
+            within_bits(&share, MAX_BITS, "apportion")?;
             let whole = (share.numer() / share.denom())
                 .to_i64()
                 .ok_or_else(|| error("apportion: seat count out of range"))?;
@@ -298,7 +290,7 @@ fn apportion(args: &[Value]) -> Result<Value, MathError> {
         let mut sq = Vec::with_capacity(people.len());
         for p in people {
             let p2 = p.clone() * p;
-            check_bits(&p2, "apportion")?;
+            within_bits(&p2, MAX_BITS, "apportion")?;
             sq.push(p2);
         }
         sq
@@ -385,16 +377,16 @@ fn power(args: &[Value]) -> Result<Value, MathError> {
     let mut total = Rational::zero();
     for item in weights {
         let w = rational(item)?;
-        check_bits(&w, "power")?;
+        within_bits(&w, MAX_BITS, "power")?;
         if w.is_negative() {
             return Err(error("power: weights must be nonnegative."));
         }
         total = total + w.clone();
-        check_bits(&total, "power")?;
+        within_bits(&total, MAX_BITS, "power")?;
         all.push(w);
     }
     let need = rational(quota_v)?;
-    check_bits(&need, "power")?;
+    within_bits(&need, MAX_BITS, "power")?;
     if need.is_negative() || need.is_zero() {
         return Err(error("power: quota must be positive."));
     }
@@ -416,7 +408,7 @@ fn power(args: &[Value]) -> Result<Value, MathError> {
     for mask in 1..subsets {
         let bit = mask.trailing_zeros() as usize;
         let w = subset_weights[mask ^ (1 << bit)].clone() + all[bit].clone();
-        check_bits(&w, "power")?;
+        within_bits(&w, MAX_BITS, "power")?;
         wins.push(w >= need);
         subset_weights.push(w);
     }

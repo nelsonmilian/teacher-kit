@@ -465,8 +465,8 @@ pub fn rounded(args: &[Value]) -> Result<Value> {
     let decide = |x: &Q| -> Result<Q> {
         let units = x.checked_div(&step)?;
         let count = match way {
-            Some("up") => Q::new(units.ceil(), 1.into())?,
-            Some("down") => Q::new(units.floor(), 1.into())?,
+            Some("up") => units.ceil_checked(),
+            Some("down") => units.floor_checked(),
             None => approx::round_rational(&units, 0)?,
             _ => return Err(error("Use up, down or omit the rounding direction.")),
         };
@@ -499,8 +499,9 @@ pub fn divisors(args: &[Value]) -> Result<Value> {
         _ => return Err(error("Use small for only the smaller member of each pair.")),
     };
     let (mut low, mut high) = (vec![], vec![]);
+    // Each number up to the square root is tested by the proved division check, so none is left out.
     for d in 1..=n.isqrt() {
-        if n.is_multiple_of(d) {
+        if math_engine_core::rational::div_rem_whole(u128::from(n), u128::from(d))?.1 == 0 {
             low.push(crate::classroom::number(d as i64));
             if !small && d != n / d {
                 high.push(crate::classroom::number((n / d) as i64));

@@ -13,6 +13,8 @@ use num_integer::Integer;
 use num_traits::ToPrimitive;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
+use crate::helpers::bad;
+use crate::helpers::has_var;
 
 fn is_pos(q: &Q) -> bool {
     !q.is_zero() && !q.is_negative()
@@ -20,10 +22,6 @@ fn is_pos(q: &Q) -> bool {
 
 type Result<T> = std::result::Result<T, DslError>;
 const MAX_DEPTH: usize = 24;
-
-fn bad(why: &str) -> DslError {
-    DslError::Runtime(why.into())
-}
 
 fn unbounded(minus: bool) -> Value {
     Value::Text(if minus { "-∞" } else { "∞" }.into())
@@ -158,10 +156,6 @@ fn lim_equal(a: &Lim, b: &Lim) -> Result<bool> {
         (Lim::Finite(x, _), Lim::Finite(y, _)) => values_equal(x, y)?,
         _ => false,
     })
-}
-
-fn has_var(v: &Value, var: char) -> Result<bool> {
-    Ok(crate::formulas::variables(v)?.contains(&var))
 }
 
 /// Replace every occurrence of `var` in `expr` with `replacement`.

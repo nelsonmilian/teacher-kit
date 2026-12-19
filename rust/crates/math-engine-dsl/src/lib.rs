@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
 pub mod analyze;
+mod builtins;
+mod helpers;
 mod classroom;
 mod lists;
 mod models;

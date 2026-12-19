@@ -354,17 +354,29 @@ impl Unit {
     }
 
     pub fn pow(&self, exp: i32) -> Result<Self, MathError> {
-        if exp == 0 {
-            return Ok(Self::scalar());
-        }
         let mut parts = BTreeMap::new();
-        for (sym, p) in &self.parts {
-            let q = p.checked_mul(exp).filter(|q| q.abs() <= 12).ok_or_else(|| {
-                MathError::Overflow("a unit to a power past 12 is not a unit of school math".into())
-            })?;
-            parts.insert(sym.clone(), q);
+        if exp != 0 {
+            for (sym, p) in &self.parts {
+                let q = p.checked_mul(exp).filter(|q| q.abs() <= 12).ok_or_else(|| {
+                    MathError::Overflow("a unit to a power past 12 is not a unit of school math".into())
+                })?;
+                parts.insert(sym.clone(), q);
+            }
         }
-        Ok(Self { parts })
+        let out = Self { parts };
+        // A power is the unit's dimension added in, or taken out, once a time, each step by the proved dimension
+        // check, and what that comes to is the power's dimension.
+        let step = if exp < 0 { self.dim().scaled(-1) } else { self.dim() };
+        let mut at = Dim::SCALAR;
+        for _ in 0..exp.unsigned_abs() {
+            at = at.plus(step);
+        }
+        let got = out.dim().to_dim_vec();
+        crate::certified!(
+            crate::school::measure::check_dim_op(at.to_dim_vec(), got, crate::school::measure::DimOp::Same, got),
+            "unit power dimension failed proved check"
+        );
+        Ok(out)
     }
 
     /// The square root of a unit whose every power is even: sq ft is ft.
@@ -376,7 +388,14 @@ impl Unit {
             }
             parts.insert(sym.clone(), p / 2);
         }
-        Ok(Self { parts })
+        let out = Self { parts };
+        // The root times itself is the unit.
+        let root = out.dim().to_dim_vec();
+        crate::certified!(
+            crate::school::measure::check_dim_op(root, root, crate::school::measure::DimOp::Mul, self.dim().to_dim_vec()),
+            "unit square root dimension failed proved check"
+        );
+        Ok(out)
     }
 
     /// The number an amount in self is multiplied by to be in `target`: 12 for ft into in. Refused where the two do

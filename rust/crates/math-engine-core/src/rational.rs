@@ -175,6 +175,28 @@ impl Rational {
         out
     }
 
+    /// Whole-number division with a remainder: (q, r) with self = d·q + r and 0 <= r < d, for a whole self and a
+    /// whole d > 0. The quotient is held to the proved floor check, and the pair to the proved division check where
+    /// self is not negative and both fit 128 bits.
+    pub fn div_rem_checked(&self, d: &Self) -> Result<(Self, Self), MathError> {
+        if !self.is_integer() || !d.is_integer() || !d.checked_order(&Self::zero(), CmpOp::Gt) {
+            return Err(MathError::DomainError(
+                "division with a remainder takes whole numbers and a positive divisor".into(),
+            ));
+        }
+        let q = self.checked_div(d)?.floor_checked();
+        let r = self.clone() - q.clone() * d.clone();
+        if let (Some(a), Some(b), Some(whole), Some(left)) =
+            (self.numer().to_u128(), d.numer().to_u128(), q.numer().to_u128(), r.numer().to_u128())
+        {
+            crate::certified!(
+                crate::school::divisibility::check_div_rem(a, b, whole, left),
+                "division with a remainder failed proved check"
+            );
+        }
+        Ok((q, r))
+    }
+
     pub fn to_f64_approx(&self) -> Option<f64> {
         let (n, d) = (self.numer(), self.denom());
         // Scale down huge bigints before f64 conversion so ratio stays finite when possible.
@@ -650,35 +672,35 @@ impl Rational {
                 self.format_fraction()
             )));
         }
-        Ok((if self.is_negative() { -mantissa } else { mantissa }, power))
+        let mantissa = if self.is_negative() { -mantissa } else { mantissa };
+        // Every caller, a key's notation or a check's scientific(x), has the two parts held to the proved check.
+        if power.unsigned_abs() <= 64 {
+            crate::certified!(
+                crate::school::exponents::check_scientific(
+                    &mantissa.to_ratio(),
+                    power < 0,
+                    power.unsigned_abs() as u32,
+                    &self.to_ratio(),
+                ),
+                "scientific notation failed proved check"
+            );
+        } else {
+            let abs_m = mantissa.abs().to_ratio();
+            crate::certified!(
+                crate::school::order::check_order(&Self::one().to_ratio(), &abs_m, CmpOp::Le)
+                    && crate::school::order::check_order(
+                        &abs_m,
+                        &Self::from_i64(10).to_ratio(),
+                        CmpOp::Lt,
+                    ),
+                "large-exponent scientific mantissa failed proved normalization check"
+            );
+        }
+        Ok((mantissa, power))
     }
 
     pub fn format_scientific(&self, latex: bool) -> Result<String, MathError> {
         let (mantissa, power) = self.scientific_parts()?;
-        if !self.is_zero() {
-            if power.unsigned_abs() <= 64 {
-                crate::certified!(
-                    crate::school::exponents::check_scientific(
-                        &mantissa.to_ratio(),
-                        power < 0,
-                        power.unsigned_abs() as u32,
-                        &self.to_ratio(),
-                    ),
-                    "scientific notation failed proved check"
-                );
-            } else {
-                let abs_m = mantissa.abs().to_ratio();
-                crate::certified!(
-                    crate::school::order::check_order(&Self::one().to_ratio(), &abs_m, CmpOp::Le)
-                        && crate::school::order::check_order(
-                            &abs_m,
-                            &Self::from_i64(10).to_ratio(),
-                            CmpOp::Lt,
-                        ),
-                    "large-exponent scientific mantissa failed proved normalization check"
-                );
-            }
-        }
         let m = mantissa.format_decimal()?;
         Ok(if latex {
             format!("{m} \\times 10^{{{power}}}")
@@ -1378,6 +1400,20 @@ fn carried_arith(expr: &crate::school::arith::Expr) {
     for part in parts.into_iter().flatten() {
         carried_arith(part);
     }
+}
+
+/// a = b·q + r with 0 <= r < b for whole numbers, held to the proved division check: what a divisor test or a list
+/// of divisors decides each number by.
+pub fn div_rem_whole(a: u128, b: u128) -> Result<(u128, u128), MathError> {
+    if b == 0 {
+        return Err(MathError::DivisionByZero);
+    }
+    let (q, r) = (a / b, a % b);
+    crate::certified!(
+        crate::school::divisibility::check_div_rem(a, b, q, r),
+        "whole-number division failed proved check"
+    );
+    Ok((q, r))
 }
 
 pub fn subst_literal(r: &Rational) -> Option<SubstExpr> {

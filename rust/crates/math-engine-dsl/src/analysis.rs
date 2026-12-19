@@ -4,11 +4,8 @@ use crate::eval::{eval_binary, eval_unary};
 use crate::{classroom::number, DslError};
 use math_engine_core::{approx, roots::Sturm, Exact, Function, Rational as Q, Value};
 use num_traits::ToPrimitive;
+use crate::helpers::bad;
 type Result<T> = std::result::Result<T, DslError>;
-fn bad(why: &str) -> DslError {
-    DslError::Runtime(why.into())
-}
-
 pub fn symbolic(x: &Value) -> bool {
     matches!(x, Value::Function(_) | Value::Poly(_))
 }
@@ -46,9 +43,8 @@ pub(crate) fn node(op: &str, args: Vec<Value>) -> Result<Value> {
     Ok(Value::Function(Function::new(op, args)?))
 }
 fn integer(x: &Value) -> Result<i32> {
-    x.as_rational()
-        .filter(|q| q.is_integer())
-        .and_then(|q| q.numer().to_i32())
+    crate::helpers::whole_number(x)
+        .and_then(|n| i32::try_from(n).ok())
         .ok_or_else(|| bad("Expected a small integer."))
 }
 fn op(s: &str) -> Result<BinOp> {

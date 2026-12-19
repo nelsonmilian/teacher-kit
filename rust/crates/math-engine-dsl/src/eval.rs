@@ -419,13 +419,9 @@ impl Evaluator {
                     EnvVal::Val(Value::Matrix(m)) => m.data.get(idx)
                         .map(|row|EnvVal::Val(Value::List(row.iter().cloned().map(Value::Rational).collect())))
                         .ok_or_else(||DslError::Runtime(format!("matrix row {idx} out of bounds"))),
-                    EnvVal::Val(Value::Set(mut items)) if items.len()<=64 && items.iter().all(Value::is_real_number)=>{
+                    EnvVal::Val(Value::Set(items)) if items.len()<=64 && items.iter().all(Value::is_real_number)=>{
                         // Numerical solution sets are indexed in increasing order.
-                        for i in 1..items.len(){
-                            let mut j=i;
-                            while j>0 && approx::compare(&items[j-1],&items[j])?.is_gt(){items.swap(j-1,j);j-=1}
-                        }
-                        items.get(idx).cloned().map(EnvVal::Val).ok_or_else(||DslError::Runtime(format!("index {idx} out of bounds")))
+                        sorted(items)?.get(idx).cloned().map(EnvVal::Val).ok_or_else(||DslError::Runtime(format!("index {idx} out of bounds")))
                     }
                     EnvVal::Val(Value::Model { name, mut args }) if name == "zeros" && args.len() == 3 => {
                         args.push(Value::Rational(Rational::from_i64(idx as i64)));
@@ -512,19 +508,21 @@ impl Evaluator {
         }
         let outer=self.rounding;
         let outer_calculus=self.calculus;
-        self.calculus |= matches!(name,"derivative"|".derivative"|"poly_deriv"|"poly_anti"|".antiderivative"|"integral"|".integral"|"limit"|"sigma"|"solve"|"asymptotes"|"maximum"|"minimum"|"zeros"|"zero"|"ln"|"log"|"exp"|"sin"|"cos"|"tan"|"cot"|"sec"|"csc"|"asin"|"acos"|"atan"|"sqrt"|"root"|"abs"|"pow");
-        self.rounding |= matches!(name,"round"|"rounded"|"significant");
+        // What the function does first is in the one table of them, `crate::builtins`.
+        let does=|flag|crate::builtins::does(name,flag);
+        self.calculus |= does(crate::builtins::CALCULUS);
+        self.rounding |= does(crate::builtins::ROUNDS);
         let mut vals = Vec::with_capacity(args.len());
         let mut room=MAX_ENTRIES;
         for arg in args {
             let ev = self.eval_expr(arg)?;
             let value=match ev {
                 // A diagram's labels, and the word a fact is about ("£1", a coin, not the amount 1), are read as written.
-                EnvVal::Json(j, source) if matches!(name,"Tree"|"pairing"|"coin"|"sides"|"solid"|"cut")=>{
+                EnvVal::Json(j, source) if does(crate::builtins::AS_WRITTEN)=>{
                     source.record(&mut self.figure_reads);
                     diagram_value(&j,0)?
                 }
-                EnvVal::Json(JsonValue::Object(map), source) if matches!(name,".at"|".value"|"greatest"|"least"|"study"|"sampling"|"Groups")=>{
+                EnvVal::Json(JsonValue::Object(map), source) if does(crate::builtins::RECORD)=>{
                     source.record(&mut self.figure_reads);
                     if map.len()>1024{return Err(DslError::Runtime("Record has too many fields.".into()))}
                     Value::Record(map.iter().map(|(k,v)| Ok((k.clone(),json_to_value(v)?)))
@@ -627,27 +625,24 @@ impl Evaluator {
         }
         if name=="rounded" && vals.len()==1{vals.push(crate::classroom::number(1))}
         if name=="Complex" && vals.len()==1{vals.push(crate::classroom::number(0))}
-        if matches!(name,"mod"|"log"|"ln"|"exp"|"floor"|"ceil"|"Complex"|"Point"|"Vector"|"binomial"|"root"|"sqrt"|"degrees"|"inDegrees") ||
-            matches!(name,".add"|".sub"|".div"|".mul"|".pow"|".mod"|".eq"|".lt"|".le"|".gt"|".ge"|".cmp") && vals[0].is_number(){
+        use crate::builtins::{does,FUNCTION_FORM,LISTS,NUMBER_TEXT,NUMBER_TEXT_ON_NUMBER,REAL,TEXT_FIRST};
+        if does(name,NUMBER_TEXT) || does(name,NUMBER_TEXT_ON_NUMBER) && vals[0].is_number(){
             for v in &mut vals{
                 if let Value::Text(s)=v{*v=Value::Rational(number_text(s)?)}
             }
         }
-        if matches!(name,"rounded"|"significant") && matches!(&vals[0],Value::Text(_)){
+        if does(name,TEXT_FIRST) && matches!(&vals[0],Value::Text(_)){
             vals[0]=Value::Rational(crate::data::rational(&vals[0])?);
         }
-        if matches!(name,"rounded"|"round"|"significant"|"floor"|"ceil"|".floor"|".ceil"){
+        if does(name,REAL){
             if let Some(v)=vals.first().filter(|v|v.is_number() && !v.is_real_number() && !matches!(v,Value::Complex(c) if c.is_real())){
                 return Err(DslError::Runtime(format!(
                     "{v} is a complex number, and {} takes a real one. Take a part of it, z.re(), z.im() or z.abs(): rounded(Complex(1, 2).abs(), 0.01) is 2.24.",
                     name.trim_start_matches('.'))));
             }
         }
-        let name=match name{
-            ".floor"|".ceil"|".abs"|".conj"|".im"|".re"|".mod"=>&name[1..],
-            _=>name,
-        };
-        if name == "contains" || crate::lists::arity(name).is_some() {
+        let name=if does(name,FUNCTION_FORM){&name[1..]}else{name};
+        if does(name,LISTS) {
             if let Some(value) = crate::lists::apply(name, &vals)? {
                 return Ok(EnvVal::Val(self.guard(value)?));
             }
@@ -1069,19 +1064,9 @@ impl Evaluator {
                     }
                     many => many.to_vec(),
                 };
-                let mut best = items
-                    .first()
-                    .cloned()
+                let at = extreme_at(&items, name == "max", order_of)?
                     .ok_or_else(|| DslError::Runtime(format!("{name}() of an empty list")))?;
-                for v in &items[1..] {
-                    let order = order_of(v, &best)?;
-                    if (name == "min" && order == std::cmp::Ordering::Less)
-                        || (name == "max" && order == std::cmp::Ordering::Greater)
-                    {
-                        best = v.clone();
-                    }
-                }
-                best
+                items[at].clone()
             }
             "sum" => {
                 let (Value::List(items) | Value::Set(items) | Value::Tuple(items)) = &vals[0] else {
@@ -2033,10 +2018,7 @@ fn expect_i64(v: &Value) -> Result<i64, DslError> {
     if !r.is_integer() {
         return Err(DslError::Runtime(format!("expected integer, got {r}")));
     }
-    r.numer()
-        .to_string()
-        .parse::<i64>()
-        .map_err(|_| DslError::Runtime(format!("integer {r} out of i64 range")))
+    crate::helpers::whole_number(v).ok_or_else(|| DslError::Runtime(format!("integer {r} out of i64 range")))
 }
 
 pub(crate) fn expect_nonneg_u64(v: &Value) -> Result<u64, DslError> {
@@ -2130,7 +2112,7 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
             Mul=>a.mul(&b)?,
             Div if b.degree()==0=>a.scale(&Rational::one().checked_div(&b.coefficient(""))?)?,
             Pow=>a.pow(u32::try_from(expect_nonneg_u64(&right)?).map_err(|_|DslError::Runtime("Exponent too large.".into()))?)?,
-            Eq|Ne=>return Ok(Value::Bool((a==b)==matches!(op,Eq))),
+            Eq|Ne=>return Ok(Value::Bool(a.checked_equal(&b)==matches!(op,Eq))),
             _=>return Err(DslError::Runtime("Unsupported operation on a multivariable polynomial.".into())),
         };
         return Ok(p.into_value('x'))
@@ -2246,6 +2228,12 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
         // Two numbers are taken apart under the proved difference check itself.
         Sub => match (left, right) {
             (Value::Rational(a), Value::Rational(b)) => Ok(Value::Rational(a - b)),
+            // A difference of complex numbers, or of vectors, runs on its own proved check.
+            (Value::Complex(a), Value::Complex(b)) => {
+                let c = a.sub(&b);
+                Ok(if c.is_real() { Value::Rational(c.re) } else { Value::Complex(c) })
+            }
+            (Value::Vector(a), Value::Vector(b)) => Ok(Value::Vector(a.sub(&b))),
             (left, right) => eval_binary(Add, left, eval_unary(UnaryOp::Neg, right)?),
         },
         Mul => match (left, right) {
@@ -2407,6 +2395,10 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
                 // A number to the power zero is the empty product, which the proved power check confirms.
                 if let Value::Rational(a) = &left {
                     return Ok(Value::Rational(a.pow_i32(0)?));
+                }
+                // A complex number other than 0 has a modulus squared other than 0, whose power zero is checked.
+                if let Value::Complex(z) = &left {
+                    return Ok(Value::Rational(z.norm_sq().pow_i32(0)?));
                 }
                 return Ok(Value::Rational(Rational::one()));
             }
@@ -2583,6 +2575,51 @@ pub(crate) fn order_of(a: &Value, b: &Value) -> Result<std::cmp::Ordering, DslEr
     }
 }
 
+/// Where among the values the extreme one is: the first of the greatest, or the first of the least, each compared
+/// with the best so far by `order`. None for no values. min and max, greatest and least, and positionOfLargest and
+/// positionOfSmallest all find it so.
+pub(crate) fn extreme_at<T, E>(
+    items: &[T],
+    greatest: bool,
+    mut order: impl FnMut(&T, &T) -> Result<std::cmp::Ordering, E>,
+) -> Result<Option<usize>, E> {
+    let mut best: Option<usize> = None;
+    for (i, item) in items.iter().enumerate() {
+        let better = match best {
+            None => true,
+            Some(at) => {
+                let order = order(item, &items[at])?;
+                if greatest { order.is_gt() } else { order.is_lt() }
+            }
+        };
+        if better {
+            best = Some(i);
+        }
+    }
+    Ok(best)
+}
+
+/// The values from least to greatest by `order_of`, numbers of every kind together: 3.14, π, 22/7, √10. Two that are
+/// equal keep their order.
+pub(crate) fn sorted(mut items: Vec<Value>) -> Result<Vec<Value>, DslError> {
+    let mut failed = None;
+    items.sort_by(|a, b| {
+        order_of(a, b).unwrap_or_else(|error| {
+            failed.get_or_insert(error);
+            std::cmp::Ordering::Equal
+        })
+    });
+    match failed {
+        Some(error) => Err(error),
+        None => Ok(items),
+    }
+}
+
+/// Whether each pair is equal, every pair compared by the proved equivalence check, so the whole is checked.
+fn same_all<'a>(pairs: impl IntoIterator<Item = (&'a Rational, &'a Rational)>) -> bool {
+    pairs.into_iter().fold(true, |same, (x, y)| x.checked_equiv(y) & same)
+}
+
 /// Whether two values are the same value: 1 is Complex(1, 0), 12 in is 1 ft, set(1, 2) is set(2, 1), and √8 is
 /// 2√2. Values that cannot be the same kind of thing are refused, not called different.
 pub fn values_equal(a: &Value, b: &Value) -> Result<bool, DslError> {
@@ -2645,11 +2682,23 @@ pub fn values_equal(a: &Value, b: &Value) -> Result<bool, DslError> {
         (Poly(p), Rational(q)) | (Rational(q), Poly(p)) =>
             math_engine_core::Poly::check_poly_equal(p, &math_engine_core::Poly::constant(p.var, q.clone())),
         (Poly(_) | Multi(_), Poly(_) | Multi(_)) | (Multi(_), Rational(_)) | (Rational(_), Multi(_)) =>
-            math_engine_core::Sparse::from_value(a)? == math_engine_core::Sparse::from_value(b)?,
-        (Matrix(x), Matrix(y)) => x == y,
-        (Interval(x), Interval(y)) => x == y,
-        (Point(x), Point(y)) => x == y,
-        (Vector(x), Vector(y)) => x == y,
+            math_engine_core::Sparse::from_value(a)?.checked_equal(&math_engine_core::Sparse::from_value(b)?),
+        // Each entry, end and coordinate is compared by the proved equivalence check.
+        (Matrix(x), Matrix(y)) => {
+            x.rows == y.rows
+                && x.cols == y.cols
+                && same_all(x.data.iter().flatten().zip(y.data.iter().flatten()))
+        }
+        (Interval(x), Interval(y)) => {
+            let end = |p: &Option<math_engine_core::Rational>, q: &Option<math_engine_core::Rational>| match (p, q) {
+                (Some(p), Some(q)) => p.checked_equiv(q),
+                (None, None) => true,
+                _ => false,
+            };
+            x.low_closed == y.low_closed && x.high_closed == y.high_closed && end(&x.low, &y.low) & end(&x.high, &y.high)
+        }
+        (Point(x), Point(y)) => same_all([(&x.x, &y.x), (&x.y, &y.y)]),
+        (Vector(x), Vector(y)) => same_all([(&x.dx, &y.dx), (&x.dy, &y.dy)]),
         _ => {
             return Err(DslError::Runtime(format!(
                 "cannot compare {} and {} with == or !=",

@@ -131,7 +131,37 @@ impl Interval {
                 }
             }
         };
-        Self::new(low, low_closed, high, high_closed).ok()
+        let out = Self::new(low, low_closed, high, high_closed).ok();
+        self.certify_meet(other, out.as_ref());
+        out
+    }
+
+    /// Hold an intersection to the proved set check at each end of either interval, between each two ends and
+    /// beyond the outermost: those points see every piece the two intervals cut the line into.
+    fn certify_meet(&self, other: &Self, out: Option<&Self>) {
+        let mut ends: Vec<Rational> =
+            [&self.low, &self.high, &other.low, &other.high].into_iter().flatten().cloned().collect();
+        ends.sort();
+        ends.dedup();
+        let mut points = match (ends.first(), ends.last()) {
+            (Some(first), Some(last)) => vec![first.clone() - Rational::one(), last.clone() + Rational::one()],
+            _ => vec![Rational::zero()],
+        };
+        let two = Rational::from_i64(2);
+        for (i, end) in ends.iter().enumerate() {
+            points.push(end.clone());
+            if let Some(next) = ends.get(i + 1) {
+                points.push((end.clone() + next.clone()).checked_div(&two).expect("two is not zero"));
+            }
+        }
+        for t in &points {
+            let (in_a, in_b) = (self.contains(t), other.contains(t));
+            let in_out = out.is_some_and(|o| o.contains(t));
+            crate::certified!(
+                crate::school::series::check_compound_op(crate::school::series::SetOp::Intersect, in_a, in_b, in_out),
+                "interval intersection failed proved set check"
+            );
+        }
     }
 
     /// An interval as a stated answer writes it: an inequality in one letter, x > 3, 3 < x, -2 \le x < 2 or x \geq 3,

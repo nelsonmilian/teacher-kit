@@ -2,11 +2,8 @@
 use crate::classroom::list;
 use crate::{analysis, DslError};
 use math_engine_core::{Periodic, Region, Structured, Value};
+use crate::helpers::bad;
 type Result<T> = std::result::Result<T, DslError>;
-fn bad(s: &str) -> DslError {
-    DslError::Runtime(s.into())
-}
-
 fn simple(items: &[Value]) -> Result<Vec<Value>> {
     if items.len() > 512 {
         return Err(bad("Use at most 512 values."));

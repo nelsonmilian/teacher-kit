@@ -1,7 +1,8 @@
 use std::cmp::Ordering;
 
 use math_engine_core::{MathError, Rational, Value};
-use num_traits::ToPrimitive;
+use crate::helpers::cmp_utf16;
+use crate::helpers::takes;
 
 const MAX_BALLOTS: usize = 10_000;
 const MAX_CANDIDATES: usize = 128;
@@ -27,24 +28,24 @@ pub fn election(rows: &[Value], method: &str, args: &[Value]) -> Result<Value, M
     let votes = Election::parse(rows)?;
     match method {
         "named" => {
-            require_arity(method, args, 1)?;
+            takes(method, args, 1)?;
             let idx = votes.named_index(&args[0])?;
             Ok(Value::Text(votes.name_at(idx)?.to_string()))
         }
         "total" => {
-            require_arity(method, args, 0)?;
+            takes(method, args, 0)?;
             Ok(Value::Rational(i128_to_rational(votes.total_votes()?)?))
         }
         "majority" => {
-            require_arity(method, args, 0)?;
+            takes(method, args, 0)?;
             Ok(Value::Rational(i128_to_rational(votes.majority()?)?))
         }
         "first" => {
-            require_arity(method, args, 1)?;
+            takes(method, args, 1)?;
             Ok(Value::Rational(i128_to_rational(votes.first(&args[0])?)?))
         }
         "prefer" => {
-            require_arity(method, args, 2)?;
+            takes(method, args, 2)?;
             Ok(Value::Rational(i128_to_rational(
                 votes.prefer(&args[0], &args[1])?,
             )?))
@@ -60,23 +61,23 @@ pub fn election(rows: &[Value], method: &str, args: &[Value]) -> Result<Value, M
             Ok(Value::Rational(i128_to_rational(total)?))
         }
         "plurality" => {
-            require_arity(method, args, 0)?;
+            takes(method, args, 0)?;
             Ok(Value::Text(votes.plurality()?))
         }
         "borda" => {
-            require_arity(method, args, 0)?;
+            takes(method, args, 0)?;
             Ok(Value::Text(votes.borda()?))
         }
         "runoff" => {
-            require_arity(method, args, 0)?;
+            takes(method, args, 0)?;
             Ok(Value::Text(votes.runoff()?))
         }
         "pairwise" => {
-            require_arity(method, args, 0)?;
+            takes(method, args, 0)?;
             Ok(Value::Text(votes.pairwise()?))
         }
         "condorcet" => {
-            require_arity(method, args, 0)?;
+            takes(method, args, 0)?;
             Ok(Value::Text(votes.condorcet()?))
         }
         _ => Err(MathError::DomainError(format!(
@@ -691,19 +692,13 @@ fn whole_of_value(v: &Value, context: &str) -> Result<i64, MathError> {
                     context
                 )));
             }
-            if r.bits() > 64 {
-                return Err(MathError::DomainError(format!(
-                    "{}: whole number exceeds maximum supported value.",
-                    context
-                )));
-            }
-            let val = r.numer().to_i64().ok_or_else(|| {
+            let val = crate::helpers::whole_number(v).ok_or_else(|| {
                 MathError::DomainError(format!(
                     "{}: whole number exceeds maximum supported value.",
                     context
                 ))
             })?;
-            if val < 0 || val > MAX_WHOLE {
+            if val > MAX_WHOLE {
                 return Err(MathError::DomainError(format!(
                     "{}: whole number exceeds maximum supported value.",
                     context
@@ -725,23 +720,6 @@ fn whole_of_value(v: &Value, context: &str) -> Result<i64, MathError> {
             context
         ))),
     }
-}
-
-fn require_arity(method: &str, args: &[Value], expected: usize) -> Result<(), MathError> {
-    if args.len() != expected {
-        return Err(MathError::DomainError(format!(
-            "{} expects {} argument{}, got {}.",
-            method,
-            expected,
-            if expected == 1 { "" } else { "s" },
-            args.len()
-        )));
-    }
-    Ok(())
-}
-
-fn cmp_utf16(a: &str, b: &str) -> Ordering {
-    a.encode_utf16().cmp(b.encode_utf16())
 }
 
 fn i128_to_rational(n: i128) -> Result<Rational, MathError> {

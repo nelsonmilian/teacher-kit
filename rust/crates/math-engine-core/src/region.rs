@@ -24,6 +24,19 @@ impl Region {
                 "Inequality exceeds the root isolation limit.".into(),
             ));
         }
+        // A linear inequality is a half-line, worked out by the solver that holds it to the proved boundary and
+        // half-plane checks, however the check writes it.
+        let strict = match op {
+            "≤" => "<=",
+            "≥" => ">=",
+            other => other,
+        };
+        if let ([b, a], "<" | "<=" | ">" | ">=") = (p.coeffs.as_slice(), strict) {
+            if !a.is_zero() {
+                let ray = crate::solver::solve_linear_inequality(a, b, strict)?;
+                return Ok(Self::from_interval(&ray, p.var));
+            }
+        }
         let mut roots: Vec<Value> = vec![];
         if !p.is_zero() {
             for r in solve_poly(p, false)? {
@@ -135,6 +148,19 @@ impl Region {
             ));
         }
         for b in &self.pieces {
+            // Where the number and both ends are rational, the band is an interval, whose membership is proved.
+            let rational = |end: &Option<Value>| match end {
+                None => Some(None),
+                Some(Value::Rational(q)) => Some(Some(q.clone())),
+                Some(_) => None,
+            };
+            if let (Value::Rational(q), Some(low), Some(high)) = (x, rational(&b.low), rational(&b.high)) {
+                let band = crate::Interval::new(low, b.low_in, high, b.high_in)?;
+                if band.contains(q) {
+                    return Ok(true);
+                }
+                continue;
+            }
             if let Some(l) = &b.low {
                 let order = compare(x, l)?;
                 if order.is_lt() || order.is_eq() && !b.low_in {

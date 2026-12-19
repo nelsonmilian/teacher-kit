@@ -4,10 +4,8 @@ use crate::{ast::BinOp, classroom::text, DslError};
 use math_engine_core::{symbols, Algebraic, Exact, Poly, Rational, Structured, Terms, Value};
 use num_traits::ToPrimitive;
 use std::collections::BTreeMap;
+use crate::helpers::bad;
 type Result<T> = std::result::Result<T, DslError>;
-fn bad(s: &str) -> DslError {
-    DslError::Runtime(s.into())
-}
 pub fn exact(v: &Value) -> bool {
     v.is_real_number() && !matches!(v, Value::Rational(_)) || matches!(v, Value::Algebraic(_))
 }

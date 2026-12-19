@@ -98,6 +98,11 @@ the 2025 Middle School Advanced Mathematics courses.
   `check_compound_interest`, but no DSL helper exposes them.
 - `finance` is listed as `STANDALONE_LIBRARY` in
   `tools/standard_audit/capabilities.py` and has no runtime caller or K-8 route.
+- Compound interest is written today with the general language and no helper:
+  `1000 * (1 + F(5, 100)) ^ 3`, a different rate each year with
+  `prod(map(...))`, the first year past a goal with `filter`
+  (`rust/crates/math-engine-dsl/tests/expressiveness.rs`). Exposing the proved
+  checkers is a matter of routing these through them, not of a new function.
 - No helper or capability covers loan amortization or total credit cost, periodic
   savings plans, budgets, check registers, net-worth statements, or college savings
   calculations.
@@ -199,6 +204,11 @@ TX `§111.27(b)(8)(C)`, `§111.27(b)(9)(B),(D)`, `§111.28(b)(7)(A),(B)`.
   cylinder/cone/sphere volume or surface area, or general prism/pyramid surface
   area. Florida's K-8 review already notes “no cylinder surface area checker”
   (`docs/math-delegation/k8-pack-gaps.md`).
+- A check of these is written today with the general language and no helper:
+  `PI * r ^ 2 * h`, `F(1, 3) * PI * r ^ 2 * h`, `sum(map(...))` for a composite
+  solid, exact in π and `rounded` where the problem asks
+  (`rust/crates/math-engine-dsl/tests/expressiveness.rs`). What is missing is a
+  proof claim for them, not a function.
 
 **Work.**
 
@@ -296,6 +306,10 @@ TX `§111.27(b)(6)`, `§111.28(b)(5)(C)–(D)`, `(11)(A)`, `§111.31(d)(4)`.
   intercept, and residuals, not correlation.
 - `Tree` builds chance trees, and `cond_prob`/independence are proved. General
   compound-event/sample-space enumeration has no separate proof claim.
+- Joint, marginal and conditional relative frequencies of a two-way table are
+  written today with the general language and no helper: `sum(map(t, "row",
+  sum(row)))`, `t[0][0] / sum(t[0])`, a missing cell from `Equation(...).solvedFor`
+  (`rust/crates/math-engine-dsl/tests/expressiveness.rs`).
 
 **Work.**
 

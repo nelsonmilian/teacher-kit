@@ -3,11 +3,8 @@
 use crate::{analysis, ast::BinOp, DslError};
 use math_engine_core::{Fraction, Sparse, Value};
 use num_traits::ToPrimitive;
+use crate::helpers::bad;
 type Result<T> = std::result::Result<T, DslError>;
-fn bad(s: &str) -> DslError {
-    DslError::Runtime(s.into())
-}
-
 pub fn mixed(op: BinOp, a: &Value, b: &Value) -> bool {
     if [a, b]
         .iter()

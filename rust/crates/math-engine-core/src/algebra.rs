@@ -216,6 +216,14 @@ impl Sparse {
         }
         self.0.iter().next().map(|(k, q)| (k.as_str(), q))
     }
+    /// Whether two polynomials are the same, term by term, each coefficient compared by the proved equivalence check.
+    pub fn checked_equal(&self, other: &Self) -> bool {
+        let mut same = true;
+        for k in self.0.keys().chain(other.0.keys()) {
+            same &= self.coefficient(k).checked_equiv(&other.coefficient(k));
+        }
+        same
+    }
     pub fn coefficient(&self, k: &str) -> Q {
         self.0.get(k).cloned().unwrap_or_else(Q::zero)
     }
@@ -733,20 +741,16 @@ impl Comparison {
         let [x, y] = names.as_slice() else {
             return Err(bad("The lines must use two letters."));
         };
-        let a = p.coefficient(x);
-        let b = p.coefficient(y);
-        let c = -p.coefficient("");
-        let d = q.coefficient(x);
-        let e = q.coefficient(y);
-        let f = -q.coefficient("");
-        let det = a.clone() * e.clone() - b.clone() * d.clone();
-        if det.is_zero() {
+        // The system's determinant and its solution are held to the proved 2x2 checks.
+        let system = crate::Matrix::new(vec![
+            vec![p.coefficient(x), p.coefficient(y)],
+            vec![q.coefficient(x), q.coefficient(y)],
+        ])?;
+        if system.det()?.is_zero() {
             return Err(bad("The lines do not meet at a single point."));
         }
-        Ok(crate::Point::new(
-            (c.clone() * e - b * f.clone()).checked_div(&det)?,
-            (a * f - c * d).checked_div(&det)?,
-        ))
+        let at = system.solve_linear(&[-p.coefficient(""), -q.coefficient("")])?;
+        Ok(crate::Point::new(at[0].clone(), at[1].clone()))
     }
     pub fn standard(&self) -> Result<Self> {
         let p = self.left.add(&self.right.neg())?;

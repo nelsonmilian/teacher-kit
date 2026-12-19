@@ -1,7 +1,8 @@
 use math_engine_core::{MathError, Rational, Value};
 use num_traits::ToPrimitive;
 use std::collections::BTreeMap;
-use std::sync::OnceLock;
+use crate::helpers::error as err;
+use crate::helpers::within_bits;
 
 const MAX_CORNERS: usize = 128;
 const MAX_REGULAR_SIDES: usize = 1000;
@@ -54,8 +55,6 @@ const KNOWN_CLASSES: &[&str] = &[
     "regular polygon",
 ];
 
-static SHAPE_KINDS: OnceLock<Result<Vec<ShapeData>, String>> = OnceLock::new();
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Pt {
     x: Rational,
@@ -85,19 +84,6 @@ struct QuadInfo {
     right: usize,
     kite: bool,
     legs: bool,
-}
-
-fn err(msg: impl Into<String>) -> MathError {
-    MathError::DomainError(msg.into())
-}
-
-fn check_bits(r: &Rational, limit: u64, context: &str) -> Result<(), MathError> {
-    if r.bits() > limit {
-        return Err(err(format!(
-            "{context}: rational value exceeds precision limit."
-        )));
-    }
-    Ok(())
 }
 
 fn int_val(n: usize) -> Value {
@@ -186,7 +172,7 @@ fn mirrors_count(p: &[Pt]) -> Result<usize, MathError> {
             y: (a.y.clone() + b.y.clone()).checked_div(&two)?,
         };
         let size = dot(&normal, &normal);
-        check_bits(&size, MAX_WORK_BITS, "Shape")?;
+        within_bits(&size, MAX_WORK_BITS, "Shape")?;
         if size.is_zero() {
             continue;
         }
@@ -194,7 +180,7 @@ fn mirrors_count(p: &[Pt]) -> Result<usize, MathError> {
         for j in 0..n {
             let q = &p[j];
             let t = (dot(&vec_of(&middle, q), &normal) * two.clone()).checked_div(&size)?;
-            check_bits(&t, MAX_WORK_BITS, "Shape")?;
+            within_bits(&t, MAX_WORK_BITS, "Shape")?;
             let reflected = Pt {
                 x: q.x.clone() - t.clone() * normal.x.clone(),
                 y: q.y.clone() - t * normal.y.clone(),
@@ -218,8 +204,8 @@ fn turn_order(p: &[Pt]) -> Result<usize, MathError> {
     for c in p {
         sum_x = sum_x + c.x.clone();
         sum_y = sum_y + c.y.clone();
-        check_bits(&sum_x, MAX_WORK_BITS, "Shape")?;
-        check_bits(&sum_y, MAX_WORK_BITS, "Shape")?;
+        within_bits(&sum_x, MAX_WORK_BITS, "Shape")?;
+        within_bits(&sum_y, MAX_WORK_BITS, "Shape")?;
     }
     let n_rat = Rational::from_i64(n as i64);
     let middle = Pt {
@@ -231,7 +217,7 @@ fn turn_order(p: &[Pt]) -> Result<usize, MathError> {
         return Ok(1);
     };
     let size = dot(u0, u0);
-    check_bits(&size, MAX_WORK_BITS, "Shape")?;
+    within_bits(&size, MAX_WORK_BITS, "Shape")?;
     if size.is_zero() {
         return Ok(1);
     }
@@ -241,8 +227,8 @@ fn turn_order(p: &[Pt]) -> Result<usize, MathError> {
         let w0 = &u[s];
         let a = dot(u0, w0).checked_div(&size)?;
         let b = cross(u0, w0).checked_div(&size)?;
-        check_bits(&a, MAX_WORK_BITS, "Shape")?;
-        check_bits(&b, MAX_WORK_BITS, "Shape")?;
+        within_bits(&a, MAX_WORK_BITS, "Shape")?;
+        within_bits(&b, MAX_WORK_BITS, "Shape")?;
         if a.clone() * a.clone() + b.clone() * b.clone() != one {
             continue;
         }
@@ -284,14 +270,14 @@ fn shape_from_corners(p: Vec<Pt>) -> Result<ShapeData, MathError> {
             )));
         }
         let e = vec_of(&p[i], &p[next]);
-        check_bits(&e.x, MAX_WORK_BITS, "Shape")?;
-        check_bits(&e.y, MAX_WORK_BITS, "Shape")?;
+        within_bits(&e.x, MAX_WORK_BITS, "Shape")?;
+        within_bits(&e.y, MAX_WORK_BITS, "Shape")?;
         edges.push(e);
     }
     let mut twice = Rational::zero();
     for i in 0..n {
         twice = twice + cross(&p[i], &p[(i + 1) % n]);
-        check_bits(&twice, MAX_WORK_BITS, "Shape")?;
+        within_bits(&twice, MAX_WORK_BITS, "Shape")?;
     }
     let way = sign(&twice);
     if way == 0 {
@@ -353,13 +339,13 @@ fn shape_from_corners(p: Vec<Pt>) -> Result<ShapeData, MathError> {
         let denom = dot(before, before) * dot(after, after);
         let key =
             (inside.clone() * inside * Rational::from_i64(kind as i64)).checked_div(&denom)?;
-        check_bits(&key, MAX_WORK_BITS, "Shape")?;
+        within_bits(&key, MAX_WORK_BITS, "Shape")?;
         angles.push(Some(key));
     }
     let mut lengths = Vec::with_capacity(n);
     for e in &edges {
         let len_sq = dot(e, e);
-        check_bits(&len_sq, MAX_WORK_BITS, "Shape")?;
+        within_bits(&len_sq, MAX_WORK_BITS, "Shape")?;
         lengths.push(len_sq);
     }
     let equal = match lengths.first() {
@@ -806,8 +792,8 @@ fn extract_corner(val: &Value) -> Result<Pt, MathError> {
             ))
         }
     };
-    check_bits(&x, MAX_INPUT_BITS, "Shape")?;
-    check_bits(&y, MAX_INPUT_BITS, "Shape")?;
+    within_bits(&x, MAX_INPUT_BITS, "Shape")?;
+    within_bits(&y, MAX_INPUT_BITS, "Shape")?;
     Ok(Pt { x, y })
 }
 
@@ -952,14 +938,10 @@ fn build_shape_kinds() -> Result<Vec<ShapeData>, MathError> {
     Ok(kinds)
 }
 
-fn shape_kinds() -> Result<&'static [ShapeData], MathError> {
-    let cached = SHAPE_KINDS.get_or_init(|| {
-        build_shape_kinds().map_err(|_| "failed to initialize reference shapes".to_string())
-    });
-    match cached {
-        Ok(list) => Ok(list.as_slice()),
-        Err(msg) => Err(err(msg.clone())),
-    }
+/// The reference shapes a claim is tested on, built where the claim is checked: each is classified by the proved
+/// checks, and a scope names those checks every time, not only the first time a process asks.
+fn shape_kinds() -> Result<Vec<ShapeData>, MathError> {
+    build_shape_kinds().map_err(|_| err("failed to initialize reference shapes".to_string()))
 }
 
 fn word_language<'a>(value: &'a str, doing: &str) -> Result<&'a str, MathError> {
@@ -1020,7 +1002,7 @@ pub fn always(args: &[Value]) -> Result<Value, MathError> {
     validate_definition(definition)?;
     let kinds = shape_kinds()?;
     let mut members = Vec::new();
-    for o in kinds {
+    for o in &kinds {
         if shape_is(o, kind, definition)? {
             members.push(o);
         }

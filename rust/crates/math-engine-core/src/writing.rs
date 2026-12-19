@@ -176,8 +176,7 @@ impl Writing {
                     return Err(invalid("Use whole numbers and a positive divisor."));
                 }
                 if which == "divide" {
-                    let quotient = integer(n.checked_div(&d)?.floor())?;
-                    let remainder = n - quotient.clone() * d;
+                    let (quotient, remainder) = n.div_rem_checked(&d)?;
                     return Ok(Self::Division {
                         quotient,
                         remainder,
@@ -473,9 +472,19 @@ impl Writing {
                 match (method, args) {
                     ("total", []) => return Ok(Value::Rational(total)),
                     ("to", [v]) => {
-                        return Ok(Value::Rational(
-                            total.checked_div(&scale(name(v)?, family)?)?,
-                        ))
+                        let to = scale(name(v)?, family)?;
+                        let out = total.checked_div(&to)?;
+                        // The total is in the family's smallest unit, so its factor is 1.
+                        crate::certified!(
+                            crate::school::measure::check_unit_convert(
+                                &total.to_ratio(),
+                                &Rational::one().to_ratio(),
+                                &to.to_ratio(),
+                                &out.to_ratio(),
+                            ),
+                            "amount conversion failed proved check"
+                        );
+                        return Ok(Value::Rational(out));
                     }
                     ("as", vs) if !vs.is_empty() => {
                         let vs = if let [Value::List(names)] = vs {
@@ -515,7 +524,7 @@ impl Writing {
                     }
                     let mut n = rest.checked_div(&unit)?;
                     if i + 1 < labels.len() {
-                        n = integer(n.floor())?
+                        n = n.floor_checked();
                     }
                     rest = rest - n.clone() * unit.clone();
                     out.push((if total.is_negative() { -n } else { n }, label.to_string()));

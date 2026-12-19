@@ -13,6 +13,14 @@ fn bad() -> MathError {
     MathError::DomainError("Use points or vectors of the same dimension.".into())
 }
 
+/// A square root as a value: a number where it is one.
+fn radical(root: RadicalSum) -> Value {
+    match root.as_rational() {
+        Some(r) => Value::Rational(r),
+        None => Value::Radical(root),
+    }
+}
+
 impl Coordinates {
     pub fn from_value(v: &Value) -> Result<Self, MathError> {
         match v {
@@ -36,6 +44,11 @@ impl Coordinates {
         }
     }
     pub fn scale(&self, k: &Rational) -> Self {
+        // A vector in the plane is scaled by the proved vector check.
+        if let ([dx, dy], true) = (self.parts.as_slice(), self.vector) {
+            let v = Vector2::new(dx.clone(), dy.clone()).scale(k);
+            return Self { vector: true, parts: vec![v.dx, v.dy] };
+        }
         let out = Self {
             vector: self.vector,
             parts: self.parts.iter().map(|v| v.clone() * k.clone()).collect(),
@@ -72,18 +85,22 @@ impl Coordinates {
             })
         };
         if op == "length" && args.is_empty() {
+            if let [dx, dy] = self.parts.as_slice() {
+                return Ok(radical(Vector2::new(dx.clone(), dy.clone()).magnitude()?));
+            }
             return magnitude(self);
         }
         let [other] = args else { return Err(bad()) };
         if op == "times" {
-            return Ok(self
-                .scale(other.as_rational().ok_or_else(bad)?)
-                .into_value());
+            return Ok(self.scale(other.as_rational().ok_or_else(bad)?).into_value());
         }
         let b = Self::from_value(other)?;
         let translate = !self.vector && b.vector && matches!(op, "add" | "sub");
         if self.parts.len() != b.parts.len() || (self.vector != b.vector && !translate) {
             return Err(bad());
+        }
+        if self.parts.len() == 2 {
+            return self.apply_2d(op, &b);
         }
         let pairs = self.parts.iter().cloned().zip(b.parts.iter().cloned());
         let with = |parts| Self {
@@ -141,6 +158,43 @@ impl Coordinates {
             )),
             _ => Err(bad()),
         }
+    }
+    /// A point or a vector in the plane runs on the proved point and vector checks: each operation is the method of
+    /// `Point` or `Vector2` that holds its result to the check for it.
+    fn apply_2d(&self, op: &str, b: &Self) -> Result<Value, MathError> {
+        let point = |c: &Self| Point::new(c.parts[0].clone(), c.parts[1].clone());
+        let vector = |c: &Self| Vector2::new(c.parts[0].clone(), c.parts[1].clone());
+        let at = |v: Vector2| Value::Point(Point::new(v.dx, v.dy));
+        Ok(match (op, self.vector, b.vector) {
+            ("add", true, true) => Value::Vector(vector(self).add(&vector(b))),
+            ("sub", true, true) => Value::Vector(vector(self).sub(&vector(b))),
+            // A point moved by a vector, forward or back, is a translation, and so is a point added to a point.
+            ("add", false, _) | ("sub", false, true) => {
+                let by = if op == "add" { vector(b) } else { vector(b).scale(&-Rational::one()) };
+                let out = Point::new(self.parts[0].clone() + by.dx.clone(), self.parts[1].clone() + by.dy.clone());
+                crate::certified!(
+                    crate::school::shapes::check_translate(
+                        &self.parts[0].to_ratio(),
+                        &self.parts[1].to_ratio(),
+                        &by.dx.to_ratio(),
+                        &by.dy.to_ratio(),
+                        &out.x.to_ratio(),
+                        &out.y.to_ratio(),
+                    ),
+                    "2D coordinate translation failed proved check"
+                );
+                Value::Point(out)
+            }
+            // One point less another keeps its place as a point, as it always has: the difference of their places.
+            ("sub", false, false) => at(vector(self).sub(&vector(b))),
+            ("distance", false, false) => radical(point(self).dist(&point(b))?),
+            ("distance", true, true) => radical(vector(self).sub(&vector(b)).magnitude()?),
+            ("midpoint", ..) => Value::Point(point(self).midpoint(&point(b))?),
+            ("dot", ..) => Value::Rational(vector(self).dot(&vector(b))),
+            ("cross", true, _) => Value::Rational(vector(self).cross(&vector(b))),
+            ("slope", ..) => Value::Rational(point(self).slope(&point(b))?),
+            _ => return Err(bad()),
+        })
     }
     pub fn matches(&self, stated: &str) -> bool {
         let text = stated

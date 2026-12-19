@@ -137,9 +137,16 @@ impl Clock {
                     [v] => Writing::new("Amount", &[v.clone(), Value::Text("min".into())])?,
                     _ => Writing::new("Amount", args)?,
                 };
-                let by = whole(&amount.apply("to", &[Value::Text("min".into())])?)? % cycle;
+                let by = whole(&amount.apply("to", &[Value::Text("min".into())])?)?.rem_euclid(cycle);
+                let start = self.minutes;
                 self.minutes =
                     (self.minutes + if method == "add" { by } else { -by }).rem_euclid(cycle);
+                // Forward from the earlier time to the later is the time added or taken away, on the clock's face.
+                let (from, to) = if method == "add" { (start, self.minutes) } else { (self.minutes, start) };
+                crate::certified!(
+                    crate::school::measure::check_elapsed_minutes(from as u32, to as u32, cycle as u32, by as u32),
+                    "clock time added or taken away failed proved elapsed-time check"
+                );
             }
             ("until", [_]) => {
                 let end = Self::new(args)?;

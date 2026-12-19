@@ -199,7 +199,24 @@ struct Ctx<'a> {
     chose: Option<&'a std::cell::RefCell<Vec<(String, String)>>>,
 }
 
-impl Ctx<'_> {
+impl<'a> Ctx<'a> {
+    /// What every check of a pack, or of a plan, reads: its languages, how they write numbers and number words,
+    /// whether the sheet is for young children, and its letters above zero. A run starts held to no one language.
+    fn new(langs: Vec<String>, numbers: Option<&'a JsonValue>, number_words: Option<&'a JsonValue>, young: bool, letters: BTreeSet<char>) -> Self {
+        Self { langs, numbers, number_words, young, letters, only: None, chose: None }
+    }
+
+    /// This, held to one language, with the letters chosen in each language kept in `chose`.
+    fn held_to(&self, lang: &str, chose: &'a std::cell::RefCell<Vec<(String, String)>>) -> Self {
+        Self { only: Some(lang.to_string()), chose: Some(chose), letters: self.letters.clone(), langs: self.langs.clone(), ..*self }
+    }
+
+    /// The words a problem says, as this pack reads them: its lines and printed steps, with the pack's [numbers] and
+    /// number_words; a figure, a given and choices are added by whoever has them.
+    fn says(&self, text: Vec<(&'a str, Vec<&'a str>)>, steps: Vec<(&'a str, Vec<&'a str>)>) -> Says<'a> {
+        Says { text, steps, figure: None, given: None, choices: None, numbers: self.numbers, number_words: self.number_words }
+    }
+
     /// The languages a run holds its answer to: the one it is run in, or every one.
     fn held(&self) -> Vec<&String> {
         match &self.only {
@@ -255,16 +272,40 @@ struct Item<'a> {
     letters: Option<&'a Letters>,
 }
 
-/// A problem as JSON, as the pack writes it: what it leaves out is not there.
-fn raw_of(value: &impl Serialize) -> JsonValue {
-    fn strip(v: JsonValue) -> JsonValue {
-        match v {
-            JsonValue::Object(map) => JsonValue::Object(map.into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k, strip(v))).collect()),
-            JsonValue::Array(items) => JsonValue::Array(items.into_iter().map(strip).collect()),
-            other => other,
+impl<'a> Item<'a> {
+    /// A check of the answer to some words, and nothing else said of it: what a problem, an example or a plan's
+    /// check adds to this, it names.
+    fn bare(id: String, check: &'a str, answer: &'a AnswerValue, text: &'a LangMap, raw: JsonValue) -> Self {
+        Self {
+            id,
+            check,
+            cross: None,
+            traps: Vec::new(),
+            answer,
+            show_as: None,
+            unit: None,
+            figure: None,
+            figure_template: None,
+            given: None,
+            text,
+            printed: None,
+            choices: None,
+            raw,
+            example: false,
+            within: None,
+            response: None,
+            math: None,
+            varies: false,
+            wrong: None,
+            part: false,
+            letters: None,
         }
     }
-    strip(serde_json::to_value(value).unwrap_or(JsonValue::Null))
+}
+
+/// A problem as JSON, as the pack writes it: what it leaves out is not there.
+fn raw_of(value: &impl Serialize) -> JsonValue {
+    strip_nulls(serde_json::to_value(value).unwrap_or(JsonValue::Null))
 }
 
 pub fn check_pack(pack: &Pack) -> PackCheckReport {
@@ -341,6 +382,7 @@ fn with_version(pack: &Pack, at: usize) -> Result<Pack, String> {
     Ok(out)
 }
 
+/// JSON with every field that is null taken out, at every depth: a field left out, as a file leaves it out.
 fn strip_nulls(v: JsonValue) -> JsonValue {
     match v {
         JsonValue::Object(map) => JsonValue::Object(map.into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k, strip_nulls(v))).collect()),
@@ -351,15 +393,13 @@ fn strip_nulls(v: JsonValue) -> JsonValue {
 
 fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
     let schema_errors = validate_pack_schema(pack);
-    let ctx = Ctx {
-        langs: pack.languages(),
-        numbers: pack.numbers.as_ref(),
-        number_words: pack.number_words.as_ref(),
-        young: pack.is_young(),
-        letters: positive_letters(pack.letters.as_ref()),
-        only: None,
-        chose: None,
-    };
+    let ctx = Ctx::new(
+        pack.languages(),
+        pack.numbers.as_ref(),
+        pack.number_words.as_ref(),
+        pack.is_young(),
+        positive_letters(pack.letters.as_ref()),
+    );
     let mut results = Vec::new();
 
     if let Some(ex_field) = &pack.example {
@@ -375,36 +415,22 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
                 }
                 steps
             });
+            // Its steps are what each method shows, read as its own steps too.
+            let mut raw = raw_of(ex);
+            if let (Some(steps), JsonValue::Object(map)) = (&methods, &mut raw) {
+                map.insert("steps".into(), serde_json::to_value(steps).unwrap_or(JsonValue::Null));
+            }
             let item = Item {
-                id,
-                check: &ex.check,
                 cross: ex.cross_check.as_deref(),
-                traps: Vec::new(),
-                answer: &ex.answer,
                 show_as: ex.show_as,
                 unit: ex.unit.as_ref(),
                 figure: ex.figure.as_ref(),
                 figure_template: ex.figure_template.as_ref(),
                 given: ex.given.as_ref(),
-                text: &ex.text,
                 printed: methods.as_ref().or(ex.steps.as_ref()),
-                choices: None,
-                raw: {
-                    // Its steps are what each method shows, read as its own steps too.
-                    let mut raw = raw_of(ex);
-                    if let (Some(steps), JsonValue::Object(map)) = (&methods, &mut raw) {
-                        map.insert("steps".into(), serde_json::to_value(steps).unwrap_or(JsonValue::Null));
-                    }
-                    raw
-                },
                 example: true,
-                within: None,
-                response: None,
-                math: None,
-                varies: false,
-                wrong: None,
-                part: false,
                 letters: ex.letters.as_ref(),
+                ..Item::bare(id, &ex.check, &ex.answer, &ex.text, raw)
             };
             results.push(check_item(&item, &ctx));
         }
@@ -485,21 +511,15 @@ fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, sib
             .collect(),
     };
     let item = Item {
-        id: prob.id.clone(),
-        check,
         cross: prob.cross_check.as_deref(),
         traps,
-        answer,
         show_as: prob.show_as,
         unit: prob.unit.as_ref(),
         figure: prob.figure.as_ref(),
         figure_template: prob.figure_template.as_ref(),
         given: prob.given.as_ref(),
-        text: &prob.text,
         printed: prob.steps.as_ref(),
         choices: prob.choices.as_ref(),
-        raw: raw.clone(),
-        example: false,
         within: prob.within.as_ref(),
         response: prob.response.as_ref(),
         math: prob.math.as_ref(),
@@ -507,6 +527,7 @@ fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, sib
         wrong: prob.wrong.as_ref(),
         part,
         letters: prob.letters.as_ref(),
+        ..Item::bare(prob.id.clone(), check, answer, &prob.text, raw.clone())
     };
     check_item(&item, ctx)
 }
@@ -514,7 +535,7 @@ fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, sib
 /// The words of a problem with nothing worked out to read them beside: its lines' equations, and where its values
 /// are written.
 fn words_alone(raw: &JsonValue, ctx: &Ctx, kept: Option<&Kept>, part: bool) -> crate::words::Said {
-    let told = stated_in(&Says { text: Vec::new(), steps: Vec::new(), figure: None, given: None, choices: None, numbers: ctx.numbers, number_words: ctx.number_words });
+    let told = stated_in(&ctx.says(Vec::new(), Vec::new()));
     problem_words(&Seen {
         raw,
         langs: &ctx.langs,
@@ -558,18 +579,13 @@ fn check_open(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, siblin
         doubts.extend(said.doubts);
         let lines: Vec<(&str, Vec<&str>)> = prob.text.iter().map(|(l, s)| (l.as_str(), vec![s.as_str()])).collect();
         let told = stated_in(&Says {
-            text: lines,
-            steps: Vec::new(),
             figure: prob.figure.as_ref(),
             given: given.as_ref(),
             choices: prob.choices.as_ref(),
-            numbers: ctx.numbers,
-            number_words: ctx.number_words,
+            ..ctx.says(lines, Vec::new())
         });
         for doubt in crate::words::open_doubts(raw, kept.as_ref().unwrap_or(&Kept::new()), siblings, &told, ctx.numbers, &ctx.langs) {
-            if !doubts.contains(&doubt) {
-                doubts.push(doubt);
-            }
+            crate::words::push_once(&mut doubts, doubt);
         }
     }
     ItemCheckResult { id: prob.id.clone(), ok: errors.is_empty(), kept: kept.unwrap_or_default(), doubts, errors, open: true, ..Default::default() }
@@ -685,9 +701,7 @@ fn check_parts(prob: &ProblemSpec, raw: &JsonValue, parts: &[JsonValue], ctx: &C
     );
     for (at, doubt) in typed {
         let owner = at.filter(|i| *i < results.len()).unwrap_or(0);
-        if !results[owner].doubts.contains(&doubt) {
-            results[owner].doubts.push(doubt);
-        }
+        crate::words::push_once(&mut results[owner].doubts, doubt);
     }
     let mut working: Vec<&str> = Vec::new();
     let mut answers: Vec<String> = Vec::new();
@@ -725,13 +739,8 @@ fn check_parts(prob: &ProblemSpec, raw: &JsonValue, parts: &[JsonValue], ctx: &C
         .map(|m| m.iter().map(|(l, s)| (l.clone(), s.as_str().unwrap_or("").to_string())).collect())
         .unwrap_or_default();
     let told_without_figure = stated_in(&Says {
-        text: whole_text.iter().map(|(l, s)| (l.as_str(), vec![s.as_str()])).collect(),
-        steps: Vec::new(),
-        figure: None,
         given: given_read.as_ref(),
-        choices: None,
-        numbers: ctx.numbers,
-        number_words: ctx.number_words,
+        ..ctx.says(whole_text.iter().map(|(l, s)| (l.as_str(), vec![s.as_str()])).collect(), Vec::new())
     });
     let mut paths = BTreeSet::new();
     for result in &mut results {
@@ -741,9 +750,7 @@ fn check_parts(prob: &ProblemSpec, raw: &JsonValue, parts: &[JsonValue], ctx: &C
     let ties = crate::words::shared_ties(&whole, &working, &picture, &answers, &told_without_figure, ctx.numbers, ctx.number_words, false);
     let lead = results.iter().position(|r| !r.kept.is_empty() || r.computed.is_some()).unwrap_or(0);
     for doubt in ties {
-        if !results[lead].doubts.contains(&doubt) {
-            results[lead].doubts.push(doubt);
-        }
+        crate::words::push_once(&mut results[lead].doubts, doubt);
     }
     notes.retain(|n| !results[lead].errors.contains(n));
     if !notes.is_empty() {
@@ -765,40 +772,18 @@ pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
             };
         }
     };
-    let ctx = Ctx {
-        langs: plan.langs.clone().filter(|l| !l.is_empty()).unwrap_or_else(|| vec!["en".to_string()]),
-        numbers: None,
-        number_words: None,
-        young: false,
-        letters: BTreeSet::new(),
-        only: None,
-        chose: None,
-    };
+    let langs = plan.langs.clone().filter(|l| !l.is_empty()).unwrap_or_else(|| vec!["en".to_string()]);
+    let ctx = Ctx::new(langs, None, None, false, BTreeSet::new());
     let mut results = Vec::new();
     if let Some(chk) = &plan.check {
         let item = Item {
-            id: "check".into(),
-            check: &chk.check,
             cross: chk.cross_check.as_deref(),
-            traps: Vec::new(),
-            answer: &chk.answer,
             show_as: chk.show_as,
             unit: chk.unit.as_ref(),
             figure: chk.figure.as_ref(),
-            figure_template: None,
             given: chk.given.as_ref(),
-            text: &chk.text,
-            printed: None,
-            choices: None,
-            raw: raw_of(chk),
-            example: false,
-            within: None,
-            response: None,
-            math: None,
-            varies: false,
-            wrong: None,
-            part: false,
             letters: chk.letters.as_ref(),
+            ..Item::bare("check".into(), &chk.check, &chk.answer, &chk.text, raw_of(chk))
         };
         results.push(check_item(&item, &ctx));
     }
@@ -1147,9 +1132,7 @@ fn run_code(
         let Some(field) = all.get(i + 2).and_then(math_engine_dsl::Piece::word) else { continue };
         if item.given.and_then(|g| g.get(field)).is_none() {
             let note = format!("{name} reads given.{field}, and the problem's given has no {field}.");
-            if !errors.contains(&note) {
-                errors.push(note);
-            }
+            crate::words::push_once(errors, note);
             missing = true;
         }
     }
@@ -1543,31 +1526,7 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
 /// The given as one language reads it: a value given in each language is that language's, and a number written
 /// the language's way, "2,5" where the decimal mark is a comma, is read as the number it is.
 fn given_in(given: &JsonValue, lang: &str, ctx: &Ctx) -> JsonValue {
-    let marks = marks_in(ctx.numbers, lang);
-    fn walk(v: &JsonValue, lang: &str, langs: &[String], marks: Option<&math_engine_core::NumberMarks>) -> JsonValue {
-        match v {
-            JsonValue::String(s) => JsonValue::String(match marks {
-                Some(m) => from_local(s, m),
-                None => s.clone(),
-            }),
-            JsonValue::Array(items) => JsonValue::Array(items.iter().map(|i| walk(i, lang, langs, marks)).collect()),
-            JsonValue::Object(map) => {
-                let per_language = !map.is_empty() && map.keys().all(|k| langs.contains(k));
-                if per_language {
-                    let one = map.get(lang).or_else(|| map.values().next()).unwrap();
-                    return walk(one, lang, langs, marks);
-                }
-                JsonValue::Object(map.iter().map(|(k, v)| (k.clone(), walk(v, lang, langs, marks))).collect())
-            }
-            other => other.clone(),
-        }
-    }
-    match given {
-        JsonValue::Object(map) => JsonValue::Object(
-            map.iter().map(|(k, v)| (k.clone(), walk(v, lang, &ctx.langs, marks.as_ref()))).collect(),
-        ),
-        other => other.clone(),
-    }
+    crate::words::given_in_language(given, lang, Some(&ctx.langs), marks_in(ctx.numbers, lang).as_ref())
 }
 
 
@@ -1959,15 +1918,7 @@ fn each_language(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         .langs
         .iter()
         .map(|lang| {
-            let one = Ctx {
-                langs: ctx.langs.clone(),
-                numbers: ctx.numbers,
-                number_words: ctx.number_words,
-                young: ctx.young,
-                letters: ctx.letters.clone(),
-                only: Some(lang.clone()),
-                chose: Some(&chosen),
-            };
+            let one = ctx.held_to(lang, &chosen);
             (lang.clone(), math_engine_dsl::in_language(lang, || check_item(item, &one)))
         })
         .collect();
@@ -1980,9 +1931,7 @@ fn each_language(item: &Item, ctx: &Ctx) -> ItemCheckResult {
             for line in lines(result) {
                 let everywhere = each.iter().all(|(_, other)| lines(other).contains(&line));
                 let said = if everywhere { line } else { format!("In {lang}: {line}") };
-                if !merged.contains(&said) {
-                    merged.push(said);
-                }
+                crate::words::push_once(&mut merged, said);
             }
         }
         if field == 0 { out.errors = merged } else { out.doubts = merged }
@@ -2078,15 +2027,12 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         .printed
         .map(|m| m.iter().map(|(l, s)| (l.as_str(), s.iter().map(String::as_str).collect())).collect())
         .unwrap_or_default();
-    let told = stated_in(&Says {
-        text: lines,
-        steps: printed,
-        figure: item.figure,
-        given: item.given,
-        choices: item.choices,
-        numbers: ctx.numbers,
-        number_words: ctx.number_words,
-    });
+    // The words are read once: what they state, and that with what the picture prints.
+    let no_figure = stated_in(&Says { given: item.given, choices: item.choices, ..ctx.says(lines, printed) });
+    let mut told = no_figure.clone();
+    if let Some(figure) = item.figure {
+        told.state_figure(figure, ctx.numbers);
+    }
 
     // A percent is held as a fraction of the whole and money in dollars, so a bare number shown as either prints a
     // hundred times what its writer meant.
@@ -2374,18 +2320,6 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     }
 
     // The words, read beside what the check worked out.
-    let no_figure = stated_in(&Says {
-        text: item.text.iter().map(|(l, s)| (l.as_str(), vec![s.as_str()])).collect(),
-        steps: item
-            .printed
-            .map(|m| m.iter().map(|(l, s)| (l.as_str(), s.iter().map(String::as_str).collect())).collect())
-            .unwrap_or_default(),
-        figure: None,
-        given: item.given,
-        choices: item.choices,
-        numbers: ctx.numbers,
-        number_words: ctx.number_words,
-    });
     let mut codes = vec![("check".to_string(), item.check.to_string())];
     if let Some(cross) = item.cross {
         codes.push(("cross_check".into(), cross.to_string()));
@@ -2407,14 +2341,10 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         part: item.part,
     });
     for note in said.notes {
-        if !errors.contains(&note) {
-            errors.push(note);
-        }
+        crate::words::push_once(&mut errors, note);
     }
     for doubt in said.doubts {
-        if !doubts.contains(&doubt) {
-            doubts.push(doubt);
-        }
+        crate::words::push_once(&mut doubts, doubt);
     }
 
     // Choices on a sheet with a grid: the key prints the letter of the one that is the answer, in each language.
@@ -2438,9 +2368,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                 }
                 for note in notes {
                     let note = if ctx.langs.len() > 1 && matches!(item.choices, Some(JsonValue::Object(_))) { format!("In {lang}: {note}") } else { note };
-                    if !errors.contains(&note) {
-                        errors.push(note);
-                    }
+                    crate::words::push_once(&mut errors, note);
                 }
             }
             // Where the answer is given in each language, the key prints one letter for both.

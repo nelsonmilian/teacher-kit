@@ -34,11 +34,27 @@ pub enum Grade {
     Code(String),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// What checks a pack's answers: the math engine's language, the one checker there is. `checker = "js"`, or any
+/// other, is refused by name, as `src/pack_file.py` refuses it, and never run as something else.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CheckerKind {
-    Js,
     Dsl,
+}
+
+/// What the kit says of a checker other than "dsl", in the words `src/pack_file.py` says it in.
+pub const CHECKER_SAID: &str = "checker is \"dsl\" or left out: a check is written in the math engine's language \
+                                (reference/math-engine.md), and JavaScript checks are no longer run";
+
+impl<'de> Deserialize<'de> for CheckerKind {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let said = String::deserialize(d)?;
+        if said == "dsl" {
+            Ok(Self::Dsl)
+        } else {
+            Err(serde::de::Error::custom(format!("{CHECKER_SAID}, not {said:?}.")))
+        }
+    }
 }
 
 /// What a letter of the checks stands for: letters = { x = "positive" }. A letter left out is any real number.

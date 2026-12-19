@@ -8,12 +8,9 @@ use crate::{
 use math_engine_core::{equation, symbols, Algebraic, Exact, PiExpr, Structured, Value};
 use num_traits::ToPrimitive;
 use std::collections::BTreeSet;
+use crate::helpers::bad;
 
 type Result<T> = std::result::Result<T, DslError>;
-fn bad(s: &str) -> DslError {
-    DslError::Runtime(s.into())
-}
-
 pub fn variables(v: &Value) -> Result<BTreeSet<char>> {
     let mut vars = BTreeSet::new();
     fn collect(v: &Value, names: &mut BTreeSet<char>) -> Result<()> {

@@ -1,6 +1,8 @@
 use math_engine_core::{MathError, Rational, Value};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BinaryHeap, HashMap, VecDeque};
+use crate::helpers::cmp_utf16;
+use crate::helpers::takes;
 
 const MAX_ROADS: usize = 4096;
 const MAX_VERTICES: usize = 4096;
@@ -8,8 +10,6 @@ const MAX_JOBS: usize = 4096;
 const MAX_JOB_PARTS: usize = 1024;
 const MAX_TOTAL_DEPS: usize = 32_768;
 const MAX_NAME_LEN: usize = 1024;
-const MAX_NUM_STR_LEN: usize = 256;
-const MAX_EXP_ABS: u32 = 300;
 const MAX_BITS: u64 = 4096;
 const MAX_COLOR_VERTICES: usize = 16;
 const MAX_COLOR_STEPS: u32 = 2_000_000;
@@ -136,10 +136,6 @@ fn checked_sub(a: Rational, b: Rational) -> Result<Rational, MathError> {
     Ok(diff)
 }
 
-fn cmp_utf16(a: &str, b: &str) -> Ordering {
-    a.encode_utf16().cmp(b.encode_utf16())
-}
-
 fn looks_number_str(s: &str) -> bool {
     let mut chars = s.chars();
     let first = match chars.next() {
@@ -168,54 +164,6 @@ fn looks_number(part: &Part) -> bool {
     }
 }
 
-fn parse_rational_str(raw: &str, who: &str) -> Result<Rational, MathError> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() || trimmed.len() > MAX_NUM_STR_LEN {
-        return Err(MathError::DomainError(format!(
-            "{who}: invalid number \"{raw}\"."
-        )));
-    }
-
-    let mut normalized = String::with_capacity(trimmed.len() + 2);
-    let rest = if let Some(after) = trimmed.strip_prefix('\u{2212}') {
-        normalized.push('-');
-        after
-    } else {
-        trimmed
-    };
-
-    if rest.starts_with('.') {
-        normalized.push('0');
-        normalized.push_str(rest);
-    } else if let Some(after) = rest.strip_prefix("-.") {
-        normalized.push_str("-0.");
-        normalized.push_str(after);
-    } else {
-        normalized.push_str(rest);
-    }
-
-    if let Some(pos) = normalized.find(|c| c == 'e' || c == 'E') {
-        let exp_str = &normalized[pos + 1..];
-        let exp: i32 = exp_str
-            .parse()
-            .map_err(|_| MathError::DomainError(format!("{who}: invalid number \"{raw}\".")))?;
-        if exp.unsigned_abs() > MAX_EXP_ABS {
-            return Err(MathError::DomainError(format!(
-                "{who}: number exponent out of range \"{raw}\"."
-            )));
-        }
-    }
-
-    let val = Rational::parse(&normalized)
-        .map_err(|_| MathError::DomainError(format!("{who}: invalid number \"{raw}\".")))?;
-    if val.bits() > MAX_BITS {
-        return Err(MathError::DomainError(format!(
-            "{who}: number exceeds size limit."
-        )));
-    }
-    Ok(val)
-}
-
 fn take_rational(part: Part, who: &str) -> Result<Rational, MathError> {
     match part {
         Part::Num(r) => {
@@ -226,7 +174,7 @@ fn take_rational(part: Part, who: &str) -> Result<Rational, MathError> {
             }
             Ok(r)
         }
-        Part::Text(s) => parse_rational_str(&s, who),
+        Part::Text(s) => crate::helpers::number_in_text(&s, who, MAX_BITS),
     }
 }
 
@@ -1298,59 +1246,44 @@ impl Plan {
     }
 }
 
-fn require_arity(
-    who: &str,
-    method: &str,
-    args: &[Value],
-    expected: usize,
-) -> Result<(), MathError> {
-    if args.len() != expected {
-        return Err(MathError::DomainError(format!(
-            "{who}.{method} expects {expected} argument(s), got {}.",
-            args.len()
-        )));
-    }
-    Ok(())
-}
-
 pub fn network(rows: &[Value], method: &str, args: &[Value]) -> Result<Value, MathError> {
     let web = Web::from_rows(rows)?;
     match method {
         "placed" => {
-            require_arity("Network", method, args, 1)?;
+            takes(format_args!("{}.{method}", "Network"), args, 1)?;
             let id = web.placed_id(&args[0])?;
             Ok(Value::Text(web.names[id].clone()))
         }
         "vertices" => {
-            require_arity("Network", method, args, 0)?;
+            takes(format_args!("{}.{method}", "Network"), args, 0)?;
             Ok(web.vertices())
         }
         "degree" => {
-            require_arity("Network", method, args, 1)?;
+            takes(format_args!("{}.{method}", "Network"), args, 1)?;
             web.degree(&args[0])
         }
         "odd" => {
-            require_arity("Network", method, args, 0)?;
+            takes(format_args!("{}.{method}", "Network"), args, 0)?;
             Ok(web.odd())
         }
         "total" => {
-            require_arity("Network", method, args, 0)?;
+            takes(format_args!("{}.{method}", "Network"), args, 0)?;
             web.total()
         }
         "connected" => {
-            require_arity("Network", method, args, 0)?;
+            takes(format_args!("{}.{method}", "Network"), args, 0)?;
             Ok(web.connected())
         }
         "tree" => {
-            require_arity("Network", method, args, 0)?;
+            takes(format_args!("{}.{method}", "Network"), args, 0)?;
             web.tree()
         }
         "shortest" => {
-            require_arity("Network", method, args, 2)?;
+            takes(format_args!("{}.{method}", "Network"), args, 2)?;
             web.shortest(&args[0], &args[1])
         }
         "colors" => {
-            require_arity("Network", method, args, 0)?;
+            takes(format_args!("{}.{method}", "Network"), args, 0)?;
             web.colors()
         }
         _ => Err(MathError::DomainError(format!(
@@ -1363,40 +1296,40 @@ pub fn schedule(rows: &[Value], method: &str, args: &[Value]) -> Result<Value, M
     let plan = Plan::from_rows(rows)?;
     match method {
         "job" => {
-            require_arity("Schedule", method, args, 1)?;
+            takes(format_args!("{}.{method}", "Schedule"), args, 1)?;
             plan.job_record(&args[0])
         }
         "length" => {
-            require_arity("Schedule", method, args, 0)?;
+            takes(format_args!("{}.{method}", "Schedule"), args, 0)?;
             Ok(Value::Rational(plan.whole))
         }
         "start" => {
-            require_arity("Schedule", method, args, 1)?;
+            takes(format_args!("{}.{method}", "Schedule"), args, 1)?;
             let id = plan.job_id(&args[0])?;
             Ok(Value::Rational(plan.start[id].clone()))
         }
         "finish" => {
-            require_arity("Schedule", method, args, 1)?;
+            takes(format_args!("{}.{method}", "Schedule"), args, 1)?;
             let id = plan.job_id(&args[0])?;
             Ok(Value::Rational(plan.finish[id].clone()))
         }
         "late" => {
-            require_arity("Schedule", method, args, 1)?;
+            takes(format_args!("{}.{method}", "Schedule"), args, 1)?;
             let id = plan.job_id(&args[0])?;
             Ok(Value::Rational(plan.late[id].clone()))
         }
         "slack" => {
-            require_arity("Schedule", method, args, 1)?;
+            takes(format_args!("{}.{method}", "Schedule"), args, 1)?;
             let id = plan.job_id(&args[0])?;
             let s = checked_sub(plan.late[id].clone(), plan.start[id].clone())?;
             Ok(Value::Rational(s))
         }
         "critical" => {
-            require_arity("Schedule", method, args, 0)?;
+            takes(format_args!("{}.{method}", "Schedule"), args, 0)?;
             plan.critical()
         }
         "paths" => {
-            require_arity("Schedule", method, args, 0)?;
+            takes(format_args!("{}.{method}", "Schedule"), args, 0)?;
             plan.paths()
         }
         _ => Err(MathError::DomainError(format!(

@@ -4,32 +4,21 @@ use math_engine_core::{Rational, Value};
 
 use crate::eval::values_equal;
 use crate::DslError;
-
-fn refuse(why: impl Into<String>) -> DslError {
-    DslError::Runtime(why.into())
-}
+use crate::helpers::{bad as refuse, items_of, text_of, whole_number};
 
 fn text<'a>(name: &str, v: &'a Value) -> Result<&'a str, DslError> {
-    match v {
-        Value::Text(s) => Ok(s),
-        other => Err(refuse(format!("{name} reads words, not {}", other.type_name()))),
-    }
+    text_of(v).ok_or_else(|| refuse(format!("{name} reads words, not {}", v.type_name())))
 }
 
 fn items<'a>(name: &str, v: &'a Value) -> Result<&'a [Value], DslError> {
-    match v {
-        Value::List(items) | Value::Tuple(items) | Value::Set(items) => Ok(items),
-        other => Err(refuse(format!("{name} goes through a list, not {}", other.type_name()))),
-    }
+    items_of(v).ok_or_else(|| refuse(format!("{name} goes through a list, not {}", v.type_name())))
 }
 
 fn whole(name: &str, v: &Value) -> Result<i64, DslError> {
     match v {
-        Value::Rational(r) if r.is_integer() => r
-            .numer()
-            .to_string()
-            .parse::<i64>()
-            .map_err(|_| refuse(format!("{name} takes a place in the list, not {r}"))),
+        Value::Rational(r) if r.is_integer() => {
+            whole_number(v).ok_or_else(|| refuse(format!("{name} takes a place in the list, not {r}")))
+        }
         other => Err(refuse(format!("{name} takes a whole number for a place, not {}", other.type_name()))),
     }
 }
@@ -53,16 +42,6 @@ fn written(v: &Value) -> Result<String, DslError> {
         Value::Text(s) => Ok(s.clone()),
         other => Ok(other.format_as(None)?),
     }
-}
-
-pub(crate) fn arity(name: &str) -> Option<(usize, Option<usize>)> {
-    Some(match name {
-        "startsWith" | "endsWith" | "split" | "join" | "positionOf" => (2, Some(2)),
-        "lastWord" | "positionOfLargest" | "positionOfSmallest" | "sort" | "flat" => (1, Some(1)),
-        "slice" => (2, Some(3)),
-        "map" | "filter" => (3, Some(3)),
-        _ => return None,
-    })
 }
 
 pub(crate) fn apply(name: &str, vals: &[Value]) -> Result<Option<Value>, DslError> {
@@ -157,31 +136,11 @@ pub(crate) fn apply(name: &str, vals: &[Value]) -> Result<Option<Value>, DslErro
             if list.is_empty() {
                 return Err(refuse(format!("{name} needs a list with something in it")));
             }
-            let mut best = 0;
-            for (i, x) in list.iter().enumerate().skip(1) {
-                let order = crate::eval::order_of(x, &list[best])?;
-                if (name == "positionOfLargest" && order.is_gt()) || (name == "positionOfSmallest" && order.is_lt()) {
-                    best = i;
-                }
-            }
-            place(best)
+            place(crate::eval::extreme_at(list, name == "positionOfLargest", crate::eval::order_of)?.unwrap_or(0))
         }
         // The list from least to greatest, numbers of every kind together: 3.14, π, 22/7, √10. Two that are equal keep
         // their order.
-        "sort" => {
-            let mut list = items(name, &vals[0])?.to_vec();
-            let mut failed = None;
-            list.sort_by(|a, b| {
-                crate::eval::order_of(a, b).unwrap_or_else(|error| {
-                    failed.get_or_insert(error);
-                    std::cmp::Ordering::Equal
-                })
-            });
-            if let Some(error) = failed {
-                return Err(error);
-            }
-            Value::List(list)
-        }
+        "sort" => Value::List(crate::eval::sorted(items(name, &vals[0])?.to_vec())?),
         _ => return Ok(None),
     }))
 }

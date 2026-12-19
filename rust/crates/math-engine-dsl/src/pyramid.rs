@@ -7,10 +7,9 @@ const MAX_BITS: u64 = 4096;
 const MAX_TEXT_LEN: usize = 2048;
 const HOW: &str = "bricks takes the rows of a number pyramid from the top down, one brick more in each, with \"\" for a brick to find: [[\"\"], [\"\", \"\"], [3, 5, 4]].";
 
+/// A number of the pyramid, held to the size it is worked out in.
 fn check_bits(value: Rational) -> Result<Rational, MathError> {
-    if value.bits() > MAX_BITS {
-        return Err(error("bricks: number grew too large to solve exactly."));
-    }
+    crate::helpers::within_bits(&value, MAX_BITS, "bricks")?;
     Ok(value)
 }
 

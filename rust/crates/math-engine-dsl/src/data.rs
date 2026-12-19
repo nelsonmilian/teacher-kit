@@ -53,13 +53,14 @@ pub fn data(method: &str, source: &[Value], args: &[Value]) -> Result<Value> {
         ("sum", []) => V(sum(&xs)),
         ("mean", []) => V(mean(&xs)?),
         ("median", []) => V(median(&sorted)?),
+        // Each value is matched by the proved equivalence check.
         ("frequency", [v]) => {
             let q = rational(v)?;
-            number(xs.iter().filter(|&x| x == &q).count() as i64)
+            number(xs.iter().filter(|&x| x.checked_equiv(&q)).count() as i64)
         }
         ("relativeFrequency", [v]) => {
             let q = rational(v)?;
-            let count = xs.iter().filter(|&x| x == &q).count() as u64;
+            let count = xs.iter().filter(|&x| x.checked_equiv(&q)).count() as u64;
             V(math_engine_core::relative_freq(count, n as u64)?)
         }
         ("mode", []) => {
@@ -258,12 +259,14 @@ pub fn corners(rows: &[Value]) -> Result<Value> {
     let mut points = std::collections::BTreeSet::new();
     for (i, (a, b, _, c)) in lines.iter().enumerate() {
         for (d, e, _, f) in &lines[i + 1..] {
-            let det = a.clone() * e.clone() - b.clone() * d.clone();
-            if det.is_zero() {
+            // Two boundaries meet where their 2x2 system has one solution: its determinant and its solution are
+            // held to the proved checks.
+            let system = math_engine_core::Matrix::new(vec![vec![a.clone(), b.clone()], vec![d.clone(), e.clone()]])?;
+            if system.det()?.is_zero() {
                 continue;
             }
-            let x = (c.clone() * e.clone() - b.clone() * f.clone()).checked_div(&det)?;
-            let y = (a.clone() * f.clone() - c.clone() * d.clone()).checked_div(&det)?;
+            let at = system.solve_linear(&[c.clone(), f.clone()])?;
+            let (x, y) = (at[0].clone(), at[1].clone());
             // Vertices of the closure, including open edges, just as in the drawing.
             if lines.iter().all(|(u, v, op, w)| {
                 let h = (u.clone() * x.clone() + v.clone() * y.clone()).cmp(w);
@@ -282,28 +285,10 @@ pub fn corners(rows: &[Value]) -> Result<Value> {
 }
 
 pub fn pick(name: &str, args: &[Value]) -> Result<Value> {
-    let mut best: Option<(Value, Value)> = None;
-    // The thing that ties with the best so far, to name in the refusal.
-    let mut tied = None;
+    // Each thing offered, with its score and whether another with the same score is a tie.
+    let mut offered: Vec<(Value, Value, bool)> = Vec::new();
     let mut offer = |key: Value, score: Value, unique: bool| -> Result<()> {
-        let better = match &best {
-            None => true,
-            Some((_, prior)) => {
-                let cmp = math_engine_core::approx::compare(&score, prior)?;
-                if cmp.is_eq() && unique {
-                    tied = Some(key.clone());
-                }
-                if name == "greatest" {
-                    cmp.is_gt()
-                } else {
-                    cmp.is_lt()
-                }
-            }
-        };
-        if better {
-            best = Some((key, score));
-            tied = None;
-        }
+        offered.push((key, score, unique));
         Ok(())
     };
     let named = matches!(args[0], Value::Record(_));
@@ -347,6 +332,18 @@ pub fn pick(name: &str, args: &[Value]) -> Result<Value> {
             args.get(2)
         }
     };
+    let compare = |a: &(Value, Value, bool), b: &(Value, Value, bool)| math_engine_core::approx::compare(&a.1, &b.1);
+    let at = crate::eval::extreme_at(&offered, name == "greatest", compare)?;
+    // The last other thing with the best's score, to name in the refusal.
+    let mut tied = None;
+    if let Some(at) = at {
+        for (i, other) in offered.iter().enumerate() {
+            if i != at && other.2 && compare(other, &offered[at])?.is_eq() {
+                tied = Some(other.0.clone());
+            }
+        }
+    }
+    let best = at.map(|at| (offered[at].0.clone(), offered[at].1.clone()));
     if let (Some(other), Some((first, score))) = (tied, &best) {
         return tie.cloned().ok_or_else(|| {
             let how = if named {

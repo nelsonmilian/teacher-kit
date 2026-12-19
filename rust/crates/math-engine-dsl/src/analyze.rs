@@ -36,43 +36,10 @@ fn usage(name: &str) -> Option<&'static str> {
     })
 }
 
-/// Known built-in DSL functions and their `(min_args, max_args)` arity bounds.
+/// Known built-in DSL functions and their `(min_args, max_args)` arity bounds, from the one table of them
+/// (`builtins`).
 pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
-    Some(match name {
-        "Point" | "Vector" => (1, Some(4)),
-        "Complex" => (1, Some(2)),
-        "F" => (1, Some(2)),
-        "keep" => (2, Some(3)),
-        "known" => (1, Some(2)),
-        "isolate" | "power_roots" | "extra" | "fits" => (1, Some(1)),
-        "qty" | "unit" => (2, Some(2)),
-        "ln" | "exp" | "abs" | "floor" | "ceil" | "sqrt" | "sum" | "prod" | "len" | "poly_deriv" | "poly_anti"
-        | "re" | "im" | "conj" | "deg" | "in_degrees" | "sin" | "cos" | "tan" | "sec" | "csc"
-        | "cot" | "asin" | "acos" | "atan" | "solve_complex" | "Matrix" | "det"
-        | "transpose" | "inv" | "polygon_area" | "polygon_perimeter" | "polygon_angle_sum"
-        | "count_groups" | "factorial" | "primes" | "is_prime" | "mean"
-        | "median" | "mode" | "quartiles" | "variance" | "sample_variance" | "money" => (1, Some(1)),
-        "min" | "max" => (1, None),
-        "round" => (1, Some(2)),
-        "range" => (1, Some(3)),
-        "root" => (1, Some(2)),
-        "gcd" | "lcm" => (2, None),
-        "log" | "poly_eval" | "poly_gcd" | "dist" | "midpoint" | "slope" | "line_through" | "dot" | "cross"
-        | "solve_linear" | "contains" | "intersect" | "choose" | "arrange" | "mod" | "linreg"
-        | "rect_area" | "triangle_area" | "line_relation" | "cond_prob" | "unit_rate"
-        | "relative_freq" | "prism_volume" | "pyramid_volume" | "angle_pair" | "similar_sss"
-        | "hypotenuse" | "arc_sector" | "equal_share" => {
-            (2, Some(2))
-        }
-        "poly_int" | "solve_ineq" | "binomial_pmf" | "binomial_cdf" | "trapezoid_area"
-        | "proportion" | "triangle_class" | "box_surface_area" | "point_on_circle"
-        | "arith_seq" | "geom_seq" | "affine_model" | "is_independent" => (3, Some(3)),
-        "section_point" | "histogram" | "avg_rate" | "sample_inference" => (4, Some(4)),
-        "Interval" => (2, Some(4)),
-        "P" => (1, None),
-        "set" => (0, None),
-        _ => return crate::lists::arity(name).or_else(|| crate::classroom::arity(name)),
-    })
+    crate::builtins::builtin(name).map(|b| (b.min, b.max))
 }
 
 /// Math is JavaScript's, and the first thing a check moved from it leaves behind.
@@ -405,3 +372,4 @@ fn norm_expr(expr: &Expr, env: &HashMap<String, String>) -> Expr {
 pub fn ast_equivalent(a: &Program, b: &Program) -> bool {
     alpha_normalize(a) == alpha_normalize(b)
 }
+

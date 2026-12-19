@@ -12,7 +12,7 @@ use serde_json::Value as JsonValue;
 
 /// Every number a problem states, each in one plain spelling, and each stated number's digits with what each
 /// stands for (4 and 40, 6 and 6 for 46), for a check that takes a number apart whole.
-#[derive(Default, Debug)]
+#[derive(Clone, Default, Debug)]
 pub struct Stated {
     pub numbers: HashSet<String>,
     pub apart: Vec<Vec<(String, String)>>,
@@ -741,21 +741,6 @@ pub fn stated_in(says: &Says) -> Stated {
             set.state_words(line, language, own);
         }
     }
-    if let Some(figure) = says.figure {
-        let shown = shown_in(figure);
-        for one in &shown {
-            set.state_all(one);
-        }
-        if let Some(JsonValue::Object(langs)) = says.numbers {
-            for language in langs.keys() {
-                if let Some(marks) = marks_in(says.numbers, language) {
-                    for one in &shown {
-                        set.state_all(&from_local(one, &marks));
-                    }
-                }
-            }
-        }
-    }
     let mut more = Vec::new();
     if let Some(given) = says.given {
         scalars(given, &mut more);
@@ -766,11 +751,34 @@ pub fn stated_in(says: &Says) -> Stated {
     for one in more {
         set.state_all(&one);
     }
+    if let Some(figure) = says.figure {
+        set.state_figure(figure, says.numbers);
+    }
     set
 }
 
-/// 0, 1, 2 and the powers of ten, 1000 as much as 0.01, belong to counting itself.
-fn counting_number(n: &str) -> bool {
+impl Stated {
+    /// What a picture prints is stated too: each label, read the kit's way and each language's. A problem's words are
+    /// read once, and the numbers its picture adds to them (stated_in with the figure is this on top of without).
+    pub fn state_figure(&mut self, figure: &JsonValue, numbers: Option<&JsonValue>) {
+        let shown = shown_in(figure);
+        for one in &shown {
+            self.state_all(one);
+        }
+        if let Some(JsonValue::Object(langs)) = numbers {
+            for language in langs.keys() {
+                if let Some(marks) = marks_in(numbers, language) {
+                    for one in &shown {
+                        self.state_all(&from_local(one, &marks));
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// 0, 1, 2 and the powers of ten, 1000 as much as 0.01, belong to counting itself: no problem needs to state them.
+pub(crate) fn counting_number(n: &str) -> bool {
     matches!(n, "0" | "1" | "2")
         || (n.len() > 1 && n.starts_with("10") && n[1..].chars().all(|c| c == '0'))
         || (n.starts_with("0.") && n[2..].ends_with('1') && n[2..n.len() - 1].chars().all(|c| c == '0'))

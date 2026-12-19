@@ -1802,7 +1802,7 @@ check = 'Integral(P("x") ^ given.p, "x", given.start, given.start + given.width)
 | For | A check calls |
 |---|---|
 | a set of data | `Data(list)`: `.mean() .median() .mode() .range() .min() .max() .q1() .q3() .iqr() .five() .outliers() .whiskers() .mad() .sd(kind) .variance(kind)` with kind `"sample"` or `"population"`, `.frequency(x)`, `.count`. Quartiles are the medians of the halves with the middle value left out, or `.q1("inclusive")`. `.line(ys)` is the line of best fit (`.slope .intercept .at(x) .equation()`), `.r(ys)` the correlation |
-| counting and chance | `factorial(n)`, `arrange(n, r)`, `choose(n, r)`, exact however large, and with a letter for n; `binomial(n, p)`: `.exactly(k) .atMost(k) .atLeast(k) .between(a, b) .mean() .sd()` |
+| counting and chance | `factorial(n)`, `arrange(n, r)`, `choose(n, r)`, exact however large, and with a letter for n; `binomial(n, p)` of up to 500 trials: `.exactly(k) .atMost(k) .atLeast(k) .between(a, b) .mean() .sd()` |
 | areas under a curve | `normal(mean, sd)`, `tDist(df)`, `chiSquare(df)`, `fDist(df1, df2)`: `.below(x) .above(x) .between(a, b) .outside(a, b) .beyond(x)` (both tails), `.cutoff(area below)`. Not exact: round them |
 | whole parts | `floor(x)`, `ceil(x)`, `mod(a, b)`, `rounded(x, to, "up")` or `"down"`, `significant(x, figures)`, exact on fractions |
 | equations and regions | `solve(rows)`: each row the numbers in front of the letters, then what they come to. `corners(rows)`: each row `[a, b, "<=", c]` for ax + by ≤ c, giving the corners as points; `greatest(list, by)` and `least(list, by)` pick one, and refuse a tie unless told what it gives |

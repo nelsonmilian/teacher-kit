@@ -802,7 +802,14 @@ impl Exact {
         let top = q.numer().abs();
         let (t, d) = (top.nth_root(n), q.denom().nth_root(n));
         if t.pow(n) == top && d.pow(n) == *q.denom() {
-            return Ok(Value::Rational(Rational::new(if q.is_negative() { -t } else { t }, d)?));
+            let root = Rational::new(if q.is_negative() { -t } else { t }, d)?;
+            // A root is exact when its power gives the number back: the proved power check works the power out, and
+            // the proved equivalence check compares it.
+            let back = root.pow_i32(n as i32)?;
+            if !back.checked_equiv(q) {
+                return Err(MathError::DomainError(format!("{root} to the power {n} is not {q}")));
+            }
+            return Ok(Value::Rational(root));
         }
         Ok(Self::rational(q.clone()).root(n)?.into_value())
     }

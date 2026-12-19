@@ -1,133 +1,12 @@
 //! Statically named operations. A method cannot reach outside its receiver's type.
 use math_engine_core::{Comparison, Factored, MathError, Sparse, Value};
 
-pub(crate) fn arity(name: &str) -> Option<(usize, Option<usize>)> {
-    let n = match name {
-        "Network" | "Schedule" | "Election" | "building" | "folds" | "voronoi" => 1,
-        "solve" => return Some((1, Some(4))),
-        "select" => return Some((2, Some(4))),
-        "Fraction" => return Some((1, Some(2))),
-        "divisors" => return Some((1, Some(2))),
-        "rounded" => return Some((1, Some(3))),
-        "Complex.polar" => 2,
-        "Complex.root" => 1,
-        "significant" => return Some((2, Some(3))),
-        "weekday" => return Some((1, Some(2))),
-        "Tree" | "pairing" | "scientific" | ".paths" => 1,
-        ".out" | ".in" => 2,
-        ".chance" => return Some((2, None)),
-        "Machine" => return Some((1, None)),
-        "Time" => return Some((1, Some(3))),
-        ".add" | ".sub" => return Some((2, Some(3))),
-        "packed" => return Some((2, Some(3))),
-        "apportion" | "power" => 3,
-        "bricks" => 1,
-        "record" => return Some((0, None)),
-        "study" | "sampling" => return Some((1, Some(2))),
-        "SetOf" => return Some((0, None)),
-        ".subsets" => 1,
-        ".has" | ".union" | ".intersect" | ".minus" => 2,
-        "nthTerm" => return Some((1, Some(2))),
-        "asymptotes" | ".vertex" => 1,
-        "rational" | "holes" => 2,
-        ".entry" => 3,
-        ".rank" | ".solutionType" | ".det" | ".transpose" => 1,
-        ".mul" => 2,
-        ".cross" | ".dot" | ".midpoint" | ".distance" | ".slope" => 2,
-        ".until" => 2,
-        "Pattern" | "number" | "roman" => 1,
-        "ordinal" | "words" => return Some((1, Some(2))),
-        "zeros" | "zero" | "integral" | "maximum" | "minimum" => 3,
-        "derivative" | ".derivative" => return Some((1, Some(2))),
-        "limit" => return Some((2, Some(4))),
-        ".integral" => return Some((1, Some(4))),
-        "Every" => return Some((2, Some(3))),
-        ".where" => 3,
-        "Sum" | "Product" => return Some((1, None)),
-        "Difference" | "Quotient" | "Power" => 2,
-        "primePowers" | "expanded" | ".places" | ".repeated" => 1,
-        "area" => return Some((1, None)),
-        "pow" | ".eq" | ".lt" | ".le" | ".gt" | ".ge" | ".mod" | ".coef" | ".multiplicity"
-        | ".of" | ".meets" => 2,
-        ".solvedFor" => return Some((2, Some(3))),
-        ".except" => return Some((2, None)),
-        ".floor" | ".ceil" | ".abs" | ".conj" | ".arg" | ".re" | ".im" | ".sign" | ".isWhole"
-        | ".turningPoints" | ".maxima" | ".minima" | ".inflections" | ".top" | ".bottom" => 1,
-        ".within" => return Some((3, Some(4))),
-        "asin.all" | "acos.all" | "atan.all" | ".inDegrees" | "degrees" | "inDegrees"
-        | "Groups" => 1,
-        ".letter" => 2,
-        "Piecewise" => return Some((1, Some(9))),
-        "AnyOrder" | "Ordered" => return Some((1, None)),
-        "sigma" | "Integral" | "Sigma" => 4,
-        ".antiderivative" => return Some((1, Some(2))),
-        "normal" => return Some((0, Some(2))),
-        "tDist" | "chiSquare" => 1,
-        "binomial" | "fDist" | ".exactly" | ".atMost" | ".atLeast" | ".below" | ".above"
-        | ".beyond" | ".cutoff" => 2,
-        ".between" | ".outside" => 3,
-        ".variance" | ".sd" => return Some((1, Some(2))),
-        "Data" => return Some((1, None)),
-        "greatest" | "least" => return Some((1, Some(3))),
-        "Relation" | "corners" | ".function" | ".oneToOne" | ".inputs" | ".domain" | ".range"
-        | ".sorted" | ".sum" | ".mean" | ".median" | ".min" | ".max" | ".mode" | ".mad"
-        | ".count" => 1,
-        ".q1" | ".q3" | ".iqr" | ".five" | ".whiskers" | ".outliers" | ".outputs" => {
-            return Some((1, Some(2)))
-        }
-        ".frequency" | ".relativeFrequency" | ".line" | ".r" | ".at" => 2,
-        ".standard" | ".vertexForm" | ".anyForm" => 1,
-        ".dividedBy" => 2,
-        ".factored" => return Some((1, Some(2))),
-        "Equation" | "Line" => 2,
-        "Inequality" => return Some((2, Some(3))),
-        ".equation" => return Some((1, Some(2))),
-        "Shape" => 1,
-        "always" | "divides" => return Some((2, Some(4))),
-        "claim" => return Some((3, Some(5))),
-        "claim_divisors" => return Some((3, Some(4))),
-        ".is" => return Some((2, Some(3))),
-        "Logic" | ".tex" | ".table" | ".converse" | ".inverse" | ".contrapositive" | ".letters"
-        | ".not" | ".always" => 1,
-        ".equivalent" | ".matches" | ".implies" | ".and" | ".or" | ".xor" | ".nand" | ".nor"
-        | ".iff" | "follows" => 2,
-        "inference" => return Some((2, Some(3))),
-        "coin" | "sides" | "solid" => 1,
-        "polygon" => return Some((1, Some(2))),
-        "cut" => return Some((1, Some(3))),
-        "Mixed" => 3,
-        "divide" | "nearest" => 2,
-        "Ratio" => return Some((1, None)),
-        "Amount" => return Some((2, None)),
-        ".mixed" | ".improper" | ".simplest" | ".decimal" | ".list" => 1,
-        ".as" => return Some((2, None)),
-        ".over" | ".times" | ".share" | ".to" | ".cmp" => 2,
-        "image" => return Some((2, None)),
-        ".vertices" | ".odd" | ".total" | ".connected" | ".tree" | ".colors" | ".length"
-        | ".critical" | ".majority" | ".plurality" | ".borda" | ".runoff" | ".pairwise"
-        | ".condorcet" => 1,
-        ".degree" | ".value" | ".name" | ".words" => return Some((1, Some(2))),
-        ".quotient" | ".remainder" | ".div" | ".pow" => 2,
-        ".leading" | ".constant" | ".termCount" | ".roots" | ".complexRoots" | ".neg" => 1,
-        ".placed" | ".job" | ".start" | ".finish" | ".late" | ".slack" | ".first" | ".named" => 2,
-        ".points" => return Some((2, Some(3))),
-        ".prefer" | ".shortest" => 3,
-        _ => return None,
-    };
-    Some((n, Some(n)))
-}
-
-pub(crate) fn error(why: &str) -> MathError {
-    MathError::DomainError(why.into())
-}
+pub(crate) use crate::helpers::error;
 pub(crate) fn number(n: i64) -> Value {
     Value::Rational(math_engine_core::Rational::from_i64(n))
 }
 pub(crate) fn text(v: &Value) -> Result<&str, MathError> {
-    match v {
-        Value::Text(s) => Ok(s),
-        _ => Err(error("Expected a text argument.")),
-    }
+    crate::helpers::text_of(v).ok_or_else(|| error("Expected a text argument."))
 }
 pub(crate) fn language(v: Option<&Value>) -> Result<&str, MathError> {
     match v.map(text).transpose()?.unwrap_or("en") {
@@ -135,14 +14,10 @@ pub(crate) fn language(v: Option<&Value>) -> Result<&str, MathError> {
         _ => Err(error("Use en or es.")),
     }
 }
+/// The items of a list, a tuple or a set.
 pub(crate) fn list(value: &Value) -> Result<&[Value], MathError> {
-    match value {
-        Value::List(v) | Value::Tuple(v) => Ok(v),
-        _ => Err(MathError::TypeError(format!(
-            "Expected a list, received {}.",
-            value.type_name()
-        ))),
-    }
+    crate::helpers::items_of(value)
+        .ok_or_else(|| MathError::TypeError(format!("Expected a list, received {}.", value.type_name())))
 }
 
 pub(crate) fn apply(name: &str, vals: Vec<Value>) -> Result<Value, MathError> {
@@ -281,9 +156,10 @@ pub(crate) fn apply(name: &str, vals: Vec<Value>) -> Result<Value, MathError> {
         "Relation" => crate::data::relation(&vals[0], "", &[]),
         "corners" => crate::data::corners(list(&vals[0])?),
         "greatest" | "least" => crate::data::pick(name, &vals),
+        // Each point a line is drawn through is on it, by the proved point-on-line check.
         "Line" => match &vals[..] {
             [Value::Point(pt), other] => {
-                let slope = match other {
+                let through = match other {
                     Value::Point(q) if pt == q => {
                         return Err(error("Two distinct points determine a line."))
                     }
@@ -291,14 +167,18 @@ pub(crate) fn apply(name: &str, vals: Vec<Value>) -> Result<Value, MathError> {
                         return Ok(Value::Comparison(Comparison::new(
                             Sparse::variable('x'),
                             "=",
-                            Sparse::constant(pt.x.clone()),
+                            Sparse::constant(pt.vertical_through(q)?),
                         )?))
                     }
-                    Value::Point(q) => pt.slope(q)?,
-                    Value::Rational(m) => m.clone(),
+                    Value::Point(q) => pt.line_through(q)?,
+                    Value::Rational(m) => pt.line_with_slope(m),
                     _ => return Err(error("Line takes a point, then another point or a slope.")),
                 };
-                line(slope.clone(), pt.y.clone() - slope * pt.x.clone())
+                let [b, m] = through.coeffs.as_slice() else {
+                    let b = through.coeffs.first().cloned().unwrap_or_else(math_engine_core::Rational::zero);
+                    return line(math_engine_core::Rational::zero(), b);
+                };
+                line(m.clone(), b.clone())
             }
             _ => Err(error("Line starts with a point.")),
         },

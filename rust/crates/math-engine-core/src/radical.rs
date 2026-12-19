@@ -82,9 +82,7 @@ impl RadicalSum {
                 "square root of negative number is not real".into(),
             ));
         }
-        if q.is_zero() {
-            return Ok(Self::zero());
-        }
+        // 0 is a perfect square: its root is found, and checked, as any other's is.
         if let Some(exact) = q.exact_sqrt() {
             return Ok(Self::from_rational(exact));
         }
@@ -157,6 +155,16 @@ impl RadicalSum {
                 let outside = r1.gcd(&r2);
                 let sf = (r1 / outside).checked_mul(r2 / outside)
                     .ok_or_else(|| MathError::Overflow("radical product overflow".into()))?;
+                // √r1 · √r2 = outside · √sf, because r1 · r2 = outside² · sf.
+                crate::certified!(
+                    crate::school::exponents::check_radical_product(
+                        &Rational::new(BigInt::from(r1), BigInt::one())?.to_ratio(),
+                        &Rational::new(BigInt::from(r2), BigInt::one())?.to_ratio(),
+                        &Rational::new(BigInt::from(outside), BigInt::one())?.to_ratio(),
+                        &Rational::new(BigInt::from(sf), BigInt::one())?.to_ratio(),
+                    ),
+                    "radical product failed proved check"
+                );
                 let coeff = c1.clone() * c2.clone()
                     * Rational::new(BigInt::from(outside), BigInt::one())?;
                 let next = out.terms.remove(&sf).unwrap_or_else(Rational::zero) + coeff;

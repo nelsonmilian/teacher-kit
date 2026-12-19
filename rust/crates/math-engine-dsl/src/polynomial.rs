@@ -1,4 +1,5 @@
 //! Classroom procedures on a single polynomial or a rational function.
+use crate::helpers::bad;
 use crate::{
     analysis::{at, variable},
     classroom::number,
@@ -9,9 +10,6 @@ use math_engine_core::{
     Sparse, Value,
 };
 type Result<T> = std::result::Result<T, DslError>;
-fn bad(msg: &str) -> DslError {
-    DslError::Runtime(msg.into())
-}
 fn poly(v: &Value, letter: char) -> Result<Poly> {
     Ok(match v {
         Value::Rational(q) => Poly::constant(letter, q.clone()),

@@ -31,11 +31,11 @@ macro_rules! regex {
     }};
 }
 
-/// 0, 1, 2, the powers of ten and 0.01 belong to counting itself.
-fn counted(n: &str) -> bool {
-    matches!(n, "0" | "1" | "2")
-        || (n.len() > 1 && n.starts_with("10") && n[1..].chars().all(|c| c == '0'))
-        || (n.starts_with("0.") && n[2..].ends_with('1') && n[2..n.len() - 1].chars().all(|c| c == '0'))
+use crate::stated::counting_number as counted;
+
+/// Where the words show a value the problem gives or the check keeps: {given.speed}, {kept.total}.
+fn placeholder() -> &'static Regex {
+    regex!(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}")
 }
 
 fn tens(n: &str) -> bool {
@@ -51,7 +51,8 @@ fn listed(items: &[String]) -> String {
     }
 }
 
-fn push_once(out: &mut Vec<String>, text: String) {
+/// Add a text that is not there yet: a note or a doubt is said once.
+pub(crate) fn push_once(out: &mut Vec<String>, text: String) {
     if !out.contains(&text) {
         out.push(text);
     }
@@ -73,18 +74,67 @@ fn text_in(problem: &JsonValue, language: &str) -> Vec<String> {
     lines_of(problem.get("text").and_then(|t| t.get(language)))
 }
 
+/// A problem's words in one language, read once for every check of them: its lines as written, its given in that
+/// language, and each line with the given written in.
+struct Reading {
+    language: String,
+    lines: Vec<String>,
+    given: Option<JsonValue>,
+    filled: Vec<String>,
+}
+
+/// A problem's words in each language it is written in.
+fn readings(problem: &JsonValue) -> Vec<Reading> {
+    text_langs(problem)
+        .into_iter()
+        .map(|language| {
+            let given = given_for(problem.get("given"), &language);
+            let lines = text_in(problem, &language);
+            let filled = lines.iter().map(|l| fill(l, given.as_ref(), &Kept::new(), None)).collect();
+            Reading { language, lines, given, filled }
+        })
+        .collect()
+}
+
 /// A given written per language, start = { en = "Monday", es = "lunes" }, is the word in the language asked for.
 pub fn given_for(given: Option<&JsonValue>, language: &str) -> Option<JsonValue> {
-    let JsonValue::Object(map) = given? else { return given.cloned() };
-    let mut out = map.clone();
-    for (name, value) in map {
-        if let JsonValue::Object(by) = value {
-            if let Some(one) = by.get(language).or_else(|| by.values().next()) {
-                out.insert(name.clone(), one.clone());
+    given.map(|g| given_in_language(g, language, None, None))
+}
+
+/// A problem's given as one language reads it: a table of the languages gives that language's value, or its first
+/// where it has none, at any depth. `langs` names the languages, so a table of other keys is kept as a table; with
+/// none named, a table in the given is a table of the languages. `marks`, where the language writes its numbers its
+/// own way (2,5 for 2.5), reads each text the kit's way, for a check to compute with.
+pub(crate) fn given_in_language(
+    given: &JsonValue,
+    language: &str,
+    langs: Option<&[String]>,
+    marks: Option<&math_engine_core::NumberMarks>,
+) -> JsonValue {
+    fn walk(v: &JsonValue, language: &str, langs: Option<&[String]>, marks: Option<&math_engine_core::NumberMarks>) -> JsonValue {
+        match v {
+            JsonValue::String(s) => JsonValue::String(match marks {
+                Some(m) => from_local(s, m),
+                None => s.clone(),
+            }),
+            JsonValue::Array(items) => JsonValue::Array(items.iter().map(|i| walk(i, language, langs, marks)).collect()),
+            JsonValue::Object(map) => {
+                let per_language = !map.is_empty() && langs.is_none_or(|langs| map.keys().all(|k| langs.contains(k)));
+                if per_language {
+                    let one = map.get(language).or_else(|| map.values().next()).expect("a table that is not empty");
+                    return walk(one, language, langs, marks);
+                }
+                JsonValue::Object(map.iter().map(|(k, v)| (k.clone(), walk(v, language, langs, marks))).collect())
             }
+            other => other.clone(),
         }
     }
-    Some(JsonValue::Object(out))
+    match given {
+        JsonValue::Object(map) => {
+            JsonValue::Object(map.iter().map(|(k, v)| (k.clone(), walk(v, language, langs, marks))).collect())
+        }
+        other => other.clone(),
+    }
 }
 
 /* ---------- the units a school problem measures in ---------- */
@@ -279,7 +329,7 @@ fn in_math(piece: String, before: &str, after: &str) -> String {
 
 /// A line with the problem's own values written in: {given.eggs}, and {kept.groups} that its check worked out.
 pub fn fill(text: &str, given: Option<&JsonValue>, kept: &Kept, marks: Option<&NumberMarks>) -> String {
-    let place = regex!(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}");
+    let place = placeholder();
     let mut out = String::new();
     let mut math = false;
     let mut rest = text;
@@ -595,7 +645,7 @@ fn places_in_picture(figure: Option<&JsonValue>) -> Vec<(String, String)> {
     fn walk(v: &JsonValue, out: &mut Vec<(String, String)>) {
         match v {
             JsonValue::String(s) => {
-                for c in regex!(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}").captures_iter(s) {
+                for c in placeholder().captures_iter(s) {
                     out.push((c[1].to_string(), c[2].to_string()));
                 }
             }
@@ -1072,19 +1122,18 @@ fn operation_asked(words: &str, language: &str) -> Option<(&'static str, String)
     None
 }
 
-fn operation_doubts(problem: &JsonValue, worked: &Value) -> Vec<String> {
+fn operation_doubts(read: &[Reading], worked: &Value) -> Vec<String> {
     let Value::Rational(answered) = worked else { return Vec::new() };
     let (mut asked, mut numbers, mut language, mut clash, mut decimal) = (None::<(&str, String)>, None::<Vec<Rational>>, String::new(), false, false);
-    for code in text_langs(problem) {
+    for one in read {
+        let code = one.language.clone();
         if asks(&code).is_none() {
             continue;
         }
-        let lines = text_in(problem, &code);
-        if lines.iter().any(|l| l.contains("\\(") || l.contains("\\[") || l.contains("$$")) {
+        if one.lines.iter().any(|l| l.contains("\\(") || l.contains("\\[") || l.contains("$$")) {
             continue;
         }
-        let given = given_for(problem.get("given"), &code);
-        let written = lines.iter().map(|l| fill(l, given.as_ref(), &Kept::new(), None)).collect::<Vec<_>>().join(" ");
+        let written = one.filled.join(" ");
         let read = regex!(r"(\d),(\d{3})").replace_all(&bare(&written), "$1$2").into_owned();
         let Some(found) = operation_asked(&read, &code) else { continue };
         match &asked {
@@ -1204,15 +1253,13 @@ fn same_statement(one: &str, other: &str) -> bool {
     matches!(math_engine_core::logic::logic(one, "matches", &[Value::Text(other.to_string())]), Ok(Value::Bool(true)))
 }
 
-fn printed_ties(problem: &JsonValue, codes: &[(String, String)]) -> Vec<String> {
+fn printed_ties(read: &[Reading], codes: &[(String, String)]) -> Vec<String> {
     let mut printed: Vec<(Poly, String)> = Vec::new();
     // Statements of logic printed, each with its letters: a check that types another one is asked about it.
     let mut statements: Vec<(String, String)> = Vec::new();
     let mut seen = HashSet::new();
-    for language in text_langs(problem) {
-        let given = given_for(problem.get("given"), &language);
-        for line in text_in(problem, &language) {
-            let filled = fill(&line, given.as_ref(), &Kept::new(), None);
+    for one in read {
+        for filled in &one.filled {
             for (math, inner) in segments(&filled) {
                 if !math || !seen.insert(inner.clone()) {
                     continue;
@@ -1337,7 +1384,7 @@ fn languages_agree(problem: &JsonValue, numbers: Option<&JsonValue>, said: Optio
     if langs.len() < 2 {
         return Vec::new();
     }
-    let place = regex!(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}");
+    let place = placeholder();
     let read: Vec<Read> = langs
         .iter()
         .map(|language| {
@@ -1487,15 +1534,14 @@ fn equations_in(text: &str) -> Vec<(String, String, String)> {
     found
 }
 
-fn dropped_solution(problem: &JsonValue, worked: &Value) -> Option<String> {
+fn dropped_solution(read: &[Reading], worked: &Value) -> Option<String> {
     if !worked.is_number() {
         return None;
     }
     let solve = regex!(r"(?i)\b(?:solve|solutions?|roots|zeros|resuelve|resuelva|resolver|soluci[oó]n(?:es)?|ra[ií]ces|ceros)\b");
     let for_one = regex!(r"(?i)[<>≤≥≠]|\\(?:le|ge|lt|gt|neq?)\b|\b(?:positiv[eoa]s?|negativ[eoa]s?|greater|larger|smaller|less|least|greatest|mayor|menor|one solution|una soluci[oó]n|is not|not equal|non-?zero|no es|distint[oa]s? de)\b");
-    for language in text_langs(problem) {
-        let given = given_for(problem.get("given"), &language);
-        let words = fill(&text_in(problem, &language).join(" "), given.as_ref(), &Kept::new(), None);
+    for one in read {
+        let words = fill(&one.lines.join(" "), one.given.as_ref(), &Kept::new(), None);
         if !solve.is_match(&words) || for_one.is_match(&words) {
             continue;
         }
@@ -1555,7 +1601,7 @@ fn verdict_doubt(worked: &Value) -> Option<String> {
 
 /* ---------- a count the picture asks for ---------- */
 
-fn count_out_note(problem: &JsonValue, check: &str, numbers: Option<&JsonValue>, said: Option<&JsonValue>) -> Option<String> {
+fn count_out_note(problem: &JsonValue, read: &[Reading], check: &str, numbers: Option<&JsonValue>, said: Option<&JsonValue>) -> Option<String> {
     let figure = problem.get("figure").filter(|f| f.is_object())?;
     let all = pieces(check);
     if !all.iter().enumerate().any(|(i, p)| p.word() == Some("any") && i > 0 && all[i - 1].mark() == Some(".")) {
@@ -1582,13 +1628,12 @@ fn count_out_note(problem: &JsonValue, check: &str, numbers: Option<&JsonValue>,
         JsonValue::String(s) => s.clone(),
         other => other.to_string(),
     };
-    for language in text_langs(problem) {
-        let marks = marks_in(numbers, &language);
-        let given = given_for(problem.get("given"), &language);
+    for one in read {
+        let language = &one.language;
+        let marks = marks_in(numbers, language);
         let mut set = Stated::default();
         let mut digits = Vec::new();
-        for line in text_in(problem, &language) {
-            let words = fill(&line, given.as_ref(), &Kept::new(), None);
+        for words in &one.filled {
             if let Some(m) = &marks {
                 set.state_all(&from_local(&words, m));
             }
@@ -1754,6 +1799,35 @@ fn place_doubt(problem: &JsonValue, name: &str, code: &str) -> Option<String> {
 
 /* ---------- facts a problem takes as known ---------- */
 
+/// Each two units of one kind, the larger first, where the larger is a whole number of the smaller: 1 ft is 12 in.
+/// `row` gives the unit each named one is.
+fn unit_pairs<'u, T>(named: impl IntoIterator<Item = &'u T>, row: impl Fn(&T) -> &UnitRow) -> Vec<(&'u T, &'u T, i64)>
+where
+    T: 'u,
+{
+    let mut list: Vec<&T> = named.into_iter().collect();
+    list.sort_by(|a, b| row(b).size.cmp(&row(a).size));
+    let mut pairs = Vec::new();
+    for (i, big) in list.iter().enumerate() {
+        for small in &list[i + 1..] {
+            if row(big).size % row(small).size == 0 {
+                pairs.push((*big, *small, row(big).size / row(small).size));
+            }
+        }
+    }
+    pairs
+}
+
+/// A coin's worth in cents, from its name: nickel or nickels is 5.
+fn coin_worth(word: &str) -> Option<i64> {
+    match word {
+        "nickel" | "nickels" => Some(5),
+        "dime" | "dimes" => Some(10),
+        "quarter" | "quarters" => Some(25),
+        _ => None,
+    }
+}
+
 struct Fact {
     kind: String,
     number: String,
@@ -1782,12 +1856,7 @@ fn facts_named(problem: &JsonValue) -> Vec<Fact> {
         let words: Vec<String> = regex!(r"[^a-z]+").split(&bare(text)).map(str::to_string).collect();
         let money = words.iter().any(|w| regex!(r"^(?:cents?|coins?|nickels?|dimes?|penny|pennies)$").is_match(w));
         for w in &words {
-            let worth = match w.as_str() {
-                "nickel" | "nickels" => 5,
-                "dime" | "dimes" => 10,
-                "quarter" | "quarters" => 25,
-                _ => continue,
-            };
+            let Some(worth) = coin_worth(w) else { continue };
             if money || !w.starts_with("quarter") {
                 coins.insert(w.trim_end_matches('s').to_string(), worth);
             }
@@ -1802,23 +1871,16 @@ fn facts_named(problem: &JsonValue) -> Vec<Fact> {
     }
     let mut facts = Vec::new();
     for (family, named) in &units {
-        let mut list: Vec<&(UnitRow, String)> = named.values().collect();
-        list.sort_by(|a, b| b.0.size.cmp(&a.0.size));
-        for (i, big) in list.iter().enumerate() {
-            for small in &list[i + 1..] {
-                if big.0.size % small.0.size != 0 {
-                    continue;
-                }
-                let number = (big.0.size / small.0.size).to_string();
-                facts.push(Fact {
-                    kind: family.to_string(),
-                    number: number.clone(),
-                    names: format!("{} and {}", small.1, big.1),
-                    says: format!("1 {} is {number} {}", big.0.name, small.0.name),
-                    kit: format!("qty(1, \"{}\") / qty(1, \"{}\")", big.0.name, small.0.name),
-                    coin: false,
-                });
-            }
+        for (big, small, each) in unit_pairs(named.values(), |u| &u.0) {
+            let number = each.to_string();
+            facts.push(Fact {
+                kind: family.to_string(),
+                number: number.clone(),
+                names: format!("{} and {}", small.1, big.1),
+                says: format!("1 {} is {number} {}", big.0.name, small.0.name),
+                kit: format!("qty(1, \"{}\") / qty(1, \"{}\")", big.0.name, small.0.name),
+                coin: false,
+            });
         }
     }
     for (name, worth) in coins {
@@ -2018,18 +2080,11 @@ fn named_fact_notes(codes: &[(String, String)]) -> Vec<String> {
                     }
                 }
             }
-            let mut pairs = Vec::new();
-            for named in units.values() {
-                let mut list: Vec<&UnitRow> = named.values().collect();
-                list.sort_by(|a, b| b.size.cmp(&a.size));
-                for (i, big) in list.iter().enumerate() {
-                    for small in &list[i + 1..] {
-                        if big.size % small.size == 0 {
-                            pairs.push((big.name, small.name, big.size / small.size));
-                        }
-                    }
-                }
-            }
+            let pairs: Vec<(&str, &str, i64)> = units
+                .values()
+                .flat_map(|named| unit_pairs(named.values(), |u| u))
+                .map(|(big, small, each)| (big.name, small.name, each))
+                .collect();
             let said = format!("known({number}, \"{name}\")");
             if let [(big, small, each)] = pairs.as_slice() {
                 let each_q = Rational::from_i64(*each);
@@ -2041,15 +2096,7 @@ fn named_fact_notes(codes: &[(String, String)]) -> Vec<String> {
                 }
                 continue;
             }
-            let coin = words.iter().find_map(|w| {
-                let worth = match w.as_str() {
-                    "nickel" | "nickels" => 5,
-                    "dime" | "dimes" => 10,
-                    "quarter" | "quarters" => 25,
-                    _ => return None,
-                };
-                Some((w.trim_end_matches('s').to_string(), worth))
-            });
+            let coin = words.iter().find_map(|w| Some((w.trim_end_matches('s').to_string(), coin_worth(w)?)));
             if let (true, Some((coin, worth))) = (pairs.is_empty() && words.iter().any(|w| w == "cent" || w == "cents"), coin) {
                 if value != Rational::from_i64(worth) {
                     push_once(&mut out, format!("{said}: a {coin} is {worth} cents. The kit looks it up: coin(\"{coin}\")."));
@@ -2070,7 +2117,7 @@ pub fn place_notes(problem: &JsonValue, kept: Option<&Kept>) -> Vec<String> {
     let open = problem.get("open").and_then(JsonValue::as_bool) == Some(true);
     let given = problem.get("given");
     let has_given = |name: &str| given.and_then(|g| g.get(name)).is_some();
-    let place = regex!(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}");
+    let place = placeholder();
     for field in WRITTEN {
         let Some(JsonValue::Object(table)) = problem.get(*field) else { continue };
         for value in table.values() {
@@ -2227,7 +2274,7 @@ pub fn open_doubts(problem: &JsonValue, kept: &Kept, siblings: &[String], told: 
                 .collect();
             for token in numbers_in(&set_plain(&words.join(" "))) {
                 let key = plain(&token);
-                if told.numbers.contains(&key) || vouched.contains(&key) || held.contains(&key) || COUNTED_RE.is_match(&key) {
+                if told.numbers.contains(&key) || vouched.contains(&key) || held.contains(&key) || counted(&key) {
                     continue;
                 }
                 if !mine.contains(&token) {
@@ -2251,8 +2298,6 @@ pub fn open_doubts(problem: &JsonValue, kept: &Kept, siblings: &[String], told: 
         })
         .collect()
 }
-
-static COUNTED_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| re(r"^(0|1|2|10+|0\.0*1)$"));
 
 /// The ties that belong to a whole problem, its parts taken together: a given no check reads, a picture no check
 /// looks at, a picture that shows the answer, and two languages that state different numbers. working: the code of
@@ -2344,7 +2389,9 @@ pub fn problem_words(seen: &Seen) -> Said {
 
     let working: Vec<&str> = seen.codes.iter().filter(|(n, _)| n == "check" || n == "cross_check").map(|(_, c)| c.as_str()).collect();
     if let Some((_, check)) = seen.codes.iter().find(|(n, _)| n == "check") {
-        if let Some(note) = count_out_note(raw, check, seen.numbers, seen.number_words) {
+        // The problem's words in each language, read once for the checks below.
+        let read = readings(raw);
+        if let Some(note) = count_out_note(raw, &read, check, seen.numbers, seen.number_words) {
             said.notes.push(note);
         }
         said.notes.extend(named_fact_notes(&seen.codes));
@@ -2357,9 +2404,9 @@ pub fn problem_words(seen: &Seen) -> Said {
         }
         said.doubts.extend(unit_doubts(raw));
         if let Some(worked) = seen.worked {
-            said.doubts.extend(operation_doubts(raw, worked));
+            said.doubts.extend(operation_doubts(&read, worked));
         }
-        said.doubts.extend(printed_ties(raw, &seen.codes));
+        said.doubts.extend(printed_ties(&read, &seen.codes));
         let answers: Vec<String> = match raw.get("answer") {
             Some(JsonValue::String(s)) => vec![s.clone()],
             Some(JsonValue::Object(by)) => by.values().filter_map(JsonValue::as_str).map(str::to_string).collect(),
@@ -2369,7 +2416,7 @@ pub fn problem_words(seen: &Seen) -> Said {
             said.doubts.extend(shared_ties(raw, &working, &seen.picture, &answers, seen.told_without_figure, seen.numbers, seen.number_words, seen.example));
         }
         if let Some(worked) = seen.worked {
-            for doubt in [dropped_solution(raw, worked), typed_sign(check, worked), verdict_doubt(worked)].into_iter().flatten() {
+            for doubt in [dropped_solution(&read, worked), typed_sign(check, worked), verdict_doubt(worked)].into_iter().flatten() {
                 said.doubts.push(doubt);
             }
         }

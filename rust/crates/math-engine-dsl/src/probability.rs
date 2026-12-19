@@ -2,28 +2,25 @@
 use super::classroom::error;
 use super::numeric::{guarded, real};
 use math_engine_core::{Exact, MathError, Rational as Q, Value};
-use num_traits::ToPrimitive;
 use std::f64::consts::PI;
 type Result<T> = std::result::Result<T, MathError>;
 
 fn integer(x: &Value) -> Result<i64> {
-    x.as_rational()
-        .filter(|q| q.is_integer())
-        .and_then(|q| q.numer().to_i64())
-        .ok_or_else(|| error("Expected a whole number."))
+    crate::helpers::whole_number(x).ok_or_else(|| error("Expected a whole number."))
 }
 fn binomial(source: &[Value], method: &str, args: &[Value]) -> Result<Value> {
     let n = integer(&source[0])?;
     let p = source[1]
         .as_rational()
         .ok_or_else(|| error("Expected a rational probability."))?;
-    if !(0..=2000).contains(&n)
+    // 500 trials is as many as the proved count of ways to choose takes.
+    if !(0..=500).contains(&n)
         || p.is_negative()
         || p > &Q::one()
         || p.bits() * n as u64 > math_engine_core::MAX_BITS
     {
         return Err(error(
-            "Use up to 2000 trials and a probability between 0 and 1.",
+            "Use up to 500 trials and a probability between 0 and 1.",
         ));
     }
     let q = Q::one() - p.clone();
@@ -40,26 +37,11 @@ fn binomial(source: &[Value], method: &str, args: &[Value]) -> Result<Value> {
         _ => return Err(error("Unknown binomial method or wrong argument count.")),
     };
     let (low, high) = (low.max(0), high.min(n));
-    if low > high {
-        return Ok(Value::Rational(Q::zero()));
-    }
-    if p.is_zero() || q.is_zero() {
-        let k = if p.is_zero() { 0 } else { n };
-        return Ok(Value::Rational(Q::from_i64(i64::from(
-            (low..=high).contains(&k),
-        ))));
-    }
-    // Advance adjacent probabilities, without recomputing a factorial at every k.
-    let mut term = q.pow_i32(n as i32)?;
-    let odds = p.checked_div(&q)?;
+    // Each outcome's chance is the proved binomial term C(n, k) p^k (1 - p)^(n - k): its count of ways, its
+    // probability and its powers each checked. None is skipped, a sure or an impossible success included.
     let mut sum = Q::zero();
-    for k in 0..=high {
-        if k >= low {
-            sum = sum + term.clone();
-        }
-        if k < high {
-            term = term * odds.clone() * Q::from_ratio(n - k, k + 1)?;
-        }
+    for k in low..=high {
+        sum = sum + math_engine_core::binomial_pmf(n as u64, k as u64, &p)?;
     }
     Ok(Value::Rational(sum))
 }

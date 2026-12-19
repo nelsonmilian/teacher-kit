@@ -2,10 +2,11 @@
 // Requires only Node 20+ — no Rust, no Cargo, no Python, no npm packages.
 //
 // CLI usage:
-//   node src/math_engine.mjs validate samples/*/pack.toml
-//   node src/math_engine.mjs pack path/to/pack.toml
-//   node src/math_engine.mjs plan path/to/plan.toml
-//   node src/math_engine.mjs pack-json          (reads pack JSON on stdin, prints KitChecks results JSON)
+//   node src/math_engine.mjs validate tests/fixtures/format_v1/*.pack.toml   (TOML in format version 1)
+//   node src/math_engine.mjs pack path/to/pack.toml                          (format version 1)
+//   node src/math_engine.mjs plan path/to/plan.toml                          (format version 1)
+//   python3 src/pack_file.py --json pack.toml | node src/math_engine.mjs pack-json
+//                                               (any format version: reads pack JSON on stdin, prints KitChecks JSON)
 //   node src/math_engine.mjs eval '2 * (5 * 4 + 5 * 3 + 4 * 3)'
 //   node src/math_engine.mjs teach '3x+2=5'
 //   node src/math_engine.mjs teach 'x^3=-125'

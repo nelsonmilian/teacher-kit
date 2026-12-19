@@ -82,6 +82,22 @@ mod tests {
     }
 
     #[test]
+    fn refuses_a_javascript_checker_by_name_and_runs_nothing() {
+        let toml = "checker = \"js\"\n[[problem]]\nid = \"p1\"\nanswer = \"2\"\ncheck = \"1 + 1\"\ntext = { en = \"1 + 1\" }\n";
+        let said = from_toml::<Pack>(toml, "TOML").unwrap_err();
+        assert!(said.contains("JavaScript checks are no longer run, not \"js\""), "{said}");
+        let report = check_pack_toml(toml);
+        assert!(report.results.is_empty(), "nothing is checked: {:?}", report.results);
+        assert!(report.schema_errors.iter().any(|e| e.contains("JavaScript checks are no longer run")), "{:?}", report.schema_errors);
+        let json = serde_json::json!({"checker": "js", "problem": []});
+        let said = serde_json::from_value::<Pack>(json).unwrap_err().to_string();
+        assert!(said.contains("JavaScript checks are no longer run"), "{said}");
+        let dsl: Pack = serde_json::from_value(serde_json::json!({"checker": "dsl", "problem": []})).unwrap();
+        assert_eq!(dsl.checker, Some(CheckerKind::Dsl));
+        assert_eq!(serde_json::to_value(CheckerKind::Dsl).unwrap(), "dsl");
+    }
+
+    #[test]
     fn refuses_each_sample_written_in_format_version_two_by_name() {
         // pack_file.py and lesson_plan.py read a sample and hand the engine its math as JSON.
         let pack_files = samples("pack.toml");

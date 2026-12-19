@@ -6,11 +6,8 @@ use crate::{
     DslError,
 };
 use math_engine_core::{Expression, Rational as Q, Structured, Value};
+use crate::helpers::bad;
 type Result<T> = std::result::Result<T, DslError>;
-fn bad(s: &str) -> DslError {
-    DslError::Runtime(s.into())
-}
-
 fn number(q: Q, decimal: bool) -> Result<Expression> {
     let latex = if decimal {
         q.format_decimal()?
