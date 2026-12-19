@@ -215,10 +215,10 @@ Precondition: met 2026-12-18. The JavaScript-to-DSL cutover finished and passed 
 
 ### Phase 1 — Catalogs and citations (Python and data only)
 
-1. Add catalog loader and schema, with fail-closed missing-catalog errors. Convert Florida data into `us-fl.best-math-2025` (confirm the id) and add the four-year-old catalog separately.
+1. Add catalog loader and schema, with fail-closed missing-catalog errors. Convert Florida data into `us-fl.best-math-2025` and add the four-year-old catalog as `us-fl.early-learning-math-2017` separately.
 2. Add `format_version`, `[cite]`, and legacy field warnings. Build the canonical resolved model and keep the existing legacy fields as temporary input.
 3. Move headings, labels, and link generation to resolved catalog records. Key links by `(framework id, code)`. Keep chapter and book coverage on the same identity.
-4. Add Common Core base and California and Massachusetts catalogs. Copy entries during catalog preparation; add no runtime inheritance.
+4. Use the prepared California, Massachusetts, and Texas catalogs. Copy entries during catalog preparation; add no runtime inheritance. Omit a standalone Common Core base catalog until a pack cites CCSS directly.
 5. Update `lookup.py` to accept `--framework` and read catalogs. Update bundled catalog packaging in `tools/sync_skills.py` in the same step that makes skills accept the new syntax.
 6. Keep the Rust engine payload unchanged in this phase by projecting cited Florida codes into legacy `benchmarks`.
 7. Update `reference/pack-format.md`, `reference/from-a-standard.md`, and skills.
@@ -312,13 +312,15 @@ Add these tests:
 13. Bundled plugin copies include every installed catalog. A missing or corrupt catalog in an installed copy fails clearly.
 14. Florida audit counts are unchanged after catalog adaptation.
 
-## 7. Open questions
+## 7. Decisions for now
 
-1. **Confirmed framework ids and editions**: the Florida edition id, the Common Core base edition, California's edition, and Massachusetts's edition and code spellings. Verify each against its official document before writing catalogs.
-2. **Official wording**: what text may be included for each framework, and whether summaries must be project-written.
-3. **Multi-framework printing**: grouped by framework (recommended default) or a per-page selection.
-4. **Legacy warnings**: whether v2 acceptance of legacy fields should warn (recommended) or fail, given the number of existing fixtures.
-5. **Catalog packaging**: confirm that bundled catalogs fit the plugin size budget and the shared-copy layout.
+These are the defaults for Phase 1. Revisit them when a framework, source term, or packaging limit requires it.
+
+1. **Framework ids:** `us-fl.best-math-2025`, `us-fl.early-learning-math-2017`, `us-ca.ccssm-2013`, `us-ma.frameworks-math-2017`, and `us-tx.teks-math-2025`. Omit a standalone Common Core base catalog until a pack cites CCSS directly; CA and MA carry their own completed entries.
+2. **Official wording:** catalogs are reference data with source and licensing notes. Use citations and official wording with attribution, and do not claim ownership or alignment. For shipped plugin output, use codes, short summaries, and source links unless the source terms for CA or MA are confirmed for redistribution.
+3. **Multi-framework printing:** group by framework in catalog order. No per-page selector for now.
+4. **Legacy v2 fields:** accept with one warning per legacy field or section; remove them in v3.
+5. **Catalog packaging:** ship the installed catalogs and schema in the plugin through `sync_skills.py`; about 1.3 MB fits the shared-copy layout.
 
 ## 8. Corrections recorded from earlier drafts
 
