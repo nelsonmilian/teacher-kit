@@ -465,9 +465,12 @@ def test_every_required_action_needs_a_problem_and_every_problem_a_review(fracti
 
 def test_the_pack_is_the_benchmarks_own_and_the_shipped_checker_confirms_all_of_it(fraction):
     row, bound, found = fraction
+    assert found["cites"] == ["MA.4.FR.2.2"] and "benchmarks" not in found["pack"]
     for change, why in [
-        (lambda f: f["pack"].update(benchmarks=["MA.4.FR.2.2", "MA.5.FR.2.1"]), "has to cite this benchmark alone"),
-        (lambda f: f["pack"].update(benchmarks=["MA.5.FR.2.1"]), "has to cite this benchmark alone"),
+        # What the pack cites is read from its file: the math engine is never handed it.
+        (lambda f: f.update(cites=["MA.4.FR.2.2", "MA.5.FR.2.1"]), "has to cite this benchmark alone"),
+        (lambda f: f.update(cites=["MA.5.FR.2.1"]), "has to cite this benchmark alone"),
+        (lambda f: f.update(cites=None), "has to cite this benchmark alone"),
         (lambda f: f["pack"].update(checker="js"), 'needs checker = "dsl"'),
         (lambda f: f["pack"]["problem"][0].update(part=[{"answer": "1"}]), "a problem in parts"),
         (lambda f: f["report"].update(schema=["TOML schema error"]), "the shipped checker refuses the pack"),

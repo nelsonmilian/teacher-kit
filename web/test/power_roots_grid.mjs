@@ -4,12 +4,11 @@ import {loadMathEngineWasm, reportToKitResults} from "../../src/math_engine.mjs"
 import Core from "../core.js";
 
 export const kit = await loadMathEngineWasm();
-const benchmark = "MA.8.AR.2.3";
 
 export function exercise(statement) {
-  const math = {operation:"power_roots", statement, benchmark, domain:"real"};
+  const math = {operation:"power_roots", statement, domain:"real"};
   const problem = {id:"roots", level:"practice", form:"direct", math};
-  const pack = {checker:"dsl", langs:["en","es"], benchmarks:[benchmark], problem:[problem]};
+  const pack = {checker:"dsl", langs:["en","es"], problem:[problem]};
   const made = kit.checkPackJson(pack);
   assert.equal(made.ok, true, statement);
   Object.assign(problem, made.results[0].lesson);
@@ -19,7 +18,7 @@ export function exercise(statement) {
   assert.deepEqual(result.derivation, made.results[0].derivation);
   assert.deepEqual(result.worked, result.derivation.answer);
   assert.equal(result.derivation.input, statement);
-  assert.equal(result.derivation.benchmark, benchmark);
+  assert.equal(Object.hasOwn(result.derivation, "benchmark"), false);
   assert.deepEqual(problem.response,{kind:"set"});
   for (const lang of pack.langs) {
     assert.equal(problem.hints[lang].length, 3);

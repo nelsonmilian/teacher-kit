@@ -169,7 +169,7 @@ text = "Understand the relationship between numbers and quantities; connect coun
 
 `grade` is the grade of the content, and each catalog says which grades each of its standards is for. A pack that states a grade cites at least one standard of that grade: `grade = 3` with only `MA.912.AR.1.2` is refused, since one of the two is wrong. Standards of two grades may stand together, as a skill and the one it builds on do. A standard that is a high school course's and of no grade, as Massachusetts' and Texas' are, is not held to the grade, and a practice never is. No program can say whether a problem is the work its standard asks for, so `pack_file.py` prints each standard it cites when the pack is well formed. Read each against the problems.
 
-Format version 1 is a pack that does not say `format_version`. It cites Florida's codes in `benchmarks` (benchmarks and access points) and `practices`, a chapter in its own `benchmarks`, and has no `[cite]`; it is read as it always was, and Florida's standards for four-year-olds go in a `[[standard]]` table there. A version 2 pack may still use those fields and `math.benchmark`: each is read, with one warning on standard error, and format version 3 takes them out. A pack written in a newer format than the kit reads is refused with that alone, saying to update the kit. `pack_file.py --schema` lists the format versions and the frameworks.
+Format version 1 is a pack that does not say `format_version`. It cites Florida's codes in `benchmarks` (benchmarks and access points) and `practices`, a chapter in its own `benchmarks`, and has no `[cite]`; it is read as it always was, and Florida's standards for four-year-olds go in a `[[standard]]` table there. A version 2 pack may still use those fields and `math.benchmark`: each is accepted, with one warning on standard error, and format version 3 takes them out. None of them reaches the math engine, so what a pack cites never changes its math. A pack written in a newer format than the kit reads is refused with that alone, saying to update the kit. `pack_file.py --schema` lists the format versions and the frameworks.
 
 ## Languages
 
@@ -1295,7 +1295,7 @@ en = "After the game: match each numeral to its dots."
 
 ### Generate a checked algebra lesson
 
-For a two-step equation or a one-step inequality in Florida MA.7.AR.2, write a top-level problem like this. Standalone `[[item]]` entries need only the `math` field.
+For an equation or inequality in one letter, write a top-level problem like this. Standalone `[[item]]` entries need only the `math` field.
 
 ```toml
 [[problem]]
@@ -1311,9 +1311,9 @@ form = "backwards"
 math = { operation = "isolate", statement = "5/6<=-2/3*x", prompt = "words", graph = true }
 ```
 
-Put the original expression on either side of the comparison. Use one real letter, exact numbers, parentheses and `+ - * /`. Write `3x`, `3(x-1)` or explicit products. Group fractional divisors as in `x/(2/3)`. Use `< <= > >=` or the corresponding inequality symbols. The two-step equations combine a shift with multiplication or division. Zero coefficients that leave no unknown are outside this lesson type.
+Put the original expression on either side of the comparison. Use one real letter, exact numbers, parentheses and `+ - * /`. Write `3x`, `3(x-1)` or explicit products. Group fractional divisors as in `x/(2/3)`. Use `< <= > >=` or the corresponding inequality symbols. A lesson is made for the math the engine can show: one operation on the unknown, as in `x + 2 = 5` or `5/6<=-2/3*x`; two, a shift with multiplication or division, as in `3x+2=5`; or the unknown on both sides or repeated (see Grade 8 below). A statement whose unknown is alone already, or cancels at once as in `0x+5=4`, has no step to teach and is refused.
 
-The math engine generates the text, work instruction, hints, solution, check, key and requested response from the statement. Omit those fields when authoring. A changed generated field fails verification. Use English, Spanish or both. The optional `variable` and `domain = "real"` must agree with the problem. MA.7.AR.2.1 is the one-step inequality benchmark and MA.7.AR.2.2 is the two-step equation benchmark: cite the one the lesson works to in `[cite]`. `math` has no `benchmark` in format version 2; a format version 1 pack may name it there, and it must agree with the problem. A version 2 pack that still names it is read with a warning, and format version 3 takes it out.
+The math engine generates the text, work instruction, hints, solution, check, key and requested response from the statement. Omit those fields when authoring. A changed generated field fails verification. Use English, Spanish or both. The optional `variable` and `domain = "real"` must agree with the problem. Cite what the lesson works to in `[cite]`, from any framework the kit has: for Florida, a one-step inequality is MA.7.AR.2.1 and a two-step equation MA.7.AR.2.2. A citation never changes the lesson: its answer, words, hints and certificate are the same with no citation, Florida's or California's. `math.benchmark` is format version 1's way to name a Florida benchmark there. It is accepted and read by no one, a version 2 pack that still names it is warned once, and format version 3 takes it out.
 
 | Optional field inside `math` | What the learner does |
 |---|---|
@@ -1321,7 +1321,7 @@ The math engine generates the text, work instruction, hints, solution, check, ke
 | `prompt = "words"` | Write the mathematical relation from words, then solve it. |
 | `prompt = "tickets"` | Write an equation about a fee or discount, solve it and identify the price per ticket. Use 2–100 tickets and positive cent amounts. Group a per-ticket adjustment inside the parentheses. |
 | `prompt = "temperature"` | Use hours relative to noon and a nonzero shift. Identify the unknown rate in °C per hour. Use up to 12 hours before or after noon. |
-| `graph = true` | For an inequality, also enter the endpoint, direction and open or closed point. The key shows the matching ray. |
+| `graph = true` | For an inequality, also enter the endpoint, direction and open or closed point. The key shows the matching ray. Without it the inequality is still solved and checked; a standard that asks for the graph, such as Florida's MA.8.AR.2.2, needs it. |
 
 To propose a different solution route for `3x+2=5`, use the following table in place of the first inline `math`. The answer and wording still come from the checker.
 
@@ -1339,7 +1339,7 @@ Use `add`, `subtract`, `multiply`, `divide` or `subtract_from` with an exact ope
 
 #### Grade 8 equations, graphs and roots
 
-For Florida MA.8.AR.2, choose the operation that fits the original question. Keep both sides intact when the variable occurs on both sides. Cite each requested benchmark in the pack's `[cite]`, or in a format version 1 pack in its `benchmarks` list if that list is present.
+For equations with the unknown on both sides, two-step inequalities and square or cube equations (Florida MA.8.AR.2, California 8.EE.2 and 8.EE.7), choose the operation that fits the original question. Keep both sides intact when the variable occurs on both sides. Cite each standard the lessons work to in the pack's `[cite]`, or in a format version 1 pack in its `benchmarks` list.
 
 ```toml
 [[problem]]
@@ -1361,11 +1361,11 @@ form = "direct"
 math = { operation = "power_roots", statement = "x^2=12" }
 ```
 
-- Use a symbolic prompt for a multi-step equation. A proposed `simplify` step preserves each side. A `subtract_term` step subtracts a variable term from both sides. Give only its nonzero coefficient as `operand`. If the variable cancels, finish on a numerical equality. The math engine distinguishes one solution, all real numbers and no solution.
-- A two-step inequality needs `graph = true`. The student enters an isolated inequality and marks the endpoint, inclusion and direction. Use `symbols` or `words`. Keep the floor of the endpoint between −10,000 and 10,000.
-- For `power_roots` give a square equal to a nonnegative integer or a cube equal to an integer, with absolute value up to 4,294,967,295. Either side can contain the power. Use one ASCII letter, `^2` or `^3`. The lesson accepts `variable` and `domain = "real"`, and in a format version 1 pack `benchmark`. Omit `steps`, `prompt` and `graph`. The answer is a set of exact real values. For `x^2=12` both `±√12` and `-2√3, 2√3` work. A decimal approximation or a single positive root fails.
+- Use the symbolic prompt when the unknown is on both sides or repeated, for an equation or an inequality. A proposed `simplify` step preserves each side. A `subtract_term` step subtracts a variable term from both sides. Give only its nonzero coefficient as `operand`. If the variable cancels, finish on a numerical equality. The math engine distinguishes one solution, all real numbers and no solution.
+- Set `graph = true` on a two-step inequality for the student to graph it too, as MA.8.AR.2.2 asks: the student enters an isolated inequality and marks the endpoint, inclusion and direction. Use `symbols` or `words`. Keep the floor of the endpoint between −10,000 and 10,000. Without `graph` the inequality is still solved and checked, and the standards audit is what refuses it as an example of a benchmark that asks for the graph.
+- For `power_roots` give a square equal to a nonnegative integer or a cube equal to an integer, with absolute value up to 4,294,967,295. Either side can contain the power. Use one ASCII letter, `^2` or `^3`. The lesson accepts `variable` and `domain = "real"`; `benchmark`, format version 1's code, is accepted and read by no one. Omit `steps`, `prompt` and `graph`. The answer is a set of exact real values. For `x^2=12` both `±√12` and `-2√3, 2√3` work. A decimal approximation or a single positive root fails.
 
-In JSON each `after` is an array of three separate strings, for example `["3x","=","3"]`. A saved certificate uses `"operand": null` for `swap` and `simplify`. In TOML omit that operand.
+In JSON each `after` is an array of three separate strings, for example `["3x","=","3"]`. A saved certificate uses `"operand": null` for `swap` and `simplify`. In TOML omit that operand. A certificate is the lesson's math alone and names no standard; one an older kit wrote with a `benchmark` in it is checked without that code.
 
 ### Check the original expression
 

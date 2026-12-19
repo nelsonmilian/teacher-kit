@@ -20,6 +20,7 @@ import json
 import os
 import subprocess
 import sys
+import tomllib
 
 import capabilities
 from files import HERE, ROOT, WASM, digest
@@ -111,7 +112,9 @@ def reports(codes):
             request[code] = dict(pack=json.loads(loaded.stdout), responses=typed.get(code, {}))
         said = json.loads(subprocess.check_output(["node", REPORTER], input=json.dumps(request), text=True))
         _reports.clear()
-        _reports[key] = {code: dict(request[code], report=said[code], answer_box=box) for code in codes}
+        # What the pack cites never goes to the math engine, so it is read from the file the review holds.
+        cites = {code: tomllib.loads(pack_path(code).read_text(encoding="utf-8")).get("benchmarks") for code in codes}
+        _reports[key] = {code: dict(request[code], report=said[code], answer_box=box, cites=cites[code]) for code in codes}
     return _reports[key]
 
 
@@ -187,8 +190,8 @@ def check(row, bound, found):
     # The pack is this benchmark's own, and the review has read every problem in it.
     if pack.get("checker") != "dsl":
         refuse('the pack needs checker = "dsl", so the proved engine works its answers out')
-    if pack.get("benchmarks") != [code]:
-        refuse(f"the pack cites {pack.get('benchmarks')}. It has to cite this benchmark alone")
+    if found["cites"] != [code]:
+        refuse(f"the pack cites {found['cites']}. It has to cite this benchmark alone")
     problems = {p["id"]: p for p in pack.get("problem", [])}
     if any(p.get("part") for p in problems.values()):
         refuse("a problem in parts has no single checked answer to bind")

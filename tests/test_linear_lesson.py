@@ -45,12 +45,30 @@ def test_short_item_and_typed_moves():
 @pytest.mark.parametrize("change", [
     {"text": {"en": "Solve 3x-2=5."}}, {"check": 'isolate("3x-2=5")'}, {"answer": "x = 7/3"},
     {"math": {"operation": "isolate", "statement": "3x+2=5", "steps": []}},
-    {"math": {"operation": "isolate", "statement": "3x=6"}},
+    {"math": {"operation": "isolate", "statement": "x=2"}},
 ])
 def test_reject_changes_in_author_input(change):
     item = {"math": {"operation": "isolate", "statement": "3x+2=5"}, **change}
     with pytest.raises(pack_file.PackError, match="isolate"):
         pack_file.check_items({"checker": "dsl", "item": [item]})
+
+
+@pytest.mark.parametrize("statement, answer", [("x + 2 = 5", "x = 3"), ("3x=6", "x = 2"), ("12 = x/4", "x = 48")])
+def test_a_one_step_equation_is_a_lesson_with_no_citation(statement, answer):
+    # Admission depends on the math the engine can show, never on the standard a lesson is for.
+    result = pack_file.check_items({"item": [{"math": {"operation": "isolate", "statement": statement}}]})["problem"][0]
+    assert result["answer"] == answer
+    assert "Check by substitution" in result["solution"]["en"][-1]
+
+
+def test_a_two_step_inequality_without_a_graph_still_computes():
+    def lesson(graph):
+        item = {"math": {"operation": "isolate", "statement": "1/2>=-2/3*(x-1)", "graph": graph}}
+        return pack_file.check_items({"item": [item]})["problem"][0]
+    plain, drawn = lesson(False), lesson(True)
+    assert plain["answer"] == drawn["answer"] == "x ≥ 1/4"
+    assert "key_figure" not in plain and "number line" not in plain["text"]["en"]
+    assert drawn["key_figure"]["shade"] == [["1/4", "right", "closed"]] and "number line" in drawn["text"]["en"]
 
 
 def test_a_generated_lesson_needs_no_checker_line_and_javascript_is_refused():

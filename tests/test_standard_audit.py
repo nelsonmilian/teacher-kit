@@ -164,6 +164,57 @@ def test_each_linked_linear_benchmark_exercises_the_canonical_reader():
         assert rows[code]["readers"][general + "-compact"] == "canonical"
 
 
+def _with_fixture_changed(monkeypatch, tmp_path, name, old, new):
+    """Check the generated examples with one line of a lesson fixture changed, as an author might write it."""
+    import subprocess
+
+    fixture = files.ROOT/"tests/fixtures"/name
+    changed = tmp_path/name
+    text = fixture.read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    changed.write_text(text.replace(old, new), encoding="utf-8")
+    run = subprocess.check_output
+    monkeypatch.setattr(subprocess, "check_output",
+                        lambda command, **kwargs: run([changed if str(part) == str(fixture) else part for part in command], **kwargs))
+
+
+def test_a_required_graph_is_the_audits_rule_and_never_the_engines(monkeypatch, tmp_path):
+    # The engine works a two-step inequality out with no graph; only the review asks MA.8.AR.2.2's lessons for one.
+    _with_fixture_changed(monkeypatch, tmp_path, "ma8_ar2.toml",
+                          'statement = "1/2>=-2/3*(x-1)", graph = true', 'statement = "1/2>=-2/3*(x-1)", graph = false')
+    with pytest.raises(ValueError, match="Missing required graph in ray"):
+        standards.check_examples(standards.build())
+
+
+def test_a_one_step_inequality_is_grade_sevens_with_or_without_its_graph(monkeypatch, tmp_path):
+    # MA.7.AR.2.1 asks for symbols or a graph, so a lesson without its ray is still one of its examples.
+    _with_fixture_changed(monkeypatch, tmp_path, "ma7_linear.toml",
+                          'statement = "5/6<=-2/3*x", graph = true', 'statement = "5/6<=-2/3*x"')
+    index = standards.build()
+    standards.check_examples(index)
+    rows = {r["code"]: r for r in index["rows"]}
+    assert rows["MA.7.AR.2.1"]["assignments"]["reverse"] == ["5/6", "<=", "-2/3*x"]
+    # Read with MA.8.AR.2.2's rule, the same one-step lesson is not one of its examples.
+    rows["MA.7.AR.2.1"]["lesson"] = rows["MA.8.AR.2.2"]["lesson"]
+    with pytest.raises(ValueError, match="misclassified example reverse for MA.7.AR.2.1"):
+        standards.check_examples(index)
+
+
+def test_each_lesson_rule_reads_the_certificate_and_names_no_standard():
+    facts = lambda operation, relation, rules, outcome="isolated": standards.lesson_facts(
+        {"math": {"operation": operation}},
+        {"input": ["a", relation, "b"], "steps": [{"rule": rule} for rule in rules], "outcome": outcome})
+    one, two = facts("isolate", "<", ["swap", "divide"]), facts("isolate", ">=", ["swap", "divide", "add"])
+    collected, cancelled = facts("isolate", "=", ["subtract_term", "subtract", "divide"]), facts("isolate", "=", ["simplify"], "all")
+    rules = {code: row["lesson"] for code, row in standards.REVIEW.items() if row.get("lesson")}
+    assert sorted(rules) == ["MA.7.AR.2.1", "MA.7.AR.2.2", "MA.8.AR.2.1", "MA.8.AR.2.2", "MA.8.AR.2.3"]
+    fits = {name: [code for code, rule in rules.items() if standards.lesson_fits(rule, f)]
+            for name, f in [("one", one), ("two", two), ("collected", collected), ("cancelled", cancelled),
+                            ("roots", facts("power_roots", "=", [])), ("equation", facts("isolate", "=", ["subtract"]))]}
+    assert fits == {"one": ["MA.7.AR.2.1"], "two": ["MA.8.AR.2.2"], "collected": ["MA.8.AR.2.1"],
+                    "cancelled": ["MA.8.AR.2.1"], "roots": ["MA.8.AR.2.3"], "equation": []}
+
+
 def test_general_reader_alone_cannot_support_a_linear_grammar_link():
     index = standards.build()
     row = next(r for r in index["rows"] if r["code"] == "MA.8.AR.2.2")

@@ -36,18 +36,10 @@ async function checkWithWasm(text) {
   wasmKitPromise = wasmKitPromise || loadMathEngineWasm();
   const wasm = await wasmKitPromise;
   const renderPack = forRendering(JSON.parse(text));
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(forEngine(JSON.parse(text)))), renderPack);
+  // The text goes to the engine as it came, so every number stays exact. The engine reads none of what the pack cites:
+  // it drops the citations the page prints, and reads format version 1's citation fields into fields it ignores.
+  const results = reportToKitResults(wasm.checkPackJson(text), renderPack);
   return JSON.parse(kit.drawn(JSON.stringify(renderPack), JSON.stringify(results)));
-}
-
-// The math engine is handed a pack as format version 1 has it (pack_file.for_engine): what a pack cites says what the
-// work is for, and never how its math is worked, so the citations the page prints stay out of it.
-function forEngine(pack) {
-  delete pack.citations; delete pack.cite; delete pack.format_version;
-  for (const chapter of Array.isArray(pack.chapter) ? pack.chapter : []) {
-    if (chapter && typeof chapter === "object") delete chapter.cite;
-  }
-  return pack;
 }
 
 // Only the math engine needs the original figure templates. All drawing uses the filled,

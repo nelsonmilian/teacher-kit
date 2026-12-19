@@ -1,8 +1,31 @@
 use std::collections::BTreeMap;
 
 use math_engine_core::ShowAs;
+use serde::de::{DeserializeOwned, IgnoredAny};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
+
+/// Read a pack or plan written in TOML. This reader takes format version 1, the
+/// version a file without format_version is in. A later version is read by the
+/// kit's validators, src/pack_file.py and src/lesson_plan.py, which hand the
+/// engine JSON. `what` names the file in an error, such as "TOML" or "plan TOML".
+pub fn from_toml<T: DeserializeOwned>(src: &str, what: &str) -> Result<T, String> {
+    let schema = |e: &dyn std::fmt::Display| format!("{what} schema error: {e}");
+    let mut table: toml::Table = src.parse().map_err(|e| schema(&e))?;
+    match table.remove("format_version") {
+        // Without the field, read the text itself, so an error keeps its line and column.
+        None => toml::from_str(src).map_err(|e| schema(&e)),
+        // Read the rest as text again, so one reader serves both. An error's line is then the rest's.
+        Some(toml::Value::Integer(1)) => toml::to_string(&table)
+            .map_err(|e| schema(&e))
+            .and_then(|rest| toml::from_str(&rest).map_err(|e| schema(&e))),
+        Some(version) => Err(format!(
+            "This file is in format_version = {version}, and the math engine reads TOML in format \
+             version 1 only. Check it with python3 src/pack_file.py or src/lesson_plan.py, which read \
+             every format version and hand the engine its math."
+        )),
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -329,23 +352,20 @@ pub struct ProblemSpec {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct StandardCitation {
-    pub code: Option<String>,
-    pub from: String,
-    pub text: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Pack {
     pub checker: Option<CheckerKind>,
     pub letters: Option<Letters>,
     pub langs: Option<Vec<String>>,
     pub default_lang: Option<String>,
     pub grade: Option<Grade>,
-    pub benchmarks: Option<Vec<String>>,
-    pub practices: Option<Vec<String>>,
-    pub standard: Option<Vec<StandardCitation>>,
+    /// Format version 1's citations. What a pack is for never changes its math,
+    /// so the engine accepts them in a version 1 file and does not read them.
+    #[serde(default, skip_serializing)]
+    pub benchmarks: Option<IgnoredAny>,
+    #[serde(default, skip_serializing)]
+    pub practices: Option<IgnoredAny>,
+    #[serde(default, skip_serializing)]
+    pub standard: Option<IgnoredAny>,
     pub title: Option<LangMap>,
     pub focus: Option<LangMap>,
     pub theme: Option<ThemeSpec>,
@@ -448,12 +468,13 @@ pub struct Plan {
     pub checker: Option<CheckerKind>,
     pub langs: Option<Vec<String>>,
     pub grade: Option<Grade>,
-    #[serde(default)]
-    pub benchmarks: Vec<String>,
-    #[serde(default)]
-    pub practices: Vec<String>,
-    #[serde(default)]
-    pub standard: Vec<StandardCitation>,
+    /// Format version 1's citations, accepted in a version 1 file and never read.
+    #[serde(default, skip_serializing)]
+    pub benchmarks: Option<IgnoredAny>,
+    #[serde(default, skip_serializing)]
+    pub practices: Option<IgnoredAny>,
+    #[serde(default, skip_serializing)]
+    pub standard: Option<IgnoredAny>,
     pub layout: Option<PlanLayout>,
     pub cover: Option<String>,
     pub preview: Option<String>,

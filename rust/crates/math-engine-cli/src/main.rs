@@ -24,7 +24,7 @@ fn main() {
                     eprintln!("{path}: {e}");
                     process::exit(1);
                 });
-                match toml::from_str::<math_engine_schema::Pack>(&src) {
+                match math_engine_schema::from_toml::<math_engine_schema::Pack>(&src, "TOML") {
                     Ok(pack) => {
                         let errs = math_engine_schema::validate_pack_schema(&pack);
                         if errs.is_empty() {

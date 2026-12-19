@@ -48,7 +48,9 @@ export function tried(res) {
 }
 
 // A saved power certificate contains exact terms. The assignment comes from
-// the caller. Recompute the entire result, including the signed target.
+// the caller. Recompute the entire result, including the signed target. A
+// certificate is compared on its math: one an older kit wrote also names a
+// standard, which is no part of it, so it is read without that code.
 function roots(kit, statement, source) {
   const result = kit.powerLesson(statement);
   if (!result.ok) return result;
@@ -61,6 +63,13 @@ function roots(kit, statement, source) {
   } catch {
     return {ok: false, error: "Expected a JSON root certificate on stdin"};
   }
+  const math = facts => {
+    if (!facts || typeof facts !== "object" || Array.isArray(facts)) return facts;
+    const {benchmark, ...rest} = facts;
+    return rest;
+  };
+  input = math(input);
+  if (input && typeof input === "object" && Object.hasOwn(input, "derivation")) input = {...input, derivation: math(input.derivation)};
   if (isDeepStrictEqual(input, derivation) || isDeepStrictEqual(input, checked)) return checked;
   return {ok: false, error: "The root certificate differs from the checked assignment or solution set"};
 }

@@ -18,7 +18,8 @@ test("WASM returns a trace tied to the assignment, with independently replayable
   const response = kit.solveLinear("3x+2=5");
   assert.equal(response.ok, true, response.error);
   const d = response.derivation;
-  assert.equal(d.benchmark, "MA.7.AR.2.2");
+  // A certificate is its math: it names no standard.
+  assert.deepEqual(Object.keys(d).sort(), ["answer", "input", "outcome", "shade", "steps", "variable"]);
   assert.deepEqual(d.steps, [
     {rule:"subtract", operand:"2", after:["3x","=","3"]},
     {rule:"divide", operand:"3", after:["x","=","1"]},
@@ -34,11 +35,15 @@ test("WASM returns a trace tied to the assignment, with independently replayable
     c => c.steps[1].after = ["2x", "=", "2"],
     c => c.answer.value.right[""] = "42",
     c => c.steps[0].note = "trust me",
-    c => c.benchmark = "MA.7.AR.2.1",
+    c => c.family = "two_step",
   ]) {
     const bad = structuredClone(d);
     change(bad);
     assert.equal(kit.verifyLinear("3x+2=5",bad).ok, false, String(change));
+  }
+  // One an older kit wrote names a standard, which is no part of its math: it is read without it.
+  for (const benchmark of ["MA.7.AR.2.2", "MA.7.AR.2.1", null]) {
+    assert.deepEqual(kit.verifyLinear("3x+2=5", {...d, benchmark}), response);
   }
   const alternative = structuredClone(d);
   alternative.steps = [
@@ -52,7 +57,6 @@ test("the witness for a decreasing operation verifies the whole ray", () => {
   assert.equal(typeof kit.solveLinear, "function");
   const original = "-2/3*x≥5/6";
   const d = kit.solveLinear(original).derivation;
-  assert.equal(d.benchmark, "MA.7.AR.2.1");
   assert.deepEqual(d.shade, ["-5/4","left","closed"]);
   assert.deepEqual(d.steps.at(-1).after, ["x","<=","-5/4"]);
   for (const change of [c=>c.shade[0]="1", c=>c.shade[1]="right", c=>c.shade[2]="open", c=>c.steps[0].after[1]=">="]) {
@@ -80,7 +84,7 @@ test("zero slopes, malformed input and unsupported tasks are different outcomes"
     const r=kit.solveLinear(text);
     assert.equal(r.ok,true,text);
     assert.equal(r.derivation.outcome,outcome,text);
-    assert.equal(r.derivation.benchmark,null);
+    assert.equal(Object.hasOwn(r.derivation,"benchmark"),false);
     assert.equal(kit.verifyLinear(text,r.derivation).ok,true);
   }
   for(const [text,status] of [["x/0=3","invalid"],["1/x=2","unsupported"],["x*x=4","unsupported"],["x+y=1","unsupported"],["2x=2=3","invalid"],["1".repeat(600)+"x=5","limit"],["2 x 3=6","invalid"]]){
@@ -164,19 +168,39 @@ test("one assigned statement generates the key, moves, prompts and hints in both
 test("a generated lesson replay accepts a second route and refuses changed operations or scope",()=>{
   const steps=[{rule:"divide",operand:"3",after:["x+2/3","=","5/3"]},
     {rule:"subtract",operand:"2/3",after:["x","=","1"]}];
-  const {r,report}=lesson("3x+2=5",{steps,benchmark:"MA.7.AR.2.2",variable:"x",domain:"real"});
+  const {r,report}=lesson("3x+2=5",{steps,variable:"x",domain:"real"});
   assert.equal(report.ok,true,JSON.stringify(report));
   assert.deepEqual(r.derivation.steps,steps);
   assert.match(r.lesson.solution.en.join(" "),/Divide .*3.*Subtract .*2\/3/);
   for(const options of [{steps:[]},{steps:steps.slice(1)},{steps:[{...steps[0],operand:"4"},steps[1]]},
-    {domain:"integer"},{variable:"w"},{benchmark:"MA.7.AR.2.1"},{graph:true},{prompt:"unknown"},{claim:"x=6"}]){
+    {domain:"integer"},{variable:"w"},{graph:true},{prompt:"unknown"},{claim:"x=6"}]){
     assert.equal(lesson("3x+2=5",options).report.ok,false,JSON.stringify(options));
   }
-  for(const text of ["x=1","3x=4","3x+2<5","x*x=3","x=x","0x+2=5","0x<3"]) {
+  // Nothing is left to teach when the unknown is alone or cancels at once.
+  for(const text of ["x=1","x*x=3","x=x","0x+2=5","0x<3"]) {
     assert.equal(lesson(text).report.ok,false,text);
   }
-  for(const settings of [{langs:["fr"]},{checker:"js"},{letters:{x:"positive"}},{benchmarks:["MA.7.AR.2.1"]}]) {
+  // A one-step equation and a two-step inequality with no graph are lessons the engine can show.
+  for(const [text,answer] of [["3x=4","x = 4/3"],["3x+2<5","x < 1"]]) {
+    const {report,r}=lesson(text);
+    assert.equal(report.ok,true,JSON.stringify(report));
+    assert.equal(r.lesson.answer,answer,text);
+    assert.equal(r.lesson.key_figure,undefined,text);
+  }
+  for(const settings of [{langs:["fr"]},{checker:"js"},{letters:{x:"positive"}}]) {
     assert.equal(lesson("3x+2=5",{},{},settings).report.ok,false,JSON.stringify(settings));
+  }
+  // What a lesson is for, in any field format version 1 has or in the citations a page prints, changes nothing in it.
+  const plain=lesson("3x+2=5").r;
+  for(const [options,settings] of [[{benchmark:"MA.7.AR.2.1"},{}],[{},{benchmarks:["MA.7.AR.2.1"],practices:["MA.K12.MTR.1.1"]}],
+    [{benchmark:"7.EE.4.a"},{standard:[{from:"California",text:"Solve equations."}],citations:{format_version:2,groups:[]}}]]) {
+    assert.deepEqual(lesson("3x+2=5",options,{},settings).r,plain,JSON.stringify([options,settings]));
+  }
+  // Format version 2's own fields are read by pack_file.py and never handed on: the engine names them, not drops them.
+  for(const settings of [{cite:{"us-ca.ccssm-2013":["7.EE.4.a"]}},{format_version:2}]) {
+    const {report}=lesson("3x+2=5",{},{},settings);
+    assert.equal(report.ok,false);
+    assert.match(report.schema_errors.join(" "),new RegExp(Object.keys(settings)[0]));
   }
 });
 
@@ -264,18 +288,19 @@ test("identity operations still require writing the model, but a completed short
 });
 
 test("ordinary fractional coefficients work on either side without losing grouping",()=>{
-  for (const [text,answer,code] of [
-    ["-x/5>3","x < -15","1"],["-3x/4<=-5/6","x ≥ 10/9","1"],
-    ["3x/4+2=5","x = 4","2"],["5=2(x+1)/3","x = 13/2","2"],
-    ["4>=-(y/2)","y ≥ -8","1"],["2=(3X-1)/4","X = 3",null],
+  // Each undoes its operations on the unknown in turn, except where three of them are collected first.
+  for (const [text,answer,rules] of [
+    ["-x/5>3","x < -15",["divide"]],["-3x/4<=-5/6","x ≥ 10/9",["divide"]],
+    ["3x/4+2=5","x = 4",["subtract","divide"]],["5=2(x+1)/3","x = 13/2",["swap","divide","subtract"]],
+    ["4>=-(y/2)","y ≥ -8",["swap","divide"]],["2=(3X-1)/4","X = 3",["simplify","subtract_term","subtract","divide"]],
   ]){
     const r=kit.solveLinear(text);
-    if (!code) {assert.notEqual(r.derivation?.benchmark,"MA.7.AR.2.2",text);continue;}
     assert.equal(r.formatted,answer,text);
-    assert.equal(r.derivation.benchmark,"MA.7.AR.2."+code,text);
+    assert.deepEqual(r.derivation.steps.map(s=>s.rule),rules,text);
     assert.equal(kit.verifyLinear(text,r.derivation).ok,true);
     const response=lesson(text,{prompt:"words"});
-    assert.equal(response.report.ok,true,JSON.stringify(response.report));
+    // A story is told of operations undone in turn, never of terms collected.
+    assert.equal(response.report.ok,!rules.includes("simplify"),JSON.stringify(response.report));
   }
   assert.equal(kit.solveLinear("3x/0+2=5").status,"invalid");
   assert.equal(kit.solveLinear("5/(2x)=3").status,"unsupported");
@@ -336,7 +361,12 @@ test("a lesson request keeps the caller's assignment and checked work together",
     {steps:[]},{steps:[{...steps[0], operand:"9"},steps[1]]}, [], null, "x"]) {
     assert.equal(kit.linearLesson(statement,options).ok,false,JSON.stringify(options));
   }
-  assert.equal(kit.linearLesson("3x+2>5").ok,false);
+  // A two-step inequality is worked out with or without its graph.
+  const plain=kit.linearLesson("3x+2>5"), drawn=kit.linearLesson("3x+2>5",{graph:true});
+  assert.equal(plain.ok && drawn.ok,true);
+  assert.deepEqual(plain.derivation,drawn.derivation);
+  assert.equal(plain.lesson.key_figure,undefined);
+  assert.deepEqual(drawn.lesson.key_figure.shade,[["1","right","open"]]);
 });
 
 test("teach prints a readable solution in either language and fails without inventing a lesson",()=>{
@@ -350,7 +380,10 @@ test("teach prints a readable solution in either language and fails without inve
     assert.match(result.stdout,lang==="es" ? /invierte.*izquierda/ : /reverse.*left/);
     assert.doesNotMatch(result.stdout,/\\|\{\}/);
   }
-  for (const args of [["3x=2"],["3x+2=5","{"],["3x+2=5",'{"statement":"2x+1=7"}']]) {
+  const one=cli(["teach","3x=2"]);
+  assert.equal(one.status,0,one.stderr);
+  assert.match(one.stdout,/Divide both sides by 3\..*x = 2\/3/);
+  for (const args of [["x=2"],["3x+2=5","{"],["3x+2=5",'{"statement":"2x+1=7"}']]) {
     const r=cli(["teach",...args]);
     assert.equal(r.status,1);
     assert.equal(r.stdout,"");
@@ -370,6 +403,22 @@ test("verify-linear accepts a full solver response or certificate against the or
     const res=cli(["verify-linear",assignment],input);
     assert.equal(res.status,1);
     assert.equal(JSON.parse(res.stdout).ok,false);
+  }
+});
+
+test("a certificate an older kit wrote, with the code of a standard in it, is compared on its math",()=>{
+  const linear=JSON.parse(cli(["linear","3x+2=5"]).stdout), roots=JSON.parse(cli(["roots","x^2=12"]).stdout);
+  for(const [command,statement,fresh] of [["verify-linear","3x+2=5",linear],["verify-roots","x^2=12",roots]]){
+    for(const code of ["MA.7.AR.2.2","MA.8.AR.2.3",null]){
+      const old={...fresh.derivation,benchmark:code};
+      for(const input of [old,{...fresh,derivation:old}]){
+        const res=cli([command,statement],JSON.stringify(input));
+        assert.equal(res.status,0,command+res.stdout);
+        assert.deepEqual(JSON.parse(res.stdout),fresh);
+      }
+    }
+    const changed={...fresh.derivation,variable:"y",benchmark:"MA.7.AR.2.2"};
+    assert.equal(cli([command,statement],JSON.stringify(changed)).status,1,command);
   }
 });
 
@@ -420,11 +469,11 @@ test("letter choice and classroom notation survive the complete student grading 
 });
 
 test("the pack report identifies the reader that produced each exact linear lesson", () => {
-  for (const [canonical, general, letter, op, rhs, benchmark, shade] of [
-    ["5/6<=-2/3x", "5/6<=-2/3*x", "x", "≤", "-5/4", "MA.7.AR.2.1", ["-5/4","left","closed"]],
-    ["14>15-x", "14>15-y", "y", ">", "1", "MA.7.AR.2.1", ["1","right","open"]],
-    ["3=-3/2x+6", "3=(-3/2)*t+6", "t", "=", "2", "MA.7.AR.2.2", null],
-    ["1/2>=-2/3(x-1)", "1/2>=-2/3*(x-1)", "x", "≥", "1/4", "MA.8.AR.2.2", ["1/4","right","closed"]],
+  for (const [canonical, general, letter, op, rhs, shade] of [
+    ["5/6<=-2/3x", "5/6<=-2/3*x", "x", "≤", "-5/4", ["-5/4","left","closed"]],
+    ["14>15-x", "14>15-y", "y", ">", "1", ["1","right","open"]],
+    ["3=-3/2x+6", "3=(-3/2)*t+6", "t", "=", "2", null],
+    ["1/2>=-2/3(x-1)", "1/2>=-2/3*(x-1)", "x", "≥", "1/4", ["1/4","right","closed"]],
   ]) {
     for (const [statement, reader, variable] of [[canonical, "canonical", "x"], [general, "general", letter]]) {
       const {report, result} = packResults({
@@ -437,7 +486,7 @@ test("the pack report identifies the reader that produced each exact linear less
       assert.deepEqual(d.answer.value, {left: {[variable]: "1"}, op, right: {"": rhs}});
       assert.deepEqual(d.shade, shade);
       assert.equal(d.variable, variable);
-      assert.equal(d.benchmark, benchmark);
+      assert.equal(Object.hasOwn(d, "benchmark"), false);
       assert.equal(kit.verifyLinear(statement, d).ok, true, statement);
     }
   }

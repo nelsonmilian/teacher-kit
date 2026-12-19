@@ -1,8 +1,11 @@
 //! Turn one fixed linear assignment into a lesson. An optional proposed
 //! route can change the explanation, never the task or its solution set.
 use crate::verify::ItemCheckResult;
-use math_engine_core::linear::{derive, derive_with_reader, Derivation, Line, Outcome, Rule, Step};
+use math_engine_core::linear::{
+    derive, derive_with_reader, Derivation, Derived, Family, Line, Outcome, Rule, Step,
+};
 use math_engine_core::Rational;
+use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
 
@@ -22,7 +25,10 @@ pub struct Lesson {
     pub statement: String,
     pub variable: Option<char>,
     pub domain: Option<String>,
-    pub benchmark: Option<String>,
+    /// A standard code that format versions 1 and 2 still accept. What a lesson
+    /// is for never changes its math, so the engine does not read it.
+    #[serde(default, skip_serializing)]
+    pub benchmark: Option<IgnoredAny>,
     #[serde(default)]
     pub prompt: Prompt,
     #[serde(default)]
@@ -350,6 +356,7 @@ fn teach(
     f: &mut Json,
     task: &Lesson,
     original: &Derivation,
+    family: Family,
     d: &Derivation,
     lang: &str,
 ) -> Result<(), String> {
@@ -360,7 +367,10 @@ fn teach(
     };
     let x = math(&d.variable.to_string());
     let model = line(&d.input);
-    let balance = original.benchmark == Some("MA.8.AR.2.1");
+    // An equation with the unknown on both sides can hold for one number,
+    // none or all of them. Its lesson asks which before it is solved.
+    let balance = family.collects() && original.input[1] == "=";
+    let collect = family.collects();
     let constant = d.outcome != Outcome::Isolated;
     let (mut text, interpretation) = match task.prompt {
         Prompt::Symbols if balance => (
@@ -464,7 +474,7 @@ fn teach(
             "Muestra cada operación en ambos lados. Comprueba sustituyendo.",
         )
     };
-    let first = if balance {
+    let first = if collect {
         say(
             es,
             "What are the variable terms on each side?",
@@ -510,36 +520,38 @@ fn teach(
     Ok(())
 }
 
+// A lesson is admitted for the math it can show, whatever standard it is for:
+// the statement, the prompt that tells it and the ray it draws. The graph
+// setting chooses whether a ray is drawn; it never decides admission.
 pub fn check(
     id: &str,
     task: &Lesson,
     raw: &Json,
     langs: &[String],
-    benchmarks: Option<&[String]>,
     positive: &std::collections::BTreeSet<char>,
 ) -> Result<ItemCheckResult, String> {
-    let (original, linear_reader) =
-        derive_with_reader(&task.statement, None).map_err(|e| e.to_string())?;
-    let code = original
-        .benchmark
-        .ok_or("use a one- or two-step inequality or a multi-step linear equation")?;
-    if code == "MA.8.AR.2.1" && task.prompt != Prompt::Symbols {
-        return Err("use a symbolic statement for a multi-step equation".into());
+    let Derived {
+        derivation: original,
+        reader: linear_reader,
+        family,
+    } = derive_with_reader(&task.statement, None).map_err(|e| e.to_string())?;
+    if original.steps.iter().all(|s| s.rule == Rule::Swap) {
+        return Err(
+            "there is no step to teach: the unknown is alone already or cancels at once".into(),
+        );
     }
-    if code == "MA.8.AR.2.2" && !task.graph {
-        return Err("MA.8.AR.2.2 requires the solution and a graph. Set graph = true".into());
+    if family.collects() && task.prompt != Prompt::Symbols {
+        return Err("use a symbolic statement when the unknown is on both sides or repeated".into());
     }
     if matches!(task.prompt, Prompt::Tickets | Prompt::Temperature) && original.shade.is_some() {
         return Err("the tickets and temperature prompts require an equation".into());
     }
-    if task.benchmark.as_ref().is_some_and(|b| b != code)
-        || benchmarks.is_some_and(|list| !list.iter().any(|b| b == code))
-        || task.domain.as_deref().is_some_and(|s| s != "real")
+    if task.domain.as_deref().is_some_and(|s| s != "real")
         || positive.contains(&original.variable)
         || task.variable.is_some_and(|x| x != original.variable)
     {
         return Err(format!(
-            "the original statement requires {code} with {} real",
+            "the original statement requires {} real",
             original.variable
         ));
     }
@@ -572,7 +584,7 @@ pub fn check(
         f["key_figure"] = json!({"line":limits,"shade":[shade]});
     }
     for lang in langs {
-        teach(&mut f, task, &original, d, lang)?;
+        teach(&mut f, task, &original, family, d, lang)?;
     }
     let mut result = crate::generated::checked(id, raw, f, answer, json!(d))?;
     result.linear_reader = Some(linear_reader);

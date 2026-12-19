@@ -4,13 +4,12 @@ import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mj
 import Core from "../core.js";
 
 const kit = await loadMathEngineWasm();
-const benchmark = "MA.8.AR.2.2";
 const reverse = {"<": ">", "<=": ">=", ">": "<", ">=": "<="};
 
 function verified(statement, prompt = "symbols") {
-  const math = {operation: "isolate", statement, prompt, graph: true, benchmark};
+  const math = {operation: "isolate", statement, prompt, graph: true};
   const problem = {id: "bound", level: "practice", form: "direct", math};
-  const pack = {checker: "dsl", langs: ["en", "es"], benchmarks: [benchmark], problem: [problem]};
+  const pack = {checker: "dsl", langs: ["en", "es"], problem: [problem]};
   const report = kit.checkPackJson(pack);
   assert.equal(report.ok, true, JSON.stringify(report));
   const {derivation, lesson} = report.results[0];
@@ -23,7 +22,7 @@ function verified(statement, prompt = "symbols") {
   return {derivation, lesson, grade, pack};
 }
 
-test("all four two-step inequality forms require a checked comparison and matching graph", () => {
+test("all four two-step inequality forms give a checked comparison and a matching graph", () => {
   // Derive the expected bounds by hand at r=1. Each +/- pair includes a negative coefficient.
   const cases = [
     ["-2x+4", "3/2", true, ["subtract", "divide"]],
@@ -40,7 +39,7 @@ test("all four two-step inequality forms require a checked comparison and matchi
       const {derivation: d, lesson, grade} = verified(statement);
       const sign = negative !== right ? reverse[op] : op;
       const shade = [bound, sign.startsWith("<") ? "left" : "right", sign.endsWith("=") ? "closed" : "open"];
-      assert.equal(d.benchmark, benchmark);
+      assert.equal(Object.hasOwn(d, "benchmark"), false);
       assert.deepEqual(d.steps.map(s => s.rule), right ? ["swap", ...rules] : rules, statement);
       assert.deepEqual(d.steps.at(-1).after, ["x", sign, bound], statement);
       assert.deepEqual(d.shade, shade);
@@ -72,7 +71,6 @@ test("the graph, original words, scope and trace stay bound to the two-step assi
   assert.equal(kit.verifyLinear(statement,tampered).ok,false);
   for (const change of [
     p => p.key_figure.shade[0][2] = "open",
-    p => p.math.benchmark = "MA.7.AR.2.1",
     p => p.math.graph = false,
     p => p.math.statement = "1/2>=-2/3*x-1",
   ]) {
@@ -80,11 +78,27 @@ test("the graph, original words, scope and trace stay bound to the two-step assi
     change(copy.problem[0]);
     assert.equal(kit.checkPackJson(copy).ok,false,String(change));
   }
-  for (const options of [{}, {graph:false}, {graph:true,benchmark:"MA.7.AR.2.2"},
-      {graph:true,prompt:"tickets"},{graph:true,prompt:"temperature"}]) {
+  // A code of an older format version, on the lesson or the pack, is read by no one.
+  for (const change of [p => p.problem[0].math.benchmark = "MA.7.AR.2.1", p => p.benchmarks = ["MA.7.AR.2.2"]]) {
+    const copy = structuredClone(pack);
+    change(copy);
+    assert.deepEqual(kit.checkPackJson(copy),kit.checkPackJson(pack),String(change));
+  }
+  // The graph is the lesson's to draw or not: the math is the same either way, and only stories need an equation.
+  const plain = kit.linearLesson("3x+2<5"), drawn = kit.linearLesson("3x+2<5",{graph:true});
+  assert.equal(plain.ok && drawn.ok,true);
+  assert.deepEqual(plain.derivation,drawn.derivation);
+  assert.deepEqual(kit.linearLesson("3x+2<5",{graph:false}),plain);
+  for (const options of [{graph:true,prompt:"tickets"},{graph:true,prompt:"temperature"}]) {
     assert.equal(kit.linearLesson("3x+2<5",options).ok,false,JSON.stringify(options));
   }
-  for (const input of ["2x+3=5", "x+1<2", "x+1+2<3", "0x+1<2", "2x+1<3x+1"]) {
-    assert.equal(kit.linearLesson(input,{graph:true,benchmark}).ok,false,input);
+  // An equation has no ray, and a statement that cancels at once has no step to show.
+  for (const input of ["2x+3=5", "0x+1<2"]) {
+    assert.equal(kit.linearLesson(input,{graph:true}).ok,false,input);
+  }
+  for (const [input, answer] of [["x+1<2","x < 1"], ["x+1+2<3","x < 0"], ["2x+1<3x+1","x > 0"]]) {
+    const r = kit.linearLesson(input,{graph:true});
+    assert.equal(r.ok,true,input);
+    assert.equal(r.lesson.answer,answer,input);
   }
 });
