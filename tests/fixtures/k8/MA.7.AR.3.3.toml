@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 7
-benchmarks = ["MA.7.AR.3.3"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.7.AR.3.3"]
 
 [title]
 en = "Converting between measurement systems"

@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 'K'
-benchmarks = ["MA.K.NSO.3.2"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.K.NSO.3.2"]
 
 [title]
 en = 'Adding and taking away within 10'

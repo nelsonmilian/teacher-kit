@@ -27,7 +27,7 @@ def T(text):
 
 # A small plan that holds together: a class, explicit instruction, 30 minutes.
 GOOD = {
-    "grade": 5, "benchmarks": ["MA.5.FR.2.1"], "practices": ["MA.K12.MTR.2.1"], "langs": ["en"],
+    "format_version": 2, "grade": 5, "cite": {"us-fl.best-math-2025": ["MA.5.FR.2.1", "MA.K12.MTR.2.1"]}, "langs": ["en"],
     "who": "class", "minutes": 30, "method": "explicit",
     "title": T("Adding fractions with unlike denominators"),
     "goal": T("Add two fractions with different denominators by renaming them first."),
@@ -49,9 +49,15 @@ GOOD = {
 
 
 def plan(**changes):
+    """GOOD with the changes made: a change to None takes the field out."""
     p = copy.deepcopy(GOOD)
     p.update(changes)
-    return p
+    return {key: value for key, value in p.items() if value is not None}
+
+
+def florida(*codes):
+    """A plan's citations of Florida's codes, standards and practices together, as format version 2 writes them."""
+    return {"us-fl.best-math-2025": list(codes)}
 
 
 def steps(*phases_minutes):
@@ -90,25 +96,32 @@ def test_the_minutes_of_the_steps_add_up_to_the_lesson():
 
 
 def test_a_benchmark_must_be_a_real_code():
-    refused(plan(benchmarks=["MA.5.FR.9.9"]), r"MA\.5\.FR\.9\.9")
+    refused(plan(cite=florida("MA.5.FR.9.9")), r"MA\.5\.FR\.9\.9 is not a code of us-fl\.best-math-2025")
 
 
 def test_the_grade_a_plan_states_is_the_grade_of_a_benchmark_it_cites():
-    refused(plan(grade=3), r"grade = 3 is the grade of the content, and none of the plan's benchmarks is a grade 3 benchmark: MA\.5\.FR\.2\.1 is grade 5\.")
-    refused(plan(grade="K"), r"none of the plan's benchmarks is a kindergarten benchmark")
+    refused(plan(grade=3), r"grade = 3 is the grade of the content, and none of the plan's standards is a grade 3 standard: MA\.5\.FR\.2\.1 is grade 5\.")
+    refused(plan(grade="K"), r"none of the plan's standards is a kindergarten standard")
     # A benchmark of the grade beside one it builds on, a plan with standards from elsewhere and no benchmark, and pre-K.
-    lesson_plan.check(plan(grade=5, benchmarks=["MA.4.FR.2.2", "MA.5.FR.2.1"]))
-    lesson_plan.check(plan(grade=3, benchmarks=[], practices=[], standard=OTHER))
+    lesson_plan.check(plan(grade=5, cite=florida("MA.4.FR.2.2", "MA.5.FR.2.1")))
+    lesson_plan.check(plan(grade=3, cite=None, standard=OTHER))
 
 
 def test_a_plan_may_name_a_benchmark_from_kindergarten_to_grade_2():
     for grade, code in (("K", "MA.K.NSO.1.1"), (1, "MA.1.FR.1.1"), (2, "MA.2.GR.2.2")):
-        lesson_plan.check(plan(grade=grade, benchmarks=[code]))
-    refused(plan(benchmarks=["MA.K.NSO.9.9"]), r"from kindergarten to high school: MA\.K\.NSO\.9\.9")
+        lesson_plan.check(plan(grade=grade, cite=florida(code)))
+    refused(plan(cite=florida("MA.K.NSO.9.9")), r"MA\.K\.NSO\.9\.9 is not a code of us-fl\.best-math-2025")
+
+
+def test_a_plan_written_in_format_version_one_is_refused_and_told_how_to_cite():
+    refused(plan(format_version=None), r"says first which version of the format it is written in: put format_version = 2 at the top")
+    refused(plan(format_version=1), r"format_version = 1, which this kit no longer reads")
+    for field in ("benchmarks", "practices"):
+        refused(plan(**{field: ["MA.5.FR.2.1"]}), rf"{field} is how format version 1 cited Florida's codes.*\[cite\]")
 
 
 def test_a_practice_must_be_one_of_floridas_seven():
-    refused(plan(practices=["MA.K12.MTR.8.1"]), r"MTR\.8\.1")
+    refused(plan(cite=florida("MA.5.FR.2.1", "MA.K12.MTR.8.1")), r"MTR\.8\.1")
 
 
 def test_the_method_who_and_phase_must_be_known():
@@ -302,10 +315,10 @@ def test_a_plan_page_carries_its_quick_check_checked_and_none_of_the_engine(tmp_
 
 
 def test_a_kindergarten_plan_is_called_kindergarten_and_never_grade_k(tmp_path):
-    page = page_of(plan(grade="K", benchmarks=["MA.K.NSO.1.1"]), tmp_path)
+    page = page_of(plan(grade="K", cite=florida("MA.K.NSO.1.1")), tmp_path)
     assert "Kindergarten content" in page and "Grade K" not in page
     assert "Grade 5 content" in page_of(plan(), tmp_path)
-    spanish = plan(grade="K", benchmarks=["MA.K.NSO.1.1"], langs=["es"])
+    spanish = plan(grade="K", cite=florida("MA.K.NSO.1.1"), langs=["es"])
     spanish = json.loads(json.dumps(spanish).replace('"en":', '"es":'))
     assert "Contenido de kínder" in page_of(spanish, tmp_path)
 
@@ -361,7 +374,7 @@ def test_a_plan_in_another_language_must_name_every_word_its_page_prints(tmp_pat
 
 
 def test_a_kindergarten_plan_in_another_language_gives_the_word_for_kindergarten(tmp_path):
-    p = in_haitian(plan(grade="K", benchmarks=["MA.K.NSO.1.1"]))
+    p = in_haitian(plan(grade="K", cite=florida("MA.K.NSO.1.1")))
     refused(p, r"words\.ht.*kindergarten")
     p["words"]["ht"]["kindergarten"] = "Kontni jadendanfan"
     lesson_plan.check(copy.deepcopy(p))
@@ -378,31 +391,31 @@ OTHER = [{"code": "K.CC.B.4", "from": "Common Core State Standards for Mathemati
 
 
 def test_a_plan_can_work_to_a_standard_from_anywhere_given_with_its_wording(tmp_path):
-    lesson_plan.check(plan(benchmarks=[], practices=[], standard=OTHER))
+    lesson_plan.check(plan(cite=None, standard=OTHER))
     lesson_plan.check(plan(standard=OTHER))
-    page = page_of(plan(benchmarks=[], practices=[], standard=OTHER), tmp_path)
+    page = page_of(plan(cite=None, standard=OTHER), tmp_path)
     assert "K.CC.B.4" in page and "Common Core State Standards for Mathematics" in page and "Connect counting to cardinality." in page
     assert "<script>alert" not in page_of(plan(standard=[{"from": "<script>alert(1)</script>", "text": "Count."}]), tmp_path)
 
 
 def test_a_plan_needs_a_standard_of_some_kind_and_a_whole_one():
-    refused(plan(benchmarks=[]), r"needs at least one standard")
+    refused(plan(cite=None), r"needs at least one standard")
     refused(plan(standard=[{"code": "K.CC.B.4", "text": "Count."}]), r"from says whose standard it is")
     refused(plan(standard=[{"from": "Common Core"}]), r"text is the standard's own wording")
-    refused(plan(benchmarks=["K.CC.B.4"]), r"A standard from anywhere else goes in a \[\[standard\]\] table")
+    refused(plan(cite=florida("K.CC.B.4")), r"K\.CC\.B\.4 is not a code of us-fl\.best-math-2025.*--framework")
 
 
 def test_a_plan_can_be_for_pre_k(tmp_path):
     early = [{"code": "V.A.5", "from": "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017)",
               "text": "Make a group of a given number of objects and count it, to 10 and beyond."}]
-    page = page_of(plan(grade="PK", benchmarks=[], practices=[], standard=early), tmp_path)
+    page = page_of(plan(grade="PK", cite=None, standard=early), tmp_path)
     assert "Pre-K content" in page and "Grade PK" not in page
 
 
 def test_a_plan_accepts_a_standard_from_anywhere_and_schema_lists_pre_k():
     other = [{"code": "K.CC.B.4", "from": "Common Core State Standards for Mathematics",
               "text": "Understand the relationship between numbers and quantities; connect counting to cardinality."}]
-    lesson_plan.check(plan(benchmarks=[], practices=[], standard=other))
+    lesson_plan.check(plan(cite=None, standard=other))
     assert "preK" in lesson_plan.schema()["words"]["conditional"]
 
 
@@ -464,9 +477,8 @@ def test_a_quick_check_takes_given_numbers_a_picture_and_a_unit(tmp_path):
 
 
 def test_a_plan_cites_an_access_point_with_a_link_to_its_own_page(tmp_path):
-    page = page_of(plan(benchmarks=["MA.5.FR.2.AP.1b"]), tmp_path)
+    page = page_of(plan(cite=florida("MA.5.FR.2.AP.1b")), tmp_path)
     assert '<a href="https://cdn.fldoe.org/core/fileparse.php/20573/urlt/5-5.pdf#page=39"' in page and "An access point of MA.5.FR.2.1" in page
-    refused(plan(benchmarks=["MA.5.FR.2.1", "MA.K12.MTR.6.1"]), r"MA\.K12\.MTR\.6\.1: a thinking and reasoning practice, not a benchmark\. Cite it in practices")
 
 
 TINY_PNG = (
@@ -573,7 +585,7 @@ def test_a_place_outside_the_quick_check_is_refused_and_not_printed_as_written()
 
 def test_a_plan_in_high_school_is_named_high_school_whether_written_hs_or_912():
     for grade in ("HS", 912):
-        page = lesson_plan.body(lesson_plan.check(plan(grade=grade, benchmarks=["MA.912.AR.1.1"], practices=[])))
+        page = lesson_plan.body(lesson_plan.check(plan(grade=grade, cite=florida("MA.912.AR.1.1"))))
         assert "High school content" in page and "Grade HS" not in page and "Grade 912" not in page
 
 

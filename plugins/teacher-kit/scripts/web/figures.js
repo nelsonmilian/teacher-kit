@@ -9,10 +9,11 @@
 // space to work in, a narrow one beside it.
 // Runs in the page and under Node (for tests).
 (function (root, factory) {
-  var api = factory(root.KitCore || (typeof require === "function" ? require("./core.js") : null));
+  var api = factory(root.KitCore || (typeof require === "function" ? require("./core.js") : null),
+                    root.KitThemes || (typeof require === "function" ? require("./themes.js") : null));
   if (typeof module === "object" && module.exports) { module.exports = api; }
   root.KitFigures = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (Core) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (Core, Themes) {
   "use strict";
 
   var INCH = 0.01125;   // inches on paper to one drawing unit, the same as the box: type 14 units high prints at about 11 points
@@ -817,7 +818,6 @@
   // written like the kit's own but in words. What a part is filled with, and the class the pictures above use for it:
   var PAINT = { main: "m", light: "l", dark: "h", white: "w", ink: "k", line: "s", dashed: "s dash" };
   var PART_STYLE = { soft: "soft", thin: "thin" };
-  var HEX_PAINT = /^#[0-9A-Fa-f]{6}$/;
   // "green" keeps that colour whatever the thing's colour, and "light green" and "dark green" are shades of it.
   // An optional leading "soft" removes the outline (and hides in outline colouring mode), "thin" draws a finer stroke,
   // and a #RRGGBB hex colour gives a fixed fill without inline styles.
@@ -825,7 +825,7 @@
     var tokens = String(word).trim().split(" "), style = "";
     if (tokens.length > 1 && has(PART_STYLE, tokens[0])) { style = " " + PART_STYLE[tokens.shift()]; }
     var rest = tokens.join(" ");
-    if (HEX_PAINT.test(rest)) { return { cls: "hx" + style, hex: rest }; }
+    if (Themes.HEX.test(rest)) { return { cls: "hx" + style, hex: rest }; }
     if (has(PAINT, rest)) { return { cls: PAINT[rest] + style, hex: "" }; }
     var words = rest.split(" "), colour = words.pop(), shade = words.length ? words[0] : "main";
     var base = has(COLOURS, colour) && words.length < 2 && /^(main|light|dark)$/.test(shade) ? PAINT[shade] + " c-" + colour : "m";
@@ -870,11 +870,8 @@
   // shapes come of it: a word that is not one of the fills is the thing's colour, and a path keeps only what a
   // path is made of.
   var mine = {}, reaches = {};
-  var DATA_IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
   var STAMP_LIMIT = 490000;   // ~350 KB raw image as base64
-  function dataImage(value) {
-    return typeof value === "string" && value.length <= STAMP_LIMIT && DATA_IMAGE.test(value) ? value : "";
-  }
+  function dataImage(value) { return Themes.dataImage(value, STAMP_LIMIT); }
   function band(given) {
     return Array.isArray(given) && given.length === 2 && isFinite(given[0]) && isFinite(given[1]) && Number(given[0]) < Number(given[1]) ?
       [Number(given[0]), Number(given[1])] : undefined;

@@ -333,7 +333,8 @@ BROKEN_SHADER = """export default async function lesson(k, M) {
 
 # Every picture the pack guide shows, one to a problem, in two languages side by side (the longest labels a sheet
 # prints), and one more whose words are all wide letters.
-PICTURE_PACK = """langs = ["en", "es"]
+PICTURE_PACK = """format_version = 2
+langs = ["en", "es"]
 default_lang = "both"
 [example]
 answer = "5"
@@ -642,16 +643,69 @@ def test_a_shader_that_does_not_compile_stops_its_lesson_and_says_why(server):
     assert "The shader did not compile" in dom and "colr" in dom.split("The shader did not compile")[1][:200]
 
 
-def test_the_standards_map_draws_every_standard_and_opens_one_from_its_address(server):
+def florida_standards():
     import json
+    catalog = json.loads((ROOT / "reference" / "standards" / "us-fl.best-math-2025.json").read_text(encoding="utf-8"))
+    return catalog["clusters"]
+
+
+def test_the_standards_map_draws_every_standard_and_opens_one_from_its_address(server):
     attributes, errors, dom = open_page(f"{server}/standards-map.html#MA-6-AR-3")
     assert errors == [], errors
     html_tag = re.search(r"<html[^>]*>", dom).group(0)
     assert 'data-map="ready"' in html_tag
-    standards = json.loads((ROOT / "reference" / "best-math.json").read_text(encoding="utf-8"))["standards"]
-    assert f'data-map-standards="{len(standards)}"' in html_tag
+    assert f'data-map-standards="{len(florida_standards())}"' in html_tag
     assert "Ratios and unit rates" in dom.split('id="map-detail"')[1][:4000]
 
+
+@pytest.mark.sweep
+def test_the_standards_map_opens_another_framework_from_its_address_without_its_wording(server):
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
+    import lookup
+    california = lookup.catalog("us-ca.ccssm-2013")
+    _, domains, clusters, rows = lookup.outline(california)
+    first = next(iter(clusters))
+    at = lookup.installed().index(california.id)
+    _, errors, dom = open_page(f"{server}/standards-map.html#f{at}-{first.replace('.', '-')}")
+    assert errors == [], errors
+    assert re.findall(r'<option value="\d+"[^>]*>([^<]+)</option>', dom) == [lookup.catalog(one).data["short_name"] for one in lookup.installed()]
+    panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
+    codes = [row["code"] for row in rows if row["cluster"] == first]
+    assert all(code in panel for code in codes) and "Its wording is in the source" in panel
+    # Its terms keep its words off a page: no standard's wording is anywhere on the map.
+    assert not any(row["text"] in dom for row in rows if len(row["text"]) > 30)
+    assert 'data-view="connections"' in dom and re.search(r'<div class="seg views"[^>]*hidden', dom)
+
+
+@pytest.mark.sweep
+def test_the_standards_map_shows_a_levels_own_practices_when_the_level_is_chosen(tmp_path):
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
+    import build_map
+    import lookup
+    at = lookup.installed().index("us-tx.teks-math-2025")
+    script = """<script>
+    window.addEventListener("load", () => {
+      const root = document.documentElement, foot = () => document.getElementById("map-foot");
+      const check = (ok, name) => { if (ok) root.setAttribute("data-kit-" + name, "yes"); };
+      const select = document.getElementById("map-framework");
+      select.value = "AT";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      check(foot().textContent.includes("choose a level to see them") && !foot().querySelector(".map-practices"), "levels");
+      document.querySelector('#map-grades [data-grade="3"]').click();
+      const own = foot().querySelector(".map-practices");
+      check(own && own.querySelectorAll("a").length === 7 && own.textContent.includes("grade 3") &&
+            own.textContent.includes("§111.5(b)(1)(A)"), "grade");
+      document.querySelector('#map-grades [data-grade="all"]').click();
+      check(!foot().querySelector(".map-practices"), "all");
+    });
+    </script>""".replace("AT", str(at))
+    page = tmp_path / "standards-map.html"
+    page.write_text(build_map.build().replace("</html>", script + "</html>"), encoding="utf-8")
+    attributes, errors, _ = open_page(page.as_uri())
+    assert errors == [], errors
+    assert {k: attributes.get(k) for k in ("levels", "grade", "all")} == dict.fromkeys(("levels", "grade", "all"), "yes"), attributes
 
 @pytest.mark.sweep
 def test_an_open_standard_draws_how_it_connects(server):
@@ -678,7 +732,6 @@ def graph_of(dom):
 
 @pytest.mark.sweep
 def test_the_connections_view_draws_every_standard_and_every_link(server):
-    import json
     import sys
     sys.path.insert(0, str(ROOT / "src"))
     import build_map
@@ -686,9 +739,8 @@ def test_the_connections_view_draws_every_standard_and_every_link(server):
     assert errors == [], errors
     assert 'data-map-view="connections"' in re.search(r"<html[^>]*>", dom).group(0)
     graph = graph_of(dom)
-    standards = json.loads((ROOT / "reference" / "best-math.json").read_text(encoding="utf-8"))["standards"]
-    assert graph.count("data-gnode=") == len(standards)
-    assert graph.count('class="ge ') == len(build_map.data(build_map.mapping_on_disk())["links"])
+    assert graph.count("data-gnode=") == len(florida_standards())
+    assert graph.count('class="ge ') == len(build_map.data()["frameworks"][0]["links"])
 
 
 @pytest.mark.sweep
@@ -699,7 +751,7 @@ def test_the_connections_view_gives_kindergarten_and_each_grade_to_8_a_column(se
     assert heads[:9] == ["Kindergarten"] + [f"Grade {n}" for n in range(1, 9)], heads
     assert not re.search(r"Grade (K|0|NaN)\b", dom)
     chips = re.findall(r'data-grade="([^"]+)"[^>]*>([^<]+)<', dom)
-    assert chips[:3] == [("all", "All grades"), ("0", "Kindergarten"), ("1", "Grade 1")], chips[:3]
+    assert chips[:3] == [("all", "All grades"), ("K", "Kindergarten"), ("1", "Grade 1")], chips[:3]
 
 
 @pytest.mark.sweep
@@ -724,7 +776,8 @@ def test_choosing_a_standard_lights_its_whole_chain_back_and_forward(server):
     assert re.search(r'class="gn[^"]*\bsel\b[^"]*" data-gnode="MA\.6\.AR\.3"', graph)
 
 
-OPEN_KEPT = """langs = ["en"]
+OPEN_KEPT = """format_version = 2
+langs = ["en"]
 example = false
 
 [[problem]]

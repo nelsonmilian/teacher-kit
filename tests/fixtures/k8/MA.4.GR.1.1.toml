@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 4
-benchmarks = ["MA.4.GR.1.1"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.4.GR.1.1"]
 
 [title]
 en = 'Angles on a straight path'

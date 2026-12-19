@@ -2,6 +2,7 @@
 import json
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 
@@ -12,7 +13,7 @@ import verification_matrix as matrix
 
 def test_matrix_is_complete_and_only_attributes_tests_to_their_actual_cell(tmp_path):
     data = matrix.build()
-    codes = json.loads((ROOT / "reference/best-math.json").read_text())["benchmarks"]
+    codes = matrix.catalog()["benchmarks"]
     assert len(codes) == 635
     assert [row["code"] for row in data["rows"]] == [item["code"] for item in codes]
     assert len(data["forms"]) == 9
@@ -240,7 +241,7 @@ def test_math_helper_index_counts_only_matched_executable_examples(tmp_path):
 def test_parent_summary_counts_benchmarks_once_and_keeps_review_visible(tmp_path):
     import csv
     data = matrix.build()
-    standards = json.loads((ROOT / "reference/best-math.json").read_text())["standards"]
+    standards = matrix.catalog()["standards"]
     summaries = data["standards"]
     assert len(standards) == 144
     assert [r["standard"] for r in summaries] == list(standards)
@@ -291,7 +292,7 @@ def test_method_pairs_are_attributed_to_the_receiver_and_not_an_argument(tmp_pat
 
 
 def test_ma7_ar2_pairs_use_both_solvers_and_require_a_finished_answer():
-    entries = matrix.load_cases(matrix.FIXTURES, {b["code"] for b in json.loads((ROOT / "reference/best-math.json").read_text())["benchmarks"]})
+    entries = matrix.load_cases(matrix.FIXTURES, {b["code"] for b in matrix.catalog()["benchmarks"]})
     new = [r for r in entries if r["source"].startswith("g7-linear.tsv#")]
     assert {r["form"] for r in new if r["code"] == "MA.7.AR.2.1"} == {"direct", "missing", "backwards", "compare", "mistake", "most", "always", "cases"}
     assert {r["form"] for r in new if r["code"] == "MA.7.AR.2.2"} == {"direct", "missing", "backwards", "compare", "mistake"}
@@ -305,7 +306,96 @@ def test_ma7_ar2_pairs_use_both_solvers_and_require_a_finished_answer():
 
 @pytest.mark.answer_box
 def test_with_the_answer_box_on_ma7_ar2_refuses_an_unfinished_answer():
-    entries = matrix.load_cases(matrix.FIXTURES, {b["code"] for b in json.loads((ROOT / "reference/best-math.json").read_text())["benchmarks"]})
+    entries = matrix.load_cases(matrix.FIXTURES, {b["code"] for b in matrix.catalog()["benchmarks"]})
     solved = [r for r in entries if r["source"].startswith("g7-linear.tsv#") and r["rule"].startswith("isolated:")]
     results = matrix.execute(solved)
     assert len(results) >= 8 and all(r["rust"]["exclusions"] for r in results), results
+
+
+def test_another_frameworks_standards_are_the_rows_and_its_wording_stays_off_the_page_where_its_terms_say(tmp_path):
+    import lookup
+    california = lookup.catalog("us-ca.ccssm-2013")
+    data = matrix.build("us-ca.ccssm-2013")
+    assert [row["code"] for row in data["rows"]] == [entry["code"] for entry in california.entries if entry["kind"] == "standard"]
+    assert not data["cases"] and not data["notApplicable"]
+    assert all(list(row["cells"].values()) == ["untested"] * len(matrix.FORMS) and not row["examples"] for row in data["rows"])
+    assert not any(row["summary"] for row in data["rows"]) and data["source"]["name"] == california.name
+    assert data["fingerprints"]["catalog"] == matrix.hashlib.sha256((lookup.STANDARDS / "us-ca.ccssm-2013.json").read_bytes()).hexdigest()
+    matrix.export(data, tmp_path)
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "Florida" not in page.split("const data =")[0] and california.name in page
+
+
+def test_each_row_links_to_its_standard_where_its_catalog_does():
+    import lookup
+    for framework in lookup.installed():
+        book = lookup.catalog(framework)
+        linked = {entry["code"]: book.link(entry) for entry in book.entries}
+        rows = matrix.catalog(framework)["benchmarks"]
+        assert rows and all(row["link"] == linked[row["code"]] for row in rows), framework
+    first = matrix.catalog()["benchmarks"][0]
+    assert first["code"] == "MA.K.NSO.1.1" and first["page"] == 18 and first["link"].endswith(".pdf#page=18")
+
+
+def test_a_framework_sharing_floridas_codes_borrows_none_of_its_cases_or_not_applicable_cells(tmp_path, monkeypatch):
+    """The cases and the not-applicable cells are Florida's: the same code in another framework is another standard."""
+    import shutil
+    import lookup
+    folder = tmp_path / "standards"
+    shutil.copytree(lookup.STANDARDS, folder)
+    same = "us-xx.same-codes-2026"
+    florida = json.loads((folder / f"{lookup.FLORIDA}.json").read_text(encoding="utf-8"))
+    (folder / f"{same}.json").write_text(json.dumps(dict(florida, id=same, name="Same Codes Mathematics", short_name="Same codes")),
+                                         encoding="utf-8")
+    index = json.loads((folder / "index.json").read_text(encoding="utf-8"))
+    (folder / "index.json").write_text(json.dumps(dict(index, frameworks=index["frameworks"] + [same])), encoding="utf-8")
+    monkeypatch.setattr(lookup, "STANDARDS", folder)
+    lookup._index.cache_clear()
+    try:
+        assert {entry["code"] for entry in lookup.catalog(same).entries} == {entry["code"] for entry in lookup.catalog(lookup.FLORIDA).entries}
+        data = matrix.build(same)
+    finally:
+        lookup._index.cache_clear()
+    assert len(data["rows"]) == 635 and not data["cases"] and not data["notApplicable"]
+    assert all(list(row["cells"].values()) == ["untested"] * len(matrix.FORMS) for row in data["rows"])
+    assert matrix.build()["cases"], "Florida keeps its own"
+
+
+@pytest.mark.browser
+def test_a_cell_whose_code_has_a_section_sign_opens_from_its_address_and_from_a_click(tmp_path):
+    from test_pages_in_browser import open_page
+    data = matrix.build("us-tx.teks-math-2025")
+    first = data["rows"][0]
+    matrix.export(data, tmp_path)
+    page = tmp_path / "index.html"
+    script = """
+    <script>
+    (() => {
+      const root = document.documentElement;
+      const check = (ok, name) => { if (ok) root.setAttribute("data-kit-" + name, "yes"); };
+      const code = CODE, link = LINK;
+      const open = () => document.querySelector("dialog[open]") && document.getElementById("identifier").textContent === code + " · Direct";
+      check(open() && document.querySelector("#detail a[href='" + link + "']"), "address");
+      document.querySelector("button.close").click();
+      // A code with a slash and a percent sign in it is read back whole.
+      const odd = route("7/2%(a)", "missing").split("/");
+      check(odd.length === 2 && decodeURIComponent(odd[0]) === "7/2%(a)" && odd[1] === "missing", "odd");
+      location.hash = "";
+      setTimeout(() => {
+        document.querySelector("tbody button").click();
+        setTimeout(() => {
+          check(open() && decodeURIComponent(location.hash.slice(1).split("/")[0]) === code, "click");
+          location.hash = "#%E0%A4%A/direct";
+          setTimeout(() => check(true, "malformed"), 100);
+        }, 100);
+      }, 100);
+    })();
+    </script>
+    """.replace("CODE", json.dumps(first["code"])).replace("LINK", json.dumps(first["link"]))
+    page.write_text(page.read_text().replace("</html>", script + "</html>"))
+    # The address as the page writes it, with encodeURIComponent: § and the rest escaped, the brackets kept.
+    address = "/".join(quote(part, safe="!~*'()") for part in (first["code"], "direct"))
+    assert "%C2%A7" in address
+    results, errors, _ = open_page(page.as_uri() + "#" + address)
+    assert not errors, errors
+    assert results == dict.fromkeys(("address", "odd", "click", "malformed"), "yes"), (first["code"], results)

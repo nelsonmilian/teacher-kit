@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 langs = ["es"]
-benchmarks = ["MA.5.NSO.2.3", "MA.4.M.2.2"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.5.NSO.2.3", "MA.4.M.2.2"]
 
 [title]
 es = "Números escritos con coma decimal"

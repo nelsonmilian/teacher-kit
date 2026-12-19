@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.AR.1.2", "MA.912.GR.4.5", "MA.912.GR.6.4"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.1.2", "MA.912.GR.4.5", "MA.912.GR.6.4"]
 
 [title]
 en = "Formulas with π, a root or a Greek letter in them"

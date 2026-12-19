@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 'K'
-benchmarks = ["MA.K.GR.1.4"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.K.GR.1.4"]
 
 [title]
 en = 'Match a shape to a real object'

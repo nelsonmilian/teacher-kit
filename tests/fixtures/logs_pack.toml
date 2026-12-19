@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.NSO.1.6", "MA.912.AR.5.2"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.1.6", "MA.912.AR.5.2"]
 
 [title]
 en = "Logarithms: the power a base needs"

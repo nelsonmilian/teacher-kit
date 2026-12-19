@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.NSO.1.4", "MA.912.NSO.1.1", "MA.912.GR.6.4"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.1.4", "MA.912.NSO.1.1", "MA.912.GR.6.4"]
 
 [title]
 en = "Exact answers with roots and π"

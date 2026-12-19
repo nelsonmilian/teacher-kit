@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 6
-benchmarks = ["MA.6.NSO.2.3"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.6.NSO.2.3"]
 
 [title]
 en = "Multi-step problems with decimals and fractions"

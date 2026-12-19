@@ -5,8 +5,8 @@
     python3 lesson_plan.py --json PLAN.toml        (the quick check, for check_answers.mjs --plan)
 
 The interview that leads to a plan is in the lesson-plan skill. This script only makes sure the plan holds
-together: the minutes add up, the lesson ends with a quick check whose answer code works out, each benchmark
-is Florida's and any other standard comes with its wording, every text is in each language the plan lists, the steps follow the shape of the chosen method,
+together: the minutes add up, the lesson ends with a quick check whose answer code works out, each code it cites
+is in a catalog the kit has and any other standard comes with its wording, every text is in each language the plan lists, the steps follow the shape of the chosen method,
 and nothing in it identifies a student.
 It uses only what ships with Python 3.11 or newer.
 """
@@ -25,7 +25,7 @@ import pack_file
 import privacy_scan
 import lookup
 from shared import code_safe as _code_safe, is_high_school, is_kindergarten, is_pre_k, json_safe as _json_safe, strings
-from lookup import PRACTICES, check_standards, format_version, unknown_fields
+from lookup import check_standards, format_version, unknown_fields
 
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "reference"
@@ -93,8 +93,8 @@ for _i, _lang in enumerate(("en", "es")):
                        "highSchool": ("High school content", "Contenido de bachillerato (high school)")[_i],
                        "kindergarten": ("Kindergarten content", "Contenido de kínder")[_i],
                        "preK": ("Pre-K content", "Contenido de prekínder")[_i],
-                       **{key: pair[_i] for table in (METHODS, WHO, PHASES, PRACTICES) for key, pair in table.items()}}
-# The words every plan page prints. The rest go with what a plan has: Florida benchmarks, a standard from
+                       **{key: pair[_i] for table in (METHODS, WHO, PHASES) for key, pair in table.items()}}
+# The words every plan page prints. The rest go with what a plan has: standards from a catalog, a standard from
 # anywhere else, a grade that has a name where the others have a number.
 SOME_PLANS = ("benchmarks", "standards", "from")
 PAGE_WORDS = tuple(key for key in WORDS["en"] if key not in SOME_PLANS) + ("language", "grade", "highSchool")
@@ -103,12 +103,11 @@ PAGE_WORDS = tuple(key for key in WORDS["en"] if key not in SOME_PLANS) + ("lang
 def needed_words(plan, standards=False, practices=()):
     """The words this plan's page prints, in every language. Kindergarten and pre-K have names, so only their plans
     need those words, and a heading is needed only by a plan that has something to put under it. standards: whether
-    it cites a standard from a catalog in [cite]; practices: Florida's practices it cites there, each named in words."""
-    used = [plan.get("method"), plan.get("who")] + [step.get("phase") for step in plan.get("step", [])] + list(plan.get("practices", []))
-    used += list(practices)
+    it cites a standard from a catalog in [cite]; practices: the codes of the practices it cites there, each named in words."""
+    used = [plan.get("method"), plan.get("who")] + [step.get("phase") for step in plan.get("step", [])] + list(practices)
     used += ["kindergarten"] if is_kindergarten(plan.get("grade")) else []
     used += ["preK"] if is_pre_k(plan.get("grade")) else []
-    used += ["benchmarks"] if plan.get("benchmarks") or standards else []
+    used += ["benchmarks"] if standards else []
     used += ["standards", "from"] if plan.get("standard") else []
     return list(dict.fromkeys(PAGE_WORDS + tuple(key for key in used if isinstance(key, str))))
 
@@ -135,7 +134,7 @@ def _order(phases, wanted):
 
 
 # Every field a plan and its tables can have. Any other name is refused: a misspelled one would be left out without a word.
-PLAN_FIELDS = ("format_version", "checker", "langs", "grade", "cite", "benchmarks", "standard", "practices", "layout", "cover", "preview", "visual",
+PLAN_FIELDS = ("format_version", "checker", "langs", "grade", "cite", "standard", "layout", "cover", "preview", "visual",
                "title", "goal", "success", "materials", "method",
                "who", "minutes", "start", "step", "subskill", "mistake", "support", "stretch", "check", "next", "words")
 STEP_FIELDS = ("phase", "minutes", "do", "ask", "listen")
@@ -145,14 +144,15 @@ VISUAL_FIELDS = ("caption", "figure", "image")
 QUICK_FIELDS = ("text", "answer", "check", "cross_check", "show_as", "given", "figure", "unit", "letters")
 
 
-def check(plan, base_dir=None, warnings=None):
+def check(plan, base_dir=None):
     """Return the plan if it holds together. Otherwise raise PlanError listing everything to fix. Its format version is
-    read first, and a plan written for a newer kit is not read further. cited(plan) gives what it cites, each
-    framework's codes. warnings: a list for what is said without stopping the plan."""
-    version, said = format_version(plan, "The plan")
+    read first, and a plan written for another version is not read further. cited(plan) gives what it cites, each
+    framework's codes."""
+    _, said = format_version(plan, "The plan")
     if said:
         raise PlanError(f"- {said}")
-    wrong = unknown_fields(plan, PLAN_FIELDS, "The plan")
+    wrong = [lookup.legacy_field(field) for field in lookup.LEGACY_FIELDS if field in plan]
+    wrong += unknown_fields({key: value for key, value in plan.items() if key not in lookup.LEGACY_FIELDS}, PLAN_FIELDS, "The plan")
     for name, fields in (("step", STEP_FIELDS), ("mistake", MISTAKE_FIELDS), ("visual", VISUAL_FIELDS)):
         for number, entry in enumerate(plan.get(name) if isinstance(plan.get(name), list) else [], 1):
             wrong += unknown_fields(entry, fields, f"{name.capitalize()} {number}")
@@ -217,25 +217,23 @@ def check(plan, base_dir=None, warnings=None):
         wrong.append(f"method must be one of: {', '.join(METHODS)}.")
     if plan.get("who") not in WHO:
         wrong.append(f"who must be one of: {', '.join(WHO)}.")
-    cite, said = lookup.citations(plan, version, "plan", warnings=warnings)
+    cite, said = lookup.citations(plan)
     wrong += said
     try:
-        content = [entry for _, entries in lookup.resolve(cite) for entry in entries if entry["kind"] in lookup.CONTENT]
-        mismatch = lookup.grade_and_citations(plan.get("grade"), cite, version, "the plan")
+        resolved = [entry for _, entries in lookup.resolve(cite) for entry in entries]
+        mismatch = lookup.grade_and_citations(plan.get("grade"), cite, "the plan")
     except lookup.CatalogError as error:
         wrong.append(str(error))
-        content, mismatch = [], None
-    if version < 2 and not plan.get("benchmarks") and not plan.get("standard"):
-        wrong.append("The plan needs at least one standard: a Florida B.E.S.T. benchmark code in benchmarks, or a "
-                     "[[standard]] table for a standard from anywhere else, with from and text.")
-    elif version >= 2 and not content and not plan.get("standard") and not said:
+        resolved, mismatch = [], None
+    content = [entry for entry in resolved if entry["kind"] in lookup.CONTENT]
+    practices = [entry["code"] for entry in resolved if entry["kind"] == "practice"]
+    if not content and not plan.get("standard") and not said and not any(field in plan for field in lookup.LEGACY_FIELDS):
         wrong.append("The plan needs at least one standard it teaches to: a code in [cite] from a framework the kit has, or "
                      "a [[standard]] table for a standard from anywhere else, with from and text. A practice is how the "
                      "work is done, and is cited beside a standard, not in place of one.")
     if mismatch:
         wrong.append(mismatch)
     wrong += check_standards(plan.get("standard"))
-    florida_practices = lookup.florida_codes_cited(cite)[1] if not said else []
 
     steps = plan.get("step") or []
     if not steps:
@@ -348,7 +346,7 @@ def check(plan, base_dir=None, warnings=None):
         if lang in BUILT_IN:
             continue
         given = (plan.get("words") or {}).get(lang) or {}
-        missing = [key for key in needed_words(plan, bool(content), florida_practices)
+        missing = [key for key in needed_words(plan, bool(content), practices)
                    if not (isinstance(given.get(key), str) and given[key].strip())]
         if missing:
             wrong.append(f"The kit does not ship its words in {lang}. Give them in [words.{lang}]; missing: {', '.join(missing)}.")
@@ -361,24 +359,21 @@ def check(plan, base_dir=None, warnings=None):
         quick["_figure_template"] = figure_template
     plan.setdefault("langs", ["en"])
     plan.setdefault("layout", "editorial")
-    plan.setdefault("practices", [])
-    plan.setdefault("benchmarks", [])
     return plan
 
 
 def cited(plan):
-    """What a checked plan cites, each framework's codes: [cite], and the Florida codes in benchmarks and practices."""
-    version, _ = format_version(plan, "The plan")
-    return lookup.citations(plan, version or 1, "plan")[0]
+    """What a checked plan cites, each framework's codes, in [cite]."""
+    return lookup.citations(plan)[0]
 
 
-def load(path, warnings=None):
+def load(path):
     try:
         with open(path, "rb") as file:
             plan = tomllib.load(file)
     except tomllib.TOMLDecodeError as error:
         raise PlanError(f"- {path} is not valid TOML. {error}") from None
-    return check(plan, base_dir=Path(path).resolve().parent, warnings=warnings)
+    return check(plan, base_dir=Path(path).resolve().parent)
 
 
 def quick_check(plan):
@@ -972,8 +967,8 @@ def _drawn(data):
     return found["page"]
 
 
-def build(path, fragment=False, layout=None, warnings=None):
-    plan = load(path, warnings)
+def build(path, fragment=False, layout=None):
+    plan = load(path)
     chosen = layout or plan.get("layout") or "editorial"
     if chosen not in LAYOUTS:
         raise PlanError(f"- layout must be one of: {', '.join(LAYOUTS)}.")
@@ -1018,11 +1013,9 @@ def schema():
         "layouts": list(LAYOUTS),
         "checkers": list(CHECKERS),
         "phases": list(PHASES),
-        "practices": list(PRACTICES),
         "format_versions": list(lookup.FORMAT_VERSIONS),
         "cite": {"frameworks": pack_file._installed(), "example": {lookup.FLORIDA: ["MA.6.AR.1.1", "MA.K12.MTR.6.1"]},
-                 "needs": "a content standard: a standard or access point in [cite], or a [[standard]] table",
-                 "legacy_fields": ["benchmarks", "practices"]},
+                 "needs": "a content standard: a standard or access point in [cite], or a [[standard]] table"},
         "minutes": {"min": 10, "max": 120, "must_equal_sum_of_steps": True},
         "last_phase": "check",
         "method_rules": {
@@ -1048,14 +1041,11 @@ def main(arguments):
         print(json.dumps(schema(), indent=2, ensure_ascii=False))
         return 0
     if len(arguments) == 2 and arguments[0] == "--json":
-        warnings = []
         try:
-            print(json.dumps(quick_check(load(arguments[1], warnings)), ensure_ascii=False))
+            print(json.dumps(quick_check(load(arguments[1])), ensure_ascii=False))
         except (PlanError, OSError) as error:
             print(f"PLAN NOT READY.\n{error}")
             return 1
-        finally:
-            pack_file.say_warnings(warnings)
         return 0
     parser = argparse.ArgumentParser(description="Check a lesson plan, or build it as a page.")
     parser.add_argument("command", choices=("check", "build"))
@@ -1064,19 +1054,16 @@ def main(arguments):
     parser.add_argument("--layout", choices=LAYOUTS, help="build: override layout template (editorial, guide, or edition)")
     parser.add_argument("--fragment", action="store_true", help="build: write the page as an artifact, with no <html>, <head> or <body>")
     options = parser.parse_args(arguments)
-    warnings = []
     try:
         if options.command == "check":
-            plan = load(options.plan, warnings)
+            plan = load(options.plan)
             print(f"The plan holds together: {len(plan['step'])} steps, {plan['minutes']} minutes. "
                   "Its quick check's answer is worked out when its page is built.")
             return 0
-        page = build(options.plan, options.fragment, layout=options.layout, warnings=warnings)
+        page = build(options.plan, options.fragment, layout=options.layout)
     except (PlanError, OSError) as error:
         print(f"PLAN NOT READY. Fix these and check again:\n{error}")
         return 1
-    finally:
-        pack_file.say_warnings(warnings)
     out = Path(options.out) if options.out else Path(options.plan).with_name("plan.html")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")

@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 8
-benchmarks = ["MA.8.GR.2.2"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.8.GR.2.2"]
 
 [title]
 en = 'Identify the scale factor of a dilation'

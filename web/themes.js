@@ -15,10 +15,16 @@
   var CHANGEABLE = ["base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "banner", "levels"];
   var FONT = /^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$/;
   var DATA_IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
-  var BANNER_LIMIT = 2100000;   // ~1.5 MB raw image as base64
+  var IMAGE_LIMIT = 2100000;   // ~1.5 MB raw image as base64
+
+  // An image a page carries in itself, PNG, JPEG or WebP, up to so long (a banner's length if not said): the image,
+  // or "" for anything else. web/pages.js and web/figures.js take images with it too.
+  function dataImage(uri, limit) {
+    return typeof uri === "string" && uri.length <= (limit || IMAGE_LIMIT) && DATA_IMAGE.test(uri) ? uri : "";
+  }
 
   function checkBanner(uri) {
-    if (typeof uri !== "string" || !uri.length || uri.length > BANNER_LIMIT || !DATA_IMAGE.test(uri)) {
+    if (!dataImage(uri)) {
       throw new Error("The theme's banner must be an embedded PNG, JPEG or WebP data image.");
     }
     return uri;
@@ -257,5 +263,5 @@
   }
 
   return { THEMES: THEMES, LEVELS: LEVELS, resolve: resolve, cssVariables: cssVariables, fontLink: fontLink,
-    lessonColors: lessonColors, BODY_FONT: BODY_FONT };
+    lessonColors: lessonColors, BODY_FONT: BODY_FONT, HEX: HEX, DATA_IMAGE: DATA_IMAGE, dataImage: dataImage };
 });

@@ -56,7 +56,7 @@ def build(samples, out, repo=None):
         pack, citations = pack_file.load_cited(sample / "pack.toml")
         answers += sum(1 for problem in pack.get("problem", []) if not problem.get("open"))   # an open problem states no answer
         first = pack["langs"][0]
-        # The standards it cites, as the catalogs resolved them in any format version and framework, then the code of
+        # The standards it cites, as the catalogs resolved them in any framework, then the code of
         # each standard from anywhere else that has one.
         codes = [entry["code"] for group in citations["groups"] for entry in group.get("standards", {}).get("codes", [])]
         codes += [one["code"] for one in pack.get("standard") or [] if one.get("code")]
@@ -83,8 +83,9 @@ def build(samples, out, repo=None):
         '<p class="lede">A toolkit for math teachers, as a plugin for Codex and Claude. It reads a student\'s work, plans a lesson with '
         "you, and makes a worksheet and an answer key for the gap, in the language your students read, themed on what the "
         "student loves, with an animated or story lesson if you want one. Each sample below is such a page.</p>\n"
-        '<p class="lede"><a href="standards-map.html">Open the Standards Map</a> to choose what to teach: every Florida '
-        "benchmark from kindergarten through high school, with the mistakes students commonly make on each.</p>\n" + "\n".join(cards) +
+        '<p class="lede"><a href="standards-map.html">Open the Standards Map</a> to choose what to teach: every standard '
+        "of every framework the kit has, and for Florida's, how its benchmarks build on one another and the mistakes "
+        "students commonly make on each.</p>\n" + "\n".join(cards) +
         f"\n<footer><p>{answers} answers across {len(cards)} samples. Every answer was worked out by code and matched to "
         "its key when its page was built. The wording is checked by people, not by a program."
         f"{source}</p></footer>\n</main>\n</body>\n</html>\n")

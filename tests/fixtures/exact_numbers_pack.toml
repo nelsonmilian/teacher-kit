@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.NSO.1.1", "MA.912.NSO.1.6", "MA.912.AR.3.2", "MA.912.AR.6.1"]
 langs = ["en"]
 title = { en = "Exact powers and roots" }
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.1.1", "MA.912.NSO.1.6", "MA.912.AR.3.2", "MA.912.AR.6.1"]
 
 [example]
 text = { en = 'What is the positive square root of \(8\)?' }

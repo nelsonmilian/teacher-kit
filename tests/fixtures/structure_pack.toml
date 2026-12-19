@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.LT.2.1", "MA.912.LT.5.5", "MA.912.LT.4.4", "MA.912.DP.4.8", "MA.912.F.1.1"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.LT.2.1", "MA.912.LT.5.5", "MA.912.LT.4.4", "MA.912.DP.4.8", "MA.912.F.1.1"]
 
 [title]
 en = "Diagrams of structure drawn from what a check reads"

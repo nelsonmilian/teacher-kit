@@ -1,4 +1,5 @@
-"""The standards map: every Florida benchmark from kindergarten to high school, laid out by strand and grade, with lesson ideas."""
+"""The standards map: every standard of every framework the kit has, laid out by domain and grade, with Florida's
+lesson ideas and the links between its benchmarks."""
 import json
 import re
 import subprocess
@@ -6,28 +7,60 @@ import sys
 from pathlib import Path
 
 import build_map
+import lookup
 
 ROOT = Path(__file__).parent.parent
 SCRIPT = Path(build_map.__file__)
-REFERENCE = json.loads((ROOT / "reference" / "best-math.json").read_text(encoding="utf-8"))
+FLORIDA = lookup.catalog(lookup.FLORIDA)
+
+
+def every(html):
+    raw = re.search(r'<script type="application/json" id="map-data">(.*?)</script>', html, re.S).group(1)
+    return json.loads(raw.replace("<\\/", "</"))["frameworks"]
 
 
 def data(html):
-    raw = re.search(r'<script type="application/json" id="map-data">(.*?)</script>', html, re.S).group(1)
-    return json.loads(raw.replace("<\\/", "</"))
+    """Florida's map, which comes first."""
+    return every(html)[0]
+
+
+def href(found, link):
+    return link if isinstance(link, str) else f"{found['docs'][link[0]]}#page={link[1]}"
 
 
 def test_the_map_holds_every_benchmark_and_standard():
     found = data(build_map.build({}))
-    assert len(found["benchmarks"]) == len(REFERENCE["benchmarks"]) == 635
-    assert set(found["standards"]) == set(REFERENCE["standards"])
-    assert found["grades"] == [0, 1, 2, 3, 4, 5, 6, 7, 8, 912]      # kindergarten is grade 0, so it sorts first
+    assert len(found["benchmarks"]) == sum(entry["kind"] == "standard" for entry in FLORIDA.entries) == 635
+    assert set(found["standards"]) == {cluster["code"] for cluster in FLORIDA.data["clusters"]} and len(found["standards"]) == 144
+    assert found["grades"] == ["K", "1", "2", "3", "4", "5", "6", "7", "8", "9-12"]      # kindergarten first
+
+
+def test_the_map_has_every_framework_the_kit_has_and_each_alone_on_asking():
+    frameworks = every(build_map.build({}))
+    assert [one["id"] for one in frameworks] == lookup.installed()
+    for one in frameworks:
+        book = lookup.catalog(one["id"])
+        assert len(one["benchmarks"]) == sum(entry["kind"] == "standard" for entry in book.entries), one["id"]
+        assert {b["standard"] for b in one["benchmarks"]} == set(one["standards"]) == set(one["details"])
+        assert {b["grade"] for b in one["benchmarks"]} == set(one["grades"])
+        assert all(b["strand"] in one["strands"] for b in one["benchmarks"] if b["strand"])
+        # A framework whose terms keep its wording off a page has its codes and links on the map, and not its words.
+        assert all(bool(b["summary"]) == book.text_on_pages for b in one["benchmarks"]), one["id"]
+    alone = every(build_map.build({}, frameworks=["us-ca.ccssm-2013"]))
+    assert [one["id"] for one in alone] == ["us-ca.ccssm-2013"] and "links" not in alone[0]
+    texas = next(one for one in frameworks if one["id"] == "us-tx.teks-math-2025")
+    assert texas["grades"][:9] == ["K", "1", "2", "3", "4", "5", "6", "7", "8"] and "Algebra I" in texas["grades"]
+    early = next(one for one in frameworks if one["id"] == lookup.EARLY)
+    assert early["grades"] == ["PK"] and early["gradeNames"] == {"PK": "pre-K"} and len(early["benchmarks"]) == 23
+    massachusetts = next(one for one in frameworks if one["id"] == "us-ma.frameworks-math-2017")
+    assert massachusetts["grades"][0] == "PK" and not any(b["summary"] for b in massachusetts["benchmarks"])
 
 
 def test_the_map_reaches_high_school_with_its_own_strands():
     found = data(build_map.build({}))
     assert {"T", "FL", "LT", "C"} <= set(found["strands"])
-    assert sum(1 for b in found["benchmarks"] if b["grade"] == 912) == 337
+    assert list(found["strands"])[:3] == ["NSO", "FR", "AR"]
+    assert sum(1 for b in found["benchmarks"] if b["grade"] == "9-12") == 337
 
 
 def test_a_benchmark_carries_the_mistakes_of_the_topics_it_is_mapped_to():
@@ -76,10 +109,11 @@ def test_command_line_uses_the_mapping_in_the_reference_folder(tmp_path):
 
 def test_every_benchmark_and_standard_cites_its_page_in_the_official_document():
     found = data(build_map.build({}))
-    assert found["source"]["pdf"].startswith("https://") and found["source"]["pdf"].endswith(".pdf")
-    assert all(isinstance(b["page"], int) and 1 <= b["page"] <= 216 for b in found["benchmarks"])
-    assert all(isinstance(d["page"], int) for d in found["details"].values())
-    assert next(b for b in found["benchmarks"] if b["code"] == "MA.6.AR.3.1")["page"] == 78
+    pdf = found["source"]["pdf"]
+    assert pdf.startswith("https://") and pdf.endswith(".pdf") and found["docs"][0] == pdf
+    assert all(b["link"][0] == 0 and 1 <= b["link"][1] <= 216 for b in found["benchmarks"])
+    assert all(d["link"][0] == 0 for d in found["details"].values())
+    assert href(found, next(b for b in found["benchmarks"] if b["code"] == "MA.6.AR.3.1")["link"]) == f"{pdf}#page=78"
 
 
 def test_every_standard_has_a_one_sentence_description():
@@ -94,6 +128,10 @@ def links():
 
 def order():
     return data(build_map.build())["order"]
+
+
+def test_only_a_framework_with_links_between_its_standards_has_them():
+    assert [one["id"] for one in every(build_map.build()) if "links" in one] == [lookup.FLORIDA]
 
 
 def test_links_between_standards_come_from_floridas_vertical_alignment():
@@ -126,8 +164,9 @@ def test_links_reach_back_to_kindergarten():
 
 
 def test_the_page_says_it_starts_at_kindergarten():
-    page = build_map.build({})
-    assert "kindergarten to high school" in page and "grade 3 to high school" not in page
+    found = data(build_map.build({}))
+    assert found["gradeNames"][found["grades"][0]] == "kindergarten" and found["gradeNames"][found["grades"][-1]] == "high school"
+    assert "contentName(D.grades[0])" in (ROOT / "web" / "map.js").read_text(encoding="utf-8"), "the eyebrow names the span"
 
 
 def test_a_link_is_listed_once_and_never_both_ways():
@@ -137,14 +176,49 @@ def test_a_link_is_listed_once_and_never_both_ways():
 
 
 def test_a_benchmark_lists_its_access_points_and_the_page_names_the_practices():
-    found = build_map.data({})
-    assert found["access"]["MA.5.NSO.2.1"] == [["MA.5.NSO.2.AP.1", 38]]
-    assert found["accessPdf"].endswith("5-5.pdf")
+    found = build_map.data({})["frameworks"][0]
+    [[code, link]] = found["access"]["MA.5.NSO.2.1"]
+    assert code == "MA.5.NSO.2.AP.1" and href(found, link).endswith("5-5.pdf#page=38")
     assert [practice["code"] for practice in found["practices"]] == [f"MA.K12.MTR.{n}.1" for n in range(1, 8)]
-    assert all(practice["page"] and practice["words"] for practice in found["practices"])
+    assert all(practice["link"] and practice["words"] for practice in found["practices"])
     script = (ROOT / "web" / "map.js").read_text(encoding="utf-8")
-    assert "Access points: " in script and "thinking and reasoning practices" in script
+    assert "Access points: " in script and "Its practices" in script
 
+
+
+def test_every_entry_of_every_framework_is_on_the_map_once_and_each_practice_at_its_level():
+    """2,920 standards, 484 access points and 171 practices: Texas gives each of its 147 process standards a grade or
+    a course, and each is on that level's map."""
+    placed = []
+    for found in every(build_map.build({})):
+        placed += [(found["id"], one["code"], "standard") for one in found["benchmarks"]]
+        placed += [(found["id"], code, "access_point") for points in found["access"].values() for code, _ in points]
+        placed += [(found["id"], one["code"], "practice") for one in found["practices"]]
+        assert all(one.get("grade", found["grades"][0]) in found["grades"] for one in found["practices"]), found["id"]
+    assert len(placed) == len(set(placed))
+    expected = [(framework, entry["code"], entry["kind"]) for framework in lookup.installed()
+                for entry in lookup.catalog(framework).entries]
+    assert sorted(placed) == sorted(expected)
+    kinds = [kind for _, _, kind in placed]
+    assert (kinds.count("standard"), kinds.count("access_point"), kinds.count("practice")) == (2920, 484, 171)
+    texas = every(build_map.build({}))[lookup.installed().index("us-tx.teks-math-2025")]
+    assert sum(1 for one in texas["practices"] if one.get("grade")) == 147
+    # 84 of them for kindergarten to grade 8, the middle school courses' among them: a course's level follows its name.
+    assert sum(1 for one in texas["practices"] if one["grade"].rsplit(": ", 1)[-1] in ["K"] + [str(n) for n in range(1, 9)]) == 84
+
+
+def test_a_framework_whose_wording_stays_off_a_page_carries_none_of_it_in_the_data_either():
+    book = lookup.catalog(lookup.FLORIDA)
+    book.text_on_pages = False
+    try:
+        found = build_map.framework(book, {})
+    finally:
+        book.text_on_pages = True
+    worded = {entry["text"] for entry in book.entries} | {one["text"] for one in book.data["clusters"]} | {one["name"] for one in book.data["clusters"]}
+    shown = json.dumps(found, ensure_ascii=False)
+    assert not [words for words in worded if len(words) > 30 and words in shown]
+    assert not any(one["description"] for one in found["details"].values())
+    assert not any(one["summary"] for one in found["benchmarks"]) and not any(one["words"] for one in found["practices"])
 
 def test_every_script_a_page_carries_parses():
     """A slip in one script stops the whole page it is in, and only a browser would see it: Node reads each first."""

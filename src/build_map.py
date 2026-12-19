@@ -1,10 +1,13 @@
-"""Build the standards map: every Florida B.E.S.T. math benchmark from kindergarten through high school, by strand and grade,
-with the mistakes students commonly make on each as lesson ideas a teacher can turn into a request.
+"""Build the standards map: every standard of every framework the kit has, by level and domain, with links to its
+source. Florida's B.E.S.T. adds how its standards connect, from Florida's guides, and the mistakes students commonly
+make on each benchmark, as lesson ideas a teacher can turn into a request.
 
-    python3 build_map.py [--out standards-map.html] [--fragment]
+    python3 build_map.py [--out standards-map.html] [--fragment] [--framework ID]
 
-The page needs nothing installed and loads nothing but fonts. With --fragment it is written as an
-artifact for claude.ai or Claude Code. It uses only what ships with Python 3.11 or newer.
+--framework builds the map of one framework, by its id (lookup.py frameworks lists them); left out, the map has every
+framework the kit has, in the order the kit lists them, and the page switches between them. The page needs nothing
+installed and loads nothing but fonts. With --fragment it is written as an artifact for claude.ai or Claude Code. It uses
+only what ships with Python 3.11 or newer.
 """
 from __future__ import annotations
 
@@ -13,15 +16,17 @@ import json
 import sys
 from pathlib import Path
 
-from lookup import PRACTICES, load_access
+import lookup
 from shared import code_safe, json_safe
 
 HERE = Path(__file__).resolve().parent
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
 REFERENCE = HERE.parent / "reference"
-STRAND_ORDER = ("NSO", "FR", "AR", "F", "M", "GR", "T", "DP", "FL", "LT", "C")
 MISTAKES_PER_TOPIC = 4
 FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap"
+# What the kit holds beside a framework's catalog, keyed by its codes: the links between its benchmarks that its
+# guides list (Florida's B1G-M), and the topics whose common mistakes are lesson ideas for each benchmark.
+SIDECARS = {lookup.FLORIDA: {"alignment": "best-alignment.json", "topics": "best-topics.json"}}
 
 
 class MapError(Exception):
@@ -36,21 +41,15 @@ def _topics():
     return found
 
 
-def mapping_on_disk():
-    """The reviewed benchmark-to-topic mapping, if the reference folder has one."""
-    path = REFERENCE / "best-topics.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+def _sidecar(framework, kind, empty):
+    name = SIDECARS.get(framework, {}).get(kind)
+    path = REFERENCE / name if name else None
+    return json.loads(path.read_text(encoding="utf-8")) if path and path.exists() else empty
 
 
-def _rank(standard):
-    """Where a standard sits in Florida's order: its grade, with kindergarten (MA.K) as 0 and high school (MA.912) after grade 8."""
-    grade = standard.split(".")[1]
-    return 0 if grade == "K" else 9 if grade == "912" else int(grade)
-
-
-def _alignment():
-    path = REFERENCE / "best-alignment.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"benchmarks": {}, "source": {}}
+def mapping_on_disk(framework=lookup.FLORIDA):
+    """The reviewed benchmark-to-topic mapping of a framework, if the reference folder has one."""
+    return _sidecar(framework, "topics", {})
 
 
 def _cycle(edges):
@@ -82,15 +81,15 @@ def _cycle(edges):
     return None
 
 
-def links(benchmarks, alignment):
-    """Links between standards from Florida's vertical alignment, and the column each standard sits in.
+def links(benchmarks, alignment, rank, banded):
+    """Links between standards from a framework's vertical alignment, and the column each standard sits in.
 
     Benchmark A leads to benchmark B when a guide lists A among B's previous benchmarks or B among A's next ones;
-    their standards are then linked. Kindergarten and grades 1 to 8 take a column each, so links within a grade, or backward in
-    grade, are dropped. High school is one band of courses, so its standards are put in order by the links
-    themselves: where two standards point both ways, the direction more benchmark links support wins (a tie drops
-    both), any cycle loses its weakest link, and each standard's column is the longest chain of links before it.
-    Returns (links, order, dropped).
+    their standards are then linked. rank gives each standard's level, in order; a level of one grade takes a column,
+    so links within it, or backward, are dropped. A band of several grades or courses (banded), as Florida's high
+    school is, has its standards put in order by the links themselves: where two standards point both ways, the
+    direction more benchmark links support wins (a tie drops both), any cycle loses its weakest link, and each
+    standard's column is the longest chain of links before it. Returns (links, order, dropped).
     """
     standard = {b["code"]: b["standard"] for b in benchmarks}
     support = {}
@@ -105,7 +104,7 @@ def links(benchmarks, alignment):
     for (a, b), n in support.items():
         if a == b:
             continue
-        if _rank(a) < _rank(b) or (_rank(a) == _rank(b) == 9 and n > support.get((b, a), 0)):
+        if rank(a) < rank(b) or (rank(a) == rank(b) and banded(a) and n > support.get((b, a), 0)):
             kept[(a, b)] = n
         else:
             dropped += 1
@@ -120,23 +119,21 @@ def links(benchmarks, alignment):
 
     def depth(code):
         if code not in level:
-            level[code] = max((depth(a) + 1 for (a, b) in kept if b == code and _rank(a) == 9), default=0)
+            level[code] = max((depth(a) + 1 for (a, b) in kept if b == code and rank(a) == rank(code)), default=0)
         return level[code]
 
     order = {}
     for code in sorted({b["standard"] for b in benchmarks}):
-        order[code] = _rank(code) + (depth(code) if _rank(code) == 9 else 0)
+        order[code] = rank(code) + (depth(code) if banded(code) else 0)
     return [[a, b] for a, b in sorted(kept)], order, dropped
 
 
-def data(mapping):
-    reference = json.loads((REFERENCE / "best-math.json").read_text(encoding="utf-8"))
-    topics = _topics()
-    used = {}
-    benchmarks = []
-    for benchmark in reference["benchmarks"]:
-        ids = list(mapping.get(benchmark["code"], []))
-        for topic_id in ids:
+def _ideas(benchmarks, mapping):
+    """Each benchmark's topics from the mapping, and the topics used, with their first few mistakes."""
+    topics, used = _topics(), {}
+    for benchmark in benchmarks:
+        benchmark["topics"] = list(mapping.get(benchmark["code"], []))
+        for topic_id in benchmark["topics"]:
             if topic_id not in topics:
                 raise MapError(f"{benchmark['code']} is mapped to {topic_id}, which is not a topic in the reference.")
             topic = topics[topic_id]
@@ -145,32 +142,86 @@ def data(mapping):
                 "mistakes": [{"pattern": m["pattern"], "shows_as": m.get("shows_as"), "next_move": m.get("next_move")}
                              for m in topic["mistakes"][:MISTAKES_PER_TOPIC]],
             }
-        benchmarks.append({**benchmark, "topics": ids})
-    strands = {code: reference["strands"][code] for code in STRAND_ORDER if code in reference["strands"]}
-    descriptions = reference.get("standard_descriptions", {})
-    pages = reference.get("standard_pages", {})
-    details = {code: {"description": descriptions.get(code, ""), "page": pages.get(code)} for code in reference["standards"]}
-    alignment = _alignment()
-    linked, order, dropped = links(benchmarks, alignment["benchmarks"])
-    access = load_access(REFERENCE) or {"access_points": {}, "source": {}, "practice_pages": {}}
-    points = {}
-    for code, point in access["access_points"].items():
-        points.setdefault(point["benchmark"], []).append([code, point["page"]])
-    return {
-        "grades": sorted({b["grade"] for b in benchmarks}),
-        "strands": strands,
-        "standards": reference["standards"],
-        "benchmarks": benchmarks,
-        "topics": used,
-        "details": details,
-        "links": linked,
-        "order": order,
-        "alignment": {**alignment["source"], "dropped": dropped},
-        "source": reference["source"],
-        "access": points,
-        "accessPdf": access["source"].get("access_points", ""),
-        "practices": [{"code": code, "words": words[0], "page": access["practice_pages"].get(code)} for code, words in PRACTICES.items()],
+    return used
+
+
+class _Links:
+    """Links kept short: one to a page of a document the framework links many times is [document, page], the document
+    named once in docs; any other link is itself."""
+
+    def __init__(self):
+        self.docs = []
+
+    def __call__(self, url):
+        base, page = url.rsplit("#page=", 1) if "#page=" in url else (url, "")
+        if not page.isdigit():
+            return url
+        if base not in self.docs:
+            self.docs.append(base)
+        return [self.docs.index(base), int(page)]
+
+
+def _prefix(codes):
+    """The start every code of a framework shares, up to a separator (MA. for Florida's), which a card leaves out."""
+    common = codes[0] if codes else ""
+    for code in codes[1:]:
+        while not code.startswith(common):
+            common = common[:-1]
+    cut = max(common.rfind(mark) for mark in ".-(") + 1
+    return common[:cut]
+
+
+def framework(book, mapping=None):
+    """One framework's map: its levels, domains, clusters (the cards) and standards, each standard's access points and
+    the framework's practices, and what the kit holds beside its catalog. A framework whose terms keep its wording off a
+    page (text_on_pages) has its codes and links on the map and not its words."""
+    bands, domains, clusters, rows = lookup.outline(book)
+    text, link = book.text_on_pages, _Links()
+    benchmarks = [{"code": row["code"], "grade": row["band"], "strand": row["domain"], "standard": row["cluster"],
+                   "summary": row["text"] if text else "", "link": link(row["url"])} for row in rows]
+    used = _ideas(benchmarks, mapping_on_disk(book.id) if mapping is None else mapping)
+    access = {}
+    for entry in book.entries:
+        if entry["kind"] == "access_point" and entry.get("parent"):
+            access.setdefault(entry["parent"], []).append([entry["code"], link(book.link(entry))])
+    source = book.data["source"]
+    members = {}
+    for row in rows:
+        members.setdefault(row["cluster"], []).append(row["code"])
+    # A cluster is shown by its own code where the catalog lists its clusters, else by its first and last standards'.
+    shown = {code: code if code in book.clusters_by_code else " – ".join(dict.fromkeys((codes[0], codes[-1]))) for code, codes in members.items()}
+    heading = book.heading("standards", "en") or ""
+    out = {
+        "id": book.id, "name": book.name, "short": book.data["short_name"], "text": text,
+        # What the framework calls one of its standards, as its heading words them: Florida's are benchmarks.
+        "noun": "benchmark" if heading.endswith("benchmarks") else "standard",
+        "prefix": _prefix([row["code"] for row in rows]),
+        "source": {"document": source["document"], "url": source["url"], "pdf": source.get("pdf", "")},
+        "grades": list(bands), "gradeNames": bands, "strands": domains,
+        # A card's title is its cluster's name, or its domain's where the framework's wording stays off the page.
+        "standards": {code: one["name"] if text else domains.get(one["domain"], "") or bands[one["band"]] for code, one in clusters.items()},
+        "details": {code: {"grade": one["band"], "strand": one["domain"], "code": shown[code], "description": one["text"] if text else "",
+                           **({"link": link(one["url"])} if one["url"] else {})} for code, one in clusters.items()},
+        "benchmarks": benchmarks, "topics": used, "access": access,
+        # Every practice, each once: one the catalog gives a level or a course belongs to that level's map (grade).
+        "practices": [{"code": entry["code"], "words": book.summary(entry, "en"), "link": link(book.link(entry)),
+                       **({"grade": lookup.band(entry)} if lookup.band(entry) else {})}
+                      for entry in book.entries if entry["kind"] == "practice"],
     }
+    out["docs"] = link.docs
+    alignment = _sidecar(book.id, "alignment", None)
+    if alignment:
+        place = {code: list(bands).index(one["band"]) for code, one in clusters.items()}
+        linked, order, dropped = links(benchmarks, alignment["benchmarks"], place.get, lambda code: "-" in clusters[code]["band"])
+        out.update(links=linked, order=order, alignment={**alignment["source"], "dropped": dropped})
+    return out
+
+
+def data(mapping=None, frameworks=None):
+    """The map's data: each framework's map, in the order the kit lists them. mapping: Florida's benchmark-to-topic
+    mapping in place of the one on disk."""
+    books = [lookup.catalog(one) for one in (frameworks or lookup.installed())]
+    return {"frameworks": [framework(book, mapping if book.id == lookup.FLORIDA else None) for book in books]}
 
 
 def _safe_json(value):
@@ -179,21 +230,22 @@ def _safe_json(value):
 
 BODY = """<div class="map-wrap">
   <header class="map-head">
-    <p class="eyebrow">Florida B.E.S.T. Mathematics · kindergarten to high school</p>
+    <p class="eyebrow" id="map-eyebrow"></p>
     <h1>Standards Map</h1>
-    <p class="lede">Choose what to teach. Cards shows each standard with a link to its page in Florida's official document;
-    Connections shows how the standards build on one another from kindergarten to high school. Open a standard to see its benchmarks
-    and the mistakes students commonly make with them. Each mistake can become a lesson pack: copy the request and give it to
-    the Teacher Kit.</p>
+    <p class="lede">Choose what to teach. Cards shows each group of standards with a link to its source; where the kit
+    has a framework's links between its standards, Connections shows how they build on one another across the grades.
+    Open a card to see its standards and the mistakes students commonly make with them, where the kit has them. Each
+    can become a lesson pack: copy the request and give it to the Teacher Kit.</p>
   </header>
   <div class="map-tools">
+    <label class="search" id="map-frameworks" hidden><span>Framework</span><select id="map-framework"></select></label>
     <div class="seg views" role="group" aria-label="View">
       <button type="button" data-view="cards" aria-pressed="true">Cards</button>
       <button type="button" data-view="connections" aria-pressed="false">Connections</button>
     </div>
-    <label class="search"><span>Find</span><input id="map-search" type="search" placeholder="ratio, fractions, area, MA.6.AR.3" autocomplete="off"></label>
+    <label class="search"><span>Find</span><input id="map-search" type="search" placeholder="ratio, fractions, area, a code" autocomplete="off"></label>
     <div class="chips" role="group" aria-label="Grades" id="map-grades"></div>
-    <div class="chips" role="group" aria-label="Strands" id="map-strands"></div>
+    <div class="chips" role="group" aria-label="Domains" id="map-strands"></div>
   </div>
   <div id="map-cards"></div>
   <section id="map-graph" aria-label="How the standards connect across the grades" hidden></section>
@@ -206,9 +258,9 @@ BODY = """<div class="map-wrap">
 </aside>"""
 
 
-def build(mapping=None, fragment=False):
+def build(mapping=None, fragment=False, frameworks=None):
     """Return the map page as text."""
-    payload = data(mapping if mapping is not None else mapping_on_disk())
+    payload = data(mapping, frameworks)
     css = (WEB / "map.css").read_text(encoding="utf-8")
     script = code_safe((WEB / "map.js").read_text(encoding="utf-8"))
     head = "\n".join([
@@ -231,10 +283,12 @@ def main(arguments):
     parser = argparse.ArgumentParser(description="Build the standards map.")
     parser.add_argument("--out", default="standards-map.html")
     parser.add_argument("--fragment", action="store_true", help="write the page as an artifact: no <html>, <head> or <body>")
+    parser.add_argument("--framework", action="append", help="the framework to map, by its id (lookup.py frameworks lists "
+                                                             "them); give it more than once for several. Every one when left out.")
     options = parser.parse_args(arguments)
     try:
-        page = build(fragment=options.fragment)
-    except (MapError, OSError, KeyError) as error:
+        page = build(fragment=options.fragment, frameworks=options.framework)
+    except (MapError, OSError, KeyError, lookup.CatalogError) as error:
         print(f"MAP NOT BUILT. {error}")
         return 1
     Path(options.out).write_text(page, encoding="utf-8")

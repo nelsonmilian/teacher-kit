@@ -147,7 +147,7 @@ dialog::backdrop {background:#0e263871}
         <rect x="17" y="17" width="13" height="13" rx="3"/>
         <path d="m18 7 4 4 7-9" stroke="white" stroke-width="3" fill="none"/>
       </svg>
-      <strong>Teacher Kit</strong><span>Florida B.E.S.T. math</span>
+      <strong>Teacher Kit</strong><span id="framework"></span>
     </div>
     <div>
       <a download href="matrix.csv">Matrix CSV</a>
@@ -222,6 +222,7 @@ dialog::backdrop {background:#0e263871}
 const data = <!-- DATA -->;
 const byId = id => document.getElementById(id);
 const {rows, forms, cases} = data;
+byId("framework").textContent = data.source.name;
 const labels = {...data.labels, mixed:"Pass + review", rubric:"Any teacher review"};
 const isMixed = (r,f) => r.cells[f] === "pass" && r.reviewForms.includes(f);
 const displayState = (r,f) => isMixed(r,f) ? "mixed" : r.cells[f];
@@ -309,12 +310,12 @@ function helperExample() {
   add(panel,"strong","Rust / WASM");
   add(panel,"code",h.dsl);
   add(box,"p",h.source + " · " + h.passed + " of " + h.examples + " examples passed.");
-  if (h.code.startsWith("MA.")) link(box,"See " + h.code + " · " + capitalize(h.form),"#" + h.code + "/" + h.form);
+  if (rows.some(r => r.code === h.code)) link(box,"See " + h.code + " · " + capitalize(h.form),"#" + route(h.code, h.form));
   else add(box,"p","Additional computational check outside the benchmark totals.");
 }
 byId("helper").addEventListener("input",helperExample);
 helperExample();
-byId("catalog").append("Benchmark summaries are Teacher Kit’s abridgments. Consult ");
+byId("catalog").append((rows.some(r => r.summary) ? "Summaries are Teacher Kit’s abridgments. " : "") + "Consult ");
 link(byId("catalog"), data.source.document, data.source.url);
 byId("catalog").append(" for the complete requirements. Catalog read on " + data.source.read_on + ".");
 add(byId("hashes"), "p", "SHA-256 fingerprints");
@@ -358,7 +359,7 @@ function draw(event) {
       if ((firstForm && firstForm !== form) || !matches(row,form,status)) btn.classList.add("dim");
       btn.tabIndex = -1;
       if (!firstButton && !btn.classList.contains("dim")) firstButton = btn;
-      btn.dataset.route = row.code + "/" + form;
+      btn.dataset.route = route(row.code, form);
       btn.title = row.code + " · " + capitalize(form) + " · " + labels[state];
       btn.setAttribute("aria-label", btn.title);
     }
@@ -422,8 +423,20 @@ function checks(parent, label, engine, source) {
   }
   if (engine.notes.length) add(details, "p", engine.notes.join(" "), "notes");
 }
+// A cell's address: its standard's code and its form, each encoded, so a code with a slash, a percent sign or a §
+// in it is read back as it was written. A Florida code is its own address, as before.
+function route(code, form) {
+  return encodeURIComponent(code) + "/" + encodeURIComponent(form);
+}
 function inspect() {
-  const [code, form] = location.hash.slice(1).split("/");
+  const [written = "", shape = ""] = location.hash.slice(1).split("/");
+  let code = "", form = "";
+  try {
+    code = decodeURIComponent(written);
+    form = decodeURIComponent(shape);
+  } catch {
+    // An address with a broken escape names no cell.
+  }
   const row = rows.find(r => r.code === code);
   if (!row || !forms.includes(form)) {
     if (drawer.open) drawer.close();
@@ -435,9 +448,11 @@ function inspect() {
   add(body, "p", data.strands[row.strand] + " · Grade " + row.grade);
   add(body, "p", row.standard + " · " + standards.get(row.standard).summary);
   add(body, "h2", row.summary);
-  const pdf = link(body,"Florida B.E.S.T. · p. " + row.page + " ↗",data.source.pdf + "#page=" + row.page);
-  pdf.target = "_blank";
-  pdf.rel = "noopener";
+  if (row.link) {
+    const source = link(body,data.source.short + (row.page ? " · p. " + row.page : "") + " ↗",row.link);
+    source.target = "_blank";
+    source.rel = "noopener";
+  }
   badge(add(body,"div",null,"indicator"), displayState(row,form));
   const examples = row.examples.map(i => cases[i]).filter(c => c.form === form);
   const naReason = row.naReasons && row.naReasons[form];
@@ -465,7 +480,7 @@ function inspect() {
   const others = forms.filter(f => f !== form && row.cells[f] !== "untested" && row.cells[f] !== "na");
   if (others.length) {
     add(body,"h3","Other examples for this benchmark");
-    for (const f of others) link(body,capitalize(f),"#" + code + "/" + f);
+    for (const f of others) link(body,capitalize(f),"#" + route(code, f));
   }
   if (!drawer.open) drawer.showModal();
   drawer.scrollTop = 0;

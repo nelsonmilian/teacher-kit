@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.NSO.2.1", "MA.912.AR.3.2", "MA.912.T.2.3", "MA.912.T.1.8"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.2.1", "MA.912.AR.3.2", "MA.912.T.2.3", "MA.912.T.1.8"]
 
 [title]
 en = "Complex numbers and exact trigonometry"

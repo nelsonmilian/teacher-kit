@@ -12,14 +12,15 @@ from pathlib import Path
 
 import capabilities
 import examples as packs
+import lookup  # the kit's catalogs: examples puts src on the path
 from capabilities import work_plan
 from files import HERE, OUT, ROOT, WASM, digest, write_json
 from reviewed import DRAFT, REVIEW, entry
 from rust_proof.verify import BRIDGES, CLAIMS, THEOREMS, validate_record
 
-SOURCE = ROOT/"reference/best-math.json"
+SOURCE = lookup.STANDARDS/f"{lookup.FLORIDA}.json"
 STATED = HERE/"rust_proof/Claims.lean"
-PDF = "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf"
+PDF = json.loads(SOURCE.read_text())["source"]["pdf"]
 
 # The claims of the statement list, as the map names them. The runner has Lean's comparator judge each one.
 PROOFS = {name.replace("_", " "): pair for name, pair in CLAIMS.items()}
@@ -56,8 +57,19 @@ def generic(row):
     return isinstance(row.get("examples"), dict)
 
 
+def florida():
+    """Florida's benchmarks as the review reads them, from the kit's catalog: each with its grade (K is 0, high school
+    912), strand, standard, wording and page in the edition; each standard's title; and the page each standard begins on."""
+    _, _, clusters, rows = lookup.outline(lookup.catalog(lookup.FLORIDA))
+    grade = lambda band: {"K": 0, "9-12": 912}[band] if band in ("K", "9-12") else int(band)
+    return dict(benchmarks=[dict(code=row["code"], grade=grade(row["band"]), strand=row["domain"], standard=row["cluster"],
+                                 summary=row["text"], page=row["page"]) for row in rows],
+                standards={code: one["name"] for code, one in clusters.items()},
+                standard_pages={code: int(one["url"].rsplit("#page=", 1)[1]) for code, one in clusters.items()})
+
+
 def build():
-    source = json.loads(SOURCE.read_text())
+    source = florida()
     codes = {b["code"]: b for b in source["benchmarks"]}
     parents = {code.rpartition(".")[0] for code in REVIEW}
     selected = {key for key, b in codes.items() if b["standard"] in parents}

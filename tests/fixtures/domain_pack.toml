@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.AR.3.1"]
 langs = ["en"]
 title = { en = "Which roots are allowed?" }
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.3.1"]
 
 [example]
 answer = "2, 3"

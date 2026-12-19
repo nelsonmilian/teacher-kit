@@ -211,7 +211,7 @@ def test_a_lock_with_no_owner_blocks_only_while_a_call_could_still_be_running(tm
 def queue():
     """Every standard in the catalog, with the summaries standing in for Florida's text."""
     data = standards.build()
-    pages = {b["code"]:b["page"] for b in json.loads(standards.SOURCE.read_text())["benchmarks"]}
+    pages = {b["code"]:b["page"] for b in standards.florida()["benchmarks"]}
     parts = {row["code"]:dict(code=row["code"],page=pages[row["code"]],count=0,source=row["summary"])
              for row in data["rows"]}
     return data, parts, dispatch.pending(data, dispatch.action_jobs(parts))

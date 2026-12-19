@@ -28,7 +28,7 @@ const typesets = (answer, show_as) => { const one = stated(answer, show_as); ret
 const EXAMPLE = { answer: "5", check: "2 + 3", text: { en: "2 + 3?", es: "¿2 + 3?" }, steps: { en: ["Add.", "So {}."], es: ["Suma.", "Son {}."] } };
 function packOf(problem, more = {}) {
   const langs = more.langs || ["en"], said = (words) => Object.fromEntries(langs.map((l) => [l, words]));
-  return { checker: "dsl", langs, grade: 5, benchmarks: ["MA.4.FR.2.2"], title: said("T"), example: EXAMPLE, ...more,
+  return { checker: "dsl", langs, grade: 5, title: said("T"), example: EXAMPLE, ...more,
     problem: [{ id: "p1", level: "practice", hints: said(["A.", "B.", "C."]), solution: said(["One.", "So {}."]), work: said("Work."), ...problem,
       text: typeof problem.text === "string" ? said(problem.text) : problem.text }] };
 }

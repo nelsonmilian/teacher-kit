@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.T.1.1", "MA.912.AR.5.4", "MA.912.F.3.7", "MA.912.C.2.4", "MA.912.C.3.1"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.1.1", "MA.912.AR.5.4", "MA.912.F.3.7", "MA.912.C.2.4", "MA.912.C.3.1"]
 
 [title]
 en = "Answers that are not polynomials"

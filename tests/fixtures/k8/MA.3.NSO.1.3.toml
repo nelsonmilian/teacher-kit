@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 3
-benchmarks = ["MA.3.NSO.1.3"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.3.NSO.1.3"]
 
 [title]
 en = "Ordering and comparing numbers to 10,000"

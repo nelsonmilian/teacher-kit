@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 8
-benchmarks = ["MA.8.NSO.1.5"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.8.NSO.1.5"]
 
 [title]
 en = 'Move the decimal, keep the value'

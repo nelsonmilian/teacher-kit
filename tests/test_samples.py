@@ -40,17 +40,15 @@ def _standards(path):
 
 @pytest.mark.parametrize("sample", SAMPLES, ids=lambda sample: sample.name)
 def test_the_sample_is_well_formed_and_names_the_standards_it_works_to(sample):
-    warnings = []
-    pack, citations = pack_file.load_cited(sample / "pack.toml", warnings=warnings)
-    assert citations["format_version"] == 2 and warnings == [], "the samples show the format the guides teach, with nothing legacy"
+    pack, citations = pack_file.load_cited(sample / "pack.toml")
+    assert citations["format_version"] == 2, "the samples show the format the guides teach"
     assert _standards(sample / "pack.toml") or pack.get("standard")
 
 
 @pytest.mark.parametrize("plan", sorted(ROOT.glob("samples/*/plan.toml")), ids=lambda plan: plan.parent.name)
 def test_each_sample_plan_is_written_in_version_two(plan):
-    warnings = []
-    lesson_plan.load(plan, warnings=warnings)
-    assert tomllib.loads(plan.read_text(encoding="utf-8"))["format_version"] == 2 and warnings == []
+    lesson_plan.load(plan)
+    assert tomllib.loads(plan.read_text(encoding="utf-8"))["format_version"] == 2
 
 
 def test_one_sample_has_things_to_do_and_to_print_and_works_to_a_standard_from_outside_the_benchmarks():

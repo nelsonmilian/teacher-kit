@@ -26,7 +26,7 @@ import capabilities
 from files import HERE, ROOT, WASM, digest
 
 sys.path.insert(0, str(ROOT/"src"))
-import lookup  # noqa: E402  the kit's catalogs, which say what a pack cites in any format version
+import lookup  # noqa: E402  the kit's catalogs, which say what a pack cites
 from rust_proof.verify import CLAIMS
 
 PACKS = ROOT/"tests/fixtures/k8"
@@ -50,14 +50,14 @@ def pack_path(code):
 
 
 def cited(path):
-    """The standards a pack cites, codes only, as the catalogs resolve them: format version 1's benchmarks or version
-    2's [cite], from any framework. A practice is not a standard the pack is for. None where it cites none."""
+    """The standards a pack cites, as the catalogs resolve them from its [cite]: each (framework, code), since two
+    frameworks may share a code. A practice is not a standard the pack is for. None where it cites none."""
     table = tomllib.loads(path.read_text(encoding="utf-8"))
-    version, said = lookup.format_version(table, path.name)
-    cite, wrong = lookup.citations(table, version or 1, "pack")
+    _, said = lookup.format_version(table, path.name)
+    cite, wrong = lookup.citations(table) if not said else ({}, [])
     if said or wrong:
         raise ValueError(f"{path.name}: {said or ' '.join(wrong)}")
-    codes = [one["code"] for _, entries in lookup.resolve(cite) for one in entries if one["kind"] in lookup.CONTENT]
+    codes = [(book.id, one["code"]) for book, entries in lookup.resolve(cite) for one in entries if one["kind"] in lookup.CONTENT]
     return codes or None
 
 
@@ -205,8 +205,10 @@ def check(row, bound, found):
     # The pack is this benchmark's own, and the review has read every problem in it.
     if pack.get("checker") != "dsl":
         refuse('the pack needs checker = "dsl", so the proved engine works its answers out')
-    if found["cites"] != [code]:
-        refuse(f"the pack cites {found['cites']}. It has to cite this benchmark alone")
+    # The review is of Florida's benchmarks: a pack citing the same code of another framework is not one of them.
+    if found["cites"] != [(lookup.FLORIDA, code)]:
+        said = ", ".join(f"{one} of {framework}" for framework, one in found["cites"] or ())
+        refuse(f"the pack cites {said or 'no standard'}. It has to cite this benchmark of {lookup.FLORIDA} alone")
     problems = {p["id"]: p for p in pack.get("problem", [])}
     if any(p.get("part") for p in problems.values()):
         refuse("a problem in parts has no single checked answer to bind")

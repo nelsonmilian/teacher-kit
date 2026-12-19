@@ -47,14 +47,23 @@ def test_notice_credits_the_source_and_names_both_licences():
 
 
 def best():
-    return json.loads((REFERENCE / "best-math.json").read_text(encoding="utf-8"))
+    """Florida's B.E.S.T. as the reference tests read it, from its catalog: each benchmark with its grade (kindergarten
+    is 0 and high school 912, so grades sort), strand, standard and wording; and each standard's name and page."""
+    catalog = json.loads((REFERENCE / "standards" / "us-fl.best-math-2025.json").read_text(encoding="utf-8"))
+    strands = {domain["name"]: domain["code"] for domain in catalog["domains"]}
+    grade = lambda levels: 0 if levels == ["K"] else 912 if levels == ["9", "10", "11", "12"] else int(levels[0])
+    return dict(source=catalog["source"], strands={domain["code"]: domain["name"] for domain in catalog["domains"]},
+                standards={cluster["code"]: cluster for cluster in catalog["clusters"]},
+                benchmarks=[dict(code=entry["code"], grade=grade(entry["levels"]), strand=strands[entry["domain"]],
+                                 standard=entry["code"].rsplit(".", 1)[0], summary=entry["text"])
+                            for entry in catalog["entries"] if entry["kind"] == "standard"])
 
 
 def test_best_map_has_every_benchmark_the_official_document_defines_from_kindergarten_to_high_school():
     per_grade = {}
     for benchmark in best()["benchmarks"]:
         per_grade[benchmark["grade"]] = per_grade.get(benchmark["grade"], 0) + 1
-    # Kindergarten is grade 0 in the data, so grades sort; its codes are Florida's own, MA.K.
+    # Kindergarten's codes are Florida's own, MA.K; high school's are MA.912.
     assert per_grade == {0: 22, 1: 26, 2: 27, 3: 34, 4: 39, 5: 36, 6: 40, 7: 34, 8: 40, 912: 337}
 
 
@@ -69,7 +78,6 @@ def test_every_benchmark_entry_is_consistent_with_its_own_code():
         _, grade, strand, *_ = benchmark["code"].split(".")  # high school codes are MA.912, kindergarten MA.K
         assert (0 if grade == "K" else int(grade)) == benchmark["grade"] and strand == benchmark["strand"]
         assert strand in reference["strands"] and benchmark["standard"] in reference["standards"]
-        assert benchmark["code"].startswith(benchmark["standard"] + ".")
         assert 0 < len(benchmark["summary"].split()) <= 25
 
 
@@ -80,7 +88,8 @@ def test_best_map_says_where_it_came_from():
 def test_every_standard_has_a_name_a_description_a_page_and_at_least_one_benchmark():
     reference = best()
     used = {benchmark["standard"] for benchmark in reference["benchmarks"]}
-    assert set(reference["standards"]) == used == set(reference["standard_descriptions"]) == set(reference["standard_pages"])
+    assert set(reference["standards"]) == used
+    assert all(one["name"] and one["text"] and "#page=" in one["url"] for one in reference["standards"].values())
     assert {"MA.K.NSO.1", "MA.1.FR.1", "MA.2.GR.2"} <= used
 
 

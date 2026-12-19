@@ -1,7 +1,10 @@
+format_version = 2
 checker = "dsl"
 grade = "K"
 sheet = "young"
-benchmarks = ["MA.K.AR.1.2"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.K.AR.1.2"]
 
 [title]
 en = "Find the part that repeats"

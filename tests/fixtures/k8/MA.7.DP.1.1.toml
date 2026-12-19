@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 7
-benchmarks = ["MA.7.DP.1.1"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.7.DP.1.1"]
 
 [title]
 en = "Which measure fits the data?"

@@ -14,8 +14,15 @@ const EXAMPLE = {
   steps: { en: ["Both are fifths, so count the fifths: 2 + 3 = 5 fifths.", "5 fifths make one whole."],
            es: ["Los dos son quintos: 2 + 3 = 5 quintos.", "5 quintos forman un entero."] }
 };
+// What pack_file.py resolves a pack's citations to, framework by framework: here one framework, with no heading of its
+// own, so the pack's own word heads its standards and its practices.
+function cites(standards, practices = [], links = {}, chapters = undefined) {
+  const codes = (list) => ({ codes: list.map((code) => ({ code, link: links[code] })) });
+  return { groups: [{ framework: "us-fl.best-math-2025", ...(standards.length ? { standards: codes(standards) } : {}),
+                      ...(practices.length ? { practices: codes(practices) } : {}) }], ...(chapters ? { chapters } : {}) };
+}
 const PACK = {
-  grade: 4, benchmarks: ["MA.4.FR.2.2"], example: EXAMPLE, langs: ["en", "es"],
+  grade: 4, citations: cites(["MA.4.FR.2.2"]), example: EXAMPLE, langs: ["en", "es"],
   title: { en: "Adding fifths", es: "Sumar quintos" },
   focus: { en: "Adds the denominators too.", es: "Suma tambien los denominadores." },
   problem: [
@@ -613,12 +620,12 @@ test("the styles for a young sheet are scoped to it, so the sheet for older chil
 /* ---------- a book for young children: a cover, one activity to a page, the answers at the back ---------- */
 
 const BOOK = {
-  grade: "K", sheet: "book", langs: ["en", "es"], benchmarks: ["MA.K.NSO.1.1", "MA.K.GR.1.1"],
+  grade: "K", sheet: "book", langs: ["en", "es"],
+  citations: cites(["MA.K.NSO.1.1", "MA.K.GR.1.1"], [], {}, { count: [{ code: "MA.K.NSO.1.1" }], shapes: [{ code: "MA.K.GR.1.1" }] }),
   title: { en: "Lila counts", es: "Lila cuenta" },
   for_adult: { en: "Read each page aloud.", es: "Lea cada página en voz alta." },
   cover: { figure: { scene: [{ thing: "house", at: [3, 2], size: 3 }], room: [6, 4] }, subtitle: { en: "Count and draw", es: "Contar y dibujar" } },
-  chapter: [{ id: "count", title: { en: "Counting", es: "Contamos" }, benchmarks: ["MA.K.NSO.1.1"] },
-            { id: "shapes", title: { en: "Shapes", es: "Figuras" }, benchmarks: ["MA.K.GR.1.1"] }],
+  chapter: [{ id: "count", title: { en: "Counting", es: "Contamos" } }, { id: "shapes", title: { en: "Shapes", es: "Figuras" } }],
   problem: [
     { ...YOUNG.problem[0], chapter: "count", story: { en: "Lila meets frogs by the pond.", es: "Lila ve ranas junto al estanque." },
       for_adult: { en: "Counting to 4.", es: "Contar hasta 4." } },
@@ -791,25 +798,25 @@ test("a standard from anywhere is named at the foot of each sheet, by its code o
   const pack = { ...ENGLISH, standard: OTHER };
   assert.deepEqual(P.cited(pack), ["MA.4.FR.2.2", "K.CC.B.4", "Our school's <b>pre-K</b> goals"]);
   assert.deepEqual(P.cited(ENGLISH), ["MA.4.FR.2.2"]);
-  assert.deepEqual(P.cited({ ...ENGLISH, benchmarks: undefined }), []);
+  assert.deepEqual(P.cited({ ...ENGLISH, citations: undefined }), []);
   const foot = sheet("en", pack).match(/<footer class="foot"><span>(.*?)<\/span>/)[1];
   assert.equal(foot, "MA.4.FR.2.2 · K.CC.B.4 · Our school's &lt;b&gt;pre-K&lt;/b&gt; goals");
 });
 test("the key prints each such standard in full: its code, its wording and whose it is", () => {
   const page = key("en", { ...ENGLISH, standard: OTHER });
-  // A pack drawn without the citations pack_file.py resolves has the kit's neutral words; a catalog names its own.
+  // A framework with no heading of its own is headed with the kit's neutral words; a catalog names its own.
   assert.ok(page.includes("Standards: MA.4.FR.2.2"));
   assert.ok(!page.includes("Florida"));
   assert.match(page, /<div class="standards small"><p><b>Standards<\/b><\/p>/);
   assert.ok(page.includes("<li><b>K.CC.B.4</b> Connect counting to cardinality. <i>Common Core State Standards for Mathematics</i></li>"));
   assert.ok(page.includes("<li>Counts a group of up to ten things &amp; says how many. <i>Our school's &lt;b&gt;pre-K&lt;/b&gt; goals</i></li>"));
   assert.ok(!key("en", ENGLISH).includes('class="standards'), "a pack with none prints no such heading");
-  const practised = { ...ENGLISH, practices: ["MA.K12.MTR.6.1"] };
+  const practised = { ...ENGLISH, citations: cites(["MA.4.FR.2.2"], ["MA.K12.MTR.6.1"]) };
   assert.ok(key("en", practised).includes("Thinking and reasoning practices: MA.K12.MTR.6.1"));
-  assert.ok(key("es", { ...only(PACK, "es"), langs: ["es"], practices: ["MA.K12.MTR.6.1"] }).includes("Prácticas de pensamiento y razonamiento: MA.K12.MTR.6.1"));
+  assert.ok(key("es", { ...only(PACK, "es"), langs: ["es"], citations: cites(["MA.4.FR.2.2"], ["MA.K12.MTR.6.1"]) }).includes("Prácticas de pensamiento y razonamiento: MA.K12.MTR.6.1"));
   assert.deepEqual(P.cited(practised), ["MA.4.FR.2.2", "MA.K12.MTR.6.1"]);
   assert.ok(!key("en", ENGLISH).includes("reasoning practices"), "a pack with none prints no such line");
-  const alone = key("en", { ...ENGLISH, benchmarks: [], standard: OTHER });
+  const alone = key("en", { ...ENGLISH, citations: undefined, standard: OTHER });
   assert.ok(!alone.includes("Florida B.E.S.T.") && alone.includes("K.CC.B.4"));
 });
 test("a language the kit does not ship gives the word for standards only when the pack cites one", () => {
@@ -1034,7 +1041,7 @@ test("a picture's label on the worksheet leaves out the problem's answer, and a 
 
 test("a drill sheet sets its facts in columns, each with a line for the answer, and keeps the scores on a chart", () => {
   const facts = [["7 \\times 9", "63"], ["56 \\div 8", "7"], ["6 \\times 8", "48"]];
-  const drill = { grade: 3, benchmarks: ["MA.3.NSO.2.4"], langs: ["en", "es"], sheet: "drill", minutes: 3, title: { en: "Facts", es: "Datos" },
+  const drill = { grade: 3, citations: cites(["MA.3.NSO.2.4"]), langs: ["en", "es"], sheet: "drill", minutes: 3, title: { en: "Facts", es: "Datos" },
     problem: facts.map(([shown, answer], n) => ({ id: "f" + (n + 1), answer, check: "return 1;", text: { en: "\\(" + shown + " =\\)", es: "\\(" + shown + " =\\)" } })) };
   const page = P.worksheet(drill, "both");
   assert.equal((page.match(/<ol class="drill" style="--across: \d">([\s\S]*?)<\/ol>/)[1].match(/<li>/g) || []).length, 3);
@@ -1093,10 +1100,10 @@ test("orientation, book styles, frames, chapter opener pages, custom CSS and cus
 
   // Book with landscape, storybook style, double frame, chapter opener pages, and 6-up answers.
   const bookPack = {
-    grade: "K", sheet: "book", paper: "letter", langs: ["en"], benchmarks: ["MA.K.NSO.1.1"],
+    grade: "K", sheet: "book", paper: "letter", langs: ["en"], citations: cites(["MA.K.NSO.1.1"], [], {}, { one: [{ code: "MA.K.NSO.1.1" }] }),
     title: { en: "Landscape Book" },
     layout: { orientation: "landscape", style: "storybook", frame: "rounded", chapter_pages: true, answers_per_page: 6 },
-    chapter: [{ id: "one", title: { en: "Chapter One" }, benchmarks: ["MA.K.NSO.1.1"], art: { image: TINY_PNG, alt: { en: "Chap art" } } }],
+    chapter: [{ id: "one", title: { en: "Chapter One" }, art: { image: TINY_PNG, alt: { en: "Chap art" } } }],
     problem: [{ id: "p1", chapter: "one", answer: "3", check: "return figure.objects;", figure: { objects: 3, as: "apple" },
       art: { image: TINY_PNG, alt: { en: "Scene" } }, story: { en: "A story." }, text: { en: "Count." } }]
   };
@@ -1140,8 +1147,7 @@ test("one_per_page, work_space, numbered multi-examples and clickable standard l
   const URL_MTR = "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf#page=14";
   const pack = {
     ...ENGLISH,
-    practices: ["MA.K12.MTR.2.1"],
-    benchmark_links: { "MA.4.FR.2.2": URL_BENCH, "MA.K12.MTR.2.1": URL_MTR, "BAD": "javascript:alert(1)" },
+    citations: cites(["MA.4.FR.2.2"], ["MA.K12.MTR.2.1"], { "MA.4.FR.2.2": URL_BENCH, "MA.K12.MTR.2.1": URL_MTR }),
     example: [ENGLISH.example, ENGLISH.example],
     layout: { one_per_page: true, work_space: "blank" }
   };
@@ -1168,5 +1174,5 @@ test("one_per_page, work_space, numbered multi-examples and clickable standard l
   assert.ok(!noWork.includes('class="work'));
   const lined = P.worksheet({ ...ENGLISH, layout: { work_space: "lined" } }, "en");
   assert.ok(lined.includes('class="work work-lined"'));
-  assert.ok(!P.worksheet({ ...ENGLISH, benchmarks: ["BAD"], benchmark_links: { BAD: "javascript:alert(1)" } }, "en").includes("javascript:"));
+  assert.ok(!P.worksheet({ ...ENGLISH, citations: cites(["BAD"], [], { BAD: "javascript:alert(1)" }) }, "en").includes("javascript:"));
 });

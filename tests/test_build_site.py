@@ -67,6 +67,7 @@ def test_the_front_page_says_what_each_sample_is_for(tmp_path):
 
 
 PRE_K = '''
+format_version = 2
 grade = "PK"
 sheet = "young"
 langs = ["en"]

@@ -1,12 +1,14 @@
 # A drill sheet: short facts the student already knows how to work out, done against the clock, with a chart
 # for the score. Each fact has its answer and its check, and nothing else: no hints, no solution, no work line.
+format_version = 2
 checker = "dsl"
 grade = 3
-benchmarks = ["MA.3.NSO.2.4"]
-practices = ["MA.K12.MTR.3.1"]
 langs = ["en", "es"]
 sheet = "drill"
 minutes = 3
+
+[cite]
+"us-fl.best-math-2025" = ["MA.3.NSO.2.4", "MA.K12.MTR.3.1"]
 
 [title]
 en = "Facts in three minutes"

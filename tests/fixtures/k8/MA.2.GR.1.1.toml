@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 2
-benchmarks = ["MA.2.GR.1.1"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.2.GR.1.1"]
 
 [title]
 en = "Naming and drawing figures by their sides"

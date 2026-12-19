@@ -14,7 +14,8 @@ SCRIPT = Path(build_page.__file__)
 
 PACK = '''
 grade = 6
-benchmarks = ["MA.6.AR.3.3"]
+format_version = 2
+cite = { "us-fl.best-math-2025" = ["MA.6.AR.3.3"] }
 theme = "football"
 [title]
 en = "Game plan"
@@ -322,7 +323,8 @@ def test_the_page_inlines_banner_and_thing_image_stamps_as_data_uris(tmp_path):
 grade = "K"
 sheet = "young"
 langs = ["en"]
-benchmarks = ["MA.K.NSO.1.1"]
+format_version = 2
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1"] }
 
 [theme]
 base = "classic"
@@ -435,7 +437,8 @@ def test_build_supports_orientation_css_and_custom_book_layout_script(tmp_path):
 grade = "K"
 sheet = "book"
 langs = ["en"]
-benchmarks = ["MA.K.NSO.1.1"]
+format_version = 2
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1"] }
 
 [title]
 en = "Custom Layout Book"

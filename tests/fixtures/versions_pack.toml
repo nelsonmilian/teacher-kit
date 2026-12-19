@@ -1,10 +1,13 @@
 # Two versions of one quiz, for a retake: version B is the same problems with other numbers. Each problem's words,
 # hints and steps are written with {given.NAME}, so they follow its numbers; each version states its own answer,
 # and check_answers.mjs works out the answer of every version.
+format_version = 2
 checker = "dsl"
 grade = 4
-benchmarks = ["MA.4.NSO.2.2"]
 langs = ["en", "es"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.4.NSO.2.2"]
 
 [title]
 en = "Rows of seats"

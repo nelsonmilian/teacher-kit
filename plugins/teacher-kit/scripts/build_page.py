@@ -264,7 +264,7 @@ def _for_students(pack, on_screen):
 
 
 def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=None, paper=None, langs=None, version=None,
-          students=False, on_screen=False, orientation=None, css_path=None, layout_path=None, warnings=None):
+          students=False, on_screen=False, orientation=None, css_path=None, layout_path=None):
     """Return the page as text. Raise PackError if the pack, the lesson or the story is not usable.
 
     A page plays either a lesson (manim-web, lesson.js) or a story (the story stage, story.js), not both.
@@ -277,7 +277,7 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
         raise PackError("A page plays a lesson or a story: give one or the other.")
     if on_screen and not students:
         raise PackError("--on-screen is for a page for students: give --students too.")
-    pack, citations = pack_file.load_cited(pack_path, version, warnings)
+    pack, citations = pack_file.load_cited(pack_path, version)
     # What the pack cites goes to pages.js, which prints it, and not to the math engine, which check_answers.mjs
     # hands the pack without it.
     pack["citations"] = citations
@@ -395,16 +395,13 @@ def main(arguments):
     parser.add_argument("--students", action="store_true", help="a page to hand to students: the lesson and the worksheet, with no answers on the page")
     parser.add_argument("--on-screen", action="store_true", help="with --students: a box to answer each problem on screen; the page then carries the answers")
     options = parser.parse_args(arguments)
-    warnings = []
     try:
         page = build(options.pack, options.lesson, options.fragment, options.lang, options.story, options.paper,
                      options.langs.split(",") if options.langs else None, options.version, options.students, options.on_screen,
-                     options.orientation, options.css, options.layout, warnings)
+                     options.orientation, options.css, options.layout)
     except (PackError, OSError, lookup.CatalogError) as error:
         print(f"PAGE NOT BUILT. {error}")
         return 1
-    finally:
-        pack_file.say_warnings(warnings)
     out = Path(options.out) if options.out else Path(options.pack).with_name("page.html")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")

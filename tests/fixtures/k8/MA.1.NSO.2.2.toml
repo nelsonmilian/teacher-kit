@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 1
-benchmarks = ["MA.1.NSO.2.2"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.1.NSO.2.2"]
 
 [title]
 en = 'Two parts and a whole'

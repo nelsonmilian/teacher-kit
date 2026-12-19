@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 2
-benchmarks = ["MA.2.GR.2.2"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.2.GR.2.2"]
 
 [title]
 en = 'Perimeter: the distance around'

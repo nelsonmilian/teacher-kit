@@ -1,11 +1,13 @@
+format_version = 2
 checker = "dsl"
 grade = 5
-benchmarks = ["MA.5.FR.2.1"]
-practices = ["MA.K12.MTR.2.1", "MA.K12.MTR.6.1"]
 langs = ["en"]
 who = "class"
 minutes = 45
 method = "explicit"
+
+[cite]
+"us-fl.best-math-2025" = ["MA.5.FR.2.1", "MA.K12.MTR.2.1", "MA.K12.MTR.6.1"]
 
 [title]
 en = "Adding fractions with different denominators"

@@ -9,7 +9,8 @@ import pytest
 import pack_file
 
 GOOD = '''
-benchmarks = ["MA.4.FR.2.2"]
+format_version = 2
+cite = { "us-fl.best-math-2025" = ["MA.4.FR.2.2"] }
 langs = ["en", "es"]
 
 [example]
@@ -43,10 +44,28 @@ es = "Dibuja las dos distancias en una barra de quintos."
 '''
 
 
-def write(tmp_path, body):
+def write(tmp_path, body, versioned=True):
+    """The pack in a file. A pack must say which version of the format it is in, and one that does not is given
+    format_version = 2 here, the version the kit reads, unless versioned is False."""
     path = tmp_path / "pack.toml"
-    path.write_text(body, encoding="utf-8")
+    named = re.search(r"^format_version\s*=", body, re.M)
+    path.write_text(body if named or not versioned else "format_version = 2\n" + body, encoding="utf-8")
     return path
+
+
+CITE = re.search(r"^cite = .*$", GOOD, re.M).group(0)
+
+
+def cites(*codes, practices=()):
+    """A pack's citations of Florida's codes, written on one line as format version 2 reads them: practices are cited
+    beside its standards."""
+    return 'cite = { "us-fl.best-math-2025" = [' + ", ".join(f'"{code}"' for code in codes + tuple(practices)) + "] }"
+
+
+def cited(path):
+    """The codes a pack cites, each framework's in turn, as pack_file.py resolves them."""
+    _, citations = pack_file.load_cited(path)
+    return [code["code"] for group in citations["groups"] for part in ("standards", "practices") for code in group.get(part, {}).get("codes", [])]
 
 
 def test_a_good_pack_loads(tmp_path):
@@ -128,7 +147,8 @@ def only_english(body):
 
 
 HAITIAN = """
-benchmarks = ["MA.4.FR.2.2"]
+format_version = 2
+cite = { "us-fl.best-math-2025" = ["MA.4.FR.2.2"] }
 langs = ["ht"]
 
 [words.ht]
@@ -228,17 +248,17 @@ def test_a_teachers_theme_needs_a_name_only_in_the_packs_own_languages(tmp_path)
 
 def test_a_pack_may_name_a_benchmark_from_kindergarten_to_grade_2(tmp_path):
     for code in ("MA.K.NSO.1.1", "MA.1.FR.1.1", "MA.2.GR.2.2"):
-        assert pack_file.load(write(tmp_path, GOOD.replace('"MA.4.FR.2.2"', f'"{code}"')))["benchmarks"] == [code]
-    with pytest.raises(pack_file.PackError, match="from kindergarten to high school: MA.K.NSO.9.9"):
+        assert cited(write(tmp_path, GOOD.replace('"MA.4.FR.2.2"', f'"{code}"'))) == [code]
+    with pytest.raises(pack_file.PackError, match="MA.K.NSO.9.9 is not a code of us-fl.best-math-2025"):
         pack_file.load(write(tmp_path, GOOD.replace('"MA.4.FR.2.2"', '"MA.K.NSO.9.9"')))
 
 
 def test_the_grade_a_pack_states_is_the_grade_of_a_benchmark_it_cites(tmp_path):
     # A grade 3 sheet that cites only a high school benchmark has one of the two wrong.
-    with pytest.raises(pack_file.PackError, match=r"grade = 3 is the grade of the content, and none of the pack's benchmarks is a grade 3 benchmark: "
-                                                  r"MA\.4\.FR\.2\.2 is grade 4\. Cite the benchmarks the content meets, or state the grade they are from\."):
+    with pytest.raises(pack_file.PackError, match=r"grade = 3 is the grade of the content, and none of the pack's standards is a grade 3 standard: "
+                                                  r"MA\.4\.FR\.2\.2 is grade 4\. Cite the standards the content meets, or state the grade they are from\."):
         pack_file.load(write(tmp_path, "grade = 3\n" + GOOD))
-    with pytest.raises(pack_file.PackError, match=r"none of the pack's benchmarks is a kindergarten benchmark: MA\.912\.AR\.1\.2 is high school"):
+    with pytest.raises(pack_file.PackError, match=r"none of the pack's standards is a kindergarten standard: MA\.912\.AR\.1\.2 is high school"):
         pack_file.load(write(tmp_path, 'grade = "K"\n' + GOOD.replace('"MA.4.FR.2.2"', '"MA.912.AR.1.2"')))
     # The grade of the benchmark, a skill cited beside the one it builds on, and a pack that states no grade.
     assert pack_file.load(write(tmp_path, "grade = 4\n" + GOOD))["grade"] == 4
@@ -254,7 +274,7 @@ def test_the_command_line_prints_each_benchmark_in_short_to_be_read_against_the_
     said = capsys.readouterr().out
     assert "Its standards, in short. Read each against the problems: no program can say whether they are the work it asks for." in said
     assert re.search(r"^  MA\.4\.FR\.2\.2 \(grade 4\): \S.{20,}$", said, re.M) and re.search(r"^  MA\.5\.FR\.2\.1 \(grade 5\): \S.{20,}$", said, re.M), said
-    assert pack_file.main([str(write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', "benchmarks = []")))]) == 0
+    assert pack_file.main([str(write(tmp_path, GOOD.replace(CITE + "\n", "")))]) == 0
     assert "Its standards" not in capsys.readouterr().out
 
 
@@ -277,12 +297,11 @@ def test_python_and_the_page_agree_on_the_words_a_sheet_prints():
     script = ("require('./web/core.js'); require('./web/themes.js'); const P = require('./web/pages.js');"
               "console.log(JSON.stringify(Object.keys(P.WORDS.en).sort()))")
     done = subprocess.run(["node", "-e", script], cwd=root, capture_output=True, text=True, check=True)
-    assert json.loads(done.stdout) == sorted(pack_file.WORDS + pack_file.WORDS_OPEN + pack_file.WORDS_KINDERGARTEN +
-                                             pack_file.WORDS_PRE_K + pack_file.WORDS_YOUNG + pack_file.WORDS_STANDARD + pack_file.WORDS_PRACTICES +
-                                             pack_file.WORDS_ACTIVITY + pack_file.WORDS_MATERIAL +
-                                             tuple(word for word in pack_file.WORDS_EXPLAIN if word not in pack_file.WORDS_OPEN) +
-                                             pack_file.WORDS_VARIES + pack_file.WORDS_ABOUT + pack_file.WORDS_PROOF + pack_file.WORDS_DRILL + pack_file.WORDS_VERSION +
-                                             pack_file.WORDS_BOOK)
+    features = pack_file.WORDS_BY_FEATURE
+    # lookFor is printed under an open problem and under a checked one that says what to look for: one word for both.
+    words = [word for feature, group in features.items() for word in group
+             if not (feature == "look_for_on_a_checked_problem" and word in features["open"])]
+    assert json.loads(done.stdout) == sorted(words)
 
 
 def test_a_teachers_theme_named_in_one_language_is_refused_for_a_two_language_pack(tmp_path):
@@ -299,7 +318,7 @@ TRAP = "F(3 + 4, 5 + 5)"   # adds the denominators too: 3/5 + 4/5 = 7/10
 
 def pack_of(*problems, focus=True):
     """An English pack with one problem per (level, form, trap) given, aimed at a gap when focus is True."""
-    body = 'benchmarks = ["MA.4.FR.2.2"]\n'
+    body = "format_version = 2\n" + CITE + "\n"
     if focus:
         body += '[focus]\nen = "Adds the denominators as well as the numerators."\n'
     body += GOOD[GOOD.index("[example]"):GOOD.index("[[problem]]")]
@@ -752,6 +771,13 @@ def test_python_and_the_page_agree_on_the_pictures_a_pack_can_ask_for():
     assert ["box"] + json.loads(done.stdout) == list(pack_file.PICTURES)
 
 
+def test_every_picture_a_pack_can_ask_for_is_checked():
+    # By the function named for it, as a tool that is read, or as a whole number from so many to so many.
+    unchecked = [kind for kind in pack_file.PICTURES if not pack_file._PICTURE_CHECKS[kind] and kind not in pack_file._WHOLE]
+    assert not unchecked, unchecked
+    assert set(pack_file._WHOLE) <= set(pack_file.PICTURES)
+
+
 # ---------- problems with no single answer, a sheet with no worked example, and a solution shown to study ----------
 
 # An open problem asks for an explanation, a drawing or an example of the student's own. No program can work its
@@ -1088,7 +1114,7 @@ def test_the_things_of_a_young_sheet_are_refused_on_the_sheet_for_older_children
 
 
 def test_a_pre_k_pack_in_another_language_gives_the_word_for_pre_k_and_for_the_adult(tmp_path):
-    words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS + pack_file.WORDS_OPEN)
+    words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS + pack_file.WORDS_BY_FEATURE["open"])
     body = YOUNG.replace('grade = "K"', 'grade = "PK"').replace('langs = ["en"]', 'langs = ["ht"]').replace("\nen = ", "\nht = ")
     with pytest.raises(pack_file.PackError, match=r"\[words.ht\] is missing: preK, forAdult"):
         pack_file.load(write(tmp_path, body + "\n[words.ht]\n" + words))
@@ -1125,7 +1151,8 @@ BOOK = '''
 grade = "K"
 sheet = "book"
 langs = ["en"]
-benchmarks = ["MA.K.NSO.1.1", "MA.K.GR.1.1"]
+format_version = 2
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1", "MA.K.GR.1.1"] }
 
 [title]
 en = "Lila counts"
@@ -1137,12 +1164,12 @@ subtitle = { en = "Count and draw" }
 [[chapter]]
 id = "count"
 title = { en = "Counting" }
-benchmarks = ["MA.K.NSO.1.1"]
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1"] }
 
 [[chapter]]
 id = "shapes"
 title = { en = "Shapes" }
-benchmarks = ["MA.K.GR.1.1"]
+cite = { "us-fl.best-math-2025" = ["MA.K.GR.1.1"] }
 
 [[problem]]
 id = "frogs"
@@ -1179,8 +1206,8 @@ def test_a_book_keeps_the_rules_of_a_young_sheet_and_adds_a_cover_and_chapters(t
     ('id = "shapes"', 'id = "count"', "Chapter 2 needs an id of its own"),
     ('title = { en = "Shapes" }', 'title = { en = "' + "Shapes and more shapes " * 3 + '" }', "at most 60 characters"),
     ('title = { en = "Shapes" }', '', "Chapter shapes needs title in en"),
-    ('benchmarks = ["MA.K.GR.1.1"]\n\n[[problem]]', 'benchmarks = ["MA.K.GR.1.2"]\n\n[[problem]]', "which the pack's benchmarks do not list"),
-    ('benchmarks = ["MA.K.GR.1.1"]\n\n[[problem]]', 'benchmarks = []\n\n[[problem]]', "MA.K.GR.1.1, and no chapter works to it"),
+    ('["MA.K.GR.1.1"] }\n\n[[problem]]', '["MA.K.GR.1.2"] }\n\n[[problem]]', "Chapter shapes works to MA.K.GR.1.2, which the pack does not cite"),
+    ('cite = { "us-fl.best-math-2025" = ["MA.K.GR.1.1"] }\n\n[[problem]]', 'cite = {}\n\n[[problem]]', "MA.K.GR.1.1, and no chapter works to it"),
     ('chapter = "count"', 'chapter = "castle"', "Problem frogs needs chapter, the id of the chapter its page is in: count, shapes"),
     ('chapter = "count"', 'chapter = "shapes"', "Chapter count has no pages"),
     ('id = "circles"\nchapter = "shapes"', 'id = "circles"\nchapter = "count"', "Chapter shapes has no pages"),
@@ -1650,13 +1677,12 @@ code = "K.CC.B.4"
 from = "Common Core State Standards for Mathematics"
 text = "Understand the relationship between numbers and quantities; connect counting to cardinality."
 """
-FLORIDAS = re.search(r"^benchmarks = .*$", GOOD, re.M).group(0)
 
 
 def test_a_pack_can_cite_a_standard_from_anywhere_with_its_wording(tmp_path):
     pack = pack_file.load(write(tmp_path, GOOD + STANDARD))
     assert pack["standard"][0]["code"] == "K.CC.B.4"
-    alone = GOOD.replace(FLORIDAS, "benchmarks = []") + STANDARD.replace('code = "K.CC.B.4"\n', "")
+    alone = GOOD.replace(CITE + "\n", "") + STANDARD.replace('code = "K.CC.B.4"\n', "")
     assert pack_file.load(write(tmp_path, alone))["standard"][0]["from"].startswith("Common Core")
 
 
@@ -1677,9 +1703,9 @@ def test_a_broken_standard_is_refused_with_a_reason(tmp_path, standard, message)
         pack_file.load(write(tmp_path, body))
 
 
-def test_a_code_that_is_not_floridas_is_pointed_to_the_table_for_other_standards(tmp_path):
-    with pytest.raises(pack_file.PackError, match=r"K\.CC\.B\.4.*A standard from anywhere else goes in a \[\[standard\]\] table"):
-        pack_file.load(write(tmp_path, GOOD.replace(FLORIDAS, 'benchmarks = ["K.CC.B.4"]')))
+def test_a_code_that_is_not_floridas_is_pointed_to_the_way_to_find_its_framework(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"K\.CC\.B\.4 is not a code of us-fl\.best-math-2025.*--framework"):
+        pack_file.load(write(tmp_path, GOOD.replace(CITE, cites("K.CC.B.4"))))
 
 
 def test_a_pack_in_another_language_that_cites_such_a_standard_gives_the_word_for_standards(tmp_path):
@@ -1700,9 +1726,9 @@ def test_the_guide_shows_how_to_cite_a_standard_from_anywhere(tmp_path):
     # The [cite] it shows is read as it is written: format version 2, with codes from two frameworks.
     cited = tomllib.loads(next(block for block in blocks if "[cite]" in block))
     assert cited["format_version"] == 2
-    body = GOOD.replace('benchmarks = ["MA.4.FR.2.2"]\n', "")
+    body = GOOD.replace(CITE + "\n", "")
     table = "\n[cite]\n" + "".join(f"{json.dumps(framework)} = {json.dumps(codes)}\n" for framework, codes in cited["cite"].items())
-    _, citations = pack_file.load_cited(write(tmp_path, "format_version = 2\n" + body + table))
+    _, citations = pack_file.load_cited(write(tmp_path, body + table))
     assert [group["framework"] for group in citations["groups"]] == list(cited["cite"])
     assert "--grade PK" in section and "never" in section, "it says where pre-K standards are, and not to write a code from memory"
 
@@ -1842,10 +1868,10 @@ def test_a_pack_can_be_things_to_do_and_to_cut_out_with_no_worksheet(tmp_path):
 
 def test_a_pack_in_another_language_with_cards_or_pages_to_cut_out_gives_their_words(tmp_path):
     haitian = (YOUNG + ACTIVITY + CARDS).replace('langs = ["en"]', 'langs = ["ht"]').replace("\nen = ", "\nht = ").replace("{ en = ", "{ ht = ")
-    words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS + pack_file.WORDS_OPEN + pack_file.WORDS_KINDERGARTEN + pack_file.WORDS_YOUNG)
+    words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS + sum((pack_file.WORDS_BY_FEATURE[feature] for feature in ("open", "kindergarten", "young_for_adult")), ()))
     with pytest.raises(pack_file.PackError, match=r"\[words.ht\] is missing: activity, goal, need, how, ask, watch, easier, harder, minutes, materials, cutOut"):
         pack_file.load(write(tmp_path, haitian + "\n[words.ht]\n" + words))
-    more = "\n".join(f'{key} = "x"' for key in pack_file.WORDS_ACTIVITY + pack_file.WORDS_MATERIAL)
+    more = "\n".join(f'{key} = "x"' for key in pack_file.WORDS_BY_FEATURE["activity"] + pack_file.WORDS_BY_FEATURE["material"])
     with pytest.raises(pack_file.PackError, match=r"\[words.ht\] minutes needs \{\} where the number goes"):
         pack_file.load(write(tmp_path, haitian + "\n[words.ht]\n" + words + "\n" + more))
     assert pack_file.load(write(tmp_path, haitian + "\n[words.ht]\n" + words + "\n" + more.replace('minutes = "x"', 'minutes = "x {}"')))
@@ -2413,10 +2439,10 @@ def test_python_and_the_page_agree_on_how_answers_show_and_where_values_print_an
     assert schema["show_as"] == list(pack_file.SHOW_AS) and schema["check_names"] == list(pack_file.CHECK_NAMES)
     assert set(schema["places"]) == {"{}", "{math}", "{given.NAME}", "{kept.NAME}", "{answer.N}", "{answer.a}"}
     assert schema["math"]["operations"] == ["evaluate", "solve", "isolate", "power_roots"]
-    # A generated lesson names no standard: math.benchmark is a legacy field the engine does not read.
+    # A generated lesson names no standard: what it works to is cited in [cite].
     isolate, powers = schema["math"]["isolate"], schema["math"]["power_roots"]
     for lesson in (isolate, powers):
-        assert "benchmarks" not in lesson and "benchmark" not in lesson["optional"] and lesson["legacy"] == ["benchmark"]
+        assert "benchmark" not in lesson["optional"] and "legacy" not in lesson
     assert isolate["optional"] == ["variable", "domain", "prompt", "graph", "steps"]
     assert powers["required"] == ["statement"] and powers["forms"] == ["x^2=p", "x^3=q"]
     assert powers["max_magnitude"] == 2**32 - 1
@@ -3548,7 +3574,8 @@ def test_a_kept_value_cannot_stand_where_the_keys_picture_takes_a_number(tmp_pat
 # ---------- a worked example worded like a problem, and number words in another language ----------
 
 SEATS = '''
-benchmarks = ["MA.4.FR.2.2"]
+format_version = 2
+cite = { "us-fl.best-math-2025" = ["MA.4.FR.2.2"] }
 langs = ["en"]
 
 [example]
@@ -3581,7 +3608,8 @@ en = ["Each row has the same number of seats.", "Multiply the rows by the seats 
 en = "Draw the rows."
 '''
 BARS_ASKED = '''
-benchmarks = ["MA.4.FR.2.2"]
+format_version = 2
+cite = { "us-fl.best-math-2025" = ["MA.4.FR.2.2"] }
 langs = ["en"]
 
 [example]
@@ -4309,7 +4337,7 @@ def test_the_guides_problems_with_more_than_one_answer_load_and_every_answer_in_
                 f'[problem.text]\nen = "{text}"\n[problem.hints]\nen = ["A.", "B.", "C."]\n[problem.solution]\nen = ["So {{}}."]\n'
                 '[problem.work]\nen = "Show it."\n')
 
-    body = ('benchmarks = ["MA.4.FR.1.4"]\n[example]\nanswer = "210"\n'
+    body = ('format_version = 2\ncite = { "us-fl.best-math-2025" = ["MA.4.FR.1.4"] }\n[example]\nanswer = "210"\n'
             "check = '''\nkeep(\"tens\", given.a * known(10))\nkeep(\"ones\", given.a * (given.b - known(10)))\nkeep(\"double\", given.a * 2)\n"
             "keep(\"half\", given.b / 2)\ngiven.a * given.b\n'''\n"
             '[example.given]\na = 15\nb = 14\n[example.text]\nen = "Find {given.a} × {given.b} two ways."\n' + methods +
@@ -4335,7 +4363,7 @@ def test_the_guides_problems_with_more_than_one_answer_load_and_every_answer_in_
     # Every field and every word the section names is one the kit has.
     for field in ("choices", "trap", "varies", "wrong", "within", "look_for", "part"):
         assert (f"`{field}`" in section or f"`[[problem.{field}]]`" in section) and field in pack_file.PROBLEM_FIELDS, field
-    for word in pack_file.WORDS_EXPLAIN + pack_file.WORDS_VARIES + pack_file.WORDS_ABOUT:
+    for word in sum((pack_file.WORDS_BY_FEATURE[feature] for feature in ("look_for_on_a_checked_problem", "varies", "within")), ()):
         assert f"`{word}`" in section, word
     for name in ("AnyOrder", "Ordered", "greatest", "least"):
         assert name in pack_file.CHECK_NAMES, name
@@ -5282,6 +5310,11 @@ def test_a_proof_pack_needs_the_words_of_its_table_in_a_language_the_kit_has_non
     body = REASONS.read_text(encoding="utf-8").replace("grade = 912", 'grade = 912\nlangs = ["fr"]').replace("\nen = ", "\nfr = ")
     with pytest.raises(pack_file.PackError, match=r"statement"):
         pack_file.load(write(tmp_path, body))
+    # Given, they are words the kit uses, and the pack loads: every word it knows, in French.
+    french = re.sub(r"(?<![\w.])en = ", "fr = ", body)
+    known = dict.fromkeys(word for group in pack_file.WORDS_BY_FEATURE.values() for word in group)
+    words = "".join(f'{word} = "{word} {{}} {{low}} {{high}}"\n' for word in known)
+    assert pack_file.load(write(tmp_path, french + "\n[words.fr]\n" + words))["words"]["fr"]["proofChecked"]
 
 
 # ---------- math typed on a page, an open problem's key, cards to match and spinners, items without a page ----------
@@ -5438,36 +5471,36 @@ def test_a_lesson_or_a_story_is_read_for_the_math_it_shows(tmp_path):
 
 
 def test_a_pack_cites_floridas_thinking_and_reasoning_practices_and_access_points(tmp_path):
-    pack = pack_file.load(write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', 'benchmarks = ["MA.4.FR.2.2"]\npractices = ["MA.K12.MTR.6.1"]')))
-    assert pack["practices"] == ["MA.K12.MTR.6.1"]
+    # A practice is cited beside the standards, and the page lists it under the framework's practices.
+    _, citations = pack_file.load_cited(write(tmp_path, GOOD.replace(CITE, cites("MA.4.FR.2.2", practices=["MA.K12.MTR.6.1"]))))
+    [group] = citations["groups"]
+    assert [code["code"] for code in group["practices"]["codes"]] == ["MA.K12.MTR.6.1"]
+    assert [code["code"] for code in group["standards"]["codes"]] == ["MA.4.FR.2.2"]
     # An access point is cited as a benchmark is, and has its benchmark's grade.
-    point = pack_file.load(write(tmp_path, "grade = 4\n" + GOOD.replace('"MA.4.FR.2.2"', '"MA.4.FR.2.AP.2"')))
-    assert point["benchmarks"] == ["MA.4.FR.2.AP.2"]
+    assert cited(write(tmp_path, "grade = 4\n" + GOOD.replace('"MA.4.FR.2.2"', '"MA.4.FR.2.AP.2"'))) == ["MA.4.FR.2.AP.2"]
     with pytest.raises(pack_file.PackError, match=r"grade = 5 is the grade of the content.*MA\.4\.FR\.2\.AP\.2 is grade 4"):
         pack_file.load(write(tmp_path, "grade = 5\n" + GOOD.replace('"MA.4.FR.2.2"', '"MA.4.FR.2.AP.2"')))
-    # A practice in benchmarks is sent where it goes, and a practice that is not one of the seven is refused.
-    with pytest.raises(pack_file.PackError, match=r'MA\.K12\.MTR\.6\.1: a thinking and reasoning practice, not a benchmark\. Cite it in practices'):
-        pack_file.load(write(tmp_path, GOOD.replace('["MA.4.FR.2.2"]', '["MA.4.FR.2.2", "MA.K12.MTR.6.1"]')))
-    with pytest.raises(pack_file.PackError, match=r"seven thinking and reasoning practices .*MA\.K12\.MTR\.8\.1"):
-        pack_file.load(write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', 'benchmarks = ["MA.4.FR.2.2"]\npractices = ["MA.K12.MTR.8.1"]')))
-    with pytest.raises(pack_file.PackError, match=r"practices lists the thinking and reasoning practices the work uses, each once"):
-        pack_file.load(write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', 'benchmarks = ["MA.4.FR.2.2"]\npractices = "MA.K12.MTR.6.1"')))
+    # A practice that is not one of the seven is refused, and a code is a list of codes in quotes.
+    with pytest.raises(pack_file.PackError, match=r"MA\.K12\.MTR\.8\.1 is not a code of us-fl\.best-math-2025"):
+        pack_file.load(write(tmp_path, GOOD.replace(CITE, cites("MA.4.FR.2.2", practices=["MA.K12.MTR.8.1"]))))
+    with pytest.raises(pack_file.PackError, match=r'\[cite\] "us-fl\.best-math-2025" is a list of the codes cited from it'):
+        pack_file.load(write(tmp_path, GOOD.replace(CITE, 'cite = { "us-fl.best-math-2025" = "MA.K12.MTR.6.1" }')))
 
 
 def test_a_pack_in_another_language_gives_the_word_that_heads_its_practices(tmp_path):
-    body = GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', 'benchmarks = ["MA.4.FR.2.2"]\npractices = ["MA.K12.MTR.6.1"]')
+    body = GOOD.replace(CITE, cites("MA.4.FR.2.2", practices=["MA.K12.MTR.6.1"]))
     words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS)
     haitian = re.sub(r"^es = ", "ht = ", body.replace('langs = ["en", "es"]', 'langs = ["en", "ht"]'), flags=re.M) + "\n[words.ht]\n" + words + "\n"
     with pytest.raises(pack_file.PackError, match=r"practices"):
         pack_file.load(write(tmp_path, haitian))
-    assert pack_file.load(write(tmp_path, haitian + 'practices = "x"\n'))["practices"] == ["MA.K12.MTR.6.1"]
+    assert cited(write(tmp_path, haitian + 'practices = "x"\n')) == ["MA.4.FR.2.2", "MA.K12.MTR.6.1"]
 
 
 def test_a_well_formed_pack_prints_its_practices_in_words(tmp_path):
     import subprocess
     import sys
     from pathlib import Path
-    path = write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', 'benchmarks = ["MA.4.FR.2.2"]\npractices = ["MA.K12.MTR.6.1"]'))
+    path = write(tmp_path, GOOD.replace(CITE, cites("MA.4.FR.2.2", practices=["MA.K12.MTR.6.1"])))
     done = subprocess.run([sys.executable, str(Path(pack_file.__file__)), str(path)], capture_output=True, text=True)
     assert "  MA.K12.MTR.6.1: Check whether a solution is reasonable." in done.stdout, done.stdout
 
@@ -5607,7 +5640,8 @@ def test_layout_options_and_custom_css_and_script_are_validated_and_inlined(tmp_
 grade = "K"
 sheet = "book"
 langs = ["en"]
-benchmarks = ["MA.K.NSO.1.1"]
+format_version = 2
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1"] }
 
 [title]
 en = "My Book"
@@ -5624,7 +5658,7 @@ script = "layout.js"
 
 [[chapter]]
 id = "one"
-benchmarks = ["MA.K.NSO.1.1"]
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1"] }
 title = { en = "One" }
 art = { image = "assets/chap.png", alt = { en = "Chapter one art" } }
 
@@ -5911,17 +5945,23 @@ def test_an_item_writes_its_places_only_where_they_are_filled_in():
             pack_file.check_items({"langs": ["en"], "item": [dict(ITEM, text={"en": text})]})
 
 
-def test_a_version_two_items_file_naming_a_lessons_benchmark_is_warned_and_a_benchmark_is_a_code():
+def test_an_items_file_naming_a_lessons_benchmark_is_refused_and_told_to_cite_it():
     lesson = {"math": {"operation": "isolate", "statement": "3x + 2 = 5", "benchmark": "MA.7.AR.2.2"}}
-    warnings = []
-    pack_file.check_items({"format_version": 2, "item": [lesson]}, warnings=warnings)
-    assert warnings == [pack_file.MATH_BENCHMARK_WARNING]
-    warnings = []
-    pack_file.check_items({"item": [lesson]}, warnings=warnings)
-    assert warnings == [], "format version 1 is read as it always was"
-    for junk in ("", 7, ["MA.7.AR.2.2"]):
-        with pytest.raises(pack_file.PackError, match=re.escape("math.benchmark is a code in quotes")):
-            pack_file.check_items({"item": [{"math": dict(lesson["math"], benchmark=junk)}]})
+    for items in ({"format_version": 2, "item": [lesson]}, {"item": [lesson]}):
+        with pytest.raises(pack_file.PackError, match=re.escape("math.benchmark is how format version 1 named the Florida benchmark")):
+            pack_file.check_items(items)
+    with pytest.raises(pack_file.PackError, match=re.escape("format_version = 1, which this kit no longer reads")):
+        pack_file.check_items({"format_version": 1, "item": [{"math": {"operation": "isolate", "statement": "3x + 2 = 5"}}]})
+
+
+def test_a_pack_or_a_book_written_in_format_version_one_is_refused_and_told_how_to_cite(tmp_path):
+    for old in ('benchmarks = ["MA.4.FR.2.2"]', 'practices = ["MA.K12.MTR.6.1"]'):
+        with pytest.raises(pack_file.PackError, match=r"is how format version 1 cited Florida's codes.*\[cite\] \"us-fl\.best-math-2025\""):
+            pack_file.load(write(tmp_path, GOOD.replace(CITE, CITE + "\n" + old)))
+    with pytest.raises(pack_file.PackError, match=r"says first which version of the format it is written in: put format_version = 2 at the top"):
+        pack_file.load(write(tmp_path, GOOD.replace("format_version = 2\n", ""), versioned=False))
+    with pytest.raises(pack_file.PackError, match=r"Chapter count's benchmarks is how format version 1"):
+        pack_file.load(write(tmp_path, BOOK.replace('title = { en = "Counting" }\n', 'title = { en = "Counting" }\nbenchmarks = ["MA.K.NSO.1.1"]\n')))
 
 
 @pytest.mark.parametrize("change, said", [
@@ -5951,7 +5991,7 @@ def test_a_field_path_comes_after_the_version_and_never_before_the_format_versio
     with pytest.raises(pack_file.PackError, match=r"^Version B: problem\[\w+\]"):
         pack_file.load(write(tmp_path, VERSIONS.replace("given = { total = 168, seats = 14 }", "given = { total = 168, seats = true }")))
     with pytest.raises(pack_file.PackError) as caught:
-        pack_file.load(write(tmp_path, "format_version = 3\n" + GOOD))
+        pack_file.load(write(tmp_path, GOOD.replace("format_version = 2", "format_version = 3")))
     assert caught.value.at is None and str(caught.value).startswith("pack.toml is written in format_version = 3"), caught.value
     with pytest.raises(pack_file.PackError) as caught:
         pack_file.load(write(tmp_path, "paper = \"legal\"\n" + GOOD))

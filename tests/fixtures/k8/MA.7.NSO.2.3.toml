@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 7
-benchmarks = ["MA.7.NSO.2.3"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.7.NSO.2.3"]
 
 [title]
 en = "Real-world problems with rational numbers"

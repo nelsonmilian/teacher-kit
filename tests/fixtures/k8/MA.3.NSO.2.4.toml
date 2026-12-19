@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 3
-benchmarks = ["MA.3.NSO.2.4"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.3.NSO.2.4"]
 
 [title]
 en = 'Multiplication and division facts to 12'

@@ -465,12 +465,16 @@ def test_every_required_action_needs_a_problem_and_every_problem_a_review(fracti
 
 def test_the_pack_is_the_benchmarks_own_and_the_shipped_checker_confirms_all_of_it(fraction):
     row, bound, found = fraction
-    assert found["cites"] == ["MA.4.FR.2.2"] and "benchmarks" not in found["pack"]
+    fl = "us-fl.best-math-2025"
+    assert found["cites"] == [(fl, "MA.4.FR.2.2")] and "benchmarks" not in found["pack"]
     for change, why in [
         # What the pack cites is read from its file: the math engine is never handed it.
-        (lambda f: f.update(cites=["MA.4.FR.2.2", "MA.5.FR.2.1"]), "has to cite this benchmark alone"),
-        (lambda f: f.update(cites=["MA.5.FR.2.1"]), "has to cite this benchmark alone"),
-        (lambda f: f.update(cites=None), "has to cite this benchmark alone"),
+        (lambda f: f.update(cites=[(fl, "MA.4.FR.2.2"), (fl, "MA.5.FR.2.1")]), "has to cite this benchmark of .* alone"),
+        (lambda f: f.update(cites=[(fl, "MA.5.FR.2.1")]), "has to cite this benchmark of .* alone"),
+        (lambda f: f.update(cites=None), "cites no standard. It has to cite this benchmark of .* alone"),
+        # The same code of another framework is not Florida's benchmark: the review never lends it Florida's evidence.
+        (lambda f: f.update(cites=[("us-xx.same-codes-2026", "MA.4.FR.2.2")]),
+         "cites MA.4.FR.2.2 of us-xx.same-codes-2026. It has to cite this benchmark of us-fl.best-math-2025 alone"),
         (lambda f: f["pack"].update(checker="js"), 'needs checker = "dsl"'),
         (lambda f: f["pack"]["problem"][0].update(part=[{"answer": "1"}]), "a problem in parts"),
         (lambda f: f["report"].update(schema=["TOML schema error"]), "the shipped checker refuses the pack"),
@@ -631,7 +635,8 @@ def test_the_review_table_keeps_rubric_evidence_apart_from_proof_links(monkeypat
 PERIMETER = '''checker = "dsl"
 example = false
 grade = 2
-benchmarks = ["MA.2.GR.2.2"]
+format_version = 2
+cite = { "us-fl.best-math-2025" = ["MA.2.GR.2.2"] }
 langs = ["en"]
 
 [title]

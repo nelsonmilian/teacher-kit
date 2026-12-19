@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 grade = 3
-benchmarks = ["MA.3.M.1.1", "MA.3.M.2.1", "MA.3.FR.1.1", "MA.3.NSO.2.2"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.3.M.1.1", "MA.3.M.2.1", "MA.3.FR.1.1", "MA.3.NSO.2.2"]
 
 [title]
 en = "Tools that are read, money, time and parts of a whole, drawn from what a check reads"

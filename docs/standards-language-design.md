@@ -14,11 +14,13 @@ To keep the change small, this brief does not add an alignment assertion languag
 
 ## 1. Current state
 
+This is the kit as this brief found it, before Phase 1. What each phase changed is under "Work order".
+
 ### Content DSL and validation
 
 - `src/pack_file.py`, `src/lesson_plan.py`, and `src/pack_file.py --items` validate packs, plans, and items.
 - `benchmarks` accepts only Florida B.E.S.T. math codes and Access Points. `practices` accepts only Florida's seven MTR codes. `[[standard]]` is the free-text path for everything else.
-- `reference/best-math.json`, `best-access.json`, `best-alignment.json`, and `early-learning-math.json` hold Florida data. `src/lookup.py` reads them directly.
+- `reference/best-math.json`, `best-access.json`, `best-alignment.json`, and `early-learning-math.json` hold Florida data. `src/lookup.py` reads them directly. (Phase 3 moved the first, second and fourth into the catalogs and deleted them.)
 - `web/pages.js`, `src/lesson_plan.py`, and `src/build_page.py` hard-code Florida headings and link resolution.
 - Grade values are Florida-shaped: `PK`, `K`, `1`–`8`, `912`. The grade check runs only when a Florida benchmark is cited, and it accepts mixed-grade citations when one matches.
 - Chapter membership and book coverage compare bare benchmark codes. Omission and an explicit empty list have different effects.
@@ -109,7 +111,7 @@ Rules:
 - `[[standard]]` is the only teacher-supplied shape. Keep `from` and `text` required and `code` optional. Keep the existing length and count limits on free-text standards. Catalog citations are not capped at six.
 - Chapters use the same `[cite]` shape.
 - A plan needs at least one cited content standard or access point, or one free-text standard. A plan that cites only practices still needs one of those. A pack may cite none.
-- `format_version` is checked first. Missing means 1. v2 adds `[cite]` and accepts legacy `benchmarks`, `practices`, and `math.benchmark` with a warning. Remove the legacy fields in v3 after migration.
+- `format_version` is checked first. v2 adds `[cite]`. As built in Phase 3, a pack or a plan that does not say `format_version = 2` is refused, and so is version 1, with what to write instead; `benchmarks`, `practices`, a chapter's `benchmarks` and `math.benchmark` are each refused by name. An items file cites nothing and may leave the version out.
 - `problem.math` has no `benchmark` field in v2. Generated lessons take math settings only: `operation`, `statement`, `variable`, `domain`, `prompt`, `graph`, `steps`.
 - `grade` stays neutral content metadata. Each catalog entry lists simple `levels` tokens. A check runs only when at least one cited framework supplies levels. Require one cited content standard or access point to match; practices do not count. Skip the check where the framework declares no levels. Keep the PK exemption for v1 files.
 
@@ -206,7 +208,6 @@ Rules:
 | `same_as` relations and catalog aliases | Copy entries during catalog preparation | Duplication or code spelling errors become common |
 | Error codes, source spans, full diagnostic collection | Field paths and current messages cover most author errors | Tooling or editor integration needs machine-readable diagnostics |
 | Universal schema generation | Two contracts have two authorities, and generators stale the proof | Manual parity becomes error-prone |
-| Migrating every fixture to v2 | v2 is additive during transition; the test fixtures keep testing version 1 | Phase 3 removes legacy fields |
 | Per-page framework selection | Grouping by framework works for most packs | A pack cites frameworks the teacher does not want in one options |
 
 ## 4. Work order
@@ -260,9 +261,9 @@ What Phase 2 chose:
 
 ### Phase 3 — Cleanup and audit expansion
 
-1. Migrate samples, fixtures, and bundled skills to `[cite]`. **Samples done** (2026-12-19): all 17 sample packs and 2 sample plans are format version 2, and the pre-K sample cites Florida's early learning catalog (`V.D.1`–`V.D.3`) instead of three `[[standard]]` tables. Every sample page and plan builds byte for byte as before except that one, whose key now prints the catalog's heading and links in place of the free text. Three samples and one plan as version 1 wrote them are kept in `tests/fixtures/format_v1/`, so the parity tests still read version 1. The test fixtures stay version 1 on purpose.
-2. Remove legacy `benchmarks`, `practices`, and `math.benchmark` in format version 3. Not started: no format version 3 yet.
-3. Make the map, verification matrix, and audit tooling framework-aware where they are used. Keep Florida audit counts stable. **Partly done:** the audit's example reader resolves what a pack cites in either version through `lookup`, and the site's index reads codes from the resolved citations. The standards map (`build_map.py`, `web/map.js`) and the verification matrix stay Florida-only: they rely on Florida's code grammar (parent benchmarks, strands, topics, alignment, MTR pages), which no other catalog carries. They wait for section 3's trigger, a second framework with reviewed examples.
+1. Migrate samples, fixtures, and bundled skills to `[cite]`. **Done.** All 17 sample packs and 2 sample plans are format version 2 (2026-12-19), and the pre-K sample cites Florida's early learning catalog (`V.D.1`–`V.D.3`). Every test fixture (328 files) is format version 2, with its codes in `[cite]` and the parsed data otherwise the same, and `tests/fixtures/format_v1/` is gone.
+2. Remove legacy `benchmarks`, `practices`, and `math.benchmark`. **Done, as a clean break in format version 2** rather than a version 3: version 1 and a missing version are refused, and each legacy field is refused by name with how to cite it in `[cite]`. The warnings are gone. Florida's data lives in its catalogs alone: `reference/best-math.json`, `best-access.json`, `early-learning-math.json` and `tools/build_catalogs.py` are deleted. Florida's catalog lists its strands (`domains`) and standards (`clusters`), each with its page, and `tools/find_pages.py` and `tools/find_access_points.py` write into it. `best-alignment.json` and `best-topics.json` stay, keyed by Florida's codes.
+3. Make the map, verification matrix, and audit tooling framework-aware where they are used. Keep Florida audit counts stable. **Done.** `lookup.outline` lays out any catalog by level, domain and cluster (the catalog's own codes where it lists them, else numbered), and the map, the verification matrix and the audit read it. The standards map holds every installed framework and switches between them (`build_map.py --framework ID` builds one); a framework whose `text_on_pages` is false shows its codes and links only; Florida keeps its connections, lesson ideas, access points and practices. The verification matrix takes `--framework ID` (Florida's by default). Its cases and not-applicable cells are Florida's evidence, read for Florida's matrix alone, so another framework has rows and no cases yet, even one that shares a code with Florida; the worksheet audit likewise takes a pack as a benchmark's only where it cites that code of Florida's framework. The audit reads Florida's benchmarks from the catalog, with the same 635 rows, 298 reviewed K-8 rows, 278 links and 20 rubric-only rows.
 4. Add California and Massachusetts reviewed rules only when reviewed examples exist.
 
 Done beside Phase 3 (2026-12-19): page and plan headings no longer name Florida when a pack cites no Florida code ("Standards", "Thinking and reasoning practices"); a page's `<html lang>` is the language it opens in; `HS` is a high school grade like `912`; a pack in a language the kit does not read gives its `[number_words]` to its pages to print too; Texas' process standards are kind `practice` with their own heading; a stray or malformed `{}`, `{ }`, `{math}`, `{given.x}` or `{answer.N}` is refused where it would print as written, in packs, items and plans; independent errors (unknown fields, bad problems) are said together; a catalog jurisdiction may be any `CC` or `CC-SUB` code; and a made-up framework works with nothing but its catalog file and a line in `index.json`.

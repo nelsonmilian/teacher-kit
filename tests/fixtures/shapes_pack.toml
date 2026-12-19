@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.GR.4.5", "MA.912.GR.4.6", "MA.912.GR.6.1", "MA.912.T.1.2", "MA.912.C.5.7"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.4.5", "MA.912.GR.4.6", "MA.912.GR.6.1", "MA.912.T.1.2", "MA.912.C.5.7"]
 
 [title]
 en = "Diagrams and solids drawn from their measures"

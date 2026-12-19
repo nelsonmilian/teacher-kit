@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 5
-benchmarks = ["MA.5.NSO.1.3"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.5.NSO.1.3"]
 
 [title]
 en = "Putting decimals together and taking them apart"

@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 7
-benchmarks = ["MA.7.GR.1.4"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.7.GR.1.4"]
 
 [title]
 en = "Area of a circle and parts of a circle"

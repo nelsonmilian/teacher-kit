@@ -1,8 +1,11 @@
+format_version = 2
 checker = "dsl"
 example = false
 grade = 3
-benchmarks = ["MA.3.AR.3.1"]
 langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.3.AR.3.1"]
 
 [title]
 en = "Even or odd?"

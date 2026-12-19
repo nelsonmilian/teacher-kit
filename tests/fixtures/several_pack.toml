@@ -1,5 +1,8 @@
+format_version = 2
 checker = "dsl"
-benchmarks = ["MA.4.FR.1.4", "MA.4.NSO.2.2", "MA.4.GR.2.1"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.4.FR.1.4", "MA.4.NSO.2.2", "MA.4.GR.2.1"]
 
 [title]
 en = "More than one answer to a problem"

@@ -123,7 +123,7 @@ def read_source(pdf):
     if not shutil.which("pdftotext"):
         raise ValueError("pdftotext is missing. Install Poppler to read the standards.")
     raw = subprocess.check_output(["pdftotext", "-raw", pdf.resolve(), "-"], timeout=45).decode()
-    return excerpts(raw, json.loads(standards.SOURCE.read_text()))
+    return excerpts(raw, standards.florida())
 
 
 def unique_object(pairs):
@@ -495,7 +495,7 @@ def sheet(records):
 
 def write_review(data, jobs, shown, root):
     """Make one offline page for the reviewer."""
-    titles = json.loads(standards.SOURCE.read_text())["standards"]
+    titles = standards.florida()["standards"]
     records = review(data, shown, root)
     parents = []
     for job in shown:

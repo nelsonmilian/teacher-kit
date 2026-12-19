@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import copy
+import functools
 import json
 import math
 import re
@@ -75,7 +76,7 @@ LAYOUT_FIELDS = ("orientation", "css", "one_per_page", "work_space", "style", "f
 BOOK_LAYOUT_FIELDS = ("style", "frame", "art_position", "chapter_pages", "answers_per_page", "script")
 CSS_MAX_BYTES = 64_000
 LAYOUT_JS_MAX_BYTES = 64_000
-PACK_FIELDS = ("format_version", "checker", "letters", "langs", "default_lang", "grade", "cite", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
+PACK_FIELDS = ("format_version", "checker", "letters", "langs", "default_lang", "grade", "cite", "standard", "title", "focus", "theme", "things", "words",
                "number_words", "numbers", "sheet", "minutes", "in_colour", "paper", "layout", "for_adult", "example", "problem", "activity",
                "material", "cover", "chapter")
 RESPONSE_KINDS = ("isolated", "decimal", "money", "fraction", "mixed", "scientific", "list", "set", "expanded", "factored")
@@ -87,7 +88,7 @@ BOOK_FIELDS = ("cover", "chapter")
 PAGE_FIELDS = ("chapter", "story", "for_adult", "art")
 COVER_FIELDS = ("figure", "image", "outline", "alt", "subtitle")
 ART_FIELDS = ("image", "outline", "alt")
-CHAPTER_FIELDS = ("id", "title", "cite", "benchmarks", "art")
+CHAPTER_FIELDS = ("id", "title", "cite", "art")
 EXAMPLE_FIELDS = ("answer", "show_as", "unit", "check", "cross_check", "given", "text", "steps", "figure", "method", "letters")
 # One part of a problem with parts, [[problem.part]]: its own words, answer and check. The parts share the problem's
 # text, picture, given numbers, hints and solution. One known mistake of several, [[problem.trap]]. And one of the two
@@ -491,6 +492,12 @@ def _label(value, who, what, langs, longest=12):
     return value
 
 
+def _labelled(table, name, who, what, langs, longest=12):
+    """A setting that is a label written on the picture, where it is given."""
+    if name in table:
+        table[name] = _label(table[name], who, what, langs, longest)
+
+
 def _measure(value, who, what):
     """A measure written on a solid: a number above 0, read exactly; or None for "?" and for a letter or a short
     expression in letters, such as "r" or "2x", which is written as it is and drawn at a middling size."""
@@ -533,8 +540,7 @@ def _check_box(figure, who, langs):
                             f'their edge: cube = "1/2".')
         if box[2] == "?" and figure["fill"] == "full":
             raise PackError(f"{who}: a box of unknown height cannot be drawn full, which would show the answer.")
-    if "unit" in figure:
-        figure["unit"] = _label(figure["unit"], who, "the unit", langs, 8)
+    _labelled(figure, "unit", who, "the unit", langs, 8)
     if "join" in figure and (not joined or figure["join"] not in ("side", "top")):
         raise PackError(f'{who}: join says how two or three boxes are joined: "side" for side by side, their backs in line, '
                         f'or "top" for one on another. It goes with a list of boxes, such as box = [[4, 3, 5], [6, 3, 2]].')
@@ -608,8 +614,7 @@ def _check_shape(figure, who, langs):
     # An open figure encloses nothing by nature: it is a line with bends in it.
     if not figure.get("open") and sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(corners, corners[1:] + corners[:1])) == 0:
         raise PackError(f"{who}: the shape encloses nothing: its corners lie on one line.")
-    if not isinstance(figure.get("grid", False), bool):
-        raise PackError(f"{who}: grid is true or false: whether the shape sits on a grid of unit squares.")
+    _switch(figure, "grid", who, "whether the shape sits on a grid of unit squares")
     if "sides" in figure:
         sides = figure["sides"]
         if not isinstance(sides, list) or len(sides) != len(corners):
@@ -672,7 +677,7 @@ def _check_line(figure, who, langs):
         unit = figure["unit"]
         if timed:
             raise PackError(f"{who}: a line of times takes no unit: each tick is written as a time.")
-        if not (isinstance(unit, str) and 1 <= len(unit) <= 4 and not re.search(r"[\d<>&\s]", unit)):
+        if not _unit_text(unit):
             raise PackError(f'{who}: unit is written with every number of the line: "$" before it, and "%" or another '
                             f'unit of up to 4 characters after it, such as unit = "$".')
     _switch(figure, "upright", who, "whether the line stands on end, its numbers going up the page, as a thermometer does")
@@ -721,16 +726,13 @@ def _check_line(figure, who, langs):
                     raise PackError(f"{who}: the label {value} is not on a tick of the second scale, which counts in steps of {_plain(abs(by))}.")
         if "double_unit" in figure:
             unit = figure["double_unit"]
-            if not (isinstance(unit, str) and 1 <= len(unit) <= 4 and not re.search(r"[\d<>&\s]", unit)):
+            if not _unit_text(unit):
                 raise PackError(f'{who}: double_unit is written with every number of the second scale: "$" before it, and "%" '
                                 f'or another unit of up to 4 characters after it.')
         if "double_blank" in figure:
             boxes("double_blank", on_second, lambda value: (value - low) / by)
-        if "names" in figure:
-            names = figure["names"]
-            if not (isinstance(names, list) and len(names) == 2):
-                raise PackError(f'{who}: names says what each of the two scales counts, the first and then the second, such as names = ["eggs", "cups"].')
-            figure["names"] = [_label(name, who, "the name of a scale", langs, 12) for name in names]
+        _two_labels(figure, "names", who, langs, 'names says what each of the two scales counts, the first and then the second, '
+                                                 'such as names = ["eggs", "cups"].', "the name of a scale", 12)
     labels = figure.get("labels", [])
     if labels != "all":
         if not isinstance(labels, list):
@@ -874,8 +876,6 @@ def _check_domino(figure, who, langs):
 
 
 def _check_fingers(figure, who, langs):
-    if not _whole(figure["fingers"], 0, 10):
-        raise PackError(f"{who}: fingers is how many fingers are held up, a whole number from 0 to 10, such as fingers = 7.")
     if "hands" in figure and not (figure["hands"] in (1, 2) and type(figure["hands"]) is int and figure["fingers"] <= 5 * figure["hands"]):
         raise PackError(f"{who}: hands is how many hands are drawn, 1 or 2. One hand holds up at most 5 fingers. Left out, two are drawn for more than 5.")
 
@@ -918,8 +918,8 @@ def _check_growing(figure, who, langs):
             raise PackError(said)
     if sum(1 for one in figures if one != "?") < 2:
         raise PackError(f"{who}: a pattern that grows shows at least two figures before it asks for one.")
-    if figure.get("align", "bottom") not in ("bottom", "middle"):
-        raise PackError(f'{who}: align is where each column of tiles stands: "bottom", on one line, or "middle", about the middle of the figure.')
+    _one_of(figure, "align", ("bottom", "middle"), who, 'align is where each column of tiles stands: "bottom", on one line, or '
+                                                         '"middle", about the middle of the figure.')
     _switch(figure, "labels", who, "whether each figure has its number under it")
 
 
@@ -930,7 +930,7 @@ _GAUGES = {"thermometer": ("thermometer", '23, scale = [-10, 40], unit = "°C"')
            "dial": ("dial", '"3.5", scale = [0, 10], unit = "kg"')}
 
 
-def _check_gauge(figure, kind, who, langs):
+def _check_gauge(figure, who, langs, kind):
     """A tool that is read: its reading, and the scale the reading is on."""
     what, example = _GAUGES[kind]
     scale = figure.get("scale")
@@ -955,10 +955,8 @@ def _check_gauge(figure, kind, who, langs):
         value = _number(reading, who, f"the reading of a {what}")
         if not low <= value <= high:
             raise PackError(f'{who}: the reading {reading} is not on the scale, which runs from {scale[0]} to {scale[1]}. "" is a {what} with no reading, to draw one on.')
-    if "unit" in figure:
-        figure["unit"] = _label(figure["unit"], who, f"the unit of a {what}", langs, 6)
-    if "as" in figure and figure["as"] != "scale":
-        raise PackError(f'{who}: as = "scale" draws the dial as a weighing scale, with a pan on top. Left out, it is a dial alone.')
+    _labelled(figure, "unit", who, f"the unit of a {what}", langs, 6)
+    _one_of(figure, "as", ("scale",), who, 'as = "scale" draws the dial as a weighing scale, with a pan on top. Left out, it is a dial alone.')
 
 
 def _check_balance(figure, who, langs):
@@ -973,8 +971,8 @@ def _check_balance(figure, who, langs):
                 _check_thing(item, who, sized=False)
             else:
                 side[n] = _label(item, who, "a weight on a balance", langs, 6)
-    if figure.get("tilt", "level") not in ("left", "right", "level"):
-        raise PackError(f'{who}: tilt is the side of the balance that goes down, "left" or "right". Left out, or "level", the two pans are level.')
+    _one_of(figure, "tilt", ("left", "right", "level"), who, 'tilt is the side of the balance that goes down, "left" or "right". '
+                                                              'Left out, or "level", the two pans are level.')
 
 
 def _check_calendar(figure, who, langs):
@@ -994,10 +992,9 @@ def _check_calendar(figure, who, langs):
         marked = figure["marked"] if isinstance(figure["marked"], list) else [figure["marked"]]
         if not (1 <= len(marked) <= 10 and all(_whole(day, 1, days) for day in marked) and len(set(marked)) == len(marked)):
             raise PackError(f"{who}: marked is up to 10 days of the month to ring, each from 1 to {days} and once, such as marked = [12, 25].")
-    if figure.get("start", "sunday") not in ("sunday", "monday"):
-        raise PackError(f'{who}: start is the day each week of the calendar begins on, "sunday" or "monday". Left out, it is Sunday.')
-    if "title" in figure:
-        figure["title"] = _label(figure["title"], who, "the title of a calendar", langs, 24)
+    _one_of(figure, "start", ("sunday", "monday"), who, 'start is the day each week of the calendar begins on, "sunday" or '
+                                                         '"monday". Left out, it is Sunday.')
+    _labelled(figure, "title", who, "the title of a calendar", langs, 24)
 
 
 def _check_fraction_wall(figure, who, langs):
@@ -1052,8 +1049,7 @@ def _check_table(figure, who, langs):
     longest = 30 if len(rows[0]) <= 10 else 8
     figure["table"] = [[_label(cell, who, "a cell of the table" if longest == 30 else "a cell of a table more than 10 cells wide", langs, longest)
                         for cell in row] for row in rows]
-    if figure.get("headers", "left") not in ("left", "top", "both"):
-        raise PackError(f"{who}: headers is left, top or both: where the table's names are.")
+    _one_of(figure, "headers", ("left", "top", "both"), who, "headers is left, top or both: where the table's names are.")
 
 
 def _whole(value, low, high):
@@ -1195,9 +1191,8 @@ def _check_objects(figure, who, langs):
                         f"group{'s' if several else ''}.")
     for kind in kinds if isinstance(kinds, list) else [kinds]:
         _check_thing(kind, who)
+    _switch(figure, "scatter", who, "whether the objects are spread about instead of standing in rows")
     scatter = figure.get("scatter", False)
-    if not isinstance(scatter, bool):
-        raise PackError(f"{who}: scatter is true or false: whether the objects are spread about instead of standing in rows.")
     if scatter and sum(groups if several else [groups]) > 20:
         raise PackError(f"{who}: scatter spreads at most 20 objects.")
     if "row" in figure:
@@ -1255,8 +1250,7 @@ def _check_rows(figure, who, langs, kind, example, most=6, numbers=1):
         raise PackError(f"{who}: {example}")
     for row in rows:
         row[0] = _label(row[0], who, "the name of a row", langs, 16)
-    if "title" in figure:
-        figure["title"] = _label(figure["title"], who, "the title", langs, 30)
+    _labelled(figure, "title", who, "the title", langs, 30)
     return rows
 
 
@@ -1297,8 +1291,8 @@ def _check_clock(figure, who, langs):
     if not (time == "" or (found and (1 <= int(found[1]) <= 12 if found[3] else int(found[1]) <= 23))):
         raise PackError(f'{who}: clock is a time, in quotes: clock = "3:30" on a face, "3:30 p.m." with a.m. or p.m., '
                         f'or "15:30" on a 24-hour clock. "" is a clock with no time on it, to draw or to write.')
-    if "as" in figure and figure["as"] != "digital":
-        raise PackError(f'{who}: as = "digital" shows the time on a display, as it is written. Left out, the clock is a face with hands.')
+    _one_of(figure, "as", ("digital",), who, 'as = "digital" shows the time on a display, as it is written. Left out, the clock is '
+                                             'a face with hands.')
 
 
 def _check_money(figure, who, langs):
@@ -1318,10 +1312,7 @@ def _check_money(figure, who, langs):
 
 def _check_ruler(figure, who, langs):
     length = figure["ruler"]
-    if not _whole(length, 1, 30):
-        raise PackError(f"{who}: ruler is how many units long it is, a whole number from 1 to 30.")
-    if "unit" in figure:
-        figure["unit"] = _label(figure["unit"], who, "the unit of a ruler", langs, 8)
+    _labelled(figure, "unit", who, "the unit of a ruler", langs, 8)
     marks = figure.get("marks")
     if marks is not None:
         if marks not in MARKS:
@@ -1358,9 +1349,6 @@ def _check_ruler(figure, who, langs):
 
 def _check_span(figure, who, langs):
     """Units laid end to end under a thing: the one number draws the thing and the units."""
-    if not _whole(figure["span"], 1, 12):
-        raise PackError(f"{who}: span is how many units long the thing is, a whole number from 1 to 12, such as "
-                        f'span = 5, of = "crayon", with = "cube". The kit draws the thing that long and lays that many units under it, end to end.')
     for name, what in (("of", "the thing that is measured"), ("with", "the unit it is measured with")):
         if name in figure:
             if not isinstance(figure[name], str):
@@ -1371,20 +1359,8 @@ def _check_span(figure, who, langs):
                 raise PackError(str(error).replace(": as is what to draw", f": {name} is {what}", 1)) from None
 
 
-def _check_five_frame(figure, who, langs):
-    if not _whole(figure["five_frame"], 0, 5):
-        raise PackError(f"{who}: five_frame is how many counters are in the frame, a whole number from 0 to 5. 0 leaves it empty.")
-
-
-def _check_card(figure, who, langs):
-    if not _whole(figure["card"], 0, 10):
-        raise PackError(f"{who}: card is the number on a number card, a whole number from 0 to 10.")
-
-
 def _check_path(figure, who, langs):
     length = figure["path"]
-    if not _whole(length, 3, 20):
-        raise PackError(f"{who}: path is how many boxes a number path has, a whole number from 3 to 20.")
     start, step = figure.get("from", 1), figure.get("step", 1)
     if not _whole(start, 0, 1000):
         raise PackError(f"{who}: from is the number in the first box of the path, a whole number from 0 to 1000. Left out, it is 1.")
@@ -1531,8 +1507,8 @@ def _check_pattern(figure, who, langs):
     if any(not isinstance(name, str) for name in names) and any(isinstance(name, str) and name != "?" for name in names):
         raise PackError(f'{who}: a pattern is things or it is numbers, not both in one row.')
     blanks = names.count("?")
-    if "ask" in figure and figure["ask"] not in ("unit", "mistake"):
-        raise PackError(f'{who}: ask is "unit" or "mistake": what the child rings in a pattern that shows every thing. The key rings the checked answer.')
+    _one_of(figure, "ask", ("unit", "mistake"), who, 'ask is "unit" or "mistake": what the child rings in a pattern that shows '
+                                                      'every thing. The key rings the checked answer.')
     if "ask" in figure and (blanks or ring):
         raise PackError(f'{who}: a pattern that asks for its {figure["ask"]} shows every thing, with no "?", and no ring: the key rings the checked answer.')
     # A pattern to find the unit of, or the mistake in, shows every thing, and so may one ringed to show its unit; any
@@ -1566,11 +1542,9 @@ def _check_scene(figure, who, langs):
     if room is not None and not (isinstance(room, list) and len(room) == 2 and _span(room[0], 1, 14) and _span(room[1], 1, 10)):
         raise PackError(f"{who}: room is [wide, high], the space the scene keeps whatever is in it: from 1 to 14 units "
                         f"wide and from 1 to 10 high. A unit is the width of a thing at size 1.")
-    if "grid" in figure:
-        if not isinstance(figure["grid"], bool):
-            raise PackError(f"{who}: grid is true or false: whether the scene's room is ruled in squares, one to a unit.")
-        if figure["grid"] and room is None:
-            raise PackError(f"{who}: grid rules the room in squares, so it goes with room, such as room = [8, 4].")
+    _switch(figure, "grid", who, "whether the scene's room is ruled in squares, one to a unit")
+    if figure.get("grid") and room is None:
+        raise PackError(f"{who}: grid rules the room in squares, so it goes with room, such as room = [8, 4].")
     wide, high = room or (14, 10)
 
     def on_it(point):
@@ -1777,12 +1751,17 @@ def _check_spinner(figure, who, langs):
                             f"Give sizes that are nearer one another.")
 
 
-def _check_axes(figure, who, langs, what, longest):
-    if "axes" in figure:
-        axes = figure["axes"]
-        if not (isinstance(axes, list) and len(axes) == 2):
-            raise PackError(f"{who}: {what}")
-        figure["axes"] = [_label(axis, who, "the name of an axis", langs, longest) for axis in axes]
+def _two_labels(figure, name, who, langs, said, what, longest):
+    """A setting that is two labels, one for each of two things: the axes of a graph, two scales, two ovals."""
+    if name in figure:
+        two = figure[name]
+        if not (isinstance(two, list) and len(two) == 2):
+            raise PackError(f"{who}: {said}")
+        figure[name] = [_label(one, who, what, langs, longest) for one in two]
+
+
+def _check_axes(figure, who, langs, said, longest):
+    _two_labels(figure, "axes", who, langs, said, "the name of an axis", longest)
 
 
 def _plain(number):
@@ -1802,13 +1781,10 @@ def _check_bar_graph(figure, who, langs):
     """A bar graph drawn from its data: one bar to a name, two or three side by side, or up to four stacked into one.
     A bar of 0 is left for the student to draw."""
     first = figure["bar_graph"][0] if isinstance(figure["bar_graph"], list) and figure["bar_graph"] else None
-    for name in ("stacked", "share", "joined", "flat"):
-        if not isinstance(figure.get(name, False), bool):
-            raise PackError(f"{who}: {name} is true or false: " + {
-                "stacked": "whether the numbers of a name are stacked into one bar.",
-                "share": "whether every stacked bar is drawn as 100%, each part its share.",
-                "joined": "whether the bars touch, as in a histogram.",
-                "flat": "whether the bars lie on their side, running from one line at the left. Left out, they stand."}[name])
+    _switch(figure, "stacked", who, "whether the numbers of a name are stacked into one bar")
+    _switch(figure, "share", who, "whether every stacked bar is drawn as 100%, each part its share")
+    _switch(figure, "joined", who, "whether the bars touch, as in a histogram")
+    _switch(figure, "flat", who, "whether the bars lie on their side, running from one line at the left. Left out, they stand")
     stacked, share = figure.get("stacked", False), figure.get("share", False)
     many = len(first) - 1 if isinstance(first, list) and 3 <= len(first) <= (5 if stacked else 4) else 1
     rows = _check_rows(figure, who, langs, "bar_graph", 'bar_graph is 2 to 8 bars, each [name, number], such as '
@@ -1827,11 +1803,7 @@ def _check_bar_graph(figure, who, langs):
     if share and not stacked:
         raise PackError(f"{who}: share = true draws every stacked bar as 100%, so it goes with stacked = true.")
     if many > 1:
-        legend = figure.get("legend")
-        if not (isinstance(legend, list) and len(legend) == many):
-            raise PackError(f'{who}: legend names what each bar of a name stands for, in turn: {many} of them here, such '
-                            f'as legend = ["Grade 3", "Grade 4"].')
-        figure["legend"] = [_label(name, who, "a name in the legend", langs, 16) for name in legend]
+        _legend(figure, who, langs, many, "each bar of a name", '["Grade 3", "Grade 4"]')
         if not stacked and len(counts) > 12:
             raise PackError(f"{who}: a bar graph with {many} bars to a name has at most 12 bars in all, and {len(rows)} "
                             f"names make {len(counts)}.")
@@ -1843,12 +1815,10 @@ def _check_bar_graph(figure, who, langs):
         unit = figure["unit"]
         if share:
             raise PackError(f"{who}: with share = true the scale is in percent already, so it takes no unit.")
-        if not (isinstance(unit, str) and 1 <= len(unit) <= 4 and not re.search(r"[\d<>&\s]", unit)):
+        if not _unit_text(unit):
             raise PackError(f'{who}: unit is written with every number of the scale: "$" before it, and "%" or another '
                             f'unit of up to 4 characters after it, such as unit = "$".')
-    step = _number(figure.get("step", 20 if share else 1), who, "step")
-    if not 0 < step <= 1_000_000_000:
-        raise PackError(f'{who}: step is what each line of the scale counts, a number above 0, such as step = 5 or step = "0.5". Left out, it is 1.')
+    step = _bar_step(figure, who, 20 if share else 1, 1_000_000_000)
     # Stacked, a name has one bar, as tall as its numbers together. As a share, every bar is 100.
     heights = [sum(_number(number, who, "the height of a bar") for number in row[1:]) for row in rows] if stacked else counts
     if share:
@@ -1872,16 +1842,37 @@ def _check_bar_graph(figure, who, langs):
         start = step * (least // step)
     if tallest <= start and "top" not in figure:
         raise PackError(f"{who}: Every bar is 0, so say where the scale ends, such as top = 10.")
+    _bar_top(figure, who, step, start, tallest, "bar graph", 1_200_000_000)
+    _check_axes(figure, who, langs, 'axes names the two sides of the graph, [what the bars are, what the scale counts], '
+                                    'such as axes = ["Pet", "Children"].', 24)
+
+
+def _legend(figure, who, langs, many, what, example):
+    """What each of the two or three bars or lines of a name stands for, in turn."""
+    legend = figure.get("legend")
+    if not (isinstance(legend, list) and len(legend) == many):
+        raise PackError(f"{who}: legend names what {what} stands for, in turn: {many} of them here, such as legend = {example}.")
+    figure["legend"] = [_label(name, who, "a name in the legend", langs, 16) for name in legend]
+
+
+def _bar_step(figure, who, default, most):
+    """What each line of the scale of a chart of bars counts."""
+    step = _number(figure.get("step", default), who, "step")
+    if not 0 < step <= most:
+        raise PackError(f'{who}: step is what each line of the scale counts, a number above 0, such as step = 5 or step = "0.5". Left out, it is 1.')
+    return step
+
+
+def _bar_top(figure, who, step, start, tallest, chart, most=None):
+    """Where the scale of a chart of bars ends: top, or the first line at or above the tallest bar, at most 12 lines up."""
     top = _number(figure["top"], who, "top") if "top" in figure else max(start + step, start - (-(tallest - start) // step) * step)
-    if not (top <= 1_200_000_000 and top > start and ((top - start) / step).denominator == 1 and top >= tallest):
+    if not ((most is None or top <= most) and top > start and ((top - start) / step).denominator == 1 and top >= tallest):
         raise PackError(f"{who}: top is the number the scale ends on: a whole number of steps of {_plain(step)}"
                         f"{f' above {_plain(start)}' if start else ''}, and at least the tallest bar, {_plain(tallest)}. Left out, it is the "
                         f"first line at or above the tallest bar.")
     if (top - start) / step > 12:
-        raise PackError(f"{who}: a scale from {_plain(start)} to {_plain(top)} in steps of {_plain(step)} would have {_plain((top - start) / step)} lines, and a bar "
-                        f"graph has at most 12. Use a larger step, such as step = {_quoted(_round_step((top - start) / 10))}.")
-    _check_axes(figure, who, langs, 'axes names the two sides of the graph, [what the bars are, what the scale counts], '
-                                    'such as axes = ["Pet", "Children"].', 24)
+        raise PackError(f"{who}: a scale from {_plain(start)} to {_plain(top)} in steps of {_plain(step)} would have {_plain((top - start) / step)} "
+                        f"lines, and a {chart} has at most 12. Use a larger step, such as step = {_quoted(_round_step((top - start) / 10))}.")
 
 
 def _round_step(least):
@@ -1903,8 +1894,8 @@ def _check_protractor(figure, who, langs):
                         f'protractor = 40; or the two readings where its sides cross the scale, the smaller first, such '
                         f'as protractor = [30, 100], for an angle that does not start at 0; or "" for a protractor '
                         f'with no angle on it.')
-    if figure.get("from", "right") not in ("left", "right"):
-        raise PackError(f'{who}: from is "left" or "right": the end of the baseline the angle opens from. Left out, it is right.')
+    _one_of(figure, "from", ("left", "right"), who, 'from is "left" or "right": the end of the baseline the angle opens from. Left '
+                                                     'out, it is right.')
 
 
 def _check_solid(figure, who, langs, part=False):
@@ -1945,9 +1936,8 @@ def _check_solid(figure, who, langs, part=False):
         raise PackError(f"{who}: a prism on a {way} is given by {way} and length, and takes no base.")
     if kind == "prism" and way == "sides" and "length" in figure:
         raise PackError(f"{who}: a prism that stands on a regular base is given by sides, base and height, and takes no length.")
-    if "sides" in figure and figure["sides"] not in ((3, 5, 6, 8) if kind == "pyramid" else (3, 5, 6, 8)):
-        raise PackError(f"{who}: sides is how many sides the regular base has: 3, 5, 6 or 8. Left out, a pyramid stands on a "
-                        f"square or a rectangle, and a prism lies on a triangle.")
+    _one_of(figure, "sides", (3, 5, 6, 8), who, "sides is how many sides the regular base has: 3, 5, 6 or 8. Left out, a pyramid "
+                                                 "stands on a square or a rectangle, and a prism lies on a triangle.")
     sizes, written = {}, []
     for key in takes:
         if key not in figure or key == "sides":
@@ -1985,11 +1975,9 @@ def _check_solid(figure, who, langs, part=False):
             sizes[key].append(float(number))
     if _asked(written) > 1:
         raise PackError(f'{who}: only one measurement can be "?", the one the problem asks for.')
-    if "unit" in figure:
-        figure["unit"] = _label(figure["unit"], who, "the unit", langs, 8)
-    for name in ("flip", "oblique"):
-        if name in figure and not isinstance(figure[name], bool):
-            raise PackError(f"{who}: {name} is true or false.")
+    _labelled(figure, "unit", who, "the unit", langs, 8)
+    _switch(figure, "flip", who)
+    _switch(figure, "oblique", who)
     if figure.get("oblique") and (way in ("triangle", "trapezoid") or (kind == "prism" and not way)):
         raise PackError(f"{who}: oblique leans a solid that stands on its base: a cylinder, a cone, a pyramid, or a prism given by sides.")
     tri = sizes.get("triangle")
@@ -2067,8 +2055,7 @@ def _check_stack(figure, who, langs, name):
            f'row = [{{ solid = "cylinder", radius = 2, height = 4 }}, {{ solid = "cylinder", radius = 4, height = 8 }}].')
     if not (isinstance(parts, list) and 2 <= len(parts) <= 3 and all(isinstance(part, dict) for part in parts)):
         raise PackError(how)
-    if "unit" in figure:
-        figure["unit"] = _label(figure["unit"], who, "the unit", langs, 8)
+    _labelled(figure, "unit", who, "the unit", langs, 8)
     for place, part in enumerate(parts, 1):
         where = f"{who}, solid {place} of the {name}"
         if "box" in part:
@@ -2129,9 +2116,8 @@ def _check_geometry(figure, who, langs):
         if "as" in step and step["as"] != "dashed" and not (kind == "circle" and step["as"] == "hidden"):
             raise PackError(f'{where}: as is "dashed", for a line of dashes' + (', or "hidden", for a circle to build with that is not drawn' if kind == "circle" else '')
                             + '. Left out, the line is plain.')
-        for name in ("flip", "reflex"):
-            if name in step and not isinstance(step[name], bool):
-                raise PackError(f"{where}: {name} is true or false.")
+        _switch(step, "flip", where)
+        _switch(step, "reflex", where)
         for name in ("far", "turn", "side", "radius", "angle", "wide"):
             if name in step and not measure(step[name]):
                 raise PackError(f'{where}: {name} is a number, such as {name} = 5 or {name} = "2 1/2".')
@@ -2170,9 +2156,8 @@ def _check_cubes(figure, who, langs):
         raise PackError(f"{who}: cubes is the layout of a solid of unit cubes: one to six rows from the back to the front, each "
                         f"as long as the others, with how many cubes stand at each spot from left to right, 0 to 6, such as "
                         f"cubes = [[2, 1, 1], [1, 0, 0]]. The check counts them with building(figure.cubes).cubes.")
-    if "view" in figure and figure["view"] not in ("front", "side", "top"):
-        raise PackError(f'{who}: view draws the squares seen from one side in place of the solid: "front", "side", which is the '
-                        f'right side, or "top".')
+    _one_of(figure, "view", ("front", "side", "top"), who, 'view draws the squares seen from one side in place of the solid: '
+                                                            '"front", "side", which is the right side, or "top".')
 
 
 NETS = {"box": ("edges",), "cube": ("edge",), "cylinder": ("radius", "height", "around"), "cone": ("radius", "slant"),
@@ -2216,14 +2201,11 @@ def _check_net(figure, who, langs):
         written += value if isinstance(value, list) else [value]
     if _asked(written) > 1:
         raise PackError(f'{who}: only one measurement can be "?", the one the problem asks for.')
-    if "sides" in figure and figure["sides"] not in (3, 5, 6):
-        raise PackError(f"{who}: sides is how many sides the regular base of the pyramid has: 3, 5 or 6. Left out, it stands on a square or a rectangle.")
-    if "around" in figure:
-        figure["around"] = _label(figure["around"], who, "around, what is written on the long side of the rectangle", langs)
-    if "unit" in figure:
-        figure["unit"] = _label(figure["unit"], who, "the unit", langs, 8)
-    if "labels" in figure and not isinstance(figure["labels"], bool):
-        raise PackError(f"{who}: labels is true or false: false draws the net with nothing written on it.")
+    _one_of(figure, "sides", (3, 5, 6), who, "sides is how many sides the regular base of the pyramid has: 3, 5 or 6. Left out, it "
+                                              "stands on a square or a rectangle.")
+    _labelled(figure, "around", who, "around, what is written on the long side of the rectangle", langs)
+    _labelled(figure, "unit", who, "the unit", langs, 8)
+    _switch(figure, "labels", who, "false draws the net with nothing written on it")
     known = {key: [float(n) if n is not None else None for n in value] for key, value in sizes.items()}
     if kind == "cone" and all(known["radius"] + known["slant"]) and known["radius"][0] >= known["slant"][0]:
         raise PackError(f"{who}: the slant height of a cone is longer than its radius.")
@@ -2269,17 +2251,14 @@ def _check_tiles(figure, who, langs):
         for name in ("turn", "slide"):
             if name in one and type(one[name]) not in (int, str):
                 raise PackError(f'{mine}: {name} is a number, such as {name} = {"60" if name == "turn" else "1"}. Write one with a point in quotes.')
-        if "flip" in one and not isinstance(one["flip"], bool):
-            raise PackError(f"{mine}: flip is true or false.")
+        _switch(one, "flip", mine)
         if "colour" in one and one["colour"] not in COLOURS:
             raise PackError(f"{mine}: colour is one of: {', '.join(COLOURS)}.")
         if "size" in one and not (isinstance(one["size"], list) and len(one["size"]) == 2 and all(type(n) in (int, str) for n in one["size"])):
             raise PackError(f"{mine}: size is [across, up], for a rectangle or a right triangle, such as size = [2, 1].")
-    if "show" in figure and figure["show"] not in TILES_SHOW:
-        raise PackError(f'{who}: show is "tiles", each in its colour, "lines", the tiles with no colour, or "outline", only the '
-                        f'outline of the shape they make.')
-    if "loose" in figure and not isinstance(figure["loose"], bool):
-        raise PackError(f"{who}: loose is true or false: true says the tiles lie apart and make no one shape.")
+    _one_of(figure, "show", TILES_SHOW, who, 'show is "tiles", each in its colour, "lines", the tiles with no colour, or '
+                                              '"outline", only the outline of the shape they make.')
+    _switch(figure, "loose", who, "true says the tiles lie apart and make no one shape")
 
 
 SLICES = ("square", "semicircle", "triangle", "right triangle")
@@ -2297,9 +2276,9 @@ def _check_slices(figure, who, langs):
     low, high = (_plot_number(figure[name], who, name)[2] for name in ("from", "to"))
     if not low < high:
         raise PackError(f"{who}: from is less than to.")
-    if figure.get("slice", "square") not in SLICES:
-        raise PackError(f'{who}: slice is the shape of every slice, standing on the region: {_listed([repr(name)[1:-1] for name in SLICES], "or")}. '
-                        f'A triangle has three equal sides, and a right triangle stands as high as it is wide.')
+    _one_of(figure, "slice", SLICES, who, f'slice is the shape of every slice, standing on the region: '
+                                          f'{_listed([repr(name)[1:-1] for name in SLICES], "or")}. A triangle has three equal sides, '
+                                          f'and a right triangle stands as high as it is wide.')
 
 
 def _check_scale(figure, who):
@@ -2334,11 +2313,10 @@ def _check_circle_graph(figure, who, langs):
                         f'its share of the total. A decimal is written in quotes, as "62.5" is.')
     if min(sizes) * 200 < sum(sizes):
         raise PackError(f"{who}: the smallest part of the circle graph is less than half a percent of it, too thin to see.")
-    if not isinstance(figure.get("numbers", True), bool):
-        raise PackError(f"{who}: numbers is true or false: whether each part's number is printed beside its name. Left out, it is.")
+    _switch(figure, "numbers", who, "whether each part's number is printed beside its name. Left out, it is")
     if "unit" in figure:
         unit = figure["unit"]
-        if not (isinstance(unit, str) and 1 <= len(unit) <= 4 and not re.search(r"[\d<>&\s]", unit)) or figure.get("numbers") is False:
+        if not _unit_text(unit) or figure.get("numbers") is False:
             raise PackError(f'{who}: unit is written with each part\'s number: "$" before it, and "%" or another unit of up '
                             f'to 4 characters after it, such as unit = "%". It goes with the numbers, so not with numbers = false.')
 
@@ -2393,8 +2371,7 @@ def _check_box_plot(figure, who, langs):
                 raise PackError(f"{who}: with outliers marked, a whisker ends at the last value that is not an outlier. With "
                                 f"quartiles of {_plain(five[1])} and {_plain(five[3])} that is between {_plain(low)} and {_plain(high)}, and the "
                                 f"whiskers here end at {_plain(five[0])} and {_plain(five[4])}.")
-    if "title" in figure:
-        figure["title"] = _label(figure["title"], who, "the title", langs, 30)
+    _labelled(figure, "title", who, "the title", langs, 30)
 
 
 def _check_line_plot(figure, who, langs):
@@ -2419,8 +2396,7 @@ def _check_line_plot(figure, who, langs):
         if marks and max(marks.values()) > 40:
             raise PackError(f"{who}: a line plot has at most 40 marks over one number.")
     _check_names(figure, who, langs, len(sets), "line plots")
-    if "title" in figure:
-        figure["title"] = _label(figure["title"], who, "the title", langs, 30)
+    _labelled(figure, "title", who, "the title", langs, 30)
 
 
 def _check_histogram(figure, who, langs):
@@ -2444,31 +2420,21 @@ def _check_histogram(figure, who, langs):
     widths = [high - low for low, high in zip(ends, ends[1:])]
     if min(widths) * 40 < ends[-1] - ends[0]:
         raise PackError(f"{who}: the narrowest class is less than a fortieth of the whole scale, too thin to see.")
+    _switch(figure, "density", who, "whether a bar is as tall as its count for each unit of its width, which is how "
+                                    "classes of unequal widths are drawn. Left out, a bar is as tall as its count")
     dense = figure.get("density", False)
-    if not isinstance(dense, bool):
-        raise PackError(f"{who}: density is true or false: whether a bar is as tall as its count for each unit of its width, "
-                        f"which is how classes of unequal widths are drawn. Left out, a bar is as tall as its count.")
     if len(set(widths)) > 1 and not dense:
         raise PackError(f"{who}: the classes are not all as wide as one another, so a bar as tall as its count would mislead. "
                         f"Say density = true: each bar is then as tall as its count for each unit of its width.")
     heights = [size / width if dense else size for size, width in zip(sizes, widths) if size is not None]
-    step = _number(figure.get("step", 1), who, "step")
-    if not 0 < step <= 1_000_000:
-        raise PackError(f'{who}: step is what each line of the scale counts, a number above 0, such as step = 5 or step = "0.5". Left out, it is 1.')
+    step = _bar_step(figure, who, 1, 1_000_000)
     tallest = max(heights, default=Fraction(0))
     if tallest == 0 and "top" not in figure:
         raise PackError(f"{who}: no bar is drawn, so say where the scale ends, such as top = 10.")
-    top = _number(figure["top"], who, "top") if "top" in figure else max(step, -(-tallest // step) * step)
-    if not (top > 0 and (top / step).denominator == 1 and top >= tallest):
-        raise PackError(f"{who}: top is the number the scale ends on: a whole number of steps of {_plain(step)}, and at least "
-                        f"the tallest bar, {_plain(tallest)}. Left out, it is the first line at or above the tallest bar.")
-    if top / step > 12:
-        raise PackError(f"{who}: a scale from 0 to {_plain(top)} in steps of {_plain(step)} would have {_plain(top / step)} lines, and a "
-                        f"histogram has at most 12. Use a larger step, such as step = {_quoted(_round_step(top / 10))}.")
+    _bar_top(figure, who, step, 0, tallest, "histogram")
     _check_axes(figure, who, langs, 'axes names the two sides of the histogram, [what is measured, what the bars count], '
                                     'such as axes = ["Height (cm)", "Students"].', 24)
-    if "title" in figure:
-        figure["title"] = _label(figure["title"], who, "the title", langs, 30)
+    _labelled(figure, "title", who, "the title", langs, 30)
 
 
 def _quoted(number):
@@ -2507,8 +2473,7 @@ def _check_stem_leaf(figure, who, langs):
     if max(len(leaves) for leaves in stems.values()) > 20:
         raise PackError(f"{who}: a stem has at most 20 leaves on one side.")
     _check_names(figure, who, langs, len(sets), "sides of the plot", "from the left")
-    if "title" in figure:
-        figure["title"] = _label(figure["title"], who, "the title", langs, 30)
+    _labelled(figure, "title", who, "the title", langs, 30)
 
 
 _JOB = re.compile(r"^\s*[^\s,]{1,12}\s+\d+(?:\.\d+)?(?:\s+[^\s,]{1,12})*\s*$")
@@ -2538,19 +2503,28 @@ def _check_gantt(figure, who, langs):
         step = _number(figure["step"], who, "step")
         if not 0 < step <= 10_000:
             raise PackError(f"{who}: step is what each line of the scale counts, a number above 0. Left out, the page picks one.")
-    if "unit" in figure:
-        figure["unit"] = _label(figure["unit"], who, "the unit of time", langs, 16)
+    _labelled(figure, "unit", who, "the unit of time", langs, 16)
     if not isinstance(figure.get("critical", False), bool) or (figure.get("critical") and not planned):
         raise PackError(f'{who}: critical is true or false: whether the jobs that set the least time for them all are drawn in '
                         f'a darker tone. The page finds them, so it goes with jobs given as "B 2 A".')
-    if "title" in figure:
-        figure["title"] = _label(figure["title"], who, "the title", langs, 30)
+    _labelled(figure, "title", who, "the title", langs, 30)
 
 
-def _switch(figure, name, who, what):
-    """A setting that is true or false."""
+def _unit_text(unit):
+    """A unit written with every number of a scale: "$" before it, or "%" or another of up to 4 characters after it."""
+    return isinstance(unit, str) and 1 <= len(unit) <= 4 and not re.search(r"[\d<>&\s]", unit)
+
+
+def _switch(figure, name, who, what=None):
+    """A setting that is true or false, and what it says, if more than that."""
     if name in figure and not isinstance(figure[name], bool):
-        raise PackError(f"{who}: {name} is true or false: {what}.")
+        raise PackError(f"{who}: {name} is true or false" + (f": {what}." if what else "."))
+
+
+def _one_of(figure, name, choices, who, said):
+    """A setting that is one of a few words. Left out, it is the first of them or another the picture says."""
+    if name in figure and figure[name] not in choices:
+        raise PackError(f"{who}: {said}")
 
 
 def _short(value, who, what, longest):
@@ -2709,15 +2683,11 @@ def _check_tree(figure, who, langs):
 
 def _check_factor_tree(figure, who, langs):
     """A factor tree: a whole number split in two again and again, down to its prime factors."""
-    if not _whole(figure["factor_tree"], 4, 100_000):
-        raise PackError(f"{who}: factor_tree is the whole number at the top of the tree, from 4 to 100000, such as "
-                        f"factor_tree = 60. The page splits it down to its prime factors.")
     if "split" in figure and not (isinstance(figure["split"], list) and len(figure["split"]) == 2 and all(_whole(part, 2, 50_000) for part in figure["split"])):
         raise PackError(f"{who}: split says how the number at the top is split first, two whole numbers above 1 whose product "
                         f"it is, such as split = [6, 10]. Left out, each split takes out the smallest prime.")
-    if "blank" in figure and figure["blank"] not in ("ends", "all"):
-        raise PackError(f'{who}: blank leaves numbers of the tree out, to write in: blank = "ends" its prime factors, or '
-                        f'blank = "all" everything under the top.')
+    _one_of(figure, "blank", ("ends", "all"), who, 'blank leaves numbers of the tree out, to write in: blank = "ends" its prime '
+                                                    'factors, or blank = "all" everything under the top.')
 
 
 def _check_mapping(figure, who, langs):
@@ -2737,11 +2707,8 @@ def _check_mapping(figure, who, langs):
                 seen.append(pair[n])
         if len(seen) > 8:
             raise PackError(f"{who}: a mapping diagram has at most 8 different {'outputs' if n else 'inputs'}.")
-    if "names" in figure:
-        names = figure["names"]
-        if not (isinstance(names, list) and len(names) == 2):
-            raise PackError(f'{who}: names is what is written over the two ovals, such as names = ["Input", "Output"].')
-        figure["names"] = [_label(name, who, "the name of an oval", langs, 16) for name in names]
+    _two_labels(figure, "names", who, langs, 'names is what is written over the two ovals, such as names = ["Input", "Output"].',
+                "the name of an oval", 16)
     _switch(figure, "arrows", who, "whether the arrows are drawn. With arrows = false the student draws them")
 
 
@@ -2766,11 +2733,8 @@ def _check_machine(figure, who, langs):
     if len(set(listed)) > 1 or (listed == [True, True] and len(figure["in"]) != len(figure["out"])):
         raise PackError(f'{who}: in and out are one number each, or two lists of the same length, the number that comes '
                         f'out beside the one that went in, such as in = [1, 2, 3], out = [5, 8, "?"].')
-    if "names" in figure:
-        names = figure["names"]
-        if not (isinstance(names, list) and len(names) == 2):
-            raise PackError(f'{who}: names is what is written over what goes in and over what comes out, such as names = ["in", "out"].')
-        figure["names"] = [_label(name, who, "a name", langs, 12) for name in names]
+    _two_labels(figure, "names", who, langs, 'names is what is written over what goes in and over what comes out, such as '
+                                             'names = ["in", "out"].', "a name", 12)
 
 
 def _check_circuit(figure, who, langs):
@@ -2783,8 +2747,7 @@ def _check_circuit(figure, who, langs):
         inputs = figure["inputs"]
         if not (isinstance(inputs, dict) and inputs and all(re.fullmatch(r"[A-Za-z]", name) and value in (0, 1) for name, value in inputs.items())):
             raise PackError(f"{who}: inputs gives inputs of the circuit their values, 0 or 1, such as inputs = {{ p = 1, q = 0 }}.")
-    if "out" in figure:
-        figure["out"] = _label(figure["out"], who, "what is written where the circuit ends", langs, 8)
+    _labelled(figure, "out", who, "what is written where the circuit ends", langs, 8)
     _switch(figure, "names", who, "whether each gate has its name written in it")
 
 
@@ -2813,9 +2776,6 @@ def _check_number_pyramid(figure, who, langs):
 def _check_pascal(figure, who, langs):
     """Pascal's triangle, so many rows from the 1 at the top."""
     count = figure["pascal"]
-    if not _whole(count, 2, 13):
-        raise PackError(f"{who}: pascal is how many rows of Pascal's triangle to draw, from 2 to 13, such as pascal = 6. "
-                        f"The 1 at the top is row 0.")
     for name, what in (("blank", "leaves numbers out, to write in"), ("highlight", "tints numbers")):
         if name not in figure:
             continue
@@ -3022,12 +2982,7 @@ def _check_plane(figure, who, langs):
             if not _plot_number(curve["t"][0], who, "where t starts")[2] < _plot_number(curve["t"][1], who, "where t ends")[2]:
                 raise PackError(spell)
         else:
-            _expression(curve["r"], who, "r, a function of θ", 'r = "2 + 2 cos(θ)"', numbers=True)
-            turn = curve.get("theta", [0, "2π"])
-            if not (isinstance(turn, list) and len(turn) == 2 and
-                    _plot_number(turn[0], who, "where θ starts")[2] < _plot_number(turn[1], who, "where θ ends")[2]):
-                raise PackError(f'{who}: theta is [from, to], how far θ turns, the smaller first, such as theta = [0, "π"]. '
-                                f'Left out, it is one whole turn, [0, "2π"].')
+            _check_polar_curve(curve, who)
         if kind in ("poly", "fn"):
             stretch(curve, "a curve")
         _check_curve_look(curve, who, langs)
@@ -3098,17 +3053,25 @@ CURVE_ENDS = ("open", "closed", "arrow", "none")
 
 def _check_curve_look(curve, who, langs):
     """How a curve is drawn: its name, dashed or not, what is at its two ends, and arrowheads along it."""
-    if "name" in curve:
-        curve["name"] = _label(curve["name"], who, "the name of a curve", langs, 24)
-    for name in ("dashed", "arrows"):
-        if type(curve.get(name, False)) is not bool:
-            raise PackError(f"{who}: {name} is true or false.")
+    _labelled(curve, "name", who, "the name of a curve", langs, 24)
+    _switch(curve, "dashed", who)
+    _switch(curve, "arrows", who)
     if "ends" in curve:
         ends = curve["ends"]
         if not (ends in CURVE_ENDS or isinstance(ends, list) and len(ends) == 2 and all(end in CURVE_ENDS for end in ends)):
             raise PackError(f'{who}: ends says what is at the two ends of a curve, [first, last], each "open" for a hollow dot, '
                             f'"closed" for a filled one, "arrow" or "none": ends = ["arrow", "open"]. One word alone is both ends.')
         curve["ends"] = ["" if end == "none" else end for end in ([ends, ends] if isinstance(ends, str) else ends)]
+
+
+def _check_polar_curve(curve, who):
+    """r as a function of θ, and how far θ turns."""
+    _expression(curve["r"], who, "r, a function of θ", 'r = "2 + 2 cos(θ)"', numbers=True)
+    turn = curve.get("theta", [0, "2π"])
+    if not (isinstance(turn, list) and len(turn) == 2 and
+            _plot_number(turn[0], who, "where θ starts")[2] < _plot_number(turn[1], who, "where θ ends")[2]):
+        raise PackError(f'{who}: theta is [from, to], how far θ turns, the smaller first, such as theta = [0, "π"]. '
+                        f'Left out, it is one whole turn, [0, "2π"].')
 
 
 def _angle(value, who, what="an angle"):
@@ -3133,8 +3096,8 @@ def _check_polar(figure, who, langs):
         raise PackError(said)
     if figure.get("spokes", 12) not in (4, 6, 8, 12, 16, 24) or type(figure.get("spokes", 12)) is not int:
         raise PackError(f"{who}: spokes is how many spokes the grid has, 4, 6, 8, 12, 16 or 24: 12 is one every 30°, or π/6. Left out, it is 12.")
-    if figure.get("angles", "radians") not in ("radians", "degrees", "none"):
-        raise PackError(f'{who}: angles says how the angle at the end of each spoke is written: "radians", "degrees" or "none". Left out, it is "radians".')
+    _one_of(figure, "angles", ("radians", "degrees", "none"), who, 'angles says how the angle at the end of each spoke is written: '
+                                                                    '"radians", "degrees" or "none". Left out, it is "radians".')
     points = figure.get("points", [])
     said = (f'{who}: points is up to 24 points, and a point is [r, angle] or [r, angle, name], such as '
             f'points = [[3, "2π/3", "A"], [2, "45°"]]. "open" after those makes it a hollow dot.')
@@ -3152,12 +3115,7 @@ def _check_polar(figure, who, langs):
                                                                    not set(curve) - {"r", "theta", "name", "dashed", "ends", "arrows"} for curve in curves)):
         raise PackError(said)
     for curve in curves:
-        curve["r"] = _expression(curve["r"], who, "r, a function of θ", 'r = "2 + 2 cos(θ)"', numbers=True)
-        turn = curve.get("theta", [0, "2π"])
-        if not (isinstance(turn, list) and len(turn) == 2 and
-                _plot_number(turn[0], who, "where θ starts")[2] < _plot_number(turn[1], who, "where θ ends")[2]):
-            raise PackError(f'{who}: theta is [from, to], how far θ turns, the smaller first, such as theta = [0, "π"]. '
-                            f'Left out, it is one whole turn, [0, "2π"].')
+        _check_polar_curve(curve, who)
         _check_curve_look(curve, who, langs)
 
 
@@ -3171,14 +3129,11 @@ def _check_unit_circle(figure, who, langs):
     turns = [_angle(angle, who, "an angle of the unit circle") for angle in listed]
     if any(abs(turn) > 720 for turn in turns) or len(set(turn % 360 for turn in turns)) < len(turns):
         raise PackError(f"{who}: the angles of a unit circle are within two whole turns of 0, and no two of them end at the same point.")
-    for name, what in (("coordinates", "whether each point's two numbers are written, worked out exactly"),
-                       ("triangle", "whether the line from the point straight to the x axis is drawn")):
-        if type(figure.get(name, False)) is not bool:
-            raise PackError(f"{who}: {name} is true or false: {what}.")
+    _switch(figure, "coordinates", who, "whether each point's two numbers are written, worked out exactly")
+    _switch(figure, "triangle", who, "whether the line from the point straight to the x axis is drawn")
     if len(listed) > 1 and (figure.get("triangle") or "name" in figure):
         raise PackError(f"{who}: triangle and name go with one angle. With several, each point is named by its angle.")
-    if "name" in figure:
-        figure["name"] = _label(figure["name"], who, "the name of the point", langs, 12)
+    _labelled(figure, "name", who, "the name of the point", langs, 12)
 
 
 def _check_normal_curve(figure, who, langs):
@@ -3213,11 +3168,9 @@ def _check_normal_curve(figure, who, langs):
             region[2] = _label(region[2], who, "the label of a shaded region", langs, 12)
     if shade or "shade" in figure:
         figure["shade"] = shade
-    if figure.get("labels", "values") not in ("values", "z"):
-        raise PackError(f'{who}: labels says what is written along the line: "values", the numbers the mean and each standard '
-                        f'deviation come to, or "z", from -3 to 3. Left out, it is "values".')
-    if "title" in figure:
-        figure["title"] = _label(figure["title"], who, "the title", langs, 30)
+    _one_of(figure, "labels", ("values", "z"), who, 'labels says what is written along the line: "values", the numbers the mean and '
+                                                     'each standard deviation come to, or "z", from -3 to 3. Left out, it is "values".')
+    _labelled(figure, "title", who, "the title", langs, 30)
 
 
 def _check_sign_chart(figure, who, langs):
@@ -3245,12 +3198,9 @@ def _check_sign_chart(figure, who, langs):
     if not low < high or any(not low < place < high for place in places):
         raise PackError(f"{who}: from and to are the ends of the line where the chart is of a stretch of it, the smaller "
                         f"first, with every number of at between them: from = 0, to = \"2π\".")
-    if "name" in figure:
-        figure["name"] = _label(figure["name"], who, "the name of what is charted", langs, 12)
-    for name, what in (("signs", "whether the signs are written: false leaves them for the student"),
-                       ("arrows", "whether each stretch has an arrow that rises where the sign is + and falls where it is −")):
-        if type(figure.get(name, name == "signs")) is not bool:
-            raise PackError(f"{who}: {name} is true or false: {what}.")
+    _labelled(figure, "name", who, "the name of what is charted", langs, 12)
+    _switch(figure, "signs", who, "whether the signs are written: false leaves them for the student")
+    _switch(figure, "arrows", who, "whether each stretch has an arrow that rises where the sign is + and falls where it is −")
 
 
 def _check_line_graph(figure, who, langs):
@@ -3266,11 +3216,7 @@ def _check_line_graph(figure, who, langs):
         raise PackError(f'{who}: legend goes with two or three numbers to a name, such as ["Jan", 12, 8]. With one line, '
                         f'axes says what it shows.')
     if many > 1:
-        legend = figure.get("legend")
-        if not (isinstance(legend, list) and len(legend) == many):
-            raise PackError(f'{who}: legend names what each line stands for, in turn: {many} of them here, such as '
-                            f'legend = ["North", "South"].')
-        figure["legend"] = [_label(name, who, "a name in the legend", langs, 16) for name in legend]
+        _legend(figure, who, langs, many, "each line", '["North", "South"]')
     step, start = _number(figure.get("step", 1), who, "step"), _number(figure.get("from", 0), who, "from")
     if step <= 0:
         raise PackError(f"{who}: step is what each line of the scale counts, a number above 0. Left out, it is 1.")
@@ -3341,27 +3287,22 @@ def _check_number_chart(figure, who, langs):
             raise PackError(f"{who}: {name} lists numbers of the chart, each once, to be {what}, such as {name} = [34, 57].")
 
 
-_PICTURE_CHECKS = {"box": _check_box, "shape": _check_shape, "line": _check_line, "strip": _check_strip,
-                   "shaded": _check_shaded, "table": _check_table, "objects": _check_objects, "ten_frame": _check_ten_frame,
-                   "blocks": _check_blocks, "bond": _check_bond, "tally": _check_tally, "pictograph": _check_pictograph,
-                   "clock": _check_clock, "money": _check_money, "ruler": _check_ruler, "span": _check_span, "fraction_wall": _check_fraction_wall, "area_model": _check_area_model,
-                   "thermometer": lambda figure, who, langs: _check_gauge(figure, "thermometer", who, langs),
-                   "beaker": lambda figure, who, langs: _check_gauge(figure, "beaker", who, langs),
-                   "dial": lambda figure, who, langs: _check_gauge(figure, "dial", who, langs),
-                   "balance": _check_balance, "calendar": _check_calendar, "dice": _check_dice, "domino": _check_domino, "fingers": _check_fingers,
-                   "beads": _check_beads, "cube_train": _check_cube_train, "trace": _check_trace, "growing": _check_growing, "five_frame": _check_five_frame,
-                   "card": _check_card, "path": _check_path, "pick": _check_pick, "match": _check_match, "pattern": _check_pattern,
-                   "scene": _check_scene, "spinner": _check_spinner, "bar_graph": _check_bar_graph,
-                   "line_plot": _check_line_plot, "plane": _check_plane, "number_chart": _check_number_chart,
-                   "circle_graph": _check_circle_graph, "box_plot": _check_box_plot,
-                   "protractor": _check_protractor, "solid": _check_solid,
-                   "line_graph": _check_line_graph, "polar": _check_polar, "unit_circle": _check_unit_circle,
-                   "normal_curve": _check_normal_curve, "sign_chart": _check_sign_chart, "space": _check_space,
-                   "geometry": _check_geometry, "cubes": _check_cubes, "net": _check_net, "tiles": _check_tiles,
-                   "histogram": _check_histogram, "stem_leaf": _check_stem_leaf, "gantt": _check_gantt,
-                   "network": _check_network, "venn": _check_venn, "chips": _check_chips, "algebra_tiles": _check_algebra_tiles,
-                   "tree": _check_tree, "factor_tree": _check_factor_tree, "mapping": _check_mapping, "machine": _check_machine,
-                   "circuit": _check_circuit, "number_pyramid": _check_number_pyramid, "pascal": _check_pascal}
+# The pictures that are a whole number from so many to so many, and what is said of one that is not: the first thing
+# checked of each, and all there is to check of a five frame and a card.
+_WHOLE = {"five_frame": (0, 5, "five_frame is how many counters are in the frame, a whole number from 0 to 5. 0 leaves it empty."),
+          "card": (0, 10, "card is the number on a number card, a whole number from 0 to 10."),
+          "fingers": (0, 10, "fingers is how many fingers are held up, a whole number from 0 to 10, such as fingers = 7."),
+          "ruler": (1, 30, "ruler is how many units long it is, a whole number from 1 to 30."),
+          "span": (1, 12, 'span is how many units long the thing is, a whole number from 1 to 12, such as span = 5, of = "crayon", '
+                          'with = "cube". The kit draws the thing that long and lays that many units under it, end to end.'),
+          "path": (3, 20, "path is how many boxes a number path has, a whole number from 3 to 20."),
+          "factor_tree": (4, 100_000, "factor_tree is the whole number at the top of the tree, from 4 to 100000, such as "
+                                      "factor_tree = 60. The page splits it down to its prime factors."),
+          "pascal": (2, 13, "pascal is how many rows of Pascal's triangle to draw, from 2 to 13, such as pascal = 6. The 1 at the "
+                            "top is row 0.")}
+# Every other check of a picture is the function named for it, and a tool that is read is a gauge.
+_PICTURE_CHECKS = {kind: functools.partial(_check_gauge, kind=kind) if kind in _GAUGES else globals().get(f"_check_{kind}")
+                   for kind in PICTURES}
 
 
 def _check_drill(pack, problems):
@@ -3391,7 +3332,10 @@ def _check_figure(figure, who, langs):
     if set(figure) - set(allowed):
         raise PackError(f"{who}: a {kinds[0]} picture takes {_listed(allowed)} only.")
     alt = figure.pop("alt", None)
-    _PICTURE_CHECKS[kinds[0]](figure, who, langs)
+    if kinds[0] in _WHOLE and not _whole(figure[kinds[0]], *_WHOLE[kinds[0]][:2]):
+        raise PackError(f"{who}: {_WHOLE[kinds[0]][2]}")
+    if _PICTURE_CHECKS[kinds[0]]:
+        _PICTURE_CHECKS[kinds[0]](figure, who, langs)
     if alt is not None:
         figure["alt"] = _alt(alt, who, langs)
 
@@ -3440,36 +3384,42 @@ MOST_LANGUAGES = 4
 # The languages the kit ships the sheet's own words in. A pack may be in any other language: it then gives
 # those words itself, in a [words.<code>] table (Claude writes them).
 BUILT_IN = ("en", "es")
-# Every word a sheet prints that does not come from the pack's own text. web/pages.js has them for en and es;
-# a test keeps the two lists the same.
+# Every word a sheet prints that does not come from the pack's own text: the ones every sheet prints, and then by what
+# has a sheet print the others, so a pack without that need not give them. web/pages.js has them for en and es; a test
+# keeps the two lists the same.
 WORDS = ("worksheet", "key", "name", "date", "answer", "hint", "gap", "grade", "highSchool", "benchmarks", "solution",
          "glance", "example", "showWork", "directions", "confirmed", "language", "practice", "stretch", "challenge",
          "score", "theme", "trap")
-# Two more that only a sheet with an open problem prints, so a pack without one need not give them.
-WORDS_OPEN = ("lookFor", "notChecked")
-# What only a checked problem that also says what to look for prints, what only one whose answers vary prints, and
-# what only one whose answer is about right prints.
-WORDS_EXPLAIN = ("lookFor", "explanation")
-WORDS_VARIES = ("varies", "forExample")
-# The heads of a proof's two columns, and the line under a proof on the key, which only a sheet with a proof prints.
-WORDS_PROOF = ("statement", "reason", "proofChecked")
-WORDS_ABOUT = ("about", "accept")
-# And one that only a kindergarten sheet prints: kindergarten has a name where the other grades have a number.
-WORDS_KINDERGARTEN = ("kindergarten",)
-# One that only a pre-K sheet prints, and one that only a young sheet with a line for the adult prints.
-WORDS_PRE_K = ("preK",)
-WORDS_YOUNG = ("forAdult",)
-# The words only a book prints: the line on its cover for the child's name, the heading of its list of chapters, and
-# the heading of the answers at its back.
-WORDS_BOOK = ("belongsTo", "contents", "answers")
-# And one that only a pack with a [[standard]] table, a standard written out in full, prints above those standards on the key.
-WORDS_STANDARD = ("standards",)
-# And one that only a pack citing practices prints, before them on the key, in a language their catalog has no heading in.
-WORDS_PRACTICES = ("practices",)
-# The words of a drill sheet: the time it gives, and the chart its scores are kept on.
-WORDS_DRILL = ("time", "tries")
-# The word that names a version of a sheet on its masthead, Version B: only a pack with versions prints it.
-WORDS_VERSION = ("version",)
+WORDS_BY_FEATURE = {
+    "required": WORDS,
+    # A sheet with an open problem.
+    "open": ("lookFor", "notChecked"),
+    # A checked problem that also says what to look for, one whose answers vary, and one whose answer is about right.
+    "look_for_on_a_checked_problem": ("lookFor", "explanation"),
+    "varies": ("varies", "forExample"),
+    "within": ("about", "accept"),
+    # The heads of a proof's two columns, and the line under a proof on the key.
+    "proof": ("statement", "reason", "proofChecked"),
+    # A kindergarten sheet, as kindergarten has a name where the other grades have a number; a pre-K sheet; and a young
+    # sheet with a line for the adult.
+    "kindergarten": ("kindergarten",),
+    "pre_k": ("preK",),
+    "young_for_adult": ("forAdult",),
+    # A book: the line on its cover for the child's name, the heading of its list of chapters, and the heading of the
+    # answers at its back.
+    "book": ("belongsTo", "contents", "answers"),
+    # A pack with a [[standard]] table, a standard written out in full, above those standards on the key; and a pack
+    # citing practices, before them on the key, in a language their catalog has no heading in.
+    "standard": ("standards",),
+    "practices": ("practices",),
+    # A drill sheet: the time it gives, and the chart its scores are kept on.
+    "drill": ("time", "tries"),
+    # A pack with versions: the word that names a version of a sheet on its masthead, Version B.
+    "versions": ("version",),
+    # The headings of an activity card, and of a page to print.
+    "activity": ("activity", "goal", "need", "how", "ask", "watch", "easier", "harder", "minutes"),
+    "material": ("materials", "cutOut"),
+}
 # A version of a sheet is the same problems with other numbers, for a retake or a form B. A problem's
 # [[problem.version]] tables each give its other givens and the answer they lead to, and the pictures and choices that
 # change with them; a part of a problem changes its answer and choices in part = [{ answer = "..." }, ...]. A problem
@@ -3477,9 +3427,6 @@ WORDS_VERSION = ("version",)
 VERSION_FIELDS = ("given", "answer", "figure", "key_figure", "choices", "part")
 VERSION_PART_FIELDS = ("answer", "choices")
 VERSION_LETTERS = "ABCD"
-# The headings of an activity card, for a pack that has one, and of a page to print, for a pack that has one.
-WORDS_ACTIVITY = ("activity", "goal", "need", "how", "ask", "watch", "easier", "harder", "minutes")
-WORDS_MATERIAL = ("materials", "cutOut")
 # How long a direction on a young sheet can be. An adult reads it aloud once, to a child who is looking at the picture.
 SAY = 80
 # And on a page of a book, how long the line of the story the adult reads before the direction can be, the line for
@@ -3610,28 +3557,28 @@ def _check_langs(pack, practices=False):
         raise PackError("words is a table per language: [words.ht] and so on.")
     problems = pack.get("problem") if isinstance(pack.get("problem"), list) else []
     asked = list(_answered(problems))
-    needed = WORDS + (WORDS_OPEN if any(item.get("open") for item in asked) else ())
+    words_of = WORDS_BY_FEATURE
+    needed = WORDS + (words_of["open"] if any(item.get("open") for item in asked) else ())
     # What to look for under a checked answer, and the line that says no program read the explanation. Where answers
     # vary the lines say what every right answer has, and that line is not printed.
     needed += ("lookFor",) if "lookFor" not in needed and any("look_for" in item and not item.get("open") for item in asked) else ()
     needed += ("explanation",) if any("look_for" in item and not item.get("open") and not item.get("varies") and "proof" not in item for item in asked) else ()
-    needed += WORDS_PROOF if any("proof" in item for item in asked) else ()
-    needed += WORDS_VARIES if any(item.get("varies") for item in asked) else ()
-    needed += WORDS_ABOUT if any("within" in item for item in asked) else ()
-    needed += WORDS_KINDERGARTEN if is_kindergarten(pack.get("grade")) else ()
-    needed += WORDS_PRE_K if is_pre_k(pack.get("grade")) else ()
-    needed += WORDS_YOUNG if is_young(pack) and (pack.get("for_adult") or any("for_adult" in problem for problem in problems)) else ()
-    needed += WORDS_BOOK if is_book(pack) else ()
-    needed += WORDS_STANDARD if pack.get("standard") else ()
-    needed += WORDS_PRACTICES if practices or pack.get("practices") else ()
-    needed += WORDS_DRILL if is_drill(pack) else ()
-    needed += WORDS_ACTIVITY if pack.get("activity") else ()
-    needed += WORDS_MATERIAL if pack.get("material") else ()
+    needed += words_of["proof"] if any("proof" in item for item in asked) else ()
+    needed += words_of["varies"] if any(item.get("varies") for item in asked) else ()
+    needed += words_of["within"] if any("within" in item for item in asked) else ()
+    needed += words_of["kindergarten"] if is_kindergarten(pack.get("grade")) else ()
+    needed += words_of["pre_k"] if is_pre_k(pack.get("grade")) else ()
+    needed += words_of["young_for_adult"] if is_young(pack) and (pack.get("for_adult") or any("for_adult" in problem for problem in problems)) else ()
+    needed += words_of["book"] if is_book(pack) else ()
+    needed += words_of["standard"] if pack.get("standard") else ()
+    needed += words_of["practices"] if practices else ()
+    needed += words_of["drill"] if is_drill(pack) else ()
+    needed += words_of["activity"] if pack.get("activity") else ()
+    needed += words_of["material"] if pack.get("material") else ()
+    known = {word for group in words_of.values() for word in group} | {"direction"}
     for code in langs:
         given = words.get(code, {})
-        unknown = sorted(set(given) - set(WORDS + WORDS_OPEN + WORDS_EXPLAIN + WORDS_VARIES + WORDS_ABOUT + WORDS_KINDERGARTEN + WORDS_PRE_K + WORDS_YOUNG + WORDS_BOOK +
-                                          WORDS_STANDARD + WORDS_PRACTICES + WORDS_DRILL + WORDS_VERSION + WORDS_ACTIVITY +
-                                          WORDS_MATERIAL) - {"direction"})
+        unknown = sorted(set(given) - known)
         if unknown:
             raise PackError(f"[words.{code}] has words the kit does not use: {', '.join(unknown)}.")
         # Which way the language is written. The kit knows it for Arabic, Hebrew, Persian, Urdu and their like.
@@ -4162,16 +4109,10 @@ def _prepare_lessons(entries, owner, langs):
     selected = [entry for entry in entries if _generated_lesson(entry)]
     if not selected:
         return
-    for entry in selected:
-        code = entry["math"].get("benchmark", "MA")
-        if not (isinstance(code, str) and code.strip()):
-            raise PackError(f"{entry.get('id', 'A lesson')}: math.benchmark is a code in quotes, as format version 1 writes it, "
-                            f"or left out: what a lesson is for goes in [cite].")
     kind = " or ".join(sorted({"math."+entry["math"]["operation"] for entry in selected}))
-    # The engine is handed the math alone: what the pack cites, and a lesson's math.benchmark, never change it.
+    # The engine is handed the math alone: what the pack cites never changes it.
     request = {k: owner[k] for k in ("letters", "sheet") if k in owner}
-    request.update(checker="dsl", langs=langs, problem=[
-        {**entry, "math": {k: v for k, v in entry["math"].items() if k != "benchmark"}} for entry in selected])
+    request.update(checker="dsl", langs=langs, problem=selected)
     try:
         process = subprocess.run(["node", str(Path(__file__).with_name("math_engine.mjs")), "lesson-pack"],
                                  input=json.dumps(request, allow_nan=False), capture_output=True, text=True, timeout=30)
@@ -4704,7 +4645,7 @@ def _check_book(pack, langs, problems, base_dir=None, cited=None):
                             "what its pages work to, in [chapter.cite].")
         # A chapter cites what its pages work to, and a code is a framework's: the two are compared together.
         pairs = [(framework, code) for framework, codes in (cited.cite if cited else {}).items() for code in codes]
-        version, worked = cited.version if cited else 1, {}
+        worked = {}
         for number, chapter in enumerate(chapters, 1):
             _refuse_unknown(chapter, CHAPTER_FIELDS, f"Chapter {number}")
             cid = chapter.get("id")
@@ -4713,26 +4654,24 @@ def _check_book(pack, langs, problems, base_dir=None, cited=None):
                                 f'the problems on its pages give as their chapter.')
             ids.append(cid)
             _short_texts(chapter.get("title"), "title", f"Chapter {cid}", langs, "its name, printed on its first page", CHAPTER_TITLE)
-            chapter_cite, wrong = _chapter_cite(chapter, version)
+            chapter_cite, wrong = _chapter_cite(chapter)
             for line in wrong:
                 raise PackError(line)
             worked[cid] = [(framework, code) for framework, codes in chapter_cite.items() for code in codes]
             unlisted = [code for framework, code in worked[cid] if (framework, code) not in pairs]
             if unlisted:
-                raise PackError(f"Chapter {cid} works to {', '.join(unlisted)}, which the pack's benchmarks do not list. Add it there."
-                                if version < 2 else f"Chapter {cid} works to {', '.join(unlisted)}, which the pack does not cite. "
+                raise PackError(f"Chapter {cid} works to {', '.join(unlisted)}, which the pack does not cite. "
                                 f"Add it to the pack's [cite].")
             if "art" in chapter:
                 _check_art(chapter["art"], f"Chapter {cid}", langs, base_dir)
         # Where every chapter says what it works to, even as an empty list, the pack cites no standard that no chapter
         # works to. A practice is how the work is done, and no chapter has to name one.
-        if all("cite" in chapter or "benchmarks" in chapter for chapter in chapters):
+        if all("cite" in chapter for chapter in chapters):
             practices = {(book.id, entry["code"]) for book, entries in lookup.resolve(cited.cite) for entry in entries
                          if entry["kind"] == "practice"} if cited else set()
             unworked = [pair[1] for pair in pairs if pair not in practices and not any(pair in mine for mine in worked.values())]
             if unworked:
-                raise PackError(("The pack's benchmarks list" if version < 2 else "The pack cites") + f" {', '.join(unworked)}, "
-                                f"and no chapter works to it. Add it to the chapter whose pages work to it, or take it out.")
+                raise PackError(f"The pack cites {', '.join(unworked)}, and no chapter works to it. Add it to the chapter whose pages work to it, or take it out.")
     order = []
     for problem in problems:
         pid, named = problem.get("id"), problem.get("chapter")
@@ -5050,106 +4989,80 @@ def with_version(pack, letter):
 
 
 class Cited(typing.NamedTuple):
-    """What a pack cites from the standards catalogs, read once before the rest of it: its format version, each
-    framework's codes, what is wrong with them, and whether any is a practice."""
-    version: int
+    """What a pack cites from the standards catalogs, read once before the rest of it: each framework's codes, what is
+    wrong with them, and whether any is a practice."""
     cite: dict
     wrong: list
     practices: bool
 
 
-def _chapter_cite(chapter, version):
-    """What one chapter of a book cites: [cite] in format version 2, and Florida's codes in benchmarks. Returns
-    ({framework: [code, ...]}, what is wrong)."""
-    who = f"Chapter {chapter.get('id')}"
-    cite, wrong = {}, []
-    if "cite" in chapter:
-        if version < 2:
-            return {}, [f"{who}: [cite] is format version 2: put format_version = 2 at the top of the file to cite from the catalogs."]
-        # An empty one says the chapter's pages work to none of what the pack cites, as benchmarks = [] does.
-        cite, wrong = lookup.read_cite(chapter["cite"], who) if chapter["cite"] != {} else ({}, [])
-    codes = chapter.get("benchmarks", [])
-    if not isinstance(codes, list) or not all(isinstance(code, str) for code in codes):
-        return cite, wrong + [f'{who}: benchmarks is a list of the codes its pages work to, such as ["MA.K.NSO.1.1"].']
-    if codes:
-        cite[FLORIDA] = list(dict.fromkeys(cite.get(FLORIDA, []) + codes))
-    return cite, wrong
+def _chapter_cite(chapter):
+    """What one chapter of a book cites, in its [cite]. Returns ({framework: [code, ...]}, what is wrong). An empty one
+    says the chapter's pages work to none of what the pack cites."""
+    if not chapter.get("cite"):
+        return {}, []
+    return lookup.read_cite(chapter["cite"], f"Chapter {chapter.get('id')}")
 
 
-MATH_BENCHMARK_WARNING = ("math.benchmark is the format version 1 way to name the Florida benchmark of a generated "
-                          "lesson. What a lesson is for never changes its math, so the engine does not read it, and "
-                          "format version 3 takes it out: cite the benchmark in [cite].")
+def _legacy(table):
+    """What is said of each field format version 1 cited Florida's codes in, in a pack, a plan's or an items file's
+    tables: benchmarks and practices, a chapter's benchmarks and a lesson's math.benchmark. Each is refused by name."""
+    wrong = [lookup.legacy_field(field) for field in lookup.LEGACY_FIELDS if field in table]
+    chapters = table.get("chapter") if isinstance(table.get("chapter"), list) else []
+    wrong += [lookup.legacy_field("benchmarks", f"Chapter {chapter.get('id', number)}'s") for number, chapter in enumerate(chapters, 1)
+              if isinstance(chapter, dict) and "benchmarks" in chapter]
+    for field in ("example", "problem", "item"):
+        entries = table.get(field) if isinstance(table.get(field), list) else [table.get(field)]
+        for entry in entries:
+            items = [entry] + (entry.get("part") if isinstance(entry, dict) and isinstance(entry.get("part"), list) else [])
+            wrong += [f"{(entry or {}).get('id', 'A lesson')}: math.benchmark is how format version 1 named the Florida "
+                      f"benchmark of a lesson, and this kit no longer reads it: cite what the lesson works to in [cite]."
+                      for item in items if isinstance(item, dict) and isinstance(item.get("math"), dict) and "benchmark" in item["math"]]
+    return wrong
 
 
-def _cites_a_lesson(entries):
-    """Whether a problem, a part or an item names a benchmark in its math, as format version 1 does."""
-    maths = [item.get("math") for entry in entries if isinstance(entry, dict)
-             for item in [entry] + [part for part in entry.get("part") or [] if isinstance(part, dict)]]
-    return any(isinstance(math, dict) and "benchmark" in math for math in maths)
-
-
-def _read_cited(pack, name, warnings):
-    """What a pack cites, read first: its format version, which nothing else is read before, then [cite] and the
-    Florida codes format version 1 lists in benchmarks and practices. None of it goes to the math engine
-    (for_engine)."""
+def _read_cited(pack, name):
+    """What a pack cites, read first: its format version, which nothing else is read before, then [cite]. None of it
+    goes to the math engine (for_engine)."""
     version, said = format_version(pack, name)
     if said:
         raise PackError(said)
-    cite, wrong = lookup.citations(pack, version, "pack", warnings=warnings)
-    if version >= 2 and warnings is not None:
-        chapters = pack.get("chapter") if isinstance(pack.get("chapter"), list) else []
-        if any(isinstance(chapter, dict) and chapter.get("benchmarks") for chapter in chapters):
-            warnings.append(lookup.legacy_warning("benchmarks", "A [[chapter]]'s"))
-        if _cites_a_lesson(pack.get("problem") or []):
-            warnings.append(MATH_BENCHMARK_WARNING)
+    legacy = _legacy(pack)
+    if legacy:
+        raise PackError(" ".join(legacy))
+    cite, wrong = lookup.citations(pack)
     try:
         practices = not wrong and lookup.cites_practices(cite)
     except lookup.CatalogError as error:
         wrong, practices = wrong + [str(error)], False
-    return Cited(version, cite, wrong, practices)
+    return Cited(cite, wrong, practices)
 
 
-# What a pack cites, in each format version: it says what the work is for, and never how its math is worked.
-CITATIONS = ("citations", "format_version", "cite", "benchmarks", "practices", "standard")
+# What a pack cites: it says what the work is for, and never how its math is worked.
+CITATIONS = ("citations", "format_version", "cite", "standard")
 
 
 def for_engine(pack):
-    """The pack as the math engine is handed it: its math, with none of what it cites, in any format version. --json
-    prints it, and generated lessons are asked for with none of it (_prepare_lessons)."""
+    """The pack as the math engine is handed it: its math, with none of what it cites. --json prints it."""
     out = {key: value for key, value in pack.items() if key not in CITATIONS}
-
-    def bare(table, fields):
-        return {key: value for key, value in table.items() if key not in fields} if isinstance(table, dict) else table
-
-    def lesson(item):
-        if not isinstance(item, dict):
-            return item
-        item = dict(item, math=bare(item["math"], ("benchmark",))) if isinstance(item.get("math"), dict) else item
-        return dict(item, part=[lesson(part) for part in item["part"]]) if isinstance(item.get("part"), list) else item
-
     if isinstance(out.get("chapter"), list):
-        out["chapter"] = [bare(chapter, ("cite", "benchmarks")) for chapter in out["chapter"]]
-    for field in ("example", "problem"):
-        if isinstance(out.get(field), list):
-            out[field] = [lesson(item) for item in out[field]]
-        elif isinstance(out.get(field), dict):
-            out[field] = lesson(out[field])
+        out["chapter"] = [{key: value for key, value in chapter.items() if key != "cite"} if isinstance(chapter, dict) else chapter
+                          for chapter in out["chapter"]]
     return out
 
 
-def check(pack, name="pack", base_dir=None, version=None, warnings=None):
+def check(pack, name="pack", base_dir=None, version=None):
     """Raise PackError with a reason when the pack is not usable. Return the pack, with answers as text.
 
     A pack with versions is checked in each of them; version: the one to return, A when not given. The pack returned
     says which it is, in version, and what they all are, in versions. It keeps the fields it was written with but
-    format_version and [cite], which check_cited reads, and for_engine gives what the math engine is handed of it.
-    warnings: a list to put each warning on, a field format version 2 still reads and version 3 takes out."""
-    return check_cited(pack, name, base_dir, version, warnings)[0]
+    format_version and [cite], which check_cited reads, and for_engine gives what the math engine is handed of it."""
+    return check_cited(pack, name, base_dir, version)[0]
 
 
-def check_cited(pack, name="pack", base_dir=None, version=None, warnings=None):
+def check_cited(pack, name="pack", base_dir=None, version=None):
     """check, and what the pack cites, resolved for its page: (pack, citations), as lookup.snapshot gives them."""
-    cited = _read_cited(pack, name, warnings)
+    cited = _read_cited(pack, name)
     letters = _versions(pack)
     if version is not None and version not in letters:
         raise PackError(f"--version {version}: this pack has versions {', '.join(letters)}." if len(letters) > 1 else
@@ -5170,13 +5083,13 @@ def check_cited(pack, name="pack", base_dir=None, version=None, warnings=None):
         done["version"], done["versions"] = chosen, letters
     chapters = {}
     for chapter in done.get("chapter") or []:
-        chapter_cite, _ = _chapter_cite(chapter, cited.version)
+        chapter_cite, _ = _chapter_cite(chapter)
         if chapter_cite:
             chapters[chapter["id"]] = chapter_cite
         chapter.pop("cite", None)
     done.pop("format_version", None)
     done.pop("cite", None)
-    return done, lookup.snapshot(cited.cite, cited.version, done["langs"], done.get("words"), chapters)
+    return done, lookup.snapshot(cited.cite, done["langs"], done.get("words"), chapters)
 
 
 def _refuse_unknown(table, known, whose):
@@ -5189,7 +5102,7 @@ def _refuse_unknown(table, known, whose):
 def _check_pack(pack, name="pack", base_dir=None, cited=None):
     """Raise PackError with a reason when the pack, one version of it, is not usable. Return it, with answers as text.
     cited: what it cites, as check read it."""
-    cited = cited or Cited(1, {}, [], False)
+    cited = cited or Cited({}, [], False)
     _refuse_unknown(pack, PACK_FIELDS, name)
     large = [f'{where} is {number}, a whole number too large to reach the page exactly: past {EXACT_MOST:,} a bare '
              f'number loses its last digits on the way. Write it in quotes, "{number}".' for where, number in _large_numbers(pack, name)]
@@ -5414,12 +5327,11 @@ def _check_pack(pack, name="pack", base_dir=None, cited=None):
     pack["checker"] = "dsl"
     if "letters" in pack:
         _check_letters(pack, "The pack")
-    # What the pack cites, read before the rest by check: the first thing wrong with it is said here, where the
-    # benchmarks always were.
+    # What the pack cites, read before the rest by check: the first thing wrong with it is said here.
     wrong = cited.wrong + check_standards(pack.get("standard"))
     if wrong:
         raise PackError(" ".join(wrong))
-    mismatch = lookup.grade_and_citations(pack.get("grade"), cited.cite, cited.version, "the pack")
+    mismatch = lookup.grade_and_citations(pack.get("grade"), cited.cite, "the pack")
     if mismatch:
         raise PackError(mismatch)
     _check_theme(pack.get("theme"), base_dir)
@@ -5444,18 +5356,18 @@ ITEMS_MOST = 12
 ITEM_WRITTEN = ("text", "look_for")
 
 
-def check_items(items, name="items", warnings=None):
+def check_items(items, name="items"):
     """The items an assistant writes in a chat and not on a page: a worked item, a guided turn, a retry or a transfer
     check (create-lesson, create-enrichment), or the right answers a report gives (spot-the-thinking). Each [[item]]
     has text, answer and check, read as a problem is; lines are any other words, whose equations are worked out and
     whose LaTeX is read. Return them as the answer checks read a pack: the items are its problems."""
-    version, said = format_version(items, name)
+    _, said = format_version(items, name, required=False)
     if said:
         raise PackError(said)
+    legacy = _legacy(items) if isinstance(items, dict) else []
+    if legacy:
+        raise PackError(" ".join(legacy))
     _refuse_unknown(items, ITEMS_FIELDS, name)
-    entries = items.get("item")
-    if version >= 2 and warnings is not None and _cites_a_lesson(entries if isinstance(entries, list) else []):
-        warnings.append(MATH_BENCHMARK_WARNING)
     if "checker" in items and items["checker"] not in CHECKERS:
         raise PackError(f'{CHECKER_SAID}, not {items["checker"]!r}.')
     if "letters" in items:
@@ -5515,36 +5427,29 @@ def check_items(items, name="items", warnings=None):
     return out
 
 
-def load_items(path, warnings=None):
-    """Read an items file and check it. warnings: a list for what is accepted and will not be in a later version."""
+def load_items(path):
+    """Read an items file and check it."""
     try:
         with open(path, "rb") as file:
             items = tomllib.load(file)
     except tomllib.TOMLDecodeError as error:
         raise PackError(f"{path} is not valid TOML. {error}") from None
-    return check_items(items, Path(path).name, warnings)
+    return check_items(items, Path(path).name)
 
 
-def load(path, version=None, warnings=None):
-    """Read a pack file and check it. version: which of its versions to return, where it has more than one.
-    warnings: a list for what is said without stopping the pack, as check says."""
-    return load_cited(path, version, warnings)[0]
+def load(path, version=None):
+    """Read a pack file and check it. version: which of its versions to return, where it has more than one."""
+    return load_cited(path, version)[0]
 
 
-def load_cited(path, version=None, warnings=None):
+def load_cited(path, version=None):
     """load, and what the pack cites, resolved for its page: (pack, citations)."""
     try:
         with open(path, "rb") as file:
             pack = tomllib.load(file)
     except tomllib.TOMLDecodeError as error:
         raise PackError(f"{path} is not valid TOML. {error}") from None
-    return check_cited(pack, Path(path).name, base_dir=Path(path).resolve().parent, version=version, warnings=warnings)
-
-
-def say_warnings(warnings, out=None):
-    """Print each warning once, on standard error, where it does not mix with a page or JSON on standard output."""
-    for line in dict.fromkeys(warnings or []):
-        print(f"Warning: {line}", file=out or sys.stderr)
+    return check_cited(pack, Path(path).name, base_dir=Path(path).resolve().parent, version=version)
 
 
 def _installed():
@@ -5569,7 +5474,6 @@ def schema():
         "format_versions": list(lookup.FORMAT_VERSIONS),
         "cite": {"frameworks": _installed(), "kinds": list(lookup.KINDS), "content_kinds": list(lookup.CONTENT),
                  "example": {FLORIDA: ["MA.6.AR.1.1", "MA.K12.MTR.6.1"]},
-                 "legacy_fields": ["benchmarks", "practices", "chapter.benchmarks", "math.benchmark"],
                  "catalog": {"fields": list(lookup.CATALOG_FIELDS), "entry_fields": list(lookup.ENTRY_FIELDS),
                              "schema_version": lookup.CATALOG_VERSION}},
         "levels": list(LEVELS),
@@ -5577,13 +5481,12 @@ def schema():
         "forms": list(FORMS),
         "show_as": list(SHOW_AS),
         "math": {"operations": ["evaluate", "solve", "isolate", "power_roots"],
-                 # A generated lesson is admitted for its math. math.benchmark is read by no one, so a lesson is the
-                 # same whatever it is for; cite what it is for in [cite].
+                 # A generated lesson is admitted for its math, and is the same whatever it is for: cite that in [cite].
                  "power_roots": {"checker": "dsl", "required": ["statement"],
-                                 "optional": ["variable", "domain"], "legacy": ["benchmark"], "langs": ["en", "es"],
+                                 "optional": ["variable", "domain"], "langs": ["en", "es"],
                                  "forms": ["x^2=p", "x^3=q"], "max_magnitude": 4294967295},
                  "isolate": {"checker": "dsl", "required": ["statement"], "prompt": ["symbols", "words", "tickets", "temperature"],
-                             "optional": ["variable", "domain", "prompt", "graph", "steps"], "legacy": ["benchmark"],
+                             "optional": ["variable", "domain", "prompt", "graph", "steps"],
                              "solves": ["one operation on the unknown", "two operations on the unknown",
                                         "the unknown on both sides or repeated, with the symbols prompt"],
                              "graph": "an inequality's ray, drawn when graph = true", "langs": ["en", "es"]},
@@ -5644,24 +5547,7 @@ def schema():
                    "book_frames": list(BOOK_FRAMES), "art_positions": list(ART_POSITIONS),
                    "answers_per_page": list(ANSWERS_PER_PAGE)},
         "built_in_langs": list(BUILT_IN),
-        "words": {
-            "required": list(WORDS),
-            "open": list(WORDS_OPEN),
-            "look_for_on_a_checked_problem": list(WORDS_EXPLAIN),
-            "varies": list(WORDS_VARIES),
-            "within": list(WORDS_ABOUT),
-            "proof": list(WORDS_PROOF),
-            "kindergarten": list(WORDS_KINDERGARTEN),
-            "pre_k": list(WORDS_PRE_K),
-            "young_for_adult": list(WORDS_YOUNG),
-            "book": list(WORDS_BOOK),
-            "standard": list(WORDS_STANDARD),
-            "practices": list(WORDS_PRACTICES),
-            "drill": list(WORDS_DRILL),
-            "versions": list(WORDS_VERSION),
-            "activity": list(WORDS_ACTIVITY),
-            "material": list(WORDS_MATERIAL),
-        },
+        "words": {feature: list(words) for feature, words in WORDS_BY_FEATURE.items()},
     }
 
 
@@ -5674,14 +5560,11 @@ def main(arguments):
         if len(arguments) != 2:
             print("usage: python3 pack_file.py --items ITEMS.toml")
             return 2
-        warnings = []
         try:
-            print(json.dumps(load_items(arguments[1], warnings), ensure_ascii=False))
+            print(json.dumps(load_items(arguments[1]), ensure_ascii=False))
         except (PackError, OSError) as error:
             print(f"ITEMS NOT READY. {error}")
             return 1
-        finally:
-            say_warnings(warnings)
         return 0
     version = None
     if "--version" in arguments:
@@ -5693,14 +5576,11 @@ def main(arguments):
     if len(arguments) != 1:
         print("usage: python3 pack_file.py [--json|--schema|--items] [--version B] PACK.toml")
         return 2
-    warnings = []
     try:
-        pack, citations = load_cited(arguments[0], version, warnings)
+        pack, citations = load_cited(arguments[0], version)
     except (PackError, OSError, lookup.CatalogError) as error:
         print(f"PACK NOT READY. {error}")
         return 1
-    finally:
-        say_warnings(warnings)
     if as_json:
         print(json.dumps(for_engine(pack), ensure_ascii=False))
         return 0

@@ -56,29 +56,34 @@ mod tests {
         found
     }
 
+    /// A fixture's math, as pack_file.py and lesson_plan.py hand it on: without its format version and [cite].
+    fn math_of(src: &str) -> String {
+        let mut table: toml::Table = src.parse().unwrap();
+        table.remove("format_version");
+        table.remove("cite");
+        toml::to_string(&table).unwrap()
+    }
+
     #[test]
-    fn parses_every_format_version_one_pack_in_repo() {
-        // The engine reads TOML in format version 1: the fixtures, and three samples as version 1 wrote them.
-        let mut packs = files("tests/fixtures", "_pack.toml");
-        packs.extend(files("tests/fixtures/format_v1", ".pack.toml"));
+    fn parses_the_math_of_every_fixture_pack_in_repo() {
+        let packs = files("tests/fixtures", "_pack.toml");
         for (path, src) in &packs {
-            let pack: Pack = from_toml(src, "TOML")
+            let pack: Pack = from_toml(&math_of(src), "TOML")
                 .unwrap_or_else(|e| panic!("failed to parse {}: {e}", path.display()));
             let errs = validate_pack_schema(&pack);
             assert!(errs.is_empty(), "{}: {errs:?}", path.display());
         }
-        assert!(packs.len() >= 30, "expected >= 30 version 1 packs, checked {}", packs.len());
+        assert!(packs.len() >= 30, "expected >= 30 fixture packs, checked {}", packs.len());
     }
 
     #[test]
-    fn parses_every_format_version_one_plan_in_repo() {
-        let mut plans = files("tests/fixtures", "_plan.toml");
-        plans.extend(files("tests/fixtures/format_v1", ".plan.toml"));
+    fn parses_the_math_of_every_fixture_plan_in_repo() {
+        let plans = files("tests/fixtures", "_plan.toml");
         for (path, src) in &plans {
-            let _plan: Plan = from_toml(src, "plan TOML")
+            let _plan: Plan = from_toml(&math_of(src), "plan TOML")
                 .unwrap_or_else(|e| panic!("failed to parse {}: {e}", path.display()));
         }
-        assert!(plans.len() >= 2, "expected >= 2 version 1 plans, checked {}", plans.len());
+        assert!(!plans.is_empty(), "expected a fixture plan");
     }
 
     #[test]

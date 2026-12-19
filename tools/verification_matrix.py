@@ -1,7 +1,11 @@
-"""Run the benchmark-by-problem-form matrix against the math engine (Rust, run as WASM).
+"""Run the standard-by-problem-form matrix against the math engine (Rust, run as WASM).
 
     python3 tools/verification_matrix.py
     python3 tools/verification_matrix.py --out dist/verification
+    python3 tools/verification_matrix.py --framework us-ca.ccssm-2013
+
+The rows are a framework's standards, from its catalog: Florida's B.E.S.T. unless --framework names another
+(lookup.py frameworks lists them). The cases name the standard each is an example of.
 
 A row asserts one named example. The catalog, topic links and worksheet metadata
 are never counted as evidence of correct computation or grading.
@@ -21,11 +25,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from pack_file import CHECK_NAMES, FORMS, RESPONSE_KINDS, SHOW_AS
+import lookup  # noqa: E402
+from pack_file import CHECK_NAMES, FORMS, RESPONSE_KINDS, SHOW_AS  # noqa: E402
+
+# The links from a framework's standards to the topics of the reference, where the kit has them: Florida's.
+TOPICS = {lookup.FLORIDA: ROOT / "reference/best-topics.json"}
 
 FIXTURES = ROOT / "tests/verification"
 CONTROLS = ROOT / "tests/operations"
 APPLICABILITY = ROOT / "tests/applicability"
+# Each framework's cases and not-applicable cells, where the kit has them: Florida's.
+EVIDENCE = {lookup.FLORIDA: (FIXTURES, APPLICABILITY)}
 FIELDS = ("code", "form", "family", "prompt", "answer", "reject", "dsl", "show", "also", "rule", "avoid", "review")
 NA_FIELDS = ("code", "form", "reason")
 LABELS = {
@@ -157,6 +167,7 @@ def operations(cases, controls, *, methods=False):
 
 
 def load_cases(folder, codes):
+    """The cases in the folder, each for one of the standards whose codes are given; any other is refused."""
     cases = []
     seen = set()
     for file in sorted(folder.glob("*.tsv")):
@@ -256,7 +267,7 @@ def cell(cases, na_reason=None):
     return "failed"
 
 
-def fingerprints():
+def fingerprints(framework=lookup.FLORIDA):
     files = {
         "wasm": ROOT / "web/wasm/math_engine.wasm",
         "core": ROOT / "web/core.js",
@@ -267,8 +278,8 @@ def fingerprints():
         "template": Path(__file__).with_suffix(".html"),
         "schema": ROOT / "src/pack_file.py",
         "oracle": ROOT / "tools/oracle_classroom.py",
-        "catalog": ROOT / "reference/best-math.json",
-        "topics": ROOT / "reference/best-topics.json",
+        "catalog": lookup.STANDARDS / f"{framework}.json",
+        **({"topics": TOPICS[framework]} if framework in TOPICS else {}),
     }
     hashes = {name: hashlib.sha256(file.read_bytes()).hexdigest() for name, file in files.items()}
     fixtures = hashlib.sha256()
@@ -306,13 +317,33 @@ def summaries(rows, cases, field, titles=None):
         )
 
 
-def build():
-    reference = ROOT / "reference"
-    best = json.loads((reference / "best-math.json").read_text())
-    links = json.loads((reference / "best-topics.json").read_text())
+def catalog(framework=lookup.FLORIDA):
+    """A framework's standards as the matrix lays them out, from its catalog: each with its grade (a band of grades
+    written 9–12), its domain, its group (a cluster) and its page in its document; the groups' titles; the domains;
+    and where the catalog came from. A framework whose terms keep its wording off a page has none of it here."""
+    book = lookup.catalog(framework)
+    bands, domains, clusters, rows = lookup.outline(book)
+    text = book.text_on_pages
+    grade = lambda key: re.sub(r"^(\w+)-(\w+)$", r"\1–\2", key)
+    source = book.data["source"]
+    return dict(
+        benchmarks=[dict(code=row["code"], grade=grade(row["band"]), strand=row["domain"], standard=row["cluster"],
+                         summary=row["text"] if text else "", page=row["page"], link=row["url"]) for row in rows],
+        standards={code: one["name"] if text else domains.get(one["domain"]) or bands[one["band"]] for code, one in clusters.items()},
+        strands=domains,
+        source=dict(name=book.name, short=book.data["short_name"], document=source["document"], url=source["url"],
+                    pdf=source.get("pdf", ""), read_on=source["retrieved"]))
+
+
+def build(framework=lookup.FLORIDA):
+    best = catalog(framework)
+    links = json.loads(TOPICS[framework].read_text()) if framework in TOPICS else {}
     codes = {b["code"] for b in best["benchmarks"]}
-    items = load_cases(FIXTURES, codes)
-    na_entries = load_not_applicable(APPLICABILITY, codes, covered={(c["code"], c["form"]) for c in items})
+    # The cases and the not-applicable cells are Florida's, each named by a code of its catalog: another framework's
+    # standards have none yet, whatever their codes, and a code another catalog shares never borrows Florida's.
+    folders = EVIDENCE.get(framework)
+    items = load_cases(folders[0], codes) if folders else []
+    na_entries = load_not_applicable(folders[1], codes, covered={(c["code"], c["form"]) for c in items}) if folders else []
     na_by_cell = {(e["code"], e["form"]): e["reason"] for e in na_entries}
     results = execute(items + load_cases(CONTROLS, (*CHECK_NAMES, *METHODS)))
     cases, controls = results[:len(items)], results[len(items):]
@@ -325,8 +356,7 @@ def build():
         na_reasons = {f: na_by_cell[(b["code"], f)] for f in FORMS if (b["code"], f) in na_by_cell}
         cells = {form: cell([cases[i] for i in indices if cases[i]["form"] == form], na_reasons.get(form))
                  for form in FORMS}
-        rows.append(dict(b, grade={0: "K", 912: "9–12"}.get(b["grade"], str(b["grade"])),
-                         topicCount=len(links[b["code"]]), examples=indices, cells=cells,
+        rows.append(dict(b, topicCount=len(links.get(b["code"], [])), examples=indices, cells=cells,
                          naReasons=na_reasons,
                          reviewForms=[f for f in FORMS if any(cases[i]["form"] == f and cases[i]["review"]
                                                               for i in indices)]))
@@ -337,7 +367,7 @@ def build():
                            applicable=len(rows) - counts["na"],
                            **{key: counts[key] for key in LABELS}))
     return dict(source=best["source"], strands=best["strands"], forms=list(FORMS), labels=LABELS,
-                fingerprints=fingerprints(), totals=totals, rows=rows, cases=cases,
+                fingerprints=fingerprints(framework), totals=totals, rows=rows, cases=cases,
                 # Whether the answer box graded each case too: it is off unless KIT_ANSWER_BOX=1.
                 answerBox=os.environ.get("KIT_ANSWER_BOX") == "1",
                 notApplicable=na_entries,
@@ -399,7 +429,8 @@ def export(data, out):
         return row
 
     for name in ("cases", "controls"):
-        write_csv(out / f"{name}.csv", list(details(data["cases"][0])), map(details, data[name]))
+        if data[name]:
+            write_csv(out / f"{name}.csv", list(details(data[name][0])), map(details, data[name]))
     report = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     (out / "evidence.json").write_text(report + "\n", encoding="utf-8")
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
@@ -410,8 +441,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "dist/math-verification-matrix")
     parser.add_argument("--check", action="store_true", help="Check all cases without writing the report")
+    parser.add_argument("--framework", default=lookup.FLORIDA, help="the framework whose standards are the rows, by its id "
+                                                                    "(lookup.py frameworks lists them): Florida's B.E.S.T. if left out")
     args = parser.parse_args()
-    data = build()
+    data = build(args.framework)
     if not args.check:
         export(data, args.out)
     failed = list(failures(data))

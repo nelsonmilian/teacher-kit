@@ -395,10 +395,6 @@
     return '<span class="level"><span class="pips">' + pips + "</span>" + both(languages, function (l) { return themeWord(theme, pack, l, name); }) + "</span>";
   }
 
-  var DATA_IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
-  var IMAGE_LIMIT = 2100000;   // ~1.5 MB raw image as base64
-  function dataImage(uri) { return typeof uri === "string" && uri.length > 0 && uri.length <= IMAGE_LIMIT && DATA_IMAGE.test(uri) ? uri : ""; }
-
   function masthead(pack, theme, languages, kind) {
     var kicker = both(languages, function (l) { return wordsFor(pack, l)[kind]; });
     if (pack.grade !== undefined) { kicker += " · " + both(languages, function (l) { return gradeName(l, pack.grade, wordsFor(pack, l)); }); }
@@ -406,7 +402,7 @@
     if (pack.version) { kicker += " · " + both(languages, function (l) { return esc(wordsFor(pack, l).version.replace("{}", pack.version)); }); }
     var titles = languages.map(function (l) { return (pack.title || {})[l] || "Teacher Kit"; });
     var second = titles.length > 1 ? '<p class="title-2" lang="' + languages[1] + '"' + dirOf(languages[1]) + ">" + rich(titles[1]) + "</p>" : "";
-    var bannerUri = (kind === "worksheet" || kind === "activity") ? dataImage(theme.banner) : "";
+    var bannerUri = (kind === "worksheet" || kind === "activity") ? Themes.dataImage(theme.banner) : "";
     var banner = bannerUri ? '\n<div class="banner"><img src="' + bannerUri + '" alt=""></div>' : "";
     return '<header class="masthead"><div class="titles"><p class="kicker">' + kicker + "</p>" +
       '<h1 lang="' + languages[0] + '"' + dirOf(languages[0]) + ">" + rich(titles[0]) + "</h1>" + second + "</div>" +
@@ -414,19 +410,11 @@
   }
 
   // What a pack cites, grouped by framework, as pack_file.py resolved it from the standards catalogs: in each group
-  // its standards and its practices, each with its heading in every language and its codes with their links. A
-  // pack drawn without them, as a test draws one, has its codes in benchmarks and practices, their links in
-  // benchmark_links and the kit's neutral words for their headings. A catalog's own heading is always its.
+  // its standards and its practices, each with its heading in every language and its codes with their links. A group
+  // with no heading is headed with the pack's own word for it.
   var LINK_URL = /^https:\/\/[^\s"'<>]+$/;
   function citeGroups(pack) {
-    var given = pack && pack.citations && Array.isArray(pack.citations.groups) ? pack.citations.groups : null;
-    if (given) { return given; }
-    var links = pack && pack.benchmark_links && typeof pack.benchmark_links === "object" ? pack.benchmark_links : {};
-    var entry = function (code) { return { code: code, link: links[code] }; };
-    var group = {};
-    if ((pack.benchmarks || []).length) { group.standards = { codes: pack.benchmarks.map(entry) }; }
-    if ((pack.practices || []).length) { group.practices = { codes: pack.practices.map(entry) }; }
-    return group.standards || group.practices ? [group] : [];
+    return pack && pack.citations && Array.isArray(pack.citations.groups) ? pack.citations.groups : [];
   }
   function citedIn(group, part) { return group[part] && Array.isArray(group[part].codes) ? group[part].codes : []; }
   function citesPractices(pack) { return citeGroups(pack).some(function (group) { return citedIn(group, "practices").length > 0; }); }
@@ -463,12 +451,10 @@
     });
     return lines;
   }
-  // What one chapter of a book cites, by code and link: its citations as resolved, or its Florida codes.
+  // What one chapter of a book cites, by code and link, as resolved.
   function chapterCites(pack, chapter) {
     var resolved = pack.citations && pack.citations.chapters && pack.citations.chapters[chapter.id];
-    if (Array.isArray(resolved)) { return resolved; }
-    var links = pack.benchmark_links && typeof pack.benchmark_links === "object" ? pack.benchmark_links : {};
-    return (chapter.benchmarks || []).map(function (code) { return { code: code, link: links[code] }; });
+    return Array.isArray(resolved) ? resolved : [];
   }
   function footer(pack, theme, languages) {
     return '<footer class="foot"><span>' + citeJoin(pack, citedEntries(pack), " · ") + "</span><span>Teacher Kit · " +
@@ -776,7 +762,7 @@
     var match;
     while ((match = CSS_URL.exec(text)) !== null) {
       var target = String(match[2] !== undefined ? match[2] : match[3] || "").trim();
-      if (target.charAt(0) !== "#" && !DATA_IMAGE.test(target)) {
+      if (target.charAt(0) !== "#" && !Themes.DATA_IMAGE.test(target)) {
         throw new Error("Custom CSS url() may only reference inline data:image URIs.");
       }
     }
@@ -878,7 +864,7 @@
   }
   function bookImage(spec, pack, languages, css) {
     if (!spec || !spec.image) { return ""; }
-    var uri = dataImage((pack.in_colour !== true && spec.outline) ? spec.outline : spec.image);
+    var uri = Themes.dataImage((pack.in_colour !== true && spec.outline) ? spec.outline : spec.image);
     if (!uri) { return ""; }
     var alt = spec.alt === undefined ? "" : typeof spec.alt === "string" ? spec.alt :
       languages.map(function (l) { return spec.alt[l]; }).filter(Boolean).join(" / ");

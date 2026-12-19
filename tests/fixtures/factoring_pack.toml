@@ -1,6 +1,9 @@
+format_version = 2
 checker = "dsl"
 grade = 912
-benchmarks = ["MA.912.AR.1.7", "MA.912.AR.6.1"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.1.7", "MA.912.AR.6.1"]
 
 [title]
 en = "Factoring completely, and solving by factoring"

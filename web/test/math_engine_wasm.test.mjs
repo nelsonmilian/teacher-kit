@@ -10,18 +10,19 @@ import { loadMathEngineWasm } from "../../src/math_engine.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
 
-test("math_engine.wasm validates every format version 1 pack.toml schema with zero Rust/Python runtime", async () => {
+// A fixture's math, as pack_file.py hands it on: without its format version and its [cite] table.
+const mathOf = (text) => text.replace(/^format_version = 2\n/m, "").replace(/^\[cite\]\n(?:"[^\n]*\n)+/m, "");
+
+test("math_engine.wasm validates the math of every fixture pack.toml with zero Rust/Python runtime", async () => {
   const kit = await loadMathEngineWasm();
   assert.match(kit.version(), /^\d+\.\d+\.\d+$/);
-  // The engine reads TOML in format version 1 alone: the fixtures, and three samples as version 1 wrote them.
   const fixtures = join(ROOT, "tests", "fixtures");
-  const packs = readdirSync(fixtures).filter((name) => name.endsWith("_pack.toml")).map((name) => join(fixtures, name))
-    .concat(readdirSync(join(fixtures, "format_v1")).filter((name) => name.endsWith(".pack.toml")).map((name) => join(fixtures, "format_v1", name)));
+  const packs = readdirSync(fixtures).filter((name) => name.endsWith("_pack.toml")).map((name) => join(fixtures, name));
   for (const packPath of packs) {
-    const res = kit.validatePackToml(readFileSync(packPath, "utf8"));
+    const res = kit.validatePackToml(mathOf(readFileSync(packPath, "utf8")));
     assert.equal(res.ok, true, `${packPath}: ${res.errors.join("; ")}`);
   }
-  assert.ok(packs.length >= 30, `expected >= 30 version 1 packs, validated ${packs.length}`);
+  assert.ok(packs.length >= 30, `expected >= 30 fixture packs, validated ${packs.length}`);
   // The samples are written in version 2, which pack_file.py reads and hands the engine as its math: the engine,
   // handed one itself, says so by name and checks nothing.
   const samplesDir = join(ROOT, "samples");
@@ -49,7 +50,6 @@ test("math_engine.wasm enforces dimensional units, anti-restatement, cross_check
   const toml = `
 grade = 6
 langs = ["en"]
-benchmarks = ["MA.6.GR.2.4"]
 
 [title]
 en = "Unit Guard Test"
@@ -194,7 +194,6 @@ test("math_engine.wasm exercises Tier 1 proved checker paths (order, divisibilit
   const substToml = `
 grade = 6
 langs = ["en"]
-benchmarks = ["MA.6.AR.1.3"]
 
 [title]
 en = "Tier 1 Checked Paths"

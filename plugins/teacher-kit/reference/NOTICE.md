@@ -29,14 +29,14 @@ treats them as suggestions for a teacher to weigh, never as a verdict on a child
 
 ## Florida B.E.S.T. benchmarks
 
-`best-math.json` lists the benchmark codes for kindergarten (MA.K), grades 1 to 8 and high school (MA.912) from the Florida Department
-of Education's "Florida's B.E.S.T. Standards for Mathematics", the edition dated July 2025 that the Department's math page
+`standards/us-fl.best-math-2025.json`, Florida's catalog, lists the benchmark codes for kindergarten (MA.K), grades 1 to 8
+and high school (MA.912), and the standards and strands they are grouped in, from the Florida Department of Education's "Florida's B.E.S.T. Standards for Mathematics", the edition dated July 2025 that the Department's math page
 (https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics) links, read on 8 December 2026. It numbers
 some high school benchmarks differently from the February 2020 edition, and drops some and adds others; kindergarten to
 grade 8 are the same in both. `tools/find_pages.py` records each code's page in it. The codes
-are the Department's. Each one-line description was written for this project in our own words
-and is under the repository's MIT licence. A description is a pointer, not the standard: read
-the official document for the full benchmark and its clarifications.
+and the names of the standards and strands are the Department's. Each one-line description was written for this project in our own words
+and is under the repository's MIT licence, as is each standard's one-line description. A description is a pointer,
+not the standard: read the official document for the full benchmark and its clarifications.
 
 `best-alignment.json` records the "Previous Benchmarks" and "Next Benchmarks" that the Department's B.E.S.T.
 Instructional Guides for Mathematics (B1G-M) list for each benchmark, from the fourteen guides named in the file:
@@ -46,20 +46,21 @@ comprehensive, and a code a guide mistypes is dropped. `tools/find_alignment.py`
 
 ## Florida's Access Points and thinking and reasoning practices
 
-`best-access.json` lists the codes of the Access Points that the Florida Department of Education's "B.E.S.T. Mathematics
+Florida's catalog also lists the codes of the Access Points that the Florida Department of Education's "B.E.S.T. Mathematics
 Access Points - Alternate Academic Achievement Standards (AP-AAAS), Kindergarten-12" (Rule 6A-1.09401, F.A.C.,
 https://cdn.fldoe.org/core/fileparse.php/20573/urlt/5-5.pdf) gives for students taught on Florida's alternate
 standards: for each, the benchmark it is the access point of and its page in that document. It also records the page
 of each of the seven Mathematical Thinking and Reasoning Standards (MA.K12.MTR) in the standards document above. Only
 codes and pages are kept, not the Department's wording: the kit points to the page. The one-line wording of each
-practice in `lookup.py` was written for this project in our own words and is under the repository's MIT licence.
+practice in the catalog, in English and Spanish, was written for this project in our own words and is under the
+repository's MIT licence.
 `tools/find_access_points.py` is the whole process. Where the access points document prints a benchmark beside its
 access point, the code is taken as printed: it prints MA.912.DP.2.6 with the wording of MA.912.DP.2.7, and its
 access point is that of MA.912.DP.2.6.
 
 ## Florida's standards for four-year-olds
 
-`early-learning-math.json` lists the 23 Mathematical Thinking standards for the age band 4 years to kindergarten
+`standards/us-fl.early-learning-math-2017.json` lists the 23 Mathematical Thinking standards for the age band 4 years to kindergarten
 from the "Florida Early Learning and Developmental Standards" (2017), published by the Division of Early Learning
 of the Florida Department of Education (https://flbt5.floridaearlylearning.com/standards.html), as the Division's
 site listed them on 4 December 2026. A code is the domain, component and number as that site gives them (V.A.1).
@@ -67,13 +68,6 @@ Each one-line description was written for this project in our own words and is u
 A description is a pointer, not the standard: read the Division's site for the standard and its examples. These
 are not B.E.S.T. benchmarks, and no guide links them to kindergarten's, so the kit only finds them
 (`lookup.py benchmark WORDS --grade PK`) and lets a pack or a plan cite one.
-
-## The Florida catalogs
-
-`standards/us-fl.best-math-2025.json` and `standards/us-fl.early-learning-math-2017.json` are the Florida files above
-in the kit's catalog format, which a pack or a plan cites from: the same codes, one-line descriptions, pages and
-practices, built from them by `tools/build_catalogs.py` in the repository and held to them by a test. They add
-nothing else, and are shared on the same terms as the files they are built from.
 
 ## Benchmarks matched to topics
 

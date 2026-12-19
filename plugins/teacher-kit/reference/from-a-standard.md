@@ -34,8 +34,8 @@ id; the kit checks each code against the catalog and links it to its source on t
   the wrong standard. When the teacher only describes what they need, write their words as the text and leave the
   code out.
 
-A file that does not say `format_version` is format version 1: it cites Florida's B.E.S.T. codes in `benchmarks` and
-`practices`, and every other standard, Florida's for four-year-olds too, in a `[[standard]]` table.
+A pack or a plan says `format_version = 2` first. One that does not, or that still cites in format version 1's
+`benchmarks` and `practices`, is refused with what to write in `[cite]` instead.
 
 `pack-format.md` shows `[cite]` and the table under "Standards"; a plan takes the same.
 
