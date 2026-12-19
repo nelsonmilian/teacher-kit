@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "id": "us-fl.early-learning-math-2017",
+  "name": "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten: Mathematical Thinking",
+  "short_name": "Florida Early Learning",
+  "jurisdiction": "US-FL",
+  "edition": "2017",
+  "headings": {
+    "standards": {
+      "en": "Florida early learning standards",
+      "es": "Estándares de aprendizaje temprano de Florida"
+    }
+  },
+  "source": {
+    "document": "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017), Division of Early Learning, Florida Department of Education",
+    "url": "https://flbt5.floridaearlylearning.com/standards.html",
+    "retrieved": "2026-12-04",
+    "note": "Built by tools/build_catalogs.py from reference/early-learning-math.json: the Mathematical Thinking domain (V) for the age band 4 years to kindergarten. The same code in a younger age band is a different standard.",
+    "license": "The codes are the Division of Early Learning's. Each entry's text was written for this project in its own words and is under the repository's MIT licence; see reference/NOTICE.md."
+  },
+  "text_on_pages": true,
+  "entries": [
+    {
+      "code": "V.A.1",
+      "kind": "standard",
+      "text": "Say how many are in a group of up to five at a glance, without counting.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Number Sense"
+    },
+    {
+      "code": "V.A.2",
+      "kind": "standard",
+      "text": "Count aloud and know the order of the numbers from 1 to 31.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Number Sense"
+    },
+    {
+      "code": "V.A.3",
+      "kind": "standard",
+      "text": "Count objects set out in a row, one number for each object, to 15 and beyond.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Number Sense"
+    },
+    {
+      "code": "V.A.4",
+      "kind": "standard",
+      "text": "Know that the last number counted says how many there are, for up to 10 things.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Number Sense"
+    },
+    {
+      "code": "V.A.5",
+      "kind": "standard",
+      "text": "Make a group of a given number of objects and count it, to 10 and beyond.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Number Sense"
+    },
+    {
+      "code": "V.A.6",
+      "kind": "standard",
+      "text": "Count or match to find which of two groups has more, which has fewer, or whether they are equal, for up to 10 things.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Number Sense"
+    },
+    {
+      "code": "V.A.7",
+      "kind": "standard",
+      "text": "Read and write some of the numerals from 1 to 10.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Number Sense"
+    },
+    {
+      "code": "V.B.1",
+      "kind": "standard",
+      "text": "Join and separate groups of up to eight with objects, fingers and acting out, to solve problems from everyday life.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Number and Operations"
+    },
+    {
+      "code": "V.B.2",
+      "kind": "standard",
+      "text": "Begin to build a group of up to eight from smaller groups and take it apart again, with objects, fingers and acting out.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Number and Operations"
+    },
+    {
+      "code": "V.C.1",
+      "kind": "standard",
+      "text": "Recognize a simple AB repeating pattern and carry it on.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Patterns"
+    },
+    {
+      "code": "V.C.2",
+      "kind": "standard",
+      "text": "Copy a simple AB pattern using different objects.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Patterns"
+    },
+    {
+      "code": "V.C.3",
+      "kind": "standard",
+      "text": "Find the part that repeats in a harder pattern, such as ABB or ABC, and carry the pattern on.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Patterns"
+    },
+    {
+      "code": "V.D.1",
+      "kind": "standard",
+      "text": "Recognize and name circles, squares, triangles and rectangles of different sizes and turned different ways.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Geometry"
+    },
+    {
+      "code": "V.D.2",
+      "kind": "standard",
+      "text": "Describe and sort flat and solid shapes by features such as size, sides and corners.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Geometry"
+    },
+    {
+      "code": "V.D.3",
+      "kind": "standard",
+      "text": "Make a flat shape from other shapes, such as a rectangle from two squares.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Geometry"
+    },
+    {
+      "code": "V.D.4",
+      "kind": "standard",
+      "text": "Build with solid shapes in play.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Geometry"
+    },
+    {
+      "code": "V.E.1",
+      "kind": "standard",
+      "text": "Say and show where things are in relation to each other: beside, next to, between, below, over and under.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Spatial Relations"
+    },
+    {
+      "code": "V.E.2",
+      "kind": "standard",
+      "text": "Use directions to move through a space and to find a place in it.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Spatial Relations"
+    },
+    {
+      "code": "V.F.1",
+      "kind": "standard",
+      "text": "Measure objects with standard and nonstandard tools.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Measurement and Data"
+    },
+    {
+      "code": "V.F.2",
+      "kind": "standard",
+      "text": "Name what can be measured about an object, such as its length and weight, and compare two objects directly.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Measurement and Data"
+    },
+    {
+      "code": "V.F.3",
+      "kind": "standard",
+      "text": "Put up to six objects in order by height or by length.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Measurement and Data"
+    },
+    {
+      "code": "V.F.4",
+      "kind": "standard",
+      "text": "Show, read and talk about data in charts, graphs and tallies.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Measurement and Data"
+    },
+    {
+      "code": "V.F.5",
+      "kind": "standard",
+      "text": "Begin to predict what collecting data will show.",
+      "levels": [
+        "PK"
+      ],
+      "domain": "Mathematical Thinking",
+      "cluster": "Measurement and Data"
+    }
+  ]
+}

@@ -7,10 +7,12 @@
   "edition": "2013",
   "headings": {
     "standards": {
-      "en": "California Common Core standards"
+      "en": "California Common Core standards",
+      "es": "Estándares Common Core de California"
     },
     "practices": {
-      "en": "Standards for Mathematical Practice"
+      "en": "California Standards for Mathematical Practice",
+      "es": "Estándares de práctica matemática de California"
     }
   },
   "source": {
@@ -23,6 +25,7 @@
     "note": "Codes and wording are from the California Department of Education standards export and the CDE Standards for Mathematical Practice page. The export loses some mathematical symbols; they were restored from the official PDF. Entry texts are plain text. One export defect was corrected: the second Calculus.16.0 record is Calculus.17.0 in the PDF.",
     "license": "Copyright 2013, 2014 by the California Department of Education. The document states that reproduction for resale is not authorized. The Common Core State Standards appear as published by the Common Core State Standards Initiative. See reference/NOTICE.md."
   },
+  "text_on_pages": false,
   "entries": [
     {
       "code": "1.G.1",

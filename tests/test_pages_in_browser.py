@@ -1622,8 +1622,9 @@ def test_a_pack_with_no_worksheet_opens_on_its_activity_card_and_draws_its_pages
     assert pages.count('data-kind="materials"') == 2
     assert 'class="figure figure-path"' in pages and pages.count('<path class="sector"') == 4
     assert pages.count('<div class="piece">') == 12 and pages.count('class="figure figure-five_frame"') == 5
-    # A standard from outside Florida's benchmarks is named at the foot of each page.
-    assert pages.count('<footer class="foot"><span>V.A.3</span>') == 2
+    # A standard for four-year-olds, from its own catalog, is named at the foot of each page with a link to its source.
+    assert len(re.findall(r'<footer class="foot"><span><a class="cite-link" href="https://flbt5\.floridaearlylearning\.com/[^"]*" '
+                          r'target="_blank" rel="noopener">V\.A\.3</a></span>', pages)) == 2
     assert re.search(r'<div id="kit-worksheet"[^>]*></div>', dom), "nothing is drawn where a worksheet would be"
 
 

@@ -7,10 +7,12 @@
   "edition": "2017",
   "headings": {
     "standards": {
-      "en": "Massachusetts Mathematics Framework standards"
+      "en": "Massachusetts Mathematics Framework standards",
+      "es": "Estándares del marco de matemáticas de Massachusetts"
     },
     "practices": {
-      "en": "Standards for Mathematical Practice"
+      "en": "Massachusetts Standards for Mathematical Practice",
+      "es": "Estándares de práctica matemática de Massachusetts"
     }
   },
   "source": {
@@ -22,6 +24,7 @@
     "note": "Codes and standard text are from the Massachusetts Department of Elementary and Secondary Education Standards Navigator (all Mathematics results) and the 2017 Mathematics Curriculum Framework. High school standards carry the model-course codes the Navigator uses (for example AI.A-SSE.A.1). Standards for Mathematical Practice are numbered MP.1 to MP.8 here for reference; the framework prints them without codes. One symbol lost in the Navigator text (a question mark where the PDF has a not-equal sign in PC.N-VM.B.5.b) was restored from the PDF.",
     "license": "© 2017 Massachusetts Department of Elementary and Secondary Education. Permission is granted to copy any or all parts for non-commercial educational purposes with credit; see reference/NOTICE.md."
   },
+  "text_on_pages": false,
   "entries": [
     {
       "code": "PK.CC.A.1",

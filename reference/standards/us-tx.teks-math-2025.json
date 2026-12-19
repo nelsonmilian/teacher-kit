@@ -7,7 +7,8 @@
   "edition": "2025",
   "headings": {
     "standards": {
-      "en": "Texas Essential Knowledge and Skills for Mathematics"
+      "en": "Texas Essential Knowledge and Skills for Mathematics",
+      "es": "Conocimientos y destrezas esenciales de Texas para matemáticas"
     }
   },
   "source": {
@@ -31,6 +32,7 @@
     "note": "Codes are the Texas Administrative Code citations of each student expectation, including the knowledge-and-skills subsection letter that varies by adoption (b) for elementary and 2012 middle school, (c) for high school and the 2025 Middle School Advanced Mathematics courses, and (d) for the 2025 Grade 8 Algebra I course. Each entry's text is the TEA wording. Subchapter D (AP/IB courses) is omitted because its sections only refer to College Board or IB content.",
     "license": "Texas Education Agency rules; state government material, no usage restriction noted."
   },
+  "text_on_pages": true,
   "entries": [
     {
       "code": "§111.2(b)(1)(A)",

@@ -144,8 +144,8 @@
   // Every word a sheet prints in one language: the kit's own for en and es, the pack's [words.xx] for the rest.
   // Only a sheet with an open problem needs the words for one, only a kindergarten sheet the word for kindergarten,
   // only a pre-K sheet the word for pre-K, only a young sheet with a line for the adult the words that head it,
-  // only a pack that cites a standard from outside Florida's benchmarks the word that heads those, only a pack that
-  // cites Florida's thinking and reasoning practices the word that heads them, and only a sheet
+  // only a pack with a [[standard]] table the word that heads those, only a pack that cites practices the word that
+  // heads them where their catalog has none in the language, and only a sheet
   // with a proof the words that head its table.
   function wordsFor(pack, l) {
     var own = (pack.words || {})[l] || {}, out = {};
@@ -168,7 +168,7 @@
         if (key === "forAdult" && !(isYoung(pack) && forAdult(pack))) { return; }
         if (FOR_BOOK.indexOf(key) >= 0 && !isBook(pack)) { return; }
         if (key === "standards" && !(pack.standard || []).length) { return; }
-        if (key === "practices" && !(pack.practices || []).length) { return; }
+        if (key === "practices" && !citesPractices(pack)) { return; }
         if ((key === "time" || key === "tries") && !isDrill(pack)) { return; }
         if (key === "version" && !pack.version) { return; }
         if (["statement", "reason", "proofChecked"].indexOf(key) >= 0 && !proved) { return; }
@@ -413,22 +413,65 @@
       '<div class="emblem">' + theme.emblem + "</div></header>\n" + theme.strip.replace(/>(\d+)</g, function (all, n) { return ">" + counted(n, languages[0]) + "<"; }) + banner;
   }
 
-  // What a pack works to, in short: its Florida codes, then each standard from anywhere else by its code, or by
-  // whose it is when it has none.
+  // What a pack cites, grouped by framework, as pack_file.py resolved it from the standards catalogs: in each group
+  // its standards and its practices, each with its heading in every language and its codes with their links. A
+  // pack drawn without them, as a test draws one, has its Florida codes in benchmarks and practices, their links in
+  // benchmark_links and the kit's words for their headings.
   var LINK_URL = /^https:\/\/[^\s"'<>]+$/;
-  function cited(pack) {
-    return (pack.benchmarks || []).concat(pack.practices || [], (pack.standard || []).map(function (given) { return given.code || given.from; }));
+  function citeGroups(pack) {
+    var given = pack && pack.citations && Array.isArray(pack.citations.groups) ? pack.citations.groups : null;
+    if (given) { return given; }
+    var links = pack && pack.benchmark_links && typeof pack.benchmark_links === "object" ? pack.benchmark_links : {};
+    var entry = function (code) { return { code: code, link: links[code] }; };
+    var group = {};
+    if ((pack.benchmarks || []).length) { group.standards = { codes: pack.benchmarks.map(entry) }; }
+    if ((pack.practices || []).length) { group.practices = { codes: pack.practices.map(entry) }; }
+    return group.standards || group.practices ? [group] : [];
   }
-  function citeCode(pack, code) {
-    var links = pack && pack.benchmark_links && typeof pack.benchmark_links === "object" ? pack.benchmark_links : null;
-    var href = links && typeof links[code] === "string" && LINK_URL.test(links[code]) ? links[code] : "";
-    return href ? '<a class="cite-link" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(code) + "</a>" : esc(code);
+  function citedIn(group, part) { return group[part] && Array.isArray(group[part].codes) ? group[part].codes : []; }
+  function citesPractices(pack) { return citeGroups(pack).some(function (group) { return citedIn(group, "practices").length > 0; }); }
+  // A group's heading in a language: the catalog's, or the pack's own word for it.
+  function citeHeading(pack, group, part, l) {
+    var heading = group[part] && group[part].heading;
+    return heading && typeof heading[l] === "string" && heading[l] ? heading[l] : wordsFor(pack, l)[part === "standards" ? "benchmarks" : "practices"];
   }
-  function citeJoin(pack, codes, sep) {
-    return (codes || []).map(function (code) { return citeCode(pack, code); }).join(sep);
+  // Each cited code, standards then practices framework by framework, then each standard from a [[standard]] table by
+  // its code, or by whose it is when it has none.
+  function citedEntries(pack) {
+    var out = [];
+    citeGroups(pack).forEach(function (group) { out = out.concat(citedIn(group, "standards"), citedIn(group, "practices")); });
+    return out.concat((pack.standard || []).map(function (given) { return { code: given.code || given.from }; }));
+  }
+  function cited(pack) { return citedEntries(pack).map(function (entry) { return entry.code; }); }
+  function citeCode(pack, entry) {
+    var href = entry && typeof entry.link === "string" && LINK_URL.test(entry.link) ? entry.link : "";
+    return href ? '<a class="cite-link" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(entry.code) + "</a>" : esc(entry.code);
+  }
+  function citeJoin(pack, entries, sep) {
+    return (entries || []).map(function (entry) { return citeCode(pack, entry); }).join(sep);
+  }
+  // A line for each framework's standards, and for its practices where wanted: its heading, then its codes.
+  function citeLines(pack, languages, parts, css) {
+    var lines = [];
+    citeGroups(pack).forEach(function (group) {
+      parts.forEach(function (part) {
+        if (citedIn(group, part).length) {
+          lines.push('<p class="' + css + '">' + both(languages, function (l) { return citeHeading(pack, group, part, l); }) + ": " +
+            citeJoin(pack, citedIn(group, part), ", ") + "</p>");
+        }
+      });
+    });
+    return lines;
+  }
+  // What one chapter of a book cites, by code and link: its citations as resolved, or its Florida codes.
+  function chapterCites(pack, chapter) {
+    var resolved = pack.citations && pack.citations.chapters && pack.citations.chapters[chapter.id];
+    if (Array.isArray(resolved)) { return resolved; }
+    var links = pack.benchmark_links && typeof pack.benchmark_links === "object" ? pack.benchmark_links : {};
+    return (chapter.benchmarks || []).map(function (code) { return { code: code, link: links[code] }; });
   }
   function footer(pack, theme, languages) {
-    return '<footer class="foot"><span>' + citeJoin(pack, cited(pack), " · ") + "</span><span>Teacher Kit · " +
+    return '<footer class="foot"><span>' + citeJoin(pack, citedEntries(pack), " · ") + "</span><span>Teacher Kit · " +
       both(languages, function (l) { return themeWord(theme, pack, l, "theme"); }) + "</span></footer>";
   }
 
@@ -854,7 +897,8 @@
         index: idx,
         number: counted(idx + 1),
         title: languages.map(function (l) { return rich(chapter.title[l] || ""); }).join(" / "),
-        benchmarks: (chapter.benchmarks || []).slice(),
+        benchmarks: chapterCites(pack, chapter).map(function (entry) { return entry.code; }),
+        cites: chapterCites(pack, chapter),
         startsOn: startsOn(chapter),
         art: bookImage(chapter.art, pack, languages, "chapter-art-image")
       };
@@ -898,6 +942,7 @@
           return "<b>" + esc(wordsFor(pack, l).forAdult) + ":</b> " + rich(problem.for_adult[l] || "");
         }, "p", "for-adult") : "",
         benchmarks: chapter ? chapter.benchmarks : [],
+        cites: chapter ? chapter.cites : [],
         art: sceneArt,
         figure: drawn ? drawn.html : "",
         figureWidth: figureWidth(drawn),
@@ -939,7 +984,7 @@
           (chapterModels.length ? "<h2>" + words("contents") + '</h2><ol class="contents">' + chapterModels.map(function (chapter) {
             return '<li><span class="chapter-name">' + chapter.title + '</span><span class="leader"></span><span class="at">' + counted(chapter.startsOn) + "</span></li>";
           }).join("") + "</ol>" : "") +
-          ((pack.benchmarks || []).length ? '<p class="small">' + words("benchmarks") + ": " + citeJoin(pack, pack.benchmarks, ", ") + "</p>" : "") +
+          citeLines(pack, languages, ["standards"], "small").join("") +
           "</section>";
       },
       chapterPage: function (chapter) {
@@ -948,7 +993,7 @@
           '<span class="chapter-badge">' + chapter.number + "</span>" +
           '<h2 class="chapter-opener-title">' + chapter.title + "</h2>" +
           (chapter.art ? '<div class="chapter-art">' + chapter.art + "</div>" : '<div class="chapter-rule"></div>') +
-          (chapter.benchmarks.length ? '<p class="codes">' + citeJoin(pack, chapter.benchmarks, " · ") + "</p>" : "") +
+          (chapter.cites.length ? '<p class="codes">' + citeJoin(pack, chapter.cites, " · ") + "</p>" : "") +
           "</section>";
       },
       activity: function (item) {
@@ -966,7 +1011,7 @@
             (item.art ? '<div class="page-art">' + item.art + "</div>" : "") +
             '<div class="page-work">' + work + "</div>" +
           "</div>" +
-          '<footer class="page-foot">' + item.forAdult + (item.benchmarks.length ? '<p class="codes">' + citeJoin(pack, item.benchmarks, " · ") + "</p>" : "") + "</footer></section>";
+          '<footer class="page-foot">' + item.forAdult + (item.cites.length ? '<p class="codes">' + citeJoin(pack, item.cites, " · ") + "</p>" : "") + "</footer></section>";
       },
       answers: function (perPage) {
         var per = perPage === 4 || perPage === 6 || perPage === 9 ? perPage : cfg.answers_per_page;
@@ -997,7 +1042,8 @@
         orientation: cfg.orientation,
         layout: cfg,
         languages: languages.slice(),
-        benchmarks: (pack.benchmarks || []).slice(),
+        benchmarks: citeGroups(pack).reduce(function (all, group) { return all.concat(citedIn(group, "standards").map(function (entry) { return entry.code; })); }, []),
+        cites: citeGroups(pack),
         cover: { html: coverArt, image: coverImg, figure: coverSvg, subtitle: coverSub },
         chapters: chapterModels,
         items: items,
@@ -1317,13 +1363,7 @@
       }
       return '<li class="problem"><span class="num">' + counted(index + 1) + '</span><div class="body">' + bodyInner + "</div></li>";
     }).join("\n");
-    var refs = [];
-    if ((pack.benchmarks || []).length) {
-      refs.push('<p class="small">' + both(languages, function (l) { return wordsFor(pack, l).benchmarks; }) + ": " + citeJoin(pack, pack.benchmarks, ", ") + "</p>");
-    }
-    if ((pack.practices || []).length) {
-      refs.push('<p class="small">' + both(languages, function (l) { return wordsFor(pack, l).practices; }) + ": " + citeJoin(pack, pack.practices, ", ") + "</p>");
-    }
+    var refs = citeLines(pack, languages, ["standards", "practices"], "small");
     // A standard from anywhere else is printed as the pack gives it. No list is here to check it against.
     if ((pack.standard || []).length) {
       refs.push('<div class="standards small"><p><b>' + both(languages, function (l) { return wordsFor(pack, l).standards; }) + "</b></p><ul>" +

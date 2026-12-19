@@ -254,34 +254,6 @@ def _layout_script(path):
     )
 
 
-def _benchmark_links(pack):
-    """Map each cited Florida B.E.S.T. benchmark, access point, and MTR practice to its official PDF page URL."""
-    links = {}
-    benchmarks = pack.get("benchmarks") or []
-    practices = pack.get("practices") or []
-    if not benchmarks and not practices:
-        return links
-    ref_path = pack_file.REFERENCE / "best-math.json"
-    pdf = ""
-    if ref_path.exists():
-        pdf = json.loads(ref_path.read_text(encoding="utf-8")).get("source", {}).get("pdf", "")
-    codes = lookup.florida_codes(pack_file.REFERENCE) or {}
-    for code in benchmarks:
-        record = codes.get(code)
-        if record and record.get("page"):
-            url = record.get("pdf") or pdf
-            if url:
-                links[code] = f'{url}#page={record["page"]}'
-    access = lookup.load_access(pack_file.REFERENCE) or {}
-    practice_pdf = access.get("source", {}).get("practices") or pdf
-    practice_pages = access.get("practice_pages") or {}
-    for code in practices:
-        page = practice_pages.get(code)
-        if page and practice_pdf:
-            links[code] = f"{practice_pdf}#page={page}"
-    return links
-
-
 def _for_students(pack, on_screen):
     """The pack as a page for students is drawn from it: its worksheet with none of the answers on the page, or, on
     screen, a box to answer each problem, and the whole pack in the page to read each answer against."""
@@ -294,7 +266,7 @@ def _for_students(pack, on_screen):
 
 
 def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=None, paper=None, langs=None, version=None,
-          students=False, on_screen=False, orientation=None, css_path=None, layout_path=None):
+          students=False, on_screen=False, orientation=None, css_path=None, layout_path=None, warnings=None):
     """Return the page as text. Raise PackError if the pack, the lesson or the story is not usable.
 
     A page plays either a lesson (manim-web, lesson.js) or a story (the story stage, story.js), not both.
@@ -307,10 +279,10 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
         raise PackError("A page plays a lesson or a story: give one or the other.")
     if on_screen and not students:
         raise PackError("--on-screen is for a page for students: give --students too.")
-    pack = pack_file.load(pack_path, version)
-    links = _benchmark_links(pack)
-    if links:
-        pack["benchmark_links"] = links
+    pack, citations = pack_file.load_cited(pack_path, version, warnings)
+    # What the pack cites goes to pages.js, which prints it, and not to the math engine, which check_answers.mjs
+    # hands the pack without it.
+    pack["citations"] = citations
     written = list(pack["langs"])
     if langs is not None and (not 1 <= len(langs) <= 2 or len(set(langs)) != len(langs) or any(code not in written for code in langs)):
         raise PackError(f"--langs {','.join(langs)}: a page shows one or two of the pack's languages, which are {', '.join(written)}.")
@@ -390,12 +362,15 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
         f"<style>{(WEB / 'app.css').read_text(encoding='utf-8')}</style>",
         '<style id="kit-sheet-css"></style>',
     ])
+    # The page carries what it cites as it was resolved, with the format version and the kit that read it, so it
+    # needs no catalog to show it.
+    found["page"]["citations"] = citations
     text, images = shared_images(json.dumps(found["page"], ensure_ascii=False))
     data = [f'<script type="application/json" id="kit-page">{_json_safe(text)}</script>',
             f'<script type="application/json" id="kit-images">{_json_safe(json.dumps(images))}</script>']
     if on_screen:
         # A box to answer on screen reads each answer against the pack, as the math engine reads a stated answer.
-        data.append(f'<script type="application/json" id="kit-pack">{_json_safe(json.dumps(pack, ensure_ascii=False))}</script>')
+        data.append(f'<script type="application/json" id="kit-pack">{_json_safe(json.dumps(pack_file.for_engine(pack), ensure_ascii=False))}</script>')
     body = "\n".join([BODY, *data, *scripts])
     if fragment:
         return head + "\n" + body + "\n"
@@ -421,13 +396,16 @@ def main(arguments):
     parser.add_argument("--students", action="store_true", help="a page to hand to students: the lesson and the worksheet, with no answers on the page")
     parser.add_argument("--on-screen", action="store_true", help="with --students: a box to answer each problem on screen; the page then carries the answers")
     options = parser.parse_args(arguments)
+    warnings = []
     try:
         page = build(options.pack, options.lesson, options.fragment, options.lang, options.story, options.paper,
                      options.langs.split(",") if options.langs else None, options.version, options.students, options.on_screen,
-                     options.orientation, options.css, options.layout)
-    except (PackError, OSError) as error:
+                     options.orientation, options.css, options.layout, warnings)
+    except (PackError, OSError, lookup.CatalogError) as error:
         print(f"PAGE NOT BUILT. {error}")
         return 1
+    finally:
+        pack_file.say_warnings(warnings)
     out = Path(options.out) if options.out else Path(options.pack).with_name("page.html")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")
