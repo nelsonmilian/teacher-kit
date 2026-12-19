@@ -77,6 +77,71 @@ Seven benchmarks from kindergarten to grade 8 have no good match and are left em
 high school benchmarks, which the topics do not reach. Because it is built on Marble's topics, it
 is shared under the same ODbL 1.0 terms. A match is a judgement, not an official alignment.
 
+## California, Massachusetts and Texas mathematics standards
+
+The repository's `reference/standards/` directory holds catalogs for three more state mathematics
+frameworks, prepared on 18 December 2026 in the provisional format of the repository's standards
+design brief and checked against the catalog schema beside them. The catalogs are repository data
+and are not shipped with the plugin. Each entry keeps the state's codes, the standard text as plain
+text, its grade or course placement, and its domain or cluster. No kit code reads these files yet.
+Superscripts and formulas are flattened where the source text layer flattens them; follow the linked
+official document for typeset wording.
+
+### California
+
+`reference/standards/us-ca.ccssm-2013.json` covers the California Common Core State Standards for
+Mathematics (adopted August 2010, modified January 2013, April 2014 electronic edition), from the
+California Department of Education's standards pages (https://www.cde.ca.gov/be/st/ss/) and the
+Department's standards application export (https://www2.cde.ca.gov/cacs/math?dl=1), both read on
+18 December 2026. It has 498 content standards and 9 Standards for Mathematical Practice
+(MP.1–MP.8 and California's MP.3.1). Identifiers are the Department's own, for example `K.CC.1` and
+`A-SSE.1.a`; California additions carry `ca_addition` and modeling standards carry `modeling`. The
+export drops some mathematical symbols (shown as `?`) and mislabels a second `Calculus.16.0` record;
+those symbols were restored from the official PDF and the second record is `Calculus.17.0` as the
+PDF prints it.
+
+The publication notice in the PDF reads "© 2013, 2014 by the California Department of Education.
+All rights reserved. Reproduction of this document for resale, in whole or in part, is not
+authorized." It also states that the Common Core State Standards appear as published by the Common
+Core State Standards Initiative. Confirm reuse terms with the source before redistributing the
+text.
+
+### Massachusetts
+
+`reference/standards/us-ma.frameworks-math-2017.json` covers the Massachusetts Curriculum Framework
+for Mathematics (2017), from the Department of Elementary and Secondary Education's framework PDF
+(https://www.doe.mass.edu/frameworks/math/2017-06.pdf) and the DESE Standards Navigator subject
+search (https://www.doe.mass.edu/frameworks/search/SubjectSearch.aspx?L1=Mathematics&L2=All), read
+on 18 December 2026. It has 815 content entries: pre-kindergarten through grade 8, and the eight
+high-school model courses, whose codes carry a course prefix such as `AI.A-SSE.A.1`. The eight
+Standards for Mathematical Practice are numbered `MP.1` to `MP.8` here for reference; the framework
+prints them without codes. One symbol lost in the Navigator text in `PC.N-VM.B.5.b` was restored
+from the PDF.
+
+The framework states: "© 2017 Massachusetts Department of Elementary and Secondary Education.
+Permission is hereby granted to copy any or all parts of this document for non-commercial educational
+purposes. Please credit the 'Massachusetts Department of Elementary and Secondary Education.'"
+
+### Texas
+
+`reference/standards/us-tx.teks-math-2025.json` covers the Texas Essential Knowledge and Skills for
+Mathematics in 19 Texas Administrative Code Chapter 111, Subchapters A (Elementary), B (Middle
+School, including the Middle School Advanced Mathematics courses adopted in 2025) and C (High
+School), from the Texas Education Agency's current-rule PDFs linked at
+https://tea.texas.gov/laws-and-rules/texas-administrative-code/19-tac-chapter-111, read on 18
+December 2026. It has 1,096 student expectations. Codes are Texas Administrative Code citations,
+for example `§111.26(b)(2)(A)`; the knowledge-and-skills letter differs by adoption ((b), (c) or
+(d)). Subchapter D (AP and IB courses) is omitted because its sections only refer to College Board
+or IB content. No copyright notice appears on the TEA rule PDFs; they are Texas state agency
+material.
+
+### Related Common Core data
+
+[Marble's os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) has a Common Core
+mathematics curriculum (`ccss-math`) with topic alignments. It is not a source for the state
+catalogs above: California and Massachusetts add state-specific content, and Texas is not based on
+the Common Core. It can be used later to crosswalk shared standards to topics.
+
 ## Methods adapted from two agent skills
 
 The lesson-plan skill's interview (rounds of questions, each with a recommended answer, asked once the decisions
