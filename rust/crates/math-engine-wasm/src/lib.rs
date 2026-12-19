@@ -29,12 +29,6 @@ impl EvalResponse {
     }
 }
 
-#[derive(Serialize)]
-struct SchemaResponse {
-    ok: bool,
-    errors: Vec<String>,
-}
-
 /// Allocate `len` bytes in WASM linear memory so the host JS can pass UTF-8 strings in.
 #[no_mangle]
 pub extern "C" fn alloc(len: usize) -> *mut u8 {
@@ -86,45 +80,6 @@ pub extern "C" fn kit_version() -> u64 {
     write_output(env!("CARGO_PKG_VERSION").as_bytes().to_vec())
 }
 
-/// Validate a pack TOML structurally (no DSL evaluation). Returns JSON `SchemaResponse`.
-#[no_mangle]
-pub unsafe extern "C" fn validate_pack_toml(ptr: *const u8, len: usize) -> u64 {
-    let res = match read_utf8(ptr, len) {
-        Ok(src) => match math_engine_schema::from_toml::<math_engine_schema::Pack>(&src, "TOML") {
-            Ok(pack) => {
-                let errors = math_engine_schema::validate_pack_schema(&pack);
-                SchemaResponse {
-                    ok: errors.is_empty(),
-                    errors,
-                }
-            }
-            Err(e) => SchemaResponse {
-                ok: false,
-                errors: vec![e],
-            },
-        },
-        Err(e) => SchemaResponse {
-            ok: false,
-            errors: vec![e],
-        },
-    };
-    write_output(serde_json::to_vec(&res).unwrap_or_default())
-}
-
-/// Validate and verify all typed-DSL checks in a `pack.toml`. Returns JSON `PackCheckReport`.
-#[no_mangle]
-pub unsafe extern "C" fn check_pack_toml(ptr: *const u8, len: usize) -> u64 {
-    let report = match read_utf8(ptr, len) {
-        Ok(src) => guarded(|| math_engine_schema::check_pack_toml(&src), refused_report),
-        Err(e) => math_engine_schema::PackCheckReport {
-            ok: false,
-            schema_errors: vec![e],
-            results: Vec::new(),
-        },
-    };
-    write_output(serde_json::to_vec(&report).unwrap_or_default())
-}
-
 /// Validate and verify all typed-DSL checks in an already-loaded JSON pack (ignoring extra runtime metadata).
 #[no_mangle]
 pub unsafe extern "C" fn check_pack_json(ptr: *const u8, len: usize) -> u64 {
@@ -134,13 +89,12 @@ pub unsafe extern "C" fn check_pack_json(ptr: *const u8, len: usize) -> u64 {
         Ok(mut val) => {
             // A lesson plan read as a pack carries its words as lines, checked beside its quick check.
             let lines = val.get("lines").cloned();
-            // Strip runtime-only keys attached by build_page.py (e.g. benchmark_links, dsl_verified), and the
-            // citations a page prints: what a pack cites never reaches the engine. Format version 1's own
-            // citation fields are read into fields the engine ignores (types.rs, Pack).
+            // Strip the keys a page carries for itself (build_page.py), the citations it prints and the free-text
+            // standards a pack states among them: what a pack cites never reaches the engine.
             if let Some(obj) = val.as_object_mut() {
                 for key in [
                     "citations",
-                    "benchmark_links",
+                    "standard",
                     "dsl_verified",
                     "written_in",
                     "for",
@@ -168,20 +122,6 @@ pub unsafe extern "C" fn check_pack_json(ptr: *const u8, len: usize) -> u64 {
                 },
             }
         }
-        Err(e) => math_engine_schema::PackCheckReport {
-            ok: false,
-            schema_errors: vec![e],
-            results: Vec::new(),
-        },
-    };
-    write_output(serde_json::to_vec(&report).unwrap_or_default())
-}
-
-/// Validate and verify a `plan.toml`. Returns JSON `PackCheckReport`.
-#[no_mangle]
-pub unsafe extern "C" fn check_plan_toml(ptr: *const u8, len: usize) -> u64 {
-    let report = match read_utf8(ptr, len) {
-        Ok(src) => guarded(|| math_engine_schema::check_plan_toml(&src), refused_report),
         Err(e) => math_engine_schema::PackCheckReport {
             ok: false,
             schema_errors: vec![e],
@@ -273,16 +213,8 @@ fn linear_report(text: &str) -> Result<JsonValue, math_engine_core::MathError> {
     }).transpose()?;
     let checked = derive(statement, steps.as_deref())?;
     let value = serde_json::to_value(&checked).map_err(|_| invalid("could not serialize the derivation"))?;
-    // A certificate is compared on its math. One an older kit wrote carries the code
-    // of a standard, which is never part of the math, so it is accepted without it.
-    let provided = proof.map(|d| {
-        let mut d = d.clone();
-        if let Some(fields) = d.as_object_mut() {
-            fields.remove("benchmark");
-        }
-        d
-    });
-    if provided.is_some_and(|provided| provided != value) {
+    // A certificate is compared on its math, which is all it holds: any other key is refused.
+    if proof.is_some_and(|provided| *provided != value) {
         return Err(invalid("the derivation, result or ray does not belong to this statement"));
     }
     Ok(serde_json::json!({"ok":true,"derivation":value,"formatted":checked.answer.to_string()}))
@@ -316,11 +248,11 @@ mod tests {
             linear_report(&json!({"statement": "3x+2=5", "derivation": derivation}).to_string())
         };
         assert!(check(&fresh["derivation"]).is_ok());
-        // An older kit wrote the code of a standard in it, and any code is accepted without it.
-        for code in [json!("MA.7.AR.2.2"), json!("MA.8.AR.2.2"), json!(null)] {
+        // The code of a standard is not part of the math, and a certificate holding one is refused.
+        for code in [json!("MA.7.AR.2.2"), json!(null)] {
             let mut old = fresh["derivation"].clone();
             old["benchmark"] = code;
-            assert_eq!(check(&old).unwrap(), fresh);
+            assert!(check(&old).is_err());
         }
         let mut changed = fresh["derivation"].clone();
         changed["steps"][1]["after"][2] = json!("2");

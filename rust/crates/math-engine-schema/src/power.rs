@@ -1,7 +1,6 @@
 //! A checked, exact set of real roots with a sign argument and substitution.
 use crate::verify::ItemCheckResult;
 use math_engine_core::{power, Value};
-use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
 
@@ -11,9 +10,6 @@ pub struct Lesson {
     pub statement: String,
     pub variable: Option<char>,
     pub domain: Option<String>,
-    /// A standard code that format versions 1 and 2 still accept. The engine does not read it.
-    #[serde(default, skip_serializing)]
-    pub benchmark: Option<IgnoredAny>,
 }
 
 // The target fits in u32. For a cube this takes at most 1,625 trial bases.

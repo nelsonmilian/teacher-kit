@@ -128,8 +128,11 @@ test("multi-step lessons refuse graphs of equations, stories, nonlinear expressi
   for(const statement of ["x*x=x+1","x/x=2","(x-x)*x=3","(x+2)/(x-x+1)=3","2x+1=2y+3"]){
     assert.equal(kit.linearLesson(statement).ok,false,statement);
   }
-  // A code from an older format version is read by no one, and an inequality collects its terms as an equation does.
-  assert.deepEqual(kit.linearLesson("3x+2=5x+6",{benchmark:"MA.7.AR.2.2"}),kit.linearLesson("3x+2=5x+6"));
+  // A standard's code is no part of a lesson's math, and is refused by name. An inequality collects its terms as an
+  // equation does.
+  const coded=kit.linearLesson("3x+2=5x+6",{benchmark:"MA.7.AR.2.2"});
+  assert.equal(coded.ok,false);
+  assert.match(coded.error,/unknown field `benchmark`/);
   const ray=kit.linearLesson("2x+1<3x+5",{graph:true});
   assert.equal(ray.ok,true,JSON.stringify(ray));
   assert.equal(ray.lesson.answer,"x > -4");

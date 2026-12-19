@@ -10,10 +10,7 @@ export async function instantiateMathEngine(bytes) {
     alloc,
     dealloc,
     kit_version,
-    validate_pack_toml,
-    check_pack_toml,
     check_pack_json,
-    check_plan_toml,
     eval_dsl,
     verify_proof,
     linear_problem,
@@ -69,12 +66,9 @@ export async function instantiateMathEngine(bytes) {
 
   return {
     version: () => readPacked(kit_version()),
-    validatePackToml: (toml) => JSON.parse(callText(validate_pack_toml, toml)),
-    checkPackToml: (toml) => JSON.parse(callText(check_pack_toml, toml)),
     checkPackJson,
     linearLesson: (statement, options) => lesson("isolate", statement, options),
     powerLesson: (statement, options) => lesson("power_roots", statement, options),
-    checkPlanToml: (toml) => JSON.parse(callText(check_plan_toml, toml)),
     evalDsl: (expr, opts = {}) => JSON.parse(callText(eval_dsl, JSON.stringify({ expr, ...opts }))),
     solveLinear: (statement) => JSON.parse(callText(linear_problem, JSON.stringify({ statement }))),
     verifyLinear: (statement, derivation) =>

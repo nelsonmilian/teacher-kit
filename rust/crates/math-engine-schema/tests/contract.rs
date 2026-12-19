@@ -52,55 +52,38 @@ fn explicit_signs_are_units_in_exact_and_approximate_answers() {
 }
 
 #[test]
-fn independent_equations_keep_every_original_restriction() {
-    let x3 = json!(["Subtract", "x", 3]);
-    let product = json!(["Multiply", ["Subtract", "x", 2], x3]);
-    let test = |left: Value, requires: Value, answer: &str, check: &str| {
-        checks(json!({"math":{"operation":"solve","domain":"real","variable":"x",
-                              "statement":["Equal",left,0],"requires":requires},
-                      "answer":answer,"check":check,"text":{"en":"Use 1, 2, 3, 4, 5 and 6."}}))
+fn a_rational_equation_keeps_every_restriction_of_its_original_denominator() {
+    // The check is handed the top and the bottom as they are written: a key that keeps a hole is refused.
+    let test = |answer: &str, check: &str| {
+        checks(json!({"answer":answer,"check":check,"response":{"kind":"set"},
+                      "text":{"en":"Use 1, 2, 3, 4, 5 and 6."}}))
     };
-    for e in [
-        json!(["Divide", ["Power", x3, 2], x3]),
-        json!(["Divide", 1, ["Divide", 1, x3]]),
-        json!(["Divide", ["Power", x3, 4], ["Power", x3, 3]]),
-    ] {
-        assert!(!test(e.clone(), json!([]), "3", "1+2"));
-        assert!(test(e, json!([]), "∅", "solve(P(1,0,1))"));
+    // (x - 3)²/(x - 3) = 0 and (x - 3)⁴/(x - 3)³ = 0: 3 is excluded, so nothing solves either.
+    for (top, bottom) in [("P(1, -3).pow(2)", "P(1, -3)"), ("P(1, -3).pow(4)", "P(1, -3).pow(3)")] {
+        let ratio = format!("solve(\"ratio\", {top}, {bottom}, 0)");
+        assert!(!test("3", &ratio));
+        assert!(test("∅", &ratio));
     }
-    assert!(test(json!(["Divide", product, x3]), json!([]), "2", "4/2"));
-    assert!(!test(product.clone(), json!([]), "2", "4/2"));
-    assert!(test(product.clone(), json!([]), "3, 2", "solve(P(1,-5,6))"));
-    assert!(!test(
-        product,
-        json!([["NotEqual", "x", 3]]),
-        "3, 2",
-        "solve(P(1,-5,6))"
-    ));
-    assert!(test(json!(["Power", x3, 2]), json!([]), "3", "1+2"));
-    for bad in [
-        json!(["Divide", 3, 0]),
-        json!(["Power", "x", 100000]),
-        json!(["Call", "x", 2]),
-        json!(["Subtract", "x", "x"]),
-        json!(["Power", "x", 7]),
-    ] {
-        assert!(!test(bad, json!([]), "3", "1+2"));
-    }
+    // (x - 2)(x - 3)/(x - 3) = 0 is solved by 2 alone; the product alone by both.
+    let product = "P(1, -2).mul(P(1, -3))";
+    assert!(test("2", &format!("solve(\"ratio\", {product}, P(1, -3), 0)")));
+    assert!(!test("2, 3", &format!("solve(\"ratio\", {product}, P(1, -3), 0)")));
+    assert!(test("3, 2", &format!("solve({product})")));
+    // The hole itself is where the original is undefined, at the value the cancelled form takes there.
+    let hole = format!("holes({product}, P(1, -3))");
+    assert!(checks(json!({"answer":"(3, 1)","check":hole,"text":{"en":"Use 1, 2 and 3."}})));
+    assert!(!checks(json!({"answer":"(2, 0)","check":hole,"text":{"en":"Use 1, 2 and 3."}})));
 }
 
 #[test]
-fn independently_check_the_exact_value_before_formatting() {
-    let request = |answer, check| {
-        checks(json!({
-            "answer":answer, "check":check, "given":{"n":3},
-            "text":{"en":"Write {given.n} fourths in twelfths."},
-            "math":{"operation":"evaluate","statement":["Rational",["Given","n"],4]},
-            "response":{"kind":"fraction","denominator":12}
-        }))
-    };
-    assert!(request("9/12", "given.n/4"));
-    assert!(!request("6/12", "given.n/6"));
+fn math_is_a_generated_lessons_alone() {
+    for math in [json!({"operation":"evaluate","statement":["Rational",3,4]}),
+                 json!({"operation":"solve","variable":"x","domain":"real","statement":["Equal","x",0]})] {
+        let pack = json!({"checker":"dsl","langs":["en"],"problem":[{"id":"q","level":"practice","math":math,
+                          "text":{"en":"Find 3 divided by 4."},"check":"3 / 4","answer":"3/4"}]});
+        let said = serde_json::from_value::<Pack>(pack).unwrap_err().to_string();
+        assert!(said.contains("unknown variant"), "{said}");
+    }
 }
 
 #[test]

@@ -12,4 +12,3 @@ path = "src/main.rs"
 math-engine-dsl = { path = "../math-engine-dsl" }
 math-engine-schema = { path = "../math-engine-schema" }
 serde_json.workspace = true
-toml.workspace = true

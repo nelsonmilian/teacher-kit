@@ -4,11 +4,21 @@ use std::env;
 use std::fs;
 use std::process;
 
+use math_engine_schema::Pack;
+
 fn usage() -> ! {
     eprintln!(
-        "usage:\n  math-engine validate <pack.toml> [...]\n  math-engine pack <pack.toml>\n  math-engine plan <plan.toml>\n  math-engine eval <expr>"
+        "usage:\n  math-engine validate <pack.json> [...]\n  math-engine pack <pack.json>\n  math-engine eval <expr>\n\n\
+         A pack is read as JSON, as `python3 src/pack_file.py --json pack.toml` writes it."
     );
     process::exit(2);
+}
+
+/// A pack's JSON, as `src/pack_file.py --json` writes it.
+fn read(path: &str) -> Result<Pack, String> {
+    let src = fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let json = serde_json::from_str(&src).map_err(|e| format!("JSON error: {e}"))?;
+    Pack::from_loaded_json(json).map_err(|e| format!("Pack JSON schema error: {e}"))
 }
 
 fn main() {
@@ -20,19 +30,11 @@ fn main() {
         "validate" => {
             let mut failed = 0usize;
             for path in &args[1..] {
-                let src = fs::read_to_string(path).unwrap_or_else(|e| {
-                    eprintln!("{path}: {e}");
-                    process::exit(1);
-                });
-                match math_engine_schema::from_toml::<math_engine_schema::Pack>(&src, "TOML") {
-                    Ok(pack) => {
-                        let errs = math_engine_schema::validate_pack_schema(&pack);
-                        if errs.is_empty() {
-                            println!("ok  {path}");
-                        } else {
-                            failed += 1;
-                            eprintln!("ERR {path}: {}", errs.join("; "));
-                        }
+                match read(path).map(|pack| math_engine_schema::validate_pack_schema(&pack)) {
+                    Ok(errs) if errs.is_empty() => println!("ok  {path}"),
+                    Ok(errs) => {
+                        failed += 1;
+                        eprintln!("ERR {path}: {}", errs.join("; "));
                     }
                     Err(e) => {
                         failed += 1;
@@ -45,22 +47,11 @@ fn main() {
             }
         }
         "pack" => {
-            let src = fs::read_to_string(&args[1]).unwrap_or_else(|e| {
+            let pack = read(&args[1]).unwrap_or_else(|e| {
                 eprintln!("{}: {e}", args[1]);
                 process::exit(1);
             });
-            let report = math_engine_schema::check_pack_toml(&src);
-            println!("{}", serde_json::to_string_pretty(&report).unwrap());
-            if !report.ok {
-                process::exit(1);
-            }
-        }
-        "plan" => {
-            let src = fs::read_to_string(&args[1]).unwrap_or_else(|e| {
-                eprintln!("{}: {e}", args[1]);
-                process::exit(1);
-            });
-            let report = math_engine_schema::check_plan_toml(&src);
+            let report = math_engine_schema::check_pack(&pack);
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
             if !report.ok {
                 process::exit(1);

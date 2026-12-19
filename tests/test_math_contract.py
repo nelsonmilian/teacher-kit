@@ -40,103 +40,62 @@ def test_tolerances_are_positional():
         checked(answer="1, 2", response={"kind": "set"}, within="0.1")
 
 
-def equation(left, right=0, **options):
-    return {"operation": "solve", "domain": "real", "variable": "x",
-            "statement": ["Equal", left, right], **options}
+def test_math_is_a_generated_lessons_and_evaluate_and_solve_are_refused_by_name():
+    for operation, what in (("evaluate", "expression"), ("solve", "equation")):
+        with pytest.raises(pack_file.PackError, match=f'math.operation "{operation}" is not read: write the {what} in the text'):
+            checked(math={"operation": operation, "statement": ["Rational", 3, 4]})
+    for math in ({}, {"operation": "simplify"}, "x + 1"):
+        with pytest.raises(pack_file.PackError, match="math is the statement of a lesson the kit generates"):
+            checked(math=math)
 
 
-def test_printed_statement_retains_the_denominator_and_domain():
-    x3 = ["Subtract", "x", 3]
-    math = equation(["Divide", ["Power", x3, 2], x3], requires=[["NotEqual", "x", -1]])
-    item = checked(math=math, text="Solve {math}.", answer="∅", check="solve(P(1, 0, 1))")
-    assert item["math"] == math
-    assert item["text"]["en"] == r"Solve \(\frac{(x - 3)^{2}}{x - 3} = 0,\quad x \ne -1\)."
+def coefficients(poly, x):
+    return ", ".join(map(str, sp.Poly(sp.expand(poly), x).all_coeffs()))
 
 
-def test_the_same_given_supplies_the_statement_and_check():
-    expression = ["Rational", ["Given", "top"], 4]
-    item = checked(math={"operation": "evaluate", "statement": expression}, given={"top": 3},
-                   text="Write {math} in twelfths.", check="given.top / 4")
-    assert item["text"]["en"] == r"Write \(\frac{{given.top}}{4}\) in twelfths."
-
-
-@pytest.mark.parametrize("math", [
-    {}, {"operation": "evaluate", "statement": "x"}, {"operation": "evaluate", "statement": True},
-    {"operation": "evaluate", "statement": 1.25}, {"operation": "evaluate", "statement": ["Call", 2, 3]},
-    {"operation": "evaluate", "statement": ["Rational", 3, 0]}, {"operation": "evaluate", "statement": 10**15},
-    equation("y"), equation("x", domain="complex"), equation("x", variable="xx"),
-    equation(["Divide", 3]), equation(["Power", "x", 10000]), equation(["Power", "x", -1]),
-    equation("x", requires=[["Greater", "x", 1]]), equation("x", typo=True), equation(["Given", "../x"]),
-])
-def test_malformed_or_unsupported_math_is_rejected(math):
-    with pytest.raises(pack_file.PackError, match="math"):
-        checked(math=math)
-
-
-def test_math_limits_are_checked_before_evaluation():
-    term = 1
-    for _ in range(24):
-        term = ["Add", 1, term]
-    with pytest.raises(pack_file.PackError, match="math"):
-        checked(math={"operation": "evaluate", "statement": term})
-
-
-def test_the_engine_checks_against_the_original_domain_with_sympy_as_oracle():
-    # Construct the factors independently in each notation. Solve the numerator and exclusions
-    # separately so SymPy cannot silently cancel a denominator before it has been inspected.
+def test_the_check_language_keeps_what_the_original_denominator_excludes_with_sympy_as_oracle():
+    # SymPy solves the numerator and the exclusions separately, so it cannot cancel a denominator before it is read.
+    # The engine's ratio solver is handed the top and the bottom as they are written, and a key that keeps the hole
+    # is refused.
     x = sp.Symbol("x", real=True)
     cases = []
-
-    def add(math, roots, bad):
-        for correct, values in [(True, roots), (False, bad)]:
-            assert values != roots or correct
-            # Force the ordinary calculation to agree even with a wrong key. Only math can catch it.
-            poly = sp.prod(x - v for v in values) if values else x**2 + 1
-            coefficients = ",".join(map(str, sp.Poly(poly, x).all_coeffs()))
-            item = {"id": "q", "text": {"en": "Solve the equation."}, "math": math,
-                    "answer": ", ".join(map(str, sorted(values))) or "∅", "response": {"kind": "set"}}
-            if not values:
-                item["show_as"] = "math"
-            cases.append((item, f"solve(P({coefficients}))", correct))
-
     for a in range(-3, 4):
         b = 1 - a
-        left, right = ["Subtract", "x", a], ["Subtract", "x", b]
         for multiplicity in (1, 2, 4):
-            top = ["Multiply", ["Power", left, multiplicity], right]
-            roots = sp.solveset((x-a)**multiplicity * (x-b), x, sp.S.Reals)
-            holes = sp.solveset(x-a, x, sp.S.Reals)
-            add(equation(["Divide", top, left]), roots - holes, roots)
-            add(equation(top, requires=[["NotEqual", left, 0]]), roots - holes, roots)
-        add(equation(["Divide", 1, ["Divide", 1, left]]), sp.EmptySet, holes)
-        add(equation(["Multiply", left, right]), roots, roots - holes)
+            top = (x - a) ** multiplicity * (x - b)
+            roots = sp.solveset(top, x, sp.S.Reals)
+            kept = roots - sp.solveset(x - a, x, sp.S.Reals)
+            check = f'solve("ratio", P({coefficients(top, x)}), P(1, {-a}), 0)'
+            for values, correct in ((kept, True), (roots, False)):
+                answer = ", ".join(map(str, sorted(values)))
+                cases.append(({"id": "q", "text": {"en": "Solve the equation."}, "answer": answer,
+                               "response": {"kind": "set"}, "check": check}, correct))
+            # The hole itself: where the original is undefined, and the value the simplified one takes there.
+            hole = sp.limit(top / (x - a), x, a)
+            cases.append(({"id": "q", "text": {"en": "Find the hole."}, "answer": f"({a}, {hole})",
+                           "check": f"holes(P({coefficients(top, x)}), P(1, {-a}))"}, True))
 
     runner = """
     import fs from 'node:fs';
     import {loadMathEngineWasm, reportToKitResults} from './src/math_engine.mjs';
     const wasm = await loadMathEngineWasm();
-    const results = JSON.parse(fs.readFileSync(0, 'utf8')).map(([item, check]) => {
-      function verify(math) {
-        const pack = {checker: 'dsl', langs: ['en'], problem: [{...item, check, math}]};
-        const [r] = reportToKitResults(wasm.checkPackJson(pack));
-        return r.ok ? 'ok' : r.notes.join(' ');
-      }
-      return [verify(), verify(item.math)];
+    const results = JSON.parse(fs.readFileSync(0, 'utf8')).map((item) => {
+      const pack = {checker: 'dsl', langs: ['en'], problem: [item]};
+      const [r] = reportToKitResults(wasm.checkPackJson(pack));
+      return r.ok ? 'ok' : r.notes.join(' ');
     });
     console.log(JSON.stringify(results));
     """
     done = subprocess.run(["node", "--input-type=module", "-e", runner], cwd=Path(__file__).parents[1],
-                          input=json.dumps(cases), text=True, capture_output=True, check=True)
-    for (item, _, correct), (plain, checked_key) in zip(cases, json.loads(done.stdout), strict=True):
-        assert plain == "ok", (item, plain)
-        assert (checked_key == "ok") == correct, (item, checked_key)
-        assert correct or "math" in checked_key.lower(), (item, checked_key)
+                          input=json.dumps([item for item, _ in cases]), text=True, capture_output=True, check=True)
+    for (item, correct), said in zip(cases, json.loads(done.stdout), strict=True):
+        assert (said == "ok") == correct, (item, said)
 
 
 def test_guide_examples_print_and_verify_the_same_statement(tmp_path):
     root = Path(__file__).parents[1]
     guide = (root / "reference/pack-format.md").read_text(encoding="utf-8")
-    section = guide.split("### Check the original expression", 1)[1]
+    section = guide.split("### Keep what the original denominator excludes", 1)[1]
     code = section.split("```toml\n", 1)[1].split("```", 1)[0]
     source = tmp_path / "items.toml"
     source.write_text(code, encoding="utf-8")

@@ -1,31 +1,8 @@
 use std::collections::BTreeMap;
 
 use math_engine_core::ShowAs;
-use serde::de::{DeserializeOwned, IgnoredAny};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
-
-/// Read a pack or plan written in TOML. This reader takes format version 1, the
-/// version a file without format_version is in. A later version is read by the
-/// kit's validators, src/pack_file.py and src/lesson_plan.py, which hand the
-/// engine JSON. `what` names the file in an error, such as "TOML" or "plan TOML".
-pub fn from_toml<T: DeserializeOwned>(src: &str, what: &str) -> Result<T, String> {
-    let schema = |e: &dyn std::fmt::Display| format!("{what} schema error: {e}");
-    let mut table: toml::Table = src.parse().map_err(|e| schema(&e))?;
-    match table.remove("format_version") {
-        // Without the field, read the text itself, so an error keeps its line and column.
-        None => toml::from_str(src).map_err(|e| schema(&e)),
-        // Read the rest as text again, so one reader serves both. An error's line is then the rest's.
-        Some(toml::Value::Integer(1)) => toml::to_string(&table)
-            .map_err(|e| schema(&e))
-            .and_then(|rest| toml::from_str(&rest).map_err(|e| schema(&e))),
-        Some(version) => Err(format!(
-            "This file is in format_version = {version}, and the math engine reads TOML in format \
-             version 1 only. Check it with python3 src/pack_file.py or src/lesson_plan.py, which read \
-             every format version and hand the engine its math."
-        )),
-    }
-}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -374,14 +351,6 @@ pub struct Pack {
     pub langs: Option<Vec<String>>,
     pub default_lang: Option<String>,
     pub grade: Option<Grade>,
-    /// Format version 1's citations. What a pack is for never changes its math,
-    /// so the engine accepts them in a version 1 file and does not read them.
-    #[serde(default, skip_serializing)]
-    pub benchmarks: Option<IgnoredAny>,
-    #[serde(default, skip_serializing)]
-    pub practices: Option<IgnoredAny>,
-    #[serde(default, skip_serializing)]
-    pub standard: Option<IgnoredAny>,
     pub title: Option<LangMap>,
     pub focus: Option<LangMap>,
     pub theme: Option<ThemeSpec>,
@@ -454,65 +423,4 @@ impl Pack {
     pub fn is_drill(&self) -> bool {
         self.sheet == Some(SheetKind::Drill)
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PlanLayout {
-    Editorial,
-    Guide,
-    Edition,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PlanCheck {
-    pub text: LangMap,
-    pub answer: AnswerValue,
-    pub show_as: Option<ShowAs>,
-    pub unit: Option<BTreeMap<String, UnitSpec>>,
-    pub check: String,
-    pub cross_check: Option<String>,
-    pub given: Option<JsonValue>,
-    pub figure: Option<JsonValue>,
-    pub letters: Option<Letters>,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Plan {
-    pub checker: Option<CheckerKind>,
-    pub langs: Option<Vec<String>>,
-    pub grade: Option<Grade>,
-    /// Format version 1's citations, accepted in a version 1 file and never read.
-    #[serde(default, skip_serializing)]
-    pub benchmarks: Option<IgnoredAny>,
-    #[serde(default, skip_serializing)]
-    pub practices: Option<IgnoredAny>,
-    #[serde(default, skip_serializing)]
-    pub standard: Option<IgnoredAny>,
-    pub layout: Option<PlanLayout>,
-    pub cover: Option<String>,
-    pub preview: Option<String>,
-    #[serde(default)]
-    pub visual: Vec<JsonValue>,
-    pub who: String,
-    pub minutes: u16,
-    pub method: String,
-    pub title: LangMap,
-    pub goal: LangMap,
-    pub success: LangListMap,
-    pub start: Option<LangMap>,
-    pub materials: Option<LangListMap>,
-    #[serde(default)]
-    pub step: Vec<JsonValue>,
-    #[serde(default)]
-    pub subskill: Vec<JsonValue>,
-    #[serde(default)]
-    pub mistake: Vec<JsonValue>,
-    pub support: Option<LangMap>,
-    pub stretch: Option<LangMap>,
-    pub check: Option<PlanCheck>,
-    pub next: Option<LangMap>,
-    pub words: Option<JsonValue>,
 }

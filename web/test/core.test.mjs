@@ -84,13 +84,6 @@ test("segments: math in \\( \\) and plain fractions become LaTeX, the rest stays
   assert.deepEqual(K.segments("born 3/14/2016"), [{ text: "born 3/14/2016" }]);
 });
 
-test("judge applies the same answer rules to a value worked out anywhere", () => {
-  assert.ok(K.judge(15).value.eq(15));
-  assert.match(K.judge(1.5).error, /exact/);
-  assert.match(K.judge(undefined).error, /return/);
-});
-
-
 test("F reads a number the way a picture writes it, so a check can use a fraction, a mixed number or a decimal it finds there", () => {
   assert.ok(F("3/4").eq(F(3, 4)) && F("1 1/4").eq(F(5, 4)) && F("0.25").eq(F(1, 4)) && F("-1/2").eq(F(-1, 2)) && F(" 7 ").eq(7));
   assert.ok(F(1).add("1/2").eq(F(3, 2)) && F("1 1/4").ge("3/4"));
@@ -272,51 +265,9 @@ test("a power that is not a fraction is a root that stays exact, and one with no
   assert.throws(() => F(7).pow(1000000), /too large to work out exactly/);
 });
 
-test("rounded gives the nearest multiple of what it rounds to, exactly, a half going away from zero", () => {
-  const r = (value, to) => K.show(K.rounded(value, to), "decimal");
-  assert.equal(r(Math.log10(6), 0.001), "0.778");
-  assert.equal(r(Math.log(1 / 3), 0.001), "-1.099");
-  assert.equal(r(-8005 * Math.log(57000 / 101300)), "4603", "to the nearest whole number when it is not told what to round to");
-  assert.equal(r(3917.4, 100), "3900");
-  assert.equal(r(F(7, 2)), "4");
-  assert.equal(r(F(-7, 2)), "-4");
-  assert.equal(r(2.5), "3", "a half the computer holds exactly");
-  assert.equal(r(0.125, 0.01), "0.13");
-  assert.equal(r(F("0.145"), 0.01), "0.15");
-  assert.equal(r("0.145", "0.01"), "0.15");
-  assert.equal(String(K.rounded(F(11, 8), F(1, 4))), "3/2", "to the nearest quarter");
-});
-
-test("a root and π round exactly", () => {
-  const r = (value, to) => K.show(K.rounded(value, to), "decimal");
-  assert.equal(r(K.root(2), 0.01), "1.41");
-  assert.equal(r(K.root(2).neg(), 0.001), "-1.414");
-  assert.equal(r(K.PI, 0.01), "3.14");
-  assert.equal(r(K.PI.mul(9).div(2), 0.1), "14.1");
-  assert.equal(r(K.root(3).add(1)), "3");
-});
-
-test("a root or π times a large number rounds exactly: to a whole number, up, down and to a large step", () => {
-  const { root, PI, rounded } = K;
-  const r = (value) => String(value);
-  // The diagonal of a square 3,000,000,000 on a side is 4,242,640,687.119…, and a circle 300,000,000,000 across
-  // is 942,477,796,076.9… round. The places a step of 1 asks for do not hold a number that size to a step.
-  assert.equal(r(rounded(root(2).mul(3e9))), "4242640687");
-  assert.equal(r(rounded(root(3).mul(3e9))), "5196152423");
-  assert.equal(r(rounded(PI.mul(3e11), 1000)), "942477796000");
-  assert.equal(r(rounded(root(2).mul(1e12))), "1414213562373");
-  assert.equal(r(rounded(root(2).mul(1e12), 1, "up")), "1414213562374");
-  assert.equal(r(rounded(root(2).mul(1e12), 1, "down")), "1414213562373");
-  assert.equal(r(rounded(PI.mul(4e10).pow(2), 1e15)), "15791367000000000000000");
-  assert.equal(r(rounded(root(2).mul(F(10).pow(20)), 0.001)), "141421356237309504880169/1000");
-  assert.equal(r(rounded(root(2, 3).mul(5e14), 0.01)), "31498026247371829/50");
-  assert.equal(r(rounded(PI.mul(1e15).sub(root(2).mul(1e15)))), "1727379091216698");
-  assert.equal(r(rounded(root(2).mul(F(10).pow(40)))), "14142135623730950488016887242096980785697");
-  // A large number of π is told from the whole numbers on each side of it: eight places of π do not reach.
-  assert.ok(PI.mul(1e15).gt(3141592653589793) && PI.mul(1e15).lt(3141592653589794));
-  // The small ones round as they did.
-  assert.equal(r(rounded(root(2), 0.001)), "707/500");
-  assert.equal(r(rounded(PI.mul(2), 0.01)), "157/25");
+test("a large number of π is told from the whole numbers on each side of it", () => {
+  // Eight places of π do not reach.
+  assert.ok(K.PI.mul(1e15).gt(3141592653589793) && K.PI.mul(1e15).lt(3141592653589794));
 });
 
 test("the decimal of a number is right where large terms all but cancel, and of a fraction too long for a plain decimal", () => {
@@ -339,19 +290,6 @@ test("the decimal of a number is right where large terms all but cancel, and of 
   assert.equal(F(1n, 10n ** 400n).toNumber(), 0);
   assert.equal(F(10n ** 400n).toNumber(), Infinity);
   assert.equal(F(22, 7).toNumber(), 22 / 7);
-});
-
-test("a decimal the computer worked out is not rounded when it is too near a half to call", () => {
-  // 0.145 is held as a little under 0.145, which would round down to 0.14.
-  assert.throws(() => K.rounded(0.145, 0.01), /0\.145 is too near the middle of 0\.14 and 0\.15 .* Work it exactly, with F\./);
-  assert.throws(() => K.rounded(-0.285, 0.01), /too near the middle of -0\.29 and -0\.28/);
-  assert.throws(() => K.rounded(1 / 0), /There is nothing to round: the work came to Infinity/);
-  assert.throws(() => K.rounded(Math.log(-1)), /the work came to NaN/);
-  // Math makes NaN of an exact value handed to it as it is, and the message says how to hand it one.
-  assert.throws(() => K.rounded(Math.asin(K.root(F(1, 2)))), /the work came to NaN\. If Math was handed a fraction, a root or π, give it a decimal with toNumber\(\)/);
-  assert.equal(String(K.rounded(Math.asin(K.root(F(1, 2)).toNumber()) * 180 / Math.PI, 1)), "45");
-  assert.throws(() => K.rounded(5, 0), /rounded takes what to round to, above 0/);
-  assert.throws(() => K.rounded(5, -0.1), /above 0/);
 });
 
 /* ---------- faults the audit of 2026-12-05 found ---------- */

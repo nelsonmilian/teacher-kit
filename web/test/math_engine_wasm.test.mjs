@@ -1,42 +1,8 @@
 // Zero-install Rust/WASM checker tests.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { loadMathEngineWasm } from "../../src/math_engine.mjs";
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = join(HERE, "..", "..");
-
-// A fixture's math, as pack_file.py hands it on: without its format version and its [cite] table.
-const mathOf = (text) => text.replace(/^format_version = 2\n/m, "").replace(/^\[cite\]\n(?:"[^\n]*\n)+/m, "");
-
-test("math_engine.wasm validates the math of every fixture pack.toml with zero Rust/Python runtime", async () => {
-  const kit = await loadMathEngineWasm();
-  assert.match(kit.version(), /^\d+\.\d+\.\d+$/);
-  const fixtures = join(ROOT, "tests", "fixtures");
-  const packs = readdirSync(fixtures).filter((name) => name.endsWith("_pack.toml")).map((name) => join(fixtures, name));
-  for (const packPath of packs) {
-    const res = kit.validatePackToml(mathOf(readFileSync(packPath, "utf8")));
-    assert.equal(res.ok, true, `${packPath}: ${res.errors.join("; ")}`);
-  }
-  assert.ok(packs.length >= 30, `expected >= 30 fixture packs, validated ${packs.length}`);
-  // The samples are written in version 2, which pack_file.py reads and hands the engine as its math: the engine,
-  // handed one itself, says so by name and checks nothing.
-  const samplesDir = join(ROOT, "samples");
-  let count = 0;
-  for (const name of readdirSync(samplesDir)) {
-    const packPath = join(samplesDir, name, "pack.toml");
-    if (!existsSync(packPath)) continue;
-    const res = kit.validatePackToml(readFileSync(packPath, "utf8"));
-    assert.equal(res.ok, false, name);
-    assert.match(res.errors.join(" "), /format_version = 2, and the math engine reads TOML in format version 1 only/, name);
-    count += 1;
-  }
-  assert.ok(count >= 15, `expected >= 15 sample packs, read ${count}`);
-});
 
 test("math_engine.wasm enforces dimensional units, anti-restatement, cross_check distinctness, and step math", async () => {
   const kit = await loadMathEngineWasm();
@@ -47,66 +13,53 @@ test("math_engine.wasm enforces dimensional units, anti-restatement, cross_check
   assert.match(badDim.error, /incompatible units 'sq ft' and 'cu ft'/);
 
   // Valid full typed-DSL pack check with kept values, trap, cross_check, and step equation verification.
-  const toml = `
-grade = 6
-langs = ["en"]
-
-[title]
-en = "Unit Guard Test"
-
-[[example]]
-answer = "94"
-figure = { net = "box", edges = [5, 4, 3], unit = "ft" }
-unit = { en = "sq ft" }
-check = '''
-let (l, w, h) = figure.edges
-let u = figure.unit
-let tb = keep("tb", 2 * qty(l, u) * qty(w, u))
-let fb = keep("fb", 2 * qty(l, u) * qty(h, u))
-let lr = keep("lr", 2 * qty(w, u) * qty(h, u))
-tb + fb + lr
-'''
-text = { en = "Find the glass area of a 5 x 4 x 3 ft closed tank." }
-steps = { en = ['Add: \\(40 + 30 + 24 = {}\\) sq ft.'] }
-
-[[problem]]
-id = "p1"
-level = "challenge"
-form = "direct"
-answer = "62"
-figure = { net = "box", edges = [5, 3, 2], unit = "ft" }
-unit = { en = "sq ft" }
-check = '''
-let (l, w, h) = figure.edges
-let u = figure.unit
-2 * (qty(l, u) * qty(w, u) + qty(l, u) * qty(h, u) + qty(w, u) * qty(h, u))
-'''
-cross_check = '''
-let e = figure.edges
-e[0]*e[1] + e[0]*e[1] + e[0]*e[2] + e[0]*e[2] + e[1]*e[2] + e[1]*e[2]
-'''
-text = { en = "Find surface area of a 5 x 3 x 2 ft tank." }
-hints = { en = ["Use net.", "Pair faces.", "Add."] }
-solution = { en = ['Total: \\(30 + 20 + 12 = {}\\) sq ft.'] }
-work = { en = "Find face pairs and add." }
-
-[[problem.trap]]
-gives = '''
-let (l, w, h) = figure.edges
-l * w * h
-'''
-mistake = { en = "Found volume instead of surface area." }
-`;
-  const report = kit.checkPackToml(toml);
+  const pack = {
+    grade: 6,
+    langs: ["en"],
+    title: { en: "Unit Guard Test" },
+    example: [
+      {
+        answer: "94",
+        figure: { net: "box", edges: [5, 4, 3], unit: "ft" },
+        unit: { en: "sq ft" },
+        check: "let (l, w, h) = figure.edges\nlet u = figure.unit\nlet tb = keep(\"tb\", 2 * qty(l, u) * qty(w, u))\nlet fb = keep(\"fb\", 2 * qty(l, u) * qty(h, u))\nlet lr = keep(\"lr\", 2 * qty(w, u) * qty(h, u))\ntb + fb + lr\n",
+        text: { en: "Find the glass area of a 5 x 4 x 3 ft closed tank." },
+        steps: { en: ["Add: \\(40 + 30 + 24 = {}\\) sq ft."] },
+      },
+    ],
+    problem: [
+      {
+        id: "p1",
+        level: "challenge",
+        form: "direct",
+        answer: "62",
+        figure: { net: "box", edges: [5, 3, 2], unit: "ft" },
+        unit: { en: "sq ft" },
+        check: "let (l, w, h) = figure.edges\nlet u = figure.unit\n2 * (qty(l, u) * qty(w, u) + qty(l, u) * qty(h, u) + qty(w, u) * qty(h, u))\n",
+        cross_check: "let e = figure.edges\ne[0]*e[1] + e[0]*e[1] + e[0]*e[2] + e[0]*e[2] + e[1]*e[2] + e[1]*e[2]\n",
+        text: { en: "Find surface area of a 5 x 3 x 2 ft tank." },
+        hints: { en: ["Use net.", "Pair faces.", "Add."] },
+        solution: { en: ["Total: \\(30 + 20 + 12 = {}\\) sq ft."] },
+        work: { en: "Find face pairs and add." },
+        trap: [
+          {
+            gives: "let (l, w, h) = figure.edges\nl * w * h\n",
+            mistake: { en: "Found volume instead of surface area." },
+          },
+        ],
+      },
+    ],
+  };
+  const report = kit.checkPackJson(pack);
   assert.equal(report.ok, true, JSON.stringify(report, null, 2));
   assert.equal(report.results[0].computed, "94 sq ft");
   assert.deepEqual(report.results[1].traps, ["30"]);
 
   // Anti-restatement + wrong inline step equation are caught cleanly.
-  const badToml = toml
-    .replace("Total: \\(30 + 20 + 12 = {}\\) sq ft.", "Total: \\(30 + 20 + 12 = 65\\) sq ft. Answer {}.")
-    .replace('unit = { en = "sq ft" }', 'unit = { en = "cu ft" }');
-  const badReport = kit.checkPackToml(badToml);
+  const bad = structuredClone(pack);
+  bad.problem[0].solution.en = ["Total: \\(30 + 20 + 12 = 65\\) sq ft. Answer {}."];
+  bad.example[0].unit = { en: "cu ft" };
+  const badReport = kit.checkPackJson(bad);
   assert.equal(badReport.ok, false);
   assert.match(badReport.results[0].errors.join(" "), /sq ft and cu ft measure different things/);
   assert.match(badReport.results[1].doubts.join(" "), /30 \+ 20 \+ 12 = 65, where 30 \+ 20 \+ 12 is 62/);
@@ -191,50 +144,50 @@ test("math_engine.wasm exercises Tier 1 proved checker paths (order, divisibilit
     assert.equal(res.ok, true, `${expr}: ${res.error}`);
     assert.equal(res.formatted, expected, `${expr}: got ${res.formatted}`);
   }
-  const substToml = `
-grade = 6
-langs = ["en"]
-
-[title]
-en = "Tier 1 Checked Paths"
-
-[[problem]]
-id = "p1"
-level = "practice"
-form = "direct"
-answer = "17"
-given = { a = 3, b = 4, c = 5 }
-check = "given.a * given.b + given.c"
-text = { en = "Evaluate 3 * 4 + 5." }
-hints = { en = ["Multiply first.", "Add 5.", "Check."] }
-solution = { en = ["Result is {}."] }
-work = { en = "3 * 4 + 5 = 17." }
-
-[[problem]]
-id = "p2"
-level = "practice"
-form = "direct"
-answer = "$30.75"
-show_as = "money"
-check = "123 / 4"
-text = { en = "Divide $123 equally among 4 friends." }
-hints = { en = ["Divide 123 by 4.", "Write as dollars and cents.", "Check."] }
-solution = { en = ["Each share is {}."] }
-work = { en = "123 / 4 = $30.75." }
-
-[[problem]]
-id = "p3"
-level = "practice"
-form = "direct"
-answer = "2 3/4"
-show_as = "mixed"
-check = "11 / 4"
-text = { en = "Write 11/4 as a mixed number." }
-hints = { en = ["Divide 11 by 4.", "Keep remainder over 4.", "Check."] }
-solution = { en = ["Mixed form is {}."] }
-work = { en = "11/4 = 2 3/4." }
-`;
-  const report = kit.checkPackToml(substToml);
+  const subst = {
+    grade: 6,
+    langs: ["en"],
+    title: { en: "Tier 1 Checked Paths" },
+    problem: [
+      {
+        id: "p1",
+        level: "practice",
+        form: "direct",
+        answer: "17",
+        given: { a: 3, b: 4, c: 5 },
+        check: "given.a * given.b + given.c",
+        text: { en: "Evaluate 3 * 4 + 5." },
+        hints: { en: ["Multiply first.", "Add 5.", "Check."] },
+        solution: { en: ["Result is {}."] },
+        work: { en: "3 * 4 + 5 = 17." },
+      },
+      {
+        id: "p2",
+        level: "practice",
+        form: "direct",
+        answer: "$30.75",
+        show_as: "money",
+        check: "123 / 4",
+        text: { en: "Divide $123 equally among 4 friends." },
+        hints: { en: ["Divide 123 by 4.", "Write as dollars and cents.", "Check."] },
+        solution: { en: ["Each share is {}."] },
+        work: { en: "123 / 4 = $30.75." },
+      },
+      {
+        id: "p3",
+        level: "practice",
+        form: "direct",
+        answer: "2 3/4",
+        show_as: "mixed",
+        check: "11 / 4",
+        text: { en: "Write 11/4 as a mixed number." },
+        hints: { en: ["Divide 11 by 4.", "Keep remainder over 4.", "Check."] },
+        solution: { en: ["Mixed form is {}."] },
+        work: { en: "11/4 = 2 3/4." },
+      },
+    ],
+  };
+  const report = kit.checkPackJson(subst);
   assert.equal(report.ok, true, JSON.stringify(report, null, 2));
   assert.equal(report.results[0].computed, "17");
   assert.equal(report.results[1].computed, "$30.75");

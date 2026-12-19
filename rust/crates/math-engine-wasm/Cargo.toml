@@ -13,4 +13,3 @@ math-engine-core = { path = "../math-engine-core" }
 math-engine-schema = { path = "../math-engine-schema" }
 serde.workspace = true
 serde_json.workspace = true
-toml.workspace = true

@@ -307,7 +307,7 @@ en = "Label what you find for each part."
 
 **The things of a list answer, one at a time.** `{}` is the whole answer. Where an answer states several things (`answer = "9, 15"`), `{answer.1}` is the first and `{answer.2}` the second, in the steps of the solution and in `key_figure`: `key_figure = { bond = ["{given.total}", "{answer.1}", "{answer.2}"] }`. A solution that states each thing in its place needs no `{}` in its last step. These places are for the key only: not the text, the hints or the sheet's own picture. A list of more than nine things numbers on: `{answer.10}`, `{answer.11}`.
 
-**A place is written only where it is filled in.** `{}` and `{answer.N}` go in the solution and `key_figure` (and an example's steps); `{math}` in the text of a problem with a math statement; `{given.name}` and `{kept.name}` where the section above says. Anywhere else, and spelled any other way (`{ }`, `{ math }`), a place would print as written, so it is refused. A plan's quick check and its steps are held to the same rule. Braces in LaTeX, `\(\frac{3}{5}\)`, are LaTeX and not places.
+**A place is written only where it is filled in.** `{}` and `{answer.N}` go in the solution and `key_figure` (and an example's steps); `{given.name}` and `{kept.name}` where the section above says. Anywhere else, and spelled any other way (`{ }`), a place would print as written, so it is refused, and so is `{math}`, which the kit does not fill in. A plan's quick check and its steps are held to the same rule. Braces in LaTeX, `\(\frac{3}{5}\)`, are LaTeX and not places.
 
 **Two worked examples, or one solved two ways.** Give `[[example]]` twice for two examples (each with its own numbers). To show two methods side by side, give one example two `[[example.method]]` tables in place of `steps`, each with a `name` and two to five `steps`, which print the one checked answer at `{}` and what the check kept.
 
@@ -1367,11 +1367,11 @@ math = { operation = "power_roots", statement = "x^2=12" }
 - Set `graph = true` on a two-step inequality for the student to graph it too, as MA.8.AR.2.2 asks: the student enters an isolated inequality and marks the endpoint, inclusion and direction. Use `symbols` or `words`. Keep the floor of the endpoint between −10,000 and 10,000. Without `graph` the inequality is still solved and checked, and the standards audit is what refuses it as an example of a benchmark that asks for the graph.
 - For `power_roots` give a square equal to a nonnegative integer or a cube equal to an integer, with absolute value up to 4,294,967,295. Either side can contain the power. Use one ASCII letter, `^2` or `^3`. The lesson accepts `variable` and `domain = "real"`. Omit `steps`, `prompt` and `graph`. The answer is a set of exact real values. For `x^2=12` both `±√12` and `-2√3, 2√3` work. A decimal approximation or a single positive root fails.
 
-In JSON each `after` is an array of three separate strings, for example `["3x","=","3"]`. A saved certificate uses `"operand": null` for `swap` and `simplify`. In TOML omit that operand. A certificate is the lesson's math alone and names no standard; one an older kit wrote with a `benchmark` in it is checked without that code.
+In JSON each `after` is an array of three separate strings, for example `["3x","=","3"]`. A saved certificate uses `"operand": null` for `swap` and `simplify`. In TOML omit that operand. A certificate is the lesson's math alone: its statement, letter, steps, answer, ray and outcome. Any other key, a standard's code among them, is refused.
 
-### Check the original expression
+### Keep what the original denominator excludes
 
-On a problem, part or standalone item, `math` adds an exact check of the expression students see. Keep `answer` and `check`. The key must agree with both the original expression and the independent calculation. Put `{math}` in the question to typeset the expression and its conditions directly from the tree. The math engine cannot tell whether a model fits a word problem, so read the wording alongside it.
+An equation with the unknown in a denominator is solved where every denominator of the equation as it is written is nonzero. Write the equation in the text, in `\( \)`, and give `check` the top and the bottom as they are written, before anything cancels. `solve("ratio", top, bottom, value)` solves top ÷ bottom = value and leaves out every value that makes the bottom zero. `holes(top, bottom)` gives each hole of top ÷ bottom as a point. A key that keeps an excluded value is refused.
 
 Save this example as `items.toml` and run `node src/check_answers.mjs --items items.toml`.
 
@@ -1379,37 +1379,24 @@ Save this example as `items.toml` and run `node src/check_answers.mjs --items it
 checker = "dsl"
 
 [[item]]
-id = "twelfths"
-text = "Write {math} in twelfths."
-given = { top = 3 }
-math = { operation = "evaluate", statement = ["Rational", ["Given", "top"], 4] }
-answer = "9/12"
-check = "given.top / 4"
-response = { kind = "fraction", denominator = 12 }
+id = "hole"
+text = 'Solve \(\frac{(x - {given.a})(x - {given.b})}{x - {given.a}} = 0\) over the real numbers.'
+given = { a = 3, b = 2 }
+answer = "2"
+check = 'solve("ratio", P(1, -(given.a + given.b), given.a * given.b), P(1, -given.a), 0)'
+cross_check = 'solve(P(1, -(given.a + given.b), given.a * given.b)).minus(solve(P(1, -given.a)))'
+response = { kind = "set" }
 
 [[item]]
-id = "hole"
-text = "Solve {math} over the real numbers."
-given = { a = 3, b = 2 }
-math.operation = "solve"
-math.variable = "x"
-math.domain = "real"
-math.statement = ["Equal",
-  ["Divide",
-    ["Multiply", ["Subtract", "x", ["Given", "a"]], ["Subtract", "x", ["Given", "b"]]],
-    ["Subtract", "x", ["Given", "a"]]],
-  0]
-answer = "2"
-check = "if given.a == given.b { set() } else { set(given.b) }"
-response = { kind = "set" }
+id = "where"
+text = 'Where does the graph of \(y = \frac{ {given.top} }{ {given.bottom} }\) have a hole?'
+given = { top = "x^2 - 1", bottom = "x - 1" }
+answer = "(1, 2)"
+check = 'holes(P(given.top), P(given.bottom))'
 ```
 
-Every divisor must be nonzero in the **original** expression. Cancelling `x − 3` leaves `x = 3` excluded. Changing `b` to 3 gives no solutions. Write `answer = "∅"` for that case. Use `math.requires = [["NotEqual", "x", 1]]` to add a separate restriction. Keep original denominators in `math` when the calculation uses a reduced polynomial.
+Cancelling `x − 3` leaves `x = 3` excluded, so the key is `2`, not `2, 3`. Changing `b` to 3 gives no solutions: write `answer = "∅"` for that case. Only a generated lesson has a `math` table (`isolate` or `power_roots`, above); `{math}` is not a place the kit fills in.
 
-
-- Use integers or integer givens of magnitude at most 1,000,000. `Rational` takes two integers. `Add`, `Subtract`, `Multiply` and `Divide` each take two expressions. `Power` takes an expression and an integer exponent from 1 to 8.
-- `solve` takes an `Equal` relation in one real variable and up to eight `NotEqual` conditions. After exclusions the equation must reduce to degree at most two with finitely many solutions. Identities require teacher review.
-- Each tree allows 96 expression nodes and 16 nested levels. Intermediate polynomials allow degree 8 and coefficient numerators and denominators up to one billion in magnitude. Use a fixed, exact answer without `within` or choices.
 
 ### Choose the form students must write
 

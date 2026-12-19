@@ -45,7 +45,6 @@ dependencies = [
  "math-engine-dsl",
  "math-engine-schema",
  "serde_json",
- "toml",
 ]
 
 [[package]]
@@ -97,7 +96,6 @@ dependencies = [
  "math-engine-schema",
  "serde",
  "serde_json",
- "toml",
 ]
 
 [[package]]

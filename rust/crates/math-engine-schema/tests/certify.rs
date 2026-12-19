@@ -1,5 +1,11 @@
 //! A proved check that fails is refused where it happens, and a check says which proved checkers it passed.
-use math_engine_schema::{check_pack_toml, PackCheckReport};
+use math_engine_schema::{check_pack, Pack, PackCheckReport};
+
+/// A pack written in TOML for the test, read as the engine reads every pack: as JSON.
+fn check_toml(src: &str) -> PackCheckReport {
+    let json: serde_json::Value = toml::from_str(src).expect("TOML");
+    check_pack(&Pack::from_loaded_json(json).expect("a pack"))
+}
 
 const PACK: &str = r#"
 checker = "dsl"
@@ -50,7 +56,7 @@ fn one<'a>(report: &'a PackCheckReport, id: &str) -> &'a math_engine_schema::Ite
 
 #[test]
 fn a_check_names_the_proved_checkers_it_passed() {
-    let report = check_pack_toml(PACK);
+    let report = check_toml(PACK);
     assert!(report.schema_errors.is_empty(), "{:?}", report.schema_errors);
     for id in ["sum", "round", "around", "steps", "times"] {
         assert!(one(&report, id).ok, "{id}: {:?}", one(&report, id).errors);
@@ -77,7 +83,7 @@ fn a_check_names_the_proved_checkers_it_passed() {
 fn reading_a_number_names_no_checker() {
     // A mixed number whose part passes a whole is read through the proved sum check, and a decimal through the
     // proved decimal check: reading them is not adding them.
-    let report = check_pack_toml(
+    let report = check_toml(
         r#"
 checker = "dsl"
 langs = ["en"]
@@ -93,7 +99,7 @@ text = { en = "Work out 4 times {given.a} times {given.b}, take away {given.a} a
     let read = one(&report, "read");
     assert!(read.ok, "{:?}", read.errors);
     assert_eq!(read.certified, ["check_difference", "check_product", "check_quotient", "check_sum"]);
-    let report = check_pack_toml(
+    let report = check_toml(
         r#"
 checker = "dsl"
 langs = ["en"]
@@ -114,7 +120,7 @@ text = { en = "Find {given.b} of {given.a}." }
 #[test]
 fn a_proved_check_that_fails_refuses_its_problem_and_leaves_the_others() {
     math_engine_core::certify::fail_next();
-    let report = check_pack_toml(PACK);
+    let report = check_toml(PACK);
     let refused: Vec<_> = report.results.iter().filter(|r| !r.ok).collect();
     assert_eq!(refused.len(), 1, "{:?}", report.results.iter().map(|r| (&r.id, &r.errors)).collect::<Vec<_>>());
     let first = refused[0];
@@ -127,7 +133,7 @@ fn a_proved_check_that_fails_refuses_its_problem_and_leaves_the_others() {
         assert!(one(&report, id).ok, "{id}");
     }
     // The next run is whole again.
-    assert!(check_pack_toml(PACK).results.iter().all(|r| r.ok));
+    assert!(check_toml(PACK).results.iter().all(|r| r.ok));
 }
 
 /// The names a piece of work passes, run the way a check runs.

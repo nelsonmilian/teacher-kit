@@ -5,7 +5,6 @@ use math_engine_core::linear::{
     derive, derive_with_reader, Derivation, Derived, Family, Line, Outcome, Rule, Step,
 };
 use math_engine_core::Rational;
-use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
 
@@ -25,10 +24,6 @@ pub struct Lesson {
     pub statement: String,
     pub variable: Option<char>,
     pub domain: Option<String>,
-    /// A standard code that format versions 1 and 2 still accept. What a lesson
-    /// is for never changes its math, so the engine does not read it.
-    #[serde(default, skip_serializing)]
-    pub benchmark: Option<IgnoredAny>,
     #[serde(default)]
     pub prompt: Prompt,
     #[serde(default)]

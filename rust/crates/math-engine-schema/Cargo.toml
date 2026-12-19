@@ -11,9 +11,10 @@ math-engine-core = { path = "../math-engine-core" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-toml.workspace = true
 regex-lite = "0.1"
 
 [dev-dependencies]
+# The engine reads JSON alone; the tests write some packs in TOML, as a teacher does.
+toml.workspace = true
 # The tests make one proved check fail, to see the failure refused and never returned.
 math-engine-core = { path = "../math-engine-core", features = ["fault"] }

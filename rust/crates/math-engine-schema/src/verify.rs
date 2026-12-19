@@ -11,7 +11,7 @@ use serde_json::Value as JsonValue;
 use crate::statement::Statement;
 use crate::stated::{marks_in, reads_off, restated, stated_in, unstated, unstated_doubt, Says};
 use crate::words::{pack_words, problem_words, PictureReads, Seen};
-use crate::types::{AnswerValue, LangListMap, LangMap, LetterKind, Letters, Level, Pack, Plan, ProblemSpec, Response, TrapField, UnitSpec};
+use crate::types::{AnswerValue, LangListMap, LangMap, LetterKind, Letters, Level, Pack, ProblemSpec, Response, TrapField, UnitSpec};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ItemCheckResult {
@@ -101,7 +101,7 @@ pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
         if !seen_ids.insert(prob.id.clone()) {
             errs.push(format!("duplicate problem id '{}'", prob.id));
         }
-        let generated = matches!(prob.math, Some(Statement::Isolate(_) | Statement::PowerRoots(_)));
+        let generated = prob.math.is_some();
         if generated && (pack.checker != Some(crate::CheckerKind::Dsl) || pack.sheet.is_some()) {
             errs.push(format!("problem '{}' needs a standard worksheet and checker = \"dsl\"", prob.id));
         }
@@ -165,22 +165,6 @@ pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
     }
 
     errs
-}
-
-/// Validate a pack's schema and work out every example and problem with the DSL (`math-engine-dsl`): each check, second way
-/// and trap, in every language the pack is in.
-pub fn check_pack_toml(toml_src: &str) -> PackCheckReport {
-    let pack: Pack = match crate::types::from_toml(toml_src, "TOML") {
-        Ok(p) => p,
-        Err(err) => {
-            return PackCheckReport {
-                ok: false,
-                schema_errors: vec![err],
-                results: Vec::new(),
-            };
-        }
-    };
-    check_pack(&pack)
 }
 
 /// What every problem of a pack shares: its languages and how each writes its numbers.
@@ -262,7 +246,6 @@ struct Item<'a> {
     /// within: how far from the stated answer an answer may be.
     within: Option<&'a JsonValue>,
     response: Option<&'a Response>,
-    math: Option<&'a Statement>,
     /// Answers vary: each check tests the answer it is handed, and refuses each one wrong lists.
     varies: bool,
     wrong: Option<&'a JsonValue>,
@@ -294,7 +277,6 @@ impl<'a> Item<'a> {
             example: false,
             within: None,
             response: None,
-            math: None,
             varies: false,
             wrong: None,
             part: false,
@@ -472,12 +454,12 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
 /// One problem, or one part of a problem in parts: a proof, an open problem, or one with an answer to work out.
 /// siblings: what the other parts answer, which an open part's key may cite.
 fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, siblings: &[String]) -> ItemCheckResult {
-    if matches!(prob.math, Some(Statement::Isolate(_) | Statement::PowerRoots(_))) {
+    if prob.math.is_some() {
         return failed(&prob.id, "Generated lessons require a top-level DSL problem.");
     }
-    if (prob.response.is_some() || prob.math.is_some()) && (prob.open == Some(true) || prob.proof.is_some() || prob.choices.is_some()
+    if prob.response.is_some() && (prob.open == Some(true) || prob.proof.is_some() || prob.choices.is_some()
         || prob.varies == Some(true) || prob.show_as == Some(ShowAs::Text) || matches!(prob.answer, Some(AnswerValue::PerLang(_)))) {
-        return failed(&prob.id, "needs a fixed written answer to use response or math.");
+        return failed(&prob.id, "needs a fixed written answer to use response.");
     }
     if let Some(proof) = &prob.proof {
         let (mut errors, mut doubts) = crate::proof::proof_check(proof, prob.prove.as_ref());
@@ -522,7 +504,6 @@ fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, sib
         choices: prob.choices.as_ref(),
         within: prob.within.as_ref(),
         response: prob.response.as_ref(),
-        math: prob.math.as_ref(),
         varies: prob.varies == Some(true),
         wrong: prob.wrong.as_ref(),
         part,
@@ -758,37 +739,6 @@ fn check_parts(prob: &ProblemSpec, raw: &JsonValue, parts: &[JsonValue], ctx: &C
         results[lead].ok = false;
     }
     results
-}
-
-/// Validate a `plan.toml` schema and check its quick-check item if present.
-pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
-    let plan: Plan = match crate::types::from_toml(toml_src, "plan TOML") {
-        Ok(p) => p,
-        Err(err) => {
-            return PackCheckReport {
-                ok: false,
-                schema_errors: vec![err],
-                results: Vec::new(),
-            };
-        }
-    };
-    let langs = plan.langs.clone().filter(|l| !l.is_empty()).unwrap_or_else(|| vec!["en".to_string()]);
-    let ctx = Ctx::new(langs, None, None, false, BTreeSet::new());
-    let mut results = Vec::new();
-    if let Some(chk) = &plan.check {
-        let item = Item {
-            cross: chk.cross_check.as_deref(),
-            show_as: chk.show_as,
-            unit: chk.unit.as_ref(),
-            figure: chk.figure.as_ref(),
-            given: chk.given.as_ref(),
-            letters: chk.letters.as_ref(),
-            ..Item::bare("check".into(), &chk.check, &chk.answer, &chk.text, raw_of(chk))
-        };
-        results.push(check_item(&item, &ctx));
-    }
-    let ok = results.iter().all(|r| r.ok && r.doubts.is_empty());
-    PackCheckReport { ok, schema_errors: Vec::new(), results }
 }
 
 fn failed(id: &str, why: &str) -> ItemCheckResult {
@@ -2002,23 +1952,6 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         Err(note) => return ItemCheckResult { id: item.id.clone(), errors: vec![note], ..Default::default() },
     };
     let AnswerKey { raw: answer, plain: local, range } = &keys[0];
-    if let Some(task) = item.math {
-        let accepts = matches!((task, item.response),
-            (_, None) | (Statement::Solve { .. }, Some(Response::Set {}))
-            | (Statement::Evaluate { .. }, Some(Response::Decimal {} | Response::Mixed {} | Response::Scientific { .. } | Response::Fraction { .. }))
-        );
-        if !accepts || item.within.is_some() {
-            errors.push("Check math. Give an exact number for evaluate or a set of solutions for solve.".into());
-        } else {
-            match task.result(item.given) {
-                Err(e) => errors.push(format!("Check math. {e}.")),
-                Ok(value) if !value.matches_answer(local, item.show_as, None).unwrap_or(false) => {
-                    errors.push("Check math. The key must give the exact value or all real solutions in the original domain.".into());
-                }
-                Ok(_) => {}
-            }
-        }
-    }
     if !keys.iter().all(|key| response_matches(item, &key.plain)) {
         errors.push("Write the key in the requested response form. A set takes exact answers.".into());
     }

@@ -78,11 +78,13 @@ test("the graph, original words, scope and trace stay bound to the two-step assi
     change(copy.problem[0]);
     assert.equal(kit.checkPackJson(copy).ok,false,String(change));
   }
-  // A code of an older format version, on the lesson or the pack, is read by no one.
+  // A standard's code, on the lesson or the pack, never reaches the engine: it is refused by name.
   for (const change of [p => p.problem[0].math.benchmark = "MA.7.AR.2.1", p => p.benchmarks = ["MA.7.AR.2.2"]]) {
     const copy = structuredClone(pack);
     change(copy);
-    assert.deepEqual(kit.checkPackJson(copy),kit.checkPackJson(pack),String(change));
+    const report = kit.checkPackJson(copy);
+    assert.equal(report.ok,false,String(change));
+    assert.match(report.schema_errors.join(" "),/benchmark/,String(change));
   }
   // The graph is the lesson's to draw or not: the math is the same either way, and only stories need an equation.
   const plain = kit.linearLesson("3x+2<5"), drawn = kit.linearLesson("3x+2<5",{graph:true});

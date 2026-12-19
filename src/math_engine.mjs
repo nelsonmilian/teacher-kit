@@ -2,11 +2,8 @@
 // Requires only Node 20+ — no Rust, no Cargo, no Python, no npm packages.
 //
 // CLI usage:
-//   node src/math_engine.mjs validate tests/fixtures/format_v1/*.pack.toml   (TOML in format version 1)
-//   node src/math_engine.mjs pack path/to/pack.toml                          (format version 1)
-//   node src/math_engine.mjs plan path/to/plan.toml                          (format version 1)
 //   python3 src/pack_file.py --json pack.toml | node src/math_engine.mjs pack-json
-//                                               (any format version: reads pack JSON on stdin, prints KitChecks JSON)
+//                                               (reads pack JSON on stdin, prints KitChecks JSON: the engine reads JSON alone)
 //   node src/math_engine.mjs eval '2 * (5 * 4 + 5 * 3 + 4 * 3)'
 //   node src/math_engine.mjs teach '3x+2=5'
 //   node src/math_engine.mjs teach 'x^3=-125'
@@ -64,13 +61,7 @@ function roots(kit, statement, source) {
   } catch {
     return {ok: false, error: "Expected a JSON root certificate on stdin"};
   }
-  const math = facts => {
-    if (!facts || typeof facts !== "object" || Array.isArray(facts)) return facts;
-    const {benchmark, ...rest} = facts;
-    return rest;
-  };
-  input = math(input);
-  if (input && typeof input === "object" && Object.hasOwn(input, "derivation")) input = {...input, derivation: math(input.derivation)};
+  // A certificate is the math alone: one that holds anything else, a standard's code among them, differs.
   if (isDeepStrictEqual(input, derivation) || isDeepStrictEqual(input, checked)) return checked;
   return {ok: false, error: "The root certificate differs from the checked assignment or solution set"};
 }
@@ -104,7 +95,8 @@ function teach(kit, statement, rawOptions) {
   return {ok: true, text: [prompt, ...steps].join("\n")};
 }
 
-const usage = "usage: node src/math_engine.mjs <validate|pack|plan|pack-json|lesson-pack|linear-pack|eval|try|linear|verify-linear|roots|verify-roots|teach> <args...>";
+const usage = "usage: node src/math_engine.mjs <pack-json|lesson-pack|linear-pack|eval|try|linear|verify-linear|roots|verify-roots|teach> <args...>\n" +
+  "A pack reaches the engine as JSON: python3 src/pack_file.py --json pack.toml | node src/math_engine.mjs pack-json";
 
 async function runCli() {
   const [cmd, ...rest] = process.argv.slice(2);
@@ -143,26 +135,6 @@ async function runCli() {
     const result = cmd === "linear" ? kit.solveLinear(rest[0]) : verifyInput(kit, rest[0], readFileSync(0, "utf8"));
     console.log(JSON.stringify(result, null, 2));
     process.exitCode = result.ok ? 0 : 1;
-  } else if (cmd === "validate") {
-    let failed = 0;
-    for (const file of rest) {
-      const res = kit.validatePackToml(readFileSync(file, "utf8"));
-      if (res.ok) {
-        console.log(`ok  ${file}`);
-      } else {
-        failed += 1;
-        console.error(`ERR ${file}: ${res.errors.join("; ")}`);
-      }
-    }
-    process.exit(failed ? 1 : 0);
-  } else if (cmd === "pack") {
-    const report = kit.checkPackToml(readFileSync(rest[0], "utf8"));
-    console.log(JSON.stringify(report, null, 2));
-    process.exitCode = report.ok ? 0 : 1;
-  } else if (cmd === "plan") {
-    const report = kit.checkPlanToml(readFileSync(rest[0], "utf8"));
-    console.log(JSON.stringify(report, null, 2));
-    process.exitCode = report.ok ? 0 : 1;
   } else if (cmd === "eval") {
     const opts = rest[1] ? JSON.parse(rest[1]) : {};
     const res = kit.evalDsl(rest[0], opts);
@@ -173,7 +145,7 @@ async function runCli() {
     console.log(tried(res));
     process.exit(res.ok ? 0 : 1);
   } else {
-    console.error(`unknown command: ${cmd}`);
+    console.error(`unknown command: ${cmd}\n${usage}`);
     process.exit(2);
   }
 }

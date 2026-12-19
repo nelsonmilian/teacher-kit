@@ -59,9 +59,9 @@ test("the square root of a square is the number, however long the sum under it",
 test("math typed with plain marks is read the usual way around a power, a root and a slash", () => {
   assert.equal(K.tex("∛20 + ∜5", "math"), "\\sqrt[3]{20} + \\sqrt[4]{5}");
   // It is typeset the way it is read: the slash divides the whole power, and the whole root.
-  assert.equal(K.mathText("π^2/2"), "\\pi ^2/2");
-  assert.equal(K.mathText("x^2/3 + 1/2"), "x^2/3 + \\frac{1}{2}");
-  assert.equal(K.mathText("√3/2"), "\\sqrt{3}/2");
+  assert.equal(K.tex("π^2/2", "math"), "\\pi ^2/2");
+  assert.equal(K.tex("x^2/3 + 1/2", "math"), "x^2/3 + \\frac{1}{2}");
+  assert.equal(K.tex("√3/2", "math"), "\\sqrt{3}/2");
   // Among words, a root over a number is stacked whole, where the 3/2 after the root sign used to be.
   assert.deepEqual(K.segments("sin 60° = √3/2 and tan 60° = √3."), [{ text: "sin 60° = " }, { tex: "\\frac{\\sqrt{3}}{2}" }, { text: " and tan 60° = √3." }]);
   assert.deepEqual(K.segments("It is 5√3/2 or ∛5/2."), [{ text: "It is " }, { tex: "\\frac{5\\sqrt{3}}{2}" }, { text: " or " }, { tex: "\\frac{\\sqrt[3]{5}}{2}" }, { text: "." }]);
@@ -76,7 +76,7 @@ test("±, a degree sign and π over a number typed plainly are typeset", () => {
   assert.equal(K.tex("30° + 360°k, 150° + 360°k", "math"), "30^\\circ + 360^\\circ k, 150^\\circ + 360^\\circ k");
   assert.equal(K.tex("π/6 + 2πk, 5π/6 + 2πk", "math"), "\\frac{\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k");
   assert.equal(K.tex("x = π/6, k ∈ ℤ", "math"), "x = \\frac{\\pi}{6}, k \\in \\mathbb{Z}");
-  assert.equal(K.mathText("π^2/2"), "\\pi ^2/2");
+  assert.equal(K.tex("π^2/2", "math"), "\\pi ^2/2");
   assert.deepEqual(K.segments("sin π/6 = 1/2 and cos 5π/6 = -√3/2."),
     [{ text: "sin " }, { tex: "\\frac{\\pi}{6}" }, { text: " = " }, { tex: "\\frac{1}{2}" }, { text: " and cos " }, { tex: "\\frac{5\\pi}{6}" }, { text: " = -" }, { tex: "\\frac{\\sqrt{3}}{2}" }, { text: "." }]);
   assert.equal(K.plainMath("30^\\circ + 360^\\circ k"), "30° + 360°k");

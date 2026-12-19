@@ -1085,7 +1085,7 @@ prove = {prove:?}
 proof = {proof_toml}
 "#
         );
-        crate::check_pack_toml(&toml_src)
+        crate::check_pack(&crate::tests::pack_of(&toml_src).unwrap())
     }
 
     #[test]

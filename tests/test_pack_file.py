@@ -2417,16 +2417,14 @@ def test_an_answer_can_be_stated_as_math_and_no_other_form_is_made_up(tmp_path):
         pack_file.load(write(tmp_path, GOOD.replace('answer = "1 2/5"', 'answer = "1 2/5"\nshow_as = "latex"')))
 
 
-def test_python_and_the_page_agree_on_how_answers_show_and_where_values_print_and_the_engine_reads_every_name():
+def test_python_and_the_page_agree_on_how_answers_show_and_the_engine_reads_every_name():
     import json, subprocess
-    script = "var K = require('./web/core.js'); console.log(JSON.stringify([K.SHOW_AS, K.WRITTEN, K.KEPT_IN]))"
+    script = "var K = require('./web/core.js'); console.log(JSON.stringify(K.SHOW_AS))"
     root = Path(pack_file.__file__).resolve().parent.parent
     done = subprocess.run(["node", "-e", script], capture_output=True, text=True, cwd=root)
     if done.returncode != 0:
         pytest.skip("node is not installed")
-    show_as, written, kept_in = json.loads(done.stdout)
-    assert sorted(show_as) == sorted(pack_file.SHOW_AS)
-    assert written == list(pack_file.WRITTEN) and kept_in == list(pack_file.KEPT_IN)
+    assert sorted(json.loads(done.stdout)) == sorted(pack_file.SHOW_AS)
     # Each name a check can use is one the math engine reads, as a value or as a call; figure and given are a problem's own.
     read = ("import { loadMathEngineWasm } from './src/math_engine.mjs'; const k = await loadMathEngineWasm();"
             "const names = JSON.parse(process.argv[1]); console.log(JSON.stringify(names.filter((n) => {"
@@ -2437,8 +2435,8 @@ def test_python_and_the_page_agree_on_how_answers_show_and_where_values_print_an
     assert unread.returncode == 0 and json.loads(unread.stdout) == [], unread.stdout + unread.stderr
     schema = pack_file.schema()
     assert schema["show_as"] == list(pack_file.SHOW_AS) and schema["check_names"] == list(pack_file.CHECK_NAMES)
-    assert set(schema["places"]) == {"{}", "{math}", "{given.NAME}", "{kept.NAME}", "{answer.N}", "{answer.a}"}
-    assert schema["math"]["operations"] == ["evaluate", "solve", "isolate", "power_roots"]
+    assert set(schema["places"]) == {"{}", "{given.NAME}", "{kept.NAME}", "{answer.N}", "{answer.a}"}
+    assert schema["math"]["operations"] == ["isolate", "power_roots"]
     # A generated lesson names no standard: what it works to is cited in [cite].
     isolate, powers = schema["math"]["isolate"], schema["math"]["power_roots"]
     for lesson in (isolate, powers):
@@ -5890,9 +5888,9 @@ def test_cards_to_match_read_number_words_a_pack_gives_for_its_own_language(tmp_
     (lambda s: s.replace('en = ["A.", "B.", "C."]', 'en = ["A {}.", "B.", "C."]', 1), "its hints has {}"),
     (lambda s: s.replace('en = "Draw both distances on one bar of fifths."', 'en = "Draw {} on one bar of fifths."'), "its work has {}"),
     (lambda s: s.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Maya ran { } of a mile."'), "its text has { }"),
-    (lambda s: s.replace('en = ["A.", "B.", "C."]', 'en = ["Look at {math}.", "B.", "C."]', 1), "its hints has {math}, which prints the math statement"),
-    (lambda s: s.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Find { math }."'), "its text has { math }. Write {math}"),
-    (lambda s: s.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Find {math}."'), "{math} needs a math statement"),
+    (lambda s: s.replace('en = ["A.", "B.", "C."]', 'en = ["Look at {math}.", "B.", "C."]', 1), "its hints has {math}, which nothing fills in"),
+    (lambda s: s.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Find { math }."'), "its text has { math }, which nothing fills in"),
+    (lambda s: s.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Find {math}."'), "its text has {math}, which nothing fills in"),
 ])
 def test_a_place_the_kit_fills_in_is_written_only_where_it_is_filled_in(tmp_path, change, said):
     """{} and {math} anywhere else would print on the page as they are written."""
@@ -5940,7 +5938,7 @@ ITEM = {"id": "retry", "text": {"en": "Find 2/3 + 1/6."}, "answer": "5/6", "chec
 def test_an_item_writes_its_places_only_where_they_are_filled_in():
     assert pack_file.check_items({"langs": ["en"], "item": [ITEM]})["problem"][0]["answer"] == "5/6"
     for text, said in (("Find {}.", "its text has {}"), ("Find {answer.1}.", "writes {answer.1}"),
-                       ("Find {math}.", "{math} needs a math statement"), ("Find {kept.sum}.", "its text writes {kept.sum}")):
+                       ("Find {math}.", "its text has {math}, which nothing fills in"), ("Find {kept.sum}.", "its text writes {kept.sum}")):
         with pytest.raises(pack_file.PackError, match=re.escape(said)):
             pack_file.check_items({"langs": ["en"], "item": [dict(ITEM, text={"en": text})]})
 

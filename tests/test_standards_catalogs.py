@@ -384,15 +384,16 @@ def test_a_samples_page_carries_what_it_cites_and_the_engine_is_handed_none_of_i
 
 
 @node
-def test_the_math_engine_reading_a_pack_file_itself_refuses_version_two_by_name(tmp_path):
+def test_the_math_engine_is_handed_a_packs_json_with_nothing_it_cites(tmp_path):
+    """The engine reads no pack file: pack_file.py reads the file, and hands the engine its math as JSON."""
     path = write(tmp_path, v2(cite(**{FL: ["MA.4.FR.2.2"]})))
-    plan = tmp_path / "plan.toml"
-    plan.write_text(f'format_version = 2\ncite = {{ "{FL}" = ["MA.5.FR.2.1"] }}\n', encoding="utf-8")
-    for command, file in (("validate", path), ("pack", path), ("plan", plan)):
-        done = subprocess.run(["node", str(ROOT / "src" / "math_engine.mjs"), command, str(file)], capture_output=True, text=True)
-        said = done.stdout + done.stderr
-        assert done.returncode != 0 and "format_version = 2" in said and "format version 1 only" in said, (command, said)
-        assert "unknown field" not in said, "the field is named as a later version's, never as a mistake"
+    handed = subprocess.run([sys.executable, str(ROOT / "src" / "pack_file.py"), "--json", str(path)], capture_output=True, text=True, check=True).stdout
+    assert not {"cite", "format_version", "citations"} & set(json.loads(handed))
+    done = subprocess.run(["node", str(ROOT / "src" / "math_engine.mjs"), "pack-json"], input=handed, capture_output=True, text=True)
+    assert done.returncode == 0 and all(one["ok"] for one in json.loads(done.stdout)), done.stdout + done.stderr
+    for command in ("validate", "pack", "plan"):
+        refused = subprocess.run(["node", str(ROOT / "src" / "math_engine.mjs"), command, str(path)], capture_output=True, text=True)
+        assert refused.returncode != 0 and "pack-json" in refused.stderr, (command, refused.stderr)
 
 
 @node

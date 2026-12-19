@@ -11,13 +11,10 @@ pub mod types;
 pub mod verify;
 
 pub use types::{
-    from_toml, ArtPosition, BookFrame, BookStyle, CheckerKind, Form, Grade, LayoutTable, Level, Orientation,
-    Pack, Paper, Plan, PlanCheck, PlanLayout, SheetKind, Strip, WorkSpace,
+    ArtPosition, BookFrame, BookStyle, CheckerKind, Form, Grade, LayoutTable, Level, Orientation, Pack, Paper,
+    SheetKind, Strip, WorkSpace,
 };
-pub use verify::{check_pack_with, 
-    check_pack, check_pack_toml, check_plan_toml, validate_pack_schema, ItemCheckResult,
-    PackCheckReport,
-};
+pub use verify::{check_pack, check_pack_with, validate_pack_schema, ItemCheckResult, PackCheckReport};
 
 #[cfg(test)]
 mod tests {
@@ -56,67 +53,48 @@ mod tests {
         found
     }
 
-    /// A fixture's math, as pack_file.py and lesson_plan.py hand it on: without its format version and [cite].
-    fn math_of(src: &str) -> String {
-        let mut table: toml::Table = src.parse().unwrap();
-        table.remove("format_version");
-        table.remove("cite");
-        toml::to_string(&table).unwrap()
+    /// A pack written in TOML, as src/pack_file.py hands it to the engine: as JSON, without its format version and
+    /// what it cites. The engine reads JSON alone; TOML is read here, in the tests, by the toml dev-dependency.
+    pub(crate) fn pack_of(src: &str) -> Result<Pack, String> {
+        let mut json: serde_json::Value = toml::from_str(src).map_err(|e| e.to_string())?;
+        if let Some(fields) = json.as_object_mut() {
+            for key in ["format_version", "cite", "standard"] {
+                fields.remove(key);
+            }
+        }
+        Pack::from_loaded_json(json).map_err(|e| e.to_string())
     }
 
     #[test]
-    fn parses_the_math_of_every_fixture_pack_in_repo() {
+    fn reads_the_math_of_every_fixture_pack_and_sample_in_repo() {
         let packs = files("tests/fixtures", "_pack.toml");
-        for (path, src) in &packs {
-            let pack: Pack = from_toml(&math_of(src), "TOML")
-                .unwrap_or_else(|e| panic!("failed to parse {}: {e}", path.display()));
+        for (path, src) in packs.iter().chain(samples("pack.toml").iter()) {
+            let pack = pack_of(src).unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
             let errs = validate_pack_schema(&pack);
             assert!(errs.is_empty(), "{}: {errs:?}", path.display());
         }
         assert!(packs.len() >= 30, "expected >= 30 fixture packs, checked {}", packs.len());
-    }
-
-    #[test]
-    fn parses_the_math_of_every_fixture_plan_in_repo() {
-        let plans = files("tests/fixtures", "_plan.toml");
-        for (path, src) in &plans {
-            let _plan: Plan = from_toml(&math_of(src), "plan TOML")
-                .unwrap_or_else(|e| panic!("failed to parse {}: {e}", path.display()));
-        }
-        assert!(!plans.is_empty(), "expected a fixture plan");
+        assert!(samples("pack.toml").len() >= 15);
     }
 
     #[test]
     fn refuses_a_javascript_checker_by_name_and_runs_nothing() {
-        let toml = "checker = \"js\"\n[[problem]]\nid = \"p1\"\nanswer = \"2\"\ncheck = \"1 + 1\"\ntext = { en = \"1 + 1\" }\n";
-        let said = from_toml::<Pack>(toml, "TOML").unwrap_err();
-        assert!(said.contains("JavaScript checks are no longer run, not \"js\""), "{said}");
-        let report = check_pack_toml(toml);
-        assert!(report.results.is_empty(), "nothing is checked: {:?}", report.results);
-        assert!(report.schema_errors.iter().any(|e| e.contains("JavaScript checks are no longer run")), "{:?}", report.schema_errors);
         let json = serde_json::json!({"checker": "js", "problem": []});
         let said = serde_json::from_value::<Pack>(json).unwrap_err().to_string();
-        assert!(said.contains("JavaScript checks are no longer run"), "{said}");
+        assert!(said.contains("JavaScript checks are no longer run, not \"js\""), "{said}");
         let dsl: Pack = serde_json::from_value(serde_json::json!({"checker": "dsl", "problem": []})).unwrap();
         assert_eq!(dsl.checker, Some(CheckerKind::Dsl));
         assert_eq!(serde_json::to_value(CheckerKind::Dsl).unwrap(), "dsl");
     }
 
     #[test]
-    fn refuses_each_sample_written_in_format_version_two_by_name() {
-        // pack_file.py and lesson_plan.py read a sample and hand the engine its math as JSON.
-        let pack_files = samples("pack.toml");
-        let plan_files = samples("plan.toml");
-        for (path, src) in pack_files.iter().chain(plan_files.iter()) {
-            let said = if path.ends_with("plan.toml") {
-                from_toml::<Plan>(src, "plan TOML").err()
-            } else {
-                from_toml::<Pack>(src, "TOML").err()
-            };
-            let said = said.unwrap_or_else(|| panic!("{} was read", path.display()));
-            assert!(said.contains("format_version = 2"), "{}: {said}", path.display());
+    fn refuses_what_a_pack_cites_by_name() {
+        // What a pack cites never reaches the engine: a field of format version 1 is not a field of a pack.
+        for field in ["benchmarks", "practices"] {
+            let json = serde_json::json!({"checker": "dsl", field: ["MA.4.FR.2.2"], "problem": []});
+            let said = serde_json::from_value::<Pack>(json).unwrap_err().to_string();
+            assert!(said.contains(field), "{said}");
         }
-        assert!(pack_files.len() >= 15 && plan_files.len() >= 2);
     }
 
     #[test]
@@ -125,7 +103,6 @@ mod tests {
 grade = 6
 langs = ["en"]
 paper = "letter"
-benchmarks = ["MA.6.GR.2.3", "MA.6.GR.2.4"]
 
 [layout]
 one_per_page = true
@@ -194,7 +171,7 @@ l2 * w2 * h2 - l1 * w1 * h1
 '''
 mistake = { en = "Subtracted volumes instead of surface areas." }
 "#;
-        let report = check_pack_toml(toml_src);
+        let report = check_pack(&pack_of(toml_src).unwrap());
         assert!(report.ok, "{report:#?}");
         assert_eq!(report.results.len(), 2);
         assert_eq!(report.results[0].computed.as_deref(), Some("94 sq ft"));

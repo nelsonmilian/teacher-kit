@@ -18,11 +18,11 @@ id = "hole"
 level = "practice"
 form = "cases"
 given = { a = 3, b = 2 }
-math = { operation = "solve", domain = "real", variable = "x", statement = ["Equal", ["Divide", ["Multiply", ["Subtract", "x", ["Given", "a"]], ["Subtract", "x", ["Given", "b"]]], ["Subtract", "x", ["Given", "a"]]], 0] }
-text = { en = 'Solve {math}.' }
+text = { en = 'Solve \(\frac{(x - {given.a})(x - {given.b})}{x - {given.a}} = 0\).' }
 answer = "2"
 response = { kind = "set" }
-check = 'if given.a == given.b { set() } else { set(given.b) }'
+check = 'solve("ratio", P(1, -(given.a + given.b), given.a * given.b), P(1, -given.a), 0)'
+cross_check = 'solve(P(1, -(given.a + given.b), given.a * given.b)).minus(solve(P(1, -given.a)))'
 trap = 'solve(P(1, -(given.a + given.b), given.a * given.b))'
 hints = { en = ["When does the denominator vanish?", "Exclude that value.", "Which other factor can be zero?"] }
 solution = { en = ['The original denominator excludes \(x = {given.a}\).', 'Only the other factor can give a solution, so \(x = {}\).'] }
@@ -33,8 +33,7 @@ id = "both"
 level = "practice"
 form = "direct"
 given = { a = 3, b = 2 }
-math = { operation = "solve", domain = "real", variable = "x", statement = ["Equal", ["Multiply", ["Subtract", "x", ["Given", "a"]], ["Subtract", "x", ["Given", "b"]]], 0] }
-text = { en = 'Solve {math}.' }
+text = { en = 'Solve \((x - {given.a})(x - {given.b}) = 0\).' }
 answer = "2, 3"
 check = 'solve(P(1, -(given.a + given.b), given.a * given.b))'
 hints = { en = ["Look at each factor.", "Try setting one factor to zero.", "Try the other factor too."] }

@@ -71,10 +71,14 @@ test("an exact answer cannot replace the assigned equation, domain, wording or s
     assert.equal(kit.checkPackJson(copy).ok,false,String(edit));
   }
   assert.equal(kit.checkPackJson({...pack,letters:{x:"positive"}}).ok,false);
-  // What the lesson is for, in a field an older format version has, is read by no one.
+  // A standard's code, on the lesson or the pack, never reaches the engine: it is refused by name.
   const coded=structuredClone(pack);
   coded.problem[0].math.benchmark="MA.8.AR.2.1";
-  assert.deepEqual(kit.checkPackJson({...coded,benchmarks:["MA.8.AR.2.2"]}),kit.checkPackJson(pack));
+  for(const sent of [coded,{...pack,benchmarks:["MA.8.AR.2.2"]}]){
+    const report=kit.checkPackJson(sent);
+    assert.equal(report.ok,false);
+    assert.match(report.schema_errors.join(" "),/benchmark/);
+  }
   assert.equal(kit.checkPackJson({...pack,checker:"js"}).ok,false);
   for(const statement of ["x^2=-2","x^3=1/2","x^4=16","x+1=2","x^3=1 2","x^2=4294967296","x^2=y^2"]){
     assert.equal(kit.powerLesson(statement).ok,false,statement);

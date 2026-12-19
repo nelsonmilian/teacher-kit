@@ -1,11 +1,10 @@
 # Verifying math in Teacher Kit
 
-See the [pack guide](../reference/pack-format.md#check-the-original-expression) for authoring examples. The [domain fixture](../tests/fixtures/domain_pack.toml) uses the same two factors in two questions. A denominator excludes one of the roots in the first question. Both roots are valid in the second.
+See the [pack guide](../reference/pack-format.md#keep-what-the-original-denominator-excludes) for authoring examples. The [domain fixture](../tests/fixtures/domain_pack.toml) uses the same two factors in two questions. A denominator excludes one of the roots in the first question, which the check works out with `solve("ratio", top, bottom, 0)` and a second way, the roots of the top less the zeros of the bottom. Both roots are valid in the second.
 
 ## What each check establishes
 
-- `math` records an optional exact statement. `src/pack_file.py` validates its shape and renders `{math}` from the original tree. A teacher still checks that the model fits the words and diagram.
-- `web/core.js` and `rust/crates/math-engine-schema/src/statement.rs` check the key against that tree separately from the author's `check`. Both readers retain each divisor's zeros, including inside reciprocals. They remove every occurrence of forbidden factors before solving. A reduced polynomial alone cannot recover a cancelled restriction.
+- `check` and `cross_check` work the answer out two ways. For an equation with the unknown in a denominator, `solve("ratio", top, bottom, value)` and `holes(top, bottom)` take the top and the bottom as written, so a reduced polynomial never loses a cancelled restriction. A teacher still checks that the model fits the words and diagram. `math` is a generated lesson's statement alone (`isolate`, `power_roots`).
 - `response` specifies what writing demonstrates the skill. `show_as` controls printing. The checker's exact numeric result supplies the value, and the original writing supplies the form.
 - Review `doubts` before sharing a page. For example, a sum of two squares equal to a third square has the Pythagorean form. The teacher must still verify the right triangle in the diagram.
 
@@ -17,7 +16,6 @@ The [exact numbers pack](../tests/fixtures/exact_numbers_pack.toml) checks a squ
 
 Rust combines rational coefficients, prime powers, π, e and logarithms before rounding. It checks the sign of a radicand and proves a divisor is nonzero before cancellation. Rounding and comparisons use rational bounds with increasing precision. An undecided result produces an error. For instance, `solve_complex(P(1,0,0,0,0,0,0,-2))` refuses a set it cannot complete.
 
-The optional `math` verifier has a separate scope. Its real equations must reduce to degree at most two after excluded factors are removed. Use `check` and `cross_check` for higher powers or complex solutions.
 
 For an equation like (x² + 2)(x² − x − 3) = 0, the real answer has two roots and the complex answer has four. The DSL can recover small factors from expanded coefficients. It verifies each split by polynomial division. When a remaining factor has no real roots, a Sturm count can establish that fact. The answer key prints ∅ for an empty set. Leaving the key blank fails the check.
 

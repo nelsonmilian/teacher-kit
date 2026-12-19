@@ -205,29 +205,6 @@ test("adversarial identities, holes, proportions, and requested factorization", 
   }
 });
 
-test("verifies the original higher-degree equation with every exclusion",()=>{
-  const xm=n=>["Subtract","x",n], mul=(a,b)=>["Multiply",a,b];
-  const cubic=mul(xm(2),mul(xm(3),xm(4)));
-  const verify=(left,answer,check,requires=[])=>{
-    const item={id:"q",text:{en:"Find all the real roots using 1, 2, 3, 4, 5 and 6."}, answer, check,
-      math:{operation:"solve",domain:"real",variable:"x",statement:["Equal",left,0],requires}};
-    const [r]=checkedPack({checker:"dsl",langs:["en"],problem:[item]});
-    return r;
-  };
-  const all='P("x-2").mul(P("x-3")).mul(P("x-4")).roots()';
-  const two='P("x-2").mul(P("x-4")).roots()';
-  const correct=verify(cubic,"2, 3, 4",all);
-  assert.equal(correct.ok,true, JSON.stringify(correct.notes));
-  assert.equal(verify(cubic,"2, 4",two).ok,false);
-  const removed=verify(mul(cubic,["Power",xm(3),2]),"2, 4",two,[["NotEqual","x",3]]);
-  assert.equal(removed.ok,true,JSON.stringify(removed.notes));
-  assert.equal(verify(["Divide",mul(cubic,xm(3)),xm(3)],"2, 3, 4",all).ok,false);
-  assert.equal(verify(["Subtract",["Power","x",4],["Power","x",2]],"-1, 0, 1",'P("x^4-x^2").roots()').ok,true);
-  assert.equal(verify(["Add",["Power","x",4],1],"∅",'SetOf(P("x^4+1").roots())').ok,true);
-  assert.equal(verify(["Power","x",9],"0",'P("x").roots()').ok,false);
-  assert.equal(verify(["Add",["Subtract",["Power","x",5],"x"],1],"∅",'SetOf(P("x^4+1").roots())').ok,false);
-});
-
 test("preserves the requested arithmetic operation and its operands",()=>{
   for (const [code,answer,yes,no] of [
     ["Sum(2,3)","2+3",["3+2"],["5","4+1","5+0"]],

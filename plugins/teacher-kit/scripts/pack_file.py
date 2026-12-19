@@ -4093,12 +4093,6 @@ def _check_grid_choices(item, who, langs, figure=None):
                         f"one letter is the answer in both.")
 
 
-# Deliberately small MathJSON-style subset shared by the JS and Rust checkers.
-MATH_OPS = ("Add", "Subtract", "Multiply", "Divide", "Rational", "Power", "Given")
-MATH_NODES = 96
-MATH_DEPTH = 16
-
-
 def _generated_lesson(item):
     math = item.get("math") if isinstance(item, dict) else None
     return isinstance(math, dict) and math.get("operation") in ("isolate", "power_roots")
@@ -4127,72 +4121,6 @@ def _prepare_lessons(entries, owner, langs):
         raise PackError(f"{kind} did not return a checked lesson for each assignment.")
     for entry, generated in zip(selected, fields):
         entry.update(generated)
-
-
-def _check_math(item, who):
-    """Validate the original tree and typeset it without evaluating or cancelling anything."""
-    math = item["math"]
-    if not isinstance(math, dict) or math.get("operation") not in ("evaluate", "solve"):
-        raise PackError(f"{who}: math.operation is evaluate or solve.")
-    solve = math["operation"] == "solve"
-    fields = ("operation", "statement", "variable", "domain", "requires") if solve else ("operation", "statement")
-    _refuse_unknown(math, fields, f"{who} math")
-    if "within" in item or item.get("varies") or item.get("choices") or isinstance(item["answer"], dict) or item.get("show_as") == "text":
-        raise PackError(f"{who}: math checks a fixed, exact answer.")
-    kind = item.get("response", {}).get("kind")
-    if kind and ((solve and kind != "set") or (not solve and kind in ("list", "set"))):
-        raise PackError(f"{who}: math.solve takes a set of solutions and math.evaluate takes one number.")
-    variable = math.get("variable")
-    if solve and (math.get("domain") != "real" or not isinstance(variable, str) or not re.fullmatch("[a-zA-Z]", variable)):
-        raise PackError(f"{who}: math.solve needs one variable such as x and domain = \"real\".")
-    budget = MATH_NODES
-
-    def render(node, level=0, parent=0):
-        nonlocal budget
-        budget -= 1
-        if budget < 0 or level > MATH_DEPTH:
-            raise PackError(f"{who}: math supports {MATH_NODES} expressions nested at most {MATH_DEPTH} levels.")
-        if type(node) is int and abs(node) <= 1_000_000:
-            return f"({node})" if node < 0 and parent else str(node)
-        if solve and node == variable:
-            return node
-        if isinstance(node, list) and len(node) == 2 and node[0] == "Given" and isinstance(node[1], str) and re.fullmatch("[a-z][a-z0-9_]*", node[1]):
-            name = "{given." + node[1] + "}"
-            return f"({name})" if parent else name
-        if not isinstance(node, list) or len(node) != 3 or node[0] not in MATH_OPS[:-1]:
-            raise PackError(f"{who}: invalid math expression. Use integers up to 1000000, the variable, or {', '.join(MATH_OPS)}.")
-        op, a, b = node
-        if op == "Power":
-            if type(b) is not int or not 1 <= b <= 8:
-                raise PackError(f"{who}: math powers take a whole exponent from 1 to 8.")
-            power = render(a, level + 1, 4) + "^{" + str(b) + "}"
-            return f"({power})" if parent >= 4 else power
-        if op in ("Divide", "Rational"):
-            if b == 0:
-                raise PackError(f"{who}: math division needs a nonzero denominator.")
-            if op == "Rational" and not all(type(n) is int or (isinstance(n, list) and n[:1] == ["Given"]) for n in (a, b)):
-                raise PackError(f"{who}: math Rational takes two integers. Use Divide for expressions.")
-            return r"\frac{" + render(a, level + 1) + "}{" + render(b, level + 1) + "}"
-        precedence = 2 if op == "Multiply" else 1
-        sign = {"Add": " + ", "Subtract": " - ", "Multiply": r" \times "}[op]
-        line = render(a, level + 1, precedence) + sign + render(b, level + 1, precedence + (op == "Subtract"))
-        return "(" + line + ")" if precedence < parent else line
-
-    def relation(node, head, sign):
-        if not isinstance(node, list) or len(node) != 3 or node[0] != head:
-            raise PackError(f'{who}: math needs ["{head}", left, right].')
-        return render(node[1]) + sign + render(node[2])
-
-    formula = math.get("statement")
-    shown = relation(formula, "Equal", " = ") if solve else render(formula)
-    requires = math.get("requires", [])
-    if not isinstance(requires, list) or len(requires) > 8:
-        raise PackError(f"{who}: math.requires takes up to eight NotEqual conditions.")
-    for guard in requires:
-        shown += r",\quad " + relation(guard, "NotEqual", r" \ne ")
-    for lang, text in item["text"].items():
-        if isinstance(text, str) and "{math}" in text:
-            item["text"][lang] = text.replace("{math}", r"\(" + shown + r"\)")
 
 
 def _check_response(item, who):
@@ -4278,11 +4206,13 @@ def _check_answered(item, who, langs, young=False, figure=None, *, generated=Fal
         _check_letters(item, who)
     if "response" in item:
         _check_response(item, who)
-    if "math" in item:
-        if not generated:
-            _check_math(item, who)
-    elif any("{math}" in text for text in item.get("text", {}).values()):
-        raise PackError(f"{who}: {{math}} needs a math statement.")
+    if "math" in item and not generated:
+        operation = item["math"].get("operation") if isinstance(item["math"], dict) else None
+        raise PackError(f'{who}: math is the statement of a lesson the kit generates, math.operation "isolate" or '
+                        f'"power_roots".' + (f' math.operation "{operation}" is not read: write the '
+                        f'{"equation" if operation == "solve" else "expression"} in the text, in \\( \\), and work its '
+                        f'answer out in check. solve("ratio", top, bottom, 0) and holes(top, bottom) keep every value the '
+                        f'original denominator excludes.' if operation in ("evaluate", "solve") else ""))
     varies = item.get("varies", False)
     if not isinstance(varies, bool):
         raise PackError(f"{who}: varies is true where the problem has many right answers, and is left out otherwise.")
@@ -4328,9 +4258,8 @@ _MATH_LIKE = re.compile(r"\{\s*math\s*\}")
 
 
 def _check_places(item, who, fields, path=None):
-    """{} and {math} are places the kit fills in, and nothing else is: {} with the checked answer where the key prints it
-    (fields: where this one may write it), and {math} with the math statement in the text of a problem with math, filled
-    in as it is checked (_check_math). One anywhere else would print as it is written."""
+    """{} is a place the kit fills in with the checked answer where the key prints it (fields: where this one may write
+    it). One anywhere else would print as it is written, and so would {math}, which the kit does not fill in."""
     for field in WRITTEN + ("key_figure", "proof"):
         texts = [text for _, text in (_strings(item.get(field), "") if field in ("key_figure", "proof") else _lines_of(item.get(field)))]
         for text in texts:
@@ -4343,12 +4272,8 @@ def _check_places(item, who, fields, path=None):
                                 + (f"answer is printed in {_listed(fields)} only. " if fields else "answer is not printed here. ")
                                 + "Take it out, or write the words themselves.", at=_field(path, field))
             for found in _MATH_LIKE.findall(prose):
-                if found != "{math}":
-                    raise PackError(f"{who}: its {field} has {found}. Write {{math}} with nothing else between the braces.",
-                                    at=_field(path, field))
-                raise PackError(f"{who}: its {field} has {{math}}, which prints the math statement of a problem with math "
-                                f"(operation evaluate or solve) in its text, and nothing fills it in here. Take it out, or "
-                                f"write the math in \\( \\).", at=_field(path, field))
+                raise PackError(f"{who}: its {field} has {found}, which nothing fills in, so it would print as it is "
+                                f"written. Write the math itself, in \\( \\).", at=_field(path, field))
 
 
 def _check_answer_places(item, who, fields, parts=None, path=None):
@@ -5480,7 +5405,7 @@ def schema():
         "checkers": list(CHECKERS),
         "forms": list(FORMS),
         "show_as": list(SHOW_AS),
-        "math": {"operations": ["evaluate", "solve", "isolate", "power_roots"],
+        "math": {"operations": ["isolate", "power_roots"],
                  # A generated lesson is admitted for its math, and is the same whatever it is for: cite that in [cite].
                  "power_roots": {"checker": "dsl", "required": ["statement"],
                                  "optional": ["variable", "domain"], "langs": ["en", "es"],
@@ -5489,9 +5414,7 @@ def schema():
                              "optional": ["variable", "domain", "prompt", "graph", "steps"],
                              "solves": ["one operation on the unknown", "two operations on the unknown",
                                         "the unknown on both sides or repeated, with the symbols prompt"],
-                             "graph": "an inequality's ray, drawn when graph = true", "langs": ["en", "es"]},
-                 "expressions": list(MATH_OPS), "relation": "Equal",
-                 "domain": "real", "requires": "NotEqual", "nodes": MATH_NODES, "depth": MATH_DEPTH},
+                             "graph": "an inequality's ray, drawn when graph = true", "langs": ["en", "es"]}},
         "response": {"kinds": list(RESPONSE_KINDS), "isolated": ["variable"], "fraction": ["denominator", "simplified"], "scientific": ["figures"]},
         "letters": {"kinds": list(LETTER_KINDS), "where": ["pack", "problem", "part", "example", "items", "item"],
                     "example": {"x": "positive"}},
@@ -5507,8 +5430,7 @@ def schema():
         "check_names_when": {"language": "the answer is given in each language: the one being checked",
                              "answer": "varies = true: the answer the check is to test",
                              "fits": "varies = true: fits(value) is whether the answer being tested is that value"},
-        "places": {"{math}": "the original math statement and its conditions in problem or part text",
-                   "{}": "the checked answer: in the last step of a solution, and in key_figure as a label or as a number",
+        "places": {"{}": "the checked answer: in the last step of a solution, and in key_figure as a label or as a number",
                    "{answer.N}": "the Nth thing a list answer states, from 1: in the steps of a solution and in key_figure",
                    "{answer.a}": "the answer of part (a) of a problem with parts: in the steps of its solution and in key_figure",
                    "{given.NAME}": "a number from [problem.given], in " + ", ".join(WRITTEN) + ", and in figure and key_figure",

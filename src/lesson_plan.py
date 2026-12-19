@@ -329,8 +329,10 @@ def check(plan, base_dir=None):
     for where, value in strings({key: plan[key] for key in plan if key not in ("check", "words")}):
         found = re.search(r"\{\s*(given|kept|answer|math)\b[^{}]*\}", pack_file._LATEX.sub("", value))
         if found:
-            wrong.append(f"{where.lstrip('.')} has {found[0]}, a place that only the quick check ([check]) has filled in. "
-                         f"Write the number or the words themselves.")
+            wrong.append(f"{where.lstrip('.')} has {found[0]}, " + (
+                "which nothing fills in, so it would print as it is written. Write the math itself, in \\( \\)."
+                if found[1] == "math" else
+                "a place that only the quick check ([check]) has filled in. Write the number or the words themselves."))
             break
     for _, value in strings(plan):
         if _CONTROL.search(value):

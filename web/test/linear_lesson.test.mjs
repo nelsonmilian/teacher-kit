@@ -41,9 +41,9 @@ test("WASM returns a trace tied to the assignment, with independently replayable
     change(bad);
     assert.equal(kit.verifyLinear("3x+2=5",bad).ok, false, String(change));
   }
-  // One an older kit wrote names a standard, which is no part of its math: it is read without it.
-  for (const benchmark of ["MA.7.AR.2.2", "MA.7.AR.2.1", null]) {
-    assert.deepEqual(kit.verifyLinear("3x+2=5", {...d, benchmark}), response);
+  // The code of a standard is no part of its math: a certificate holding one is refused.
+  for (const benchmark of ["MA.7.AR.2.2", null]) {
+    assert.equal(kit.verifyLinear("3x+2=5", {...d, benchmark}).ok, false);
   }
   const alternative = structuredClone(d);
   alternative.steps = [
@@ -190,17 +190,15 @@ test("a generated lesson replay accepts a second route and refuses changed opera
   for(const settings of [{langs:["fr"]},{checker:"js"},{letters:{x:"positive"}}]) {
     assert.equal(lesson("3x+2=5",{},{},settings).report.ok,false,JSON.stringify(settings));
   }
-  // What a lesson is for, in any field format version 1 has or in the citations a page prints, changes nothing in it.
+  // The citations and free-text standards a page prints are taken off before its pack reaches the engine.
   const plain=lesson("3x+2=5").r;
-  for(const [options,settings] of [[{benchmark:"MA.7.AR.2.1"},{}],[{},{benchmarks:["MA.7.AR.2.1"],practices:["MA.K12.MTR.1.1"]}],
-    [{benchmark:"7.EE.4.a"},{standard:[{from:"California",text:"Solve equations."}],citations:{format_version:2,groups:[]}}]]) {
-    assert.deepEqual(lesson("3x+2=5",options,{},settings).r,plain,JSON.stringify([options,settings]));
-  }
-  // Format version 2's own fields are read by pack_file.py and never handed on: the engine names them, not drops them.
-  for(const settings of [{cite:{"us-ca.ccssm-2013":["7.EE.4.a"]}},{format_version:2}]) {
-    const {report}=lesson("3x+2=5",{},{},settings);
-    assert.equal(report.ok,false);
-    assert.match(report.schema_errors.join(" "),new RegExp(Object.keys(settings)[0]));
+  assert.deepEqual(lesson("3x+2=5",{},{},{standard:[{from:"California",text:"Solve equations."}],citations:{format_version:2,groups:[]}}).r,plain);
+  // What a pack cites is read by pack_file.py and never handed on: the engine names each such field, not drops it.
+  for(const [options,settings] of [[{},{cite:{"us-ca.ccssm-2013":["7.EE.4.a"]}}],[{},{format_version:2}],[{},{benchmarks:["MA.7.AR.2.1"]}],
+    [{},{practices:["MA.K12.MTR.1.1"]}],[{benchmark:"MA.7.AR.2.1"},{}]]) {
+    const {report}=lesson("3x+2=5",options,{},settings);
+    assert.equal(report.ok,false,JSON.stringify([options,settings]));
+    assert.match(report.schema_errors.join(" "),new RegExp(Object.keys({...options,...settings})[0]));
   }
 });
 
@@ -406,15 +404,18 @@ test("verify-linear accepts a full solver response or certificate against the or
   }
 });
 
-test("a certificate an older kit wrote, with the code of a standard in it, is compared on its math",()=>{
+test("a certificate is its math alone, and one with the code of a standard in it is refused",()=>{
   const linear=JSON.parse(cli(["linear","3x+2=5"]).stdout), roots=JSON.parse(cli(["roots","x^2=12"]).stdout);
   for(const [command,statement,fresh] of [["verify-linear","3x+2=5",linear],["verify-roots","x^2=12",roots]]){
-    for(const code of ["MA.7.AR.2.2","MA.8.AR.2.3",null]){
+    for(const input of [fresh.derivation,fresh]){
+      const res=cli([command,statement],JSON.stringify(input));
+      assert.equal(res.status,0,command+res.stdout);
+      assert.deepEqual(JSON.parse(res.stdout),fresh);
+    }
+    for(const code of ["MA.7.AR.2.2",null]){
       const old={...fresh.derivation,benchmark:code};
       for(const input of [old,{...fresh,derivation:old}]){
-        const res=cli([command,statement],JSON.stringify(input));
-        assert.equal(res.status,0,command+res.stdout);
-        assert.deepEqual(JSON.parse(res.stdout),fresh);
+        assert.equal(cli([command,statement],JSON.stringify(input)).status,1,command+code);
       }
     }
     const changed={...fresh.derivation,variable:"y",benchmark:"MA.7.AR.2.2"};
