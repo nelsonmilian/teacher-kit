@@ -5889,7 +5889,7 @@ def test_every_unknown_field_and_every_problem_that_is_wrong_is_said_at_once(tmp
     with pytest.raises(pack_file.PackError) as caught:
         pack_file.load(write(tmp_path, GOOD.replace('form = "direct"', 'form = "sideways"') + second))
     said = str(caught.value)
-    assert said.startswith("Problem p1 has form 'sideways'") and "Problem p2 has level 'hard'" in said
+    assert said.startswith("problem[p1].form: Problem p1 has form 'sideways'") and "problem[p2].level: Problem p2 has level 'hard'" in said
 
 
 def test_the_grade_helpers_are_one_for_the_pack_and_the_plan():
@@ -5922,3 +5922,51 @@ def test_a_version_two_items_file_naming_a_lessons_benchmark_is_warned_and_a_ben
     for junk in ("", 7, ["MA.7.AR.2.2"]):
         with pytest.raises(pack_file.PackError, match=re.escape("math.benchmark is a code in quotes")):
             pack_file.check_items({"item": [{"math": dict(lesson["math"], benchmark=junk)}]})
+
+
+@pytest.mark.parametrize("change, said", [
+    (('es = ["A.", "B.", "C."]\n[problem.solution]', 'es = ["A.", "B."]\n[problem.solution]'), "problem[p1].hints.es: Problem p1 needs three hints in es."),
+    (('es = "Maya corrió 3/5 de milla y luego 4/5."\n', ''), "problem[p1].text.es: Problem p1 has no text in es."),
+    (('level = "practice"', 'level = "hard"'), "problem[p1].level: Problem p1 has level 'hard'."),
+    (('form = "direct"', 'form = "sideways"'), "problem[p1].form: Problem p1 has form 'sideways'."),
+    (('en = "Draw both distances on one bar of fifths."\n', ''), "problem[p1].work.en: Problem p1 needs a work line in en"),
+    (('en = ["3 fifths and 4 fifths are 7 fifths.", "7 fifths is 1 whole and 2 fifths: {} miles."]',
+      'en = ["3 fifths and 4 fifths are 7 fifths.", "7 fifths is 1 whole and 2 fifths."]'),
+     "problem[p1].solution.en: Problem p1: the last step of the solution in en states the answer."),
+    (('en = ["A.", "B.", "C."]', 'en = ["A {math}.", "B.", "C."]'), "problem[p1].hints: Problem p1: its hints has {math}"),
+    (('form = "direct"', 'form = "direct"\ncolour = 1'), "problem[p1]: Problem p1 has colour, which is not one of its fields"),
+    (('en = ["Count the fifths: 2 + 3 = 5 fifths.", "5 fifths make one whole."]', 'en = ["Count the fifths: {answer.9}."]'),
+     "example: The worked example: its steps writes {answer.9}"),
+])
+def test_what_is_wrong_with_a_problem_is_said_at_the_path_of_its_field(tmp_path, change, said):
+    # A message says first where the field it is about is: problem[p1].hints.es is the Spanish hints of problem p1.
+    with pytest.raises(pack_file.PackError) as caught:
+        pack_file.load(write(tmp_path, GOOD.replace(*change)))
+    assert str(caught.value).startswith(said), caught.value
+    assert caught.value.at == said.split(": ", 1)[0]
+
+
+def test_a_field_path_comes_after_the_version_and_never_before_the_format_version(tmp_path):
+    # A version names itself first, then the field; the format version, and the pack as a whole, have no field path.
+    with pytest.raises(pack_file.PackError, match=r"^Version B: problem\[\w+\]"):
+        pack_file.load(write(tmp_path, VERSIONS.replace("given = { total = 168, seats = 14 }", "given = { total = 168, seats = true }")))
+    with pytest.raises(pack_file.PackError) as caught:
+        pack_file.load(write(tmp_path, "format_version = 3\n" + GOOD))
+    assert caught.value.at is None and str(caught.value).startswith("pack.toml is written in format_version = 3"), caught.value
+    with pytest.raises(pack_file.PackError) as caught:
+        pack_file.load(write(tmp_path, "paper = \"legal\"\n" + GOOD))
+    assert caught.value.at is None and str(caught.value).startswith("paper is"), caught.value
+    # Two problems wrong: each is said at its own path, in turn.
+    second = GOOD[GOOD.index("[[problem]]"):].replace('id = "p1"', 'id = "p2"').replace('level = "practice"', 'level = "hard"')
+    with pytest.raises(pack_file.PackError) as caught:
+        pack_file.load(write(tmp_path, GOOD.replace('es = ["A.", "B.", "C."]', 'es = ["A."]') + second))
+    assert re.match(r"problem\[p1\]\.hints\.es: .* problem\[p2\]\.level: ", str(caught.value)), caught.value
+
+
+def test_an_items_file_says_where_an_item_is_wrong(tmp_path):
+    path = tmp_path / "items.toml"
+    path.write_text('format_version = 2\nlangs = ["en", "es"]\n[[item]]\nid = "retry"\ntext = "Find 2 + 2."\nanswer = "4"\ncheck = "2 + 2"\n',
+                    encoding="utf-8")
+    with pytest.raises(pack_file.PackError) as caught:
+        pack_file.load_items(path)
+    assert str(caught.value).startswith("item[retry].text: Item retry: text is what the item asks"), caught.value

@@ -33,6 +33,88 @@ const PLAY_RULES = JSON.parse(readFileSync(join(here, "play_rules.json"), "utf8"
 const LESSON_HEAD = new RegExp(PLAY_RULES.lesson.head, "m");
 const STORY_HEAD = new RegExp(PLAY_RULES.story.head, "m");
 const CHECKED_HEAD = new RegExp(PLAY_RULES.checked, "m");
+const PLAY = Object.fromEntries(Object.entries(PLAY_RULES.patterns).map(([name, pattern]) => [name, new RegExp(pattern, "g")]));
+const BANNED_MANIM = new RegExp(`\\b(${PLAY_RULES.banned_manim.join("|")})\\b`, "g");
+// What the rules say of a lesson or a story that breaks one, with its {names} filled in.
+function says(rule, fields = {}) {
+  let words = PLAY_RULES.says[rule];
+  for (const [name, value] of Object.entries(fields)) words = words.split(`{${name}}`).join(String(value));
+  return words;
+}
+// A lesson's or a story's code with its comments and the text of its strings taken out, for a rule about what the code
+// calls: F( in a string is a word, not a call. What a template string works out in ${ } stays, with its own comments
+// taken out. keepStrings: take out the comments alone. build_page.py's _code_only reads code the same way.
+function codeOnly(source, keepStrings = false) { return scanCode(source, 0, keepStrings, false)[0]; }
+// From at. inside: the code of a ${ }, which ends at the } that closes it; gives the code and where that } is.
+function scanCode(source, at, keepStrings, inside) {
+  const out = [], n = source.length;
+  let depth = 0;
+  while (at < n) {
+    const char = source[at];
+    if (source.startsWith("//", at)) {
+      at = source.indexOf("\n", at);
+      if (at < 0) at = n;
+    } else if (source.startsWith("/*", at)) {
+      const end = source.indexOf("*/", at + 2);
+      at = end < 0 ? n : end + 2;
+    } else if (char === "'" || char === '"') {
+      let end = at + 1;
+      while (end < n && source[end] !== char) end += source[end] === "\\" ? 2 : 1;
+      out.push(keepStrings ? source.slice(at, end + 1) : char + char);
+      at = end + 1;
+    } else if (char === "`") {
+      const text = ["`"], worked = [];
+      let end = at + 1;
+      while (end < n && source[end] !== "`") {
+        if (source[end] === "\\") { text.push(source.slice(end, end + 2)); end += 2; }
+        else if (source.startsWith("${", end)) {
+          let code;
+          [code, end] = scanCode(source, end + 2, keepStrings, true);
+          text.push("${" + code + "}");
+          worked.push(" " + code + " ");
+          end += 1;
+        } else { text.push(source[end]); end += 1; }
+      }
+      out.push(keepStrings ? text.join("") + (end < n ? "`" : "") : worked.join("") + "``");
+      at = end + 1;
+    } else if (inside && char === "}" && !depth) {
+      return [out.join(""), at];
+    } else {
+      if (inside) depth += char === "{" ? 1 : char === "}" ? -1 : 0;
+      out.push(char);
+      at += 1;
+    }
+  }
+  return [out.join(""), n];
+}
+// What is wrong with a lesson's or a story's code before it runs: the rules of play_rules.json, in its order, each said
+// once, the first of them what build_page.py says. langCount: the languages the pack is written in.
+function playNotes(kind, source, langCount) {
+  if (!(kind === "story" ? STORY_HEAD : LESSON_HEAD).test(source)) return [PLAY_RULES[kind].needs];
+  const notes = [], code = codeOnly(source, true), all = (pattern, text) => [...text.matchAll(pattern)];
+  const sorted = (names) => [...new Set(names)].sort();
+  if (kind === "lesson") {
+    const banned = sorted(all(BANNED_MANIM, code).map((m) => m[1]));
+    if (banned.length) notes.push(says("banned", { names: banned.join(", ") }));
+    const direct = sorted(all(PLAY.direct_text, code).map((m) => m[1]));
+    if (direct.length) notes.push(says("direct_text", { names: direct.map((name) => `M.${name}`).join(", ") }));
+    if (new RegExp(PLAY_RULES.patterns.camera).test(code) && !source.includes(PLAY_RULES.camera_made_by)) notes.push(says("camera"));
+    if (all(PLAY.tex_call, code).some((m) => new RegExp(PLAY_RULES.patterns.tex_p).test(m[2].replace(PLAY.tex_text, "").replace(PLAY.tex_command, ""))))
+      notes.push(says("tex_p"));
+    if (langCount > 1 && new RegExp(PLAY_RULES.patterns.say_single).test(code)) notes.push(says("say_single", { count: langCount }));
+  } else {
+    for (const key of PLAY_RULES.story.returns) if (!new RegExp(`\\b${key}\\b`).test(code)) notes.push(says("story_returns", { key }));
+    const look = all(PLAY.story_look, code).find((m) => !PLAY_RULES.story_looks.includes(m[1]));
+    if (look) notes.push(says("story_look", { value: look[1], list: PLAY_RULES.story_looks.join(", ") }));
+    const ease = all(PLAY.camera_ease, code).find((m) => !PLAY_RULES.story_eases.includes(m[1]));
+    if (ease) notes.push(says("camera_ease", { value: ease[1], list: PLAY_RULES.story_eases.join(", ") }));
+  }
+  const bare = codeOnly(source), file = `${kind}.js`;
+  const used = sorted(all(PLAY.engine, bare).map((m) => m[0].trim()));
+  if (used.length) notes.push(says("engine", { file, names: used.join(", ") }));
+  if (new RegExp(PLAY_RULES.patterns.other_export).test(bare)) notes.push(says("other_export", { file }));
+  return notes;
+}
 // A pack's answers, checked by the Rust engine, with what its page draws and typesets checked beside them.
 async function checkWithWasm(text) {
   wasmKitPromise = wasmKitPromise || loadMathEngineWasm();
@@ -236,14 +318,14 @@ function numberOf(value) {
 // engine. A story is then run, as the page runs it, and each piece of its math and each caption is read. A lesson is
 // played through once with nothing drawn (KitLesson.dryRun), in each language the page shows, and each text it hands
 // k.tex (as LaTeX), k.say and k.label (as words with math in \( \)) is read. Reading finds an equation of numbers that
-// does not hold, and LaTeX that will not typeset. langs: the languages the page shows; order: the pack's, which a
-// lesson writes its texts in. Gives { values, facts, read, notes }: read is every text read, the only ones the page
+// does not hold, and LaTeX that will not typeset. Before any of it, the file is held to the rules of play_rules.json
+// (playNotes). langs: the languages the page shows; order: the pack's, which a lesson writes its texts in. Gives { values, facts, read, notes }: read is every text read, the only ones the page
 // will show, and notes say what is wrong.
 async function readPlay(kind, path, langs, order, colors) {
   const source = readFileSync(path, "utf8"), head = kind === "story" ? STORY_HEAD : LESSON_HEAD;
-  if (!head.test(source)) {
-    return { notes: [PLAY_RULES[kind].needs] };
-  }
+  // The rules a file is held to before it runs, as build_page.py holds it: a file that breaks one is not run.
+  const broken = playNotes(kind, source, order.length);
+  if (broken.length) return { notes: broken };
   const sandbox = vm.createContext({}, { microtaskMode: "afterEvaluate" });
   vm.runInContext("var window = globalThis;", sandbox);
   for (const file of ["core.js", kind === "story" ? "stage.js" : "lesson.js"]) vm.runInContext(readFileSync(join(web, file), "utf8"), sandbox, { filename: file });

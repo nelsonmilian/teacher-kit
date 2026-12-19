@@ -10,6 +10,7 @@ Other structural checks require only Python 3.11 or newer. check_answers.mjs ver
 from __future__ import annotations
 
 import base64
+import contextlib
 import copy
 import json
 import math
@@ -3493,7 +3494,28 @@ _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
 class PackError(Exception):
-    """Something in the pack file itself is wrong."""
+    """Something in the pack file itself is wrong. at: where, as the path of the field in the file, such as
+    problem[p1].hints.en, said first; none where it is the pack as a whole, or the place is not known."""
+
+    def __init__(self, message, at=None):
+        super().__init__(f"{at}: {message}" if at else message)
+        self.at = at
+
+
+@contextlib.contextmanager
+def _at(path):
+    """What is found wrong inside, with no place of its own, is said at path."""
+    try:
+        yield
+    except PackError as error:
+        if error.at is None:
+            raise PackError(str(error), at=path) from None
+        raise
+
+
+def _field(path, *names):
+    """A field's path under path, such as problem[p1].hints.en: none where path is none."""
+    return ".".join([path, *names]) if path else None
 
 
 def is_young(pack):
@@ -4005,15 +4027,16 @@ def _check_drawn_by_hand(figure, problem, who):
                         f'disagree with it.')
 
 
-def _check_lines(lines, langs, who, name, most, what):
-    """A few lines of text in each of the pack's languages, such as what to look for in a response."""
+def _check_lines(lines, langs, who, name, most, what, path=None):
+    """A few lines of text in each of the pack's languages, such as what to look for in a response. path: where the
+    table that has them is, for the message."""
     for language in langs:
         mine = lines.get(language) if isinstance(lines, dict) else None
         if not (isinstance(mine, list) and 1 <= len(mine) <= most and all(isinstance(line, str) and line.strip() for line in mine)):
-            raise PackError(f"{who}: {name} needs one to {_COUNTS[most]} lines in {language}: {what}.")
+            raise PackError(f"{who}: {name} needs one to {_COUNTS[most]} lines in {language}: {what}.", at=_field(path, name, language))
 
 
-def _check_solution(solution, langs, who, parts=None, answer=None):
+def _check_solution(solution, langs, who, parts=None, answer=None, path=None):
     """One way to solve a problem, step by step, for the key. Its last step states the answer as {}: the key prints
     the checked answer there, so the solution cannot end on a different one. parts: for a problem with parts, the
     letters of the parts that have an answer: the solution states each at {answer.a}, {answer.b} and so on.
@@ -4022,12 +4045,12 @@ def _check_solution(solution, langs, who, parts=None, answer=None):
     if solution is None and parts is not None:
         raise PackError(f"{who} needs a solution: one way to solve it, step by step, for the key. Give it "
                         f"[problem.solution] with one to eight steps in each language, and {{answer.a}} where the "
-                        f"answer of part (a) goes, {{answer.b}} for part (b), and so on.")
+                        f"answer of part (a) goes, {{answer.b}} for part (b), and so on.", at=_field(path, "solution"))
     if solution is None:
         raise PackError(f"{who} needs a solution: one way to solve it, step by step, for the key. Give it "
                         f"[problem.solution] with one to eight steps in each language, and {{}} in the last step "
-                        f"where the answer goes.")
-    _check_lines(solution, langs, who, "solution", 8, "one way to solve it, step by step, for the key")
+                        f"where the answer goes.", at=_field(path, "solution"))
+    _check_lines(solution, langs, who, "solution", 8, "one way to solve it, step by step, for the key", path)
     for language in langs:
         if parts is not None:
             said = " ".join(solution[language])
@@ -4036,10 +4059,11 @@ def _check_solution(solution, langs, who, parts=None, answer=None):
                 raise PackError(f"{who}: the solution in {language} states the answer of each part, and it does not state "
                                 f"that of {_listed([f'({letter})' for letter in missing])}. Write "
                                 f"{{answer.{missing[0]}}} where the answer of part ({missing[0]}) goes, and the key "
-                                f"prints the checked answer there.")
+                                f"prints the checked answer there.", at=_field(path, "solution", language))
             if re.search(r"\{\}", said):
                 raise PackError(f"{who}: its solution in {language} has {{}}, the one answer of a problem, and this one "
-                                f"has an answer for each part. Write {{answer.a}} for part (a), and so on.")
+                                f"has an answer for each part. Write {{answer.a}} for part (a), and so on.",
+                                at=_field(path, "solution", language))
         elif "{}" not in solution[language][-1]:
             things = min((len(_stated_things(text)) for text in (answer.values() if isinstance(answer, dict) else [answer]) if isinstance(text, str)), default=0)
             said = " ".join(solution[language])
@@ -4047,7 +4071,8 @@ def _check_solution(solution, langs, who, parts=None, answer=None):
                 continue
             raise PackError(f"{who}: the last step of the solution in {language} states the answer. Write {{}} where "
                             f"the answer goes, and the key prints the checked answer there."
-                            + (f" Or state each of its {things} things in its place: {{answer.1}}, {{answer.2}} and so on." if things > 1 else ""))
+                            + (f" Or state each of its {things} things in its place: {{answer.1}}, {{answer.2}} and so on." if things > 1 else ""),
+                            at=_field(path, "solution", language))
 
 
 def _number_like(text):
@@ -4361,7 +4386,7 @@ _LATEX = re.compile(r"\\\((?:.|\n)*?\\\)|\\\[(?:.|\n)*?\\\]")
 _MATH_LIKE = re.compile(r"\{\s*math\s*\}")
 
 
-def _check_places(item, who, fields):
+def _check_places(item, who, fields, path=None):
     """{} and {math} are places the kit fills in, and nothing else is: {} with the checked answer where the key prints it
     (fields: where this one may write it), and {math} with the math statement in the text of a problem with math, filled
     in as it is checked (_check_math). One anywhere else would print as it is written."""
@@ -4371,24 +4396,25 @@ def _check_places(item, who, fields):
             prose = _LATEX.sub("", text)
             if re.search(r"\{\s+\}", prose):
                 raise PackError(f"{who}: its {field} has {{ }}. Write {{}} with nothing between the braces where the key "
-                                f"prints the checked answer, in the last step of a solution or in key_figure.")
+                                f"prints the checked answer, in the last step of a solution or in key_figure.", at=_field(path, field))
             if "{}" in prose and field not in fields:
                 raise PackError(f"{who}: its {field} has {{}}, the place where the key prints the checked answer, and the "
                                 + (f"answer is printed in {_listed(fields)} only. " if fields else "answer is not printed here. ")
-                                + "Take it out, or write the words themselves.")
+                                + "Take it out, or write the words themselves.", at=_field(path, field))
             for found in _MATH_LIKE.findall(prose):
                 if found != "{math}":
-                    raise PackError(f"{who}: its {field} has {found}. Write {{math}} with nothing else between the braces.")
+                    raise PackError(f"{who}: its {field} has {found}. Write {{math}} with nothing else between the braces.",
+                                    at=_field(path, field))
                 raise PackError(f"{who}: its {field} has {{math}}, which prints the math statement of a problem with math "
                                 f"(operation evaluate or solve) in its text, and nothing fills it in here. Take it out, or "
-                                f"write the math in \\( \\).")
+                                f"write the math in \\( \\).", at=_field(path, field))
 
 
-def _check_answer_places(item, who, fields, parts=None):
+def _check_answer_places(item, who, fields, parts=None, path=None):
     """{answer.1} and {answer.2} are the first and the second thing a list answer states, and {answer.a} the answer of
     part (a). The key prints them: in the steps of a solution and in key_figure. fields: where this one may write them,
-    and {} too (_check_places)."""
-    _check_places(item, who, fields)
+    and {} too (_check_places). path: where the item is, for the message."""
+    _check_places(item, who, fields, path)
     answer = item.get("answer")
     stated = [len(_stated_things(text)) for text in (answer.values() if isinstance(answer, dict) else [answer]) if isinstance(text, str)]
     count = min(stated) if stated else 0
@@ -4398,20 +4424,22 @@ def _check_answer_places(item, who, fields, parts=None):
             if re.search(r"\{\s*answer\b", _ANSWER_PLACE.sub("", text)):
                 raise PackError(f"{who}: its {field} has a place for an answer that is not written as one. Write {{answer.1}} "
                                 f"for the first thing a list answer states, or {{answer.a}} for the answer of part (a), "
-                                f"with nothing else between the braces.")
+                                f"with nothing else between the braces.", at=_field(path, field))
             for key in _ANSWER_PLACE.findall(text):
                 if field not in fields:
                     raise PackError(f"{who}: its {field} writes {{answer.{key}}}. An answer is printed on the key only: in "
-                                    f"the steps of the solution and in key_figure.")
+                                    f"the steps of the solution and in key_figure.", at=_field(path, field))
                 if key.isdigit() and parts is not None:
                     raise PackError(f"{who}: its {field} writes {{answer.{key}}}, and this problem has an answer for each "
-                                    f"part: write {{answer.a}} for part (a), and so on.")
+                                    f"part: write {{answer.a}} for part (a), and so on.", at=_field(path, field))
                 if key.isdigit() and (count < 2 or int(key) > count):
                     raise PackError(f"{who}: its {field} writes {{answer.{key}}}, the thing numbered {key} of a list answer, "
-                                    f"and the answer states {count if count else 'none'}. {{}} is the whole answer.")
+                                    f"and the answer states {count if count else 'none'}. {{}} is the whole answer.",
+                                    at=_field(path, field))
                 if not key.isdigit() and (parts is None or key not in parts):
                     raise PackError(f"{who}: its {field} writes {{answer.{key}}}, the answer of part ({key}), and "
-                                    + ("this problem has no parts." if parts is None else f"it has no part ({key}) with an answer."))
+                                    + ("this problem has no parts." if parts is None else f"it has no part ({key}) with an answer."),
+                                    at=_field(path, field))
 
 
 PROOF_SHOW = ("none", "statements", "reasons")
@@ -4535,14 +4563,17 @@ def _check_examples(example, langs):
             raise PackError("A worksheet shows one worked example, or two: [example], or [[example]] given twice. "
                             "A sheet for trying a problem before being shown how says example = false instead.")
         for at, one in enumerate(example):
-            _check_example(one, langs, "The worked example" if len(example) == 1 else f"The {('first', 'second')[at]} worked example")
+            # Where it is, for what is said of it: example, or example[1] and example[2] of two.
+            with _at("example" if len(example) == 1 else f"example[{at + 1}]"):
+                _check_example(one, langs, "The worked example" if len(example) == 1 else f"The {('first', 'second')[at]} worked example")
         for language in langs:
             if len(example) == 2 and _filled(example[0]["text"][language], example[0].get("given", {})).strip() == \
                     _filled(example[1]["text"][language], example[1].get("given", {})).strip():
                 raise PackError(f"The two worked examples have the same text in {language}. Give the second its own "
                                 f"numbers. To solve one problem two ways, give one example two methods: [[example.method]].")
         return
-    _check_example(example, langs)
+    with _at("example"):
+        _check_example(example, langs)
 
 
 def _check_example(example, langs, who="The worked example"):
@@ -5213,7 +5244,7 @@ def _check_pack(pack, name="pack", base_dir=None, cited=None):
             _refuse_unknown(problem, PROBLEM_FIELDS, f"Problem {problem.get('id', number)}")
             is_open = problem.get("open", False)
             if not isinstance(is_open, bool):
-                raise PackError(f"Problem {number}: open is true or false.")
+                raise PackError(f"Problem {number}: open is true or false.", at=f"problem[{problem.get('id', number)}].open")
             has_parts = "part" in problem
             if "letters" in problem:
                 _check_letters(problem, f"Problem {problem.get('id', number)}")
@@ -5221,11 +5252,12 @@ def _check_pack(pack, name="pack", base_dir=None, cited=None):
             is_proof = "proof" in problem or "prove" in problem
             for key in ("id", "level", "prove", "proof") if is_proof else ("id", "level") if is_open or has_parts else ("id", "level", "answer", "check"):
                 if key not in problem and not (key == "level" and (young or drill)):
-                    raise PackError(f"Problem {number} has no {key}.")
+                    raise PackError(f"Problem {number} has no {key}.", at=f"problem[{problem.get('id', number)}].{key}")
             pid = problem["id"]
             if not isinstance(pid, str) or "." in pid:
                 raise PackError(f"Problem {number}: id is a short name in quotes with no point in it, such as \"p{number}\". "
-                                f"A point sets off the letter of a part: p{number}.a.")
+                                f"A point sets off the letter of a part: p{number}.a.", at=f"problem[{number}].id")
+            at = f"problem[{pid}]"   # where each field of this problem is, for what is said of it
             checked = None   # for a problem with parts, the letters of the parts that have an answer
             left = [key for key in DRILL_LEAVES_OUT if key in problem] if drill else []
             if left:
@@ -5236,7 +5268,7 @@ def _check_pack(pack, name="pack", base_dir=None, cited=None):
             elif has_parts:
                 checked = _check_parts(problem, f"Problem {pid}", langs, young)
                 if checked:
-                    _check_solution(problem.get("solution"), langs, f"Problem {pid}", checked)
+                    _check_solution(problem.get("solution"), langs, f"Problem {pid}", checked, path=at)
                 elif "solution" in problem:
                     raise PackError(f"Problem {pid}: every one of its parts is open, so the key prints what to look for in "
                                     f"each in place of a solution: take out solution.")
@@ -5248,13 +5280,13 @@ def _check_pack(pack, name="pack", base_dir=None, cited=None):
                                     f'the numbers its key shows and keeps each, keep("name", value), for {{kept.name}}.')
                 if "check" in problem and not (isinstance(problem["check"], str) and re.search(r"\bkeep\s*\(", problem["check"])):
                     raise PackError(f'Problem {pid}: the check of an open problem is code that works out the numbers its key shows '
-                                    f'and keeps each, such as \'keep("dots", given.a + given.b);\'.')
+                                    f'and keeps each, such as \'keep("dots", given.a + given.b);\'.', at=f"{at}.check")
                 if "choices" in problem and not young:
-                    raise PackError(f"Problem {pid} is open, so it has no answer to choose: take out choices.")
-                _check_lines(problem.get("look_for"), langs, f"Problem {pid}", "look_for", 4, "what a strong response shows")
+                    raise PackError(f"Problem {pid} is open, so it has no answer to choose: take out choices.", at=f"{at}.choices")
+                _check_lines(problem.get("look_for"), langs, f"Problem {pid}", "look_for", 4, "what a strong response shows", at)
                 if "solution" in problem:
                     raise PackError(f"Problem {pid} is open, so the key prints what to look for (look_for) in place of "
-                                    f"a solution that ends on a checked answer: take out solution.")
+                                    f"a solution that ends on a checked answer: take out solution.", at=f"{at}.solution")
             else:
                 _check_answered(problem, f"Problem {pid}", langs, young, problem.get("figure"), generated=_generated_lesson(problem))
                 if young and isinstance(problem["answer"], dict) and ("choices" in problem or _answered_on(problem.get("figure")) or problem.get("key_figure")):
@@ -5262,39 +5294,41 @@ def _check_pack(pack, name="pack", base_dir=None, cited=None):
                                     f"What a child circles or marks on a picture is the same in every language: state that answer once.")
                 # A young sheet's key shows the page finished, so a solution in steps is there only if the pack wants one.
                 if not (young or drill) or "solution" in problem:
-                    _check_solution(problem.get("solution"), langs, f"Problem {pid}", answer=problem["answer"])
+                    _check_solution(problem.get("solution"), langs, f"Problem {pid}", answer=problem["answer"], path=at)
             if not is_book(pack):
                 for key in PAGE_FIELDS:
                     if key in problem:
-                        raise PackError(f'Problem {pid}: {key} belongs to a page of a book for young children (sheet = "book"). Take it out.')
+                        raise PackError(f'Problem {pid}: {key} belongs to a page of a book for young children (sheet = "book"). Take it out.',
+                                        at=f"{at}.{key}")
             if young:
                 for key, why in (("work", "prints no work line"), ("steps", "shows no solution to study"), ("key_steps", "shows no solution to study")):
                     if key in problem:
-                        raise PackError(f"Problem {pid}: a young sheet {why}: take out {key}.")
+                        raise PackError(f"Problem {pid}: a young sheet {why}: take out {key}.", at=f"{at}.{key}")
                 if not is_open and not problem.get("figure"):
-                    raise PackError(f"Problem {pid} needs a picture: a young sheet shows what it asks about.")
+                    raise PackError(f"Problem {pid} needs a picture: a young sheet shows what it asks about.", at=f"{at}.figure")
             if "steps" in problem:
-                _check_lines(problem["steps"], langs, f"Problem {pid}", "steps", 8, "the solution the sheet shows, to study, finish or correct")
+                _check_lines(problem["steps"], langs, f"Problem {pid}", "steps", 8, "the solution the sheet shows, to study, finish or correct", at)
             if "key_steps" in problem:
                 # The same solution as the key prints it: every blank filled in, or the mistake put right.
                 if "steps" not in problem:
-                    raise PackError(f"Problem {pid}: key_steps is the problem's steps finished, for the key, and this problem has no steps.")
-                _check_lines(problem["key_steps"], langs, f"Problem {pid}", "key_steps", 8, "the shown solution finished, for the key")
+                    raise PackError(f"Problem {pid}: key_steps is the problem's steps finished, for the key, and this problem has no steps.",
+                                    at=f"{at}.key_steps")
+                _check_lines(problem["key_steps"], langs, f"Problem {pid}", "key_steps", 8, "the shown solution finished, for the key", at)
                 if any(re.search(r"_{3,}", line) for lines in problem["key_steps"].values() for line in lines):
                     raise PackError(f"Problem {pid}: key_steps is the solution finished, so it has no blank left in it. "
-                                    f"Write what goes in each blank.")
+                                    f"Write what goes in each blank.", at=f"{at}.key_steps")
             if "level" in problem and problem["level"] not in LEVELS:
-                raise PackError(f"Problem {pid} has level {problem['level']!r}. Use one of: {', '.join(LEVELS)}.")
+                raise PackError(f"Problem {pid} has level {problem['level']!r}. Use one of: {', '.join(LEVELS)}.", at=f"{at}.level")
             if pid in seen:
-                raise PackError(f"Two problems share the id {pid}.")
+                raise PackError(f"Two problems share the id {pid}.", at=f"{at}.id")
             seen.add(pid)
             # A young sheet prints no level and its activities are not sorted into forms, so a pack for one may leave both out.
             if "form" not in problem and not (young or drill):
-                raise PackError(f"Problem {pid} has no form. Give one of: {', '.join(FORMS)}.")
+                raise PackError(f"Problem {pid} has no form. Give one of: {', '.join(FORMS)}.", at=f"{at}.form")
             if "form" in problem and problem["form"] not in FORMS:
-                raise PackError(f"Problem {pid} has form {problem['form']!r}. Use one of: {', '.join(FORMS)}.")
+                raise PackError(f"Problem {pid} has form {problem['form']!r}. Use one of: {', '.join(FORMS)}.", at=f"{at}.form")
             if "show_as" in problem and problem["show_as"] not in SHOW_AS:
-                raise PackError(f"Problem {pid} has show_as {problem['show_as']!r}. Use one of: {', '.join(SHOW_AS)}.")
+                raise PackError(f"Problem {pid} has show_as {problem['show_as']!r}. Use one of: {', '.join(SHOW_AS)}.", at=f"{at}.show_as")
             _check_unit(problem, f"Problem {pid}", langs)
             # What the parts ask is part of what the problem writes: a given stated in a part is stated.
             whole = problem
@@ -5305,22 +5339,24 @@ def _check_pack(pack, name="pack", base_dir=None, cited=None):
             opened = is_open or any(isinstance(part, dict) and part.get("open") for part in (problem.get("part") or []))
             given = _check_given(whole, f"Problem {pid}", langs, kept_in=KEPT_IN + (("look_for",) if opened else ()))
             _write_given(problem, given, f"Problem {pid}")
-            _check_answer_places(problem, f"Problem {pid}", ("solution", "key_figure"), checked)
+            _check_answer_places(problem, f"Problem {pid}", ("solution", "key_figure"), checked, path=at)
             for language in langs:
                 if not problem.get("text", {}).get(language):
-                    raise PackError(f"Problem {pid} has no text in {language}.")
+                    raise PackError(f"Problem {pid} has no text in {language}.", at=f"{at}.text.{language}")
                 if young:
                     if len(_filled(problem["text"][language], given)) > SAY:
                         raise PackError(f"Problem {pid}: a direction on a young sheet is read aloud once, so it is short: "
-                                        f"at most {SAY} characters in {language}.")
+                                        f"at most {SAY} characters in {language}.", at=f"{at}.text.{language}")
                     if "hints" in problem and not 1 <= len(problem["hints"].get(language, [])) <= 3:
-                        raise PackError(f"Problem {pid} takes at most three hints in {language}: things to say if the child is stuck.")
+                        raise PackError(f"Problem {pid} takes at most three hints in {language}: things to say if the child is stuck.",
+                                        at=f"{at}.hints.{language}")
                 elif drill:
                     if len(_filled(problem["text"][language], given)) > DRILL_TEXT:
                         raise PackError(f"Problem {pid}: a fact on a drill sheet is short, such as \"7 × 9 =\": at most "
-                                        f"{DRILL_TEXT} characters in {language}. A longer problem goes on the sheet with a grid.")
+                                        f"{DRILL_TEXT} characters in {language}. A longer problem goes on the sheet with a grid.",
+                                        at=f"{at}.text.{language}")
                 elif len(problem.get("hints", {}).get(language, [])) != 3:
-                    raise PackError(f"Problem {pid} needs three hints in {language}.")
+                    raise PackError(f"Problem {pid} needs three hints in {language}.", at=f"{at}.hints.{language}")
             as_written = copy.deepcopy(problem.get("figure"))   # checking a picture can tidy its labels
             _check_figure(problem.get("figure"), f"Problem {pid}", langs)
             _check_not_marked(problem.get("figure"), f"Problem {pid}")
@@ -5339,11 +5375,15 @@ def _check_pack(pack, name="pack", base_dir=None, cited=None):
             work = problem.get("work", {})
             for language in () if young or drill else langs:
                 if not isinstance(work.get(language), str) or not work[language].strip():
-                    raise PackError(f"Problem {pid} needs a work line in {language}: what work to show, such as \"Make a ratio table.\"")
+                    raise PackError(f"Problem {pid} needs a work line in {language}: what work to show, such as \"Make a ratio table.\"",
+                                    at=f"{at}.work.{language}")
         except PackError as error:
-            said.append(str(error))
+            # What has no field of its own is said at the problem.
+            said.append(error if error.at else PackError(str(error), at=f"problem[{problem.get('id', number)}]"))
+    if len(said) == 1:
+        raise said[0]
     if said:
-        raise PackError(" ".join(said))
+        raise PackError(" ".join(str(error) for error in said))
     _check_layout(pack, base_dir)
     if young:
         _check_young(pack, langs)
@@ -5437,18 +5477,20 @@ def check_items(items, name="items", warnings=None):
     problems, seen = [], set()
     for entry in entries:
         pid = entry["id"]
-        who = f"Item {pid}"
+        who, at = f"Item {pid}", f"item[{pid}]"
         if not isinstance(pid, str) or "." in pid or pid in seen:
-            raise PackError(f'{who}: id is a short name in quotes, with no point in it, and each item has its own: id = "retry".')
+            raise PackError(f'{who}: id is a short name in quotes, with no point in it, and each item has its own: id = "retry".',
+                            at=f"{at}.id")
         seen.add(pid)
         text = entry.get("text")
         if isinstance(text, str) and len(langs) == 1:
             text = {langs[0]: text}
         if not (isinstance(text, dict) and set(text) == set(langs) and all(isinstance(words, str) and words.strip() for words in text.values())):
             raise PackError(f'{who}: text is what the item asks, text = "Find 2/3 + 1/6.", or in each language, '
-                            f'text = {{ en = "...", es = "..." }}.')
+                            f'text = {{ en = "...", es = "..." }}.', at=f"{at}.text")
         for key in ("answer", "check"):
             if key not in entry:
+                # Said with no path: "ITEMS NOT READY. Item retry has no check." is what the checker prints.
                 raise PackError(f"{who} has no {key}. An item states its answer, and its check works the answer out.")
         problem = {**{key: value for key, value in entry.items() if key != "text"}, "id": pid, "level": "practice", "text": text}
         _check_answered(problem, who, langs, False, problem.get("figure"), generated=_generated_lesson(problem))
@@ -5456,7 +5498,7 @@ def check_items(items, name="items", warnings=None):
         given = _check_given(problem, who, langs, written=ITEM_WRITTEN, kept_in=(), stated_in=("text",))
         _write_given(problem, given, who)
         # An item states no solution; a generated lesson's, written by the engine, prints its answer at {}.
-        _check_answer_places(problem, who, ("solution", "key_figure"))
+        _check_answer_places(problem, who, ("solution", "key_figure"), path=at)
         if "figure" in problem:
             _check_figure(problem["figure"], who, langs)
         problems.append(problem)

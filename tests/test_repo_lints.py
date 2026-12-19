@@ -182,10 +182,62 @@ def test_a_link_in_a_lessons_string_is_not_read_as_a_comment_hiding_the_code_aft
     assert build_page._strip_js_comments('a("x // y"); // gone\nb(`${1} // z`); /* gone */ c()') == 'a("x // y"); \nb(`${1} // z`);  c()'
 
 
+def test_a_comment_inside_a_template_strings_interpolation_is_taken_out_too():
+    # A word in a comment in ${ } is no call: it is taken out with the comment, as anywhere else in the code.
+    assert build_page._strip_js_comments("k.say(`${ /* new M.BarChart */ n } and ${ m // note\n }`)") == "k.say(`${  n } and ${ m \n }`)"
+    # A brace in a string or a comment in ${ } does not end it, and the text of its strings goes where strings go.
+    assert build_page._code_only('k.say(`a ${ { b: "}" }.b /* } */ } c`); F(2)') == 'k.say(  { b: "" }.b   ``); F(2)'
+    build_page.check_lesson_source("export default async function lesson(k, M) { await k.say(`${ /* new M.BarChart */ 1 }`); }")
+    with pytest.raises(pack_file.PackError, match="unsupported"):
+        build_page.check_lesson_source("export default async function lesson(k, M) { await k.say(`${ new M.BarChart({}) }`); }")
+
+
+# A lesson or a story that breaks each rule of play_rules.json: (kind, source, languages of its pack).
+_BROKEN_PLAY = [
+    ("lesson", "export async function lesson(k, M) { }", 1),
+    ("lesson", "export default async function lesson(k, M) { new M.BarChart({}); new M.Flash(); }", 1),
+    ("lesson", 'export default async function lesson(k, M) { new M.Text({ text: "hi" }); new M.MathTex("x"); }', 1),
+    ("lesson", "export default async function lesson(k, M) { k.scene.camera.frame.scale(2); }", 1),
+    ("lesson", 'export default async function lesson(k, M) { await k.tex("2p + 1 = 7"); }', 1),
+    ("lesson", 'export default async function lesson(k, M) { await k.say("Only English."); }', 2),
+    ("lesson", "export default async function lesson(k, M) { const half = F(1, 2); await k.say(`${k.value(half)}`); }", 1),
+    ("lesson", "export default async function lesson(k, M) { }\nexport const extra = 1;", 1),
+    ("story", "export default function story(S) { return { beats: [], camera: [] }; }", 1),
+    ("story", 'export default function story(S) { return { look: "neon", beats: [], camera: [], draw() {} }; }', 1),
+    ("story", 'export default function story(S) { return { beats: [], camera: [[0, 640, 360, 1, "bounce"]], draw() {} }; }', 1),
+    ("story", "export default function story(S) { const x = S.F(1, 2); return { beats: [], camera: [], draw() {} }; }", 1),
+]
+
+
+def test_the_checker_run_alone_holds_a_lesson_and_a_story_to_every_rule_the_page_builder_does(tmp_path):
+    # check_answers.mjs run alone, with --lesson or --story, says what build_page.py says first, and runs nothing.
+    packs = {1: ROOT / "samples" / "decimals-first-look" / "pack.toml", 2: ROOT / "samples" / "counting-to-five" / "pack.toml"}
+    for count, pack in packs.items():
+        cases = [(at, kind, source) for at, (kind, source, langs) in enumerate(_BROKEN_PLAY) if langs == count]
+        command = ["node", str(ROOT / "src" / "check_answers.mjs"), str(pack)]
+        for at, kind, source in cases:
+            path = tmp_path / f"case{at}.{kind}.js"
+            path.write_text(source, encoding="utf-8")
+            command += [f"--{kind}", str(path)]
+        done = subprocess.run(command, capture_output=True, text=True, cwd=ROOT, timeout=300)
+        assert done.returncode == 1, done.stdout + done.stderr
+        blocks = re.split(r"^(?=\S*case\d+\.(?:lesson|story)\.js$)", done.stdout, flags=re.M)
+        said = {re.match(r"\S*case(\d+)\.", block).group(1): block for block in blocks if re.match(r"\S*case\d+\.", block)}
+        for at, kind, source in cases:
+            check = build_page.check_story_source if kind == "story" else build_page.check_lesson_source
+            with pytest.raises(pack_file.PackError) as built:
+                check(source) if kind == "story" else check(source, lang_count=count)
+            fails = re.findall(r"^  FAIL  (.*)$", said[str(at)], re.M)
+            assert fails and fails[0] == str(built.value), f"case {at}: {fails} against {built.value}"
+            assert "could not be read" not in said[str(at)] and "confirms its" not in said[str(at)], "a file that breaks a rule is not run"
+
+
 def test_the_page_builder_and_the_checker_hold_a_lesson_and_a_story_to_the_rules_in_one_file():
     rules = json.loads((ROOT / "src" / "play_rules.json").read_text(encoding="utf-8"))
     checker = (ROOT / "src" / "check_answers.mjs").read_text(encoding="utf-8")
     assert 'readFileSync(join(here, "play_rules.json")' in checker and "export\\\\s+default" not in checker
+    assert "M.BarChart" not in checker and "scene.camera" not in checker and "MathTex" not in checker, "the rules are in play_rules.json"
+    assert set(rules["patterns"]) <= set(build_page.PLAY_RULES["patterns"]) and "_ENGINE_RE" not in (ROOT / "src" / "build_page.py").read_text()
     assert build_page.STORY_LOOKS == tuple(rules["story_looks"]) and build_page.STORY_EASES == tuple(rules["story_eases"])
     stage = (ROOT / "web" / "stage.js").read_text(encoding="utf-8")
     assert re.search(r"var LOOKS = (\[[^\]]*\])", stage).group(1) == json.dumps(rules["story_looks"]).replace('", "', '", "')

@@ -40,16 +40,20 @@ _STORY = re.compile(PLAY_RULES["story"]["head"], re.M)
 # manim-web classes/helpers verified broken or unsupported in the kit's player.
 BANNED_MANIM = tuple(PLAY_RULES["banned_manim"])
 _BANNED_MANIM_RE = re.compile(r"\b(" + "|".join(BANNED_MANIM) + r")\b")
-_DIRECT_TEXT_RE = re.compile(r"\bM\.(Text|MathTex)\b")
-# The math a lesson or a story used to work out as it played. It is declared in checked now, and the build works it out.
-_ENGINE_RE = re.compile(r"\b(?:k|S)\.(?:F|value|confirm)\b|(?<![.\w$])F\s*\(|\{[^{}]*\bF\b[^{}]*\}\s*=\s*(?:k|S)\b")
 _CHECKED = re.compile(PLAY_RULES["checked"], re.M)
-_OTHER_EXPORT = re.compile(r"\bexport\b(?!\s+default\s+(?:async\s+)?function\s+(?:lesson|story)\b)(?!\s+const\s+checked\b)")
-_TEX_CALL_RE = re.compile(r"\bk\.tex\(\s*([\"'])((?:\\.|(?!\1).)*)\1")
 STORY_LOOKS = tuple(PLAY_RULES["story_looks"])
 STORY_EASES = tuple(PLAY_RULES["story_eases"])
-_STORY_LOOK_RE = re.compile(r"\blook\s*:\s*[\"']([^\"']+)[\"']")
-_CAMERA_EASE_RE = re.compile(r"\[\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*,\s*[\"']([^\"']+)[\"']\s*\]")
+# Each rule's pattern, read the same by check_answers.mjs. engine: the math a lesson or a story used to work out as it
+# played; it is declared in checked now, and the build works it out.
+_PATTERNS = {name: re.compile(pattern) for name, pattern in PLAY_RULES["patterns"].items()}
+
+
+def _says(rule, **fields):
+    """What the rules say of a lesson or a story that breaks one, with its {names} filled in."""
+    words = PLAY_RULES["says"][rule]
+    for name, value in fields.items():
+        words = words.replace("{" + name + "}", str(value))
+    return words
 
 BODY = """<div class="kit-wrap">
   <header class="kit-head"><div><h1 id="kit-title"></h1><p class="sub" id="kit-subtitle"></p><p class="meta" id="kit-meta"></p></div><div id="kit-emblem"></div></header>
@@ -109,56 +113,62 @@ def _strip_js_comments(source):
 
 def _code_only(source, keep_strings=False):
     """A lesson's or a story's code with its comments and the text of its strings taken out, for a rule about what the
-    code calls: F( in a string is a word, not a call. What a template string works out in ${ } stays. keep_strings:
-    take out the comments alone."""
-    out, at, n = [], 0, len(source)
+    code calls: F( in a string is a word, not a call. What a template string works out in ${ } stays, with its own
+    comments taken out. keep_strings: take out the comments alone. check_answers.mjs reads code the same way."""
+    return _scan_code(source, 0, keep_strings, False)[0]
+
+
+def _scan_code(source, at, keep_strings, inside):
+    """_code_only from at. inside: the code of a ${ } in a template string, which ends at the } that closes it; gives
+    the code and where that } is. A brace, a comment or a string inside it does not end it."""
+    out, n, depth = [], len(source), 0
     while at < n:
+        char = source[at]
         if source.startswith("//", at):
             at = source.find("\n", at)
             at = n if at < 0 else at
-            continue
-        if source.startswith("/*", at):
+        elif source.startswith("/*", at):
             end = source.find("*/", at + 2)
             at = n if end < 0 else end + 2
-            continue
-        quote = source[at]
-        if quote not in "'\"`":
-            out.append(quote)
-            at += 1
-            continue
-        end = at + 1
-        while end < n and source[end] != quote:
-            if source[end] == "\\":
-                end += 2
-            elif quote == "`" and source.startswith("${", end):
-                depth, start = 1, end + 2
-                end = start
-                while end < n and depth:
-                    depth += {"{": 1, "}": -1}.get(source[end], 0)
+        elif char in "'\"":
+            end = at + 1
+            while end < n and source[end] != char:
+                end += 2 if source[end] == "\\" else 1
+            out.append(source[at:end + 1] if keep_strings else char * 2)
+            at = end + 1
+        elif char == "`":
+            text, worked, end = ["`"], [], at + 1
+            while end < n and source[end] != "`":
+                if source[end] == "\\":
+                    text.append(source[end:end + 2])
+                    end += 2
+                elif source.startswith("${", end):
+                    code, end = _scan_code(source, end + 2, keep_strings, True)
+                    text.append("${" + code + "}")
+                    worked.append(" " + code + " ")
                     end += 1
-                if not keep_strings:
-                    out.append(" " + _code_only(source[start:end - 1]) + " ")
-            else:
-                end += 1
-        out.append(source[at:end + 1] if keep_strings else quote * 2)
-        at = end + 1
-    return "".join(out)
+                else:
+                    text.append(source[end])
+                    end += 1
+            out.append("".join(text) + ("`" if end < n else "") if keep_strings else "".join(worked) + "``")
+            at = end + 1
+        elif inside and char == "}" and not depth:
+            return "".join(out), at
+        else:
+            depth += {"{": 1, "}": -1}.get(char, 0) if inside else 0
+            out.append(char)
+            at += 1
+    return "".join(out), n
 
 
 def _check_engine_free(source, name):
     """A lesson or a story works no math out as it plays: what it shows is declared in checked and worked out at build."""
     code = _code_only(source)
-    used = sorted({match.group(0).strip() for match in _ENGINE_RE.finditer(code)})
+    used = sorted({match.group(0).strip() for match in _PATTERNS["engine"].finditer(code)})
     if used:
-        raise PackError(f"{name} works math out as it plays ({', '.join(used)}). Declare it beside the function instead, and "
-                        "the page's build works it out with the Rust engine: export const checked = { values: { name: "
-                        "expression or [expression, form] }, facts: [[expression, words]] }. Read a value as k.values.name "
-                        "or S.values.name: .text, .latex and .number (reference/animation-guide.md).")
-    if _OTHER_EXPORT.search(code):
-        raise PackError(f"{name} exports its function and its checked, and nothing else.")
-
-
-_SAY_SINGLE_RE = re.compile(r"\bk\.say\(\s*([\"'])(?:\\.|(?!\1).)*\1\s*\)")
+        raise PackError(_says("engine", file=name, names=", ".join(used)))
+    if _PATTERNS["other_export"].search(code):
+        raise PackError(_says("other_export", file=name))
 
 
 def check_lesson_source(source, lang_count=1):
@@ -168,20 +178,18 @@ def check_lesson_source(source, lang_count=1):
     code = _strip_js_comments(source)
     banned = sorted(set(_BANNED_MANIM_RE.findall(code)))
     if banned:
-        raise PackError(f"lesson.js uses manim-web APIs unsupported in the kit's player: {', '.join(banned)}.")
-    direct = sorted(set(_DIRECT_TEXT_RE.findall(code)))
+        raise PackError(_says("banned", names=", ".join(banned)))
+    direct = sorted(set(_PATTERNS["direct_text"].findall(code)))
     if direct:
-        raise PackError(f"lesson.js calls M.{', M.'.join(direct)} directly. Use k.label and k.tex so language, font and layout checks work.")
-    if "scene.camera" in code and "// Made by tools/build_menu.py" not in source:
-        raise PackError("lesson.js touches k.scene.camera directly. Use k.zoom instead.")
-    for match in _TEX_CALL_RE.finditer(code):
-        latex = match.group(2)
-        cleaned = re.sub(r"\\\\text\{[^}]*\}", "", latex)
-        cleaned = re.sub(r"\\\\[a-zA-Z]+", "", cleaned)
-        if re.search(r"(?<![a-zA-Z])p(?![a-zA-Z])", cleaned):
-            raise PackError("lesson.js uses variable p in k.tex(). manim-web 0.42.0 renders italic p wrongly; use another letter.")
-    if lang_count > 1 and _SAY_SINGLE_RE.search(code):
-        raise PackError(f"lesson.js calls k.say() with one string literal, but this pack has {lang_count} languages.")
+        raise PackError(_says("direct_text", names=", ".join(f"M.{name}" for name in direct)))
+    if _PATTERNS["camera"].search(code) and PLAY_RULES["camera_made_by"] not in source:
+        raise PackError(_says("camera"))
+    for match in _PATTERNS["tex_call"].finditer(code):
+        cleaned = _PATTERNS["tex_command"].sub("", _PATTERNS["tex_text"].sub("", match.group(2)))
+        if _PATTERNS["tex_p"].search(cleaned):
+            raise PackError(_says("tex_p"))
+    if lang_count > 1 and _PATTERNS["say_single"].search(code):
+        raise PackError(_says("say_single", count=lang_count))
     _check_engine_free(source, "lesson.js")
 
 
@@ -190,15 +198,15 @@ def check_story_source(source):
     if not _STORY.search(source):
         raise PackError(PLAY_RULES["story"]["needs"])
     code = _strip_js_comments(source)
-    for key in ("beats", "camera", "draw"):
+    for key in PLAY_RULES["story"]["returns"]:
         if not re.search(rf"\b{key}\b", code):
-            raise PackError(f"story.js must return {key} in its story object.")
-    for match in _STORY_LOOK_RE.finditer(code):
+            raise PackError(_says("story_returns", key=key))
+    for match in _PATTERNS["story_look"].finditer(code):
         if match.group(1) not in STORY_LOOKS:
-            raise PackError(f"story.js uses unknown look {match.group(1)!r}. Built-in looks: {', '.join(STORY_LOOKS)}.")
-    for match in _CAMERA_EASE_RE.finditer(code):
+            raise PackError(_says("story_look", value=match.group(1), list=", ".join(STORY_LOOKS)))
+    for match in _PATTERNS["camera_ease"].finditer(code):
         if match.group(1) not in STORY_EASES:
-            raise PackError(f"story.js uses unknown camera ease {match.group(1)!r}. Use one of: {', '.join(STORY_EASES)}.")
+            raise PackError(_says("camera_ease", value=match.group(1), list=", ".join(STORY_EASES)))
     _check_engine_free(source, "story.js")
 
 

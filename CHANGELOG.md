@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The answer checker run alone holds a lesson and a story to every rule the page builder does, and a pack's message says where its field is.**
+  - `check_answers.mjs pack.toml --lesson lesson.js` (or `--story story.js`) refuses what `build_page.py` refuses, before it runs the file: manim-web helpers the player does not support, `M.Text` and `M.MathTex`, `k.scene.camera`, an italic p in `k.tex`, a `k.say` with one string in a pack of more than one language, a story that does not return its beats, camera and drawing, a look or a camera ease the stage does not have, and math worked out as it plays. Each rule's pattern and words are in `play_rules.json`, which both read, and the first thing the checker says is what the page builder says.
+  - A comment inside a template string's `${ }` is taken out with the rest of the comments, so a word in it is not read as a call, and a brace in a string or a comment there no longer ends it.
+  - What is wrong with a problem, a worked example or an item says first the path of its field: `problem[p1].hints.es: Problem p1 needs three hints in es.` A version names itself before it (`Version B: problem[p1]...`); the format version and the pack as a whole have none.
+
 - **What the engine works out is held to its proved checks in sixteen more places, and the language's functions are named in one table.** Each of these used to give an answer no proved check had looked at, and now each is checked or refused:
   - A complex number or a vector taken from another; a point's or a vector's `add`, `sub`, `times`, `distance`, `midpoint`, `dot`, `cross`, `slope` and `length`; `Line` through two points, through a point with a slope, and straight up and down; where two lines `meet` and a region's `corners`; a time on a clock moved forward or back.
   - `binomial` probabilities, term by term; `root` and `sqrt` of an exact power, and `sqrt(0)`; a 2×2 matrix with no inverse; `scientific`; `divide`, `divisors`, `divides` and `claim_divisors`; `rounded` up and down, and an amount split or turned into another unit; a unit raised to a power or square-rooted.

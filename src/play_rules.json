@@ -1,12 +1,13 @@
 {
-  "about": "What a lesson.js or a story.js the page plays must be. build_page.py and check_answers.mjs both read this file, so the two hold a lesson and a story to the same rules. Each pattern is a regular expression read line by line (^ is the start of a line) in Python and in JavaScript alike.",
+  "about": "What a lesson.js or a story.js the page plays must be. build_page.py and check_answers.mjs both read this file and apply its rules in the order written here, so the two hold a lesson and a story to the same rules and say the same first thing. head and checked are read line by line (^ is the start of a line); each pattern is a regular expression read the same in Python and in JavaScript, on the code with its comments taken out (and, for engine and other_export, the text of its strings too). A message's {name} is filled in where it is said.",
   "lesson": {
     "head": "^\\s*export\\s+default\\s+async\\s+function\\s+lesson\\s*\\(\\s*k\\s*,\\s*M\\s*\\)",
     "needs": "A lesson file must define one function: export default async function lesson(k, M) { ... }"
   },
   "story": {
     "head": "^\\s*export\\s+default\\s+function\\s+story\\s*\\(\\s*S\\s*\\)",
-    "needs": "A story file must define one function: export default function story(S) { ... }"
+    "needs": "A story file must define one function: export default function story(S) { ... }",
+    "returns": ["beats", "camera", "draw"]
   },
   "checked": "^([ \\t]*)export\\s+(const\\s+checked\\s*=)",
   "banned_manim": [
@@ -16,6 +17,32 @@
     "PieChart", "ValueTracker", "alwaysRedraw", "addUpdater", "TracedPath",
     "makeDraggable", "makeSlider", "makeClickable", "BraceLabel", "LabeledLine"
   ],
+  "camera_made_by": "// Made by tools/build_menu.py",
   "story_looks": ["flat", "sketch", "paper", "chalk"],
-  "story_eases": ["sineInOut", "smooth", "expoOut", "backOut", "longTail", "linear"]
+  "story_eases": ["sineInOut", "smooth", "expoOut", "backOut", "longTail", "linear"],
+  "patterns": {
+    "camera": "scene\\.camera",
+    "direct_text": "\\bM\\.(Text|MathTex)\\b",
+    "engine": "\\b(?:k|S)\\.(?:F|value|confirm)\\b|(?<![.\\w$])F\\s*\\(|\\{[^{}]*\\bF\\b[^{}]*\\}\\s*=\\s*(?:k|S)\\b",
+    "other_export": "\\bexport\\b(?!\\s+default\\s+(?:async\\s+)?function\\s+(?:lesson|story)\\b)(?!\\s+const\\s+checked\\b)",
+    "tex_call": "\\bk\\.tex\\(\\s*([\"'])((?:\\\\.|(?!\\1).)*)\\1",
+    "tex_text": "\\\\\\\\text\\{[^}]*\\}",
+    "tex_command": "\\\\\\\\[a-zA-Z]+",
+    "tex_p": "(?<![a-zA-Z])p(?![a-zA-Z])",
+    "say_single": "\\bk\\.say\\(\\s*([\"'])(?:\\\\.|(?!\\1).)*\\1\\s*\\)",
+    "story_look": "\\blook\\s*:\\s*[\"']([^\"']+)[\"']",
+    "camera_ease": "\\[\\s*-?\\d+(?:\\.\\d+)?\\s*,\\s*-?\\d+(?:\\.\\d+)?\\s*,\\s*-?\\d+(?:\\.\\d+)?\\s*,\\s*-?\\d+(?:\\.\\d+)?\\s*,\\s*[\"']([^\"']+)[\"']\\s*\\]"
+  },
+  "says": {
+    "banned": "lesson.js uses manim-web APIs unsupported in the kit's player: {names}.",
+    "direct_text": "lesson.js calls {names} directly. Use k.label and k.tex so language, font and layout checks work.",
+    "camera": "lesson.js touches k.scene.camera directly. Use k.zoom instead.",
+    "tex_p": "lesson.js uses variable p in k.tex(). manim-web 0.42.0 renders italic p wrongly; use another letter.",
+    "say_single": "lesson.js calls k.say() with one string literal, but this pack has {count} languages.",
+    "story_returns": "story.js must return {key} in its story object.",
+    "story_look": "story.js uses unknown look '{value}'. Built-in looks: {list}.",
+    "camera_ease": "story.js uses unknown camera ease '{value}'. Use one of: {list}.",
+    "engine": "{file} works math out as it plays ({names}). Declare it beside the function instead, and the page's build works it out with the Rust engine: export const checked = { values: { name: expression or [expression, form] }, facts: [[expression, words]] }. Read a value as k.values.name or S.values.name: .text, .latex and .number (reference/animation-guide.md).",
+    "other_export": "{file} exports its function and its checked, and nothing else."
+  }
 }
