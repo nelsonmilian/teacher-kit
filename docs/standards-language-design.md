@@ -1,6 +1,6 @@
 # Standards and the DSL: design brief
 
-Status: proposed. The JavaScript-to-DSL cutover finished at `42cfdb3` (2026-12-18), so Phase 1 can start. Open questions are at the end.
+Status: Phase 1 is implemented and committed at `920064b` (2026-12-18). Phase 2 is next.
 
 Teacher Kit mixes three things that should stay separate:
 
@@ -211,9 +211,9 @@ Rules:
 
 ## 4. Work order
 
-Precondition: met 2026-12-18. The JavaScript-to-DSL cutover finished and passed `python3 tools/check.py --release` at `42cfdb3`. The shared worktree holds only this standards work; stage explicit paths and do not stage the other session’s files.
+Precondition for Phase 2: Phase 1 is committed at `920064b`, the tracked worktree is clean, `python3 tools/check.py` passes, and the Lean proof record is fresh. The JavaScript-to-DSL cutover finished and passed `python3 tools/check.py --release` at `42cfdb3`.
 
-### Phase 1 — Catalogs and citations (Python and data only)
+### Phase 1 — Catalogs and citations (Python and data only) — done at `920064b`
 
 1. Add catalog loader and schema, with fail-closed missing-catalog errors. Convert Florida data into `us-fl.best-math-2025` and add the four-year-old catalog as `us-fl.early-learning-math-2017` separately.
 2. Add `format_version`, `[cite]`, and legacy field warnings. Build the canonical resolved model and keep the existing legacy fields as temporary input.
