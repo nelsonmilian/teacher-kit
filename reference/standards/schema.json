@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teacher-kit.local/standards/catalog.schema.json",
+  "title": "Teacher Kit standards catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "name", "short_name", "jurisdiction", "edition", "headings", "source", "entries"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "short_name": { "type": "string", "minLength": 1 },
+    "jurisdiction": { "type": "string", "pattern": "^[A-Z]{2}-[A-Z]{2}$" },
+    "edition": { "type": "string", "minLength": 1 },
+    "headings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["standards"],
+      "properties": {
+        "standards": { "$ref": "#/$defs/langText" },
+        "practices": { "$ref": "#/$defs/langText" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["document", "url", "retrieved"],
+      "properties": {
+        "document": { "type": "string" },
+        "url": { "type": "string" },
+        "pdf": { "type": "string" },
+        "practices_url": { "type": "string" },
+        "standards_export": { "type": "string" },
+        "standards_page": { "type": "string" },
+        "subchapters": { "type": "object" },
+        "retrieved": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "note": { "type": "string" },
+        "license": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "langText": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "kind", "text"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["standard", "access_point", "practice"] },
+        "text": { "type": "string", "minLength": 1 },
+        "levels": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "course": { "type": "string" },
+        "courses": { "type": "array", "items": { "type": "string" } },
+        "domain": { "type": "string" },
+        "cluster": { "type": "string" },
+        "category": { "type": ["string", "array"] },
+        "footnote": { "type": "string" },
+        "modeling": { "type": "boolean" },
+        "ca_addition": { "type": "boolean" },
+        "subchapter": { "type": "string" },
+        "adopted": { "type": "string" }
+      }
+    }
+  }
+}
