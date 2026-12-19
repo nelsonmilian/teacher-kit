@@ -1,5 +1,7 @@
 """Before a page is built, the pack file itself is checked: everything a page needs is there and well formed."""
+import json
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -250,10 +252,10 @@ def test_the_command_line_prints_each_benchmark_in_short_to_be_read_against_the_
     # Whether a problem is the work its benchmark asks for is not something a program can say: the reader is shown both.
     assert pack_file.main([str(write(tmp_path, "grade = 5\n" + GOOD.replace('["MA.4.FR.2.2"]', '["MA.4.FR.2.2", "MA.5.FR.2.1"]')))]) == 0
     said = capsys.readouterr().out
-    assert "Its benchmarks, in short. Read each against the problems: no program can say whether they are the work it asks for." in said
+    assert "Its standards, in short. Read each against the problems: no program can say whether they are the work it asks for." in said
     assert re.search(r"^  MA\.4\.FR\.2\.2 \(grade 4\): \S.{20,}$", said, re.M) and re.search(r"^  MA\.5\.FR\.2\.1 \(grade 5\): \S.{20,}$", said, re.M), said
     assert pack_file.main([str(write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', "benchmarks = []")))]) == 0
-    assert "Its benchmarks" not in capsys.readouterr().out
+    assert "Its standards" not in capsys.readouterr().out
 
 
 def test_a_kindergarten_pack_in_another_language_gives_the_word_for_kindergarten(tmp_path):
@@ -1692,8 +1694,16 @@ def test_a_pack_in_another_language_that_cites_such_a_standard_gives_the_word_fo
 def test_the_guide_shows_how_to_cite_a_standard_from_anywhere(tmp_path):
     guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
     section = guide.split("\n## Standards\n", 1)[1].split("\n## ", 1)[0]
-    shown = re.search(r"```toml\n(.*?)```", section, re.S).group(1)
+    blocks = re.findall(r"```toml\n(.*?)```", section, re.S)
+    shown = next(block for block in blocks if "[[standard]]" in block)
     assert pack_file.load(write(tmp_path, GOOD + shown))["standard"][0]["from"]
+    # The [cite] it shows is read as it is written: format version 2, with codes from two frameworks.
+    cited = tomllib.loads(next(block for block in blocks if "[cite]" in block))
+    assert cited["format_version"] == 2
+    body = GOOD.replace('benchmarks = ["MA.4.FR.2.2"]\n', "")
+    table = "\n[cite]\n" + "".join(f"{json.dumps(framework)} = {json.dumps(codes)}\n" for framework, codes in cited["cite"].items())
+    _, citations = pack_file.load_cited(write(tmp_path, "format_version = 2\n" + body + table))
+    assert [group["framework"] for group in citations["groups"]] == list(cited["cite"])
     assert "--grade PK" in section and "never" in section, "it says where pre-K standards are, and not to write a code from memory"
 
 
@@ -1861,7 +1871,10 @@ def test_the_guides_hands_on_pack_loads_and_the_guide_names_every_setting(tmp_pa
     section, body = hands_on_pack_in_the_guide()
     pack = pack_file.load(write(tmp_path, body))
     assert "problem" not in pack and pack["activity"] and len(pack["material"]) >= 2
-    assert pack["standard"][0]["code"].startswith("V."), "it cites a pre-K standard, in a [[standard]] table"
+    _, citations = pack_file.load_cited(write(tmp_path, body))
+    [group] = citations["groups"]
+    assert group["framework"] == "us-fl.early-learning-math-2017" and group["standards"]["codes"][0]["code"].startswith("V."), \
+        "it cites a pre-K standard, from the catalog of Florida's standards for four-year-olds"
     for setting in pack_file.MATERIAL + pack_file.ACTIVITY:
         assert f"`{setting}`" in section, f"the guide does not explain {setting}"
     assert "No program checks" in section

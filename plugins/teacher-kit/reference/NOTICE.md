@@ -68,6 +68,13 @@ A description is a pointer, not the standard: read the Division's site for the s
 are not B.E.S.T. benchmarks, and no guide links them to kindergarten's, so the kit only finds them
 (`lookup.py benchmark WORDS --grade PK`) and lets a pack or a plan cite one.
 
+## The Florida catalogs
+
+`standards/us-fl.best-math-2025.json` and `standards/us-fl.early-learning-math-2017.json` are the Florida files above
+in the kit's catalog format, which a pack or a plan cites from: the same codes, one-line descriptions, pages and
+practices, built from them by `tools/build_catalogs.py` in the repository and held to them by a test. They add
+nothing else, and are shared on the same terms as the files they are built from.
+
 ## Benchmarks matched to topics
 
 `best-topics.json` matches each Florida benchmark to up to three topics from the extract above,
@@ -79,13 +86,17 @@ is shared under the same ODbL 1.0 terms. A match is a judgement, not an official
 
 ## California, Massachusetts and Texas mathematics standards
 
-The repository's `reference/standards/` directory holds catalogs for three more state mathematics
-frameworks, prepared on 18 December 2026 in the provisional format of the repository's standards
-design brief and checked against the catalog schema beside them. The catalogs are repository data
-and are not shipped with the plugin. Each entry keeps the state's codes, the standard text as plain
-text, its grade or course placement, and its domain or cluster. No kit code reads these files yet.
-Superscripts and formulas are flattened where the source text layer flattens them; follow the linked
-official document for typeset wording.
+The `standards/` directory holds catalogs for three more state mathematics frameworks, prepared on
+18 December 2026 in the format of the repository's standards design brief and checked against the
+catalog schema beside them. Each entry keeps the state's codes, the standard text as plain text, its
+grade or course placement, and its domain or cluster. Superscripts and formulas are flattened where
+the source text layer flattens them; follow the linked official document for typeset wording.
+
+The plugin carries these catalogs as reference data, with the attribution below, so that `lookup.py`
+can find a code and check one a pack or a plan cites. It is not sold. A page the kit builds prints a
+California or Massachusetts code with a link to its source and not the standard's wording
+(`text_on_pages` is false in those catalogs) until their terms are confirmed for that; a Texas page
+prints the wording, as the rule is state agency material.
 
 ### California
 

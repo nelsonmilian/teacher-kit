@@ -18,10 +18,12 @@ import subprocess
 import unicodedata
 import sys
 import tomllib
+import typing
 from fractions import Fraction
 from pathlib import Path
 
-from lookup import OTHER_STANDARDS, PRACTICES, check_standards, florida_codes, grade_and_benchmarks, grade_name, unknown_fields
+import lookup
+from lookup import FLORIDA, check_standards, format_version, unknown_fields
 import privacy_scan
 
 REFERENCE = Path(__file__).resolve().parent.parent / "reference"
@@ -70,7 +72,7 @@ LAYOUT_FIELDS = ("orientation", "css", "one_per_page", "work_space", "style", "f
 BOOK_LAYOUT_FIELDS = ("style", "frame", "art_position", "chapter_pages", "answers_per_page", "script")
 CSS_MAX_BYTES = 64_000
 LAYOUT_JS_MAX_BYTES = 64_000
-PACK_FIELDS = ("checker", "letters", "langs", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
+PACK_FIELDS = ("format_version", "checker", "letters", "langs", "default_lang", "grade", "cite", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
                "number_words", "numbers", "sheet", "minutes", "in_colour", "paper", "layout", "for_adult", "example", "problem", "activity",
                "material", "cover", "chapter")
 RESPONSE_KINDS = ("isolated", "decimal", "money", "fraction", "mixed", "scientific", "list", "set", "expanded", "factored")
@@ -82,7 +84,7 @@ BOOK_FIELDS = ("cover", "chapter")
 PAGE_FIELDS = ("chapter", "story", "for_adult", "art")
 COVER_FIELDS = ("figure", "image", "outline", "alt", "subtitle")
 ART_FIELDS = ("image", "outline", "alt")
-CHAPTER_FIELDS = ("id", "title", "benchmarks", "art")
+CHAPTER_FIELDS = ("id", "title", "cite", "benchmarks", "art")
 EXAMPLE_FIELDS = ("answer", "show_as", "unit", "check", "cross_check", "given", "text", "steps", "figure", "method", "letters")
 # One part of a problem with parts, [[problem.part]]: its own words, answer and check. The parts share the problem's
 # text, picture, given numbers, hints and solution. One known mistake of several, [[problem.trap]]. And one of the two
@@ -3459,9 +3461,9 @@ WORDS_YOUNG = ("forAdult",)
 # The words only a book prints: the line on its cover for the child's name, the heading of its list of chapters, and
 # the heading of the answers at its back.
 WORDS_BOOK = ("belongsTo", "contents", "answers")
-# And one that only a pack citing a standard from outside Florida's benchmarks prints, above those standards on the key.
+# And one that only a pack with a [[standard]] table, a standard written out in full, prints above those standards on the key.
 WORDS_STANDARD = ("standards",)
-# And one that only a pack citing Florida's thinking and reasoning practices prints, before them on the key.
+# And one that only a pack citing practices prints, before them on the key, in a language their catalog has no heading in.
 WORDS_PRACTICES = ("practices",)
 # The words of a drill sheet: the time it gives, and the chart its scores are kept on.
 WORDS_DRILL = ("time", "tries")
@@ -3529,18 +3531,6 @@ def is_kindergarten(grade):
     return str(grade).strip().upper() in ("K", "0")
 
 
-def _benchmark_records():
-    """Each Florida benchmark and access point by its code, with its grade and what it says in short. None where the
-    map is not there."""
-    return florida_codes(REFERENCE)
-
-
-def _known_benchmarks():
-    records = _benchmark_records()
-    return None if records is None else set(records)
-
-
-
 def _strings(value, where):
     """Every string in a value, with where it is, so a bad one can be named."""
     if isinstance(value, str):
@@ -3603,7 +3593,7 @@ def _checks_of(problem):
     return [item["check"] for item in [problem] + [part for part in parts if isinstance(part, dict)] if isinstance(item.get("check"), str)]
 
 
-def _check_langs(pack):
+def _check_langs(pack, practices=False):
     """The pack's languages, up to four: each text is in each, with the same givens and checks. A page shows one of
     them, or two side by side. English when the pack does not say."""
     langs = pack.setdefault("langs", ["en"])
@@ -3634,7 +3624,7 @@ def _check_langs(pack):
     needed += WORDS_YOUNG if is_young(pack) and (pack.get("for_adult") or any("for_adult" in problem for problem in problems)) else ()
     needed += WORDS_BOOK if is_book(pack) else ()
     needed += WORDS_STANDARD if pack.get("standard") else ()
-    needed += WORDS_PRACTICES if pack.get("practices") else ()
+    needed += WORDS_PRACTICES if practices or pack.get("practices") else ()
     needed += WORDS_DRILL if is_drill(pack) else ()
     needed += WORDS_ACTIVITY if pack.get("activity") else ()
     needed += WORDS_MATERIAL if pack.get("material") else ()
@@ -4643,7 +4633,7 @@ def _short_texts(table, name, who, langs, what, most):
             raise PackError(f"{who}: {name} is at most {most} characters in {language}: {what}.")
 
 
-def _check_book(pack, langs, problems, base_dir=None):
+def _check_book(pack, langs, problems, base_dir=None, cited=None):
     """What only a book has: a cover, chapters that group its pages in order, and on each page a line of the story and
     a line for the adult. Every other rule of a young sheet holds on each page."""
     cover = pack.get("cover")
@@ -4673,8 +4663,10 @@ def _check_book(pack, langs, problems, base_dir=None):
     if chapters is not None:
         if not isinstance(chapters, list) or not chapters or not all(isinstance(chapter, dict) for chapter in chapters):
             raise PackError("chapter is given as [[chapter]] tables, one for each part of the book: its id, its title and "
-                            "the benchmarks its pages work to.")
-        cited = list(pack.get("benchmarks") or [])
+                            "what its pages work to, in [chapter.cite].")
+        # A chapter cites what its pages work to, and a code is a framework's: the two are compared together.
+        pairs = [(framework, code) for framework, codes in (cited.cite if cited else {}).items() for code in codes]
+        version, worked = cited.version if cited else 1, {}
         for number, chapter in enumerate(chapters, 1):
             for line in unknown_fields(chapter, CHAPTER_FIELDS, f"Chapter {number}"):
                 raise PackError(line)
@@ -4684,20 +4676,26 @@ def _check_book(pack, langs, problems, base_dir=None):
                                 f'the problems on its pages give as their chapter.')
             ids.append(cid)
             _short_texts(chapter.get("title"), "title", f"Chapter {cid}", langs, "its name, printed on its first page", CHAPTER_TITLE)
-            codes = chapter.get("benchmarks", [])
-            if not isinstance(codes, list) or not all(isinstance(code, str) for code in codes):
-                raise PackError(f'Chapter {cid}: benchmarks is a list of the codes its pages work to, such as ["MA.K.NSO.1.1"].')
-            unlisted = [code for code in codes if code not in cited]
+            chapter_cite, wrong = _chapter_cite(chapter, version)
+            for line in wrong:
+                raise PackError(line)
+            worked[cid] = [(framework, code) for framework, codes in chapter_cite.items() for code in codes]
+            unlisted = [code for framework, code in worked[cid] if (framework, code) not in pairs]
             if unlisted:
-                raise PackError(f"Chapter {cid} works to {', '.join(unlisted)}, which the pack's benchmarks do not list. Add it there.")
+                raise PackError(f"Chapter {cid} works to {', '.join(unlisted)}, which the pack's benchmarks do not list. Add it there."
+                                if version < 2 else f"Chapter {cid} works to {', '.join(unlisted)}, which the pack does not cite. "
+                                f"Add it to the pack's [cite].")
             if "art" in chapter:
                 _check_art(chapter["art"], f"Chapter {cid}", langs, base_dir)
-        # Where every chapter says what it works to, the pack names nothing that no chapter works to.
-        if all("benchmarks" in chapter for chapter in chapters):
-            unworked = [code for code in cited if not any(code in chapter["benchmarks"] for chapter in chapters)]
+        # Where every chapter says what it works to, even as an empty list, the pack cites no standard that no chapter
+        # works to. A practice is how the work is done, and no chapter has to name one.
+        if all("cite" in chapter or "benchmarks" in chapter for chapter in chapters):
+            practices = {(book.id, entry["code"]) for book, entries in lookup.resolve(cited.cite) for entry in entries
+                         if entry["kind"] == "practice"} if cited else set()
+            unworked = [pair[1] for pair in pairs if pair not in practices and not any(pair in mine for mine in worked.values())]
             if unworked:
-                raise PackError(f"The pack's benchmarks list {', '.join(unworked)}, and no chapter works to it. Add it to "
-                                f"the chapter whose pages work to it, or take it out.")
+                raise PackError(("The pack's benchmarks list" if version < 2 else "The pack cites") + f" {', '.join(unworked)}, "
+                                f"and no chapter works to it. Add it to the chapter whose pages work to it, or take it out.")
     order = []
     for problem in problems:
         pid, named = problem.get("id"), problem.get("chapter")
@@ -5010,21 +5008,106 @@ def with_version(pack, letter):
     return out
 
 
-def check(pack, name="pack", base_dir=None, version=None):
+class Cited(typing.NamedTuple):
+    """What a pack cites from the standards catalogs, read once before the rest of it: its format version, each
+    framework's codes, what is wrong with them, and whether any is a practice."""
+    version: int
+    cite: dict
+    wrong: list
+    practices: bool
+
+
+def _chapter_cite(chapter, version):
+    """What one chapter of a book cites: [cite] in format version 2, and Florida's codes in benchmarks. Returns
+    ({framework: [code, ...]}, what is wrong)."""
+    who = f"Chapter {chapter.get('id')}"
+    cite, wrong = {}, []
+    if "cite" in chapter:
+        if version < 2:
+            return {}, [f"{who}: [cite] is format version 2: put format_version = 2 at the top of the file to cite from the catalogs."]
+        # An empty one says the chapter's pages work to none of what the pack cites, as benchmarks = [] does.
+        cite, wrong = lookup.read_cite(chapter["cite"], who) if chapter["cite"] != {} else ({}, [])
+    codes = chapter.get("benchmarks", [])
+    if not isinstance(codes, list) or not all(isinstance(code, str) for code in codes):
+        return cite, wrong + [f'{who}: benchmarks is a list of the codes its pages work to, such as ["MA.K.NSO.1.1"].']
+    if codes:
+        cite[FLORIDA] = list(dict.fromkeys(cite.get(FLORIDA, []) + codes))
+    return cite, wrong
+
+
+def _read_cited(pack, name, warnings):
+    """What a pack cites, read first: its format version, which nothing else is read before, then [cite] and the
+    Florida codes format version 1 lists in benchmarks and practices. A format version 2 pack's Florida codes are
+    written into benchmarks and practices, which the math engine still reads; nothing else it cites goes to the
+    engine."""
+    version, said = format_version(pack, name)
+    if said:
+        raise PackError(said)
+    cite, wrong = lookup.citations(pack, version, "pack", warnings=warnings)
+    if version >= 2 and warnings is not None:
+        chapters = pack.get("chapter") if isinstance(pack.get("chapter"), list) else []
+        if any(isinstance(chapter, dict) and chapter.get("benchmarks") for chapter in chapters):
+            warnings.append(lookup.legacy_warning("benchmarks", "A [[chapter]]'s"))
+        maths = [item.get("math") for problem in pack.get("problem") or [] if isinstance(problem, dict)
+                 for item in [problem] + [part for part in problem.get("part") or [] if isinstance(part, dict)]]
+        if any(isinstance(math, dict) and "benchmark" in math for math in maths):
+            warnings.append("math.benchmark is the format version 1 way to name the Florida benchmark of a generated lesson. "
+                            "It is read for now, and format version 3 takes it out: cite the benchmark in [cite].")
+    try:
+        practices = not wrong and lookup.cites_practices(cite)
+    except lookup.CatalogError as error:
+        wrong, practices = wrong + [str(error)], False
+    return Cited(version, cite, wrong, practices)
+
+
+def _projected(pack, cited):
+    """A format version 2 pack, with the Florida codes it cites in benchmarks and practices, where format version 1 has
+    them and the math engine reads them. The pack given is left as it was, so it can be checked again."""
+    if cited.version < 2 or cited.wrong:
+        return pack
+    out = dict(pack)
+    for field, codes in zip(("benchmarks", "practices"), lookup.florida_codes_cited(cited.cite)):
+        if codes:
+            out[field] = codes
+        else:
+            out.pop(field, None)
+    return out
+
+
+def for_engine(pack):
+    """The pack as the math engine is handed it: what format version 1 has, and none of the citations, which say what
+    the work is for and never how its math is worked."""
+    out = {key: value for key, value in pack.items() if key not in ("citations", "format_version", "cite")}
+    if isinstance(out.get("chapter"), list):
+        out["chapter"] = [{key: value for key, value in chapter.items() if key != "cite"} if isinstance(chapter, dict) else chapter
+                          for chapter in out["chapter"]]
+    return out
+
+
+def check(pack, name="pack", base_dir=None, version=None, warnings=None):
     """Raise PackError with a reason when the pack is not usable. Return the pack, with answers as text.
 
     A pack with versions is checked in each of them; version: the one to return, A when not given. The pack returned
-    says which it is, in version, and what they all are, in versions."""
+    says which it is, in version, and what they all are, in versions. It is as the math engine reads it, as format
+    version 1 has it: what it cites is not in it, and check_cited gives that too. warnings: a list to put each
+    warning on, a field format version 2 still reads and version 3 takes out."""
+    return check_cited(pack, name, base_dir, version, warnings)[0]
+
+
+def check_cited(pack, name="pack", base_dir=None, version=None, warnings=None):
+    """check, and what the pack cites, resolved for its page: (pack, citations), as lookup.snapshot gives them."""
+    cited = _read_cited(pack, name, warnings)
+    pack = _projected(pack, cited)
     letters = _versions(pack)
     if version is not None and version not in letters:
         raise PackError(f"--version {version}: this pack has versions {', '.join(letters)}." if len(letters) > 1 else
                         f"--version {version}: this pack has one version. Give its problems [[problem.version]] tables for another.")
     chosen = version or "A"
-    done = _check_pack(with_version(pack, chosen), name, base_dir)
+    done = _check_pack(with_version(pack, chosen), name, base_dir, cited)
     for letter in letters:
         if letter != chosen:
             try:
-                _check_pack(with_version(pack, letter), name, base_dir)
+                _check_pack(with_version(pack, letter), name, base_dir, cited)
             except PackError as error:
                 raise PackError(f"Version {letter}: {error}") from None
     if len(letters) > 1:
@@ -5033,18 +5116,35 @@ def check(pack, name="pack", base_dir=None, version=None):
                 raise PackError(f'[words.{code}] needs version, the word that names a version on the masthead, with {{}} for '
                                 f'its letter, such as version = "Version {{}}".')
         done["version"], done["versions"] = chosen, letters
-    return done
+    chapters = {}
+    for chapter in done.get("chapter") or []:
+        chapter_cite, _ = _chapter_cite(chapter, cited.version)
+        if chapter_cite:
+            chapters[chapter["id"]] = chapter_cite
+        if "cite" in chapter:
+            # As format version 1 has it: the Florida standards a chapter works to, in its benchmarks.
+            florida = lookup.florida_codes_cited(chapter_cite)[0]
+            chapter.pop("cite")
+            if florida:
+                chapter["benchmarks"] = florida
+            else:
+                chapter.pop("benchmarks", None)
+    done.pop("format_version", None)
+    done.pop("cite", None)
+    return done, lookup.snapshot(cited.cite, cited.version, done["langs"], done.get("words"), chapters)
 
 
-def _check_pack(pack, name="pack", base_dir=None):
-    """Raise PackError with a reason when the pack, one version of it, is not usable. Return it, with answers as text."""
+def _check_pack(pack, name="pack", base_dir=None, cited=None):
+    """Raise PackError with a reason when the pack, one version of it, is not usable. Return it, with answers as text.
+    cited: what it cites, as check read it."""
+    cited = cited or Cited(1, {}, [], False)
     for line in unknown_fields(pack, PACK_FIELDS, name):
         raise PackError(line)
     for where, number in _large_numbers(pack, name):
         raise PackError(f'{where} is {number}, a whole number too large to reach the page exactly: past '
                         f'{EXACT_MOST:,} a bare number loses its last digits on the way. Write it in quotes, '
                         f'"{number}". A check reads a number in quotes exactly with F, as in F(given.name).')
-    langs = _check_langs(pack)
+    langs = _check_langs(pack, cited.practices)
     global _own, _no_outline
     _own, _no_outline = _check_things(pack, base_dir)
     if pack.get("sheet", "young") not in SHEETS:
@@ -5223,7 +5323,7 @@ def _check_pack(pack, name="pack", base_dir=None):
     if young:
         _check_young(pack, langs)
         if is_book(pack):
-            _check_book(pack, langs, problems, base_dir)
+            _check_book(pack, langs, problems, base_dir, cited)
     elif drill:
         _check_drill(pack, problems)
     elif problems:
@@ -5249,25 +5349,13 @@ def _check_pack(pack, name="pack", base_dir=None):
     pack["checker"] = "dsl"
     if "letters" in pack:
         _check_letters(pack, "The pack")
-    known = _known_benchmarks()
-    misplaced = [code for code in pack.get("benchmarks", []) if code in PRACTICES]
-    if misplaced:
-        raise PackError(f"{', '.join(misplaced)}: a thinking and reasoning practice, not a benchmark. Cite it in practices, "
-                        f'beside the benchmarks: practices = ["{misplaced[0]}"].')
-    unknown = [code for code in pack.get("benchmarks", []) if known is not None and code not in known]
-    if unknown:
-        raise PackError(f"Not a Florida B.E.S.T. math benchmark from kindergarten to high school: {', '.join(unknown)}. "
-                        f"{OTHER_STANDARDS}")
-    practices = pack.get("practices", [])
-    if not isinstance(practices, list) or not all(isinstance(code, str) for code in practices) or len(set(practices)) != len(practices):
-        raise PackError('practices lists the thinking and reasoning practices the work uses, each once: practices = '
-                        '["MA.K12.MTR.6.1"]. lookup.py benchmark MTR prints the seven.')
-    unknown = [code for code in practices if code not in PRACTICES]
-    if unknown:
-        raise PackError(f"Not one of Florida's seven thinking and reasoning practices (MA.K12.MTR.1.1 to 7.1): {', '.join(unknown)}.")
+    # What the pack cites, read before the rest by check: the first thing wrong with it is said here, where the
+    # benchmarks always were.
+    for line in cited.wrong:
+        raise PackError(line)
     for line in check_standards(pack.get("standard")):
         raise PackError(line)
-    mismatch = grade_and_benchmarks(pack.get("grade"), pack.get("benchmarks", []), _benchmark_records() or {}, "the pack")
+    mismatch = lookup.grade_and_citations(pack.get("grade"), cited.cite, cited.version, "the pack")
     if mismatch:
         raise PackError(mismatch)
     _check_theme(pack.get("theme"), base_dir)
@@ -5284,7 +5372,7 @@ def _check_pack(pack, name="pack", base_dir=None):
 
 # A few items checked without a page, ITEMS.toml: [[item]] tables, each read as a problem is, and lines of any other
 # words whose math is read.
-ITEMS_FIELDS = ("checker", "letters", "langs", "item", "lines")
+ITEMS_FIELDS = ("format_version", "checker", "letters", "langs", "item", "lines")
 ITEM_FIELDS = ("id", "text", "answer", "check", "cross_check", "show_as", "unit", "given", "figure", "look_for", "trap",
                "choices", "varies", "wrong", "within", "response", "math", "letters")
 ITEMS_MOST = 12
@@ -5295,6 +5383,9 @@ def check_items(items, name="items"):
     check (create-lesson, create-enrichment), or the right answers a report gives (spot-the-thinking). Each [[item]]
     has text, answer and check, read as a problem is; lines are any other words, whose equations are worked out and
     whose LaTeX is read. Return them as the answer checks read a pack: the items are its problems."""
+    _, said = format_version(items, name)
+    if said:
+        raise PackError(said)
     for line in unknown_fields(items, ITEMS_FIELDS, name):
         raise PackError(line)
     if "checker" in items and items["checker"] not in CHECKERS:
@@ -5363,19 +5454,53 @@ def load_items(path):
     return check_items(items, Path(path).name)
 
 
-def load(path, version=None):
-    """Read a pack file and check it. version: which of its versions to return, where it has more than one."""
+def load(path, version=None, warnings=None):
+    """Read a pack file and check it. version: which of its versions to return, where it has more than one.
+    warnings: a list for what is said without stopping the pack, as check says."""
+    return load_cited(path, version, warnings)[0]
+
+
+def load_cited(path, version=None, warnings=None):
+    """load, and what the pack cites, resolved for its page: (pack, citations)."""
     try:
         with open(path, "rb") as file:
             pack = tomllib.load(file)
     except tomllib.TOMLDecodeError as error:
         raise PackError(f"{path} is not valid TOML. {error}") from None
-    return check(pack, Path(path).name, base_dir=Path(path).resolve().parent, version=version)
+    return check_cited(pack, Path(path).name, base_dir=Path(path).resolve().parent, version=version, warnings=warnings)
+
+
+def say_warnings(warnings, out=None):
+    """Print each warning once, on standard error, where it does not mix with a page or JSON on standard output."""
+    for line in dict.fromkeys(warnings or []):
+        print(f"Warning: {line}", file=out or sys.stderr)
+
+
+def _installed():
+    """The frameworks the kit has, or none where its catalogs are missing: the schema says so rather than failing."""
+    try:
+        return lookup.installed()
+    except lookup.CatalogError:
+        return []
+
+
+def _main_cite(citations):
+    """What a pack cites, as its resolved citations give it: {framework: [code, ...]}."""
+    cite = {}
+    for group in (citations or {}).get("groups", []):
+        cite[group["framework"]] = [code["code"] for part in ("standards", "practices") for code in (group.get(part) or {}).get("codes", [])]
+    return cite
 
 
 def schema():
     """Return the live pack schema derived directly from the validator's constants."""
     return {
+        "format_versions": list(lookup.FORMAT_VERSIONS),
+        "cite": {"frameworks": _installed(), "kinds": list(lookup.KINDS), "content_kinds": list(lookup.CONTENT),
+                 "example": {FLORIDA: ["MA.6.AR.1.1", "MA.K12.MTR.6.1"]},
+                 "legacy_fields": ["benchmarks", "practices", "chapter.benchmarks", "math.benchmark"],
+                 "catalog": {"fields": list(lookup.CATALOG_FIELDS), "entry_fields": list(lookup.ENTRY_FIELDS),
+                             "schema_version": lookup.CATALOG_VERSION}},
         "levels": list(LEVELS),
         "checkers": list(CHECKERS),
         "forms": list(FORMS),
@@ -5490,13 +5615,16 @@ def main(arguments):
     if len(arguments) != 1:
         print("usage: python3 pack_file.py [--json|--schema|--items] [--version B] PACK.toml")
         return 2
+    warnings = []
     try:
-        pack = load(arguments[0], version)
-    except (PackError, OSError) as error:
+        pack, citations = load_cited(arguments[0], version, warnings)
+    except (PackError, OSError, lookup.CatalogError) as error:
         print(f"PACK NOT READY. {error}")
         return 1
+    finally:
+        say_warnings(warnings)
     if as_json:
-        print(json.dumps(pack, ensure_ascii=False))
+        print(json.dumps(for_engine(pack), ensure_ascii=False))
         return 0
     counted = [(len(pack.get("problem", [])), "problem", "problems"), (len(pack.get("activity", [])), "activity card", "activity cards"),
                (len(pack.get("material", [])), "page to print", "pages to print")]
@@ -5508,18 +5636,19 @@ def main(arguments):
           + (" check_answers.mjs reads the math in the words of the activity cards and the pages to print, and a page that"
              " says match or fair was checked here; no program reads the rest of what they ask: build the page and look at them."
              if pack.get("activity") or pack.get("material") else ""))
-    # No program can say whether a problem is the work its benchmark asks for, so each benchmark is printed as
-    # Florida words it, in short, to be read against the problems.
-    records = _benchmark_records() or {}
-    cited = [code for code in pack.get("benchmarks", []) if code in records]
-    if cited:
-        print("Its benchmarks, in short. Read each against the problems: no program can say whether they are the work it asks for.")
-        for code in cited:
-            print(f"  {code} ({grade_name(records[code]['grade'])}): {records[code]['summary']}")
-    if pack.get("practices"):
-        print("Its thinking and reasoning practices. Read the problems for each: no program can say whether they call for it.")
-        for code in pack["practices"]:
-            print(f"  {code}: {PRACTICES[code][0]}")
+    # No program can say whether a problem is the work a standard asks for, so each one cited is printed as its
+    # catalog words it, to be read against the problems: Florida's in short, framework by framework.
+    groups = lookup.resolve(_main_cite(citations))
+    for kinds, heading in ((lookup.CONTENT, "Its standards, in short. Read each against the problems: no program can say "
+                                            "whether they are the work it asks for."),
+                           (("practice",), "Its practices. Read the problems for each: no program can say whether they call for it.")):
+        cited = [(book, entry) for book, entries in groups for entry in entries if entry["kind"] in kinds]
+        if cited:
+            print(heading)
+        for book, entry in cited:
+            said = [lookup.level_name(entry["levels"])] if entry.get("levels") else []
+            said += [book.id] if book.id != FLORIDA else []
+            print(f"  {entry['code']}{' (' + ', '.join(said) + ')' if said else ''}: {entry['text']}")
     return 0
 
 

@@ -1,0 +1,438 @@
+"""Standards catalogs and the citations a pack, a plan or a chapter makes from them (docs/standards-language-design.md,
+Phase 1). A citation says what the work is for: it is checked against the kit's catalogs, printed with its framework's
+heading and link, and never handed to the math engine, which is given what format version 1 gives it."""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+
+import build_page
+import lesson_plan
+import lookup
+import pack_file
+from lesson_plan import PlanError
+
+ROOT = Path(__file__).resolve().parent.parent
+STANDARDS = ROOT / "reference" / "standards"
+FL, EARLY, CA, MA, TX = ("us-fl.best-math-2025", "us-fl.early-learning-math-2017", "us-ca.ccssm-2013",
+                         "us-ma.frameworks-math-2017", "us-tx.teks-math-2025")
+node = pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+
+# A small pack with no citation in it: each test gives it its own.
+BODY = '''
+langs = ["en", "es"]
+example = false
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+answer = "1 2/5"
+check = "F(3, 5) + F(4, 5)"
+[problem.text]
+en = "Maya ran 3/5 of a mile and then 4/5 of a mile."
+es = "Maya corrió 3/5 de milla y luego 4/5."
+[problem.hints]
+en = ["A.", "B.", "C."]
+es = ["A.", "B.", "C."]
+[problem.solution]
+en = ["3 fifths and 4 fifths are 7 fifths.", "7 fifths is 1 whole and 2 fifths: {} miles."]
+es = ["3 quintos y 4 quintos son 7 quintos.", "7 quintos es 1 entero y 2 quintos: {} millas."]
+[problem.work]
+en = "Draw both distances on one bar of fifths."
+es = "Dibuja las dos distancias en una barra de quintos."
+'''
+
+
+def write(tmp_path, head, name="pack.toml"):
+    path = tmp_path / name
+    path.write_text(head + BODY, encoding="utf-8")
+    return path
+
+
+def cite(**frameworks):
+    return "cite = { " + ", ".join(f"{json.dumps(framework)} = {json.dumps(codes)}" for framework, codes in frameworks.items()) + " }\n"
+
+
+def v2(*cited):
+    return "format_version = 2\n" + "".join(cited)
+
+
+def mechanical(text):
+    """A format version 1 pack written as version 2, as a teacher's assistant would: format_version = 2 at the top,
+    and each Florida code it cites in benchmarks and practices in [cite] instead, in the same order."""
+    data = tomllib.loads(text)
+    codes = list(data.get("benchmarks", [])) + list(data.get("practices", []))
+    for field in ("benchmarks", "practices"):
+        text = re.sub(rf"^{field} = \[.*?\]\n", "", text, count=1, flags=re.M | re.S)
+    text = re.sub(r"^benchmarks = (\[.*?\])", rf'cite = {{ "{FL}" = \1 }}', text, flags=re.M | re.S)
+    return f"format_version = 2\ncite = {{ \"{FL}\" = {json.dumps(codes)} }}\n" + text
+
+
+# --- The catalogs ---------------------------------------------------------------------------------------------------
+
+def test_the_kit_has_the_five_frameworks_of_phase_one_in_the_order_a_page_prints_them():
+    assert lookup.installed() == [FL, EARLY, CA, MA, TX]
+    assert sorted(path.stem for path in STANDARDS.glob("us-*.json")) == sorted(lookup.installed())
+
+
+def test_every_catalog_is_whole_and_holds_to_its_schema():
+    for framework in lookup.installed():
+        data = json.loads((STANDARDS / f"{framework}.json").read_text(encoding="utf-8"))
+        assert lookup.catalog_problems(data, framework) == [], framework
+        book = lookup.catalog(framework)
+        assert book.id == framework and len(book.by_code) == len(book.entries) > 0
+
+
+def test_the_checks_in_lookup_are_the_schema_field_for_field():
+    schema = json.loads((STANDARDS / "schema.json").read_text(encoding="utf-8"))
+    assert set(schema["properties"]) == set(lookup.CATALOG_FIELDS)
+    assert set(schema["required"]) == set(lookup.CATALOG_REQUIRED)
+    assert set(schema["properties"]["source"]["properties"]) == set(lookup.SOURCE_FIELDS)
+    assert set(schema["properties"]["source"]["required"]) == set(lookup.SOURCE_REQUIRED)
+    entry = schema["$defs"]["entry"]
+    assert set(entry["properties"]) == set(lookup.ENTRY_FIELDS) and set(entry["required"]) == set(lookup.ENTRY_REQUIRED)
+    assert set(entry["properties"]["kind"]["enum"]) == set(lookup.KINDS)
+    assert set(lookup.ENTRY_FIELDS) - set(entry["required"]) == set(lookup._ENTRY_TYPES)
+    assert schema["properties"]["schema_version"]["const"] == lookup.CATALOG_VERSION
+
+
+def test_floridas_catalogs_are_built_from_the_florida_reference_and_kept_in_step_with_it():
+    done = subprocess.run([sys.executable, str(ROOT / "tools" / "build_catalogs.py"), "--check"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    book, records = lookup.catalog(FL), lookup.florida_codes()
+    assert {entry["code"] for entry in book.entries if entry["kind"] in lookup.CONTENT} == set(records)
+    assert [entry["code"] for entry in book.entries if entry["kind"] == "practice"] == list(lookup.PRACTICES)
+    for code, record in records.items():
+        entry = book.by_code[code]
+        assert entry["text"] == record["summary"], code
+        assert entry["levels"] == sorted(lookup.grade_levels(record["grade"]), key=lambda level: (len(level), level)), code
+    assert len(lookup.catalog(EARLY).entries) == len(lookup.load_early()["standards"]) == 23
+
+
+def test_every_catalog_has_its_headings_in_english_and_spanish():
+    for framework in lookup.installed():
+        book = lookup.catalog(framework)
+        parts = ["standards"] + (["practices"] if any(entry["kind"] == "practice" for entry in book.entries) else [])
+        for part in parts:
+            assert book.heading(part, "en") and book.heading(part, "es"), (framework, part)
+    headings = [lookup.catalog(framework).heading(part, lang) for framework in (CA, MA) for part in ("standards", "practices")
+                for lang in ("en", "es")]
+    assert len(set(headings)) == len(headings), "no two frameworks share a heading, so a page tells their codes apart"
+
+
+@pytest.fixture
+def folder(tmp_path):
+    """A copy of the kit's catalogs to break."""
+    copy = tmp_path / "standards"
+    shutil.copytree(STANDARDS, copy)
+    yield copy
+    lookup._index.cache_clear()
+    lookup._catalog.cache_clear()
+
+
+def test_a_missing_catalog_is_said_and_not_let_through(folder):
+    (folder / f"{CA}.json").unlink()
+    with pytest.raises(lookup.CatalogError, match=rf"catalog for {re.escape(CA)} is missing.*Reinstall the kit"):
+        lookup.catalog(CA, folder)
+    _, wrong = lookup.read_cite({CA: ["4.NF.3.a"]}, "", folder)
+    assert len(wrong) == 1 and "is missing" in wrong[0]
+    (folder / "index.json").unlink()
+    lookup._index.cache_clear()
+    with pytest.raises(lookup.CatalogError, match=r"catalogs are missing"):
+        lookup.installed(folder)
+
+
+@pytest.mark.parametrize("breaking, said", [
+    (lambda data: "{not json", "is not usable: Expecting"),
+    (lambda data: {**data, "schema_version": 2}, "schema_version is 2"),
+    (lambda data: {**data, "entries": data["entries"] + [data["entries"][0]]}, "the code of an entry before it"),
+    (lambda data: {**data, "entries": [{**data["entries"][0], "kind": "lesson"}] + data["entries"][1:]}, "kind 'lesson'"),
+    (lambda data: {**data, "entries": [{**data["entries"][0], "url": "http://example.org"}] + data["entries"][1:]}, "a url that is not"),
+    (lambda data: {**data, "id": "us-ca.other-2013"}, "its id is 'us-ca.other-2013'"),
+    (lambda data: {**data, "extra": 1}, "extra, which is not a field"),
+])
+def test_a_corrupt_catalog_is_refused_whole(folder, breaking, said):
+    path = folder / f"{CA}.json"
+    data = breaking(json.loads(path.read_text(encoding="utf-8")))
+    path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+    with pytest.raises(lookup.CatalogError, match=re.escape(said)):
+        lookup.catalog(CA, folder)
+
+
+def test_an_unknown_framework_a_wrong_edition_and_an_unknown_code_each_say_what_to_do():
+    found, wrong = lookup.read_cite({"us-ny.next-gen-math-2017": ["NY-4.NF.3"]})
+    assert found == {} and len(wrong) == 1 and "[[standard]] table" in wrong[0]
+    assert "is not a framework the kit has" in wrong[0] and all(framework in wrong[0] for framework in lookup.installed())
+    _, wrong = lookup.read_cite({"us-fl.best-math-2020": ["MA.4.FR.2.2"]})
+    assert wrong == [f"us-fl.best-math-2020 is not an edition the kit has: it has {FL}. Cite the edition the work is "
+                     f"written to; another edition needs a kit that has it."]
+    found, wrong = lookup.read_cite({CA: ["4.NF.3", "4.NF.3.a"]})
+    assert found == {CA: ["4.NF.3.a"]} and len(wrong) == 1
+    assert wrong[0].startswith(f"4.NF.3 is not a code of {CA}") and "Codes of that form: 4.NF.3.a, 4.NF.3.b" in wrong[0]
+
+
+# --- The format version ---------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("given", ["format_version = 3\n", 'format_version = "2"\n', "format_version = 0\n"])
+def test_the_format_version_is_read_first_and_a_wrong_one_is_the_only_thing_said(tmp_path, given):
+    # The rest of this pack is wrong too, in ways a kit that reads version 3 might not think wrong.
+    with pytest.raises(pack_file.PackError) as caught:
+        pack_file.load(write(tmp_path, given + 'cite = "everything"\nnot_a_field = 1\n'))
+    assert str(caught.value).startswith(("pack.toml is written in format_version = 3", "format_version is the version")), caught.value
+    assert "cite" not in str(caught.value) and "not_a_field" not in str(caught.value)
+    plan = dict(_plan(), format_version=tomllib.loads(given)["format_version"], unknown=1)
+    with pytest.raises(PlanError) as caught:
+        lesson_plan.check(plan)
+    assert str(caught.value).count("\n- ") == 0 and "format_version" in str(caught.value)
+
+
+def test_a_file_that_does_not_say_its_format_version_is_version_one(tmp_path):
+    loaded, citations = pack_file.load_cited(write(tmp_path, 'benchmarks = ["MA.4.FR.2.2"]\n'))
+    assert citations["format_version"] == 1 and loaded["benchmarks"] == ["MA.4.FR.2.2"] and "citations" not in loaded
+    with pytest.raises(pack_file.PackError, match=r"\[cite\] is format version 2"):
+        pack_file.load(write(tmp_path, cite(**{FL: ["MA.4.FR.2.2"]})))
+
+
+def test_an_items_file_may_say_its_format_version(tmp_path):
+    items = {"langs": ["en"], "item": [{"id": "a", "answer": "3", "check": "1 + 2", "text": {"en": "1 + 2"}}]}
+    assert pack_file.check_items(dict(items, format_version=2), "items")
+    with pytest.raises(pack_file.PackError, match="format_version = 9"):
+        pack_file.check_items(dict(items, format_version=9), "items")
+
+
+# --- Citing in version 2 ---------------------------------------------------------------------------------------------
+
+def test_a_version_two_pack_may_cite_more_than_six_codes_from_several_frameworks(tmp_path):
+    many = {FL: ["MA.4.FR.2.2", "MA.4.FR.2.1", "MA.4.FR.2.3", "MA.K12.MTR.2.1"], CA: ["4.NF.3.a", "4.NF.3.c", "4.NF.3.d", "MP.4"],
+            MA: ["4.NF.B.3.a"]}
+    loaded, citations = pack_file.load_cited(write(tmp_path, v2(cite(**many))))
+    groups = citations["groups"]
+    assert [group["framework"] for group in groups] == [FL, CA, MA], "grouped by framework in the kit's order"
+    assert [entry["code"] for entry in groups[1]["standards"]["codes"]] == ["4.NF.3.a", "4.NF.3.c", "4.NF.3.d"]
+    assert [entry["code"] for entry in groups[1]["practices"]["codes"]] == ["MP.4"]
+    assert loaded["benchmarks"] == ["MA.4.FR.2.2", "MA.4.FR.2.1", "MA.4.FR.2.3"] and loaded["practices"] == ["MA.K12.MTR.2.1"]
+
+
+def test_a_version_two_pack_is_warned_once_for_each_field_version_one_cites_in(tmp_path):
+    warnings = []
+    head = v2(cite(**{CA: ["4.NF.3.a"]})) + 'benchmarks = ["MA.4.FR.2.2"]\npractices = ["MA.K12.MTR.2.1"]\n'
+    _, citations = pack_file.load_cited(write(tmp_path, head), warnings=warnings)
+    assert len(warnings) == 2 and warnings[0].startswith("benchmarks is the format version 1 way") and "practices" in warnings[1]
+    assert [group["framework"] for group in citations["groups"]] == [FL, CA]
+    warnings = []
+    pack_file.load(write(tmp_path, 'benchmarks = ["MA.4.FR.2.2"]\n'), warnings=warnings)
+    assert warnings == [], "a version 1 pack is not warned"
+    with pytest.raises(pack_file.PackError, match=r"MA\.4\.FR\.2\.2 is cited twice"):
+        pack_file.load(write(tmp_path, v2(cite(**{FL: ["MA.4.FR.2.2"]})) + 'benchmarks = ["MA.4.FR.2.2"]\n'))
+
+
+def test_a_lesson_naming_its_benchmark_in_math_is_warned_in_version_two():
+    pack = {"format_version": 2, "cite": {FL: ["MA.4.FR.2.2"]}, "problem": [{"id": "p", "math": {"benchmark": "MA.4.FR.2.2"}}]}
+    warnings = []
+    pack_file._read_cited(pack, "pack.toml", warnings)
+    assert len(warnings) == 1 and warnings[0].startswith("math.benchmark is the format version 1 way")
+
+
+def test_the_grade_is_held_to_each_catalogs_levels(tmp_path):
+    with pytest.raises(pack_file.PackError, match=rf"none of the pack's standards is a grade 3 standard: 4\.NF\.3\.a is grade 4 \({CA}\)"):
+        pack_file.load(write(tmp_path, "grade = 3\n" + v2(cite(**{CA: ["4.NF.3.a"]}))))
+    assert pack_file.load(write(tmp_path, "grade = 4\n" + v2(cite(**{CA: ["4.NF.3.a"], MA: ["4.NF.B.3.a"]}))))
+    # A course's standard has no grade to be held to, and Florida's high school band is each of grades 9 to 12.
+    course = next(entry["code"] for entry in lookup.catalog(MA).entries if entry.get("course") and not entry.get("levels"))
+    assert pack_file.load(write(tmp_path, "grade = 3\n" + v2(cite(**{MA: [course]}))))
+    assert lookup.grade_and_citations(9, {FL: ["MA.912.AR.1.1"]}, 2, "the pack") is None
+    assert "is high school" in lookup.grade_and_citations(9, {FL: ["MA.912.AR.1.1"]}, 1, "the pack"), "version 1 is as it was"
+    # Pre-K content cites Florida's standards for four-year-olds.
+    assert lookup.grade_and_citations("PK", {EARLY: ["V.A.1"]}, 2, "the pack") is None
+    assert "pre-K standard" in lookup.grade_and_citations("PK", {FL: ["MA.K.NSO.1.1"]}, 2, "the pack")
+
+
+def test_the_same_code_in_two_frameworks_is_two_citations(tmp_path):
+    _, citations = pack_file.load_cited(write(tmp_path, "grade = 4\n" + v2(cite(**{CA: ["4.NF.3.a", "MP.1"], MA: ["4.NF.B.3.a", "MP.1"]}))))
+    ca, ma = citations["groups"]
+    assert ca["practices"]["codes"][0]["code"] == ma["practices"]["codes"][0]["code"] == "MP.1"
+    assert ca["standards"]["codes"][0] == {"code": "4.NF.3.a", "kind": "standard", "levels": ["4"],
+                                           "link": lookup.catalog(CA).link(lookup.catalog(CA).by_code["4.NF.3.a"])}, \
+        "California's wording is not carried: its terms are not settled"
+    assert ma["standards"]["codes"][0]["kind"] == "standard" and "summary" not in ma["standards"]["codes"][0]
+    assert ca["practices"]["codes"][0]["link"] != ma["practices"]["codes"][0]["link"]
+    assert ca["practices"]["heading"]["en"] == "California Standards for Mathematical Practice"
+    assert ma["practices"]["heading"]["en"] == "Massachusetts Standards for Mathematical Practice"
+    assert ca["practices"]["heading"]["es"] != ma["practices"]["heading"]["es"]
+
+
+def book(cited, chapters):
+    """A two-page book citing what is given, with a chapter for each page."""
+    page = '''
+[[problem]]
+id = "{id}"
+chapter = "{chapter}"
+answer = "4"
+check = 'figure.objects'
+figure = {{ objects = 4, as = "big star", row = 2 }}
+story = {{ en = "Stars on a high shelf." }}
+for_adult = {{ en = "Count with them." }}
+text = {{ en = "How many stars?" }}
+'''
+    heads = "".join(f'\n[[chapter]]\nid = "{cid}"\ntitle = {{ en = "{cid}" }}\n{line}' for cid, line in chapters)
+    return ('format_version = 2\ngrade = "K"\nsheet = "book"\nlangs = ["en"]\n' + cited + heads
+            + "".join(page.format(id=f"p{n}", chapter=cid) for n, (cid, _) in enumerate(chapters, 1)))
+
+
+def test_a_chapter_works_to_a_framework_and_code_together(tmp_path):
+    both = cite(**{CA: ["K.CC.1", "MP.1"], MA: ["K.CC.A.1", "MP.1"]})
+    good = book(both, [("one", cite(**{CA: ["K.CC.1"], MA: ["MP.1"]})), ("two", cite(**{MA: ["K.CC.A.1"]}))])
+    path = tmp_path / "pack.toml"
+    path.write_text(good, encoding="utf-8")
+    loaded, citations = pack_file.load_cited(path)
+    assert [(one["framework"], one["code"]) for one in citations["chapters"]["one"]] == [(CA, "K.CC.1"), (MA, "MP.1")]
+    assert "cite" not in loaded["chapter"][0] and "benchmarks" not in loaded["chapter"][0], "nothing of it goes to the engine"
+    # MP.1 is Massachusetts' in chapter one: California's MP.1 is not cited there, and a chapter cites only what the pack does.
+    path.write_text(book(cite(**{CA: ["K.CC.1"], MA: ["K.CC.A.1"]}),
+                         [("one", cite(**{CA: ["K.CC.1"], MA: ["MP.1"]})), ("two", cite(**{MA: ["K.CC.A.1"]}))]), encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match=r"Chapter one works to MP\.1, which the pack does not cite"):
+        pack_file.load(path)
+    # Where every chapter says what it works to, each standard the pack cites is some chapter's; a practice need not be.
+    path.write_text(book(both, [("one", cite(**{CA: ["K.CC.1"]})), ("two", "cite = {}\n")]), encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match=r"The pack cites K\.CC\.A\.1, and no chapter works to it"):
+        pack_file.load(path)
+    path.write_text(book(both, [("one", cite(**{CA: ["K.CC.1"]})), ("two", "")]), encoding="utf-8")
+    assert pack_file.load(path), "a chapter that says nothing leaves the pack's citations as they are"
+
+
+# --- Florida packs and plans as they were --------------------------------------------------------------------------
+
+SAMPLES = ["aquarium-surface-and-volume", "princess-drawing-book", "counting-to-five"]
+
+
+@node
+@pytest.mark.parametrize("sample", SAMPLES)
+def test_a_florida_pack_written_in_version_two_is_the_same_to_the_engine_and_on_its_page(tmp_path, sample):
+    source = ROOT / "samples" / sample / "pack.toml"
+    shutil.copytree(source.parent, tmp_path / sample, ignore=shutil.ignore_patterns("*.pdf", "*.gif", "*.html", "worksheet.png", "plan.png"))
+    old, new = tmp_path / sample / "pack.toml", tmp_path / sample / "pack-v2.toml"
+    new.write_text(mechanical(old.read_text(encoding="utf-8")), encoding="utf-8")
+    warnings = []
+    one, two = pack_file.load(old), pack_file.load(new, warnings=warnings)
+    assert warnings == []
+    assert one == two, "the math engine is handed the same pack"
+    assert not {"citations", "format_version", "cite"} & set(two)
+    pages = []
+    for path in (old, new):
+        page = build_page.build(str(path))
+        data = json.loads(re.search(r'id="kit-page">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
+        pages.append(data)
+    assert pages[0]["modes"] == pages[1]["modes"]
+    assert pages[0]["citations"]["groups"] == pages[1]["citations"]["groups"]
+    assert (pages[0]["citations"]["format_version"], pages[1]["citations"]["format_version"]) == (1, 2)
+    assert pages[1]["citations"]["kit"] == json.loads((ROOT / "plugins/teacher-kit/.claude-plugin/plugin.json").read_text())["version"]
+
+
+@node
+def test_the_math_engine_reading_a_pack_file_itself_refuses_version_two_by_name(tmp_path):
+    path = write(tmp_path, v2(cite(**{FL: ["MA.4.FR.2.2"]})))
+    plan = tmp_path / "plan.toml"
+    plan.write_text(f'format_version = 2\ncite = {{ "{FL}" = ["MA.5.FR.2.1"] }}\n', encoding="utf-8")
+    for command, file in (("validate", path), ("pack", path), ("plan", plan)):
+        done = subprocess.run(["node", str(ROOT / "src" / "math_engine.mjs"), command, str(file)], capture_output=True, text=True)
+        assert done.returncode != 0 and "format_version" in done.stdout + done.stderr, (command, done.stdout, done.stderr)
+
+
+@node
+def test_a_pack_citing_only_california_builds_with_nothing_of_floridas(tmp_path):
+    path = write(tmp_path, "grade = 4\n" + v2(cite(**{CA: ["4.NF.3.a", "MP.2"]})))
+    loaded = pack_file.load(path)
+    engine = pack_file.for_engine(loaded)
+    assert "benchmarks" not in engine and "practices" not in engine
+    page = build_page.build(str(path))
+    data = json.loads(re.search(r'id="kit-page">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
+    shown = json.dumps(data["modes"], ensure_ascii=False)
+    assert "Florida" not in shown and "MA.K12" not in shown and "B.E.S.T." not in shown
+    assert "California Common Core standards" in shown and "Estándares Common Core de California" in shown
+    assert "California Standards for Mathematical Practice" in shown
+    link = lookup.catalog(CA).link(lookup.catalog(CA).by_code["4.NF.3.a"])
+    assert link.startswith("https://") and json.dumps(link)[1:-1] in shown
+    # California's terms are not confirmed for printing its wording: its pages print the code and the link.
+    assert "joining and separating parts" not in shown
+
+
+def _plan(**changes):
+    from test_lesson_plan import plan
+    return plan(**changes)
+
+
+def test_a_plan_cites_in_version_two_and_needs_a_standard_beside_its_practices():
+    p = _plan(format_version=2, cite={FL: ["MA.5.FR.2.1", "MA.K12.MTR.2.1"]})
+    del p["benchmarks"], p["practices"]
+    assert lesson_plan.check(p)
+    only = _plan(format_version=2, cite={FL: ["MA.K12.MTR.2.1"], CA: ["MP.1"]})
+    del only["benchmarks"], only["practices"]
+    with pytest.raises(PlanError, match=r"needs at least one standard it teaches to.*A practice is how the work is done"):
+        lesson_plan.check(only)
+    assert lesson_plan.check(dict(only, standard=[{"from": "Our school", "text": "Add fractions."}]))
+    warnings = []
+    lesson_plan.check(_plan(format_version=2), warnings=warnings)
+    assert len(warnings) == 2
+
+
+def test_a_florida_plan_written_in_version_two_prints_the_same(tmp_path):
+    source = ROOT / "samples" / "aquarium-surface-and-volume" / "plan.toml"
+    text = source.read_text(encoding="utf-8")
+    old, new = tmp_path / "old" / "plan.toml", tmp_path / "new" / "plan.toml"
+    for path, body in ((old, text), (new, mechanical(text))):
+        path.parent.mkdir()
+        path.write_text(body, encoding="utf-8")
+        for asset in source.parent.glob("assets"):
+            shutil.copytree(asset, path.parent / "assets")
+    assert lesson_plan.body(lesson_plan.load(old)) == lesson_plan.body(lesson_plan.load(new))
+
+
+def test_a_plan_citing_two_frameworks_prints_each_under_its_own_heading():
+    p = _plan(format_version=2, langs=["en", "es"], cite={CA: ["5.NF.1", "MP.1"], FL: ["MA.5.FR.2.1"]})
+    del p["benchmarks"], p["practices"]
+    for key in ("title", "goal", "start", "support", "stretch", "next"):
+        p[key] = dict(p[key], es=p[key]["en"])
+    for key in ("success", "materials"):
+        p[key] = dict(p[key], es=p[key]["en"])
+    for step in p["step"]:
+        step["do"]["es"] = step["do"]["en"]
+        if "ask" in step:
+            step["ask"]["es"] = step["ask"]["en"]
+    for mistake in p["mistake"]:
+        mistake["seen"]["es"], mistake["move"]["es"] = mistake["seen"]["en"], mistake["move"]["en"]
+    p["check"]["text"]["es"] = p["check"]["text"]["en"]
+    page = lesson_plan.body(lesson_plan.check(p))
+    refs = page[page.index('class="plan-refs"'):]
+    florida, california = refs.index("Florida B.E.S.T. benchmarks"), refs.index("California Common Core standards")
+    assert florida < refs.index("MA.5.FR.2.1") < california < refs.index("5.NF.1") < refs.index("Thinking and reasoning practised") < refs.index("MP.1")
+    assert "Estándares Common Core de California" in refs and "Puntos de referencia B.E.S.T. de Florida" in refs
+
+
+# --- Packaging and the command line -------------------------------------------------------------------------------
+
+def test_the_plugin_carries_every_catalog_its_list_and_its_schema():
+    copies = ROOT / "plugins" / "teacher-kit" / "reference" / "standards"
+    for name in ["index.json", "schema.json"] + [f"{framework}.json" for framework in lookup.installed()]:
+        assert (copies / name).read_bytes() == (STANDARDS / name).read_bytes(), name
+
+
+def test_the_command_line_lists_the_frameworks_and_searches_one():
+    script = ROOT / "src" / "lookup.py"
+    listed = subprocess.run([sys.executable, str(script), "frameworks"], capture_output=True, text=True, check=True).stdout
+    assert [line.split()[0] for line in listed.splitlines()[:5]] == lookup.installed()
+    found = subprocess.run([sys.executable, str(script), "benchmark", "ratio", "--grade", "6", "--framework", CA],
+                           capture_output=True, text=True, check=True).stdout
+    assert found.startswith("6.RP.1  ") and f'cite = {{ "{CA}" = ["6.RP.1"] }}' in found
+    wrong = subprocess.run([sys.executable, str(script), "benchmark", "ratio", "--framework", "us-ny.math-2017"], capture_output=True, text=True)
+    assert wrong.returncode == 1 and "is not a framework the kit has" in wrong.stdout
+
+
+def test_the_schemas_name_the_format_versions_and_the_frameworks():
+    for schema in (pack_file.schema(), lesson_plan.schema()):
+        assert schema["format_versions"] == [1, 2] and schema["cite"]["frameworks"] == lookup.installed()

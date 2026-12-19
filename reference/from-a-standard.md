@@ -12,21 +12,32 @@ possible: put settings together to make what the standard and the teacher descri
 
 Work from the wording, not from a memory of it.
 
-- **Florida's B.E.S.T. mathematics, kindergarten to high school:** `lookup.py benchmark WORDS --grade N` prints the
-  codes with a one-line description, and `lookup.py links CODE` what each builds on and leads to. Cite the codes in
-  `benchmarks`. The search also gives each benchmark's Access Points, for students taught on Florida's alternate
-  standards, which are cited in `benchmarks` by their own codes, and Florida's thinking and reasoning practices
-  (`lookup.py benchmark MTR`), which are cited in `practices`.
-- **Florida's standards for four-year-olds:** `lookup.py benchmark WORDS --grade PK` prints the 23 Mathematical
-  Thinking standards for age 4 to kindergarten (Florida Division of Early Learning 2017). They are not B.E.S.T.
-  benchmarks: cite one in a `[[standard]]` table.
+The kit has the standards of some frameworks in catalogs: `lookup.py frameworks` lists them, each by the id a file
+cites it under. A pack or a plan in `format_version = 2` cites a catalog's codes in `[cite]`, under the framework's
+id; the kit checks each code against the catalog and links it to its source on the page.
+
+- **Florida's B.E.S.T. mathematics, kindergarten to high school** (`us-fl.best-math-2025`): `lookup.py
+  benchmark WORDS --grade N` prints the codes with a one-line description, and `lookup.py links CODE` what each builds on and
+  leads to. The search also gives each benchmark's Access Points, for students taught on Florida's alternate
+  standards, and Florida's thinking and reasoning practices (`lookup.py benchmark MTR`). All three are cited under
+  the same id; a practice is cited beside a standard.
+- **Florida's standards for four-year-olds** (`us-fl.early-learning-math-2017`): `lookup.py benchmark WORDS
+  --grade PK` prints the 23 Mathematical Thinking standards for age 4 to kindergarten (Florida Division of Early
+  Learning 2017).
+- **California, Massachusetts and Texas** (`us-ca.ccssm-2013`, `us-ma.frameworks-math-2017`,
+  `us-tx.teks-math-2025`): `lookup.py benchmark WORDS --framework ID --grade N` prints the codes with their wording.
+  A page prints California's and Massachusetts' codes and links and not their wording, whose terms are not settled.
+  Cite the edition the teacher works to: another edition of a framework is not one the kit has.
 - **Any other standard:** ask the teacher for its wording, or for the document, and cite it in a `[[standard]]`
   table: its code if it has one, whose it is, and its text. The kit holds no list of these and no program checks
   one, so never write a code or a wording from memory. A code that looks right and is wrong sends the teacher to
   the wrong standard. When the teacher only describes what they need, write their words as the text and leave the
   code out.
 
-`pack-format.md` shows the table under "Standards"; a plan takes the same table.
+A file that does not say `format_version` is format version 1: it cites Florida's B.E.S.T. codes in `benchmarks` and
+`practices`, and every other standard, Florida's for four-year-olds too, in a `[[standard]]` table.
+
+`pack-format.md` shows `[cite]` and the table under "Standards"; a plan takes the same.
 
 ## 2. Read what it asks the child to do
 
@@ -177,8 +188,8 @@ well, say what the kit cannot make and offer the nearest thing it can.
   has its sets and its spinners checked, and an open problem's key is held to its words. No program checks the
   wording of anything, what an activity or an open problem asks, or whether a child of that age can do what is
   asked. Build the page, look at every picture, and say which parts no program checked.
-- A standard cited in `[[standard]]` is printed as given. Say so, and ask the teacher to confirm the code and the
-  wording against their document.
+- A code in `[cite]` is checked against its framework's catalog; a standard cited in `[[standard]]` is printed as
+  given. Say so, and ask the teacher to confirm a `[[standard]]` table's code and wording against their document.
 - Say what the materials practise and which part of the standard they do not reach. One sheet rarely covers a
   whole standard.
 

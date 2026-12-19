@@ -28,23 +28,26 @@ SKILLS = KIT / "skills"
 PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "lookup.py", "privacy_scan.py", "web", "web/wasm/math_engine.wasm"]
 # What checks a few items given in a chat, with no page: check_answers.mjs --items, which reads them with pack_file.py.
 ITEMS = ["check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "pack_file.py", "lookup.py", "privacy_scan.py", "web/core.js", "web/wasm/math_engine.wasm"]
+# The standards catalogs, which lookup.py reads to check what a pack, a plan or an items file cites: every skill
+# whose scripts read a citation has them.
+STANDARDS = "standards"
 NEEDS = {
     "kit-check": (["env_check.py"], []),
-    "create-enrichment": (ITEMS, ["pack-format.md"]),
-    "create-lesson": (ITEMS, ["pack-format.md"]),
-    "spot-the-thinking": (ITEMS, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
+    "create-enrichment": (ITEMS, [STANDARDS, "pack-format.md"]),
+    "create-lesson": (ITEMS, [STANDARDS, "pack-format.md"]),
+    "spot-the-thinking": (ITEMS, [STANDARDS, "topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
     # A lesson and a story declare their math in the math engine's language too, so their skills read its guide.
-    "lesson-pack": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "animation-guide.md",
+    "lesson-pack": (PAGE, [STANDARDS, "topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "animation-guide.md",
                            "worksheet-types.md", "from-a-standard.md", "math-engine.md"]),
-    "challenge-set": (PAGE, ["best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
+    "challenge-set": (PAGE, [STANDARDS, "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
     # The guide to the math engine's language, with what checks a pack or items written in it.
-    "math-engine": (ITEMS, ["pack-format.md", "math-engine.md"]),
-    "story-lesson": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "math-engine.md"]),
-    "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md"]),
+    "math-engine": (ITEMS, [STANDARDS, "pack-format.md", "math-engine.md"]),
+    "story-lesson": (PAGE, [STANDARDS, "topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "math-engine.md"]),
+    "learner-plan": (["learner_plan.py", "lookup.py"], [STANDARDS, "topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md"]),
     "lesson-plan": (["lesson_plan.py", "pack_file.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "web", "web/wasm/math_engine.wasm"],
-                    ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "best-alignment.json", "NOTICE.md", "from-a-standard.md",
+                    [STANDARDS, "topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "best-alignment.json", "NOTICE.md", "from-a-standard.md",
                      "pack-format.md"]),
-    "standards-map": (["build_map.py", "lookup.py", "web/map.js", "web/map.css"], ["topics", "best-math.json", "best-access.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
+    "standards-map": (["build_map.py", "lookup.py", "web/map.js", "web/map.css"], [STANDARDS, "topics", "best-math.json", "best-access.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
 }
 
 

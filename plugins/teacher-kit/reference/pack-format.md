@@ -5,8 +5,9 @@ A pack is a TOML file validated by `scripts/pack_file.py` and built by `scripts/
 ## A complete small pack
 
 ```toml
+format_version = 2                 # the version of this format the pack is written in, before anything else: see "Standards"
 grade = 6                          # the grade level of the content, not the student's own grade ("PK" is pre-K, "K" kindergarten, 912 high school)
-benchmarks = ["MA.6.AR.3.3"]       # only codes that scripts/lookup.py returned. Any other standard: see "Standards" below
+cite = { "us-fl.best-math-2025" = ["MA.6.AR.3.3"] }   # each framework by its id, with codes scripts/lookup.py returned: see "Standards"
 langs = ["en"]                     # the language the students read: any code, one or two. See "Languages" below
 
 [theme]                            # any interest: here, baking. scripts/pack_file.py --schema lists the settings and built-in looks
@@ -137,7 +138,27 @@ en = [
 
 ## Standards
 
-Cite Florida B.E.S.T. codes returned by `lookup.py benchmark` in `benchmarks`. An access point, for a student taught on Florida's alternate standards, is cited there too, by its own code (`MA.5.NSO.2.AP.1`): `lookup.py benchmark` lists each benchmark's, and a code with `.AP` finds them. Florida's thinking and reasoning practices go in `practices`, beside the benchmarks: `practices = ["MA.K12.MTR.6.1"]`. `lookup.py benchmark MTR` lists the seven, and `lookup.py benchmark reasonableness` finds one by its words. The key prints them after the benchmarks, and a pack in a language other than English or Spanish gives the word that heads them, `practices`, in `[words.<code>]`. For Florida Pre-K (`lookup.py benchmark WORDS --grade PK`) or any non-Florida standard, cite it in `[[standard]]` using the teacher's exact wording—never write a code or wording from memory (omit `code` if none).
+A pack says first which version of this format it is written in: `format_version = 2`. It cites standards in `[cite]`, each framework by its id, edition and all, with the codes cited from it. Cite only codes that `lookup.py` returned, never a code from memory. `lookup.py frameworks` lists the frameworks the kit has, and `lookup.py benchmark WORDS --framework ID` finds a code in one of them (Florida's B.E.S.T. when `--framework` is left out). A pack may cite any number of codes, from one framework or several:
+
+```toml
+format_version = 2
+
+[cite]
+"us-fl.best-math-2025" = ["MA.6.AR.3.3", "MA.K12.MTR.6.1"]
+"us-ca.ccssm-2013" = ["6.EE.3", "MP.7"]
+```
+
+| Framework id | What it holds |
+|---|---|
+| `us-fl.best-math-2025` | Florida's B.E.S.T. benchmarks; their access points, for a student taught on Florida's alternate standards (`MA.5.NSO.2.AP.1`: `lookup.py benchmark` lists each benchmark's, and a code with `.AP` finds them); and Florida's seven thinking and reasoning practices (`lookup.py benchmark MTR` lists them, `lookup.py benchmark reasonableness` finds one by its words) |
+| `us-fl.early-learning-math-2017` | Florida's standards for four-year-olds: `lookup.py benchmark WORDS --grade PK` |
+| `us-ca.ccssm-2013` | California's Common Core standards and its Standards for Mathematical Practice (`MP.1` to `MP.8`) |
+| `us-ma.frameworks-math-2017` | Massachusetts' framework standards, a high school standard by its model course's code (`AI.A-SSE.A.1`), and its practices |
+| `us-tx.teks-math-2025` | Texas' TEKS, each student expectation by its rule (`§111.26(b)(2)(A)`) |
+
+The page prints what a pack cites grouped by framework, in the order above, each framework under its own heading with each code linked to its place in the source. A code is a framework's: California's `MP.1` and Massachusetts' `MP.1` are two citations. A practice is how the work is done, and is cited beside a standard; the key prints a framework's practices after its standards. California's and Massachusetts' terms for their wording are not settled, so a page prints their codes and links and not their words. Each catalog gives its headings in English and Spanish; a pack in another language gives the words that head them, `benchmarks` and `practices`, in `[words.<code>]`.
+
+A standard from anywhere else (another state's, a school's own) goes in `[[standard]]` with the teacher's exact wording, never a wording from memory (omit `code` if none). A name of a framework the kit does not have, an edition it does not have or a code its catalog does not hold is refused, and the message says which frameworks, editions or codes of that form it has.
 
 ```toml
 [[standard]]
@@ -146,7 +167,9 @@ from = "Common Core State Standards for Mathematics"   # whose standard it is
 text = "Understand the relationship between numbers and quantities; connect counting to cardinality."
 ```
 
-`grade` is the grade of the content, and a Florida benchmark is of one grade. A pack that states a grade cites at least one benchmark of that grade: `grade = 3` with only `MA.912.AR.1.2` is refused, since one of the two is wrong. Benchmarks of two grades may stand together, as a skill and the one it builds on do. No program can say whether a problem is the work its benchmark asks for, so `pack_file.py` prints each benchmark in short when the pack is well formed. Read each against the problems.
+`grade` is the grade of the content, and each catalog says which grades each of its standards is for. A pack that states a grade cites at least one standard of that grade: `grade = 3` with only `MA.912.AR.1.2` is refused, since one of the two is wrong. Standards of two grades may stand together, as a skill and the one it builds on do. A standard that is a high school course's and of no grade, as Massachusetts' and Texas' are, is not held to the grade, and a practice never is. No program can say whether a problem is the work its standard asks for, so `pack_file.py` prints each standard it cites when the pack is well formed. Read each against the problems.
+
+Format version 1 is a pack that does not say `format_version`. It cites Florida's codes in `benchmarks` (benchmarks and access points) and `practices`, a chapter in its own `benchmarks`, and has no `[cite]`; it is read as it always was, and Florida's standards for four-year-olds go in a `[[standard]]` table there. A version 2 pack may still use those fields and `math.benchmark`: each is read, with one warning on standard error, and format version 3 takes them out. A pack written in a newer format than the kit reads is refused with that alone, saying to update the kit. `pack_file.py --schema` lists the format versions and the frameworks.
 
 ## Languages
 
@@ -967,10 +990,11 @@ figure = { table = [[{ en = "cups", es = "tazas" }, 2, 4], [{ en = "eggs", es = 
 Define custom things under `[things.NAME]` (up to 24 per pack) on a `[-11, 11]` square using flat vector `parts` (1 to 48 back-to-front parts, each a path, a circle, or an oval; fills: `main`, `light`, `dark`, `white`, `ink`, `line`, `dashed`, named colours with optional `light`/`dark`, or `#RRGGBB` hex colours, each optionally preceded by `soft` for no-stroke shading/highlights hidden in outline colouring mode or `thin` for a finer 0.9px stroke; optional `tall`/`long` stretch interval), OR a single isolated raster stamp `image = "assets/elf.png"` (local PNG, JPEG or WebP next to the pack, `<= 350 KB`, inlined by `build_page.py` and stamped exact N times by the kit so every count stays code-verified). An `image` stamp may also theme a built-in illustrated object such as `duck`, `cat`, `frog`, `apple`, or `cup` so every object in a book shares one art style; geometric shapes and solids (`triangle`, `circle`, `cube`, `cone`, etc.) cannot be replaced. Add `outline = "assets/elf-outline.png"` (a black-and-white version) or vector `parts` if any problem asks the child to colour the thing in (`mark = "color"` or a colour name). Never draw or generate trademarked characters, logos, or real people.
 
 ```toml
+format_version = 2
 grade = "K"
 sheet = "young"
 langs = ["en"]
-benchmarks = ["MA.K.M.1.2"]
+cite = { "us-fl.best-math-2025" = ["MA.K.M.1.2"] }
 
 [title]
 en = "Taller and longer"
@@ -1038,10 +1062,11 @@ en = "Count the cupcakes. Circle the number."
 Use `sheet = "young"` for non-readers (`"PK"` or `"K"`; adult reads aloud; child circles `choices`, marks/joins/completes pictures with `key_figure`, draws with `open = true`, or writes one numeral with optional `unit`; 1–3 activities per page; `[for_adult]` guidance at foot).
 
 ```toml
+format_version = 2
 grade = "K"                        # "PK" for pre-K
 sheet = "young"
 langs = ["en"]
-benchmarks = ["MA.K.NSO.1.1"]      # for pre-K, a [[standard]] table in its place: see "Standards"
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1"] }   # for pre-K, "us-fl.early-learning-math-2017" = ["V.A.3"]: see "Standards"
 
 [title]
 en = "Count to five"
@@ -1096,10 +1121,11 @@ en = ["Four dots, one in a box. They need not start at the left."]
 A book adds a cover, chapters, and a story line and a note for the adult on each page:
 
 ```toml
+format_version = 2
 grade = "K"
 sheet = "book"
 langs = ["en"]                     # with ["en", "es"], one book in each: build_page.py --lang en, then --lang es
-benchmarks = ["MA.K.NSO.1.1", "MA.K.NSO.1.3"]
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1", "MA.K.NSO.1.3"] }
 
 [title]
 en = "Princess Lila's Royal Year"  # the cover's title
@@ -1114,12 +1140,12 @@ subtitle = { en = "Kindergarten math to count, draw and color" }   # at most 240
 [[chapter]]                        # the parts of the book, in order; the page for the adult lists each and its first page
 id = "count"
 title = { en = "Counting in the castle" }    # at most 60 characters, printed on the chapter's first page
-benchmarks = ["MA.K.NSO.1.1"]      # optional: the pack's codes its pages work to, at the foot of each
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1"] }   # optional: what of the pack's citations its pages work to, at the foot of each
 
 [[chapter]]
 id = "parade"
 title = { en = "The royal parade" }
-benchmarks = ["MA.K.NSO.1.3"]
+cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.3"] }
 
 [[problem]]
 id = "stars"
@@ -1141,11 +1167,11 @@ story = { en = "The animals march in a parade. The cat is first." }
 text = { en = "Circle the duck. Is it first, second or third?" }
 ```
 
-Where every chapter lists its benchmarks, together they cover all of the pack's. The cover's picture is either a `figure` (such as a `scene` of the pack's own things) or a local illustration `image = "assets/cover.png"` (PNG, JPEG or WebP, `<= 1.5 MB`, inlined by `build_page.py`, with optional `outline = "assets/cover-outline.png"` for the black-and-white colouring edition and optional `alt`). Any page of a book—or any `[[chapter]]` when `chapter_pages = true`—may also carry an optional storybook scene `art` (`image`, optional `outline`, optional `alt`) to accompany compact math diagrams like a number line, tracing row or number path (keep decorative story art free of conflicting countable groups; the finished answers grid shows only the math `figure`). Custom `[things.NAME]` stamps with `image` and `outline` work the same way throughout the book—including theming built-in objects like `duck`, `cat`, `frog` or `apple`—printing `outline` on coloring pages, `image` on colored answers, and `image` everywhere when `in_colour = true`. The book's characters are its own: draw or generate original characters, and never use a character from a book, a film or a toy. `story` and `for_adult` are optional on each page. Print the Book tab at 100%: each page is a sheet of paper. A pack in a language beyond English and Spanish gives `belongsTo`, `contents` and `answers` in `[words.<code>]`, and `forAdult` where a page has a note.
+A chapter cites only what the pack cites, framework and code together. Where every chapter says what it works to (`cite = {}` says none of it), together they cover every standard the pack cites; a practice needs no chapter. The cover's picture is either a `figure` (such as a `scene` of the pack's own things) or a local illustration `image = "assets/cover.png"` (PNG, JPEG or WebP, `<= 1.5 MB`, inlined by `build_page.py`, with optional `outline = "assets/cover-outline.png"` for the black-and-white colouring edition and optional `alt`). Any page of a book—or any `[[chapter]]` when `chapter_pages = true`—may also carry an optional storybook scene `art` (`image`, optional `outline`, optional `alt`) to accompany compact math diagrams like a number line, tracing row or number path (keep decorative story art free of conflicting countable groups; the finished answers grid shows only the math `figure`). Custom `[things.NAME]` stamps with `image` and `outline` work the same way throughout the book—including theming built-in objects like `duck`, `cat`, `frog` or `apple`—printing `outline` on coloring pages, `image` on colored answers, and `image` everywhere when `in_colour = true`. The book's characters are its own: draw or generate original characters, and never use a character from a book, a film or a toy. `story` and `for_adult` are optional on each page. Print the Book tab at 100%: each page is a sheet of paper. A pack in a language beyond English and Spanish gives `belongsTo`, `contents` and `answers` in `[words.<code>]`, and `forAdult` where a page has a note.
 
 ### Customizing layout (`[layout]`, CSS and `layout.js`)
 
-Any sheet may include a `[layout]` table with `orientation = "portrait" | "landscape"` (also settable via `build_page.py --orientation`), `one_per_page = true | false` (places the header and worked examples on Page 1 and each practice problem on its own full page, mirrored 1-to-1 on the answer key), `work_space = "grid" | "blank" | "lined" | "none"` (default `"grid"`; `"blank"` replaces the graph-paper grid with open white paper and updates directions accordingly), and an optional local stylesheet `css = "layout.css"` (`<= 64 KB`, self-contained with no `@import` or remote URLs; also settable via `build_page.py --css`). `[theme]` also accepts `strip = "none"` to omit the decorative bar under the masthead, and built pages automatically link cited Florida B.E.S.T. benchmarks and MTR practices to their official PDF page URLs.
+Any sheet may include a `[layout]` table with `orientation = "portrait" | "landscape"` (also settable via `build_page.py --orientation`), `one_per_page = true | false` (places the header and worked examples on Page 1 and each practice problem on its own full page, mirrored 1-to-1 on the answer key), `work_space = "grid" | "blank" | "lined" | "none"` (default `"grid"`; `"blank"` replaces the graph-paper grid with open white paper and updates directions accordingly), and an optional local stylesheet `css = "layout.css"` (`<= 64 KB`, self-contained with no `@import` or remote URLs; also settable via `build_page.py --css`). `[theme]` also accepts `strip = "none"` to omit the decorative bar under the masthead, and built pages link each cited code to its place in its framework's source.
 
 A book (`sheet = "book"`) also supports declarative layout options and a custom layout script in `[layout]`:
 - `style = "classic" | "storybook" | "playful" | "minimal"` (default `"classic"`).
@@ -1207,17 +1233,14 @@ Use `[[activity]]` (adult-led card: `title`, `goal`, `need`, `how`, optional `as
 No program checks whether a game works or a card teaches what its goal says; inspect the built page and never copy published games, boards, or characters.
 
 ```toml
+format_version = 2
 grade = "PK"
 sheet = "young"
 langs = ["en"]
+cite = { "us-fl.early-learning-math-2017" = ["V.A.3"] }   # Florida's standards for four-year-olds: see "Standards"
 
 [title]
 en = "Walk the path to 10"
-
-[[standard]]                       # a standard from outside the B.E.S.T. benchmarks: see "Standards"
-code = "V.A.3"
-from = "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017)"
-text = "Count objects set out in a row, one number for each object, to 15 and beyond."
 
 [[activity]]
 minutes = 15                       # about how long, if you want to say
@@ -1290,7 +1313,7 @@ math = { operation = "isolate", statement = "5/6<=-2/3*x", prompt = "words", gra
 
 Put the original expression on either side of the comparison. Use one real letter, exact numbers, parentheses and `+ - * /`. Write `3x`, `3(x-1)` or explicit products. Group fractional divisors as in `x/(2/3)`. Use `< <= > >=` or the corresponding inequality symbols. The two-step equations combine a shift with multiplication or division. Zero coefficients that leave no unknown are outside this lesson type.
 
-The math engine generates the text, work instruction, hints, solution, check, key and requested response from the statement. Omit those fields when authoring. A changed generated field fails verification. Use English, Spanish or both. The optional `variable`, `domain = "real"` and `benchmark` must agree with the problem. MA.7.AR.2.1 is the one-step inequality benchmark and MA.7.AR.2.2 is the two-step equation benchmark.
+The math engine generates the text, work instruction, hints, solution, check, key and requested response from the statement. Omit those fields when authoring. A changed generated field fails verification. Use English, Spanish or both. The optional `variable` and `domain = "real"` must agree with the problem. MA.7.AR.2.1 is the one-step inequality benchmark and MA.7.AR.2.2 is the two-step equation benchmark: cite the one the lesson works to in `[cite]`. `math` has no `benchmark` in format version 2; a format version 1 pack may name it there, and it must agree with the problem. A version 2 pack that still names it is read with a warning, and format version 3 takes it out.
 
 | Optional field inside `math` | What the learner does |
 |---|---|
@@ -1316,31 +1339,31 @@ Use `add`, `subtract`, `multiply`, `divide` or `subtract_from` with an exact ope
 
 #### Grade 8 equations, graphs and roots
 
-For Florida MA.8.AR.2, choose the operation that fits the original question. Keep both sides intact when the variable occurs on both sides. Include each requested benchmark in the pack's `benchmarks` list if that list is present.
+For Florida MA.8.AR.2, choose the operation that fits the original question. Keep both sides intact when the variable occurs on both sides. Cite each requested benchmark in the pack's `[cite]`, or in a format version 1 pack in its `benchmarks` list if that list is present.
 
 ```toml
 [[problem]]
 id = "compare"
 level = "practice"
 form = "direct"
-math = { operation = "isolate", statement = "2(x+1)=2x+3", benchmark = "MA.8.AR.2.1" }
+math = { operation = "isolate", statement = "2(x+1)=2x+3" }
 
 [[problem]]
 id = "ray"
 level = "practice"
 form = "backwards"
-math = { operation = "isolate", statement = "1/2>=-2/3(x-1)", graph = true, benchmark = "MA.8.AR.2.2" }
+math = { operation = "isolate", statement = "1/2>=-2/3(x-1)", graph = true }
 
 [[problem]]
 id = "roots"
 level = "practice"
 form = "direct"
-math = { operation = "power_roots", statement = "x^2=12", benchmark = "MA.8.AR.2.3" }
+math = { operation = "power_roots", statement = "x^2=12" }
 ```
 
 - Use a symbolic prompt for a multi-step equation. A proposed `simplify` step preserves each side. A `subtract_term` step subtracts a variable term from both sides. Give only its nonzero coefficient as `operand`. If the variable cancels, finish on a numerical equality. The math engine distinguishes one solution, all real numbers and no solution.
 - A two-step inequality needs `graph = true`. The student enters an isolated inequality and marks the endpoint, inclusion and direction. Use `symbols` or `words`. Keep the floor of the endpoint between −10,000 and 10,000.
-- For `power_roots` give a square equal to a nonnegative integer or a cube equal to an integer, with absolute value up to 4,294,967,295. Either side can contain the power. Use one ASCII letter, `^2` or `^3`. The lesson accepts `variable`, `domain = "real"` and `benchmark`. Omit `steps`, `prompt` and `graph`. The answer is a set of exact real values. For `x^2=12` both `±√12` and `-2√3, 2√3` work. A decimal approximation or a single positive root fails.
+- For `power_roots` give a square equal to a nonnegative integer or a cube equal to an integer, with absolute value up to 4,294,967,295. Either side can contain the power. Use one ASCII letter, `^2` or `^3`. The lesson accepts `variable` and `domain = "real"`, and in a format version 1 pack `benchmark`. Omit `steps`, `prompt` and `graph`. The answer is a set of exact real values. For `x^2=12` both `±√12` and `-2√3, 2√3` work. A decimal approximation or a single positive root fails.
 
 In JSON each `after` is an array of three separate strings, for example `["3x","=","3"]`. A saved certificate uses `"operand": null` for `swap` and `simplify`. In TOML omit that operand.
 
@@ -1897,7 +1920,7 @@ A message may name a JavaScript method, as the kit's own code names it. In a che
 
 ## Items without a page
 
-A few items given in a chat and not on a page (a guided item, a retry, a transfer check, the right answer a report gives) are checked the same way from an items file. `lines` comes first, before any `[[item]]`; each item is read as a problem is, with `text`, `answer` and `check`, and optionally `given`, `unit`, `show_as`, `figure`, `look_for`, `trap`, `choices`, `varies` with `wrong`, `within`, `cross_check` and `letters`; up to 12 items. A `letters` table before the first item holds for every item.
+A few items given in a chat and not on a page (a guided item, a retry, a transfer check, the right answer a report gives) are checked the same way from an items file. It may say `format_version`, as a pack does, and cites nothing. `lines` comes first, before any `[[item]]`; each item is read as a problem is, with `text`, `answer` and `check`, and optionally `given`, `unit`, `show_as`, `figure`, `look_for`, `trap`, `choices`, `varies` with `wrong`, `within`, `cross_check` and `letters`; up to 12 items. A `letters` table before the first item holds for every item.
 
 ```toml
 langs = ["en"]                     # optional: en if left out
@@ -1924,5 +1947,5 @@ The checks are written as in the section above. Run `node check_answers.mjs --it
 - **No real people:** varied invented names, never a student's name.
 - **Authentic world & bilingual parity:** every themed fact must be true; bilingual pairs must ask the exact same problem with the same numbers and units. The numbers and the units are compared for you; whether the two sentences mean the same is not.
 - **The check answers the question asked:** where the words of a problem of two numbers name the operation ("3 rows of 4", "how many more", "shared equally", the area or the perimeter of a rectangle), an answer that another operation gives is sent back as a `look`. A problem of several steps, or one whose words name no operation, is not read that way: a check can read every given, use the picture and agree with a second way, and still work out something the problem did not ask. Read the question, then read what the check returns.
-- **The benchmark is the work:** `pack_file.py` prints each benchmark in short. Read it against the problems.
+- **The standard is the work:** `pack_file.py` prints each standard the pack cites. Read it against the problems.
 - **Check disagreements:** solve a third way before changing an answer or check.

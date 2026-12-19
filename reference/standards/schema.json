@@ -38,6 +38,7 @@
       },
       "additionalProperties": false
     },
+    "text_on_pages": { "type": "boolean" },
     "entries": {
       "type": "array",
       "minItems": 1,
@@ -68,7 +69,10 @@
         "modeling": { "type": "boolean" },
         "ca_addition": { "type": "boolean" },
         "subchapter": { "type": "string" },
-        "adopted": { "type": "string" }
+        "adopted": { "type": "string" },
+        "url": { "type": "string", "pattern": "^https://" },
+        "parent": { "type": "string", "minLength": 1 },
+        "translations": { "$ref": "#/$defs/langText" }
       }
     }
   }
