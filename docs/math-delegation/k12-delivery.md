@@ -29,7 +29,7 @@ Gemini integrates engine changes. Only one writer at a time owns any shared file
 
 ## Working files for this session
 
-- Audit cases G1–G15 and inventory in `/tmp/kit-k12-challenge.OFa17t/{REPORT.md,coverage.tsv}`. D2 and D3 in `/tmp/kit-engine-depth.7Qd2Mk/REPORT.md`.
+- Audit cases G1–G15 and inventory in `/tmp/kit-k12-challenge.OFa17t/{REPORT,coverage.tsv}`. D2 and D3 in `/tmp/kit-engine-depth.7Qd2Mk/REPORT`.
 - Drafts and independent acceptance cases in `/tmp/kit-delivery.0XJfOe/{pi,review}`. These are temporary. Transfer verified evidence into repository-native files before closing a batch.
 - Use the [session handoff](../handoff-claude.md) for checkpoint status. Report actual test outcomes and remaining gaps at each checkpoint.
 

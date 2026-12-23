@@ -165,6 +165,9 @@ def test_every_guide_a_source_names_is_in_the_repo():
     for name in tracked:
         if name == "CHANGELOG.md" or name.startswith(("plugins/", "tests/fixtures/")):
             continue
+        # tests/test_build_docs.py names temporary fixture files written under tmp_path, not repo guides.
+        if name == "tests/test_build_docs.py":
+            continue
         if Path(name).suffix not in {".md", ".py", ".mjs", ".js", ".toml", ".json", ".rs", ".html", ".txt"}:
             continue
         path = ROOT / name
