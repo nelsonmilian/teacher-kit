@@ -280,11 +280,11 @@ EOF
 Run the Rust tests on clean HEAD without touching the shared worktree:
 
 ```sh
-rm -rf /tmp/kit-head
-mkdir -p /tmp/kit-head
-git archive HEAD | tar -x -C /tmp/kit-head
-cd /tmp/kit-head/rust
-CARGO_TARGET_DIR=/tmp/kit-head-target cargo test --workspace --offline
+rm -rf scratch/kit-head
+mkdir -p scratch/kit-head
+git archive HEAD | tar -x -C scratch/kit-head
+cd scratch/kit-head/rust
+CARGO_TARGET_DIR=scratch/kit-head-target cargo test --workspace --offline
 ```
 
 Find the wrapper definitions and prove they have no callers:

@@ -1,6 +1,6 @@
 # Teacher Kit CAS Simplification, Verified-Steps, and Deletion Plan
 
-*Evidence-based architecture audit and phased simplification plan (2026-12-20, planning only — no code changes). Prepared by Neon orchestrating three independent read-only `Gemini Helium (High)` audits (`eb1756aa-80e5-44af-b6e5-ce493a47a237`, `80cd682d-8223-4585-9707-5a2c11a0d199`, `a17f8618-d947-476e-8b25-af8dcf386f34`) plus Neon's direct code verification and isolated reproductions of `/tmp/swarm-review.lzvyRg/{id,correct,parts,probe}.py`.*
+*Evidence-based architecture audit and phased simplification plan (2026-12-20, planning only — no code changes). Prepared by Neon orchestrating three independent read-only `Gemini Helium (High)` audits (`eb1756aa-80e5-44af-b6e5-ce493a47a237`, `80cd682d-8223-4585-9707-5a2c11a0d199`, `a17f8618-d947-476e-8b25-af8dcf386f34`) plus Neon's direct code verification and isolated reproductions of `scratch/swarm-review/{id,correct,parts,probe}.py`.*
 
 ## Hard Invariants (What Does Not Change)
 
@@ -162,7 +162,7 @@ Measuring **actual working tree vs `HEAD` (`1568e6c`) including untracked files*
 
 ## 4. Phase 0: Mandatory Prerequisite Fixes (All 4 Reproduced in Isolation)
 
-Reproduced cleanly in an isolated temp directory from `/tmp/swarm-review.lzvyRg/{id,correct,parts,probe}.py` against current `math-engine` CLI and `math_engine.wasm`:
+Reproduced cleanly in an isolated temp directory from `scratch/swarm-review/{id,correct,parts,probe}.py` against current `math-engine` CLI and `math_engine.wasm`:
 
 | # | Bug & Isolated Repro | Exact Root Cause (`file:line`) | Concrete Fix |
 | --- | --- | --- | --- |
@@ -201,7 +201,7 @@ Reproduced cleanly in an isolated temp directory from `/tmp/swarm-review.lzvyRg/
 ### Phase 0 — Prerequisite Direct-JSON Correctness Fixes (Before Any New Features)
 - Fix P0.1 (version field allowlist + never drop failed version results), P0.2 (`given`-only template re-fill), P0.3 (strict `part` override length/type/field validation), and P0.4 (`langs`-order-independent `min_count` + per-lang `key_figure` checks).
 - Share `version_fields` and `version_part_fields` in `src/pack_rules.json`.
-- Add isolated fail-first regression controls in `tests/test_consolidation_contracts.py` reproducing all 4 `/tmp/swarm-review.lzvyRg/` failures across Python, native CLI `validate`/`pack`, and WASM `checkPackJson`.
+- Add isolated fail-first regression controls in `tests/test_consolidation_contracts.py` reproducing all 4 `scratch/swarm-review/` failures across Python, native CLI `validate`/`pack`, and WASM `checkPackJson`.
 
 ### Phase 1 — First Small Pilot: Strict Verified-Steps (`isolate` Gate + `add_like_fractions`)
 - **Scope (narrow & self-contained):**

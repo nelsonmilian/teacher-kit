@@ -6,7 +6,7 @@
   - Added an upfront experimental notice explaining that math content is reviewed by AI and automated checks rather than a teacher yet, and that formats and standards coverage may change.
 
 - **Completed legacy cleanup Step 5 and landed Item 4 verification fixes.**
-  - Removed the 8 top-level Florida `tests/applicability/*.tsv` files (1,075 N/A records; backed up under `/tmp/kit-delivery.0XJfOe/removed-legacy/legacy-step5/` with `SHA256SUMS`); `tests/applicability/{ca,ma,tx}/` remain. Florida matrix N/A is now `0`.
+  - Removed the 8 top-level Florida `tests/applicability/*.tsv` files (1,075 N/A records; backed up under `scratch/removed-legacy/legacy-step5/` with `SHA256SUMS`); `tests/applicability/{ca,ma,tx}/` remain. Florida matrix N/A is now `0`.
   - Removed `legacy_direct_pack_names` from `tools/standard_audit/discovery.py` and `us-fl.best-math-2025.manifest.json`, and listed all 454 Florida packs explicitly under `pack_files`.
   - Fixed `tools/standard_audit/example_report.mjs` to check `said.derivation?.target === 0` for `power_roots_zero` (restoring `["power_roots", "power_roots_zero"]` in `test_example_contract.py`), strengthened `test_a_required_graph_cannot_be_closed_in_pack`, updated stale 272-pack doc counts (`1,401` problems / `1,061` checked / `340` reader-judged / `1,874` refs to `98` claims / `3`–`10` per pack), and updated `tests/test_pilot_in_browser.py` to expect `"equivalent equation"` for `equation` form hints (`web/onscreen_draw.js`).
 

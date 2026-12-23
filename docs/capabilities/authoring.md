@@ -14,8 +14,8 @@
 
 ## Try one change
 
-1. Copy the [garden pack](../../samples/garden-graphs/pack.toml) to `/tmp/garden.toml`. In the worked example change the corn count from 10 to 12 while leaving squash at 8. Keep the old stated answer.
-2. Run `node src/check_answers.mjs /tmp/garden.toml` from the repository root. It exits with status 1 and reports “The pack states 18 but check gives 20.”
+1. Copy the [garden pack](../../samples/garden-graphs/pack.toml) to `scratch/garden.toml`. In the worked example change the corn count from 10 to 12 while leaving squash at 8. Keep the old stated answer.
+2. Run `node src/check_answers.mjs scratch/garden.toml` from the repository root. It exits with status 1 and reports “The pack states 18 but check gives 20.”
 3. Set the answer to 20 and update both lines in `[example.steps]` that mention the old values. Run the check again. It should exit with status 0.
 4. Build the page and compare the picture with the key. The builder can produce HTML even when a check fails. Look in the page’s checks panel before sharing it.
 

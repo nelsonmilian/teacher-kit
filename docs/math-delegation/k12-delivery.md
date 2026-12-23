@@ -29,8 +29,8 @@ Gemini integrates engine changes. Only one writer at a time owns any shared file
 
 ## Working files for this session
 
-- Audit cases G1–G15 and inventory in `/tmp/kit-k12-challenge.OFa17t/{REPORT,coverage.tsv}`. D2 and D3 in `/tmp/kit-engine-depth.7Qd2Mk/REPORT`.
-- Drafts and independent acceptance cases in `/tmp/kit-delivery.0XJfOe/{pi,review}`. These are temporary. Transfer verified evidence into repository-native files before closing a batch.
+- Audit cases G1–G15 and inventory in `scratch/kit-k12-challenge/{REPORT,coverage.tsv}`. D2 and D3 in `scratch/kit-engine-depth/REPORT`.
+- Drafts and independent acceptance cases in `scratch/{pi,review}`. These are temporary. Transfer verified evidence into repository-native files before closing a batch.
 - Use the [session handoff](../handoff-claude.md) for checkpoint status. Report actual test outcomes and remaining gaps at each checkpoint.
 
 ## Current goal (2026-12-23)
@@ -38,11 +38,11 @@ Gemini integrates engine changes. Only one writer at a time owns any shared file
 Ultimate goal: Teacher Kit is usable for age 3-5 (Florida Early Learning, 23 standards) and Florida K-8 (298 standards). Usable means a teacher can choose any of these standards and print a worksheet whose answers the kit checks where it checks them, or honest rubric criteria where it does not; every standard has a disposition; no legacy cruft blocks the product; the gate is green. Human sign-off stays pending until a human reviewer signs. Florida high school, CA, MA and TX remain frozen.
 
 Legacy cleanup order (started 2026-12-23):
-1. Remove the legacy free-text Florida verification-matrix rows (done: 63 top-level tests/verification/*.tsv backed up under /tmp/kit-delivery.0XJfOe/removed-legacy/legacy-matrix-rows/; FL matrix now 0 cases).
+1. Remove the legacy free-text Florida verification-matrix rows (done: 63 top-level tests/verification/*.tsv backed up under scratch/removed-legacy/legacy-matrix-rows/; FL matrix now 0 cases).
 2. Remove the legacy Florida map bookmarks and the teacher_reviewed alias (done: landed legacy-map-bookmarks and legacy-teacher-reviewed-alias patches; web/map.js synced to plugins).
-3. Migrate Florida review data to tools/standard_audit/frameworks/us-fl.best-math-2025.review.json and add us-fl.best-math-2025.attestations.json; then remove the legacy:florida review adapter and tools/standard_audit/reviewed.py (done: Patches 3a–3d landed; reviewed.py backed up under /tmp/kit-delivery.0XJfOe/removed-legacy/legacy-fl-review/).
+3. Migrate Florida review data to tools/standard_audit/frameworks/us-fl.best-math-2025.review.json and add us-fl.best-math-2025.attestations.json; then remove the legacy:florida review adapter and tools/standard_audit/reviewed.py (done: Patches 3a–3d landed; reviewed.py backed up under scratch/removed-legacy/legacy-fl-review/).
 4. Convert the 5 legacy generated lessons (MA.7.AR.2.1, MA.7.AR.2.2, MA.8.AR.2.1, MA.8.AR.2.2, MA.8.AR.2.3) to ordinary worksheet packs and detach/remove the legacy lesson audit path (done: 5 packs with 18 checked + 4 open problems backed by `example_report.mjs` solver certificates, `legacy_lesson_fixtures` and legacy lesson audit code removed; `tests/fixtures/ma7_linear.toml` and `ma8_ar2.toml` kept on disk for engine/page tests of `math = {operation = ...}`).
-5. Remove the Florida top-level N/A rows (tests/applicability/*.tsv) and the remaining legacy manifest knob (`legacy_direct_pack_names`) (done: 8 top-level `tests/applicability/*.tsv` backed up with `SHA256SUMS` under `/tmp/kit-delivery.0XJfOe/removed-legacy/legacy-step5/` and removed; `legacy_direct_pack_names` removed from `discovery.py` and FL manifest; all 454 FL packs listed explicitly under `pack_files`; FL matrix N/A now 0).
+5. Remove the Florida top-level N/A rows (tests/applicability/*.tsv) and the remaining legacy manifest knob (`legacy_direct_pack_names`) (done: 8 top-level `tests/applicability/*.tsv` backed up with `SHA256SUMS` under `scratch/removed-legacy/legacy-step5/` and removed; `legacy_direct_pack_names` removed from `discovery.py` and FL manifest; all 454 FL packs listed explicitly under `pack_files`; FL matrix N/A now 0).
 
 Not in scope: human review (needs registered people), release proof restamp (needs owner approval), Florida high school, CA, MA and TX (frozen by owner).
 

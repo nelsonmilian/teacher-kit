@@ -18,7 +18,7 @@
 From the repository root, run the following with the project Python environment active and Node available.
 
 ```sh
-python3 src/build_page.py samples/garden-graphs/pack.toml --out /tmp/teacher-kit-garden.html
+python3 src/build_page.py samples/garden-graphs/pack.toml --out scratch/teacher-kit-garden.html
 ```
 
 Open the HTML file and compare the worksheet with the key. The example’s graph uses increments of two. The corn and squash bars should reach 10 and 8, and the key should show 18. Check print preview for clipped axis labels. A correct numeric answer alone cannot detect a cropped graph.
