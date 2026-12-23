@@ -228,7 +228,21 @@ def test_matrix_filters_and_offline_evidence_in_chrome(tmp_path):
     <script>
     (() => {
       const root = document.documentElement;
-      const check = (ok, name) => { if (ok) root.setAttribute("data-kit-" + name, "yes"); };
+      const check = (ok, name) => { root.setAttribute("data-kit-" + name, ok ? "yes" : "no"); };
+      const waitFor = (cond, cb, timeout = 3000) => {
+        const start = Date.now();
+        let elapsed = 0;
+        const timer = setInterval(() => {
+          elapsed += 16;
+          if (cond()) {
+            clearInterval(timer);
+            cb(true);
+          } else if (Date.now() - start >= timeout || elapsed >= timeout) {
+            clearInterval(timer);
+            cb(false);
+          }
+        }, 16);
+      };
       const find = (id, value) => {
         document.getElementById(id).value = value;
         document.getElementById(id).dispatchEvent(new Event("input", {bubbles:true}));
@@ -246,8 +260,9 @@ def test_matrix_filters_and_offline_evidence_in_chrome(tmp_path):
       check(document.querySelector("#helper").selectedOptions[0].parentNode.label === "Methods" &&
         document.querySelector("#example").textContent.includes("[[1,4],[2,5],[3,6]]"), "method");
       document.querySelector(".reset").click();
-      setTimeout(() => {
-        check(table.rows.length === 635, "reset");
+      waitFor(() => table.rows.length === 635, ok => {
+        check(ok, "reset");
+        if (!ok) return;
         find("grade", "6");
         find("search", "MA.6.AR.1.4");
         find("form", "direct");
@@ -258,11 +273,11 @@ def test_matrix_filters_and_offline_evidence_in_chrome(tmp_path):
         find("status", "review");
         check(table.rows.length === 0 && !document.querySelector("#empty").hidden, "empty");
         document.querySelector(".reset").click();
-        setTimeout(() => {
+        waitFor(() => table.rows.length === 635 && document.querySelector("#empty").hidden, resetOk => {
           find("status", "na");
-          check(table.rows.length === 0 && !document.querySelector("#empty").hidden, "nona");
-        }, 100);
-      }, 100);
+          check(resetOk && table.rows.length === 0 && !document.querySelector("#empty").hidden, "nona");
+        });
+      });
     })();
     </script>
     """
@@ -280,7 +295,21 @@ def test_matrix_filters_and_offline_evidence_in_chrome(tmp_path):
     <script>
     (() => {
       const root = document.documentElement;
-      const check = (ok, name) => { if (ok) root.setAttribute("data-kit-" + name, "yes"); };
+      const check = (ok, name) => { root.setAttribute("data-kit-" + name, ok ? "yes" : "no"); };
+      const waitFor = (cond, cb, timeout = 3000) => {
+        const start = Date.now();
+        let elapsed = 0;
+        const timer = setInterval(() => {
+          elapsed += 16;
+          if (cond()) {
+            clearInterval(timer);
+            cb(true);
+          } else if (Date.now() - start >= timeout || elapsed >= timeout) {
+            clearInterval(timer);
+            cb(false);
+          }
+        }, 16);
+      };
       const find = (id, value) => {
         document.getElementById(id).value = value;
         document.getElementById(id).dispatchEvent(new Event("input", {bubbles:true}));
@@ -290,32 +319,47 @@ def test_matrix_filters_and_offline_evidence_in_chrome(tmp_path):
         document.querySelector("#detail").textContent.includes("Rust / WASM · Pass") &&
         document.querySelector("#detail").textContent.includes("13/2"), "example");
       document.querySelector("button.close").click();
-      find("status", "mixed");
-      check(table.rows.length > 0 && table.querySelector("button.pass.mixed:not(.dim)"), "partial");
-      find("status", "rubric");
-      check(table.rows.length === Number(document.getElementById("rubric").innerText.trim()) &&
-        table.querySelector("button.review:not(.dim)") && table.querySelector("button.pass.mixed:not(.dim)"), "rubric");
-      find("status", "");
-      find("grade", "6");
-      find("search", "6.SP.5.c");
-      find("form", "direct");
-      find("status", "pass");
-      check(table.rows.length === 1 && table.querySelector("button").matches(".pass:not(.dim)"), "filter");
-      find("status", "review");
-      check(table.rows.length === 0 && !document.querySelector("#empty").hidden, "empty");
-      document.querySelector(".reset").click();
-      setTimeout(() => {
-        table.querySelector("button.review").click();
-        setTimeout(() => {
-          check(!!document.querySelector("dialog[open] .rubric"), "review");
-          document.querySelector("button.close").click();
-          find("status", "na");
-          const naBtn = table.querySelector("button.na:not(.dim)");
-          check(table.rows.length === NA_ROWS && !!naBtn, "nafilter");
-          naBtn.click();
-          setTimeout(() => check(!!document.querySelector("dialog[open] .na-note"), "nadetail"), 100);
-        }, 100);
-      }, 100);
+      waitFor(() => !document.querySelector("dialog[open]") && !location.hash, closed1 => {
+        if (!closed1) { check(false, "partial"); return; }
+        find("status", "mixed");
+        check(table.rows.length > 0 && table.querySelector("button.pass.mixed:not(.dim)"), "partial");
+        find("status", "rubric");
+        check(table.rows.length === Number(document.getElementById("rubric").innerText.trim()) &&
+          table.querySelector("button.review:not(.dim)") && table.querySelector("button.pass.mixed:not(.dim)"), "rubric");
+        find("status", "");
+        find("grade", "6");
+        find("search", "6.SP.5.c");
+        find("form", "direct");
+        find("status", "pass");
+        check(table.rows.length === 1 && table.querySelector("button").matches(".pass:not(.dim)"), "filter");
+        find("status", "review");
+        check(table.rows.length === 0 && !document.querySelector("#empty").hidden, "empty");
+        document.querySelector(".reset").click();
+        waitFor(() => table.rows.length > 0 && !!table.querySelector("button.review"), ready => {
+          if (!ready) { check(false, "review"); return; }
+          table.querySelector("button.review").click();
+          waitFor(() => !!document.querySelector("dialog[open] .rubric"), revOk => {
+            check(revOk, "review");
+            if (!revOk) return;
+            document.querySelector("button.close").click();
+            waitFor(() => !document.querySelector("dialog[open]") && !location.hash, closed2 => {
+              if (!closed2) {
+                check(false, "nafilter");
+                check(false, "nadetail");
+                return;
+              }
+              find("status", "na");
+              const naBtn = table.querySelector("button.na:not(.dim)");
+              check(table.rows.length === NA_ROWS && !!naBtn, "nafilter");
+              if (!naBtn) { check(false, "nadetail"); return; }
+              naBtn.click();
+              waitFor(() => !!document.querySelector("dialog[open] .na-note"), naOk => {
+                check(naOk, "nadetail");
+              });
+            });
+          });
+        });
+      });
     })();
     </script>
     """.replace("NA_ROWS", str(len({entry["code"] for entry in ca_data["notApplicable"]})))
