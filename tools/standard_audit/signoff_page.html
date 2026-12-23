@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teacher Kit · Human sign-off</title>
+<style>
+:root{color-scheme:light;--ink:#173533;--muted:#465e5c;--teal:#096053;--wash:#e4f3ed;--paper:#f6f5ee;--rule:#d7e1dc;--sand:#fff2d0;--white:#fff;--amber:#844411;--err:#8a2c17;--err-bg:#fbeae5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.48 system-ui,sans-serif}
+main{width:min(1320px,96%);margin:auto;padding:18px 0 56px}
+header,.row,.chips,.actions-bar,.preview-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header{justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #c0d1c8;font-size:.85rem}
+header b,.eyebrow{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--teal)}
+h1{font:400 clamp(1.7rem,3.6vw,2.5rem)/1.12 Georgia,serif;letter-spacing:-.02em;margin:16px 0 8px}
+h2{font:400 1.4rem/1.2 Georgia,serif;margin:0 0 6px}
+h3{font-size:1.02rem;margin:0}
+h4{font-size:.76rem;text-transform:uppercase;letter-spacing:.09em;color:var(--teal);margin:0 0 4px}
+p{margin:0 0 8px;max-width:85ch}
+.notice{background:var(--sand);border:1px solid #e6d19a;border-radius:10px;padding:12px 14px;margin:12px 0;font-size:.9rem}
+.notice strong{color:var(--amber)}
+.signer{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;margin:12px 0}
+.signer label,.field{display:grid;gap:4px;font-size:.84rem;font-weight:600}
+input[type=text],input[type=search],input[type=date],textarea,select{font:inherit;font-weight:400;background:var(--white);color:var(--ink);border:1px solid #aebfb9;border-radius:7px;padding:8px 10px;width:100%}
+textarea{min-height:62px;resize:vertical}
+button{font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;background:var(--white);color:var(--ink);border:1px solid #aebfb9;border-radius:7px;padding:8px 12px}
+button:hover{border-color:var(--teal);background:var(--wash)}
+button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+button.primary:hover{background:#074b41}
+button.warn{border-color:#d4997a;color:var(--err)}
+button.warn:hover{background:var(--err-bg)}
+button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+:focus-visible{outline:3px solid #d98032;outline-offset:2px}
+.warn-msg{color:var(--err);background:var(--err-bg);border-radius:7px;padding:6px 10px;font-size:.85rem;margin-top:6px}
+.ok-msg{color:#085447;background:var(--wash);border-radius:7px;padding:6px 10px;font-size:.85rem;margin-top:6px}
+.grid{display:grid;grid-template-columns:minmax(230px,24%) minmax(0,1fr);gap:16px;align-items:start;margin-top:14px}
+aside,.panel{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:14px;min-width:0}
+aside{position:sticky;top:10px}
+#stdList{max-height:62vh;overflow:auto;display:grid;gap:4px;margin-top:8px}
+#stdList button{display:grid;grid-template-columns:1fr auto;gap:2px 6px;text-align:left;width:100%;border-color:transparent;padding:8px 9px}
+#stdList button[aria-current=true]{background:var(--wash);border-color:var(--teal)}
+.chip{background:#eef2ef;border-radius:5px;font:500 .78rem/1.35 system-ui;padding:2px 7px;white-space:nowrap}
+.chip.ok{background:var(--wash);color:#085447}
+.chip.fix{background:var(--err-bg);color:var(--err)}
+.chip.wait{background:var(--sand);color:var(--amber)}
+.meta{background:#fbfaf5;border:1px solid var(--rule);border-radius:9px;padding:11px 13px;margin:10px 0}
+.preview-box{margin:12px 0;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:#fff}
+.preview-head{padding:8px 12px;background:#f4f7f5;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+iframe.sheet-frame{width:100%;height:420px;border:0;display:block;background:#fff}
+.problem{border:1px solid var(--rule);border-radius:10px;padding:14px;margin:14px 0;background:#fff}
+.problem.approved{border-left:5px solid var(--teal)}
+.problem.needs_fix{border-left:5px solid var(--err)}
+.quotable{background:#f7faf8;border:1px dashed #b9cec7;border-radius:7px;padding:8px 10px;margin:4px 0 8px;user-select:text}
+.quotable ul,.quotable ol{margin:4px 0;padding-left:1.3em}
+.ticks{display:grid;gap:6px;margin:10px 0;padding:10px;background:#fbfaf5;border-radius:8px}
+.ticks label{display:flex;align-items:flex-start;gap:8px;font-size:.9rem;font-weight:500;cursor:pointer}
+.action-box{border-top:1px dashed var(--rule);padding-top:10px;margin-top:10px}
+.small{font-size:.82rem;color:var(--muted)}
+code{font:.84em ui-monospace,monospace;background:#eef2ef;border-radius:4px;padding:1px 5px}
+.export-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:10px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}aside{position:static}#stdList{max-height:220px}}
+</style>
+<main>
+<header><b>Teacher Kit &nbsp;/&nbsp; Human sign-off</b><span id="fwLabel"></span></header>
+<h1>Review and sign off standards</h1>
+<div class="notice">
+  <strong>Public record &amp; meaning of a signature.</strong>
+  Your reviewer name, date, provenance, and notes will be published in a public repository — choose the name you want shown and <strong>do not mention students</strong>.
+  A signature means a real person read the problem and confirmed it matches the standard; it does not mean the problem was tried with children.
+  Nothing is pre-ticked or pre-quoted, and this page never writes to the repository: download <code>answers.json</code> and run <code>signoff.py --apply</code>.
+</div>
+<section class="signer" aria-label="Signer details">
+  <label>Reviewer name (must be pre-registered)
+    <input type="text" id="signerName" placeholder="Your registered public name">
+  </label>
+  <label>Review date (YYYY-MM-DD)
+    <input type="date" id="signerDate">
+  </label>
+  <label>Provenance (where and how you reviewed)
+    <input type="text" id="signerProv" placeholder="e.g. Florida classroom reading session, desk copy">
+  </label>
+</section>
+<div id="signerWarn" class="warn-msg" hidden></div>
+<div class="export-bar">
+  <div class="row">
+    <span class="chip" id="progSummary"></span>
+    <span class="small" id="saveStatus">Saved locally in this browser.</span>
+  </div>
+  <div class="row">
+    <button type="button" id="clearLocal">Clear local draft</button>
+    <button type="button" class="primary" id="downloadBtn">Download answers.json</button>
+  </div>
+</div>
+<div class="grid">
+  <aside>
+    <h4>Standards</h4>
+    <input type="search" id="stdSearch" placeholder="Filter codes or text">
+    <select id="stdFilter" style="margin-top:6px" aria-label="Filter by status">
+      <option value="">All standards</option>
+      <option value="pending">Needs review</option>
+      <option value="done">All approved</option>
+      <option value="fix">Has needs-a-fix</option>
+    </select>
+    <div id="stdList"></div>
+  </aside>
+  <section class="panel" id="detail"></section>
+</div>
+</main>
+<script>
+"use strict";
+const DATA = /*DATA*/;
+const $ = id => document.getElementById(id);
+const STORAGE_KEY = "teacher-kit-signoff:" + DATA.framework + ":" + DATA.edition;
+const BLOCKED_RE = new RegExp("(?:curriculum-alignment-audit|evidence-gate|" + DATA.blocked_words.map(w => "\\b" + w + "\\b").join("|") + ")", "i");
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const norm = s => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+const make = (tag, text, cls) => { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (cls) el.className = cls; return el; };
+
+function blockedHint(field, val) {
+  const m = String(val || "").match(BLOCKED_RE);
+  if (!m) return null;
+  return field + " contains blocked word \"" + m[0] + "\" (tool/generic words like system, audit, self, Claude, Pi, Bot are refused). Reword " + field + ".";
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (_) {}
+  return { signer: { name: "", date: "", provenance: "" }, drafts: {}, decisions: {} };
+}
+let STATE = loadState();
+if (!STATE.signer) STATE.signer = { name: "", date: "", provenance: "" };
+if (!STATE.drafts) STATE.drafts = {};
+if (!STATE.decisions) STATE.decisions = {};
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+    $("saveStatus").textContent = "Saved locally in this browser.";
+  } catch (_) {
+    $("saveStatus").textContent = "Could not persist in localStorage; keep this tab open until you download.";
+  }
+}
+
+const dKey = (code, pid) => code + "::" + pid;
+function getDraft(code, pid, prob) {
+  const k = dKey(code, pid);
+  if (!STATE.drafts[k]) {
+    const findings = {};
+    for (const act of prob.actions) findings[act] = { prompt_quote: "", rubric_quote: "" };
+    STATE.drafts[k] = {
+      ticks: { prompt_matches_action: false, form_matches_prompt: false, rubric_criteria: false },
+      findings,
+      note: "",
+      reason: ""
+    };
+  }
+  return STATE.drafts[k];
+}
+
+function checkSigner() {
+  const msgs = [];
+  const n = STATE.signer.name.trim(), p = STATE.signer.provenance.trim(), d = STATE.signer.date.trim();
+  if (n) { const h = blockedHint("Reviewer name", n); if (h) msgs.push(h); }
+  if (p) { const h = blockedHint("Provenance", p); if (h) msgs.push(h); }
+  if (d && !DATE_RE.test(d)) msgs.push("Date must use YYYY-MM-DD format.");
+  const box = $("signerWarn");
+  if (msgs.length) { box.textContent = msgs.join(" "); box.hidden = false; }
+  else { box.hidden = true; box.textContent = ""; }
+}
+
+function validateProblemDraft(std, prob, draft) {
+  const errs = [];
+  const name = STATE.signer.name.trim(), date = STATE.signer.date.trim(), prov = STATE.signer.provenance.trim();
+  if (name.length < 3) errs.push("Enter your registered reviewer name (at least 3 characters).");
+  else { const h = blockedHint("Reviewer name", name); if (h) errs.push(h); }
+  if (!DATE_RE.test(date)) errs.push("Enter review date (YYYY-MM-DD).");
+  if (prov.length < 6) errs.push("Enter provenance (at least 6 characters).");
+  else { const h = blockedHint("Provenance", prov); if (h) errs.push(h); }
+  if (!draft.ticks.prompt_matches_action) errs.push("Tick: prompt matches action.");
+  if (!draft.ticks.form_matches_prompt) errs.push("Tick: form matches prompt.");
+  if (prob.open && !draft.ticks.rubric_criteria) errs.push("Tick: rubric criteria checked.");
+  const pNorm = norm(prob.prompt);
+  const rNorm = norm((prob.look_for || []).join(" "));
+  for (const act of prob.actions) {
+    const f = draft.findings[act] || { prompt_quote: "", rubric_quote: "" };
+    const pq = String(f.prompt_quote || "").trim();
+    if (pq.length < 12) errs.push("Action \"" + act + "\": prompt quote must be at least 12 characters.");
+    else if (!pNorm.includes(norm(pq))) errs.push("Action \"" + act + "\": prompt quote not found in prompt.");
+    if (prob.open) {
+      const rq = String(f.rubric_quote || "").trim();
+      if (rq.length < 12) errs.push("Action \"" + act + "\": look-for quote must be at least 12 characters.");
+      else if (!rNorm.includes(norm(rq))) errs.push("Action \"" + act + "\": look-for quote not found in look-for list.");
+    }
+  }
+  return errs;
+}
+
+function effectiveStatus(code, prob) {
+  const dec = (STATE.decisions[code] || {})[prob.id];
+  if (dec) return dec.decision;
+  return prob.status === "approved" ? "approved" : "pending";
+}
+
+function standardCounts(std) {
+  let ok = 0, fix = 0;
+  for (const p of std.problems) {
+    const st = effectiveStatus(std.code, p);
+    if (st === "approved") ok++;
+    else if (st === "needs_fix") fix++;
+  }
+  return { ok, fix, total: std.problems.length };
+}
+
+function renderSummary() {
+  let stdDone = 0, pOk = 0, pFix = 0, pAll = 0;
+  for (const std of DATA.standards) {
+    const c = standardCounts(std);
+    pOk += c.ok; pFix += c.fix; pAll += c.total;
+    if (c.ok === c.total && c.total > 0) stdDone++;
+  }
+  $("progSummary").textContent = stdDone + " / " + DATA.standards.length + " standards approved · " + pOk + " / " + pAll + " problems approved" + (pFix ? " · " + pFix + " needs a fix" : "");
+}
+
+let selectedCode = DATA.standards.length ? DATA.standards[0].code : "";
+let previewMode = "worksheet";
+
+function renderSidebar() {
+  const q = $("stdSearch").value.trim().toLowerCase();
+  const filt = $("stdFilter").value;
+  const host = $("stdList");
+  host.replaceChildren();
+  for (const std of DATA.standards) {
+    const c = standardCounts(std);
+    const done = c.ok === c.total && c.total > 0;
+    if (filt === "pending" && done) continue;
+    if (filt === "done" && !done) continue;
+    if (filt === "fix" && c.fix === 0) continue;
+    const blob = (std.code + " " + std.official_text + " " + std.scope).toLowerCase();
+    if (q && !blob.includes(q)) continue;
+    const btn = make("button");
+    btn.type = "button";
+    btn.dataset.code = std.code;
+    btn.setAttribute("aria-current", std.code === selectedCode ? "true" : "false");
+    btn.append(make("strong", std.code));
+    const badge = make("span", c.ok + "/" + c.total, "chip " + (done ? "ok" : c.fix ? "fix" : "wait"));
+    btn.append(badge);
+    btn.onclick = () => { selectedCode = std.code; renderSidebar(); renderDetail(); };
+    host.append(btn);
+  }
+  if (!host.childElementCount) host.append(make("p", "No matching standards.", "small"));
+}
+
+function captureSelection(targetInput, msgEl, sourceEl, label) {
+  const sel = window.getSelection ? window.getSelection().toString().trim() : "";
+  if (!sel) {
+    msgEl.textContent = "Highlight text inside the " + label + " box first, then click this button.";
+    msgEl.className = "warn-msg";
+    return;
+  }
+  if (sel.length < 12) {
+    msgEl.textContent = "Selection is only " + sel.length + " characters; select at least 12 characters.";
+    msgEl.className = "warn-msg";
+    return;
+  }
+  if (!norm(sourceEl.textContent).includes(norm(sel))) {
+    msgEl.textContent = "Selected text must come from this problem's " + label + ".";
+    msgEl.className = "warn-msg";
+    return;
+  }
+  targetInput.value = sel;
+  targetInput.dispatchEvent(new Event("input"));
+  msgEl.textContent = "Quote captured (" + sel.length + " characters).";
+  msgEl.className = "ok-msg";
+}
+
+function renderDetail() {
+  const host = $("detail");
+  host.replaceChildren();
+  const std = DATA.standards.find(s => s.code === selectedCode);
+  if (!std) { host.append(make("p", "Select a standard from the left.")); return; }
+
+  const head = make("div", undefined, "row");
+  head.style.justifyContent = "space-between";
+  const hLeft = make("div");
+  hLeft.append(make("span", DATA.framework + " · " + DATA.edition, "eyebrow"), make("h2", std.code));
+  head.append(hLeft);
+  if (std.source) {
+    const a = make("a", "Open official standard ↗");
+    a.href = std.source; a.target = "_blank"; a.rel = "noopener";
+    head.append(a);
+  }
+  host.append(head);
+
+  const meta = make("div", undefined, "meta");
+  meta.append(make("h4", "Official text"), make("p", std.official_text));
+  meta.append(make("h4", "Required actions"), make("p", std.requires.map(g => g.join(" or ")).join(" · ")));
+  meta.append(make("h4", "Scope"), make("p", std.scope));
+  meta.append(make("h4", "Still open"), make("p", std.remaining));
+  meta.append(make("p", "Pack file: " + std.fixture, "small"));
+  host.append(meta);
+
+  // Embedded real worksheet & key preview (shows every picture exactly as built)
+  const pBox = make("div", undefined, "preview-box");
+  const pHead = make("div", undefined, "preview-head");
+  pHead.append(make("strong", "Built page preview"));
+  const tabs = make("div", undefined, "preview-tabs");
+  const wsBtn = make("button", "Worksheet"); wsBtn.type = "button";
+  const keyBtn = make("button", "Answer key"); keyBtn.type = "button";
+  const frame = make("iframe", undefined, "sheet-frame");
+  frame.title = std.code + " preview";
+  frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+  const syncFrame = () => {
+    wsBtn.setAttribute("aria-pressed", previewMode === "worksheet" ? "true" : "false");
+    keyBtn.setAttribute("aria-pressed", previewMode === "key" ? "true" : "false");
+    frame.srcdoc = previewMode === "worksheet" ? std.worksheet_html : std.key_html;
+  };
+  wsBtn.onclick = () => { previewMode = "worksheet"; syncFrame(); };
+  keyBtn.onclick = () => { previewMode = "key"; syncFrame(); };
+  tabs.append(wsBtn, keyBtn);
+  pHead.append(tabs);
+  pBox.append(pHead, frame);
+  host.append(pBox);
+  syncFrame();
+
+  for (const prob of std.problems) {
+    const draft = getDraft(std.code, prob.id, prob);
+    const dec = (STATE.decisions[std.code] || {})[prob.id];
+    const st = effectiveStatus(std.code, prob);
+    const card = make("article", undefined, "problem " + st);
+    card.dataset.problem = prob.id;
+
+    const top = make("div", undefined, "row");
+    top.style.justifyContent = "space-between";
+    top.append(make("h3", prob.id));
+    const stLabel = st === "approved" ? "Approved" : st === "needs_fix" ? "Needs a fix" : "Waiting";
+    top.append(make("span", stLabel, "chip " + (st === "approved" ? "ok" : st === "needs_fix" ? "fix" : "wait")));
+    card.append(top);
+
+    const infoLine = make("p", "Form: " + prob.form_help + " · Actions: " + prob.actions.join(", "), "small");
+    card.append(infoLine);
+
+    const pWrap = make("div", undefined, "quotable");
+    pWrap.dataset.role = "prompt";
+    pWrap.append(make("h4", "Prompt"), make("p", prob.prompt));
+    card.append(pWrap);
+
+    if (prob.work.length) {
+      const wBox = make("div", undefined, "quotable");
+      wBox.append(make("h4", "Instructions / work"));
+      for (const line of prob.work) wBox.append(make("p", line));
+      card.append(wBox);
+    }
+    if (prob.hints.length) {
+      const hBox = make("div", undefined, "quotable");
+      hBox.append(make("h4", "Hints"));
+      const ol = make("ol");
+      for (const line of prob.hints) ol.append(make("li", line));
+      hBox.append(ol);
+      card.append(hBox);
+    }
+
+    let rWrap = null;
+    if (prob.open) {
+      rWrap = make("div", undefined, "quotable");
+      rWrap.dataset.role = "look-for";
+      rWrap.append(make("h4", "What to look for (reader rubric)"));
+      const ul = make("ul");
+      for (const line of prob.look_for) ul.append(make("li", line));
+      rWrap.append(ul);
+      card.append(rWrap);
+    } else {
+      const cBox = make("div", undefined, "quotable");
+      cBox.append(make("h4", "Checked answer & code"));
+      cBox.append(make("p", "Answer: " + prob.answer));
+      if (prob.check) cBox.append(make("p", "check: " + prob.check, "small"));
+      if (prob.cross_check) cBox.append(make("p", "cross_check: " + prob.cross_check, "small"));
+      if (prob.solution.length) {
+        cBox.append(make("h4", "Worked solution"));
+        for (const line of prob.solution) cBox.append(make("p", line));
+      }
+      card.append(cBox);
+    }
+
+    // Required verification ticks (NEVER pre-ticked)
+    const ticks = make("div", undefined, "ticks");
+    const addTick = (key, label) => {
+      const lbl = make("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.dataset.aspect = key;
+      cb.checked = !!draft.ticks[key];
+      cb.onchange = () => { draft.ticks[key] = cb.checked; saveState(); };
+      lbl.append(cb, document.createTextNode(label));
+      ticks.append(lbl);
+    };
+    addTick("prompt_matches_action", "Prompt asks for the mapped student action(s) (prompt_matches_action)");
+    addTick("form_matches_prompt", "Declared problem form matches what the prompt asks (form_matches_prompt)");
+    if (prob.open) addTick("rubric_criteria", "Look-for criteria are clear, accurate, and judge the required work (rubric_criteria)");
+    card.append(ticks);
+
+    // Per-action quote inputs (NEVER pre-filled)
+    for (const act of prob.actions) {
+      const ab = make("div", undefined, "action-box");
+      ab.append(make("h4", "Evidence quote for action: " + act));
+      const f = draft.findings[act] || (draft.findings[act] = { prompt_quote: "", rubric_quote: "" });
+      const msg = make("div", "", "small");
+
+      const pqLbl = make("label", "Prompt quote (12+ chars copied from Prompt above)", "field");
+      const pq = document.createElement("input");
+      pq.type = "text"; pq.value = f.prompt_quote || ""; pq.dataset.action = act; pq.dataset.quote = "prompt";
+      pq.oninput = () => { f.prompt_quote = pq.value; saveState(); };
+      const pqBtn = make("button", "Use selected prompt text"); pqBtn.type = "button";
+      pqBtn.onclick = () => captureSelection(pq, msg, pWrap, "Prompt");
+      pqLbl.append(pq);
+      ab.append(pqLbl, pqBtn);
+
+      if (prob.open && rWrap) {
+        const rqLbl = make("label", "Look-for quote (12+ chars copied from What to look for above)", "field");
+        rqLbl.style.marginTop = "6px";
+        const rq = document.createElement("input");
+        rq.type = "text"; rq.value = f.rubric_quote || ""; rq.dataset.action = act; rq.dataset.quote = "rubric";
+        rq.oninput = () => { f.rubric_quote = rq.value; saveState(); };
+        const rqBtn = make("button", "Use selected look-for text"); rqBtn.type = "button";
+        rqBtn.onclick = () => captureSelection(rq, msg, rWrap, "What to look for");
+        rqLbl.append(rq);
+        ab.append(rqLbl, rqBtn);
+      }
+      ab.append(msg);
+      card.append(ab);
+    }
+
+    const noteLbl = make("label", "Optional note (public; do not mention students)", "field");
+    noteLbl.style.marginTop = "8px";
+    const note = document.createElement("input");
+    note.type = "text"; note.value = draft.note || "";
+    note.oninput = () => { draft.note = note.value; saveState(); };
+    noteLbl.append(note);
+    card.append(noteLbl);
+
+    const fixLbl = make("label", "Reason if marking Needs a fix (at least 6 characters)", "field");
+    fixLbl.style.marginTop = "6px";
+    const fixInput = document.createElement("textarea");
+    fixInput.value = draft.reason || "";
+    fixInput.dataset.role = "fix-reason";
+    fixInput.oninput = () => { draft.reason = fixInput.value; saveState(); };
+    fixLbl.append(fixInput);
+    card.append(fixLbl);
+
+    const feedback = make("div", "", "small");
+    feedback.dataset.role = "feedback";
+    if (dec) {
+      feedback.className = dec.decision === "approved" ? "ok-msg" : "warn-msg";
+      feedback.textContent = dec.decision === "approved"
+        ? "Marked approved in this draft (" + dec.reviewed_at + ")."
+        : "Marked needs a fix in this draft: " + dec.reason;
+    }
+
+    const btnRow = make("div", undefined, "row");
+    btnRow.style.marginTop = "10px";
+    const approveBtn = make("button", "Approve", "primary");
+    approveBtn.type = "button"; approveBtn.dataset.role = "approve";
+    approveBtn.onclick = () => {
+      const errs = validateProblemDraft(std, prob, draft);
+      if (errs.length) {
+        feedback.className = "warn-msg";
+        feedback.textContent = errs.join(" ");
+        return;
+      }
+      const aspects = ["prompt_matches_action", "form_matches_prompt"];
+      if (prob.open) aspects.push("rubric_criteria");
+      const rec = {
+        reviewer: STATE.signer.name.trim(),
+        reviewer_kind: "human",
+        decision: "approved",
+        reviewed_at: STATE.signer.date.trim(),
+        provenance: STATE.signer.provenance.trim(),
+        content_hash: prob.content_hash,
+        requirement_hash: prob.requirement_hash,
+        verified_aspects: aspects,
+        finding: prob.actions.map(act => {
+          const f = draft.findings[act];
+          const item = { action: act, verdict: "match", prompt_quote: f.prompt_quote.trim() };
+          if (prob.open) item.rubric_quote = f.rubric_quote.trim();
+          return item;
+        })
+      };
+      if (draft.note.trim()) rec.note = draft.note.trim();
+      if (!STATE.decisions[std.code]) STATE.decisions[std.code] = {};
+      STATE.decisions[std.code][prob.id] = rec;
+      saveState(); renderSummary(); renderSidebar(); renderDetail();
+    };
+    const fixBtn = make("button", "Needs a fix", "warn");
+    fixBtn.type = "button"; fixBtn.dataset.role = "needs-fix";
+    fixBtn.onclick = () => {
+      const reason = (draft.reason || "").trim();
+      if (reason.length < 6) {
+        feedback.className = "warn-msg";
+        feedback.textContent = "Give a reason of at least 6 characters before marking Needs a fix.";
+        return;
+      }
+      if (!STATE.decisions[std.code]) STATE.decisions[std.code] = {};
+      STATE.decisions[std.code][prob.id] = {
+        decision: "needs_fix",
+        reviewer: STATE.signer.name.trim(),
+        reviewed_at: STATE.signer.date.trim(),
+        reason
+      };
+      saveState(); renderSummary(); renderSidebar(); renderDetail();
+    };
+    btnRow.append(approveBtn, fixBtn);
+    card.append(btnRow, feedback);
+    host.append(card);
+  }
+}
+
+function buildExportPayload() {
+  return {
+    framework: DATA.framework,
+    edition: DATA.edition,
+    reviewer: STATE.signer.name.trim(),
+    reviewed_at: STATE.signer.date.trim(),
+    provenance: STATE.signer.provenance.trim(),
+    decisions: STATE.decisions
+  };
+}
+window.__kitSignoffExport = buildExportPayload;
+
+$("fwLabel").textContent = DATA.framework + " · " + DATA.edition;
+$("signerName").value = STATE.signer.name || "";
+$("signerDate").value = STATE.signer.date || "";
+$("signerProv").value = STATE.signer.provenance || "";
+$("signerName").oninput = e => { STATE.signer.name = e.target.value; checkSigner(); saveState(); };
+$("signerDate").oninput = e => { STATE.signer.date = e.target.value; checkSigner(); saveState(); };
+$("signerProv").oninput = e => { STATE.signer.provenance = e.target.value; checkSigner(); saveState(); };
+$("stdSearch").oninput = renderSidebar;
+$("stdFilter").onchange = renderSidebar;
+$("clearLocal").onclick = () => {
+  STATE = { signer: STATE.signer, drafts: {}, decisions: {} };
+  saveState(); renderSummary(); renderSidebar(); renderDetail();
+};
+$("downloadBtn").onclick = () => {
+  const payload = buildExportPayload();
+  const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "answers.json";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+checkSigner(); renderSummary(); renderSidebar(); renderDetail();
+</script>
+</html>

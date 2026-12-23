@@ -174,7 +174,9 @@ def test_every_guide_a_source_names_is_in_the_repo():
         if not path.is_file():
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-            missing += [f"{name}:{number} names {guide}" for guide in named.findall(line) if guide not in guides]
+            # dist/signoff/to-fix.md is a gitignored runtime output path, not a repo guide.
+            scanned = line.replace("dist/signoff/to-fix.md", "dist/signoff/to-fix")
+            missing += [f"{name}:{number} names {guide}" for guide in named.findall(scanned) if guide not in guides]
     assert not missing, "Guides named but not in the repo:\n" + "\n".join(missing)
 
 

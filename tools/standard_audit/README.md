@@ -143,3 +143,22 @@ Florida’s text is the authority. Read it first, then the draft.
 On December 15, 2026 the strongest model approved all 618 waiting benchmarks this way. It kept the structure of Pi’s draft for 531 and changed it for 87. Where Pi’s two readings differed, 33 of 61 drafts changed. Where they agreed, 54 of 557 did. So read twice and start with the disagreements. The control line now compares every draft with its approved entry, and it compares only how many actions are required and how many choices each allows.
 
 Before the instructions separated conditions and given inputs from actions, drafts matched 9 of the 17 benchmarks reviewed earlier. After, they matched 16.
+
+## Human sign-off
+
+[signoff.py](signoff.py) and [signoff_page.html](signoff_page.html) let a registered human reviewer read each problem with its real worksheet and answer key, record structured approvals, and write them safely into `tools/standard_audit/frameworks/<framework>.attestations.json`.
+
+```sh
+python3 tools/standard_audit/signoff.py --framework us-fl.early-learning-math-2017 --page
+python3 tools/standard_audit/signoff.py --framework us-fl.early-learning-math-2017 --check answers.json
+python3 tools/standard_audit/signoff.py --framework us-fl.early-learning-math-2017 --apply answers.json
+python3 tools/standard_audit/signoff.py --framework us-fl.early-learning-math-2017 --withdraw-stale
+```
+
+- **What a signature means:** a named person read the problem, its instructions, hints, rubric criteria (when open), and rendered worksheet/key, and confirmed it matches the standard. It does **not** mean the problem was tried with children.
+- **What gets published:** this repository is public. Reviewer names, dates, provenance notes, and optional notes are committed to `attestations.json`. Signers must choose the name they want published and **must not mention students**.
+- **Registering reviewers:** `--apply` never adds a reviewer name automatically. The owner adds each real person to top-level `"reviewers"` in its own commit. Words blocked by the automated-reviewer guard (such as `system`, `audit`, `self`, `Claude`, `Pi`, `Bot`) are refused in names and provenance; reword them (for example, avoid `"school system office"`).
+- **No pre-filled approvals or rejections:** the offline page (`dist/signoff/<framework>.html`, ignored by git) starts with nothing ticked or quoted and has no "approve all" button. A `rejected` record stops the audit, so the tool refuses `rejected` and instead records **Needs a fix** entries in `dist/signoff/to-fix.md` (removing any prior approval for that problem so the audit stays green).
+- **Withdrawing stale signatures:** editing a signed problem or requirement causes `stale_review`. Run `--withdraw-stale` to list and remove stale human signatures so the audit passes again until re-signed.
+- **Freeze during signing:** freeze packs, routes, review records, catalog text, and `CONTRACT_VERSION` while a framework is being signed — changing any of them voids the corresponding signatures.
+- **Rebuild maps after signing:** the maps and verification matrix record the hash of `attestations.json`, so after real signatures land run `python3 tools/standard_audit/standards.py --export dist/standard-audit --rust-report dist/standard-audit/rust-proof.json`.

@@ -12,7 +12,7 @@
       }
     },
     "scope": "Pre-K subitizing: naming the cardinality of a group of up to five objects shown briefly, without counting one by one.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Groups larger than five and brief flash timing remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Groups larger than five and brief flash timing remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -37,7 +37,7 @@
       }
     },
     "scope": "Pre-K oral counting: reciting number names in the standard order from 1 to 31.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Counting beyond 31 and skip-counting remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Counting beyond 31 and skip-counting remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -62,7 +62,7 @@
       }
     },
     "scope": "Pre-K one-to-one counting: matching one number name to each object in a row through 15 and beyond.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Larger sets and objects in scattered arrangements remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Larger sets and objects in scattered arrangements remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -87,7 +87,7 @@
       }
     },
     "scope": "Pre-K cardinality: knowing that the last number counted in a group of up to ten tells how many there are.",
-    "remaining": "Rubric-only: all three tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Groups larger than ten and explaining cardinality in the child's own words remain open.",
+    "remaining": "Rubric-only: all three tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Groups larger than ten and explaining cardinality in the child's own words remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -116,7 +116,7 @@
       }
     },
     "scope": "Pre-K cardinality: building a group of a requested size to 10 and beyond and counting it to check.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Making groups beyond twelve remains open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Making groups beyond twelve remains open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -147,7 +147,7 @@
       }
     },
     "scope": "Pre-K comparison: counting or matching two groups of up to ten objects to decide which has more, which has fewer, or whether they are equal.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Comparing groups larger than ten and comparing without counting remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Comparing groups larger than ten and comparing without counting remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -177,7 +177,7 @@
       }
     },
     "scope": "Pre-K numeral recognition and writing: reading and writing some numerals from 1 to 10.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Numerals beyond ten and writing every numeral from 1 to 10 remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Numerals beyond ten and writing every numeral from 1 to 10 remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -209,7 +209,7 @@
       }
     },
     "scope": "Pre-K number and operations: joining and separating groups of up to eight objects, fingers, or acted-out quantities in everyday problems.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Joining and separating with numbers beyond eight and written equations remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Joining and separating with numbers beyond eight and written equations remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -241,7 +241,7 @@
       }
     },
     "scope": "Pre-K number and operations: building a group of up to eight from smaller groups and taking it apart with objects, fingers, or acting out.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Building and taking apart groups beyond eight and recording the parts with numerals remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Building and taking apart groups beyond eight and recording the parts with numerals remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -273,7 +273,7 @@
       }
     },
     "scope": "Pre-K patterns: recognizing a simple AB repeating pattern and carrying it on.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Patterns with other objects and longer AB repeats remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Patterns with other objects and longer AB repeats remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -300,7 +300,7 @@
       }
     },
     "scope": "Pre-K patterns: copying a simple AB pattern using different objects.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Copying patterns with three or more elements and copying from memory remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Copying patterns with three or more elements and copying from memory remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -330,7 +330,7 @@
       }
     },
     "scope": "Pre-K patterns: finding the repeating part of a harder ABB or ABC pattern and carrying the pattern on.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Longer ABB and ABC patterns and naming the unit without seeing it remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Longer ABB and ABC patterns and naming the unit without seeing it remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -362,7 +362,7 @@
       }
     },
     "scope": "Pre-K geometry: recognizing and naming circles, squares, triangles, and rectangles of different sizes and orientations.",
-    "remaining": "Rubric-only: all three tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Shapes beyond circles, squares, triangles, and rectangles, and shapes in the room, remain open.",
+    "remaining": "Rubric-only: all three tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Shapes beyond circles, squares, triangles, and rectangles, and shapes in the room, remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -393,7 +393,7 @@
       }
     },
     "scope": "Pre-K geometry: describing and sorting flat and solid shapes by features such as size, sides, and corners.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Shapes with other features and sorting a larger collection remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Shapes with other features and sorting a larger collection remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -420,7 +420,7 @@
       }
     },
     "scope": "Pre-K geometry: making a flat shape from other shapes, such as a rectangle from two squares.",
-    "remaining": "Rubric-only: all three tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Compositions using more than two shapes and other shape combinations remain open.",
+    "remaining": "Rubric-only: all three tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Compositions using more than two shapes and other shape combinations remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -444,7 +444,7 @@
       }
     },
     "scope": "Pre-K geometry: building with solid shapes in play.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Building with measured dimensions and naming more solid shapes remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Building with measured dimensions and naming more solid shapes remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -474,7 +474,7 @@
       }
     },
     "scope": "Pre-K spatial relations: saying and showing where things are using beside, next to, between, below, over, and under.",
-    "remaining": "Rubric-only: all five tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Position words in three dimensions and describing positions in the room remain open.",
+    "remaining": "Rubric-only: all five tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Position words in three dimensions and describing positions in the room remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -507,7 +507,7 @@
       }
     },
     "scope": "Pre-K spatial relations: using directions to move through a space and find a place in it.",
-    "remaining": "Rubric-only: all five tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Using left and right from another person's view and written maps remain open.",
+    "remaining": "Rubric-only: all five tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Using left and right from another person's view and written maps remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -535,7 +535,7 @@
       }
     },
     "scope": "Pre-K measurement: measuring objects with standard and nonstandard tools.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Measuring in centimetres and measuring weight remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Measuring in centimetres and measuring weight remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -565,7 +565,7 @@
       }
     },
     "scope": "Pre-K measurement: naming measurable attributes such as length and weight and comparing two objects directly.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Comparing weight with a balance and naming attributes of liquids remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Comparing weight with a balance and naming attributes of liquids remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -592,7 +592,7 @@
       }
     },
     "scope": "Pre-K measurement: putting up to six objects in order by height or by length.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Ordering more than five objects and ordering by weight remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Ordering more than five objects and ordering by weight remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -627,7 +627,7 @@
       }
     },
     "scope": "Pre-K data: showing, reading, and talking about data in charts, graphs, and tallies.",
-    "remaining": "Rubric-only: all five tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Reading line plots and circle graphs and collecting new data remain open.",
+    "remaining": "Rubric-only: all five tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Reading line plots and circle graphs and collecting new data remain open.",
     "bound": [],
     "examples": {},
     "rubric": {
@@ -657,7 +657,7 @@
       }
     },
     "scope": "Pre-K data: beginning to predict what collecting data will show.",
-    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Checking a prediction after collecting data and predicting from larger data sets remain open.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, so no auto-graded or proof-linked claim is made. Checking a prediction after collecting data and predicting from larger data sets remain open.",
     "bound": [],
     "examples": {},
     "rubric": {

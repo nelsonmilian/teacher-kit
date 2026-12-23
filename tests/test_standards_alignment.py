@@ -37,6 +37,7 @@ import dsl_ast
 import lookup
 import pack_file
 import standards as audit_standards
+from signoffs import signed
 import validators
 import verification_matrix as vm
 
@@ -167,8 +168,9 @@ def test_no_header_codes_or_unearned_credit_across_all_discovered_frameworks():
     assert s_el["routed"] == 23 and s_el["supported"] == 20 and s_el["planned"] == 0
     assert s_el["reviewed"] == 23 and s_el["demonstrated"] == 23 and s_el["rubric_only"] == 23
     assert s_el["executed"] == 0 and s_el["graded"] == 0 and s_el["proof_linked"] == 0
-    assert s_el["quarantined"] == 0 and s_el["human_reviewed"] == 0 and s_el["automated_reviewed"] == 0
-    assert s_el["pending_human_review"] == 23 and s_el["problem_form_verified"] == 23
+    assert s_el["quarantined"] == 0 and s_el["automated_reviewed"] == 0
+    assert s_el["human_reviewed"] == len(signed(fl_el)) and s_el["pending_human_review"] == 23 - len(signed(fl_el))
+    assert s_el["problem_form_verified"] == 23
 
     for lay in layouts:
         book = lookup.catalog(lay.framework, lay.standards_dir)
@@ -269,7 +271,7 @@ def test_evidence_dimensions_separated_in_both_answer_box_modes(monkeypatch):
     fl1 = audit_standards.checked_index(framework=lookup.FLORIDA)
     fls = audit_standards.status_summary(fl1)
     # All 394 packs (277 K-8 + 117 HS) have actual recorded positive & negative grader checks.
-    assert fls["graded"] == 394 and fls["executed"] == 394 and fls["proof_linked"] == 394 and fls["human_reviewed"] == 0
+    assert fls["graded"] == 394 and fls["executed"] == 394 and fls["proof_linked"] == 394 and fls["human_reviewed"] == len(signed(fl1))
 
 
 # ---------------------------------------------------------------------------

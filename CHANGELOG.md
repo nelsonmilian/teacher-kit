@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Added the offline human sign-off tool (`tools/standard_audit/signoff.py` and `signoff_page.html`) for standards reviews.**
+  - Cleaned `"with human review pending"` from all 23 Florida Early Learning (`us-fl.early-learning-math-2017`) review records (leaving frozen Florida HS entries untouched) and added the empty v2 `us-fl.early-learning-math-2017.attestations.json`.
+  - Updated live sign-off tests via `tests/signoffs.py` to compare `human_reviewed` / `pending_human_review` against the attestations files rather than hard-coded zeros (blocking `TEST ONLY` reviewers in live files).
+  - Supports `--page`, `--check`, `--apply` (atomic all-or-nothing, refuses unregistered/tool-like/stale/incomplete/rejected records), and `--withdraw-stale`; routes `needs_fix` items to `dist/signoff/to-fix.md` so the audit stays green. Documented what a signature means, public-record notice, withdrawal, and the freeze rule during signing. Live `human_reviewed` remains `0` across all frameworks.
+
 - **Marked Teacher Kit as an experimental preview in [README.md](README.md).**
   - Added an upfront experimental notice explaining that math content is reviewed by AI and automated checks rather than a teacher yet, and that formats and standards coverage may change.
 

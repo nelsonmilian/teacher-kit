@@ -9,8 +9,12 @@ zero Florida exemption, separated `static_proofs` vs `exercised_proofs`, and
 `graded` derived strictly from recorded positive and negative response checks),
 and representative CA/MA/TX packs are landed; full per-standard catalog review
 across CA, MA, and TX, actual human sign-off (`human_reviewed=0` across
-all frameworks; Florida carries an empty v2 attestations skeleton with
-`decisions: {}`), and
+all frameworks; Florida and Florida Early Learning carry empty v2 attestations
+skeletons with `decisions: {}`, and the offline human sign-off tool
+`tools/standard_audit/signoff.py` + `signoff_page.html` is landed with
+`tests/signoffs.py` comparing live counts against the attestations files —
+see `tools/standard_audit/README.md#human-sign-off` for what a signature means,
+what gets published, withdrawal, and the freeze rule during signing), and
 structured matrix cases for Florida (legacy free-text rows removed, `cases=0`,
 `unverified=0`) remain open. Last reconciled against live outputs from
 `tools/standard_audit/standards.py` (`checked_index`, `status_summary`) and

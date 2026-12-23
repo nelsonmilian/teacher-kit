@@ -33,6 +33,7 @@ import discovery  # noqa: E402
 import examples  # noqa: E402
 import lookup  # noqa: E402
 import standards  # noqa: E402
+from signoffs import signed  # noqa: E402
 import verification_matrix as matrix  # noqa: E402
 from test_evidence_bypasses import _run_mutated_ca_matrix  # noqa: E402
 
@@ -278,7 +279,7 @@ def test_blocker1_held_out_translations_different_numbers_codes_and_equivalent_c
 
 
 def test_blocker2_no_false_human_signoff_on_live_frameworks():
-    """Without real human review evidence, human_reviewed == 0 on ALL installed frameworks.
+    """human_reviewed counts exactly the standards a person signed in full, on ALL installed frameworks.
     Live CA/MA/TX automated records carry per-task findings + evidence_source backed by
     curation.json (173 match, 0 mismatch, 0 missing, 0 stale)."""
     expected_auto = {
@@ -296,14 +297,15 @@ def test_blocker2_no_false_human_signoff_on_live_frameworks():
     for fw in lookup.installed():
         idx = standards.checked_index(framework=fw)
         summary = standards.status_summary(idx)
-        assert summary["human_reviewed"] == 0, f"{fw} claimed false human_reviewed={summary['human_reviewed']}"
+        on_file = signed(idx)
+        assert summary["human_reviewed"] == len(on_file), f"{fw} claimed false human_reviewed={summary['human_reviewed']}"
         assert summary["automated_reviewed"] == expected_auto[fw], f"{fw} expected automated_reviewed={expected_auto[fw]}, got {summary['automated_reviewed']}"
         assert summary["stale_reviews"] == 0, f"{fw} had unexpected stale_reviews={summary['stale_reviews']}"
         non_auto_codes = set()
         for row in idx["rows"]:
             att = row.get("attestation") or {}
-            assert not att.get("all_tasks_approved"), f"{fw} {row['code']} falsely claims human approval"
-            assert not att.get("all_rubric_approved"), f"{fw} {row['code']} falsely claims human rubric approval"
+            assert bool(att.get("all_tasks_approved")) == (row["code"] in on_file), f"{fw} {row['code']} falsely claims human approval"
+            assert att.get("approved") or not att.get("all_rubric_approved"), f"{fw} {row['code']} falsely claims human rubric approval"
             if row.get("demonstrated") and not att.get("all_tasks_automated"):
                 non_auto_codes.add(row["code"])
         if fw in expected_non_auto:

@@ -1,5 +1,14 @@
 # Teacher Kit — Session Handoff
 
+## LANDED · 2026-12-23 (`signoff-tool`)
+
+- `signoff-tool`: Implemented Patches 1–5 for offline human sign-off (zero live reviewers added; `human_reviewed=0` across all frameworks; proof record untouched; no push).
+  - **Patch 1:** removed `", with human review pending"` from all 23 `us-fl.early-learning-math-2017.review.json` entries (34 frozen FL HS entries untouched) and added empty v2 `tools/standard_audit/frameworks/us-fl.early-learning-math-2017.attestations.json`.
+  - **Patch 2:** added `tests/signoffs.py` and updated `tests/test_codex_blockers.py` and `tests/test_standards_alignment.py` (3 assertions) to compare with the attestations JSON files instead of fixed zeros.
+  - **Patch 3:** added `tools/standard_audit/signoff.py` (`--page`, `--check`, `--apply`, `--withdraw-stale`), `tests/test_signoff.py`, and a narrow `dist/signoff/to-fix.md` exemption in `tests/test_repo_lints.py`. Refuses unregistered reviewers, tool-like names/provenance with rewording guidance, automated records, bad dates, wrong hashes, short/missing quotes, missing ticks, wrong/incomplete actions, and `rejected` records; applies all-or-nothing atomically; routes `needs_fix` to `dist/signoff/to-fix.md` (removing prior approvals).
+  - **Patch 4:** added offline `tools/standard_audit/signoff_page.html` (public-record notice, embedded worksheet/key iframe, nothing pre-ticked/pre-quoted, no "approve all", selection quote capture, `localStorage` draft, `answers.json` download) and a headless Chrome end-to-end test in `tests/test_signoff.py`.
+  - **Patch 5:** documented human sign-off in `tools/standard_audit/README.md`, `docs/k8-state-standards-engine-gaps.md`, and `CHANGELOG.md`.
+
 ## LANDED · 2026-12-23 (`legacy-step5-and-fixes-land`)
 
 - `legacy-step5-and-fixes-land`: Landed Item 4 review fixes, legacy cleanup Step 5, and fixed the 5 pre-existing `KIT_ANSWER_BOX=1` failures in `tests/test_pilot_in_browser.py`.
