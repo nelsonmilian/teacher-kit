@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import datetime
 import json
 import os
 import re
@@ -356,6 +357,14 @@ def validate_and_apply(
             if not _ISO_DATE_RE.fullmatch(reviewed_at):
                 errors.append(f"{where}: reviewed_at must be an ISO date (YYYY-MM-DD), got {reviewed_at!r}")
                 continue
+            try:
+                future = datetime.date.fromisoformat(reviewed_at) > datetime.date.today()
+            except ValueError:
+                errors.append(f"{where}: reviewed_at {reviewed_at!r} is not a real date")
+                continue
+            if future:
+                errors.append(f"{where}: reviewed_at {reviewed_at!r} is in the future")
+                continue
             provenance = str(rec.get("provenance") or "").strip()
             if len(provenance) < 6:
                 errors.append(f"{where}: provenance must be at least 6 characters")
@@ -388,7 +397,18 @@ def validate_and_apply(
             "fix_log": None,
         }
 
-    before = _summary_counts(framework, root=root, standards_dir=standards_dir) if write else None
+    try:
+        before = _summary_counts(framework, root=root, standards_dir=standards_dir) if write else None
+    except ValueError as exc:
+        return {
+            "errors": [f"the audit does not pass before these answers ({exc}). For a stale signature, run --withdraw-stale first"],
+            "approved": 0,
+            "needs_fix": [],
+            "removed_prior": [],
+            "before": None,
+            "after": None,
+            "fix_log": None,
+        }
     written_fix_log: Path | None = None
 
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp_dir:
@@ -628,7 +648,7 @@ def main(arguments: list[str] | None = None) -> int:
         answers_path = args.check or args.apply
         try:
             payload = load_answers(answers_path)
-        except ValueError as exc:
+        except (OSError, ValueError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 1
         res = validate_and_apply(

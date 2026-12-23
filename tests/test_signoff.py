@@ -95,6 +95,8 @@ def test_signoff_refuses_every_invalid_record_without_touching_file(tmp_path):
     bad_date = _approval_for(one_info)
     bad_date.pop("reviewed_at")
     expect_refused("missing date", "V.A.1", one_pid, bad_date, "reviewed_at")
+    expect_refused("impossible date", "V.A.1", one_pid, _approval_for(one_info, reviewed_at="2026-02-31"), "not a real date")
+    expect_refused("future date", "V.A.1", one_pid, _approval_for(one_info, reviewed_at="2999-01-01"), "in the future")
     # Wrong content & requirement hashes
     expect_refused("bad content_hash", "V.A.1", one_pid, _approval_for(one_info, content_hash="0" * 64), "content_hash")
     expect_refused("bad requirement_hash", "V.A.1", one_pid, _approval_for(one_info, requirement_hash="0" * 64), "requirement_hash")
@@ -193,11 +195,20 @@ def test_signoff_all_or_nothing_check_apply_needs_fix_and_withdraw_stale(tmp_pat
     with pytest.raises(ValueError, match="stale_review"):
         standards.checked_index(framework=EL, root=root)
 
+    # Signing again before the stale record is withdrawn is refused with the way out, not a traceback.
+    again = {"glance-dots": _approval_for(signoff.live_tasks(EL, {"V.A.1"}, root=root)["V.A.1"]["glance-dots"])}
+    stale_bytes = att_path.read_bytes()
+    res_again = signoff.validate_and_apply(EL, {"decisions": {"V.A.1": again}}, write=True, root=root)
+    assert "--withdraw-stale" in res_again["errors"][0] and att_path.read_bytes() == stale_bytes
+
     w = signoff.withdraw_stale(EL, root=root)
     assert not w["errors"] and len(w["withdrawn"]) == 1 and w["withdrawn"][0]["problem"] == "glance-dots"
     assert w["after"]["human_reviewed"] == 0 and w["after"]["stale_reviews"] == 0
     assert set(json.loads(att_path.read_text(encoding="utf-8"))["decisions"]["V.A.1"]) == set(va1) - {"glance-dots"}
     assert standards.checked_index(framework=EL, root=root)
+
+    # Missing answers file returns exit code 1 cleanly without a traceback.
+    assert signoff.main(["--framework", EL, "--root", str(root), "--check", str(tmp_path / "missing-answers.json")]) == 1
 
 
 @pytest.mark.browser
@@ -205,9 +216,10 @@ def test_signoff_page_renders_requires_ticks_and_quotes_and_exports_answers(tmp_
     from test_pages_in_browser import open_page
 
     root, att_path = _make_el_copy(tmp_path, register=True)
-    page_path = signoff.write_page(EL, tmp_path / "signoff.html", {"V.A.1", "V.A.5"}, root=root)
+    page_path = signoff.write_page(EL, tmp_path / "signoff.html", {"V.A.1", "V.A.5", "V.B.2"}, root=root)
     # Probe verifies: no pre-ticked boxes, no pre-filled quotes, no "approve all", iframe rendered,
-    # premature Approve blocked, filling V.A.1 + marking one V.A.5 needs_fix exports valid answers.json.
+    # premature Approve blocked, unticking/clearing quote revokes approval, Answer key button opens
+    # the Key tab, V.B.2 open code check is shown, and V.A.1 + one V.A.5 needs_fix exports valid answers.json.
     tasks = signoff.live_tasks(EL, {"V.A.1", "V.A.5"}, root=root)
     va1_quotes = {
         pid: {
@@ -243,6 +255,23 @@ def test_signoff_page_renders_requires_ticks_and_quotes_and_exports_answers(tmp_
         for (const rq of card.querySelectorAll("input[data-quote=rubric]")) {{ rq.value = q.rubric; rq.dispatchEvent(new Event("input")); }}
         card.querySelector("button[data-role=approve]").click();
       }}
+      // Unticking after Approve takes the approval back; ticking and approving again restores it.
+      const redo = document.querySelector("article.problem"), box = redo.querySelector("input[type=checkbox]"), rid = redo.dataset.problem;
+      const tick = on => {{ box.checked = on; box.dispatchEvent(new Event("change")); }};
+      tick(false);
+      setRes("untick_takes_back", !window.__kitSignoffExport().decisions["V.A.1"][rid] && redo.querySelector(".chip").textContent === "Waiting");
+      tick(true);
+      redo.querySelector("button[data-role=approve]").click();
+      // Clearing a prompt quote after Approve also takes the approval back; restoring and approving restores it.
+      const pq = redo.querySelector("input[data-quote=prompt]"), origPq = pq.value;
+      pq.value = ""; pq.dispatchEvent(new Event("input"));
+      setRes("unquote_takes_back", !window.__kitSignoffExport().decisions["V.A.1"][rid] && redo.querySelector(".chip").textContent === "Waiting");
+      pq.value = origPq; pq.dispatchEvent(new Event("input"));
+      redo.querySelector("button[data-role=approve]").click();
+      // Switch to V.B.2 and verify take-apart displays its code check.
+      document.querySelector("#stdList button[data-code='V.B.2']").click();
+      const vb2Card = document.querySelector('article.problem[data-problem="take-apart"]');
+      setRes("vb2_code_check", !!vb2Card && vb2Card.textContent.includes("Code check") && vb2Card.textContent.includes('keep("left"'));
       // Switch to V.A.5 and mark one problem needs_fix
       document.querySelector("#stdList button[data-code='V.A.5']").click();
       const va5Card = document.querySelector('article.problem[data-problem=' + JSON.stringify({json.dumps(va5_pid)}) + ']');
@@ -255,13 +284,67 @@ def test_signoff_page_renders_requires_ticks_and_quotes_and_exports_answers(tmp_
       holder.type = "application/json"; holder.id = "kit-exported-json";
       holder.textContent = JSON.stringify(exported);
       document.body.append(holder);
+      // Clicking Answer key opens the key tab inside the preview iframe.
+      const keyBtn = [...document.querySelectorAll(".preview-tabs button")].find(b => b.textContent === "Answer key");
+      keyBtn.click();
+      const frame = document.querySelector("iframe.sheet-frame");
+      const start = Date.now();
+      let elapsed = 0;
+      const timer = setInterval(() => {{
+        elapsed += 16;
+        const doc = frame && frame.contentDocument;
+        const ok = !!doc && doc.documentElement?.dataset?.kitTab === "key" && doc.getElementById("kit-panel-key")?.hidden === false;
+        if (ok || Date.now() - start >= 3000 || elapsed >= 3000) {{
+          clearInterval(timer);
+          setRes("key_tab_opens", ok);
+        }}
+      }}, 16);
     }})();
     </script>"""
     page_path.write_text(page_path.read_text(encoding="utf-8") + probe, encoding="utf-8")
     attrs, errors, dom = open_page(page_path.as_uri())
     assert not errors, errors
-    expected = dict.fromkeys(("no_approve_all", "unticked", "unquoted", "iframe_srcdoc", "premature_blocked", "exported_ok"), "yes")
+    expected = dict.fromkeys(
+        ("no_approve_all", "unticked", "unquoted", "iframe_srcdoc", "premature_blocked",
+         "untick_takes_back", "unquote_takes_back", "vb2_code_check", "exported_ok", "key_tab_opens"),
+        "yes",
+    )
     assert attrs == expected, attrs
+
+    # Stale approval saved in localStorage is dropped when the rebuilt page opens (tested before V.A.1 is signed on file).
+    stale_page = signoff.write_page(EL, tmp_path / "signoff_stale.html", {"V.A.1"}, root=root)
+    storage_key = "teacher-kit-signoff:us-fl.early-learning-math-2017:2017"
+    seed = json.dumps({
+        "signer": {"name": WHO, "date": "2026-12-23", "provenance": "Browser stale reload check"},
+        "drafts": {"V.A.1::glance-dots": {"ticks": {"prompt_matches_action": True}, "findings": {}, "note": "", "reason": ""}},
+        "decisions": {"V.A.1": {"glance-dots": {
+            "decision": "approved",
+            "content_hash": "0" * 64,
+            "requirement_hash": "0" * 64,
+        }}},
+    })
+    stale_head = (
+        "<script>try { localStorage.setItem("
+        + json.dumps(storage_key) + ", " + json.dumps(seed)
+        + "); window.__seeded = !!localStorage.getItem(" + json.dumps(storage_key) + ");"
+        " } catch (e) { window.__seedErr = String(e); }</script><script>"
+    )
+    stale_probe = (
+        "<script>(() => {"
+        "const card = document.querySelector('article.problem[data-problem=\"glance-dots\"]');"
+        "const decs = window.__kitSignoffExport().decisions;"
+        "const loaded = document.getElementById('signerName')?.value === " + json.dumps(WHO) + ";"
+        "const ok = !window.__seedErr && !!window.__seeded && loaded && !!card && card.querySelector('.chip')?.textContent === 'Waiting' && !(decs['V.A.1'] || {})['glance-dots'];"
+        "document.documentElement.setAttribute('data-kit-stale-dropped', ok ? 'yes' : 'no');"
+        "try { localStorage.removeItem(" + json.dumps(storage_key) + "); } catch (_) {}"
+        "})();</script>"
+    )
+    stale_html = stale_page.read_text(encoding="utf-8")
+    assert "<script>" in stale_html
+    stale_page.write_text(stale_html.replace("<script>", stale_head, 1) + stale_probe, encoding="utf-8")
+    stale_attrs, stale_errors, _ = open_page(stale_page.as_uri())
+    assert not stale_errors, stale_errors
+    assert stale_attrs == {"stale-dropped": "yes"}, stale_attrs
 
     import re, html
     m = re.search(r'<script type="application/json" id="kit-exported-json">(.*?)</script>', dom, re.S)

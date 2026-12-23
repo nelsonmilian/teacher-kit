@@ -132,6 +132,16 @@ let STATE = loadState();
 if (!STATE.signer) STATE.signer = { name: "", date: "", provenance: "" };
 if (!STATE.drafts) STATE.drafts = {};
 if (!STATE.decisions) STATE.decisions = {};
+// An approval kept from an earlier page counts only for the problem and requirement it was given to.
+for (const std of DATA.standards) {
+  for (const prob of std.problems) {
+    const dec = (STATE.decisions[std.code] || {})[prob.id];
+    if (dec && dec.decision === "approved" && (dec.content_hash !== prob.content_hash || dec.requirement_hash !== prob.requirement_hash)) {
+      delete STATE.decisions[std.code][prob.id];
+      delete STATE.drafts[std.code + "::" + prob.id];
+    }
+  }
+}
 
 function saveState() {
   try {
@@ -263,7 +273,7 @@ function captureSelection(targetInput, msgEl, sourceEl, label) {
     msgEl.className = "warn-msg";
     return;
   }
-  if (!norm(sourceEl.textContent).includes(norm(sel))) {
+  if (!norm([...sourceEl.querySelectorAll("p,li")].map(e => e.textContent).join(" ")).includes(norm(sel))) {
     msgEl.textContent = "Selected text must come from this problem's " + label + ".";
     msgEl.className = "warn-msg";
     return;
@@ -310,6 +320,10 @@ function renderDetail() {
   const frame = make("iframe", undefined, "sheet-frame");
   frame.title = std.code + " preview";
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+  frame.onload = () => {
+    const tab = previewMode === "key" && frame.contentDocument && frame.contentDocument.querySelector('#kit-tabs [data-tab="key"]');
+    if (tab) tab.click();
+  };
   const syncFrame = () => {
     wsBtn.setAttribute("aria-pressed", previewMode === "worksheet" ? "true" : "false");
     keyBtn.setAttribute("aria-pressed", previewMode === "key" ? "true" : "false");
@@ -328,6 +342,21 @@ function renderDetail() {
     const dec = (STATE.decisions[std.code] || {})[prob.id];
     const st = effectiveStatus(std.code, prob);
     const card = make("article", undefined, "problem " + st);
+    const takeBack = () => {
+      const now = (STATE.decisions[std.code] || {})[prob.id];
+      if (now) {
+        delete STATE.decisions[std.code][prob.id];
+        const chip = card.querySelector(".chip"), said = card.querySelector("[data-role=feedback]");
+        const back = effectiveStatus(std.code, prob);
+        card.className = "problem " + back;
+        chip.className = "chip " + (back === "approved" ? "ok" : "wait");
+        chip.textContent = back === "approved" ? "Approved" : "Waiting";
+        said.className = "warn-msg";
+        said.textContent = "You changed this problem, so its decision was taken back. Decide again.";
+        renderSummary(); renderSidebar();
+      }
+      saveState();
+    };
     card.dataset.problem = prob.id;
 
     const top = make("div", undefined, "row");
@@ -369,6 +398,13 @@ function renderDetail() {
       for (const line of prob.look_for) ul.append(make("li", line));
       rWrap.append(ul);
       card.append(rWrap);
+      if (prob.check || prob.cross_check) {
+        const kBox = make("div", undefined, "quotable");
+        kBox.append(make("h4", "Code check"));
+        if (prob.check) kBox.append(make("p", "check: " + prob.check, "small"));
+        if (prob.cross_check) kBox.append(make("p", "cross_check: " + prob.cross_check, "small"));
+        card.append(kBox);
+      }
     } else {
       const cBox = make("div", undefined, "quotable");
       cBox.append(make("h4", "Checked answer & code"));
@@ -390,7 +426,7 @@ function renderDetail() {
       cb.type = "checkbox";
       cb.dataset.aspect = key;
       cb.checked = !!draft.ticks[key];
-      cb.onchange = () => { draft.ticks[key] = cb.checked; saveState(); };
+      cb.onchange = () => { draft.ticks[key] = cb.checked; takeBack(); };
       lbl.append(cb, document.createTextNode(label));
       ticks.append(lbl);
     };
@@ -409,7 +445,7 @@ function renderDetail() {
       const pqLbl = make("label", "Prompt quote (12+ chars copied from Prompt above)", "field");
       const pq = document.createElement("input");
       pq.type = "text"; pq.value = f.prompt_quote || ""; pq.dataset.action = act; pq.dataset.quote = "prompt";
-      pq.oninput = () => { f.prompt_quote = pq.value; saveState(); };
+      pq.oninput = () => { f.prompt_quote = pq.value; takeBack(); };
       const pqBtn = make("button", "Use selected prompt text"); pqBtn.type = "button";
       pqBtn.onclick = () => captureSelection(pq, msg, pWrap, "Prompt");
       pqLbl.append(pq);
@@ -420,7 +456,7 @@ function renderDetail() {
         rqLbl.style.marginTop = "6px";
         const rq = document.createElement("input");
         rq.type = "text"; rq.value = f.rubric_quote || ""; rq.dataset.action = act; rq.dataset.quote = "rubric";
-        rq.oninput = () => { f.rubric_quote = rq.value; saveState(); };
+        rq.oninput = () => { f.rubric_quote = rq.value; takeBack(); };
         const rqBtn = make("button", "Use selected look-for text"); rqBtn.type = "button";
         rqBtn.onclick = () => captureSelection(rq, msg, rWrap, "What to look for");
         rqLbl.append(rq);
@@ -434,7 +470,7 @@ function renderDetail() {
     noteLbl.style.marginTop = "8px";
     const note = document.createElement("input");
     note.type = "text"; note.value = draft.note || "";
-    note.oninput = () => { draft.note = note.value; saveState(); };
+    note.oninput = () => { draft.note = note.value; takeBack(); };
     noteLbl.append(note);
     card.append(noteLbl);
 
@@ -443,7 +479,7 @@ function renderDetail() {
     const fixInput = document.createElement("textarea");
     fixInput.value = draft.reason || "";
     fixInput.dataset.role = "fix-reason";
-    fixInput.oninput = () => { draft.reason = fixInput.value; saveState(); };
+    fixInput.oninput = () => { draft.reason = fixInput.value; takeBack(); };
     fixLbl.append(fixInput);
     card.append(fixLbl);
 
@@ -536,6 +572,7 @@ $("signerProv").oninput = e => { STATE.signer.provenance = e.target.value; check
 $("stdSearch").oninput = renderSidebar;
 $("stdFilter").onchange = renderSidebar;
 $("clearLocal").onclick = () => {
+  if (!window.confirm("Clear every decision, tick and quote saved in this browser?")) return;
   STATE = { signer: STATE.signer, drafts: {}, decisions: {} };
   saveState(); renderSummary(); renderSidebar(); renderDetail();
 };
