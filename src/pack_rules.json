@@ -1,0 +1,42 @@
+{
+  "levels": ["practice", "stretch", "challenge"],
+  "forms": ["direct", "missing", "backwards", "compare", "mistake", "always", "cases", "most", "pattern"],
+  "show_as": ["integer", "fraction", "mixed", "decimal", "money", "percent", "scientific", "repeating", "text", "math"],
+  "response_kinds": ["isolated", "equation", "integer", "decimal", "money", "fraction", "mixed", "scientific", "list", "set", "expanded", "factored"],
+  "quartiles": ["exclusive", "inclusive"],
+  "papers": ["letter", "a4"],
+  "checkers": ["dsl"],
+  "letter_kinds": ["positive"],
+  "version_fields": ["given", "answer", "figure", "key_figure", "choices", "part"],
+  "version_part_fields": ["answer", "choices"],
+  "strips": ["ruler", "field", "pitch", "band", "none"],
+  "theme_settings": ["base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "banner", "levels"],
+  "layout": {
+    "orientations": ["portrait", "landscape"],
+    "work_spaces": ["grid", "blank", "lined", "none"],
+    "book_styles": ["classic", "storybook", "playful", "minimal"],
+    "book_frames": ["none", "line", "double", "rounded", "dashed"],
+    "art_positions": ["auto", "top", "bottom", "left", "right"],
+    "book_only_fields": ["style", "frame", "art_position", "chapter_pages", "answers_per_page", "script"],
+    "answers_per_page": [4, 6, 9]
+  },
+  "plan": {
+    "layouts": ["editorial", "guide", "edition"]
+  },
+  "figures": {
+    "dice": { "min": 1, "max": 6, "max_count": 6 },
+    "domino": { "min": 0, "max": 9, "max_count": 4 },
+    "beads": { "min": 1, "max": 20, "max_count": 4, "max_total": 20 },
+    "cube_train": { "min": 1, "max": 20, "max_count": 4, "max_total": 20 },
+    "whole_bounds": {
+      "five_frame": [0, 5],
+      "card": [0, 10],
+      "fingers": [0, 10],
+      "ruler": [1, 30],
+      "span": [1, 12],
+      "path": [3, 20],
+      "factor_tree": [4, 100000],
+      "pascal": [2, 13]
+    }
+  }
+}

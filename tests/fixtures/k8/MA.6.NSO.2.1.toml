@@ -73,11 +73,11 @@ level = "practice"
 form = "direct"
 open = true
 given = { a = "12.5", b = "0.34" }
-check = 'keep("product", given.a * given.b)'
+check = 'keep("product", given.a * given.b, "decimal")'
 text = { en = 'Show how to find {given.a} \(\times\) {given.b} with the standard algorithm, writing every partial product. Explain where the decimal point goes in the product and why.' }
 work = { en = "Write the multiplication in columns." }
 hints = { en = ["Line up the digits and ignore the decimal points at first.", "Multiply 125 by 34 in columns.", "Count the decimal places in both factors."] }
-look_for = { en = ["Writes the partial products of the digits in aligned columns, ignoring the decimal points, and adds them.", "Places the decimal point by adding the decimal places of the two factors, one in the first and two in the second.", "States the product, {kept.product}, and says why the decimal places of the factors are added."] }
+look_for = { en = ["Writes the partial products of the digits in aligned columns, ignoring the decimal points, and adds them.", "Places the decimal point by adding the decimal places of the two factors, one in the first and two in the second.", "States the product, {kept.product}, and says why the decimal places are added, such as tenths times hundredths make thousandths, or 125 times 34 is 1,000 times too big. Only repeating the rule is not a reason."] }
 
 [[problem]]
 id = "algorithm-divide"
@@ -89,4 +89,4 @@ check = 'keep("quotient", given.a / given.b)'
 text = { en = 'Show how to find {given.a} \(\div\) {given.b} with the standard algorithm. Explain what you do to the divisor and the dividend first, and why the quotient stays the same.' }
 work = { en = "Make the divisor a whole number, then divide in the usual way." }
 hints = { en = ["What do you multiply 0.54 by to make a whole number?", "Multiply the dividend by the same number.", "Divide 918 by 54."] }
-look_for = { en = ["Multiplies the divisor and the dividend by the same power of 10 so that the divisor is a whole number.", "Carries out the long division of the two whole numbers correctly with each step written.", "States the quotient, {kept.quotient}, and explains that equal changes to both numbers keep the quotient the same."] }
+look_for = { en = ["Multiplies the divisor and the dividend by the same power of 10, so that the divisor is a whole number.", "Carries out the long division of the two whole numbers with each step written, and gets {kept.quotient}.", "Explains why the quotient stays the same: both numbers were multiplied by the same number. Saying only that the decimal point moved, with no word about multiplying, is not enough."] }

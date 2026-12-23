@@ -17,8 +17,8 @@ import examples
 import standards
 sys.path.pop(0)
 
-# Linked through lessons the engine generates and classifies itself.
-LESSONS = {"MA.7.AR.2.1", "MA.7.AR.2.2", "MA.8.AR.2.1", "MA.8.AR.2.2", "MA.8.AR.2.3"}
+# No benchmarks remain linked through legacy generated lessons.
+LESSONS = set()
 # Linked through a pack of its own: the capabilities bound, each one a proposed target of the benchmark.
 PACKS = {
     # Kindergarten through grade 2
@@ -185,7 +185,6 @@ PACKS = {
     "MA.5.AR.2.3": ["truth", "add", "multiply"],
     "MA.5.AR.2.4": ["missing"],
     "MA.5.AR.3.1": ["sequence"],
-    "MA.5.AR.3.2": ["function"],
     "MA.5.M.1.1": ["units"],
     "MA.5.M.2.1": ["money"],
     "MA.5.GR.1.1": ["shape"],
@@ -198,7 +197,7 @@ PACKS = {
     "MA.5.DP.1.2": ["summary"],
     # Grades 6–8
     "MA.6.NSO.1.1": ["order"],
-    "MA.6.NSO.1.2": ["order"],
+    "MA.6.NSO.1.2": ["add", "order"],
     "MA.6.NSO.1.3": ["absolute"],
     "MA.6.NSO.1.4": ["absolute", "order"],
     "MA.6.NSO.2.1": ["multiply"],
@@ -241,6 +240,8 @@ PACKS = {
     "MA.7.NSO.2.3": ["add", "multiply"],
     "MA.7.AR.1.1": ["polynomial", "rewrite"],
     "MA.7.AR.1.2": ["rewrite"],
+    "MA.7.AR.2.1": ["linear.solve", "linear.ray"],
+    "MA.7.AR.2.2": ["linear.solve"],
     "MA.7.AR.3.1": ["percent", "ratio"],
     "MA.7.AR.3.2": ["ratio"],
     "MA.7.AR.3.3": ["units", "ratio"],
@@ -276,6 +277,9 @@ PACKS = {
     "MA.8.AR.1.1": ["power"],
     "MA.8.AR.1.2": ["polynomial"],
     "MA.8.AR.1.3": ["rewrite", "polynomial"],
+    "MA.8.AR.2.1": ["linear.solve", "linear.balance"],
+    "MA.8.AR.2.2": ["linear.solve", "linear.ray"],
+    "MA.8.AR.2.3": ["roots.solve"],
     "MA.8.AR.3.1": ["ratio", "line"],
     "MA.8.AR.3.2": ["line"],
     "MA.8.AR.3.3": ["line"],
@@ -285,7 +289,7 @@ PACKS = {
     "MA.8.AR.4.3": ["system"],
     "MA.8.GR.1.1": ["pythagoras"],
     "MA.8.GR.1.2": ["pythagoras"],
-    "MA.8.GR.1.3": ["shape", "pythagoras"],
+    "MA.8.GR.1.3": ["add", "truth", "pythagoras"],
     "MA.8.GR.1.4": ["angle"],
     "MA.8.GR.1.5": ["angle"],
     "MA.8.GR.1.6": ["angle"],
@@ -297,6 +301,124 @@ PACKS = {
     "MA.8.DP.2.1": ["enumerate"],
     "MA.8.DP.2.2": ["probability"],
     "MA.8.DP.2.3": ["probability"],
+    # High school
+    "MA.912.AR.1.2": ["rewrite"],
+    "MA.912.AR.1.3": ["polynomial"],
+    "MA.912.AR.1.4": ["polynomial"],
+    "MA.912.AR.1.5": ["polynomial"],
+    "MA.912.AR.1.6": ["polynomial"],
+    "MA.912.AR.2.2": ["line"],
+    "MA.912.AR.2.3": ["line"],
+    "MA.912.AR.2.4": ["line", "function"],
+    "MA.912.AR.2.5": ["line", "function"],
+    "MA.912.AR.2.6": ["compound"],
+    "MA.912.AR.3.1": ["quadratic"],
+    "MA.912.AR.3.2": ["quadratic", "complex"],
+    "MA.912.AR.3.3": ["quadratic", "compound"],
+    "MA.912.AR.3.4": ["quadratic"],
+    "MA.912.AR.3.5": ["quadratic"],
+    "MA.912.AR.3.6": ["quadratic"],
+    "MA.912.AR.3.7": ["quadratic"],
+    "MA.912.AR.3.8": ["quadratic"],
+    "MA.912.AR.4.1": ["absolute"],
+    "MA.912.AR.4.2": ["absolute", "compound"],
+    "MA.912.AR.4.3": ["absolute", "function"],
+    "MA.912.AR.4.4": ["absolute", "function"],
+    "MA.912.AR.5.1": ["power"],
+    "MA.912.AR.5.2": ["truth"],
+    "MA.912.AR.5.3": ["power", "function"],
+    "MA.912.AR.5.4": ["power", "function"],
+    "MA.912.AR.5.5": ["power", "percent"],
+    "MA.912.AR.6.1": ["polynomial"],
+    "MA.912.AR.6.2": ["polynomial"],
+    "MA.912.AR.6.3": ["polynomial"],
+    "MA.912.AR.6.4": ["polynomial"],
+    "MA.912.AR.6.5": ["polynomial"],
+    "MA.912.AR.6.6": ["polynomial", "function"],
+    "MA.912.AR.7.1": ["radical", "truth"],
+    "MA.912.AR.7.2": ["radical"],
+    "MA.912.AR.7.3": ["radical", "function"],
+    "MA.912.AR.7.4": ["radical", "function"],
+    "MA.912.F.1.1": ["function"],
+    "MA.912.F.1.2": ["function", "expr"],
+    "MA.912.F.1.3": ["line", "function"],
+    "MA.912.F.1.4": ["function", "line"],
+    "MA.912.F.1.5": ["line", "function"],
+    "MA.912.F.1.6": ["line"],
+    "MA.912.DP.3.1": ["frequency"],
+    "MA.912.NSO.1.1": ["power"],
+    "MA.912.NSO.1.2": ["rewrite", "power"],
+    "MA.912.NSO.1.4": ["radical"],
+    "MA.912.NSO.2.1": ["complex"],
+    "MA.912.NSO.2.2": ["complex"],
+    "MA.912.NSO.2.3": ["complex", "plane"],
+    "MA.912.NSO.2.4": ["complex"],
+    "MA.912.NSO.3.1": ["vector"],
+    "MA.912.NSO.3.2": ["vector"],
+    "MA.912.NSO.3.3": ["vector"],
+    "MA.912.NSO.3.4": ["vector"],
+    "MA.912.NSO.3.6": ["vector"],
+    "MA.912.NSO.3.7": ["vector"],
+    "MA.912.NSO.3.8": ["vector"],
+    "MA.912.NSO.4.1": ["matrix"],
+    "MA.912.NSO.4.2": ["system", "matrix"],
+    "MA.912.NSO.4.3": ["matrix"],
+    "MA.912.NSO.4.4": ["matrix"],
+    "MA.912.GR.2.1": ["transform"],
+    "MA.912.GR.2.2": ["transform"],
+    "MA.912.GR.2.3": ["transform", "similar"],
+    "MA.912.GR.2.4": ["transform"],
+    "MA.912.GR.2.6": ["transform", "similar"],
+    "MA.912.GR.2.7": ["transform"],
+    "MA.912.GR.2.8": ["transform", "similar"],
+    "MA.912.GR.2.9": ["transform", "similar"],
+    "MA.912.GR.3.1": ["summary", "plane"],
+    "MA.912.GR.3.2": ["plane", "shape", "circle"],
+    "MA.912.GR.3.3": ["plane", "line", "circle", "shape"],
+    "MA.912.GR.3.4": ["plane", "perimeter", "area"],
+    "MA.912.DP.1.2": ["frequency"],
+    "MA.912.DP.1.3": ["association"],
+    "MA.912.DP.1.4": ["inference", "summary"],
+    "MA.912.DP.2.1": ["summary"],
+    "MA.912.DP.2.2": ["summary"],
+    "MA.912.DP.2.4": ["association", "line"],
+    "MA.912.DP.2.5": ["association"],
+    "MA.912.DP.2.6": ["association"],
+    "MA.912.DP.2.7": ["association"],
+    "MA.912.DP.2.8": ["quadratic"],
+    "MA.912.DP.2.9": ["association"],
+    "MA.912.DP.3.2": ["frequency"],
+    "MA.912.DP.3.3": ["frequency"],
+    "MA.912.DP.3.4": ["frequency"],
+    "MA.912.DP.3.5": ["frequency"],
+    "MA.912.DP.4.2": ["probability"],
+    "MA.912.DP.4.3": ["probability"],
+    "MA.912.DP.4.4": ["probability"],
+    "MA.912.DP.4.5": ["frequency", "probability"],
+    "MA.912.DP.4.7": ["probability"],
+    "MA.912.DP.4.8": ["probability"],
+    "MA.912.DP.4.9": ["enumerate", "probability"],
+    "MA.912.DP.5.4": ["inference"],
+    "MA.912.DP.5.5": ["inference"],
+    "MA.912.T.1.2": ["pythagoras"],
+    "MA.912.T.1.4": ["area"],
+    "MA.912.FL.1.1": ["percent", "finance", "money"],
+    "MA.912.FL.1.2": ["ratio", "money"],
+    "MA.912.FL.1.3": ["summary"],
+    "MA.912.FL.2.4": ["ratio", "money"],
+    "MA.912.FL.2.5": ["money"],
+    "MA.912.FL.2.6": ["percent", "money"],
+    "MA.912.FL.3.1": ["finance"],
+    "MA.912.FL.3.2": ["finance"],
+    "MA.912.FL.3.3": ["finance", "money"],
+    "MA.912.FL.3.6": ["finance", "percent", "money"],
+    "MA.912.FL.3.7": ["finance", "money"],
+    "MA.912.FL.3.8": ["finance", "money"],
+    "MA.912.FL.3.11": ["finance"],
+    "MA.912.FL.4.1": ["money"],
+    "MA.912.FL.4.2": ["money"],
+    "MA.912.FL.4.3": ["finance"],
+    "MA.912.FL.4.6": ["money"],
 }
 # Reviewed through a pack a reader judges in full: no checked problem, so no capability is bound and no claim
 # is linked. Each problem is open, with what to look for.
@@ -312,6 +434,7 @@ RUBRIC_PACKS = {
     "MA.3.GR.1.3",
     "MA.4.NSO.1.1",
     "MA.5.AR.2.1",
+    "MA.5.AR.3.2",
     "MA.5.GR.4.1",
     "MA.5.GR.4.2",
     # Grades 6–8
@@ -324,6 +447,46 @@ RUBRIC_PACKS = {
     "MA.8.AR.3.4",
     "MA.8.DP.1.1",
     "MA.8.DP.1.3",
+    # High school
+    "MA.912.GR.1.1",
+    "MA.912.GR.1.3",
+    "MA.912.GR.1.4",
+    "MA.912.GR.1.5",
+    "MA.912.GR.2.5",
+    "MA.912.F.2.1",
+    "MA.912.F.2.2",
+    "MA.912.F.2.4",
+    "MA.912.F.2.5",
+    "MA.912.F.3.1",
+    "MA.912.F.3.2",
+    "MA.912.F.3.3",
+    "MA.912.F.3.4",
+    "MA.912.F.3.5",
+    "MA.912.T.2.1",
+    "MA.912.T.2.2",
+    "MA.912.T.2.3",
+    "MA.912.T.2.4",
+    "MA.912.T.2.5",
+    "MA.912.T.3.1",
+    "MA.912.T.3.2",
+    "MA.912.T.3.3",
+    "MA.912.T.4.1",
+    "MA.912.T.4.2",
+    "MA.912.T.4.3",
+    "MA.912.T.4.4",
+    "MA.912.T.4.5",
+    "MA.912.T.4.6",
+    "MA.912.T.4.7",
+    "MA.912.FL.2.1",
+    "MA.912.FL.2.2",
+    "MA.912.FL.2.3",
+    "MA.912.FL.3.4",
+    "MA.912.FL.3.5",
+    "MA.912.FL.3.9",
+    "MA.912.FL.3.10",
+    "MA.912.FL.3.12",
+    "MA.912.FL.4.4",
+    "MA.912.FL.4.5",
 }
 
 
@@ -355,7 +518,7 @@ def test_the_pilot_binds_each_benchmark_to_what_its_pack_ran(index):
         assert row["plan"]["linked"] == bound and set(bound) <= set(row["plan"]["targets"]), code
         assert row["fixture"] == f"tests/fixtures/k8/{code}.toml" and (examples.ROOT/row["fixture"]).is_file()
         named = [problem for ids in row["examples"].values() for problem in ids]
-        assert sorted(row["assignments"]) == sorted(named) and named, code
+        assert set(row["assignments"]) == set(named) and named, code
         fixture = reports[code]
         problems = {p["id"]: p for p in fixture["pack"]["problem"]}
         assert len(problems) >= 3 and len({p["form"] for p in problems.values()}) >= 3, code
@@ -384,7 +547,8 @@ def test_the_pilot_binds_each_benchmark_to_what_its_pack_ran(index):
     # Every band of K-8 has a benchmark, and a lesson-linked benchmark keeps the evidence it had.
     grades = {rows[code]["grade"] for code in PACKS}
     assert grades & {0, 1, 2} and grades & {3, 4, 5} and grades & {6, 7, 8}
-    assert rows["MA.8.AR.2.3"]["assignments"]["square"] == "x^2=225" and "exercised" not in rows["MA.8.AR.2.3"]
+    assert rows["MA.8.AR.2.3"]["assignments"]["square"] == 'power_roots("x^2=225") gives -15, 15'
+    assert rows["MA.8.AR.2.3"]["exercised"] == {"roots.solve": ["power_roots", "power_roots_zero"]}
     # A pack in the folder is evidence only when a review names it.
     assert {p.stem for p in examples.PACKS.glob("*.toml")} == set(PACKS) | RUBRIC_PACKS
 
@@ -419,8 +583,12 @@ def test_a_capability_is_exercised_only_by_its_own_proved_checkers():
     assert examples.carriers("add") >= {"check_sum", "check_difference", "eval_fractions", "eval_subst"}
     assert "check_same" not in examples.carriers("add") | examples.carriers("multiply") | examples.carriers("equivalence")
     assert examples.carriers("perimeter") == {"check_perimeter"}
-    # A lesson the engine generates is proved as a whole, with no checker a free check could pass.
-    assert not examples.carriers("linear.solve") and not examples.carriers("roots.solve")
+    # Solver paths carry linear.solve and roots.solve; reader-only capabilities have no pack carrier.
+    assert examples.carriers("linear.solve") == {
+        "linear_solution", "linear_solution_compact", "linear_one_side", "linear_one_side_compact",
+    }
+    assert examples.carriers("roots.solve") == {"power_roots", "power_roots_zero"}
+    assert not examples.carriers("linear.read") and not examples.carriers("roots.read")
     assert not examples.carriers("no such capability")
     assert examples.exercised("add", ["check_sum", "check_product"]) == ["check_sum"]
     assert examples.exercised("add", ["check_same", "check_product", "check_quotient", "check_perimeter"]) == []
@@ -440,7 +608,8 @@ def test_a_binding_is_refused_where_no_check_runs_the_capability(fraction):
         "add": ["check_difference", "check_sum", "eval_subst:add", "eval_subst:sub"]}
     refused(row, ["perimeter"], found, "the check of sum passes no proved checker of perimeter")
     refused(row, ["add", "round"], found, "no example exercises round")
-    refused(row, ["linear.solve"], found, "linear.solve has no proved checker a check could pass")
+    refused(row, ["linear.solve"], found, "the check of sum passes no proved checker of linear.solve")
+    refused(row, ["linear.read"], found, "linear.read has no proved checker a check could pass")
     # One problem that runs none of the bound capabilities is refused, though the others run them.
     found["report"]["problems"]["regroup"]["certified"] = ["check_same", "check_product"]
     refused(row, bound, found, "the check of regroup passes no proved checker of add")
@@ -616,19 +785,26 @@ def test_a_pack_a_reader_judges_in_full_links_no_claim(index):
     assert examples.check(row, [], found) == ({}, {})
 
 
-def test_the_review_table_keeps_rubric_evidence_apart_from_proof_links(monkeypatch):
-    review = dict(standards.REVIEW)
-    monkeypatch.setattr(standards, "REVIEW", review)
+def test_the_review_table_keeps_rubric_evidence_apart_from_proof_links(tmp_path, monkeypatch):
+    import json
+    fl_fw = standards.lookup.FLORIDA
+    rev_data = json.loads(standards.framework_review_path(fl_fw).read_text(encoding="utf-8"))
+    tmp_rev = tmp_path / "fl.review.json"
+    orig_rev_path = standards.framework_review_path
+    monkeypatch.setattr(standards, "framework_review_path", lambda fw, *a, **kw: tmp_rev if fw == fl_fw else orig_rev_path(fw, *a, **kw))
+    tmp_rev.write_text(json.dumps(rev_data), encoding="utf-8")
     rows = {r["code"]: r for r in standards.build()["rows"]}
     assert rows["MA.K.GR.1.3"]["rubric"] and rows["MA.K.GR.1.3"]["links"] == []
     assert rows["MA.1.AR.2.2"]["rubric"] == {"explain": ["why"]} and rows["MA.1.AR.2.2"]["links"]
     # Rubric evidence comes only with a pack of the benchmark's own.
     assert all(r["rubric"] == {} for r in rows.values() if not isinstance(r.get("examples"), dict))
-    review["MA.K.GR.1.3"] = dict(review["MA.K.GR.1.3"], rubric=["alike"])
-    with pytest.raises(ValueError, match="Review required for MA.K.GR.1.3"):
+    bad_rubric = {**rev_data, "MA.K.GR.1.3": {**rev_data["MA.K.GR.1.3"], "rubric": ["alike"]}}
+    tmp_rev.write_text(json.dumps(bad_rubric), encoding="utf-8")
+    with pytest.raises(ValueError, match="rubric must be a JSON object"):
         standards.build()
-    review["MA.K.GR.1.3"] = dict(standards.REVIEW["MA.K.GR.1.3"], rubric={"compare": ["alike"]}, bound=["shape"])
-    with pytest.raises(ValueError, match="Review the evidence for MA.K.GR.1.3"):
+    bad_bound = {**rev_data, "MA.K.GR.1.3": {**rev_data["MA.K.GR.1.3"], "rubric": {"compare": ["alike"]}, "bound": ["shape"]}}
+    tmp_rev.write_text(json.dumps(bad_bound), encoding="utf-8")
+    with pytest.raises(ValueError, match="rubric_only"):
         standards.build()
 
 
@@ -654,7 +830,7 @@ given = {{ a = 8, b = 6, c = 11 }}
 check = "{check}"
 cross_check = "{cross}"
 trap = "given.a + given.b"
-text = {{ en = "A triangle has sides of {{given.a}} cm, {{given.b}} cm and {{given.c}} cm. Find its perimeter." }}
+text = {{ en = "{text}" }}
 work = {{ en = "Write the sides you added." }}
 hints = {{ en = ["Perimeter is the distance all the way around.", "Add all three sides.", "8 and 6 make 14."] }}
 solution = {{ en = ["Add the three sides.", "The perimeter is {{}} cm."] }}
@@ -664,7 +840,13 @@ solution = {{ en = ["Add the three sides.", "The perimeter is {{}} cm."] }}
 def shipped(tmp_path, monkeypatch, problems):
     """Hold a pack written here to the contract, through the loader and the shipped checker."""
     code = "MA.2.GR.2.2"
-    body = PERIMETER + "".join(PROBLEM.format(**p) for p in problems)
+    default_texts = {
+        "direct": "A triangle has sides of {given.a} cm, {given.b} cm and {given.c} cm. Find its perimeter.",
+        "missing": "A triangle has sides of {given.a} cm, {given.b} cm and {given.c} cm. What is the missing total perimeter?",
+        "mistake": "A student forgot the third side of a triangle ({given.a} cm, {given.b} cm, {given.c} cm) and got 14 cm. Find the true perimeter.",
+    }
+    filled = [dict(text=default_texts.get(p["form"], default_texts["direct"]), **p) for p in problems]
+    body = PERIMETER + "".join(PROBLEM.format(**p) for p in filled)
     (tmp_path/f"{code}.toml").write_text(body, encoding="utf8")
     lines = ["\t".join(examples.COLUMNS)] + [f"{code}\t{p['id']}\t-\t14" for p in problems]
     (tmp_path/"responses.tsv").write_text("\n".join(lines) + "\n", encoding="utf8")
@@ -708,17 +890,32 @@ def test_a_pack_the_shipped_checker_refuses_is_no_evidence(tmp_path, monkeypatch
         examples.reports(["MA.2.GR.2.2"])
 
 
-def test_the_review_table_cannot_bind_without_examples_or_past_its_targets(monkeypatch):
-    review = dict(standards.REVIEW)
-    monkeypatch.setattr(standards, "REVIEW", review)
+def test_the_review_table_cannot_bind_without_examples_or_past_its_targets(tmp_path, monkeypatch):
+    import json
+    fl_fw = standards.lookup.FLORIDA
+    rev_data = json.loads(standards.framework_review_path(fl_fw).read_text(encoding="utf-8"))
+    tmp_rev = tmp_path / "fl.review.json"
+    orig_rev_path = standards.framework_review_path
+    monkeypatch.setattr(standards, "framework_review_path", lambda fw, *a, **kw: tmp_rev if fw == fl_fw else orig_rev_path(fw, *a, **kw))
     # No examples: the binding is refused before any pack is read.
-    review["MA.2.GR.2.2"] = dict(review["MA.2.GR.2.2"], examples={})
-    with pytest.raises(ValueError, match="Review the evidence for MA.2.GR.2.2"):
+    no_ex = {**rev_data, "MA.2.GR.2.2": {**rev_data["MA.2.GR.2.2"], "examples": {}}}
+    tmp_rev.write_text(json.dumps(no_ex), encoding="utf-8")
+    with pytest.raises(ValueError, match="requires non-empty bound and examples"):
         standards.build()
     # A capability the benchmark's route does not propose.
-    review["MA.2.GR.2.2"] = dict(standards.entry(1, ["find the perimeter"], "s", "r", bound=["perimeter", "area"],
-                                                 examples={"find the perimeter": ["triangle"]}),
-                                 page=review["MA.2.GR.2.2"]["page"])
+    past_targets = {
+        **rev_data,
+        "MA.2.GR.2.2": {
+            "evidence_kind": "proof_linked",
+            "requires": ["find the perimeter"],
+            "scope": "s",
+            "remaining": "r",
+            "bound": ["perimeter", "area"],
+            "examples": {"find the perimeter": ["triangle"]},
+            "rubric": {},
+        },
+    }
+    tmp_rev.write_text(json.dumps(past_targets), encoding="utf-8")
     with pytest.raises(ValueError, match="Review the evidence for MA.2.GR.2.2"):
         standards.build()
 
@@ -740,4 +937,4 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
             assert wrong != answer, where
             assert [read(text) for text in said[problem["id"]]["traps"]] == [wrong], where
             seen += 1
-    assert (len(found), seen) == (273, 1059)
+    assert (len(found), seen) == (394, 1470)

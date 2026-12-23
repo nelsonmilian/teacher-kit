@@ -82,7 +82,7 @@ open = true
 given = { cut = 20 }
 check = 'keep("share", Data(figure.line_plot).relativeFrequency(F("19 1/2")), "fraction")'
 figure = { line_plot = ["19 1/2", 20, "20 1/2", 20, "20 1/2", 21, "20 1/2", 20], scale = [19, 22], step = "1/2", title = "Hat sizes (in)" }
-text = { en = 'The line plot shows the hat sizes of a softball team. What fraction of the team has a head size smaller than {given.cut} inches? Write a number sentence that shows how you found it.' }
+text = { en = "The line plot shows the hat sizes of a softball team. What fraction of the team has a head size smaller than {given.cut} inches? Write a number sentence, with an equal sign, that shows how you counted the whole team." }
 work = { en = "Count the players smaller than the size, then count all the players, and write the fraction." }
 hints = { en = ["Which Xs are for sizes smaller than 20?", "Count those Xs, then count all the Xs.", "Write the first count over the second."] }
-look_for = { en = ["Counts only the Xs above sizes smaller than {given.cut} inches, and counts every X for the whole team.", "Writes the fraction {kept.share}, with the count of the smaller sizes over the count of all players.", "Writes a number sentence or a model that matches the plot, such as a fraction with the team as the whole."] }
+look_for = { en = ["Counts only the Xs above sizes smaller than {given.cut} inches, and counts every X for the whole team.", "Gives the fraction {kept.share}, the smaller sizes over all the players.", "Writes a number sentence with an equal sign that shows how the numbers were found, such as adding the Xs above each size to get the whole team. Words alone are not enough."] }

@@ -81,7 +81,7 @@ id = "measure-it"
 level = "stretch"
 form = "always"
 open = true
-text = { en = 'Measure the length of your desk or book with a ruler or tape measure. Write the measurement as a fraction or decimal with its unit, and tell how you read the scale.' }
+text = { en = 'Measure the length of your desk or book with a ruler or tape measure. Write the measurement with its unit, and tell how you read the scale. Use a fraction or a decimal if the end is between two whole marks.' }
 work = { en = "Record the number and the unit together." }
 hints = { en = ["Line up the zero mark with one end.", "Read the mark at the other end.", "Write the number and the unit."] }
-look_for = { en = ["Records a number together with a unit, such as inches or centimeters.", "Gives the reading as a fraction or decimal when the end falls between whole marks.", "Lines up the object with the zero mark or counts the units between the ends, which the reader sees as the child measures."] }
+look_for = { en = ["Records a number together with a unit, such as inches or centimeters.", "Gives the reading as a fraction or decimal when the end falls between whole marks. A whole number is right when the end is on a whole mark.", "Lines up the object with the zero mark or counts the units between the ends, which the reader sees as the child measures."] }

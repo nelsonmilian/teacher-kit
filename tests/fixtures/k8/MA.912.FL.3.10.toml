@@ -1,0 +1,47 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.10"]
+
+[title]
+en = "Explaining credit scores and buying power"
+
+[[problem]]
+id = "score-factors"
+level = "practice"
+form = "direct"
+open = true
+given = { factors = 5 }
+check = 'keep("factors", given.factors)'
+text = { en = 'Explain the {given.factors} main factors that affect a credit score, including payment history, amount of debt, length of credit history, recent inquiries, and public records. Describe how each factor could raise or lower a score.' }
+work = { en = 'List the factors and explain how a behavior changes each one.' }
+hints = { en = ['There are {kept.factors} main factor areas to cover.', 'Paying on time and keeping debt low tend to raise a score.', 'Late payments, high balances, and many recent inquiries tend to lower a score.'] }
+look_for = { en = ['Names all {kept.factors} main factor areas: payment history, amount of debt, length of credit history, recent inquiries, and public records.', 'Explains how on-time payments and low debt can raise a score and how late payments or high balances can lower it.', 'Explains that a longer credit history and fewer recent inquiries generally help, while public records hurt.'] }
+
+[[problem]]
+id = "score-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+given = { purchase = 20000 }
+check = 'keep("purchase", given.purchase, "money")'
+text = { en = 'A student says a credit score only matters when applying for a ${given.purchase} loan and has no effect on everyday purchases. Explain the error and describe how a credit score can influence both short-term and long-term buying power.' }
+work = { en = 'Explain how credit scores affect borrowing costs and access to credit in the short and long term.' }
+hints = { en = ['A credit score can affect whether a person is approved and what interest rate they receive.', 'A lower rate on a {kept.purchase} loan can save money over the term.', 'Credit scores also affect credit cards and other short-term borrowing.'] }
+look_for = { en = ['Explains that credit scores affect credit cards, loans, and other borrowing, not only a {kept.purchase} loan.', 'Describes how a higher score can lower interest rates and increase buying power, while a lower score can raise costs or limit approval.', 'Distinguishes short-term credit use from long-term borrowing such as a mortgage.'] }
+
+[[problem]]
+id = "score-cases"
+level = "stretch"
+form = "cases"
+open = true
+given = { n = 2 }
+check = 'keep("n", given.n)'
+text = { en = 'Describe {given.n} situations in which a person’s credit score might rise and {given.n} situations in which it might fall. Include one purchase with deferred payments (buy now, pay later). For each, explain the effect on a future purchase such as a car or a home.' }
+work = { en = 'Give concrete situations for rises and falls, and connect each to a future borrowing decision.' }
+hints = { en = ['A rise could come from paying on time or paying down a balance.', 'A fall could come from a missed payment or a new collection record.', 'A higher score can qualify for a lower rate and a larger loan; a lower score can do the opposite.'] }
+look_for = { en = ['Describes {kept.n} situations that could raise a credit score and {kept.n} that could lower it, and includes a deferred-payment purchase: paid on time it can help or have no effect, and missed payments can lower the score.', 'Connects each change to a future purchase or loan decision.', 'Explains how the score can affect approval, interest rate, and buying power for a car or home.'] }

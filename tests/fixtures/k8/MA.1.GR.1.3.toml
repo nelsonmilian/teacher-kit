@@ -120,4 +120,4 @@ figure = { scene = [{ thing = "cylinder", at = [2.5, 1.2], size = 2 }, { thing =
 text = { en = "Take a cube, a cylinder and a cone. Stack two of them so they do not fall. Tell which two you used and which one is on top." }
 work = { en = "Try it, then tell what you built." }
 hints = { en = ["Which solid has a flat top?", "Which solid has a flat bottom?", "Put a flat face on a flat face."] }
-look_for = { en = ["Stacks two of the solids so that a flat face rests on a flat face and the stack stays up.", "Names the two solids and tells which one is on top.", "Does not need to join a flat shape with a solid, because that is outside this benchmark."] }
+look_for = { en = ["Stacks two of the solids so that a flat face rests on a flat face and the stack stays up. The cone can only be on top.", "Names the two solids and tells which one is on top."] }

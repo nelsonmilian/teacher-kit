@@ -1,0 +1,65 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 7
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["7.SP.2"]
+
+[title]
+en = "Drawing inferences from random samples"
+
+[[problem]]
+id = "pop-estimate"
+level = "practice"
+form = "direct"
+answer = "180"
+given = { k = 15, n = 50, pop = 600 }
+check = 'sample_inference(given.k, given.n, given.pop, F(1, known(20))).pop_est'
+cross_check = 'relative_freq(given.k, given.n) * given.pop'
+trap = 'given.k * given.n'
+text = { en = "In a random sample of {given.n} seventh graders, {given.k} walk to school. Estimate how many students out of the {given.pop} seventh graders in the district walk to school." }
+work = { en = "Find the sample proportion first, then scale it to the full population." }
+hints = { en = ["Write the sample proportion as 15/50.", "Multiply 15/50 by the population of 600.", "15/50 = 3/10, and 3/10 of 600 is 180."] }
+solution = { en = ["The sample proportion is 15/50 = 3/10; (3/10) × 600 = 180.", "The population estimate is {} students."] }
+
+[[problem]]
+id = "seeded-sample-prop"
+level = "practice"
+form = "cases"
+answer = "1/4"
+show_as = "fraction"
+given = { pool = [1, 1, 1, 0, 0, 0, 0, 0, 0, 0], trials = 20, seed = 42 }
+check = 'let draws = simulate(given.pool, given.trials, given.seed); sample_inference(sum(draws), len(draws), known(100), F(1, known(20))).p_hat'
+cross_check = 'let draws = sample(given.pool, given.trials, given.seed, "with_replacement"); Data(draws).relativeFrequency(1)'
+trap = 'let draws = simulate(given.pool, given.trials, given.seed); relative_freq(len(draws) - sum(draws), len(draws))'
+text = { en = "A deterministic simulation draws {given.trials} times with replacement (seed {given.seed}) from the binary spinner pool {given.pool}, where 1 marks a win. Find the simulated win proportion as a reduced fraction." }
+work = { en = "Count the number of 1s in the deterministic draw and divide by the number of trials." }
+hints = { en = ["Count how many wins occurred in the 20 simulated draws.", "Divide wins by total trials (20).", "Reduce 5/20 to lowest terms."] }
+solution = { en = ["The reproducible draw yields 5 wins out of 20 trials, which simplifies to 1/4.", "The simulated relative frequency is {}."] }
+
+[[problem]]
+id = "interval-upper"
+level = "stretch"
+form = "mistake"
+answer = "0.35"
+show_as = "decimal"
+given = { k = 15, n = 50, margin = "0.05" }
+check = 'sample_inference(given.k, given.n, known(600), given.margin).hi'
+cross_check = 'given.k / given.n + given.margin'
+trap = 'given.k / given.n - given.margin'
+text = { en = "For the sample of {given.k} walkers out of {given.n} students with a margin of error of {given.margin}, Riley subtracted the margin instead of adding it to find the upper bound of the plausible proportion. Find the correct upper bound." }
+work = { en = "Add the margin of error to the sample proportion." }
+hints = { en = ["First compute the sample proportion 15/50 = 0.30.", "Add the margin of error 0.05 to find the upper bound.", "0.30 + 0.05 = 0.35."] }
+solution = { en = ["The sample proportion is 0.30, and 0.30 + 0.05 = 0.35.", "The upper bound is {}."] }
+
+[[problem]]
+id = "sample-vs-pop"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = "Explain why a random sample of 50 students gives a more trustworthy population estimate than surveying the first 50 students who walk through the front gate, and why two random samples can still give slightly different estimates." }
+work = { en = "Contrast random sampling with convenience bias and mention sampling variability." }
+hints = { en = ["Who enters through the walking gate compared to bus riders?", "Does every student have an equal chance of selection in a random sample?", "Why does chance cause different random samples to vary slightly?"] }
+look_for = { en = ["Explains that surveying students at the walking gate introduces selection/convenience bias toward walkers, whereas a random sample represents the whole population.", "Explains that different random samples naturally vary slightly around the true population proportion (sampling variability)."] }

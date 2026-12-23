@@ -1,0 +1,111 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.1"]
+
+[title]
+en = "Comparing simple and compound interest"
+
+# Find how much more compound interest earns.
+[[problem]]
+id = "compound-simple-gap"
+level = "practice"
+form = "direct"
+answer = "$10.00"
+show_as = "money"
+response = { kind = "money" }
+given = { p = 1000, rate = 10, years = 2 }
+check = '''
+let simple = simple_interest(given.p, given.rate / 100, given.years).amount
+let compound = compound_interest(given.p, given.rate / 100, 1, given.years).amount
+money(compound - simple)
+'''
+cross_check = 'money(given.p * ((1 + given.rate / 100) ^ given.years - (1 + given.rate / 100 * given.years)))'
+trap = 'money(simple_interest(given.p, given.rate / 100, given.years).interest)'
+text = { en = 'A bank offers {given.rate}% annual interest on a ${given.p} deposit for {given.years} years. Compare simple interest with interest compounded annually. How much more does the annual compounding earn than simple interest?' }
+work = { en = 'Find the amount with simple interest and with annual compound interest, then subtract.' }
+hints = { en = ['Simple interest is $1,000 × 0.10 × 2 = $200.', 'The compound amount is $1,000 × (1.10)² = $1,210.', 'Subtract the simple amount $1,200 from the compound amount $1,210.'] }
+solution = { en = ['The simple amount is $1,200.00 and the compound amount is $1,210.00.', 'Annual compounding earns {} more than simple interest.'] }
+
+# Compare which method earns more.
+[[problem]]
+id = "which-grows-more"
+level = "stretch"
+form = "compare"
+answer = "compound"
+show_as = "text"
+given = { p = 1000, rate = 5, years = 3 }
+check = '''
+let simple = simple_interest(given.p, given.rate / 100, given.years).amount
+let compound = compound_interest(given.p, given.rate / 100, 1, given.years).amount
+if compound > simple { "compound" } else { "simple" }
+'''
+cross_check = 'if (1 + given.rate / 100) ^ given.years > 1 + given.rate / 100 * given.years { "compound" } else { "simple" }'
+trap = '''
+let simple = simple_interest(given.p, given.rate / 100, known(1)).amount
+let compound = compound_interest(given.p, given.rate / 100, 1, known(1)).amount
+if compound > simple { "compound" } else { "simple" }
+'''
+text = { en = 'A ${given.p} deposit earns {given.rate}% annual interest for {given.years} years. One account pays simple interest and another compounds interest annually. Which account has the greater amount after {given.years} years? Answer compound or simple.' }
+work = { en = 'Compare the simple amount with the annually compounded amount.' }
+hints = { en = ['Simple interest grows by the same dollar amount each year.', 'Compound interest earns interest on earlier interest.', 'For 3 years at 5%, compare 1 + 0.05 × 3 with (1.05)³.'] }
+solution = { en = ['The simple growth factor is 1 + 0.05 × 3 = 1.15, while the compound factor is (1.05)³ ≈ 1.1576.', 'The {} account has the greater amount.'] }
+
+# Check a one-year comparison where the two amounts agree.
+[[problem]]
+id = "one-year-mistake"
+level = "stretch"
+form = "mistake"
+answer = "no"
+show_as = "text"
+given = { p = 1000, rate = 6, years = 1 }
+check = '''
+let simple = simple_interest(given.p, given.rate / 100, given.years).amount
+let compound = compound_interest(given.p, given.rate / 100, 1, given.years).amount
+if compound > simple { "yes" } else { "no" }
+'''
+cross_check = 'if (1 + given.rate / 100) ^ given.years > 1 + given.rate / 100 * given.years { "yes" } else { "no" }'
+trap = '''
+let compound = compound_interest(given.p, given.rate / 100, 1, given.years).amount
+if compound > given.p { "yes" } else { "no" }
+'''
+text = { en = 'A student says compound interest always earns more than simple interest, even for {given.years} year at {given.rate}% compounded annually. For a ${given.p} deposit for {given.years} year at {given.rate}% compounded annually, does compound interest earn more than simple interest? Answer yes or no.' }
+work = { en = 'Compare the simple amount and the annually compounded amount for one year.' }
+hints = { en = ['For one year with annual compounding, interest is earned only on the principal.', 'Both methods compute 6% of $1,000.', 'Compare the two amounts before answering yes or no.'] }
+solution = { en = ['For one year at 6% compounded annually, both methods give $1,060.00.', 'The answer is {}: compound interest earns more only after the first year.'] }
+
+# A reader compares continuous compounding and explains the patterns.
+[[problem]]
+id = "continuous-compare"
+level = "challenge"
+form = "cases"
+open = true
+given = { p = 1000, rate = 5, years = 2 }
+check = '''
+keep("simple", given.p * (1 + given.rate / 100 * given.years), "money")
+keep("annual", rounded(given.p * (1 + given.rate / 100) ^ given.years, 0.01), "money")
+keep("continuous", rounded(given.p * exp(given.rate / 100 * given.years), 0.01), "money")
+'''
+text = { en = 'A ${given.p} deposit earns {given.rate}% annual interest for {given.years} years. Compare simple interest, annual compound interest and continuously compounded interest. Which gives the greatest amount, and how does continuous compounding differ from compounding once a year?' }
+work = { en = 'Compute or estimate each amount, order them, and explain the difference between the compounding methods.' }
+hints = { en = ['Simple interest gives {kept.simple}.', 'Annual compounding gives {kept.annual}.', 'Continuous compounding, \(A = Pe^{rt}\), gives about {kept.continuous}, a little more than annual compounding.'] }
+look_for = { en = ['Computes or estimates the simple amount {kept.simple} and the annual compound amount {kept.annual}.', 'Computes or estimates the continuously compounded amount, about {kept.continuous}, and identifies it as the greatest of the three.', 'Explains that continuous compounding compounds over infinitely many periods, so it earns slightly more than annual compounding at the same rate and time.'] }
+
+[[problem]]
+id = "explain-patterns"
+level = "stretch"
+form = "direct"
+open = true
+given = { p = 1000, rate = 10 }
+check = '''
+keep("first", given.p * given.rate / 100, "money")
+keep("factor", 1 + given.rate / 100, "decimal")
+'''
+text = { en = 'Explain the difference between simple interest and compound interest using a ${given.p} deposit at {given.rate}% per year. Describe the pattern of change in a table for simple interest and for annual compound interest, and say which pattern is linear and which is exponential.' }
+work = { en = 'Describe the change each year for both methods and connect each to linear or exponential growth.' }
+hints = { en = ['Simple interest adds {kept.first} each year.', 'Compound interest multiplies the balance by {kept.factor} each year.', 'A constant difference gives linear growth; a constant ratio gives exponential growth.'] }
+look_for = { en = ['Explains that simple interest adds the same dollar amount {kept.first} each year, giving a constant difference and linear growth.', 'Explains that annual compound interest multiplies the balance by {kept.factor} each year, giving a constant ratio and exponential growth.', 'Connects the table pattern to linear growth for simple interest and exponential growth for compound interest.'] }

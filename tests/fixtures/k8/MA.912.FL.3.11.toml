@@ -1,0 +1,98 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.11"]
+
+[title]
+en = "Establishing a payoff plan"
+
+# Find the total payoff for a simple-interest debt.
+[[problem]]
+id = "payoff-total"
+level = "practice"
+form = "direct"
+answer = "$1,344.00"
+show_as = "money"
+response = { kind = "money" }
+given = { principal = 1200, rate = 12, years = 1 }
+check = 'money(given.principal + simple_interest(given.principal, given.rate / 100, given.years).interest)'
+cross_check = 'money(given.principal * (1 + given.rate / 100 * given.years))'
+trap = 'money(given.principal)'
+text = { en = 'A debt of ${given.principal} carries {given.rate}% annual simple interest. What total amount must be paid to clear the debt after {given.years} year?' }
+work = { en = 'Find the simple interest for the stated time and add it to the principal.' }
+hints = { en = ['The interest is $1,200 × 0.12 × 1 = $144.', 'Total payoff is principal plus interest.', 'Add $1,200 and $144.'] }
+solution = { en = ['The simple interest is $144.00.', 'The total payoff is {}.'] }
+
+# Find an equal monthly payment.
+[[problem]]
+id = "payoff-payment"
+level = "stretch"
+form = "direct"
+answer = "$112.00"
+show_as = "money"
+response = { kind = "money" }
+given = { principal = 2400, rate = 6, years = 2, months = 24 }
+check = 'money((given.principal + simple_interest(given.principal, given.rate / 100, given.years).interest) / given.months)'
+cross_check = 'money(given.principal * (1 + given.rate / 100 * given.years) / given.months)'
+trap = 'money(given.principal / given.months)'
+text = { en = 'A debt of ${given.principal} carries {given.rate}% annual simple interest, figured on the full starting amount for the whole time, and will be paid off in {given.years} years with {given.months} equal monthly payments. What is each monthly payment?' }
+work = { en = 'Find the total payoff including simple interest, then divide by the number of monthly payments.' }
+hints = { en = ['The interest is $2,400 × 0.06 × 2 = $288.', 'The total payoff is $2,688.00.', 'Divide $2,688.00 by 24.'] }
+solution = { en = ['The total payoff is $2,688.00.', 'Each equal monthly payment is {}.'] }
+
+# Compare two payoff plans.
+[[problem]]
+id = "payoff-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { principal = 1000, rate = 12, y1 = 1, y2 = 2 }
+check = '''
+let a = money(given.principal + simple_interest(given.principal, given.rate / 100, given.y1).interest)
+let b = money(given.principal + simple_interest(given.principal, given.rate / 100, given.y2).interest)
+if a < b { "A" } else { "B" }
+'''
+cross_check = 'if given.principal * (1 + given.rate / 100 * given.y1) < given.principal * (1 + given.rate / 100 * given.y2) { "A" } else { "B" }'
+trap = 'if given.principal / 12 < given.principal / 24 { "A" } else { "B" }'
+text = { en = 'Plan A pays off a ${given.principal} debt at {given.rate}% annual simple interest in {given.y1} year with 12 monthly payments. Plan B pays off the same debt at the same rate in {given.y2} years with 24 monthly payments. In each plan, the interest is figured on the full starting amount for the whole time. Which plan has the lower total payoff? Answer A or B.' }
+work = { en = 'Compute the total payoff of each plan and compare, noting that the longer plan pays more interest.' }
+hints = { en = ['Plan A total payoff is $1,120.00.', 'Plan B total payoff is $1,240.00.', 'A lower monthly payment can still mean a higher total payoff.'] }
+solution = { en = ['Plan A costs $1,120.00 and Plan B costs $1,240.00.', 'Plan {} has the lower total payoff.'] }
+
+# A reader compares plans and designs a payoff plan.
+[[problem]]
+id = "plan-compare"
+level = "stretch"
+form = "direct"
+open = true
+given = { principal = 1500, rate = 10 }
+check = '''
+keep("one", given.principal * (1 + given.rate / 100), "money")
+keep("two", given.principal * (1 + given.rate / 100 * 2), "money")
+keep("pay1", given.principal * (1 + given.rate / 100) / 12, "money")
+keep("pay2", given.principal * (1 + given.rate / 100 * 2) / 24, "money")
+'''
+text = { en = 'A debt of ${given.principal} carries {given.rate}% annual simple interest, figured on the full starting amount for the whole time. Compare a one-year payoff plan with a two-year payoff plan. Explain the tradeoff between monthly payment and total payoff, and say which plan might suit an individual or a business.' }
+work = { en = 'Compute both totals, compare the monthly burden and total cost, and connect to the borrower’s situation.' }
+hints = { en = ['The one-year payoff is {kept.one}.', 'The two-year payoff is {kept.two}.', 'A longer plan lowers the monthly payment but increases total interest, so the best plan is a judgment.'] }
+look_for = { en = ['Computes the one-year payoff {kept.one} and the two-year payoff {kept.two}.', 'Explains that the longer plan lowers the monthly payment, from {kept.pay1} to {kept.pay2}, but increases the total interest.', 'Recognizes that which plan is best is a judgment about cash flow and total cost for an individual or a business.'] }
+
+[[problem]]
+id = "model-payoff"
+level = "challenge"
+form = "cases"
+open = true
+given = { principal = 3000, rate = 8, months = 12 }
+check = '''
+keep("total", given.principal * (1 + given.rate / 100), "money")
+keep("payment", given.principal * (1 + given.rate / 100) / given.months, "money")
+'''
+text = { en = 'Design a payoff plan for a ${given.principal} debt at {given.rate}% annual simple interest, figured on the full starting amount for the whole time, to be paid in {given.months} equal monthly payments. State the assumptions, compute the total payoff and monthly payment, and explain how the plan would change if the payment were smaller.' }
+work = { en = 'State the assumptions, compute the total and monthly payment, and describe the effect of a smaller payment.' }
+hints = { en = ['The total payoff is {kept.total}.', 'The monthly payment is {kept.payment}.', 'A smaller payment extends the payoff time and increases the total interest.'] }
+look_for = { en = ['States assumptions, such as equal payments made on time and no new borrowing.', 'Computes the total payoff {kept.total} and the equal monthly payment {kept.payment}.', 'Explains that a smaller payment would extend the payoff time and increase the total interest.'] }

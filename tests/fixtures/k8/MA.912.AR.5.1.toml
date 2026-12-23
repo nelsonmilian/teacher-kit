@@ -1,0 +1,118 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.5.1"]
+
+[title]
+en = "Solving exponential equations with common bases"
+
+# Solve a basic exponential equation.
+[[problem]]
+id = "same-base"
+level = "practice"
+form = "direct"
+answer = "5"
+given = { base = 2, value = 32 }
+check = '''
+let x = log(given.value, given.base)
+if given.base ^ x == given.value { x } else { "no solution" }
+'''
+cross_check = 'log(given.value / given.base, given.base) + 1'
+trap = 'log(given.value / given.base, given.base)'
+text = { en = 'Solve \({given.base}^x = {given.value}\) over the real numbers.' }
+work = { en = 'Write the value as a power of the same base, then equate the exponents.' }
+hints = { en = ['What power of 2 is 32?', '\(2^{ 1 }\) = 2, \(2^{ 2 }\) = 4, \(2^{ 3 }\) = 8, \(2^{ 4 }\) = 16, \(2^{ 5 }\) = 32.', 'So x is the exponent that gives 32.'] }
+solution = { en = ['Since 32 = \(2^{ 5 }\), the equation is \(2^{ x }\) = \(2^{ 5 }\).', 'The solution is {}.'] }
+
+# Solve an equation with a shifted exponent.
+[[problem]]
+id = "shifted-power"
+level = "practice"
+form = "missing"
+answer = "3"
+given = { base = 3, value = 81, shift = 1 }
+check = '''
+let x = log(given.value, given.base) - given.shift
+if given.base ^ (x + given.shift) == given.value { x } else { "no solution" }
+'''
+cross_check = 'log(given.value / given.base, given.base)'
+trap = 'log(given.value, given.base)'
+text = { en = 'Solve \({given.base}^{x + {given.shift}} = {given.value}\). Fill in the blank: \(x = \square\).' }
+work = { en = 'Write 81 as a power of 3, then set the exponents equal.' }
+hints = { en = ['What power of 3 is 81?', '81 = \(3^{ 4 }\), so x + 1 = 4.', 'Subtract 1 from both sides.'] }
+solution = { en = ['Since 81 = \(3^{ 4 }\), x + 1 = 4.', 'The solution is {}.'] }
+
+# Diagnose a sign error with a fractional base.
+[[problem]]
+id = "negative-exponent"
+level = "stretch"
+form = "mistake"
+answer = "-3"
+given = { base = "1/2", value = 8 }
+check = '''
+let x = log(given.value, given.base)
+if given.base ^ x == given.value { x } else { "no solution" }
+'''
+cross_check = '0 - log(given.value, 2)'
+trap = 'log(given.value, 2)'
+text = { en = 'A student solves \(({given.base})^x = {given.value}\) and writes x = 3, ignoring the negative exponent needed for a reciprocal base. Find the correct solution.' }
+work = { en = 'Rewrite \((1/2)^{ x }\) as \(2^{ -x }\), then solve \(2^{ -x }\) = 8.' }
+hints = { en = ['A base of 1/2 is the same as 2 raised to -1.', 'Rewrite \((1/2)^{ x }\) as \(2^{ -x }\).', 'Solve -x = 3 for x.'] }
+solution = { en = ['The equation becomes \(2^{ -x }\) = \(2^{ 3 }\), so -x = 3.', 'The correct solution is {}.'] }
+
+# Refuse an exponential equation with a negative value.
+[[problem]]
+id = "no-solution"
+level = "stretch"
+form = "cases"
+answer = "no solution"
+show_as = "text"
+given = { base = 2, value = -8 }
+check = '''
+let guess = 0 - log(0 - given.value, given.base)
+if given.base > 0 && given.value < 0 && given.base ^ guess != given.value { "no solution" } else { guess }
+'''
+cross_check = 'if given.value < 0 { "no solution" } else { log(given.value, given.base) }'
+trap = '0 - log(0 - given.value, given.base)'
+text = { en = 'Does \({given.base}^x = {given.value}\) have a real solution? Answer no solution or give the value of x.' }
+work = { en = 'Think about which values a power of 2 can take, then compare them with the right side.' }
+hints = { en = ['A positive base raised to any real power is positive.', 'The right side is -8, which is negative.', 'No real exponent makes \(2^{ x }\) negative.'] }
+solution = { en = ['Because \(2^{ x }\) is positive for every real x, it cannot equal -8.', 'The equation has {}.'] }
+
+# Explain the common-base method.
+[[problem]]
+id = "common-base-explain"
+level = "stretch"
+form = "direct"
+open = true
+given = { base = 4, value = 8, shift = 1 }
+check = '''
+keep("small", 2)
+keep("power", log(given.value, 2))
+keep("x", log(given.value, 2) / 2 + given.shift)
+if given.value > 0 { log(given.value, 2) } else { 0 }
+'''
+text = { en = 'Explain how to solve \({given.base}^{x - {given.shift}} = {given.value}\) by rewriting both sides with base 2 and using the properties of exponents. Show each step and check the solution.' }
+work = { en = 'Rewrite 4 and 8 as powers of 2, equate the exponents, and check the result.' }
+hints = { en = ['Write 4 as \(2^{ 2 }\) and 8 as \(2^{ 3 }\).', 'Use \((2^2)^{ x - 1 }\) = \(2^{ 2x - 2 }\).', 'Set 2x - 2 equal to 3 and solve.'] }
+look_for = { en = ['Rewrites {given.base} as \({kept.small}^{ 2 }\) and {given.value} as \({kept.small}^{ {kept.power} }\), then uses the power-of-a-power property.', 'Equates the exponents to write 2x - 2 = {kept.power} and solves x = {kept.x}.', 'Checks the solution by substituting back into the original equation.'] }
+
+# Solve an exponential equation in a context and explain no solution.
+[[problem]]
+id = "story-equation"
+level = "challenge"
+form = "cases"
+open = true
+given = { value = 64 }
+check = '''
+keep("t", log(given.value, 2))
+if given.value > 0 { log(given.value, 2) } else { "no solution" }
+'''
+text = { en = 'A culture doubles every hour, so after t hours its size is modeled by \(2^t\). Set the model equal to {given.value} and solve for t. Explain what the solution means in the story. Then decide whether the size in this model can ever be 0, and explain why.' }
+work = { en = 'Write the value as a power of 2 and solve for t, then think about the values the model can take.' }
+hints = { en = ['What power of 2 is 64?', '64 = \(2^{ 6 }\), so t = 6.', 'Doubling a positive number, or halving it, never gives 0.'] }
+look_for = { en = ['Writes \(2^{ t }\) = {given.value} and rewrites {given.value} as \(2^{ {kept.t} }\).', 'Solves t = {kept.t} and explains that the culture reaches {given.value} after {kept.t} hours.', 'Explains that \(2^{ t }\) is positive for every real t, so the size in this model is never 0.'] }

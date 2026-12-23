@@ -1,0 +1,47 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.2.1"]
+
+[title]
+en = "Calculating net worth"
+
+[[problem]]
+id = "net-worth-direct"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+keep("assets", 4000 + 18000 + 12000, "money")
+keep("liabilities", 10000 + 2500, "money")
+keep("net", 4000 + 18000 + 12000 - 10000 - 2500, "money")
+'''
+text = { en = 'A person has assets: cash $4,000, a car worth $18,000, and investments worth $12,000. The liabilities are a car loan of $10,000 and a credit card balance of $2,500. Calculate the net worth and explain what it means.' }
+work = { en = 'Add the assets, add the liabilities, then subtract liabilities from assets.' }
+hints = { en = ['The total assets are {kept.assets}.', 'The total liabilities are {kept.liabilities}.', 'Subtract liabilities from assets to get {kept.net}.'] }
+look_for = { en = ['Adds the assets to get {kept.assets} and the liabilities to get {kept.liabilities}.', 'Subtracts liabilities from assets to get net worth {kept.net}.', 'Explains that net worth is what remains after liabilities are subtracted from assets.'] }
+
+[[problem]]
+id = "negative-net-worth"
+level = "stretch"
+form = "mistake"
+open = true
+check = 'keep("net", 30000 - 45000, "money")'
+text = { en = 'A business has assets of $30,000 and liabilities of $45,000. A student adds them and says the net worth is $75,000. Find the correct net worth and explain why a negative net worth is accepted.' }
+work = { en = 'Subtract liabilities from assets and explain what a negative result means.' }
+hints = { en = ['Net worth subtracts liabilities from assets, so compute 30,000 minus 45,000.', 'The result is {kept.net}.', 'A negative net worth is accepted when liabilities are greater than assets.'] }
+look_for = { en = ['Explains that the student added liabilities to assets instead of subtracting them.', 'Computes the correct net worth as {kept.net}.', 'Explains that a negative net worth is accepted because liabilities exceed assets and the result is still meaningful.'] }
+
+[[problem]]
+id = "net-worth-cases"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'For an individual and a business, list example assets and liabilities. Classify the assets as liquid or capital, and explain how net worth could change over time and how a spreadsheet or table would show it.' }
+work = { en = 'Give one individual example and one business example, classify assets, and describe a table over time.' }
+hints = { en = ['Cash is a liquid asset; equipment or a building is a capital asset.', 'Net worth is assets minus liabilities for each example.', 'A table or graph can show assets, liabilities, and net worth across several dates.'] }
+look_for = { en = ['Gives an individual example and a business example with assets and liabilities.', 'Classifies some assets as liquid and others as capital.', 'Explains how net worth can rise or fall over time and describes a spreadsheet or table that tracks assets, liabilities, and net worth.'] }

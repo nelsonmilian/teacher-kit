@@ -268,6 +268,7 @@ figure = { pick = ["big princess", "big dragon", "big bunny", "big duck", "big c
 art = { image = "assets/scene-parade.png", outline = "assets/scene-parade-outline.png", alt = { en = "The open castle archway decorated with festive bunting for the royal parade", es = "El arco abierto del castillo decorado con banderines para el desfile real" } }
 story = { en = "The parade marches to the left. Lila is first, at the front.", es = "El desfile marcha hacia la izquierda. Lila va primera, al frente." }
 text = { en = "Circle the duck. Is it first, second, third or fourth?", es = "Encierra el pato. ¿Es primero, segundo, tercero o cuarto?" }
+look_for = { en = ["The duck is fourth."], es = ["El pato es el cuarto."] }
 for_adult = { en = "Words for places in a row. Point to each one from the front as you say first, second, third, fourth together.", es = "Palabras para los lugares en una fila. Señalen cada uno desde el frente mientras dicen primero, segundo, tercero, cuarto." }
 
 [[problem]]
@@ -634,7 +635,7 @@ open = true
 figure = { objects = 5, as = "big balloon", row = 3 }
 story = { en = "Lila has 5 balloons for the castle gate.", es = "Lila tiene 5 globos para la puerta del castillo." }
 text = { en = "Color some balloons red and the rest blue.", es = "Colorea algunos globos de rojo y los demás de azul." }
-look_for = { en = ["Some red and the rest blue. Every way of making 5 is right, even all of one color."], es = ["Algunos rojos y los demás azules. Toda manera de formar 5 está bien, aun todos de un color."] }
+look_for = { en = ["Some red and the rest blue. Every way of making 5 is right."], es = ["Algunos rojos y los demás azules. Toda manera de formar 5 está bien."] }
 for_adult = { en = "Different ways to make 5. Ask how many are red and how many are blue, then try another way.", es = "Distintas maneras de formar 5. Pregunte cuántos son rojos y cuántos azules, y prueben otra manera." }
 
 # ---------- 11. Big numbers ----------
@@ -647,7 +648,7 @@ check = 'figure.ten_frame - 10'
 figure = { ten_frame = 14 }
 art = { image = "assets/scene-treasure-chest.png", outline = "assets/scene-treasure-chest-outline.png", alt = { en = "Princess Lila and Pip smiling beside an open magic treasure chest", es = "La princesa Lila y Pip sonriendo junto a un cofre mágico abierto" } }
 story = { en = "Lila has 14 gems now: one full box of 10, and more.", es = "Ahora Lila tiene 14 gemas: una caja llena de 10, y más." }
-text = { en = "A full box is 10. How many more? Write the number.", es = "Una caja llena es 10. ¿Cuántas más? Escribe el número." }
+text = { en = "One full box is 10. How many are in the other box? Write the number.", es = "Una caja llena es 10. ¿Cuántas hay en la otra caja? Escribe el número." }
 for_adult = { en = "14 is one ten and 4 ones. Ask what 15 would look like.", es = "14 es una decena y 4 unidades. Pregunte cómo se vería 15." }
 
 [[problem]]

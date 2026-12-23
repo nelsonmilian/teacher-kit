@@ -95,4 +95,4 @@ figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Shoe size", "Numb
 text = { en = "The scatter plot shows shoe size and the number of pets for eight students. Describe the association and compare it with the study-time plot, where the points follow a line closely." }
 work = { en = "Say whether the points follow a pattern, and how well." }
 hints = { en = ["Do the points rise or fall as you read from left to right?", "How close are the points to any one line?", "Does shoe size help predict the number of pets?"] }
-look_for = { en = ["Says there is little or no association, because the points show no clear rise or fall.", "Says the points are scattered, far from any line, so the association is weak.", "Compares it with the study-time plot, where the points follow a line closely, and says shoe size does not help predict the number of pets."] }
+look_for = { en = ["Says there is little or no association, because the points are scattered and show no clear rise or fall.", "Compares it with the study-time plot, where the points follow a line closely, so that association is strong."] }

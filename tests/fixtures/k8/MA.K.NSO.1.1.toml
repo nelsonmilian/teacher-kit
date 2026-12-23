@@ -25,21 +25,21 @@ work = { en = "Touch each frog once as you count. Write the number on the line."
 hints = { en = ["Touch each frog one time and no more.", "Try moving each frog you count to the side, or make a mark on it.", "The last number you say is how many there are."] }
 solution = { en = ["Count each frog once.", "There are {} frogs."] }
 
-# An array of 15 in rows of 5.
+# Compare an array of 15 apples in rows of 5 against another group of 12.
 [[problem]]
 id = "array"
 level = "practice"
 form = "compare"
 answer = "15"
-given = { rows = 3 }
-check = "count_groups(figure.objects)"
-cross_check = "figure.objects[0] * given.rows"
-trap = "figure.objects[0] + given.rows"
+given = { rows = 3, other = 12 }
+check = "max(count_groups(figure.objects), given.other)"
+cross_check = "max(figure.objects[0] * given.rows, given.other)"
+trap = "given.other"
 figure = { objects = [5, 5, 5], as = "apple" }
-text = { en = "The apples are in {given.rows} rows. How many apples are there? Write the number." }
-work = { en = "Count the apples in one row, then keep counting in the next row." }
-hints = { en = ["Start in the top row.", "When you finish a row, keep counting in the next row.", "Do not start over at 1 for each row."] }
-solution = { en = ["Count across each row and keep going.", "There are {} apples."] }
+text = { en = "The apples are in {given.rows} rows. A basket has {given.other} apples. Count the apples in the picture and compare them with the basket. Which group has more? Write the greater number." }
+work = { en = "Count the apples in one row, keep counting in the next row, then compare that number with {given.other}." }
+hints = { en = ["Start in the top row and keep counting across all {given.rows} rows.", "Compare your count to {given.other}.", "Write the larger of the two numbers."] }
+solution = { en = ["There are 15 apples in the picture and {given.other} in the basket.", "15 is more than {given.other}, so the greater number is {}."] }
 
 # Fix a double count in two rows of 8.
 [[problem]]
@@ -61,7 +61,7 @@ solution = { en = ["Ben's number is one too many because one car was counted twi
 [[problem]]
 id = "moved"
 level = "stretch"
-form = "always"
+form = "direct"
 answer = "12"
 given = { n = 12 }
 check = "count_groups(figure.objects)"

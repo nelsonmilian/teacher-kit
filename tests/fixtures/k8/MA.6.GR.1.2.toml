@@ -55,17 +55,17 @@ work = { en = 'Plot both points.' }
 hints = { en = ['Both points are below the x-axis.', 'One is 9 below it and the other is 4 below it.', 'The gap between them is 9 take away 4.'] }
 solution = { en = ['Both points are below the x-axis, 9 units and 4 units from it.', 'The distance is {} units.'] }
 
-# A distance is never negative, whichever point comes first.
+# Compare two axis-aligned segment distances; a distance is never negative, whichever point comes first.
 [[problem]]
 id = 'reversed'
 level = 'practice'
 form = 'compare'
-answer = '7.5'
-given = { x1 = 6, x2 = '-1.5', y = 1 }
-check = 'dist(Point(given.x1, given.y), Point(given.x2, given.y))'
-cross_check = 'abs(given.x2 - given.x1)'
-trap = 'given.x2 - given.x1'
-text = { en = 'Find the distance between \(({given.x1}, {given.y})\) and \(({given.x2}, {given.y})\). Can a distance be negative?' }
-work = { en = 'Plot both points.' }
-hints = { en = ['The points share a y-coordinate.', 'One point is 6 right of the y-axis.', 'The other is 1.5 left of it.'] }
-solution = { en = ['One point is 6 units right of the y-axis and the other is 1.5 units left of it.', 'The distance is {} units, and a distance is never negative.'] }
+answer = '2.5'
+given = { x1 = 6, x2 = '-1.5', y = 1, x3 = -2, y3 = 4, y4 = -1 }
+check = 'dist(Point(given.x1, given.y), Point(given.x2, given.y)) - dist(Point(given.x3, given.y3), Point(given.x3, given.y4))'
+cross_check = 'abs(given.x2 - given.x1) - abs(given.y4 - given.y3)'
+trap = '(given.x2 - given.x1) - (given.y4 - given.y3)'
+text = { en = 'Segment A connects \(({given.x1}, {given.y})\) and \(({given.x2}, {given.y})\). Segment B connects \(({given.x3}, {given.y3})\) and \(({given.x3}, {given.y4})\). How much longer is Segment A than Segment B?' }
+work = { en = 'Plot both segments and find each positive distance, then subtract.' }
+hints = { en = ['Segment A lies on \(y = 1\), from 6 right of the y-axis to 1.5 left of it.', 'Segment B lies on \(x = -2\), from 4 above the x-axis to 1 below it.', 'Distances are always non-negative; subtract the shorter length from the longer.'] }
+solution = { en = ['Segment A has length 7.5 units and Segment B has length 5 units.', 'Segment A is {} units longer than Segment B.'] }

@@ -98,7 +98,7 @@ given = { a = "4/3", b = "1/2", c = "7/8" }
 text = { en = 'Read each fraction out loud to a partner: \({given.a}\), \({given.b}\), \({given.c}\). Then write each one in word form and in numeral-word form.' }
 work = { en = "Say the number of parts, and then the name of each part." }
 hints = { en = ["Say the top number first.", "The bottom number becomes the name of the part: thirds, halves, eighths.", "Use a hyphen in word form: four-thirds."] }
-look_for = { en = ["Reads each fraction with the top number first and the name of the part second, as in four-thirds.", "Writes word form with a hyphen, such as four-thirds, and numeral-word form with a space, such as 4 thirds.", "Spells halves, thirds and eighths correctly and uses the plural when the top number is more than 1."] }
+look_for = { en = ["Reads each fraction with the top number first and the name of the part second, as in four-thirds.", "Writes the word form all in words, such as four-thirds, and the numeral-word form with a numeral and a word, such as 4 thirds. Florida puts a hyphen in the word form; four thirds without one is right too.", "Spells halves, thirds and eighths correctly and uses the plural when the top number is more than 1."] }
 
 # Read: a fraction greater than one.
 [[problem]]
@@ -110,4 +110,4 @@ given = { a = "5/4", b = "5/6" }
 text = { en = 'Write \({given.a}\) and \({given.b}\) in word form. Then tell a partner how the two words are alike and how they are different.' }
 work = { en = "Say the top number first, then the name of each part." }
 hints = { en = ["Both fractions have the same top number.", "The bottom numbers are different, so the part names are different.", "Check the spelling of fourths and sixths."] }
-look_for = { en = ["Writes five-fourths and five-sixths, each with a hyphen and the right spelling.", "Says that both start with five because they have the same top number.", "Says that the part names differ because the whole is cut into a different number of equal parts."] }
+look_for = { en = ["Writes five-fourths and five-sixths, spelled right. Leaving out the hyphen is fine.", "Tells a way the two words are alike, such as both start with five.", "Tells a way they are different: one names fourths and the other names sixths. Telling about the size or the number of the parts is fine too, but it is not asked for, so a slip in that does not count against the student. Point it out."] }

@@ -80,4 +80,4 @@ given = { n = 275802 }
 text = { en = "Write {given.n} in word form. Then write it in standard form with a comma, and in expanded form." }
 work = { en = "Write all three forms, one under the other." }
 hints = { en = ["Say the number out loud, then write what you say.", "Use a hyphen between the tens and the ones when both are used, as in twenty-five.", "Check that the three forms name the same number."] }
-look_for = { en = ["Writes two hundred seventy-five thousand eight hundred two, with each word spelled correctly and a hyphen in seventy-five.", "Writes the standard form 275,802 with the comma in the right place.", "Writes an expanded form that adds up to 275,802, as a sum of the values or of each digit times its place."] }
+look_for = { en = ["Writes two hundred seventy-five thousand eight hundred two, with each word spelled correctly. Leaving the hyphen out of seventy-five is fine.", "Writes the standard form 275,802 with the comma in the right place.", "Writes an expanded form that adds up to 275,802, as a sum of the values or of each digit times its place."] }

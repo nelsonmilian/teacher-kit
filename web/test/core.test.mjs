@@ -2,25 +2,17 @@
 // answers the Rust engine checks.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
+import { K, wasm, checkDrawn } from "./helpers.mjs";
 const { F } = K;
-const wasm = await loadMathEngineWasm();
 
 // One problem checked as src/check_answers.mjs checks a pack: its answers by the Rust engine, and what its page draws
 // by the code that draws it.
 function checked(problem) {
-  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p1", level: "practice", ...problem }] };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  return K.withDrawn(results, K.drawnChecks(pack, results))[0];
+  return checkDrawn({ checker: "dsl", langs: ["en"], problem: [{ id: "p1", level: "practice", ...problem }] })[0];
 }
 // A whole pack checked the same way: every problem, and the worked example where it has one.
 function checkedPack(pack) {
-  const whole = { checker: "dsl", langs: ["en"], ...pack };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(whole)), whole);
-  return K.withDrawn(results, K.drawnChecks(whole, results));
+  return checkDrawn({ checker: "dsl", langs: ["en"], ...pack });
 }
 // What the checker says of one problem: why it is refused, and what a person is to look at again.
 const notesOf = (problem) => checked(problem).notes.join(" ");

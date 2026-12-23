@@ -4,6 +4,7 @@ use math_engine_core::{roots, Interval, MathError, Poly, Rational, Sparse, Value
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 use std::cmp::Ordering;
+use std::collections::BTreeSet;
 
 type Result<T> = std::result::Result<T, MathError>;
 
@@ -30,12 +31,12 @@ fn bounds(a: &Value, b: &Value) -> Result<(i64, i64)> {
 }
 #[derive(Clone)]
 enum Domain {
-    Real(Interval),
+    Real(Vec<Interval>),
     Discrete(Integers),
 }
 fn domain(v: Option<&Value>, default: &str) -> Result<Domain> {
     let s = match v {
-        Some(Value::Interval(iv)) => return Ok(Domain::Real(iv.clone())),
+        Some(Value::Interval(iv)) => return Ok(Domain::Real(vec![iv.clone()])),
         Some(Value::List(ls) | Value::Tuple(ls)) if ls.len() == 2 => {
             let (a, b) = bounds(&ls[0], &ls[1])?;
             return Ok(Domain::Discrete(Integers {
@@ -60,17 +61,23 @@ fn domain(v: Option<&Value>, default: &str) -> Result<Domain> {
             z.parity = Some(i64::from(s.starts_with("odd")))
         }
         "real" | "reals" | "real numbers" => {
-            return Ok(Domain::Real(Interval::new(None, false, None, false)?))
+            return Ok(Domain::Real(vec![Interval::new(None, false, None, false)?]))
         }
         "positive" | "nonnegative" => {
-            return Ok(Domain::Real(Interval::new(
+            return Ok(Domain::Real(vec![Interval::new(
                 zero,
                 s == "nonnegative",
                 None,
                 false,
-            )?))
+            )?]))
         }
-        "negative" => return Ok(Domain::Real(Interval::new(None, false, zero, false)?)),
+        "negative" => return Ok(Domain::Real(vec![Interval::new(None, false, zero, false)?])),
+        "nonzero" | "nonzero real" | "nonzero reals" | "nonzero real numbers" => {
+            return Ok(Domain::Real(vec![
+                Interval::new(None, false, zero.clone(), false)?,
+                Interval::new(zero, false, None, false)?,
+            ]))
+        }
         _ => return Err(error("Unknown claim domain.")),
     }
     Ok(Domain::Discrete(z))
@@ -121,7 +128,7 @@ fn relation(op: &Value) -> Result<fn(Ordering) -> bool> {
 
 fn within(d: &Domain, x: &Rational) -> bool {
     match d {
-        Domain::Real(iv) => iv.contains(x),
+        Domain::Real(ivs) => ivs.iter().any(|iv| iv.contains(x)),
         Domain::Discrete(z) => {
             x.is_integer()
                 && x.numer().to_i64().is_some_and(|k| {
@@ -134,19 +141,30 @@ fn within(d: &Domain, x: &Rational) -> bool {
 /// A few numbers of the domain, nearest 0 first, to set letters to: never none, since a domain is never empty.
 fn samples(d: &Domain) -> Vec<Rational> {
     let n = Rational::from_i64;
-    let (low, high) = match d {
-        Domain::Real(iv) => (iv.low.clone(), iv.high.clone()),
-        Domain::Discrete(z) => (z.low.map(n), z.high.map(n)),
-    };
     let mut near: Vec<Rational> = [0, 1, -1, 2, -2, 3, -3].into_iter().map(n).collect();
     if matches!(d, Domain::Real(_)) {
         near.extend([Rational::from_ratio(1, 2), Rational::from_ratio(-1, 2)].into_iter().flatten());
     }
-    for end in low.iter().chain(high.iter()) {
-        near.extend([end.clone(), end.clone() + n(1), end.clone() - n(1)]);
-    }
-    if let (Some(a), Some(b)) = (&low, &high) {
-        near.extend(Rational::from_ratio(1, 2).map(|half| (a.clone() + b.clone()) * half));
+    match d {
+        Domain::Real(ivs) => {
+            for iv in ivs {
+                for end in iv.low.iter().chain(iv.high.iter()) {
+                    near.extend([end.clone(), end.clone() + n(1), end.clone() - n(1)]);
+                }
+                if let (Some(a), Some(b)) = (&iv.low, &iv.high) {
+                    near.extend(Rational::from_ratio(1, 2).map(|half| (a.clone() + b.clone()) * half));
+                }
+            }
+        }
+        Domain::Discrete(z) => {
+            let (low, high) = (z.low.map(n), z.high.map(n));
+            for end in low.iter().chain(high.iter()) {
+                near.extend([end.clone(), end.clone() + n(1), end.clone() - n(1)]);
+            }
+            if let (Some(a), Some(b)) = (&low, &high) {
+                near.extend(Rational::from_ratio(1, 2).map(|half| (a.clone() + b.clone()) * half));
+            }
+        }
     }
     let mut out: Vec<Rational> = Vec::new();
     for x in near {
@@ -185,7 +203,7 @@ fn each_term(p: &Sparse, letters: &[char], powers: &mut Vec<usize>, out: &mut Ve
 /// negative numbers. Otherwise it may take any sign.
 fn signs_shown(p: &Sparse, letters: &[char], d: &Domain) -> Vec<Ordering> {
     let no_negatives = match d {
-        Domain::Real(iv) => iv.low.as_ref().is_some_and(|a| !a.is_negative()),
+        Domain::Real(ivs) => ivs.iter().all(|iv| iv.low.as_ref().is_some_and(|a| !a.is_negative())),
         Domain::Discrete(z) => z.low.is_some_and(|a| a >= 0),
     };
     let mut terms = Vec::new();
@@ -273,14 +291,22 @@ fn attained(p: &Poly, d: Domain) -> Result<Vec<Ordering>> {
         return Ok(vec![p.eval(&Rational::zero()).cmp(&Rational::zero())]);
     }
     let z = match d {
-        Domain::Real(iv) => {
-            return roots::signs(
-                p,
-                iv.low.as_ref(),
-                iv.low_closed,
-                iv.high.as_ref(),
-                iv.high_closed,
-            )
+        Domain::Real(ivs) => {
+            let mut out = Vec::new();
+            for iv in ivs {
+                for ord in roots::signs(
+                    p,
+                    iv.low.as_ref(),
+                    iv.low_closed,
+                    iv.high.as_ref(),
+                    iv.high_closed,
+                )? {
+                    if !out.contains(&ord) {
+                        out.push(ord);
+                    }
+                }
+            }
+            return Ok(out);
         }
         Domain::Discrete(z) => z,
     };
@@ -310,6 +336,63 @@ fn attained(p: &Poly, d: Domain) -> Result<Vec<Ordering>> {
         .collect())
 }
 
+fn claim_operand(v: &Value, dom: &Domain) -> Result<(Value, BTreeSet<char>)> {
+    let Value::Fraction(f) = v else {
+        return Ok((v.clone(), BTreeSet::new()));
+    };
+    if f.bottom.degree() != 0 {
+        return Err(error("Use polynomials with rational coefficients."));
+    }
+    let mut excl_vars = BTreeSet::new();
+    for excl in &f.excluded {
+        let vars = excl.variables();
+        if vars.len() == 1 {
+            let ev = *vars.iter().next().unwrap();
+            let e_poly = excl.univariate(ev)?;
+            if attained(&e_poly, dom.clone())?.contains(&Ordering::Equal) {
+                return Err(error(
+                    "The quotient has an excluded point inside the claim domain. Restrict the domain to avoid the hole, or use .quotient(d) for polynomial division.",
+                ));
+            }
+        } else if vars.len() > 1 {
+            return Err(error(
+                "The quotient has an excluded condition inside the claim domain. Use .quotient(d) for polynomial division.",
+            ));
+        }
+        excl_vars.extend(vars);
+    }
+    let p = f.as_polynomial()?;
+    let reduced = if p.degree() == 0 {
+        Value::Rational(p.coefficient(""))
+    } else {
+        let var = p.variables().into_iter().next().unwrap_or('x');
+        p.into_value(var)
+    };
+    Ok((reduced, excl_vars))
+}
+
+fn guard_mixed_domain_vars(excl_vars: &BTreeSet<char>, gap_vars: &BTreeSet<char>) -> Result<()> {
+    if excl_vars.is_empty() {
+        return Ok(());
+    }
+    let extra: Vec<String> = gap_vars
+        .iter()
+        .filter(|v| !excl_vars.contains(v))
+        .map(|v| v.to_string())
+        .collect();
+    if !extra.is_empty() {
+        let ex: Vec<String> = excl_vars.iter().map(|v| v.to_string()).collect();
+        return Err(error(&format!(
+            "A claim takes one domain for every letter, so restricting the domain to avoid the excluded point in {} would also restrict {}. Rewrite the comparison so only {} remains. If the difference of the two sides has no {} left, and .bottom() is 1, compare .top() over \"real\".",
+            ex.join(", "),
+            extra.join(", "),
+            ex.join(", "),
+            ex.join(", "),
+        )));
+    }
+    Ok(())
+}
+
 /// Whether a positive whole number divides another, decided by the proved division check.
 fn divides_whole(by: i64, n: i64) -> Result<bool> {
     let (by, n) = (u128::from(by.unsigned_abs()), u128::from(n.unsigned_abs()));
@@ -334,28 +417,41 @@ pub fn decide(name: &str, args: &[Value]) -> Result<Value> {
             verdict(held.into_iter(), es)
         }
         ("claim", [a, op, b, rest @ ..]) if rest.len() <= 1 => {
-            let gap = match in_letters(a, b)? {
-                Some(gap) if gap.variables().len() > 1 => {
-                    return several_letters(&gap, relation(op)?, domain(rest.first(), "real")?, es)
-                }
+            let dom = domain(rest.first(), "real")?;
+            let (a_val, mut excl_vars) = claim_operand(a, &dom)?;
+            let (b_val, b_excl) = claim_operand(b, &dom)?;
+            excl_vars.extend(b_excl);
+            let gap = match in_letters(&a_val, &b_val)? {
                 Some(gap) => {
-                    let var = gap.variables().into_iter().next().unwrap_or('x');
+                    let gap_vars: BTreeSet<char> = gap.variables().into_iter().collect();
+                    guard_mixed_domain_vars(&excl_vars, &gap_vars)?;
+                    if gap_vars.len() > 1 {
+                        return several_letters(&gap, relation(op)?, dom, es);
+                    }
+                    let var = gap_vars.into_iter().next().unwrap_or('x');
                     poly(&Value::Poly(gap.univariate(var)?), var)?
                 }
                 None => {
-                    let mut left = poly(a, 'x')?;
-                    let mut right = poly(b, left.var)?;
+                    let mut left = poly(&a_val, 'x')?;
+                    let mut right = poly(&b_val, left.var)?;
                     if left.degree().unwrap_or(0) == 0 {
                         left.var = right.var;
                     } else if right.degree().unwrap_or(0) == 0 {
                         right.var = left.var;
                     }
-                    left.sub(&right)?
+                    let gap = left.sub(&right)?;
+                    let gap_vars = if gap.degree().unwrap_or(0) > 0 {
+                        BTreeSet::from([gap.var])
+                    } else {
+                        BTreeSet::new()
+                    };
+                    guard_mixed_domain_vars(&excl_vars, &gap_vars)?;
+                    gap
                 }
             };
             let holds = relation(op)?;
             verdict(
-                attained(&gap, domain(rest.first(), "real")?)?
+                attained(&gap, dom)?
                     .into_iter()
                     .map(holds),
                 es,

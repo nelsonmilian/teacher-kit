@@ -1,0 +1,115 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.2.6"]
+
+[title]
+en = "One-variable and compound linear inequalities"
+
+# Solve a two-sided compound inequality.
+[[problem]]
+id = "compound-and"
+level = "practice"
+form = "direct"
+answer = "-4 <= x < 4"
+show_as = "math"
+given = { low = 5, a = 3, b = 2, high = 11 }
+check = 'P(0 - given.b, given.a).where(">", 0 - given.low).and(P(0 - given.b, given.a).where("<=", given.high))'
+cross_check = '''
+let lower = (given.a - given.high) / given.b
+let upper = (given.low + given.a) / given.b
+P("x").where(">=", lower).and(P("x").where("<", upper))
+'''
+trap = '''
+let lower = (given.a - given.high) / given.b
+let upper = (given.low + given.a) / given.b
+P("x").where(">", lower).and(P("x").where("<=", upper))
+'''
+text = { en = 'Solve \(-{given.low} < {given.a} - {given.b}x \le {given.high}\) for x. Write the solution as a compound inequality.' }
+work = { en = 'Solve each inequality separately, remembering to reverse both signs when dividing by a negative number, then take the intersection.' }
+hints = { en = ['Split into -5 < 3 - 2x and 3 - 2x <= 11.', 'When you divide by -2, reverse each inequality sign.', 'The two conditions must both hold, so combine them into one interval.'] }
+solution = { en = ['The first inequality gives x < 4 and the second gives x >= -4.', 'The solution is {}.'] }
+
+# Diagnose an endpoint error in an or-compound inequality.
+[[problem]]
+id = "compound-or"
+level = "practice"
+form = "mistake"
+answer = "x < -1 or x >= 5"
+show_as = "math"
+given = { a = 1, b = 2, c = 3 }
+check = 'P(1, given.a).where("<", 0).or(P(1, 0 - given.b).where(">=", given.c))'
+cross_check = '''
+let left = 0 - given.a
+let right = given.c + given.b
+P("x").where("<", left).or(P("x").where(">=", right))
+'''
+trap = 'P(1, given.a).where("<", 0).or(P(1, 0 - given.b).where(">", given.c))'
+text = { en = 'A student solves \(x + {given.a} < 0\) or \(x - {given.b} \ge {given.c}\) and writes \(x < -1\) or \(x > 5\) but makes an error at one endpoint. Find the correct solution.' }
+work = { en = 'Solve each inequality separately and keep both solution rays joined by or.' }
+hints = { en = ['Solve x + 1 < 0 first.', 'Solve x - 2 >= 3 second.', 'Keep the endpoint 5 included for the second ray.'] }
+solution = { en = ['The first inequality gives x < -1, and the second gives x >= 5.', 'The correct solution is {}.'] }
+
+# Complete a compound inequality solution.
+[[problem]]
+id = "compound-missing"
+level = "stretch"
+form = "missing"
+answer = "-2 <= x < 4"
+show_as = "math"
+given = { low = 3, a = 2, b = 1, high = 9 }
+check = 'P(given.a, given.b).where(">=", 0 - given.low).and(P(given.a, given.b).where("<", given.high))'
+cross_check = '''
+let lower = (0 - given.low - given.b) / given.a
+let upper = (given.high - given.b) / given.a
+P("x").where(">=", lower).and(P("x").where("<", upper))
+'''
+trap = '''
+let lower = (0 - given.low - given.b) / given.a
+let upper = (given.high - given.b) / given.a
+P("x").where(">", lower).and(P("x").where("<=", upper))
+'''
+text = { en = 'Solve \(-{given.low} \le {given.a}x + {given.b} < {given.high}\). Write the solution as a compound inequality: \(\square\).' }
+work = { en = 'Subtract the constant from all three parts, then divide by the coefficient of x.' }
+hints = { en = ['Subtract 1 from all three parts.', 'Divide all three parts by 2.', 'Keep the left endpoint closed and the right endpoint open.'] }
+solution = { en = ['Subtracting 1 gives -4 <= 2x < 8, and dividing by 2 gives -2 <= x < 4.', 'The solution is {}.'] }
+
+# Write a compound inequality from a story.
+[[problem]]
+id = "write-story"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'A shuttle bus can carry at most 15 passengers and must carry at least 8 passengers to run. Let p be the number of passengers. Write a compound inequality for p and explain what each endpoint means in context.' }
+work = { en = 'Write both limits as inequalities joined by and, then explain the endpoints.' }
+hints = { en = ['At most 15 means less than or equal to 15.', 'At least 8 means greater than or equal to 8.', 'Both conditions hold at the same time.'] }
+look_for = { en = ['Writes 8 <= p <= 15, or an equivalent compound inequality for the number of passengers.', 'Explains that 8 is the fewest passengers needed to run and 15 is the most the bus can carry.', 'Says that both endpoints are included.'] }
+
+# Graph the solution of a compound inequality.
+[[problem]]
+id = "graph-solution"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [-6, 6], step = 1, labels = "all" }
+text = { en = 'Graph the solution of \(-3 < x \le 2\) on the number line. Mark the endpoints correctly and shade the solution set.' }
+work = { en = 'Draw the endpoints and shade the part of the number line that satisfies both conditions.' }
+hints = { en = ['Is -3 a solution? If not, use an open circle.', 'Is 2 a solution? If so, use a closed circle.', 'Shade between the two endpoints.'] }
+look_for = { en = ['Marks an open circle at -3 and a closed circle at 2.', 'Shades the number line between -3 and 2, and nothing outside.'] }
+
+# Solve and explain a single inequality.
+[[problem]]
+id = "single-inequality"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = -3, c = 12 }
+check = 'keep("bound", given.c / given.a)'
+text = { en = 'Solve \({given.a}x \le {given.c}\). Explain what happens to the inequality sign and describe the graph of the solution.' }
+work = { en = 'Divide by the coefficient, explain the sign rule, and describe the graph.' }
+hints = { en = ['Divide both sides by -3.', 'Dividing by a negative number reverses the inequality sign.', 'The solution is a ray on the number line.'] }
+look_for = { en = ['Divides by {given.a} and reverses the inequality sign to get \(x \ge {kept.bound}\).', 'Describes a closed circle at {kept.bound} and shading to the right.', 'Explains that dividing by a negative number reverses the inequality sign.'] }

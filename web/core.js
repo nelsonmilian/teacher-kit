@@ -1,14 +1,28 @@
 // Exact fractions, numbers with a root or π in them, polynomials, how answers are shown, and the answer checks.
 // It runs in the page (as window.KitCore) and under Node (require). It has no dependencies.
 (function (root, factory) {
-  var api = factory();
+  function loadPackRules() {
+    if (root.KitPackRules) { return root.KitPackRules; }
+    if (typeof require === "function") {
+      var fs = require("node:fs"), path = require("node:path");
+      var candidates = [
+        path.join(__dirname, "..", "pack_rules.json"),
+        path.join(__dirname, "..", "src", "pack_rules.json")
+      ];
+      for (var i = 0; i < candidates.length; i++) {
+        if (fs.existsSync(candidates[i])) { return JSON.parse(fs.readFileSync(candidates[i], "utf8")); }
+      }
+    }
+    throw new Error("KitPackRules is not loaded (expected pack_rules.json).");
+  }
+  var api = factory(loadPackRules(), root);
   if (typeof module === "object" && module.exports) { module.exports = api; }
   root.KitCore = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (PackRules, root) {
   "use strict";
 
-  var LEVELS = ["practice", "stretch", "challenge"];
-  var SHOW_AS = ["integer", "fraction", "mixed", "decimal", "money", "percent", "scientific", "repeating", "text", "math"];
+  var LEVELS = PackRules.levels.slice();
+  var SHOW_AS = PackRules.show_as.slice();
 
   /* ---------- exact fractions ---------- */
 
@@ -30,7 +44,6 @@
       return BigInt(x);
     }
     if (typeof x === "string" && /^-?\d+$/.test(x.trim())) { return BigInt(x.trim()); }
-    if (x instanceof Complex) { throw new Error(x + " is a complex number, and a real one goes here. Take a part of it: z.re(), z.im() or z.abs()."); }
     throw new Error("Cannot make a number from " + String(x) + ".");
   }
   function gcd(a, b) { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { var t = a % b; a = b; b = t; } return a; }
@@ -58,9 +71,9 @@
   function f(x) { return x instanceof F ? x : F(x); }
   // A fraction that meets a number with roots or π in it, a polynomial, or one polynomial over another, becomes one
   // of those, and the work goes on there.
-  function wider(o) { return o instanceof Surd || o instanceof Exact || o instanceof Complex || o instanceof Poly || o instanceof Rational || o instanceof Fn; }
+  function wider(o) { return o instanceof Surd || o instanceof Exact || o instanceof Poly || o instanceof Rational; }
   function widened(self, o) {
-    return o instanceof Surd ? new Surd(self, F(0), o.unit) : o instanceof Exact ? wideOf(self) : o instanceof Complex ? new Complex(self, F(0)) : polyOf(self);
+    return o instanceof Surd ? new Surd(self, F(0), o.unit) : o instanceof Exact ? wideOf(self) : polyOf(self);
   }
   F.prototype.add = function (o) { if (wider(o)) { return widened(this, o).add(o); } o = f(o); return F(this.n * o.d + o.n * this.d, this.d * o.d); };
   F.prototype.sub = function (o) { if (wider(o)) { return widened(this, o).sub(o); } o = f(o); return F(this.n * o.d - o.n * this.d, this.d * o.d); };
@@ -73,16 +86,14 @@
   };
   F.prototype.neg = function () { return F(-this.n, this.d); };
   F.prototype.cmp = function (o) {
-    if (o instanceof Complex) { return o.cmp(this); }
     if (o instanceof Surd || o instanceof Exact) { return -o.cmp(this); }
     o = f(o);
     var l = this.n * o.d, r = o.n * this.d;
     return l < r ? -1 : l > r ? 1 : 0;
   };
-  F.prototype.eq = function (o) { return !(o instanceof Complex) && this.cmp(o) === 0; };
+  F.prototype.eq = function (o) { return this.cmp(o) === 0; };
   F.prototype.lt = function (o) { return this.cmp(o) < 0; };
   F.prototype.gt = function (o) { return this.cmp(o) > 0; };
-  F.prototype.le = function (o) { return this.cmp(o) <= 0; };
   F.prototype.ge = function (o) { return this.cmp(o) >= 0; };
   F.prototype.isWhole = function () { return this.d === 1n; };
   F.prototype.toString = function () { return this.d === 1n ? String(this.n) : this.n + "/" + this.d; };
@@ -121,7 +132,6 @@
   var POWER_MOST = 200000n;   // how long a result may be, in binary digits
   var ZERO_TO_ZERO = "0 to the power 0 has no value.";
   F.prototype.pow = function (power) {
-    if (fnLettered(power)) { return fnPow(this, power); }
     var e = f(power), up = e.n < 0n ? -e.n : e.n, top = this.n, bottom = this.d;
     if (this.n === 0n && e.n <= 0n) { throw new Error(e.n === 0n ? ZERO_TO_ZERO : "divides by zero"); }
     if (e.d !== 1n) {
@@ -146,7 +156,7 @@
   function Surd(a, b, unit) { this.a = a; this.b = b; this.unit = unit; }   // unit: the whole number under the root, or "pi"
   // Beside an expression with a letter in it, a number is that expression's kind, and the work goes on there:
   // PI.mul(P("r").pow(2)) is πr^2.
-  function lettered_(o) { return o instanceof Poly || o instanceof Rational || o instanceof Fn; }
+  function lettered_(o) { return o instanceof Poly || o instanceof Rational; }
   function surd(a, b, unit) { return b.n === 0n ? a : new Surd(a, b, unit); }   // nothing left of the root: a plain fraction
   function parts(x) { return x instanceof Surd ? x : { a: f(x), b: F(0), unit: null }; }
   function sharedUnit(x, y) { return x.unit === null ? y.unit : x.unit; }
@@ -171,7 +181,7 @@
       var size = made(rootOfFraction(x.n < 0n ? x.neg() : x, BigInt(n)), oneSum());
       return x.n < 0n ? size.neg() : size;
     }
-    if (x.n < 0n) { throw new Error("The square root of " + x + " is not a real number. Complex.root(" + x + ") is the complex one."); }
+    if (x.n < 0n) { throw new Error("The square root of " + x + " is not a real number."); }
     // √(top/bottom) = √(top × bottom) / bottom.
     var inside = x.n * x.d, front = 1n;
     if (inside > 1000000000000n) { throw new Error("The square root of " + x + " is too large to simplify here."); }
@@ -183,14 +193,12 @@
 
   Surd.prototype.add = function (o) {
     if (lettered_(o)) { return polyOf(this).add(o); }
-    if (o instanceof Complex) { return new Complex(this, F(0)).add(o); }
     if (apart(this, o)) { return wideOf(this).add(o); }
     o = parts(o);
     return surd(this.a.add(o.a), this.b.add(o.b), sharedUnit(this, o));
   };
   Surd.prototype.sub = function (o) {
     if (lettered_(o)) { return polyOf(this).sub(o); }
-    if (o instanceof Complex) { return new Complex(this, F(0)).sub(o); }
     if (apart(this, o)) { return wideOf(this).sub(o); }
     o = parts(o);
     return surd(this.a.sub(o.a), this.b.sub(o.b), sharedUnit(this, o));
@@ -198,7 +206,6 @@
   Surd.prototype.neg = function () { return new Surd(this.a.neg(), this.b.neg(), this.unit); };
   Surd.prototype.mul = function (o) {
     if (lettered_(o)) { return polyOf(this).mul(o); }
-    if (o instanceof Complex) { return new Complex(this, F(0)).mul(o); }
     // Two different roots multiply into one, √2 × √3 = √6, and π times π is π²: the wider kind works both out.
     if (apart(this, o) || (o instanceof Surd && o.unit === "pi" && this.unit === "pi")) { return wideOf(this).mul(o); }
     o = parts(o);
@@ -208,7 +215,6 @@
   };
   Surd.prototype.div = function (o) {
     if (lettered_(o)) { return polyOf(this).div(o); }
-    if (o instanceof Complex) { return new Complex(this, F(0)).div(o); }
     if (apart(this, o)) { return wideOf(this).div(o); }
     o = parts(o);
     if (o.unit === null) { return new Surd(this.a.div(o.a), this.b.div(o.a), this.unit); }
@@ -242,7 +248,6 @@
   };
   Surd.prototype.lt = function (o) { return this.cmp(o) < 0; };
   Surd.prototype.gt = function (o) { return this.cmp(o) > 0; };
-  Surd.prototype.le = function (o) { return this.cmp(o) <= 0; };
   Surd.prototype.ge = function (o) { return this.cmp(o) >= 0; };
   // As LaTeX, one way only: over one denominator, the plain part first. 2\sqrt{3}, \frac{-1 + \sqrt{5}}{2}, \frac{9\pi}{2}.
   Surd.prototype.tex = function () {
@@ -756,21 +761,18 @@
 
   Exact.prototype.add = function (o) {
     if (lettered_(o)) { return polyOf(this).add(o); }
-    if (o instanceof Complex) { return new Complex(this, F(0)).add(o); }
     o = wideOf(o);
     return made(sumPlus(sumTimes(this.above, o.below), sumTimes(o.above, this.below)), sumTimes(this.below, o.below));
   };
   Exact.prototype.neg = function () { return new Exact(sumScaled(this.above, F(-1)), this.below); };
-  Exact.prototype.sub = function (o) { return lettered_(o) ? polyOf(this).sub(o) : o instanceof Complex ? new Complex(this, F(0)).sub(o) : this.add(wideOf(o).neg()); };
+  Exact.prototype.sub = function (o) { return lettered_(o) ? polyOf(this).sub(o) : this.add(wideOf(o).neg()); };
   Exact.prototype.mul = function (o) {
     if (lettered_(o)) { return polyOf(this).mul(o); }
-    if (o instanceof Complex) { return new Complex(this, F(0)).mul(o); }
     o = wideOf(o);
     return made(sumTimes(this.above, o.above), sumTimes(this.below, o.below));
   };
   Exact.prototype.div = function (o) {
     if (lettered_(o)) { return polyOf(this).div(o); }
-    if (o instanceof Complex) { return new Complex(this, F(0)).div(o); }
     o = wideOf(o);
     if (!sumTerms(o.above).length) { throw new Error("divides by zero"); }
     var turned = oneOver(o.above);
@@ -794,7 +796,6 @@
   };
   Exact.prototype.lt = function (o) { return this.cmp(o) < 0; };
   Exact.prototype.gt = function (o) { return this.cmp(o) > 0; };
-  Exact.prototype.le = function (o) { return this.cmp(o) <= 0; };
   Exact.prototype.ge = function (o) { return this.cmp(o) >= 0; };
   Exact.prototype.toNumber = function () { return approx(this); };
 
@@ -876,130 +877,7 @@
   Exact.prototype.toString = Exact.prototype.tex;
   notAFraction(Exact);
 
-  /* ---------- complex numbers ---------- */
-
-  // a + bi, exact: a and b are numbers of any of the kinds above, and b is not zero. I is i, and Complex(3, 2) is
-  // 3 + 2i. They add, subtract, multiply and divide, and a result with no imaginary part left is the real number
-  // again: I.mul(I) is the fraction −1.
-  function Complex(real, imag) { this.real = real; this.imag = imag; }
   function isZero(x) { return x instanceof F && x.n === 0n; }
-  function realOf(x) { return isNumber(x) ? x : f(x); }
-  function signOfReal(x) { return x instanceof F ? signOf(x) : x.sign(); }
-  function complexFrom(real, imag) { return isZero(imag) ? real : new Complex(real, imag); }
-  function complexParts(x) {
-    if (x instanceof Poly || x instanceof Rational) { throw new Error("A complex number and an expression with a letter in it are not worked together here."); }
-    return x instanceof Complex ? x : { real: realOf(x), imag: F(0) };
-  }
-  var I = new Complex(F(0), F(1));
-  Complex.prototype.add = function (o) { o = complexParts(o); return complexFrom(this.real.add(o.real), this.imag.add(o.imag)); };
-  Complex.prototype.sub = function (o) { o = complexParts(o); return complexFrom(this.real.sub(o.real), this.imag.sub(o.imag)); };
-  Complex.prototype.neg = function () { return new Complex(this.real.neg(), this.imag.neg()); };
-  Complex.prototype.mul = function (o) {
-    o = complexParts(o);
-    return complexFrom(this.real.mul(o.real).sub(this.imag.mul(o.imag)), this.real.mul(o.imag).add(this.imag.mul(o.real)));
-  };
-  // (a + bi) / (c + di) is (a + bi)(c − di) over c² + d².
-  Complex.prototype.div = function (o) {
-    o = complexParts(o);
-    var size = o.real.mul(o.real).add(o.imag.mul(o.imag));
-    if (isZero(size)) { throw new Error("divides by zero"); }
-    return complexFrom(this.real.mul(o.real).add(this.imag.mul(o.imag)).div(size), this.imag.mul(o.real).sub(this.real.mul(o.imag)).div(size));
-  };
-  // By squaring, so that i to the power 2026 is four steps of work and not two thousand.
-  Complex.prototype.pow = function (power) {
-    var e = f(power), up = e.n < 0n ? -e.n : e.n, out = F(1), square = this;
-    if (e.d !== 1n || up > 10000n) { throw new Error("A complex number takes a whole power from -10,000 to 10,000."); }
-    for (; up > 0n; up /= 2n) {
-      if (up % 2n === 1n) { out = out.mul(square); }
-      if (up > 1n) { square = square.mul(square); }
-    }
-    return e.n < 0n ? F(1).div(out) : out;
-  };
-  // a − bi, and how far the number is from zero: the root of a² + b².
-  Complex.prototype.conj = function () { return new Complex(this.real, this.imag.neg()); };
-  Complex.prototype.abs = function () { return rootOf(this.real.mul(this.real).add(this.imag.mul(this.imag))); };
-  Complex.prototype.re = function () { return this.real; };
-  Complex.prototype.im = function () { return this.imag; };
-  Complex.prototype.eq = function (o) {
-    if (!(o instanceof Complex) && typeof o !== "number" && !isNumber(o)) { return false; }
-    return isZero(this.sub(o));
-  };
-  ["cmp", "lt", "gt", "le", "ge", "sign"].forEach(function (name) {
-    Complex.prototype[name] = function () { throw new Error("Complex numbers are not in an order, so one is not less or more than another. Compare their sizes: z.abs()."); };
-  });
-  Complex.prototype.toNumber = function () { throw new Error("A complex number is not a decimal. Take a part of it first: z.re(), z.im() or z.abs()."); };
-  // A real number answers the same questions, so a result that came out real can still be asked them.
-  [F, Surd, Exact].forEach(function (Kind) {
-    Kind.prototype.re = function () { return this; };
-    Kind.prototype.im = function () { return F(0); };
-    Kind.prototype.conj = function () { return this; };
-    if (Kind !== F) { Kind.prototype.abs = function () { return this.sign() < 0 ? this.neg() : this; }; }
-  });
-  // As LaTeX, one way: the real part and then the imaginary part. 1 - 2i, \frac{1}{2} + \frac{5}{2}i, 2i\sqrt{3}.
-  Complex.prototype.tex = function () {
-    var below = signOfReal(this.imag) < 0, size = below ? this.imag.neg() : this.imag, written = tex(size), part;
-    if (size instanceof F && size.eq(1)) {
-      part = "i";
-    } else if (oneFraction(written)) {
-      part = written + "i";
-    } else if (onTop(written, / [+-] /) >= 0) {
-      part = "(" + written + ")i";
-    } else {
-      // i stands before the roots, so that it is not read as under one, and apart from a name such as \pi.
-      var at = onTop(written, /\\sqrt/), front = at < 0 ? written : written.slice(0, at);
-      part = front + (/[a-z]$/.test(front) ? " i" : "i") + (at < 0 ? "" : written.slice(at));
-    }
-    return isZero(this.real) ? (below ? "-" : "") + part : tex(this.real) + (below ? " - " : " + ") + part;
-  };
-  Complex.prototype.toString = Complex.prototype.tex;
-  // Where a mark first stands in LaTeX outside every bracket, or -1.
-  function onTop(text, mark) {
-    for (var i = 0, deep = 0; i < text.length; i++) {
-      if (text[i] === "{" || text[i] === "(") { deep += 1; } else if (text[i] === "}" || text[i] === ")") { deep -= 1; }
-      else if (deep === 0 && text.slice(i).search(mark) === 0) { return i; }
-    }
-    return -1;
-  }
-  // Whether LaTeX is one fraction and nothing more: \frac{...}{...}, each bracket closing where it should.
-  function oneFraction(text) {
-    if (text.indexOf("\\frac{") !== 0) { return false; }
-    var deep = 0, groups = 0;
-    for (var i = 5; i < text.length; i++) {
-      if (text[i] === "{") { deep += 1; } else if (text[i] === "}") { deep -= 1; if (deep === 0) { groups += 1; if (groups === 2) { return i === text.length - 1; } if (text[i + 1] !== "{") { return false; } } }
-    }
-    return false;
-  }
-  // Complex(3, 2) is 3 + 2i. Each part is a number of any kind: Complex(F(1, 2), root(3).div(2)).
-  function complexOf(real, imag) {
-    return complexFrom(exactOf(real, "Complex"), exactOf(imag === undefined ? 0 : imag, "Complex"));
-  }
-
-  // Complex.root(-12) is 2i√3 and Complex.root(Complex(3, 4)) is 2 + i: the square root of any number, the one of
-  // its two with a real part above zero, or with none and an imaginary part above zero. For a + bi with size r it is
-  // √((r + a)/2) + i√((r − a)/2), with the sign of b on the second part.
-  complexOf.root = function (value) {
-    var z = value instanceof Complex ? value : exactOf(value, "Complex.root");
-    if (!(z instanceof Complex)) { return signOfReal(z) < 0 ? complexFrom(F(0), rootOf(z.neg())) : rootOf(z); }
-    var size = z.abs(), second = rootOf(size.sub(z.real).div(2));
-    return complexFrom(rootOf(size.add(z.real).div(2)), signOfReal(z.imag) < 0 ? second.neg() : second);
-  };
-  // Complex.polar(2, PI.div(3)) is 1 + i√3: the number that far from zero, at that angle. z.arg() is the angle back,
-  // from −π up to π, and z.abs() is how far.
-  complexOf.polar = function (size, angle) {
-    var r = exactOf(size, "Complex.polar");
-    return complexFrom(r.mul(cos(angle)), r.mul(sin(angle)));
-  };
-  Complex.prototype.arg = function () {
-    var angle = acos(this.real.div(this.abs()));
-    return signOfReal(this.imag) < 0 ? angle.neg() : angle;
-  };
-  [F, Surd, Exact].forEach(function (Kind) {
-    Kind.prototype.arg = function () {
-      var side = signOfReal(this);
-      if (side === 0) { throw new Error("Zero has no angle."); }
-      return side < 0 ? PI : F(0);
-    };
-  });
 
   /* ---------- polynomials ---------- */
 
@@ -1156,7 +1034,7 @@
   // .at({ x: P("x").add(P("h")) }), or with one letter .at(P("a").add(1)) for f(a + 1).
   Poly.prototype.at = function (values) {
     var letters = this.letters();
-    if (typeof values !== "object" || values === null || isNumber(values) || values instanceof Complex || lettered_(values)) {
+    if (typeof values !== "object" || values === null || isNumber(values) || lettered_(values)) {
       if (letters.length > 1) {
         throw new Error("This has the letters " + letters.join(" and ") + ": give each a value, as .at({ " + letters[0] + ": 2, " + letters[1] + ": 5 }).");
       }
@@ -1263,688 +1141,6 @@
   if (typeof Symbol !== "undefined" && Symbol.toPrimitive) { Poly.prototype[Symbol.toPrimitive] = lettersOnly; }
 
   function absolute(x) { return x < 0n ? -x : x; }
-  function divisors(n) {
-    n = absolute(n);
-    if (n > 10000000n) { throw new Error("These numbers are too large to factor here."); }
-    var out = [];
-    for (var i = 1n; i * i <= n; i++) {
-      if (n % i === 0n) { out.push(i); if (i * i !== n) { out.push(n / i); } }
-    }
-    return out;
-  }
-  // A polynomial in one letter as whole numbers with no common factor and a first one above zero, and the fraction
-  // that was taken out in front of them.
-  function primitive(p, doing) {
-    var all = coefficients(p, doing);
-    if (!all.length) { throw new Error("Cannot " + doing + " 0."); }
-    var bottom = all.reduce(function (least, c) { return least * c.d / gcd(least, c.d); }, 1n);
-    var whole = all.map(function (c) { return c.n * (bottom / c.d); });
-    var common = whole.reduce(function (g, c) { return gcd(g, c); }, 0n);
-    if (whole[whole.length - 1] < 0n) { common = -common; }
-    return { front: F(common, bottom), whole: whole.map(function (c) { return c / common; }), letter: p.letters()[0] || "x" };
-  }
-  function valueAt(whole, at) {
-    var value = F(0);
-    for (var i = whole.length - 1; i >= 0; i--) { value = value.mul(at).add(F(whole[i])); }
-    return value;
-  }
-  // A fraction top/bottom at which these whole-number coefficients come to zero, as [top, bottom], or null for none.
-  function fractionRoot(whole) {
-    var tops = divisors(whole[0]), bottoms = divisors(whole[whole.length - 1]);
-    for (var i = 0; i < tops.length; i++) {
-      for (var j = 0; j < bottoms.length; j++) {
-        for (var sign = -1n; sign <= 1n; sign += 2n) {
-          if (gcd(tops[i], bottoms[j]) === 1n && valueAt(whole, F(sign * tops[i], bottoms[j])).n === 0n) { return [sign * tops[i], bottoms[j]]; }
-        }
-      }
-    }
-    return null;
-  }
-  // Take the letter out as often as it goes, and then every factor (bottom·x − top) with top/bottom a fraction.
-  // What is left has no root that is a fraction.
-  function split(whole) {
-    var out = { letter: 0, linear: [], left: whole.slice() }, found;
-    while (out.left.length > 1 && out.left[0] === 0n) { out.left.shift(); out.letter += 1; }
-    while (out.left.length > 1 && (found = fractionRoot(out.left))) {
-      // Divide by (bottom·x − top), which goes in exactly.
-      var size = out.left.length - 1, next = new Array(size);
-      next[size - 1] = out.left[size] / found[1];
-      for (var i = size - 1; i >= 1; i--) { next[i - 1] = (out.left[i] + found[0] * next[i]) / found[1]; }
-      out.linear.push(found);
-      out.left = next;
-    }
-    return out;
-  }
-
-  // --- factoring completely ---
-
-  // What follows finds every factor a polynomial of whole numbers has, of any degree, and not only the ones a
-  // fraction root gives away. It is done the way such programs do it: the polynomial is factored with its numbers
-  // taken modulo a small prime, where there are only so many polynomials to try; those factors are carried up to
-  // a modulus larger than any number a true factor could hold; and their products are tried against the polynomial
-  // itself by dividing. A factor is handed back only when it divides exactly, and what is left when every product
-  // has been tried cannot be factored.
-  //
-  // A list of whole numbers, the plain one first, is a polynomial in one letter. Modulo m its numbers run from 0
-  // up to m − 1.
-  function cut(list) { while (list.length && list[list.length - 1] === 0n) { list.pop(); } return list; }
-  function modOf(c, m) { c %= m; return c < 0n ? c + m : c; }
-  function listMod(list, m) { return cut(list.map(function (c) { return modOf(c, m); })); }
-  function listAdd(a, b, m) {
-    var out = [];
-    for (var i = 0; i < Math.max(a.length, b.length); i++) { out.push(modOf((a[i] || 0n) + (b[i] || 0n), m)); }
-    return cut(out);
-  }
-  function listSub(a, b, m) {
-    var out = [];
-    for (var i = 0; i < Math.max(a.length, b.length); i++) { out.push(modOf((a[i] || 0n) - (b[i] || 0n), m)); }
-    return cut(out);
-  }
-  // With no modulus the product is the plain one.
-  function listMul(a, b, m) {
-    if (!a.length || !b.length) { return []; }
-    var out = [];
-    for (var k = 0; k < a.length + b.length - 1; k++) { out.push(0n); }
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] === 0n) { continue; }
-      for (var j = 0; j < b.length; j++) { out[i + j] += a[i] * b[j]; }
-    }
-    return m ? listMod(out, m) : out;
-  }
-  function inverseOf(a, m) {
-    var r0 = m, r1 = modOf(a, m), t0 = 0n, t1 = 1n;
-    while (r1) {
-      var q = r0 / r1, r = r0 - q * r1, t = t0 - q * t1;
-      r0 = r1; r1 = r; t0 = t1; t1 = t;
-    }
-    if (r0 !== 1n) { throw new Error("Could not factor this."); }
-    return modOf(t0, m);
-  }
-  // a divided by b modulo m: what goes in, and what is left. The first number of b is 1, or m is a prime.
-  function listDivide(a, b, m) {
-    var left = a.slice(), out = [], lead = b[b.length - 1], turn = lead === 1n ? 1n : inverseOf(lead, m);
-    while (left.length >= b.length) {
-      var times = modOf(left[left.length - 1] * turn, m), shift = left.length - b.length;
-      out[shift] = times;
-      for (var i = 0; i < b.length; i++) { left[shift + i] = modOf(left[shift + i] - times * b[i], m); }
-      cut(left);
-    }
-    for (var k = 0; k < out.length; k++) { out[k] = out[k] || 0n; }
-    return { q: out, r: left };
-  }
-  // The greatest polynomial that goes into both modulo a prime, with first number 1.
-  function listGcd(a, b, p) {
-    while (b.length) { var r = listDivide(a, b, p).r; a = b; b = r; }
-    if (!a.length) { return a; }
-    var turn = inverseOf(a[a.length - 1], p);
-    return a.map(function (c) { return modOf(c * turn, p); });
-  }
-  // s and t with s·g + t·h = 1 modulo a prime, for g and h that share no factor there.
-  function bezout(g, h, p) {
-    var r0 = g, r1 = h, s0 = [1n], s1 = [], t0 = [], t1 = [1n];
-    while (r1.length) {
-      var d = listDivide(r0, r1, p), s2 = listSub(s0, listMul(d.q, s1, p), p), t2 = listSub(t0, listMul(d.q, t1, p), p);
-      r0 = r1; r1 = d.r; s0 = s1; s1 = s2; t0 = t1; t1 = t2;
-    }
-    if (r0.length !== 1) { throw new Error("Could not factor this."); }
-    var turn = inverseOf(r0[0], p);
-    return { s: listMod(s0.map(function (c) { return c * turn; }), p), t: listMod(t0.map(function (c) { return c * turn; }), p) };
-  }
-  // The factors, modulo a prime p, of a polynomial whose first number is 1 and which has no repeated factor there
-  // (Berlekamp's way). A polynomial v with v^p = v modulo f splits f: each factor of f goes into v − s for one
-  // number s. Such v are found by solving, and there are as many to find as f has factors.
-  function factorsModulo(f, p) {
-    var n = f.length - 1, rows = [], power = [1n], step = [1n], i, r, c;
-    for (var count = 0n; count < p; count++) { step = listDivide([0n].concat(step), f, p).r; }   // x^p
-    for (i = 0; i < n; i++) { rows.push(power); power = listDivide(listMul(power, step, p), f, p).r; }   // x^(ip)
-    var table = [];
-    for (r = 0; r < n; r++) {
-      table.push([]);
-      for (c = 0; c < n; c++) { table[r].push(modOf((rows[c][r] || 0n) - (r === c ? 1n : 0n), p)); }
-    }
-    var pivots = [], row = 0;
-    for (c = 0; c < n; c++) {
-      var at = -1;
-      for (r = row; r < n && at < 0; r++) { if (table[r][c] !== 0n) { at = r; } }
-      if (at < 0) { pivots.push(-1); continue; }
-      var held = table[at];
-      table[at] = table[row];
-      var turn = inverseOf(held[c], p);
-      table[row] = held = held.map(function (x) { return modOf(x * turn, p); });
-      for (r = 0; r < n; r++) {
-        var times = table[r][c];
-        if (r !== row && times !== 0n) { table[r] = table[r].map(function (x, k) { return modOf(x - times * held[k], p); }); }
-      }
-      pivots.push(row);
-      row += 1;
-    }
-    var basis = [];
-    for (c = 0; c < n; c++) {
-      if (pivots[c] >= 0) { continue; }
-      var v = [];
-      for (var k = 0; k < n; k++) { v.push(k === c ? 1n : pivots[k] >= 0 ? modOf(-table[pivots[k]][c], p) : 0n); }
-      basis.push(cut(v));
-    }
-    var parts = [f];
-    for (i = 0; i < basis.length && parts.length < basis.length; i++) {
-      if (basis[i].length < 2) { continue; }   // a plain number splits nothing
-      for (var s = 0n; s < p && parts.length < basis.length; s++) {
-        var shifted = basis[i].slice(), next = [];
-        shifted[0] = modOf(shifted[0] - s, p);
-        parts.forEach(function (u) {
-          var g = u.length > 2 ? listGcd(u, shifted, p) : [];
-          if (g.length > 1 && g.length < u.length) { next.push(g, listDivide(u, g, p).q); } else { next.push(u); }
-        });
-        parts = next;
-      }
-    }
-    if (parts.length !== basis.length) { throw new Error("Could not factor this."); }
-    return parts;
-  }
-  // f = g·h modulo m, with s·g + t·h = 1 there, carried up to the same modulo m·m (Hensel's step). The first
-  // number of h is 1.
-  function liftedPair(f, pair, m) {
-    var mm = m * m, g = pair.g, h = pair.h, s = pair.s, t = pair.t;
-    var e = listSub(f, listMul(g, h, mm), mm), first = listDivide(listMul(s, e, mm), h, mm);
-    var g2 = listAdd(listAdd(g, listMul(t, e, mm), mm), listMul(first.q, g, mm), mm), h2 = listAdd(h, first.r, mm);
-    var b = listSub(listAdd(listMul(s, g2, mm), listMul(t, h2, mm), mm), [1n], mm), second = listDivide(listMul(s, b, mm), h2, mm);
-    return { g: g2, h: h2, s: listSub(s, second.r, mm), t: listSub(listSub(t, listMul(t, b, mm), mm), listMul(second.q, g2, mm), mm) };
-  }
-  // The factors of f modulo a prime, carried up to a modulus past the bound: p, p², p⁴ and so on.
-  function liftedAll(f, parts, p, bound) {
-    var m = p;
-    if (parts.length === 1) {
-      while (m <= bound) { m *= m; }
-      return [listMod(f, m)];
-    }
-    var half = parts.length >> 1, left = parts.slice(0, half), right = parts.slice(half);
-    var g = left.reduce(function (product, part) { return listMul(product, part, p); }, [1n]);
-    var h = right.reduce(function (product, part) { return listMul(product, part, p); }, [1n]);
-    var both = bezout(g, h, p), pair = { g: g, h: h, s: both.s, t: both.t };
-    while (m <= bound) { pair = liftedPair(f, pair, m); m *= m; }
-    return liftedAll(pair.g, left, p, bound).concat(liftedAll(pair.h, right, p, bound));
-  }
-  // a divided by b in whole numbers, where the first number of b is 1 and it goes in exactly. Null where it does not.
-  function wholeDivide(a, b) {
-    if (a.length < b.length) { return null; }
-    var left = a.slice(), out = [];
-    for (var shift = a.length - b.length; shift >= 0; shift--) {
-      var times = left[shift + b.length - 1];
-      out[shift] = times;
-      if (times !== 0n) { for (var i = 0; i < b.length; i++) { left[shift + i] -= times * b[i]; } }
-    }
-    return left.every(function (c) { return c === 0n; }) ? out : null;
-  }
-  var TOO_LARGE_TO_FACTOR = "This is too large to factor here.";
-  // The factors of a polynomial of whole numbers whose first number is 1 and which has no repeated factor.
-  function monicFactors(f) {
-    var n = f.length - 1, best = null, tried = 0;
-    function prime(p) { for (var i = 2n; i * i <= p; i++) { if (p % i === 0n) { return false; } } return true; }
-    for (var p = 2n; tried < 5 && p < 2000n; p++) {
-      if (!prime(p)) { continue; }
-      var here = listMod(f, p), slope = cut(here.slice(1).map(function (c, i) { return modOf(c * BigInt(i + 1), p); }));
-      // A prime where it has a repeated factor says nothing of its factors.
-      if (listGcd(here, slope, p).length !== 1) { continue; }
-      var parts = factorsModulo(here, p);
-      tried += 1;
-      if (!best || parts.length < best.parts.length) { best = { p: p, parts: parts }; }
-      if (parts.length === 1) { return [f]; }   // it cannot be factored modulo this prime, so it cannot be factored
-    }
-    if (!best) { throw new Error(TOO_LARGE_TO_FACTOR); }
-    // No factor holds a number larger than this (Mignotte's bound), so past twice it a factor is read off whole.
-    var bound = 2n * (1n << BigInt(n)) * f.reduce(function (total, c) { return total + absolute(c); }, 0n);
-    var pool = liftedAll(f, best.parts, best.p, bound), m = best.p, left = f, found = [], tries = 0;
-    while (m <= bound) { m *= m; }
-    for (var size = 1; 2 * size <= pool.length; size++) {
-      var pick = [];
-      for (var k = 0; k < size; k++) { pick.push(k); }
-      while (pick) {
-        if (++tries > 400000) { throw new Error(TOO_LARGE_TO_FACTOR); }
-        var last = pick.reduce(function (product, at) { return modOf(product * pool[at][0], m); }, 1n), rest = null;
-        if (last > m / 2n) { last -= m; }
-        // The plain number of a factor goes into the plain number of the whole, which is seen before anything is multiplied.
-        if (last !== 0n && left[0] % last === 0n) {
-          var g = pick.reduce(function (product, at) { return listMul(product, pool[at], m); }, [1n]).map(function (c) { return c > m / 2n ? c - m : c; });
-          rest = wholeDivide(left, g);
-        }
-        if (rest) {
-          found.push(g);
-          left = rest;
-          pool = pool.filter(function (part, at) { return pick.indexOf(at) < 0; });
-          pick = 2 * size <= pool.length ? pick.map(function (at, i) { return i; }) : null;
-          continue;
-        }
-        // The next choice of so many from the pool.
-        var at = size - 1;
-        while (at >= 0 && pick[at] === pool.length - size + at) { at -= 1; }
-        if (at < 0) { pick = null; } else { pick[at] += 1; for (var j = at + 1; j < size; j++) { pick[j] = pick[j - 1] + 1; } }
-      }
-    }
-    if (left.length > 1) { found.push(left); }
-    return found;
-  }
-  // The factors of whole numbers that share nothing, the first above zero, with no repeated factor. A first number
-  // other than 1 is taken away by counting in steps of it: with y for a·x, a^(n−1)·f is a polynomial in y that
-  // begins y^n, and each factor of that, read with a·x for y again, is a factor of f.
-  function irreducibles(whole) {
-    var n = whole.length - 1, lead = whole[n];
-    if (n > 160) { throw new Error(TOO_LARGE_TO_FACTOR); }
-    if (n < 2) { return [whole]; }
-    var monic = whole.map(function (c, i) { return i === n ? 1n : c * lead ** BigInt(n - 1 - i); });
-    var found = monicFactors(monic).map(function (g) {
-      var back = g.map(function (c, i) { return c * lead ** BigInt(i); });
-      var shared = back.reduce(function (most, c) { return gcd(most, c); }, 0n);
-      return back.map(function (c) { return c / shared; });
-    });
-    // They are multiplied back to see that they come to what was given.
-    var product = found.reduce(function (all, g) { return listMul(all, g); }, [1n]);
-    if (product.length !== whole.length || product.some(function (c, i) { return c !== whole[i]; })) { throw new Error("Could not factor this."); }
-    return found;
-  }
-  // A polynomial in one letter as the factors that cannot be factored further, each as its whole numbers from the
-  // plain one up, with how often it is repeated. The number in front of them all is left out.
-  function factorParts(p, doing) {
-    var out = [];
-    // A factor that repeats is found with its power, whatever it is: (x^2 + 1)^2 as well as (x - 2)^2.
-    repeatsIn(p).forEach(function (pair) {
-      var whole = primitive(pair[0], doing).whole, pieces, sure = true;
-      // The letter itself, and every factor a fraction root gives, come out first. Where the numbers are too large
-      // to try each fraction, those factors are found with the rest.
-      try { pieces = split(whole); } catch (error) {
-        sure = false;
-        pieces = { letter: 0, linear: [], left: whole.slice() };
-        while (pieces.left.length > 1 && pieces.left[0] === 0n) { pieces.left.shift(); pieces.letter += 1; }
-      }
-      if (pieces.letter) { out.push([[0n, 1n], pieces.letter * pair[1]]); }
-      pieces.linear.forEach(function (found) { out.push([[-found[0], found[1]], pair[1]]); });
-      // With no root that is a fraction, what is left cannot be factored if its degree is 2 or 3. Past that it might be.
-      if (pieces.left.length > 1) {
-        (pieces.left.length > (sure ? 4 : 2) ? irreducibles(pieces.left) : [pieces.left]).forEach(function (one) { out.push([one, pair[1]]); });
-      }
-    });
-    return out;
-  }
-  function inLetter(list, letter) { return polyIn(list.map(function (c) { return F(c); }), letter); }
-  // The factors of a polynomial in one letter, in the one order they are written: each factor with a root from least
-  // to greatest, then what cannot be factored, the lowest degree first.
-  function factorsInOne(p, doing) {
-    var letter = p.letters()[0], pairs = factorParts(p, doing);
-    function rank(pair) { return pair[0].length > 2 ? 2 : pair[0][0] === 0n ? 0 : 1; }
-    pairs.sort(function (a, b) {
-      if (rank(a) !== rank(b)) { return rank(a) - rank(b); }
-      if (rank(a) === 1) { return F(-a[0][0], a[0][1]).cmp(F(-b[0][0], b[0][1])); }
-      if (a[0].length !== b[0].length) { return a[0].length - b[0].length; }
-      for (var i = a[0].length - 1; i >= 0; i--) { if (a[0][i] !== b[0][i]) { return a[0][i] < b[0][i] ? -1 : 1; } }
-      return 0;
-    });
-    return pairs.map(function (pair) { return [inLetter(pair[0], letter), pair[1]]; });
-  }
-  // The factors of a polynomial in several letters, of whole numbers that share nothing, with no letter in every term.
-  // Three ways are tried in turn, each exact.
-  function severalFactors(q) {
-    var letters = q.letters(), terms = termsOf(q), i;
-    function factorsOf(p) { return p.letters().length > 1 ? severalFactors(p) : factorsInOne(p, "factor"); }
-    // Letters that always come together, each with its own share of one power, are one letter: x^2y^2 - 9a^2 is a
-    // polynomial in xy and a, and a factor of it is one too.
-    for (i = 0; i < letters.length; i++) {
-      for (var j = i + 1; j < letters.length; j++) {
-        var first = letters[i], second = letters[j], share = null;
-        var together = terms.every(function (term) {
-          var one = term[1][first] || 0, two = term[1][second] || 0;
-          if (!one || !two) { return !one && !two; }
-          var most = Number(gcd(BigInt(one), BigInt(two)));
-          share = share || [one / most, two / most];
-          return one * share[1] === two * share[0];
-        });
-        if (!together || !share) { continue; }
-        var merged = polyFrom(terms.map(function (term) {
-          var powers = {};
-          Object.keys(term[1]).forEach(function (name) { if (name !== second) { powers[name] = name === first ? term[1][name] / share[0] : term[1][name]; } });
-          return [term[0], powers];
-        })), into = {};
-        into[first] = lettered(first).pow(share[0]).mul(lettered(second).pow(share[1]));
-        return factorsOf(merged).map(function (pair) { return [polyOf(pair[0].at(into)), pair[1]]; });
-      }
-    }
-    // A letter that is never squared: the polynomial is A times the letter, plus B. What A and B share is a factor,
-    // and what is left when it is taken out cannot be factored. This is factoring by grouping.
-    for (i = 0; i < letters.length; i++) {
-      if (q.degree(letters[i]) !== 1) { continue; }
-      var both = partsIn(q, letters[i]), common = commonFactor(both[0], both[1]);
-      if (!common.letters().length) { return [[q, 1]]; }
-      common = common.mul(wholeScale(common));
-      return [[dividedBy(q, common), 1]].concat(factorsOf(common));
-    }
-    return factorsAsOne(q);
-  }
-  // Several letters are factored as one (Kronecker's way). Each letter after the first is read as a power of the
-  // first, high enough that no two terms land on one power, so the polynomial becomes one in a single letter and
-  // each factor of it becomes a factor of that. The factors found in the one letter then say which products to
-  // try: each is read back into its letters and tried by dividing, the smallest first, so what divides cannot be
-  // factored further.
-  function factorsAsOne(q) {
-    var letters = q.letters(), sizes = letters.map(function (name) { return q.degree(name) + 1; }), places = [1], list = [], i;
-    for (i = 1; i < letters.length; i++) { places.push(places[i - 1] * sizes[i - 1]); }
-    var total = places[letters.length - 1] * sizes[letters.length - 1];
-    if (total > 161) { throw new Error(TOO_LARGE_TO_FACTOR); }
-    for (i = 0; i < total; i++) { list.push(0n); }
-    termsOf(q).forEach(function (term) {
-      list[letters.reduce(function (at, name, k) { return at + (term[1][name] || 0) * places[k]; }, 0)] = term[0].n;
-    });
-    function back(one) {
-      return polyFrom(one.map(function (c, at) {
-        var powers = {};
-        letters.forEach(function (name, k) { var power = Math.floor(at / places[k]) % sizes[k]; if (power) { powers[name] = power; } });
-        return [F(c), powers];
-      }));
-    }
-    var single = factorParts(inLetter(cut(list), "x"), "factor"), choices = [[]];
-    // Every choice of how many of each to take.
-    single.forEach(function (pair) {
-      var next = [];
-      choices.forEach(function (chosen) { for (var k = 0; k <= pair[1]; k++) { next.push(chosen.concat([k])); } });
-      if (next.length > 60000) { throw new Error(TOO_LARGE_TO_FACTOR); }
-      choices = next;
-    });
-    choices = choices.map(function (chosen) {
-      return [chosen.reduce(function (sum, k, at) { return sum + k * (single[at][0].length - 1); }, 0), chosen];
-    }).sort(function (a, b) { return a[0] - b[0]; });
-    var left = single.map(function (pair) { return pair[1]; }), out = [];
-    choices.forEach(function (entry) {
-      var chosen = entry[1];
-      if (!entry[0] || !q.letters().length || chosen.some(function (k, at) { return k > left[at]; })) { return; }
-      var product = chosen.reduce(function (all, k, at) { for (var j = 0; j < k; j++) { all = listMul(all, single[at][0]); } return all; }, [1n]);
-      if (product.length > total) { return; }
-      var g = back(product), rest = dividedBy(q, g), times = 0;
-      if (!rest) { return; }
-      while (rest) { q = rest; times += 1; rest = dividedBy(q, g); }
-      chosen.forEach(function (k, at) { left[at] -= k * times; });
-      out.push([g, times]);
-    });
-    // Every factor in the one letter has gone into a factor here, or something went wrong and nothing is handed back.
-    if (q.letters().length || left.some(function (k) { return k !== 0; })) { throw new Error("Could not factor this."); }
-    return out;
-  }
-  // Factors in several letters in one order: the lowest degree first, the fewest terms first, and then the greater
-  // number first, as x + 3y comes before x - 3y. Each begins with a term above zero.
-  function inFactorOrder(factors) {
-    return factors.map(function (pair) { return [termsInOrder(pair[0])[0][0].n < 0n ? pair[0].neg() : pair[0], pair[1]]; }).sort(function (a, b) {
-      if (a[0].degree() !== b[0].degree()) { return a[0].degree() - b[0].degree(); }
-      var mine = termsInOrder(a[0]), yours = termsInOrder(b[0]);
-      if (mine.length !== yours.length) { return mine.length - yours.length; }
-      for (var k = 0; k < mine.length; k++) {
-        var one = monomial(mine[k][1]), two = monomial(yours[k][1]);
-        if (one !== two) { return one < two ? -1 : 1; }
-        if (!mine[k][0].eq(yours[k][0])) { return yours[k][0].cmp(mine[k][0]); }
-      }
-      return 0;
-    });
-  }
-
-  // A polynomial factored completely over the whole numbers, in one letter or several, written one way only: a
-  // number in front, each letter that every term holds, then each factor. P(2, 0, -8).factored() is
-  // 2(x + 2)(x - 2), so an answer left as 2(x^2 - 4) does not match, and 12x^2y + 18xy^2 is 6xy(2x + 3y).
-  // factored("gcf") takes out only what every term shares, 2(x^2 - 4). factored("common") takes a common
-  // monomial factor, which need not be the greatest. factored("reals") goes on to factors with a
-  // root in them, (x + √2)(x - √2), and factored("complex") to the letter less a number every time, (x + 2i)(x - 2i).
-  function Factored(front, factors) { this.front = front; this.factors = factors; }   // factors: [[a polynomial, or { letter, root } for the letter less a number, its power]]
-  Poly.prototype.factored = function (how) {
-    if (how !== undefined && ["gcf", "common", "reals", "complex"].indexOf(how) < 0) {
-      throw new Error('factored takes nothing, to factor completely over the whole numbers, or one of "gcf", "common", "reals" and "complex": p.factored("gcf").');
-    }
-    if (!termsOf(this).length) { throw new Error("Cannot factor 0."); }
-    var letters = this.letters(), factors = [], shared = {};
-    if (!letters.length) { return new Factored(this.constant(), []); }
-    if (how === "reals" || how === "complex") {
-      var wide = factoredWide(this, how === "complex");
-      wide.mode = how;
-      return wide;
-    }
-    // What every term shares: a number, and each letter as often as every term has it.
-    var whole = this.mul(wholeScale(this));
-    letters.forEach(function (name) {
-      var least = termsOf(whole).reduce(function (low, term) { return Math.min(low, term[1][name] || 0); }, Infinity);
-      if (least) { shared[name] = least; factors.push([lettered(name), least]); }
-    });
-    var rest = dividedBy(whole, polyFrom([[F(1), shared]]));
-    if (!plainNumbers(rest)) {
-      // A number with a root or π in it that every term holds goes in front with the rest: 2πr^2 + 2πrh is
-      // 2πr(r + h). Where the terms hold different ones, a π they all hold still comes out.
-      var over = scaledBy(rest, F(1).div(termsInOrder(rest)[0][0])), low = leastPi([rest]);
-      if (plainNumbers(over)) { rest = over.mul(wholeScale(over)); } else if (low.gt(0)) { rest = scaledBy(rest, powerOf(PI, low.neg())); }
-    }
-    if (leadsBelow(rest)) { rest = rest.neg(); }
-    if (how === "gcf" || how === "common") {
-      if (rest.letters().length) { factors.push([rest, 1]); }
-    } else if (rest.letters().length && !plainNumbers(rest)) {
-      // What is left has a root or π beside a letter. With a letter that is never squared, and nothing its two
-      // parts share, it cannot be factored: πx + 2. Past that, factoring completely is not worked out here.
-      var once = rest.letters().filter(function (name) { return rest.degree(name) === 1; })[0], parts = once ? partsIn(rest, once) : null;
-      if (!once || commonFactor(parts[0], parts[1]).letters().length) {
-        throw new Error("Cannot factor " + rest + " completely here: it has a root or π beside a letter, and that is worked out in whole numbers and fractions. " +
-          'factored("gcf") takes out what its terms share.');
-      }
-      factors.push([rest, 1]);
-    } else if (rest.letters().length) {
-      factors = factors.concat(rest.letters().length > 1 ? inFactorOrder(severalFactors(rest)) : factorsInOne(rest, "factor"));
-    }
-    // The number in front is whatever makes the factors come to the polynomial, and they are multiplied back to see that they do.
-    var product = factors.reduce(function (all, pair) { return all.mul(pair[0].pow(pair[1])); }, polyOf(1));
-    var front = termsInOrder(this)[0][0].div(termsInOrder(product)[0][0]);
-    if (!product.mul(front).eq(this)) { throw new Error("Could not factor this."); }
-    var factored = new Factored(front, factors);
-    if (how === "gcf" || how === "common") { factored.mode = how; }
-    return factored;
-  };
-  // The letter less a number, as it is written: x - \sqrt{2}, x + 1 - 2i.
-  function lessTex(what) {
-    var back = tex(what.root.neg()), plain = tex(what.root);
-    if (back.charAt(0) === "-") { return what.letter + " - " + back.slice(1); }
-    // One fraction with a minus first on top reads better taken away: x - \frac{1 + \sqrt{3}}{2}.
-    if (back.indexOf("\\frac{-") === 0 && plain.indexOf("\\frac{") === 0 && plain.indexOf("\\frac{-") !== 0) { return what.letter + " - " + plain; }
-    return what.letter + " + " + back;
-  }
-  Factored.prototype.tex = function () {
-    var front = this.front, plain = front instanceof F, nothing = plain && front.d === 1n && front.n === 1n;
-    var alone = nothing && this.factors.length === 1 && this.factors[0][1] === 1;   // one factor and nothing in front: no brackets
-    var body = this.factors.map(function (pair) {
-      var what = pair[0], whole = what instanceof Poly, inside = whole ? what.tex() : lessTex(what);
-      var bare = alone || (whole && termsOf(what).length === 1);   // the letter itself
-      var tall = inside.indexOf("\\frac") >= 0;
-      return (bare ? inside : (tall ? "\\left(" : "(") + inside + (tall ? "\\right)" : ")")) + (pair[1] > 1 ? "^" + (pair[1] < 10 ? pair[1] : "{" + pair[1] + "}") : "");
-    }).join("");
-    // A number with a root or π in it stands in front as it is written, in brackets where it has two terms:
-    // 2\pi r(r + h), \frac{\sqrt{3}}{4}(a + b)(a - b), (2 + \pi)r.
-    if (!plain) { return body ? sideBySide(numberPieces(front).length > 1 ? "(" + tex(front) + ")" : tex(front), body) : tex(front); }
-    var one = front.d === 1n && absolute(front.n) === 1n;
-    return (front.n < 0n ? "-" : "") + (one && body ? "" : sizeTex(front)) + body;
-  };
-  Factored.prototype.toString = Factored.prototype.tex;
-
-  var NO_EXACT_ROOTS = "Cannot find these roots exactly: ";
-  // The roots of one factor that cannot be factored, of degree 2 or more, given as its whole numbers. It is taken
-  // as a polynomial in a power of the letter, the highest that fits: x^4 − 4x^2 + 1 is one in x^2, and x^3 − 2 is
-  // one in x^3. Where that is of degree 1 or 2 its roots are written with roots. Past that they are not.
-  function rootsOfPart(list, letter, complex) {
-    var step = Number(list.reduce(function (most, c, power) { return c === 0n ? most : gcd(most, BigInt(power)); }, 0n));
-    var inner = list.filter(function (c, power) { return power % step === 0; }), real = [], unreal = [], values = [], pairs = [];
-    if (inner.length > 3) {
-      var unknown = NO_EXACT_ROOTS + inLetter(list, letter) + " cannot be factored, and its roots are not written with roots here. zeros finds them as decimals: zeros(p, -10, 10).";
-      // A factor that is never zero adds no real root, whatever its complex ones are.
-      if (!complex) { if (realRootCount(list) === 0) { return { real: [], complex: [] }; } throw new Error(unknown); }
-      // Where a power of the letter leaves a plain number when it is divided by the factor, every root of the factor
-      // is a root of that number: x^5 leaves -1 over x^4 - x^3 + x^2 - x + 1. Each such root is tried in the factor.
-      var from = powerLeaving(list), whole = inLetter(list, letter);
-      if (!from) { throw new Error(unknown); }
-      try {
-        var away = rootOf(signOf(from.a) < 0 ? from.a.neg() : from.a, from.n);
-        for (var turn = 0; turn < from.n; turn++) {
-          var tried = complexOf.polar(away, PI.mul(F(2 * turn + (signOf(from.a) < 0 ? 1 : 0), from.n)));
-          if (isNothing(whole.at(tried))) { (tried instanceof Complex ? unreal : real).push(tried); }
-        }
-      } catch (error) {
-        throw new Error(NO_EXACT_ROOTS + "the roots of " + whole + " are not kept exact here. " + error.message);
-      }
-      if (real.length + unreal.length !== list.length - 1) { throw new Error(unknown); }
-      return { real: real, complex: unreal };
-    }
-    try {
-      if (inner.length === 2) {
-        values.push(F(-inner[0], inner[1]));
-      } else {
-        var inside = inner[1] * inner[1] - 4n * inner[2] * inner[0], middle = F(-inner[1]), twice = F(2n * inner[2]);
-        if (inside > 0n) {
-          var root = rootOf(F(inside));
-          values.push(middle.sub(root).div(twice), middle.add(root).div(twice));
-        } else {
-          // Below zero under the root: the two are a − bi and a + bi.
-          var beside = rootOf(F(-inside)).div(twice), size = signOfReal(beside) < 0 ? beside.neg() : beside;
-          pairs.push(new Complex(middle.div(twice), size.neg()), new Complex(middle.div(twice), size));
-        }
-      }
-      values.forEach(function (u) {
-        var below = signOfReal(u) < 0;
-        if (step === 1) { real.push(u); return; }
-        if (step % 2) { real.push(rootOf(u, step)); } else if (!below) { real.push(rootOf(u, step).neg(), rootOf(u, step)); }
-        if (!complex) { return; }
-        // The others stand around a circle, each a step of the full turn from the last.
-        var far = rootOf(below ? u.neg() : u, step);
-        for (var j = 0; j < step; j++) {
-          var z = complexOf.polar(far, PI.mul(F(2 * j + (below ? 1 : 0), step)));
-          if (z instanceof Complex) { unreal.push(z); }
-        }
-      });
-      if (complex) {
-        pairs.forEach(function (u) {
-          if (step === 1) { unreal.push(u); return; }
-          if (step === 2) { var w = complexOf.root(u); unreal.push(w.neg(), w); return; }
-          var far = rootOf(u.abs(), step), turn = u.arg();
-          for (var j = 0; j < step; j++) { unreal.push(complexOf.polar(far, turn.add(PI.mul(2 * j)).div(step))); }
-        });
-      }
-    } catch (error) {
-      throw new Error(NO_EXACT_ROOTS + "the roots of " + inLetter(list, letter) + " are not kept exact here. " + error.message);
-    }
-    // As many real roots as it is counted to have, and with the complex ones as many as its degree.
-    if (real.length !== realRootCount(list) || (complex && real.length + unreal.length !== list.length - 1)) { throw new Error("Could not find these roots."); }
-    return { real: real, complex: unreal };
-  }
-  // How many different real roots a polynomial with no repeated factor has (Sturm's count). Take the polynomial,
-  // its derivative, and then what is left, with its sign turned, when each is divided by the next. The signs along
-  // that row change so many times far to the left and so many far to the right, and the roots are the difference.
-  function realRootCount(list) {
-    var row = [list.map(function (c) { return F(c); }), list.slice(1).map(function (c, i) { return F(c * BigInt(i + 1)); })];
-    while (row[row.length - 1].length > 1) {
-      var a = row[row.length - 2].slice(), b = row[row.length - 1];
-      while (a.length >= b.length) {
-        var times = a[a.length - 1].div(b[b.length - 1]), shift = a.length - b.length;
-        for (var k = 0; k < b.length; k++) { a[shift + k] = a[shift + k].sub(times.mul(b[k])); }
-        a.pop();
-      }
-      while (a.length && a[a.length - 1].n === 0n) { a.pop(); }
-      if (!a.length) { break; }
-      row.push(a.map(function (c) { return c.neg(); }));
-    }
-    function changes(side) {
-      var signs = row.map(function (one) { var sign = signOf(one[one.length - 1]); return side < 0 && (one.length - 1) % 2 ? -sign : sign; });
-      return signs.reduce(function (count, sign, i) { return count + (i && sign !== signs[i - 1] ? 1 : 0); }, 0);
-    }
-    return changes(-1) - changes(1);
-  }
-  // The least power of the letter, up to the 60th, that leaves a plain number when it is divided by this polynomial.
-  function powerLeaving(list) {
-    var g = list.map(function (c) { return F(c); }), left = [F(1)];
-    for (var n = 1; n <= 60; n++) {
-      left = [F(0)].concat(left);
-      if (left.length >= g.length) {
-        var times = left[left.length - 1].div(g[g.length - 1]);
-        for (var k = 0; k < g.length; k++) { left[left.length - g.length + k] = left[left.length - g.length + k].sub(times.mul(g[k])); }
-        left.pop();
-      }
-      if (left.every(function (c, i) { return !i || c.n === 0n; }) && left[0].n !== 0n) { return { n: n, a: left[0] }; }
-    }
-    return null;
-  }
-  // A polynomial whose terms all hold one number with a root or π in it, with that number divided out: πx^2 − 4π
-  // is x^2 − 4. Any other is handed back as it is.
-  function plainOver(p) {
-    if (plainNumbers(p) || !termsOf(p).length) { return p; }
-    var over = scaledBy(p, F(1).div(termsInOrder(p)[0][0]));
-    return plainNumbers(over) ? over : p;
-  }
-  // Complex numbers in one order: from left to right, and at one place from the lower to the upper.
-  function acrossThenUp(a, b) { return compared(a.real, b.real) || compared(a.imag, b.imag); }
-  function isNothing(value) { var both = complexParts(value); return nothing(both.real) && nothing(both.imag); }
-  // Over the real numbers every factor is the letter less a number, or a quadratic that is never zero. Over the
-  // complex numbers every factor is the letter less a number. They are written in one order: the factors with a
-  // real root from least to greatest, then the quadratics, then the ones with i in them.
-  function factoredWide(p, complex) {
-    var over = complex ? "complex numbers" : "reals", letters = p.letters();
-    if (letters.length > 1) {
-      throw new Error('factored("' + (complex ? "complex" : "reals") + '") takes a polynomial in one letter, and this has ' + letters.join(" and ") + ".");
-    }
-    // A number with a root or π in it that every term holds is set in front, and the rest is factored.
-    var inside = plainOver(p);
-    if (inside !== p) {
-      var rest = factoredWide(inside, complex);
-      return new Factored(rest.front.mul(termsInOrder(p)[0][0]), rest.factors);
-    }
-    var letter = letters[0], found = [], front = p.leading();
-    factorParts(p, "factor").forEach(function (pair) {
-      var list = pair[0], whole = inLetter(list, letter), roots = [], unknown = "Cannot factor " + whole + " over the " + over + " here: its roots are not written with roots.";
-      if (list.length > 2) {
-        try {
-          var all = rootsOfPart(list, letter, complex);
-          roots = all.real.concat(all.complex);
-        } catch (error) {
-          throw new Error(unknown);
-        }
-        if (roots.length === list.length - 1) {
-          roots.forEach(function (root) { found.push({ what: { letter: letter, root: root }, power: pair[1], rank: root instanceof Complex ? 3 : 1, root: root }); });
-          return;
-        }
-        // Over the reals a quadratic that is never zero stays whole. Any other factor has complex roots in pairs,
-        // a − bi and a + bi, and each pair is the quadratic x^2 − 2ax + a^2 + b^2, whose numbers are real:
-        // x^4 + 1 is (x^2 − √2x + 1)(x^2 + √2x + 1).
-        if (complex || list.length > 3 || roots.length) {
-          var every, x = lettered(letter), upper;
-          try { every = rootsOfPart(list, letter, true); } catch (error) { throw new Error(unknown); }
-          upper = every.complex.filter(function (z) { return signOfReal(z.imag) > 0; });
-          if (complex || every.real.length + 2 * upper.length !== list.length - 1) { throw new Error(unknown); }
-          every.real.forEach(function (root) { found.push({ what: { letter: letter, root: root }, power: pair[1], rank: 1, root: root }); });
-          upper.forEach(function (z) {
-            var middle = z.real.mul(-2), end = z.real.mul(z.real).add(z.imag.mul(z.imag));
-            found.push({ what: x.pow(2).add(x.mul(middle)).add(end), power: pair[1], rank: 2, root: null, middle: middle, end: end });
-          });
-          return;
-        }
-      }
-      front = front.div(F(list[list.length - 1]).pow(pair[1]));
-      found.push({ what: whole, power: pair[1], rank: list.length > 2 ? 2 : list[0] === 0n ? 0 : 1, root: list.length === 2 ? F(-list[0], list[1]) : null, list: list });
-    });
-    found.sort(function (a, b) {
-      if (a.rank !== b.rank) { return a.rank - b.rank; }
-      if (a.rank === 1) { return a.root.cmp(b.root); }
-      if (a.rank === 3) { return acrossThenUp(a.root, b.root); }
-      if (a.rank === 2) {
-        // The quadratics in whole numbers first, and then those with a root in them, by their middle numbers.
-        if (!a.list !== !b.list) { return a.list ? -1 : 1; }
-        if (!a.list) { return compared(a.middle, b.middle) || compared(a.end, b.end); }
-        if (a.list.length !== b.list.length) { return a.list.length - b.list.length; }
-        for (var i = a.list.length - 1; i >= 0; i--) { if (a.list[i] !== b.list[i]) { return a.list[i] < b.list[i] ? -1 : 1; } }
-      }
-      return 0;
-    });
-    var factors = found.map(function (one) { return [one.what, one.power]; });
-    // Tried at more numbers than its degree, which is as good as multiplying it out.
-    for (var at = 0; at <= p.degree(); at++) {
-      var value = factors.reduce(function (all, pair) {
-        return all.mul((pair[0] instanceof Poly ? pair[0].at(at) : F(at).sub(pair[0].root)).pow(pair[1]));
-      }, front);
-      if (!isNothing(value.sub(p.at(at)))) { throw new Error("Could not factor this."); }
-    }
-    return new Factored(front, factors);
-  }
 
   /* ---------- one polynomial over another ---------- */
 
@@ -2136,7 +1332,7 @@
   // Its value: .at(3) with one letter, .at({ a: 2, b: 5 }) with several.
   Rational.prototype.at = function (values) {
     var letters = this.letters();
-    if (typeof values !== "object" || values === null || isNumber(values) || values instanceof Complex || lettered_(values)) {
+    if (typeof values !== "object" || values === null || isNumber(values) || lettered_(values)) {
       if (letters.length > 1) {
         throw new Error("This has the letters " + letters.join(" and ") + ": give each a value, as .at({ " + letters[0] + ": 2, " + letters[1] + ": 5 }).");
       }
@@ -2151,61 +1347,10 @@
   Rational.prototype.tex = function () { return "\\frac{" + this.above.tex() + "}{" + this.below.tex() + "}"; };
   if (typeof Symbol !== "undefined" && Symbol.toPrimitive) { Rational.prototype[Symbol.toPrimitive] = lettersOnly; }
 
-  // A whole number as it is written, at least so large if that is given.
-  function wholeNode(node, least) { return node.t === "num" && !node.decimal && node.v.d === 1n && (least === undefined || node.v.n >= least); }
-  // What is added and taken away in a tree, one by one.
-  function addedIn(node, out) {
-    if (node.t === "+" || node.t === "-") { addedIn(node.a, out); addedIn(node.b, out); } else if (node.t === "neg") { addedIn(node.a, out); } else { out.push(node); }
-    return out;
-  }
-  // Whether a top or a bottom is written simply: whole numbers and letters, either multiplied out with like terms
-  // combined, as x^2 - 1, or left as factors that each are, as 2x(x + 1)(x - 1)^2.
-  // alone: it has to be one term, with no brackets among its factors.
-  // A root or π among the factors is part of the one number, which is written as such a number is: 2\pi r and
-  // \sqrt{2}x are, and \sqrt{8}x and 2 \cdot \pi \cdot 3 are not.
-  function writtenSimply(node, alone) {
-    var plain = [], others = [], seen = {}, numbers = 0, stuff = [], wide = false;
-    // A sum of numbers with no letter in it, as the top of \frac{2 + \pi}{x}: written out, in whole numbers.
-    if (!alone && !hasLetter(node) && addedIn(node, []).length > 1) {
-      try {
-        var sum = wideOf(constantOf(node));
-        return sumWrittenOut(node) && isOne(sum.below) && sumTerms(sum.above).every(function (term) { return term[0].d === 1n; });
-      } catch (error) { return false; }
-    }
-    (function factors(node) {
-      if (node.t === "*") { factors(node.a); factors(node.b); } else if (node.t === "neg") { factors(node.a); } else if (node.t === "num") { plain.push(node); stuff.push(node); } else if (node.t === "sym" || (node.t === "^" && node.a.t === "sym")) { plain.push(node); } else if (!hasLetter(node)) { wide = true; stuff.push(node); } else { others.push(node.t === "^" && wholeNode(node.b, 1n) ? node.a : node); }
-    })(node);
-    if (alone && others.length) { return false; }
-    if (wide) {
-      // The one number, with whatever roots and π it holds: a whole number of them, in one term.
-      try {
-        var number = stuff.reduce(function (all, one) { return all ? { t: "*", a: all, b: one } : one; }, null), value = wideOf(constantOf(number));
-        if (!termWrittenOut(number) || !isOne(value.below) || sumTerms(value.above).length !== 1 || sumTerms(value.above)[0][0].d !== 1n) { return false; }
-      } catch (error) { return false; }
-      plain = plain.filter(function (node) { return node.t !== "num"; });
-    }
-    // One number at most, not a 1 beside something, and each letter once: 2 × 3x, 1(x + 2) and x × x are not worked out.
-    var several = plain.length + others.length > 1;
-    var worked = plain.every(function (node) {
-      if (node.t === "num") { numbers += 1; return wholeNode(node) && numbers === 1 && !(several && (node.v.n === 1n || node.v.n === -1n)); }
-      var letter = node.t === "^" ? node.a : node;
-      if ((node.t === "^" && !wholeNode(node.b, 1n)) || seen[letter.v]) { return false; }
-      seen[letter.v] = true;
-      return true;
-    });
-    return worked && others.every(function (sum) {
-      var terms = addedIn(sum, []);
-      try { return terms.every(function (term) { return writtenSimply(term, true); }) && terms.length === writtenTerms(ratioOf(sum).n).length; } catch (error) { return false; }
-    });
-  }
-
   /* ---------- what is done with a polynomial: its parts, dividing, repeated roots, turning points, limits ---------- */
 
   // Whether an exact value is zero.
   function nothing(value) { return value instanceof F ? value.n === 0n : value.eq(F(0)); }
-  function polyIn(list, letter) {
-    return polyFrom(list.map(function (c, power) { var powers = {}; if (power) { powers[letter] = power; } return [c || F(0), powers]; }));
-  }
 
   // --- its parts ---
 
@@ -2217,329 +1362,7 @@
     var name = letterName(letter);
     return termsOf(this).reduce(function (most, term) { return Math.max(most, term[1][name] || 0); }, 0);
   };
-  Poly.prototype.leading = function () {
-    var all = coefficients(this, "read the leading coefficient of", true);
-    return all.length ? all[all.length - 1] : F(0);
-  };
   Poly.prototype.constant = function () { return has(this.terms, "") ? this.terms[""][0] : F(0); };
-
-  // --- dividing one by another, with what is left ---
-
-  // What is left over the divisor, in whole numbers, with the bottom's first term above zero.
-  function properParts(remainder, by) {
-    var front = wholeScale(by).div(wholeScale(remainder));
-    var top = remainder.mul(wholeScale(remainder)).mul(F(front.n)), bottom = by.mul(wholeScale(by)).mul(F(front.d));
-    if (termsInOrder(bottom)[0][0].n < 0n) { top = top.neg(); bottom = bottom.neg(); }
-    return { top: top, bottom: bottom };
-  }
-  // The whole of a division written out, as long division leaves it: the quotient, and then what is left over the
-  // divisor. P(1, 0, -1, -1).dividedBy(P(1, -2)) is x^2 + 2x + 3 + \frac{5}{x - 2}. Where nothing is left it is the
-  // quotient alone, and where nothing goes in it is the fraction alone.
-  function Divided(quotient, remainder, by) { this.quotient = quotient; this.remainder = remainder; this.by = by; }
-  kind(Divided, true);
-  Divided.prototype.tex = function () {
-    var parts = properParts(this.remainder, this.by), below = termsInOrder(parts.top)[0][0].n < 0n;
-    return this.quotient.tex() + (below ? " - " : " + ") + "\\frac{" + (below ? parts.top.neg() : parts.top).tex() + "}{" + parts.bottom.tex() + "}";
-  };
-  // A stated one is the same when it comes to the same thing and is written the same way: the quotient's terms, in
-  // any order, and one fraction whose top is of lower degree than its bottom. x^2 + 2x + 3 + \frac{5}{x - 2} is, and
-  // so is x^2 + 2x + 3 R 5. \frac{x^3 - x - 1}{x - 2} and x^2 + 2x + \frac{3x - 1}{x - 2} are not.
-  Divided.prototype.matches = function (text) {
-    var said = /^(.*?\S)\s*,?\s+(?:\\text\s*\{\s*)?(?:R|remainder|residuo)(?![A-Za-z])\s*\}?\s*:?\s*(\S.*)$/.exec(String(text).trim());
-    if (said && this.quotient.letters().concat(this.by.letters()).indexOf("R") < 0) {
-      return samePoly(said[1], this.quotient) && samePoly(said[2], this.remainder);
-    }
-    var tree, stated, self = this;
-    try { tree = readMath(text); stated = ratioOf(tree); } catch (error) { return false; }
-    if (!stated.n.mul(this.by).eq(this.quotient.mul(this.by).add(this.remainder).mul(stated.d))) { return false; }
-    var plain = 0, fractions = [];
-    var fine = addedWith(tree, 1, []).every(function (part) {
-      var node = part.node, under;
-      try { under = node.t === "/" ? ratioOf(node.b) : null; } catch (error) { return false; }
-      if (under && under.n.letters().length) { fractions.push(node); return true; }
-      plain += 1;
-      return termOf(node) !== null;
-    });
-    if (!fine || fractions.length !== 1 || plain !== termsOf(this.quotient).length) { return false; }
-    var top, bottom;
-    try { top = ratioOf(fractions[0].a); bottom = ratioOf(fractions[0].b); } catch (error) { return false; }
-    if (!writtenSimply(fractions[0].a) || !writtenSimply(fractions[0].b) || top.n.degree() >= bottom.n.degree()) { return false; }
-    // Over the divisor itself, or over what is left of it when the fraction is put in lowest terms.
-    var lowest = quotientOf(this.remainder, this.by);
-    return proportional(bottom.n, self.by) || (lowest instanceof Rational && proportional(bottom.n, lowest.below));
-  };
-
-  // --- roots that repeat ---
-
-  // A polynomial in one letter as parts that have no repeated root, each with how often it is repeated:
-  // x^3 − 3x^2 + 4 is x + 1 once and x − 2 twice. They are found from what it shares with its derivative.
-  function repeatsIn(p) {
-    var slope = p.derivative(), shared = commonFactor(p, slope), out = [];
-    if (!shared.letters().length) { return [[p, 1]]; }
-    var b = dividedBy(p, shared), c = dividedBy(slope, shared), d = c.sub(b.derivative());
-    for (var i = 1; b.letters().length; i++) {
-      var a = commonFactor(b, d);
-      if (a.letters().length) { out.push([a, i]); }
-      b = dividedBy(b, a);
-      c = dividedBy(d, a);
-      d = c.sub(b.derivative());
-    }
-    return out;
-  }
-
-  // --- where it turns ---
-
-  // The vertex of a quadratic, as a point, and the quadratic written around it: P(2, -12, 19).vertex() is (3, 1) and
-  // .vertexForm() is 2(x − 3)^2 + 1.
-  function vertexOf(p, doing) {
-    var all = coefficients(p, doing);
-    if (all.length !== 3) { throw new Error(doing.split(" ")[0] === "find" ? "vertex is for a quadratic: degree 2, in one letter." : "vertexForm is for a quadratic: degree 2, in one letter."); }
-    var across = all[1].div(all[2].mul(-2));
-    return { a: all[2], h: across, k: p.at(across), letter: p.letters()[0] };
-  }
-  function Vertex(whole, found) { this.whole = whole; this.found = found; }
-  kind(Vertex, true);
-  Poly.prototype.vertexForm = function () { return new Vertex(this, vertexOf(this, "write the vertex form of")); };
-  Vertex.prototype.tex = function () {
-    var found = this.found, tall = found.h.d !== 1n, size = found.a.n < 0n ? found.a.neg() : found.a;
-    var inside = found.letter + (found.h.n === 0n ? "" : (found.h.n > 0n ? " - " : " + ") + sizeTex(found.h));
-    var square = found.h.n === 0n ? inside + "^2" : (tall ? "\\left(" : "(") + inside + (tall ? "\\right)" : ")") + "^2";
-    return (found.a.n < 0n ? "-" : "") + (size.eq(1) ? "" : sizeTex(size)) + square + (found.k.n === 0n ? "" : (found.k.n > 0n ? " + " : " - ") + sizeTex(found.k));
-  };
-  // A stated one is the same when it comes to the same thing and is written as a square and a number: one number
-  // at most times the square of the letter with a number added or taken away, and one number at most beside it.
-  // 2(x - 3)^2 + 1 and 1 + 2(x - 3)^2 are. 2x^2 - 12x + 19 and 2(x^2 - 6x) + 19 are not.
-  Vertex.prototype.matches = function (text) {
-    var tree, stated, letter = this.found.letter, squares = 0, numbers = 0;
-    try { tree = readMath(text); stated = ratioOf(tree); } catch (error) { return false; }
-    if (stated.d.letters().length || !stated.n.eq(this.whole.mul(stated.d))) { return false; }
-    function shifted(node) {
-      if (node.t === "sym") { return node.v === letter; }
-      return (node.t === "+" || node.t === "-") && node.a.t === "sym" && node.a.v === letter && node.b.t === "num" && node.b.v.n > 0n;
-    }
-    var fine = addedWith(tree, 1, []).every(function (part) {
-      var beside = [], square = null;
-      (function factors(node) {
-        if (node.t === "*") { factors(node.a); factors(node.b); } else if (node.t === "^" && node.b.t === "num" && node.b.v.eq(2) && shifted(node.a)) { square = square ? { t: "bad" } : node; } else { beside.push(node); }
-      })(part.node);
-      if (!square) { numbers += 1; return part.node.t === "num" && part.node.v.n !== 0n; }
-      squares += 1;
-      return square.t !== "bad" && beside.length <= 1 && beside.every(function (node) { return node.t === "num" && !(node.v.d === 1n && absolute(node.v.n) === 1n) && node.v.n !== 0n; });
-    });
-    return fine && squares === 1 && numbers === (this.found.k.n === 0n ? 0 : 1);
-  };
-
-  // --- limits, asymptotes and holes ---
-
-  // A limit that is no number: Unbounded(1) is ∞ and Unbounded(-1) is −∞, and NoLimit is "does not exist", in words.
-  function Unbounded(sign) { this.sign = sign; }
-  kind(Unbounded, true);
-  Unbounded.prototype.tex = function () { return this.sign > 0 ? "\\infty" : "-\\infty"; };
-  Unbounded.prototype.matches = function (text) {
-    var said = plainMarks(String(text)).replace(/\s+/g, "");
-    return said === (this.sign > 0 ? "∞" : "-∞") || (this.sign > 0 && said === "+∞");
-  };
-  function NoLimit() {}
-  kind(NoLimit, false);
-  NoLimit.prototype.text = function () { return "does not exist"; };
-  NoLimit.prototype.matches = function (text) {
-    return /^(?:doesnotexist|dne|noexiste)\.?$/.test(String(text).replace(/\\text\s*\{([^{}]*)\}/g, "$1").replace(/\s+/g, "").toLowerCase());
-  };
-
-  // --- a polynomial as it is stated ---
-
-  // What is added and taken away in a tree, each with its sign. A bracket with a minus in front stays whole.
-  function addedWith(node, sign, out) {
-    if (node.t === "+" || node.t === "-") {
-      addedWith(node.a, sign, out);
-      // What is added or taken away carries no sign of its own: 2x + -3 is not written out.
-      var first = node.b;
-      while (first.t === "*" || first.t === "/") { first = first.a; }
-      if (first.t === "neg" || (first.t === "num" && first.v.n < 0n)) { out.push({ node: { t: "unsigned" }, sign: 1 }); } else { addedWith(node.b, node.t === "+" ? sign : -sign, out); }
-    } else if (node.t === "neg" && node.a.t !== "+" && node.a.t !== "-") { addedWith(node.a, -sign, out); } else { out.push({ node: node, sign: sign }); }
-    return out;
-  }
-  // One stated term as its number and its letters, where it is written as one term: one number at most, in front or
-  // as a fraction, and each letter once. 3x^2, \frac{2}{3}x, \frac{2x}{3}, x/2, 0.5ab and x are. 2 \cdot 3x, 1x,
-  // x \cdot x, \frac{4x}{6} and 2(x + 1) are not: null.
-  // With a root or π beside the letters, the number is all that is not a letter, taken together, and it is written
-  // as such a number is written alone: 4\pi r^2, \frac{\sqrt{3}}{4}s^2, \frac{4}{3}\pi r^3, \frac{4\pi r^3}{3}, x\sqrt{2},
-  // \frac{C}{2\pi} and (2 + \pi)r are. \sqrt{8}x and 2 \cdot 2\pi x are not.
-  function hasLetter(node) { return node.t === "sym" || (!!node.a && hasLetter(node.a)) || (!!node.b && typeof node.b === "object" && hasLetter(node.b)); }
-  // The fraction in front of a number that is written as one term: 4 for 4π, and 1/2 for √2 over 2.
-  function sizeIn(c) { return c instanceof F ? c : sumTerms(wideOf(c).above)[0][0]; }
-  function termOf(node) {
-    var numbers = [], powers = {}, fine = true, under = null, sign = 1, stuff = [], wide = false;
-    function factors(node) {
-      if (node.t === "*") { factors(node.a); factors(node.b); return; }
-      // A minus in front is read with the first factor: -xy is (−x)·y.
-      if (node.t === "neg") { sign = -sign; factors(node.a); return; }
-      if (node.t === "num") { numbers.push(node); stuff.push(node); return; }
-      // A fraction of two whole numbers, in lowest terms, is one number.
-      if (node.t === "/" && wholeNode(node.a) && wholeNode(node.b, 2n)) {
-        if (gcd(absolute(node.a.v.n), node.b.v.n) !== 1n) { fine = false; }
-        numbers.push({ t: "num", v: node.a.v.div(node.b.v), fraction: true });
-        stuff.push(node);
-        return;
-      }
-      var name = node.t === "sym" ? node.v : node.t === "^" && node.a.t === "sym" && wholeNode(node.b, 2n) && node.b.v.n <= 20n ? node.a.v : null;
-      if (name === null && !hasLetter(node)) { wide = true; stuff.push(node); return; }
-      if (name === null || has(powers, name)) { fine = false; return; }
-      powers[name] = node.t === "sym" ? 1 : Number(node.b.v.n);
-    }
-    // Letters over a number with π in it: \frac{C}{2\pi}.
-    var over = node.t === "/" && !wholeNode(node.b, 2n) && !hasLetter(node.b) && hasLetter(node.a);
-    if (node.t === "/" && wholeNode(node.b, 2n) && !(wholeNode(node.a))) { under = node.b.v; factors(node.a); } else if (over) { wide = true; factors(node.a); } else { factors(node); }
-    if (fine && wide) {
-      var top = stuff.reduce(function (all, one) { return all ? { t: "*", a: all, b: one } : one; }, null);
-      var whole = under !== null || over ? { t: "/", a: top || { t: "num", v: F(1) }, b: node.b } : top, value;
-      try {
-        if (!termWrittenOut(whole)) { return null; }
-        value = wideOf(constantOf(whole));
-      } catch (error) { return null; }
-      if (!isOne(value.below)) { return null; }
-      // A number of two terms or more beside the letters, in brackets or over one bottom, is as many terms:
-      // (2 + \pi)r is 2r + \pi r.
-      return { c: narrowed(value.above).mul(sign), powers: powers, pieces: sumTerms(value.above).length };
-    }
-    var lettersHere = Object.keys(powers).length > 0, number = numbers.length ? numbers[0].v : F(1);
-    if (!fine || numbers.length > 1 || number.n === 0n) { return null; }
-    if (numbers.length && lettersHere && absolute(number.n) === 1n && number.d === 1n) { return null; }
-    // Over a whole number, what is on top is whole and shares nothing with it: \frac{2x}{3}, and not \frac{2x}{4}.
-    if (under !== null && (!lettersHere || number.d !== 1n || numbers.some(function (one) { return one.decimal; }) || gcd(absolute(number.n), under.n) !== 1n)) { return null; }
-    return { c: (under === null ? number : number.div(under)).mul(sign), powers: powers };
-  }
-  // The terms of a stated polynomial where it comes to the worked one and is written out: its terms one by one,
-  // like terms combined, in any order, or all of them over one whole number. 6x - 5, -5 + 6x, \frac{x}{3} + \frac{5}{3},
-  // \frac{1}{3}x + \frac{5}{3}, \frac{x + 5}{3} and 2.5x + 10 are. 2(x - 3)^2 + 1, 2x + 4x and (x + 1)(x + 2) are not: null.
-  function statedTerms(text, worked) {
-    var tree;
-    try { tree = readMath(writtenPowers(text)); } catch (error) { return null; }
-    return termsInTree(tree, worked);
-  }
-  function termsInTree(tree, worked) {
-    var stated;
-    try { stated = ratioOf(tree); } catch (error) { return null; }
-    if (stated.d.letters().length || !stated.n.eq(worked.mul(stated.d))) { return null; }
-    // As many terms as the worked one is written in: 2r + \pi r is two.
-    var written = writtenTerms(worked), count = written.length, inner = tree, sign = 1, terms;
-    if (written.some(function (term) { return term.whole; })) { return null; }
-    while (inner.t === "neg") { inner = inner.a; sign = -sign; }
-    if (inner.t === "/" && wholeNode(inner.b, 2n) && (inner.a.t === "+" || inner.a.t === "-")) {
-      // One fraction over a whole number, with whole numbers on top that do not all share a factor with it.
-      terms = addedWith(inner.a, sign, []).map(function (part) { var term = termOf(part.node); return term && { c: term.c.mul(part.sign), powers: term.powers }; });
-      if (terms.length !== count || terms.some(function (term) { return !term || term.pieces > 1 || sizeIn(term.c).d !== 1n; })) { return null; }
-      if (terms.reduce(function (shared, term) { return gcd(shared, absolute(sizeIn(term.c).n)); }, inner.b.v.n) !== 1n) { return null; }
-      return terms.map(function (term) { return { c: term.c.div(inner.b.v), powers: term.powers }; });
-    }
-    terms = addedWith(tree, 1, []).map(function (part) { var term = termOf(part.node); return term && { c: term.c.mul(part.sign), powers: term.powers, pieces: term.pieces || 1 }; });
-    return terms.every(function (term) { return term; }) && terms.reduce(function (all, term) { return all + term.pieces; }, 0) === count ? terms : null;
-  }
-  function samePoly(text, worked) {
-    if (isNumber(worked)) { return sameOne(text, worked); }
-    if (!worked.letters().length) { return sameOne(text, worked.constant()); }
-    return statedTerms(text, worked) !== null;
-  }
-  // A stated factoring is the same when it is written as the same factors: each bracket one of the factors, once,
-  // with its power, its terms in any order and either sign in front, and one number at most in front of them all.
-  // (x - 2)(x + 2), (2 + x)(x - 2) and -(2 - x)(x + 2) are x^2 - 4 factored, and (3y + 2x)6xy is 6xy(2x + 3y).
-  // (x - 2)(x - 2) for (x - 2)^2, 2(x^2 - 4) for 2(x - 2)(x + 2), and x^2 - 4 itself are not. A fraction in front
-  // can be written under them all: \frac{n(n - 1)}{2} is \frac{1}{2}n(n - 1). A bracket with a root or i in it,
-  // (x - \sqrt{2}) or (x + 2i), is the letter once and a number that is written out.
-  function sameFactored(text, worked, allowRepeated) {
-    var tree, sign = 1, top = null, under = null, numbers = 0, fine = true, seen = worked.factors.map(function () { return 0; }), stuff = [], rooted = false;
-    if (!worked.factors.length) { return sameOne(text, worked.front); }
-    try { tree = readMath(writtenPowers(text)); } catch (error) { return false; }
-    var wide = worked.factors.filter(function (pair) { return !(pair[0] instanceof Poly); });
-    if (!wide.length) {
-      // With whole numbers all through, it is also worked out and set beside the polynomial.
-      try {
-        var stated = ratioOf(tree), whole = worked.factors.reduce(function (product, pair) { return product.mul(pair[0].pow(pair[1])); }, polyOf(worked.front));
-        if (stated.d.letters().length || !stated.n.eq(whole.mul(stated.d))) { return false; }
-      } catch (error) { return false; }
-    }
-    // Which factor a bracket is, and whether it is that factor with its signs turned.
-    function which(base) {
-      var inside = null, found = null;
-      try { inside = ratioOf(base); } catch (error) { inside = null; }
-      // A number under one term of the bracket, as in x^2 + \frac{1 - \sqrt{5}}{2}x + 1, is read into the bracket.
-      if (inside && !inside.d.letters().length && !inside.d.constant().eq(1)) { inside = { n: inside.n.div(inside.d.constant()), d: polyOf(1) }; }
-      if (inside && !inside.d.letters().length && inside.d.constant().eq(1) && (base.t === "sym" || termsInTree(base, inside.n) !== null)) {
-        worked.factors.forEach(function (pair, at) {
-          if (!(pair[0] instanceof Poly)) { return; }
-          if (pair[0].eq(inside.n)) { found = { at: at, turned: false }; } else if (pair[0].eq(inside.n.neg())) { found = { at: at, turned: true }; }
-        });
-      }
-      if (found || !wide.length) { return found; }
-      // The letter less a number: the letter once, and beside it a number with a root or i in it, written out.
-      var letter = wide[0][0].letter, count = 0, turned = false, rest = null, value = F(0);
-      try {
-        addedWith(base, 1, []).forEach(function (part) {
-          if (part.node.t === "sym" && part.node.v === letter) { count += 1; turned = part.sign < 0; return; }
-          var one = constantOf(part.node, true);
-          value = part.sign < 0 ? value.sub(one) : value.add(one);
-          rest = rest ? { t: part.sign < 0 ? "-" : "+", a: rest, b: part.node } : part.sign < 0 ? { t: "neg", a: part.node } : part.node;
-        });
-        if (count !== 1 || !rest || !letterInPlace(rest, "i", true) || !sumWrittenOut(withoutLetter(rest))) { return null; }
-      } catch (error) { return null; }
-      // x + c has the root −c, and c − x is x − c with its signs turned.
-      var root = turned ? value : value.neg();
-      worked.factors.forEach(function (pair, at) {
-        if (!(pair[0] instanceof Poly) && isNothing(pair[0].root.sub(root))) { found = { at: at, turned: turned }; }
-      });
-      return found;
-    }
-    var inner = tree;
-    while (inner.t === "neg") { sign = -sign; inner = inner.a; }
-    // One whole number under them all: with the number on top, if there is one, it is the number in front.
-    if (inner.t === "/" && wholeNode(inner.b, 2n) && !wholeNode(inner.a)) { under = inner.b.v; inner = inner.a; }
-    (function factors(node) {
-      if (node.t === "*") { factors(node.a); factors(node.b); return; }
-      if (node.t === "neg") { sign = -sign; factors(node.a); return; }
-      if (node.t === "num") { numbers += 1; top = node.v; stuff.push(node); if (node.v.d === 1n && absolute(node.v.n) === 1n) { fine = false; } return; }
-      // A fraction of two whole numbers, in lowest terms, is one number.
-      if (node.t === "/" && wholeNode(node.a) && wholeNode(node.b, 2n)) {
-        numbers += 1;
-        top = node.a.v.div(node.b.v);
-        stuff.push(node);
-        if (gcd(node.a.v.n, node.b.v.n) !== 1n || under !== null) { fine = false; }
-        return;
-      }
-      // A root or π, or a sum of numbers in brackets, is part of the number in front: 2\pi r(r + h), (2 + \pi)r.
-      if (!hasLetter(node)) { rooted = true; stuff.push(node); return; }
-      var power = 1, base = node;
-      if (node.t === "^" && wholeNode(node.b, 2n) && node.b.v.n <= 60n) { power = Number(node.b.v.n); base = node.a; }
-      var found = which(base);
-      // Keep powers collected in an authored key. A student may also
-      // write the copies separately when asked for a complete product.
-      if (!found || (!allowRepeated && power !== worked.factors[found.at][1])) { fine = false; return; }
-      if (found.turned && power % 2) { sign = -sign; }
-      seen[found.at] += power;
-    })(inner);
-    if (!fine || numbers > 1 || !seen.every(function (count, i) { return count === worked.factors[i][1]; })) { return false; }
-    if (rooted) {
-      // The number in front is everything that is no bracket and no letter, taken together and written out.
-      try {
-        var number = stuff.reduce(function (all, one) { return all ? { t: "*", a: all, b: one } : one; }, null);
-        if (under !== null) { number = { t: "/", a: number, b: { t: "num", v: under } }; }
-        return termWrittenOut(number) && isNothing(constantOf(number).mul(sign).sub(worked.front));
-      } catch (error) { return false; }
-    }
-    // Over a whole number, the number on top is whole and shares nothing with it: \frac{3n(n - 1)}{2}, and not \frac{2n(n - 1)}{4}.
-    if (under !== null && top !== null && (top.d !== 1n || gcd(top.n, under.n) !== 1n)) { return false; }
-    return (top === null ? F(1) : top).div(under === null ? F(1) : under).mul(sign).eq(worked.front);
-  }
-  // .standard() asks for standard form: the terms in the one order they are written here, highest power first.
-  function Standard(whole) { this.whole = whole; }
-  kind(Standard, true);
-  Standard.prototype.tex = function () { return this.whole.tex(); };
-  Standard.prototype.matches = function (text) {
-    var terms = statedTerms(text, this.whole);
-    var said = [];
-    (terms || []).forEach(function (term) { for (var i = 0; i < (term.pieces || 1); i++) { said.push(monomial(term.powers)); } });
-    return terms !== null && said.join("|") === writtenTerms(this.whole).map(function (term) { return monomial(term.powers); }).join("|");
-  };
-  Poly.prototype.standard = function () { return this.letters().length ? new Standard(this) : this.constant(); };
 
   // Several answers at once. A check gives them as a list, [2, 3], and they are stated in that order: the key
   // prints what the pack states, so a list that matched in any order could print a wrong one. Where the order does
@@ -2551,7 +1374,7 @@
 
   // Whether a value is written as math: it has a letter, a root or π in it.
   function isMath(value) {
-    return value instanceof Surd || value instanceof Exact || value instanceof Complex || value instanceof Poly || value instanceof Factored || (value instanceof Answer && value.math) ||
+    return value instanceof Surd || value instanceof Exact || value instanceof Poly || (value instanceof Answer && value.math) ||
       (value instanceof List && value.items.some(isMath));
   }
 
@@ -2750,26 +1573,22 @@
   }
 
   // What a tree with no letter in it comes to, exactly: a fraction, or a number with roots or π in it.
-  // withI: the letter i is the imaginary unit, so the tree may come to a complex number. Under a root it may not.
-  function constantOf(node, withI) {
+  function constantOf(node) {
     var a, b;
     switch (node.t) {
       case "num": return node.v;
       case "pi": return PI;
       case "sqrt": return rootOf(constantOf(node.a), node.n);
-      case "neg": return constantOf(node.a, withI).neg();
-      case "+": return constantOf(node.a, withI).add(constantOf(node.b, withI));
-      case "-": return constantOf(node.a, withI).sub(constantOf(node.b, withI));
-      case "*": return constantOf(node.a, withI).mul(constantOf(node.b, withI));
-      case "/": return constantOf(node.a, withI).div(constantOf(node.b, withI));
+      case "neg": return constantOf(node.a).neg();
+      case "+": return constantOf(node.a).add(constantOf(node.b));
+      case "-": return constantOf(node.a).sub(constantOf(node.b));
+      case "*": return constantOf(node.a).mul(constantOf(node.b));
+      case "/": return constantOf(node.a).div(constantOf(node.b));
       case "^":
-        a = constantOf(node.a, withI);
+        a = constantOf(node.a);
         b = constantOf(node.b);
         if (!(b instanceof F)) { throw new Error("a power that is not a fraction"); }
         return a.pow(b);
-      case "sym":
-        if (withI && node.v === "i") { return I; }
-        throw new Error("a letter where a number goes");
       default: throw new Error("a letter where a number goes");
     }
   }
@@ -2804,31 +1623,6 @@
         if (excluded && power.n < 0n && a.n.degree()) { excluded.push(a.n); }
         return power.n < 0n ? { n: a.d.pow(up), d: a.n.pow(up) } : { n: a.n.pow(up), d: a.d.pow(up) };
       default: throw new Error("something other than letters and numbers");
-    }
-  }
-  // A tree in one spelling, so that two can be told the same: what is added may be added in any order, and what is
-  // multiplied may be multiplied in any order. Numbers are told by their value: 0.5 is 1/2.
-  function shapeOf(node) {
-    function terms(node, sign, out) {
-      if (node.t === "+") { terms(node.a, sign, out); terms(node.b, sign, out); } else if (node.t === "-") { terms(node.a, sign, out); terms(node.b, -sign, out); } else if (node.t === "neg") { terms(node.a, -sign, out); } else if (node.t === "num") { out.push("#" + (sign < 0 ? node.v.neg() : node.v)); } else { out.push((sign < 0 ? "-" : "") + shapeOf(node)); }
-      return out;
-    }
-    function factors(node, out) {
-      if (node.t === "*") { factors(node.a, out); factors(node.b, out); } else { out.push(shapeOf(node)); }
-      return out;
-    }
-    switch (node.t) {
-      case "num": return "#" + node.v;
-      case "sym": return node.v;
-      case "pi": return "π";
-      case "sqrt": return "(√" + (node.n || "") + " " + shapeOf(node.a) + ")";
-      case "+": case "-": case "neg":
-        var all = terms(node, 1, []).sort();
-        return all.length === 1 ? all[0] : "(+ " + all.join(" ") + ")";
-      case "*": return "(* " + factors(node, []).sort().join(" ") + ")";
-      case "/": return "(/ " + shapeOf(node.a) + " " + shapeOf(node.b) + ")";
-      case "^": return "(^ " + shapeOf(node.a) + " " + shapeOf(node.b) + ")";
-      default: throw new Error("cannot tell what this is");
     }
   }
   // A tree written as LaTeX. inside: what it stands in, where that calls for brackets: a product "*", what divides
@@ -2925,52 +1719,6 @@
     }
     return null;
   }
-  // Two answers stated as one, with ± between their parts, are the two: 1 \pm 2i is 1 + 2i and 1 - 2i, and \pm 3
-  // is 3 and -3.
-  var EITHER = /\\pm(?![a-zA-Z])|±/g;
-  function eitherSign(parts) {
-    var out = [];
-    parts.forEach(function (part) {
-      var marks = part.match(EITHER);
-      if (!marks || marks.length !== 1) { out.push(part); return; }
-      out.push(part.replace(EITHER, "+").replace(/(^|[{(])\s*\+/, "$1"), part.replace(EITHER, "-"));
-    });
-    return out;
-  }
-  // Whether the things stated between commas are these items: each in its place, or in any order.
-  // set: the order was set by name, with Ordered, so two stated as one with ± are not read as the two.
-  function sameItems(inside, items, inOrder, form, set) {
-    // A coordinate pair can be (1,250). In a solution set keep the
-    // thousands separator, just as when a student types the answer.
-    var cuts = [splitTop(inside, true)];
-    if (inOrder) { cuts.push(splitTop(inside, false)); }
-    return cuts.some(function (parts, n) {
-      if (n === 1 && parts.length === cuts[0].length) { return false; }   // the same cut as before
-      if (parts.length === 1 && parts[0] === "") { parts = []; }
-      if (inOrder && !set && parts.length < items.length) {
-        // Two stated as one with ± stand where the two are, and ± says nothing of which comes first.
-        var at = 0;
-        return parts.every(function (part) {
-          var two = eitherSign([part]);
-          if (two.length === 1) { at += 1; return at <= items.length && sameOne(part, items[at - 1], form); }
-          at += 2;
-          return at <= items.length && ((sameOne(two[0], items[at - 2], form) && sameOne(two[1], items[at - 1], form)) ||
-            (sameOne(two[1], items[at - 2], form) && sameOne(two[0], items[at - 1], form)));
-        }) && at === items.length;
-      }
-      if (!inOrder && parts.length < items.length) { parts = eitherSign(parts); }
-      if (parts.length !== items.length) { return false; }
-      if (inOrder) { return parts.every(function (part, i) { return sameOne(part, items[i], form); }); }
-      var left = items.slice();
-      return parts.every(function (part) {
-        for (var i = 0; i < left.length; i++) {
-          if (sameOne(part, left[i], form)) { left.splice(i, 1); return true; }
-        }
-        return false;
-      });
-    });
-  }
-
   /* ---------- answers with a structure ---------- */
 
   // An answer that is more than one number or one expression: a point, a set, an interval, an equation, a time of
@@ -3000,7 +1748,6 @@
       if (read === null) { throw new Error(what + ' takes a number, and "' + value + '" is not one.'); }
       return read;
     }
-    if (value instanceof Complex) { throw new Error(what + " takes a real number, and " + value + " is complex. Take a part of it: z.re(), z.im() or z.abs()."); }
     var judged = judge(value);
     if (judged.error || !isNumber(judged.value)) {
       throw new Error(what + " takes a number" + (judged.error ? ": " + judged.error.replace(/^The answer /, "") : "."));
@@ -3057,178 +1804,9 @@
     // Brackets as tall as what is inside them, where a fraction is.
     return inside.indexOf("\\frac") < 0 ? "(" + inside + ")" : "\\left(" + inside + "\\right)";
   };
-  Tuple.prototype.matches = function (text, form) {
-    var inside = unwrapped(text, this.vector ? "⟨⟩<>()" : "()");
-    return inside !== null && sameItems(inside, this.items, true, form);
-  };
   ["x", "y", "z"].forEach(function (name, at) {
     Object.defineProperty(Tuple.prototype, name, { get: function () { return this.items[at]; } });
   });
-
-  // --- an interval, and what solves an inequality ---
-
-  // Interval(3, 5, "[)") is the numbers from 3 up to but not 5. Its ends are closed "[" "]" or open "(" ")", and
-  // Infinity stands for no end. Intervals join with .or() and meet with .and(), and .except(5) takes one number out.
-  // P("x").sub(3).where(">=", 0) is where x − 3 is at least 0, worked out.
-  // A stated answer in either way of writing is read as the same numbers: [3, 5) and 3 \le x < 5.
-  // pieces: [{ low, high, lowIn, highIn }], apart and in order, with null for an end that is not there.
-  // letter: the letter an inequality is written in, or null for interval notation.
-  function Region(pieces, letter) { this.pieces = pieces; this.letter = letter || null; }
-  kind(Region, true);
-  function tidy(pieces) {
-    var all = pieces.filter(function (p) {
-      if (p.low === null || p.high === null) { return true; }
-      var gap = compared(p.low, p.high);
-      return gap < 0 || (gap === 0 && p.lowIn && p.highIn);
-    }).sort(function (a, b) {
-      if (a.low === null || b.low === null) { return a.low === b.low ? 0 : a.low === null ? -1 : 1; }
-      return compared(a.low, b.low) || (a.lowIn === b.lowIn ? 0 : a.lowIn ? -1 : 1);
-    });
-    var out = [];
-    all.forEach(function (p) {
-      var last = out[out.length - 1], meets = false;
-      if (last) {
-        if (p.low === null || last.high === null) { meets = true; } else {
-          var gap = compared(p.low, last.high);
-          meets = gap < 0 || (gap === 0 && (p.lowIn || last.highIn));
-        }
-      }
-      if (!meets) { out.push({ low: p.low, high: p.high, lowIn: p.low !== null && p.lowIn, highIn: p.high !== null && p.highIn }); return; }
-      if (last.high === null) { return; }
-      var further = p.high === null ? 1 : compared(p.high, last.high);
-      if (further > 0 || (further === 0 && p.highIn)) { last.high = p.high; last.highIn = p.high !== null && p.highIn; }
-    });
-    return out;
-  }
-  function meetOf(a, b) {
-    var out = {}, gap;
-    if (a.low === null || b.low === null) { var from = a.low === null ? b : a; out.low = from.low; out.lowIn = from.lowIn; } else {
-      gap = compared(a.low, b.low);
-      out.low = gap >= 0 ? a.low : b.low;
-      out.lowIn = gap > 0 ? a.lowIn : gap < 0 ? b.lowIn : a.lowIn && b.lowIn;
-    }
-    if (a.high === null || b.high === null) { var to = a.high === null ? b : a; out.high = to.high; out.highIn = to.highIn; } else {
-      gap = compared(a.high, b.high);
-      out.high = gap <= 0 ? a.high : b.high;
-      out.highIn = gap < 0 ? a.highIn : gap > 0 ? b.highIn : a.highIn && b.highIn;
-    }
-    return out;
-  }
-  function isPoint(p) { return p.low !== null && p.high !== null && compared(p.low, p.high) === 0; }
-  Region.prototype.tex = function () {
-    var letter = this.letter, pieces = this.pieces;
-    if (!letter) {
-      if (!pieces.length) { return "\\varnothing"; }
-      return pieces.map(function (p) {
-        if (isPoint(p)) { return "\\{" + tex(p.low) + "\\}"; }
-        return (p.lowIn ? "[" : "(") + (p.low === null ? "-\\infty" : tex(p.low)) + ", " + (p.high === null ? "\\infty" : tex(p.high)) + (p.highIn ? "]" : ")");
-      }).join(" \\cup ");
-    }
-    if (!pieces.length) { return "\\text{no solution}"; }
-    if (pieces.length === 1 && pieces[0].low === null && pieces[0].high === null) { return "\\text{all real numbers}"; }
-    // Every number but a few: x ≠ 2.
-    var holes = pieces.length > 1 && pieces[0].low === null && pieces[pieces.length - 1].high === null && pieces.every(function (p, i) {
-      return !p.lowIn && !p.highIn && (i === 0 || compared(p.low, pieces[i - 1].high) === 0);
-    });
-    if (holes) { return pieces.slice(1).map(function (p) { return letter + " \\ne " + tex(p.low); }).join(" \\text{ and } "); }
-    return pieces.map(function (p) {
-      if (isPoint(p)) { return letter + " = " + tex(p.low); }
-      if (p.low === null) { return letter + (p.highIn ? " \\le " : " < ") + tex(p.high); }
-      if (p.high === null) { return letter + (p.lowIn ? " \\ge " : " > ") + tex(p.low); }
-      return tex(p.low) + (p.lowIn ? " \\le " : " < ") + letter + (p.highIn ? " \\le " : " < ") + tex(p.high);
-    }).join(" \\text{ or } ");
-  };
-  function endOf(text, which) {
-    var s = text.trim();
-    if (/^[+]?∞$/.test(s)) { if (which !== "high") { throw new Error("∞ at the low end"); } return null; }
-    if (/^-\s?∞$/.test(s)) { if (which !== "low") { throw new Error("-∞ at the high end"); } return null; }
-    var value = readExact(s);
-    if (value === null) { throw new Error("not a number"); }
-    return value;
-  }
-  function readIntervals(s) {
-    var pieces = [];
-    s.split(/\s*∪\s*|\s+U\s+|\s+or\s+|\s+o\s+/).forEach(function (part) {
-      var m = /^([(\[])([\s\S]+)([)\]])$/.exec(part.trim()), points = /^(?:⦃|\{)([\s\S]+)(?:⦄|\})$/.exec(part.trim());
-      if (points) {
-        splitTop(points[1], true).forEach(function (one) { var at = endOf(one); pieces.push({ low: at, high: at, lowIn: true, highIn: true }); });
-        return;
-      }
-      if (!m) { throw new Error("not an interval"); }
-      var ends = splitTop(m[2], true);
-      if (ends.length !== 2) { ends = splitTop(m[2], false); }
-      if (ends.length !== 2) { throw new Error("an interval has two ends"); }
-      var low = endOf(ends[0], "low"), high = endOf(ends[1], "high");
-      if ((low === null && m[1] === "[") || (high === null && m[3] === "]")) { throw new Error("infinity is an open endpoint"); }
-      if (low !== null && high !== null && compared(low, high) > 0) { throw new Error("reversed interval"); }
-      pieces.push({ low: low, high: high, lowIn: m[1] === "[", highIn: m[3] === "]" });
-    });
-    return { pieces: tidy(pieces), letter: null };
-  }
-  function readInequalities(s) {
-    var letter = null, whole = { low: null, high: null, lowIn: false, highIn: false };
-    function one(clause) {
-      var cut = clause.split(/([<>≤≥≠=])/).map(function (part) { return part.trim(); });
-      var names = cut.map(function (part, i) { return i % 2 === 0 && LETTER.test(part) ? letterName(part) : null; }), named = names.filter(function (name) { return name; });
-      if (named.length !== 1 || (letter && letter !== named[0])) { throw new Error("one letter"); }
-      letter = named[0];
-      cut = cut.map(function (part, i) { return names[i] || part; });
-      function side(at, sign, left) {
-        // What "number sign letter" says of the letter is the sign turned round.
-        var turned = { "<": ">", ">": "<", "≤": "≥", "≥": "≤", "=": "=", "≠": "≠" }, says = left ? turned[sign] : sign, value = endOf(at);
-        if (value === null) { throw new Error("not a number"); }
-        if (says === "<" || says === "≤") { return [{ low: null, high: value, lowIn: false, highIn: says === "≤" }]; }
-        if (says === ">" || says === "≥") { return [{ low: value, high: null, lowIn: says === "≥", highIn: false }]; }
-        if (says === "=") { return [{ low: value, high: value, lowIn: true, highIn: true }]; }
-        return [{ low: null, high: value, lowIn: false, highIn: false }, { low: value, high: null, lowIn: false, highIn: false }];
-      }
-      if (cut.length === 3) { return cut[0] === letter ? side(cut[2], cut[1], false) : side(cut[0], cut[1], true); }
-      if (cut.length === 5 && cut[2] === letter && /^[<≤]{2}$|^[>≥]{2}$/.test(cut[1] + cut[3])) {
-        var both = [];
-        side(cut[0], cut[1], true).forEach(function (a) { side(cut[4], cut[3], false).forEach(function (b) { both.push(meetOf(a, b)); }); });
-        return both;
-      }
-      throw new Error("not an inequality");
-    }
-    var pieces = [];
-    s.split(/\s+or\s+|\s+o\s+|\s*∪\s*|\s*;\s*/i).forEach(function (either) {
-      var met = [whole];
-      either.split(/\s+and\s+/i).forEach(function (clause) {
-        var next = [];
-        one(clause).forEach(function (a) { met.forEach(function (b) { next.push(meetOf(a, b)); }); });
-        met = tidy(next);
-      });
-      pieces = pieces.concat(met);
-    });
-    return { pieces: tidy(pieces), letter: letter };
-  }
-  function readRegion(text) {
-    var s = plainMarks(String(text).replace(/\\mathbb\s*\{R\}|ℝ/g, " all real numbers ")
-      .replace(/\\(?:varnothing|emptyset)(?![A-Za-z])/g, "∅").replace(/\\cup(?![A-Za-z])/g, "∪")
-      .replace(/\\(?:lor|vee)(?![A-Za-z])/g, " or ").replace(/\\(?:land|wedge)(?![A-Za-z])/g, " and ")).replace(/\s+/g, " ").trim();
-    // Set-builder notation says the same thing inside braces: {x | x > 3}.
-    var builder = new RegExp("^(?:⦃|\\{)\\s*(" + LETTER_SHAPE + ")\\s*(?:\\||:|\\\\mid(?![A-Za-z]))\\s*([\\s\\S]+?)\\s*(?:⦄|\\})$").exec(s);
-    if (builder) {
-      try {
-        var predicate = readInequalities(builder[2]);
-        return predicate.letter === letterName(builder[1]) ? predicate : null;
-      } catch (error) { return null; }
-    }
-    var words = s.toLowerCase();
-    if (/^(?:all real numbers|all reals|every real number|todos los números reales|todos los reales)$/.test(words)) {
-      return { pieces: [{ low: null, high: null, lowIn: false, highIn: false }], letter: null };
-    }
-    if (/^(?:no solution|no solutions|none|∅|sin solución|ninguna|⦃ ?⦄|\{ ?\})$/.test(words)) { return { pieces: [], letter: null }; }
-    try { return /[<>≤≥≠=]/.test(s) ? readInequalities(s) : readIntervals(s); } catch (error) { return null; }
-  }
-  Region.prototype.matches = function (text) {
-    var read = readRegion(text), mine = this.pieces;
-    if (!read || (this.letter && read.letter && this.letter !== read.letter) || read.pieces.length !== mine.length) { return false; }
-    function sameEnd(a, b) { return a === null || b === null ? a === b : compared(a, b) === 0; }
-    return read.pieces.every(function (p, i) {
-      return sameEnd(p.low, mine[i].low) && sameEnd(p.high, mine[i].high) && p.lowIn === mine[i].lowIn && p.highIn === mine[i].highIn;
-    });
-  };
 
   // --- an equation ---
 
@@ -3244,7 +1822,7 @@
     this.right = sideOf(right);
     // What is left when one side is taken from the other, over one denominator: zero wherever the equation holds.
     this.gap = this.left.n.mul(this.right.d).sub(this.right.n.mul(this.left.d));
-    this.names = this.gap.letters().filter(function (name) { return !LETTER.test(name) && !fnIs(name); });
+    this.names = this.gap.letters().filter(function (name) { return !LETTER.test(name); });
   }
   kind(Equation, true);
   var CALLED = /^[A-Za-z](?:\^\{-1\}|'{1,3})?\(\s*[A-Za-z](?:\s*,\s*[A-Za-z])*\s*\)$/;   // f(x), g(x, y), f^{-1}(x), f'(x)
@@ -3259,7 +1837,6 @@
   function sideOf(x) {
     var poly;
     if (x instanceof Expr) { var ratio = ratioOf(x.node); return { n: ratio.n, d: ratio.d, tex: x.tex() }; }
-    if (x instanceof Fn) { return x.whole instanceof Rational ? { n: x.whole.above, d: x.whole.below, tex: x.tex() } : { n: x.whole, d: polyOf(1), tex: x.tex() }; }
     if (x instanceof Rational) { return { n: x.above, d: x.below, tex: x.tex() }; }
     if (x instanceof Poly) { poly = x; } else if (typeof x === "string" && (CALLED.test(x.trim()) || MARKED.test(nameMarks(x).replace(/\s+/g, "")))) { poly = lettered(nameMarks(x).replace(/\s+/g, "")); } else if (typeof x === "string" && LETTER.test(x.trim())) { poly = P(x); } else { poly = polyOf(exactOf(x, "Equation")); }
     return { n: poly, d: polyOf(1), tex: poly.tex(), poly: poly };
@@ -3269,54 +1846,9 @@
     function side(one) { return form === "decimal" && one.poly ? one.poly.tex("decimal") : one.tex; }
     return side(this.left) + " = " + side(this.right);
   };
-  function proportional(a, b) {
-    var mine = Object.keys(a.terms).sort(), theirs = Object.keys(b.terms).sort();
-    if (!mine.length || mine.length !== theirs.length || mine.join("|") !== theirs.join("|")) { return false; }
-    var times = a.terms[mine[0]][0].div(b.terms[mine[0]][0]);
-    return mine.every(function (key) { return a.terms[key][0].eq(b.terms[key][0].mul(times)); });
-  }
-
-  // --- a rule in pieces ---
-
-  // Piecewise([P("x").add(1), P("x").where("<", 2)], [5, P("x").where(">=", 2)]) is the function that is x + 1 below
-  // 2 and 5 from 2 on. Each piece is a rule and where it holds: an inequality worked out with where, or an Interval.
-  // A name can come first: Piecewise("f(x)", [...], [...]). A stated answer is the same function when each of its
-  // pieces is one of these, in any order, written as cases, \begin{cases} x + 1 & x < 2 \\ 5 & x \ge 2 \end{cases},
-  // or in a line, x + 1 if x < 2; 5 if x >= 2, with or without f(x) = before it. .at(3) is its value there.
-  var PIECE_WORD = "(?:if|for|when|where|si|para|cuando)";
-  function pieceRows(text) {
-    var s = String(text).trim(), rows, cases = /\\begin\s*\{cases\}([\s\S]*?)\\end\s*\{cases\}/.exec(s);
-    // A name before it, f(x) = or y =, says nothing more.
-    function named(before) { return before === "" || /^[^=<>≤≥]*=$/.test(before); }
-    if (cases) {
-      if (s.slice(cases.index + cases[0].length).trim() || !named(s.slice(0, cases.index).trim())) { return []; }
-      rows = cases[1].split(/\\\\/).map(function (row) { return row.trim(); }).filter(Boolean).map(function (row) {
-        var cut = row.split("&");
-        return cut.length === 2 ? [cut[0], plainMarks(cut[1])] : null;
-      });
-    } else {
-      var lead = /^([^=<>≤≥;]*=)\s*(?=\S)/.exec(plainMarks(s)), body = plainMarks(s);
-      // The first = belongs to a name only where a rule and its "if" still follow it.
-      if (lead && new RegExp("\\s" + PIECE_WORD + "\\s|otherwise|elsewhere", "i").test(body.slice(lead[0].length).split(";")[0])) { body = body.slice(lead[0].length); }
-      rows = body.split(/;|\n/).map(function (row) { return row.trim(); }).filter(Boolean).map(function (row) {
-        var cut = new RegExp("^([\\s\\S]*?)(?:,\\s*|\\s+)(" + PIECE_WORD + "\\s+[\\s\\S]+|otherwise|elsewhere|else|en otro caso|de lo contrario)$", "i").exec(row) ||
-          // With no word between them, a comma parts the rule from where it holds: 3x, 0 ≤ x ≤ 5.
-          /^([^,]*),\s*([^,]*[<>≤≥][\s\S]*)$/.exec(row);
-        return cut ? [cut[1], cut[2]] : null;
-      });
-    }
-    if (rows.some(function (row) { return !row; })) { return []; }
-    return rows.map(function (row) {
-      return [row[0].replace(/,\s*$/, "").trim(), row[1].replace(new RegExp("^\\s*" + PIECE_WORD + "\\b", "i"), "").replace(/^[\s,]+|[\s,.]+$/g, "")];
-    });
-  }
 
   // --- numbers left as they are written ---
 
-  // Sum(3000, 400, 20, 5), Product(2, Sum(8, 7)), Power(10, 3), Difference(12, 5) and Quotient(48, 6) are written
-  // out and not worked out: 3000 + 400 + 20 + 5 is not 3425. A stated one is the same when it has the same parts
-  // put together the same way, in any order where order does not matter: 2 × (8 + 7) is (8 + 7) × 2, and is not 30.
-  // A part can be a letter, as in Product(6, "n").
   function Expr(node) { this.node = node; }
   kind(Expr, true);
   Expr.prototype.tex = function () { return nodeTex(this.node); };
@@ -3327,152 +1859,14 @@
       return "^{" + Array.from(digits, function (d) { return d === "⁻" ? "-" : "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(d); }).join("") + "}";
     });
   }
-  function sameArithmetic(shape, text) {
-    if (text.length > 2048 || /[\p{Sc}°%]/u.test(text)) { return false; }
-    var written = writtenPowers(text);
-    // A slash in a requested quotient keeps its two operands. In a fraction
-    // used as a single operand the same slash can denote a numeric literal.
-    return shapeOf(readMath(written)) === shape ||
-      (/\/|\\[dt]?frac/.test(written) && shapeOf(readMath(written.replace(/\//g, "÷"), null, true)) === shape);
-  }
-  Expr.prototype.matches = function (text) {
-    try { return sameArithmetic(shapeOf(this.node), text); } catch (error) { return false; }
-  };
-  Expr.prototype.places = function () {
-    if (!this.parts) { throw new Error("places() is for what expanded() gives."); }
-    return new Expr(chain(this.parts, "+"));
-  };
 
   // --- amounts in units ---
 
-  // The units a school problem measures in, each as so many of the smallest unit of its kind, with the names it
-  // goes by in English and Spanish. A length in feet is not turned into metres: the two kinds are kept apart.
-  var UNIT_TABLE = [
-    ["length", 1, "in", "inch", "inches", "pulgada", "pulgadas", "pulg"], ["length", 12, "ft", "foot", "feet", "pie", "pies"],
-    ["length", 36, "yd", "yard", "yards", "yarda", "yardas"], ["length", 63360, "mi", "mile", "miles", "milla", "millas"],
-    ["metric length", 1, "mm", "millimeter", "millimeters", "millimetre", "millimetres", "milimetro", "milimetros"],
-    ["metric length", 10, "cm", "centimeter", "centimeters", "centimetre", "centimetres", "centimetro", "centimetros"],
-    ["metric length", 1000, "m", "meter", "meters", "metre", "metres", "metro", "metros"],
-    ["metric length", 1000000, "km", "kilometer", "kilometers", "kilometre", "kilometres", "kilometro", "kilometros"],
-    ["weight", 1, "oz", "ounce", "ounces", "onza", "onzas"], ["weight", 16, "lb", "lbs", "pound", "pounds", "libra", "libras"],
-    ["weight", 32000, "T", "ton", "tons", "tonelada", "toneladas"],
-    ["mass", 1, "mg", "milligram", "milligrams", "miligramo", "miligramos"], ["mass", 1000, "g", "gram", "grams", "gramo", "gramos"],
-    ["mass", 1000000, "kg", "kilogram", "kilograms", "kilogramo", "kilogramos"],
-    ["capacity", 1, "fl oz", "fluid ounce", "fluid ounces", "onza liquida", "onzas liquidas"], ["capacity", 8, "c", "cup", "cups", "taza", "tazas"],
-    ["capacity", 16, "pt", "pint", "pints", "pinta", "pintas"], ["capacity", 32, "qt", "quart", "quarts", "cuarto", "cuartos"],
-    ["capacity", 128, "gal", "gallon", "gallons", "galon", "galones"],
-    ["metric capacity", 1, "mL", "milliliter", "milliliters", "millilitre", "millilitres", "mililitro", "mililitros"],
-    ["metric capacity", 1000, "L", "liter", "liters", "litre", "litres", "litro", "litros"],
-    ["time", 1, "s", "sec", "second", "seconds", "segundo", "segundos", "seg"], ["time", 60, "min", "minute", "minutes", "minuto", "minutos"],
-    ["time", 3600, "h", "hr", "hrs", "hour", "hours", "hora", "horas"], ["time", 86400, "d", "day", "days", "dia", "dias"],
-    ["time", 604800, "wk", "week", "weeks", "semana", "semanas"],
-    ["months", 1, "mo", "month", "months", "mes", "meses"], ["months", 12, "yr", "year", "years", "ano", "anos"]
-  ];
-  var UNITS = {};
-  UNIT_TABLE.forEach(function (row) {
-    var unit = { family: row[0], size: F(row[1]), name: row[2] };
-    row.slice(2).forEach(function (name) { UNITS[name.toLowerCase()] = unit; });
-  });
   // A name without its accents or a full stop after it, in small letters: "Días" and "ft." are dias and ft.
   function bare(name) { return String(name).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\.$/, "").replace(/\s+/g, " "); }
 
-  // --- a time of day ---
+  // --- logic parsing and truth evaluation (used by Venn diagrams, circuits, plainMath and drawnChecks) ---
 
-  // Time("11:35 a.m.") and Time(11, 35, "a.m.") are a time of day. .add(95) is 95 minutes later and .add(2, "h") two
-  // hours later, .sub() goes back, and .until(other) is the minutes from one to the other. It writes itself
-  // 1:10 p.m., and a stated 1:10 PM, 1:10 pm and 1:10 p. m. are the same time. With no a.m. or p.m. it is a time on
-  // a clock face, 1:10, which comes round every twelve hours. Time("13:10") is a time on a 24-hour clock.
-  // style: "12" with a.m. or p.m., "face" without, "24".
-  function Clock(minutes, style) { this.minutes = minutes; this.style = style; }
-  kind(Clock, false);
-  function readClock(text, style) {
-    var m = /^(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)?$/i.exec(String(text).trim());
-    if (!m || (m[2] === undefined && !m[3])) { return null; }
-    var hour = Number(m[1]), minute = Number(m[2] || 0), half = m[3] ? m[3][0].toLowerCase() : null;
-    if (minute > 59 || hour > 23) { return null; }
-    if (half) { return hour < 1 || hour > 12 ? null : new Clock((hour % 12 + (half === "p" ? 12 : 0)) * 60 + minute, "12"); }
-    if (style === "24" || hour === 0 || hour > 12 || /^0\d/.test(m[1])) { return new Clock(hour * 60 + minute, "24"); }
-    return new Clock((hour % 12) * 60 + minute, "face");
-  }
-  Object.defineProperty(Clock.prototype, "hour", { get: function () {
-    var hour = Math.floor(this.minutes / 60);
-    return this.style === "24" ? hour : hour % 12 === 0 ? 12 : hour % 12;
-  } });
-  Object.defineProperty(Clock.prototype, "minute", { get: function () { return this.minutes % 60; } });
-  Object.defineProperty(Clock.prototype, "half", { get: function () { return this.style !== "12" ? null : this.minutes < 720 ? "a.m." : "p.m."; } });
-  Clock.prototype.text = function () {
-    return this.hour + ":" + String(this.minute).padStart(2, "0") + (this.half ? " " + this.half : "");
-  };
-  Clock.prototype.matches = function (text) {
-    var read = readClock(text, this.style);
-    return !!read && (read.style === "face") === (this.style === "face") && read.minutes === this.minutes;
-  };
-
-  // --- a ratio ---
-
-  // Ratio(12, 20) is 12:20, and .simplest() is 3:5. A stated 3 : 5 and 3 to 5 are the same ratio, and 6:10 is not:
-  // a ratio is matched part by part, so the check says whether the simplest one is asked for.
-  function Parts(items) { this.items = items; }
-  kind(Parts, false);
-  function Ratio() {
-    var given = listOf(arguments);
-    if (given.length < 2) { throw new Error("Ratio takes two numbers or more: Ratio(12, 20)."); }
-    var items = given.map(function (x) { return typeof x === "number" ? written(x) : fractionOf(x, "Ratio"); });
-    if (items.some(function (x) { return x.n < 0n; }) || items.every(function (x) { return x.n === 0n; })) { throw new Error("Ratio takes numbers that are not below 0, and not all 0."); }
-    return new Parts(items);
-  }
-  Parts.prototype.text = function () { return this.items.map(function (item) { return show(item); }).join(":"); };
-  Parts.prototype.matches = function (text) {
-    var s = String(text).trim(), parts = s.split(/\s*:\s*|\s+(?:to|a)\s+/i), items = this.items;
-    var two = /^(\d+)\s*\/\s*(\d+)$/.exec(s);
-    if (parts.length === 1 && two && items.length === 2) { parts = [two[1], two[2]]; }
-    return parts.length === items.length && parts.every(function (part, i) { var value = readValue(part); return value !== null && value.eq(items[i]); });
-  };
-
-  // --- a matrix ---
-
-  // Matrix([[2, 2], [3, 4]]) is a matrix, row by row. Matrices add, subtract and multiply, and .det(), .inverse()
-  // and .transpose() are worked exactly. It writes itself as a bmatrix, and a stated matrix is the same one when
-  // each number in it is, however it is written: -\frac{3}{2}, -3/2 or -1.5.
-  function Grid(rows) { this.rows = rows; }
-  kind(Grid, true);
-  function Matrix(rows) {
-    var said = "Matrix takes its rows, each a list of numbers of the same length: Matrix([[2, 2], [3, 4]]).";
-    if (rows instanceof Grid) { return rows; }
-    if (!Array.isArray(rows) || !rows.length || !rows.every(function (row) { return Array.isArray(row) && row.length && row.length === rows[0].length; })) { throw new Error(said); }
-    return new Grid(rows.map(function (row) { return Array.prototype.map.call(row, function (x) { return typeof x === "number" ? written(x) : fractionOf(x, "Matrix"); }); }));
-  }
-  Grid.prototype.tex = function () {
-    return "\\begin{bmatrix} " + this.rows.map(function (row) { return row.map(function (x) { return tex(x); }).join(" & "); }).join(" \\\\ ") + " \\end{bmatrix}";
-  };
-  Grid.prototype.matches = function (text, form) {
-    var s = String(text).replace(/\\left\s*[\[(|]|\\right\s*[\])|]/g, "").trim(), cells = null;
-    var m = /^\\begin\{([bpvBV]?matrix)\}([\s\S]*)\\end\{\1\}$/.exec(s);
-    if (m) {
-      cells = m[2].split("\\\\").map(function (row) { return row.trim(); }).filter(function (row, i, all) { return row || i < all.length - 1; })
-        .map(function (row) { return row.split("&").map(function (cell) { return cell.trim(); }); });
-    } else {
-      var inside = unwrapped(s, "[]()");
-      if (inside !== null) {
-        cells = splitTop(inside, false).map(function (row) { var one = unwrapped(row, "[]()"); return one === null ? null : splitTop(one, true); });
-        if (cells.indexOf(null) >= 0) { cells = null; }
-      }
-    }
-    var rows = this.rows;
-    return !!cells && cells.length === rows.length && cells.every(function (row, i) {
-      return row.length === rows[i].length && row.every(function (cell, j) { return sameOne(cell, rows[i][j], form); });
-    });
-  };
-
-  // --- a statement in logic ---
-
-  // Logic("p -> q") is "if p then q". Its signs can be written many ways: ¬ ~ \lnot \neg not, ∧ \land \wedge and,
-  // ∨ \lor \vee or, → \to \rightarrow ->, ↔ \leftrightarrow <->. .converse(), .inverse() and .contrapositive()
-  // turn an if-then round, .not() denies it, and .table() is its truth table read down. A stated statement is the
-  // same one when it is put together the same way: p ∧ q is q ∧ p, and p → q is not q → p. It also reads the
-  // signs a circuit has gates for: ⊕ \oplus xor, ↑ nand and ↓ nor.
-  function Formula(tree) { this.tree = tree; }   // { op: "var", name }, { op: "not", a }, { op: "and" | "or" | "xor" | "nand" | "nor" | "if" | "iff", a, b }
-  kind(Formula, true);
   function logicMarks(text) {
     return String(text).replace(/\\(?:left|right)(?![A-Za-z])/g, "")
       .replace(/\\(?:leftrightarrow|Leftrightarrow|iff)(?![A-Za-z])|<->|<=>|⇔/g, "↔")
@@ -3502,42 +1896,6 @@
     if (at < s.length) { throw new Error("cannot read all of this as logic"); }
     return tree;
   }
-  function Logic(given) {
-    if (given instanceof Formula) { return given; }
-    if (typeof given !== "string") { throw new Error('Logic takes a statement as it is written: Logic("p -> q").'); }
-    try { return new Formula(readLogic(given)); } catch (error) { throw new Error('Logic("' + given + '"): ' + error.message + ". Write letters with not, and, or, -> and <-> between them."); }
-  }
-  var RANK = { "iff": 1, "if": 2, "or": 3, "xor": 3, "nor": 3, "and": 4, "nand": 4, "not": 5, "var": 6 };
-  var SIGN = { "and": "\\land", "or": "\\lor", "if": "\\to", "iff": "\\leftrightarrow", "xor": "\\oplus", "nand": "\\uparrow", "nor": "\\downarrow" };
-  // over: the sign the part stands under.
-  function logicTex(node, above, right, over) {
-    if (node.op === "var") { return node.name; }
-    if (node.op === "not") { return "\\lnot " + logicTex(node.a, 5); }
-    // A part gets brackets when what it stands in binds tighter, or as tightly but is another sign, and on the
-    // side an if-then does not group from.
-    var text = logicTex(node.a, RANK[node.op], false, node.op) + " " + SIGN[node.op] + " " + logicTex(node.b, RANK[node.op], true, node.op), mine = RANK[node.op];
-    // and, or and xor group either way, so a run of one of them needs no brackets. Signs that bind alike do.
-    var bare = above === undefined || mine > above || (mine === above && over === node.op && (node.op === "and" || node.op === "or" || node.op === "xor" || (node.op === "if" && right)));
-    return bare ? text : "(" + text + ")";
-  }
-  function logicKey(node) {
-    if (node.op === "var") { return node.name; }
-    if (node.op === "not") { return "(¬" + logicKey(node.a) + ")"; }
-    if (node.op === "if") { return "(→" + logicKey(node.a) + logicKey(node.b) + ")"; }
-    // nand and nor take their two parts in either order, and do not regroup.
-    if (node.op === "nand" || node.op === "nor") { return "(" + node.op + [logicKey(node.a), logicKey(node.b)].sort().join("") + ")"; }
-    var parts = [];
-    (function gather(one) { if (one.op === node.op) { gather(one.a); gather(one.b); } else { parts.push(logicKey(one)); } })(node);
-    return "(" + node.op + parts.sort().join("") + ")";
-  }
-  // logicTex puts brackets round a part of the same sign only where the grouping needs them, so and/or of three reads p ∧ q ∧ r.
-  Formula.prototype.tex = function () { return logicTex(this.tree); };
-  Formula.prototype.matches = function (text) {
-    try { return logicKey(readLogic(text)) === logicKey(this.tree); } catch (error) { return false; }
-  };
-  ["and", "or", "implies", "iff", "xor", "nand", "nor"].forEach(function (name) {
-    Formula.prototype[name] = function (o) { return new Formula({ op: name === "implies" ? "if" : name, a: this.tree, b: Logic(o).tree }); };
-  });
   function logicLetters(node, out) {
     if (node.op === "var") { if (out.indexOf(node.name) < 0) { out.push(node.name); } } else { logicLetters(node.a, out); if (node.b) { logicLetters(node.b, out); } }
     return out;
@@ -3559,7 +1917,6 @@
       default: return logicValue(node.a, values) === logicValue(node.b, values);
     }
   }
-  Formula.prototype.letters = function () { return logicLetters(this.tree, []).sort(); };
 
   /* ---------- standard methods a check can call ---------- */
 
@@ -3571,309 +1928,23 @@
   // --- whole parts, rounding up and down, and what is left over ---
 
   F.prototype.floor = function () { var whole = this.n / this.d; return F(this.n < 0n && this.n % this.d !== 0n ? whole - 1n : whole); };
-  F.prototype.ceil = function () { return this.neg().floor().neg(); };
   F.prototype.abs = function () { return this.n < 0n ? this.neg() : this; };
   F.prototype.tex = function (form) { return tex(this, form); };
-  F.prototype.show = function (form) { return show(this, form); };
 
 
-  /* ---------- angles: exact sines, cosines and tangents, and every angle that has one ---------- */
-
-  // A number a check hands over, where a decimal written there is that decimal: degrees(22.5).
-  function amountOf(x, what) { return typeof x === "number" && isFinite(x) ? written(x) : exactOf(x, what); }
-  function floorOfFraction(x) { var q = x.n / x.d; return F(x.n < 0n && x.n % x.d !== 0n ? q - 1n : q); }
-  // The largest whole number that is no more than a number of any kind.
-  function floorOfReal(x) {
-    if (x instanceof F) { return floorOfFraction(x); }
-    var n = Math.floor(approx(x));
-    while (F(n).cmp(x) > 0) { n -= 1; }
-    while (F(n + 1).cmp(x) <= 0) { n += 1; }
-    return F(n);
-  }
-  var SINES = null, TANGENTS = null, NOT_EXACT = "not exact", NO_VALUE = "no value";
-  // The sines and tangents that are written the usual way, by their angle in degrees from 0° to 90°.
-  function sineTable() {
-    if (!SINES) {
-      var r2 = rootOf(2), r3 = rootOf(3), r5 = rootOf(5), r6 = rootOf(6);
-      SINES = {
-        "0": F(0), "15": r6.sub(r2).div(4), "18": r5.sub(1).div(4), "45/2": rootOf(F(2).sub(r2)).div(2), "30": F(1, 2),
-        "36": rootOf(F(10).sub(r5.mul(2))).div(4), "45": r2.div(2), "54": r5.add(1).div(4), "60": r3.div(2),
-        "135/2": rootOf(F(2).add(r2)).div(2), "72": rootOf(F(10).add(r5.mul(2))).div(4), "75": r6.add(r2).div(4), "90": F(1)
-      };
-      TANGENTS = {
-        "0": F(0), "15": F(2).sub(r3), "18": rootOf(F(25).sub(r5.mul(10))).div(5), "45/2": r2.sub(1), "30": r3.div(3),
-        "36": rootOf(F(5).sub(r5.mul(2))), "45": F(1), "54": rootOf(F(25).add(r5.mul(10))).div(5), "60": r3,
-        "135/2": r2.add(1), "72": rootOf(F(5).add(r5.mul(2))), "75": F(2).add(r3)
-      };
-    }
-    return SINES;
-  }
-  // The sine of an angle given in degrees, a fraction. deep: how many times the angle was halved to get here.
-  function sineOf(deg, deep) {
-    var a = deg.sub(F(360).mul(floorOfFraction(deg.div(360))));   // from 0° up to 360°
-    if (a.gt(180)) { return sineOf(a.sub(180), deep).neg(); }
-    if (a.gt(90)) { a = F(180).sub(a); }
-    // Each one worked out is kept beside the usual ones, so it is worked out once.
-    var table = sineTable(), key = String(a);
-    if (has(table, key)) { return table[key]; }
-    if (a.d === 1n && a.n % 3n === 0n) {
-      // A multiple of 3° is that many 18°s less that many 15°s, and sin(A − B) is sin A cos B − cos A sin B.
-      var A = F(a.n / 3n * 18n), B = F(a.n / 3n * 15n);
-      table[key] = sineOf(A, deep).mul(cosineOf(B, deep)).sub(cosineOf(A, deep).mul(sineOf(B, deep)));
-      return table[key];
-    }
-    if (deep >= 2) { throw new Error(NOT_EXACT); }
-    // Half of an angle: its sine squared is (1 − the cosine of the whole angle)/2, and from 0° to 90° a sine is
-    // not below zero. The angle is one halved at most twice here, whichever way it was come to.
-    var half = rootOf(F(1).sub(cosineOf(a.mul(2), deep + 1)).div(2));
-    if (deep === 0) { table[key] = half; }
-    return half;
-  }
-  function cosineOf(deg, deep) { return sineOf(deg.add(90), deep); }
-  function tangentOf(deg) {
-    var a = deg.sub(F(180).mul(floorOfFraction(deg.div(180))));   // from 0° up to 180°
-    if (a.eq(90)) { throw new Error(NO_VALUE); }
-    if (a.gt(90)) { return tangentOf(F(180).sub(a)).neg(); }
-    sineTable();
-    if (!has(TANGENTS, String(a))) { TANGENTS[String(a)] = sineOf(a, 0).div(cosineOf(a, 0)); }
-    return TANGENTS[String(a)];
-  }
-  function oneOverOf(value) { if (isZero(value)) { throw new Error(NO_VALUE); } return F(1).div(value); }
-  var TRIG = {
-    sin: function (deg) { return sineOf(deg, 0); },
-    cos: function (deg) { return cosineOf(deg, 0); },
-    tan: tangentOf,
-    sec: function (deg) { return oneOverOf(cosineOf(deg, 0)); },
-    csc: function (deg) { return oneOverOf(sineOf(deg, 0)); },
-    cot: function (deg) { return tangentOf(F(90).sub(deg)); }
-  };
-  var WORKED = {};
-  function trig(name) {
-    return function (angle) {
-      var deg = amountOf(angle, name).mul(180).div(PI);
-      if (!(deg instanceof F)) {
-        throw new Error(name + " takes an angle in radians that is a fraction of π: " + name + "(PI.div(6)), or " + name + "(degrees(30)). For any other angle, work in decimals with Math and rounded().");
-      }
-      // An angle and the same angle a full turn on have one value, which is worked out once.
-      var turned = deg.sub(F(360).mul(floorOfFraction(deg.div(360)))), key = name + " " + turned;
-      try {
-        if (!has(WORKED, key)) { WORKED[key] = TRIG[name](turned); }
-        return WORKED[key];
-      } catch (error) {
-        if (error.message === NO_VALUE) { throw new Error(name + " has no value at " + deg + "°."); }
-        throw new Error(name + " of " + deg + "° is not kept exact here. Exact values are for the multiples of 3° (π/60) and for those halved once or twice. For a decimal, use Math and rounded().");
-      }
-    };
-  }
-  var sin = trig("sin"), cos = trig("cos");
-
-  // asin(F(1, 2)) is π/6: the angle from −π/2 to π/2 with that sine. acos gives the one from 0 to π and atan the one
-  // between −π/2 and π/2. The angle is found near enough from a decimal, and is handed back only when its sine,
-  // worked out exactly, is the number given. A number that is the sine of no angle kept exact here is refused.
-  function inverse(name, of) {
-    var whole = function (value) {
-      var x = exactOf(value, name);
-      if (name !== "atan" && (x.cmp(1) > 0 || x.cmp(-1) < 0)) { throw new Error(name + " takes a number from -1 to 1, and " + x + " is not one."); }
-      var near = Math[name](approx(x)) * 180 / Math.PI, steps = Math.round(near / 0.75), found = false;
-      if (Math.abs(near - steps * 0.75) < 0.0001) {
-        try { found = of(F(steps * 3, 4)).eq(x); } catch (error) { found = false; }
-      }
-      if (!found) {
-        throw new Error(name + "(" + x + ") is not an angle kept exact here: a multiple of 3° (π/60), or one of those halved once or twice. For a decimal, in radians: rounded(Math." + name + "(x), 0.001).");
-      }
-      return F(steps * 3, 4).mul(PI).div(180);
-    };
-    return whole;
-  }
-  var asin = inverse("asin", TRIG.sin), acos = inverse("acos", TRIG.cos), atan = inverse("atan", TRIG.tan);
-  // asin.all(F(1, 2)) is every angle whose sine is 1/2: π/6 + 2πk and 5π/6 + 2πk. It takes one number or a list of
-  // them, as the roots of a polynomial in sin x are, and a number that is the sine of no angle adds nothing.
-  function everyAngle(name, families) {
-    return function (values) {
-      var list = values instanceof List ? values.items : Array.isArray(values) ? values : [values], out = [];
-      list.forEach(function (value) {
-        var x = exactOf(value, name + ".all");
-        if (name !== "atan" && (x.cmp(1) > 0 || x.cmp(-1) < 0)) { return; }
-        out = out.concat(families(x));
-      });
-      return repeatingOf(out, "", "k");
-    };
-  }
-  var TURN = PI.mul(2);
-  asin.all = everyAngle("asin", function (x) { var a = asin(x); return [{ base: a, period: TURN }, { base: PI.sub(a), period: TURN }]; });
-  acos.all = everyAngle("acos", function (x) { var a = acos(x); return [{ base: a, period: TURN }, { base: a.neg(), period: TURN }]; });
-  atan.all = everyAngle("atan", function (x) { return [{ base: atan(x), period: PI }]; });
-
-  // Every(PI.div(6), PI.mul(2)) is π/6 + 2πk: a number and every whole number of steps from it, both ways.
-  // Every(30, 360, "°") is 30° + 360°k. Several come together with .and(), and the whole is one set of numbers: it
-  // is written with the fewest starts and the shortest step that say it, so π/2 + 2πk and 3π/2 + 2πk are π/2 + πk.
-  // A stated answer is the same when it names the same set, in any order and with any letter: 2k\pi + \frac{\pi}{6},
-  // x = \frac{5\pi}{6} + 2\pi n, \pm \frac{\pi}{3} + 2\pi k.
-  // families: [{ base, period }], each base from 0 up to the period, in order. unit: "°" or "". named: the letter.
-  function Repeating(families, unit, named) { this.families = families; this.unit = unit; this.named = named; }
-  kind(Repeating, true);
-  var STARTS_MOST = 360;
-  function repeatingOf(families, unit, named) {
-    if (!families.length) { return new Repeating([], unit, named); }
-    var first = families[0].period, steps = [], shared = F(1);
-    families.forEach(function (family) {
-      if (isZero(family.period)) { throw new Error("Every takes a step that is not zero."); }
-      var ratio = family.period.div(first);
-      if (!(ratio instanceof F)) { throw new Error("These steps do not fit together: no step is a whole number of both " + first + " and " + family.period + "."); }
-      steps.push(ratio.abs());
-      // The least number that every step goes into: for fractions, the least for the tops over the greatest for the bottoms.
-      shared = F(lcm(shared.n, ratio.abs().n), gcd(shared.d, ratio.abs().d));
-    });
-    var length = first.mul(shared), starts = [];
-    if (signOfReal(length) < 0) { length = length.neg(); }
-    function within(x) { return x.sub(length.mul(floorOfReal(x.div(length)))); }
-    function held(x) { return starts.some(function (start) { return start.eq(x); }); }
-    families.forEach(function (family, i) {
-      var count = shared.div(steps[i]);
-      if (count.n > BigInt(STARTS_MOST)) { throw new Error("These come to more than " + STARTS_MOST + " starts in one turn, which is more than is kept here."); }
-      for (var j = 0; j < Number(count.n); j++) {
-        var start = within(family.base.add(family.period.mul(j)));
-        if (!held(start)) { starts.push(start); }
-      }
-    });
-    if (starts.length > STARTS_MOST) { throw new Error("These come to more than " + STARTS_MOST + " starts in one turn, which is more than is kept here."); }
-    // The shortest step that carries the whole set onto itself.
-    var step = length;
-    for (var parts = starts.length; parts > 1; parts--) {
-      if (starts.length % parts) { continue; }
-      var shorter = length.div(parts);
-      if (starts.every(function (start) { return held(within(start.add(shorter))); })) { step = shorter; break; }
-    }
-    var kept = starts.filter(function (start) { return start.cmp(step) < 0; }).sort(compared);
-    return new Repeating(kept.map(function (start) { return { base: start, period: step }; }), unit, named);
-  }
-  // The letter it is written with: asin.all(F(1, 2)).letter("n") is π/6 + 2πn, 5π/6 + 2πn.
-  Repeating.prototype.letter = function (name) {
-    if (typeof name !== "string" || !/^[a-z]$/.test(name) || name === "i") { throw new Error('letter takes one small letter: letter("n").'); }
-    return new Repeating(this.families, this.unit, name);
-  };
-  Repeating.prototype.tex = function () {
-    if (!this.families.length) { return "\\text{no solution}"; }
-    var mark = this.unit ? "^\\circ" : "", named = this.named;
-    return this.families.map(function (family) {
-      var size = tex(family.period) + mark;
-      var step = family.period instanceof F && family.period.eq(1) && !mark ? named : size + (/[a-z]$/.test(size) ? " " : "") + named;
-      return isZero(family.base) ? step : tex(family.base) + mark + " + " + step;
-    }).join(", ");
-  };
-  // A stated family is read as math with one letter in it, and is a start and a step when it rises by the same
-  // amount for each one the letter goes up. The letter is a factor of one term, as i is in a complex number.
-  var DEGREE_MARK = /\^\s*\{?\s*\\circ\s*\}?|°/g, LABEL = /^\s*(?:[a-zA-Z]|\\theta|θ)\s*=\s*/;
-  var WHOLE_K = /(?:,|\\text\{[^{}]*\}|\\quad|\;|\\,|\s)*[a-z]\s*(?:\\in|∈)\s*(?:\\mathbb\s*\{\s*Z\s*\}|\\Z|ℤ)\s*$/;
-  var ANY_WHOLE = /(?:,\s*)?\\text\s*\{[^{}]*(?:integer|whole number|entero)[^{}]*\}\s*[a-z]?\s*\.?\s*$/i;
   function lettersIn(node, found) {
     if (node.t === "sym") { found[node.v] = true; }
     if (node.a) { lettersIn(node.a, found); }
     if (node.b) { lettersIn(node.b, found); }
     return found;
   }
-  function familyOf(part) {
-    var tree = readMath(part.replace(LABEL, "")), names = Object.keys(lettersIn(tree, {}));
-    if (names.length !== 1 || !letterInPlace(tree, names[0], true) || !sumWrittenOut(withoutLetter(tree))) { return null; }
-    function at(n) {
-      return constantOf((function put(node) {
-        if (node.t === "sym") { return { t: "num", v: F(n) }; }
-        if (node.t === "num" || node.t === "pi") { return node; }
-        var out = { t: node.t, a: put(node.a) };
-        if (node.b) { out.b = put(node.b); }
-        if (node.n) { out.n = node.n; }
-        return out;
-      })(tree));
-    }
-    var base = at(0), period = at(1).sub(base);
-    return isZero(period) || !at(2).sub(at(1)).eq(period) ? null : { base: base, period: period };
-  }
-  Repeating.prototype.matches = function (text) {
-    var inside = String(text).trim().replace(WHOLE_K, "").replace(ANY_WHOLE, ""), self = this;
-    // With no number in it, it is stated in words, as an interval with nothing in it is.
-    if (!this.families.length) { return /^(?:no solution|no solutions|none|∅|\\varnothing|\\emptyset|sin solución|ninguna)$/i.test(plainMarks(inside).trim()); }
-    // An answer in degrees says so, and one in radians does not.
-    if (!!this.unit !== DEGREE_MARK.test(inside)) { DEGREE_MARK.lastIndex = 0; return false; }
-    DEGREE_MARK.lastIndex = 0;
-    inside = inside.replace(DEGREE_MARK, "");
-    try {
-      var families = eitherSign(splitTop(inside, false)).map(familyOf);
-      if (!families.length || families.indexOf(null) >= 0) { return false; }
-      var stated = repeatingOf(families, this.unit, this.named);
-      return stated.families.length === this.families.length && stated.families.every(function (family, i) {
-        return family.period.eq(self.families[i].period) && family.base.eq(self.families[i].base);
-      });
-    } catch (error) {
-      return false;
-    }
-  };
 
   // --- statistics ---
 
   // Data([9, 72, 105, 64, 8]) is a set of numbers. Its measures are exact: .mean(), .median(), .mode(), .range(),
-  // .min(), .max(), .q1(), .q3(), .iqr(), .five(), .mad(), .variance(kind), .sd(kind) and .outliers().
-  // The quartiles are the medians of the lower and upper halves, the middle value left out of both when the count
-  // is odd, which is how school texts and most calculators find them. .q1("inclusive") keeps it in both.
-  // .line(ys) is the line of best fit through these as x and those as y, and .r(ys) how strongly they go together.
-  function Numbers(values) { this.values = values; }
-  function byValue(a, b) { return a.cmp(b); }
-  function middle(sorted) {
-    var half = Math.floor(sorted.length / 2);
-    return sorted.length % 2 ? sorted[half] : sorted[half - 1].add(sorted[half]).div(2);
-  }
   function added(values) { return values.reduce(function (a, b) { return a.add(b); }, F(0)); }
-  Object.defineProperty(Numbers.prototype, "count", { get: function () { return this.values.length; } });
-  Numbers.prototype.sorted = function () { return this.values.slice().sort(byValue); };
-  Numbers.prototype.median = function () { return middle(this.sorted()); };
-  Numbers.prototype.min = function () { return this.sorted()[0]; };
-  Numbers.prototype.max = function () { return this.sorted()[this.count - 1]; };
-  function halves(data, how) {
-    if (how !== undefined && how !== "inclusive" && how !== "exclusive") { throw new Error('The quartiles are found "exclusive" (the middle value left out of both halves) or "inclusive".'); }
-    var sorted = data.sorted(), size = sorted.length, half = Math.floor(size / 2), keep = how === "inclusive" && size % 2 ? 1 : 0;
-    if (size < 2) { throw new Error("Quartiles take two numbers or more."); }
-    return { low: sorted.slice(0, half + keep), high: sorted.slice(size - half - keep) };
-  }
-  Numbers.prototype.q1 = function (how) { return middle(halves(this, how).low); };
-  Numbers.prototype.q3 = function (how) { return middle(halves(this, how).high); };
-  Numbers.prototype.iqr = function (how) { return this.q3(how).sub(this.q1(how)); };
-  // The five numbers of a box plot, in order: the least, the first quartile, the median, the third quartile, the greatest.
-  Numbers.prototype.five = function (how) { return [this.min(), this.q1(how), this.median(), this.q3(how), this.max()]; };
-  // The values more than one and a half times the interquartile range beyond a quartile.
-  Numbers.prototype.outliers = function (how) {
-    var reach = this.iqr(how).mul(F(3, 2)), low = this.q1(how).sub(reach), high = this.q3(how).add(reach);
-    return this.sorted().filter(function (x) { return x.lt(low) || x.gt(high); });
-  };
-  // Where the whiskers of a box plot end when its outliers are marked apart: the least and the greatest of the
-  // values that are not outliers, as [low, high].
-  Numbers.prototype.whiskers = function (how) {
-    var reach = this.iqr(how).mul(F(3, 2)), low = this.q1(how).sub(reach), high = this.q3(how).add(reach);
-    var inside = this.sorted().filter(function (x) { return !x.lt(low) && !x.gt(high); });
-    return [inside[0], inside[inside.length - 1]];
-  };
 
-  // --- zeros, areas and turning points found by trying numbers ---
-
-  // A polynomial's own derivative and antiderivative are exact: P(1, 0, -3).derivative() is 2x, and
-  // P(3, 0, 0).integral(0, 2) is 8, the area under 3x² from 0 to 2.
-  // With several letters, say which: .derivative("y") holds the others still. So the slope of a curve F(x, y) = 0
-  // is F.derivative("x").neg().div(F.derivative("y")).
-  function letterFor(p, letter, doing) {
-    var letters = p.letters();
-    if (letter !== undefined) { return letterName(letter); }
-    if (letters.length > 1) { throw new Error("This has the letters " + letters.join(" and ") + ': say which one to ' + doing + ' in, as .derivative("' + letters[0] + '").'); }
-    return letters[0] || "x";
-  }
-  Poly.prototype.derivative = function (letter) {
-    var name = letterFor(this, letter, "take the derivative");
-    return polyFrom(termsOf(this).filter(function (term) { return term[1][name]; }).map(function (term) {
-      var powers = {};
-      Object.keys(term[1]).forEach(function (other) { powers[other] = term[1][other]; });
-      powers[name] -= 1;
-      return [term[0].mul(term[1][name]), powers];
-    }));
-  };
-
-  // --- scientific notation ---
+  /* ---------- scientific notation ---------- */
 
   // A number as a number from 1 up to 10 times a power of ten: scientific(160000000) has .mantissa 8/5 and .power 8.
   function sciParts(value) {
@@ -4694,46 +2765,12 @@
     var use = form === undefined || form === null || form === "math" ? item.form : form;
     try { return typeset ? tex(item.value, use, item.style) : show(item.value, use, item.style); } catch (error) { return typeset ? tex(item.value, item.form, item.style) : show(item.value, item.form, item.style); }
   }
-  // The writing that goes with any value a problem prints beside its answer, such as what its trap gives: the same
-  // sign of money, commas and degree sign. Not the fraction as written or the places after the point, which are the
-  // answer's own: beside a stated 0.778, a check's 0.78 is 0.78. Money keeps its places: beside $35, $30.
-  function styleOf(problem) {
-    var read;
-    try { read = readNumber(problem.answer); } catch (error) { read = null; }
-    if (!read) { return {}; }
-    var style = {};
-    Object.keys(read.style).forEach(function (key) {
-      if (key !== "fraction" && key !== "form" && (key !== "places" || read.form === "money")) { style[key] = read.style[key]; }
-    });
-    return style;
-  }
-  // Another value of a problem, such as what its trap gives, as the key prints it beside the answer: in the answer's
-  // form and writing. Each item of a list is written like the item of the stated list in its place.
-  function shownLike(problem, value) {
-    var form = formOf(problem), items = form === "text" || form === "math" || !(value instanceof List) ? null : readItems(problem.answer);
-    if (items) {
-      return value.items.map(function (item, i) {
-        var like = items[i] || items[0], style = {};
-        Object.keys(like.style).forEach(function (key) {
-          if (key !== "fraction" && key !== "form" && (key !== "places" || like.form === "money")) { style[key] = like.style[key]; }
-        });
-        if (!(item instanceof F)) { return String(item); }
-        try { return show(item, form || like.form, style); } catch (error) { return show(item); }
-      }).join(", ");
-    }
-    try { return show(value, decimalsFor(value, problem) || form, styleOf(problem)); } catch (error) { return show(value); }
-  }
   function parseAnswer(text) {
     var read = readNumber(text);
     return read ? read.value : String(text).trim();
   }
   // The form the key prints a problem's answer in: what its show_as says, or else the form the pack states it in.
   // So 0.75 stays a decimal, 1 3/4 a mixed number, 40% a percent and $3.50 money, and 8\frac{2}{3} a mixed number.
-  // A polynomial or an equation is written with decimals where the pack states its answer with them: what the check
-  // gives for a stated 2.5x + 10 is said the same way.
-  function decimalsFor(value, problem) {
-    return (value instanceof Poly || value instanceof Equation) && /\d\.\d/.test(String(problem.answer)) ? "decimal" : undefined;
-  }
   function formOf(problem) {
     var read, said = problem.show_as;
     try { read = (readNumber(problem.answer) || readCoded(problem.answer) || {}).form; } catch (error) { read = undefined; }
@@ -5494,1580 +3531,6 @@
     var value = power >= 0 ? F(digits * 10n ** BigInt(power)) : F(digits, 10n ** BigInt(-power));
     return m[1] ? value.neg() : value;
   }
-  /* ---------- functions of a letter ---------- */
-
-  // An expression that is more than one polynomial over another: sin x, e^{2x}, ln x, √(x − 4), |x + 2|, 5 · 2^{n − 1},
-  // and numbers such as ln 3 and e − 1. It is held as a polynomial, or one over another, in its letters and in
-  // "kernels": one name for each function of something, such as sin 3x. So the arithmetic of polynomials does the
-  // work, like terms combine and common factors cancel. What ties kernels to one another is put in when each is
-  // made (tan is sin over cos, e^{a + b} is e^a e^b, ln 18 is ln 2 + 2 ln 3, √(12x^3) is 2x√3√x) and after each step
-  // (√x squared is x). A letter stands for any real number, so the square root of x squared is |x|, unless the pack
-  // says the letter is above zero: letters = { x = "positive" }. Then it is x, as a book that says "assume the letters
-  // are positive" has it. FN_POSITIVE holds the letters said to be above zero while a problem is checked.
-  function Fn(whole) { this.whole = whole; }
-  kind(Fn, true);
-  var FN_KERNELS = {}, FN_BY_KEY = {}, FN_POSITIVE = {};
-  // letters = { x = "positive" } as the set of letters above zero, and the work done with them so.
-  function positiveOf(letters) {
-    var out = {};
-    if (letters && typeof letters === "object") { Object.keys(letters).forEach(function (name) { if (letters[name] === "positive") { out[name] = true; } }); }
-    return out;
-  }
-  function withLetters(letters, work) {
-    var before = FN_POSITIVE;
-    FN_POSITIVE = positiveOf(letters);
-    try { return work(); } finally { FN_POSITIVE = before; }
-  }
-  // Whether a letter or a function of something is never below zero: a letter said to be above zero, e^u, |u| and
-  // an even root.
-  function fnNeverNegative(name) {
-    var k = FN_KERNELS[name];
-    return k ? k.kind === "exp" || k.kind === "abs" || (k.kind === "root" && k.n % 2 === 0) : has(FN_POSITIVE, name);
-  }
-
-  // --- decimals to 80 places, as whole numbers of 10^-80: enough to tell two expressions apart by their values ---
-  var DEC = 10n ** 80n, DEC_PI = null, DEC_LN = {}, NO_DECIMAL = "no value there";
-  function decOf(x) {
-    if (x instanceof F) { return x.n * DEC / x.d; }
-    var bounds = boundsOf(wideOf(x), 86);
-    return (bounds[0] + bounds[1]) / 2000000n;
-  }
-  function decMul(a, b) { return a * b / DEC; }
-  function decDiv(a, b) { if (b === 0n) { throw new Error(NO_DECIMAL); } return a * DEC / b; }
-  function decRoot(a, n) {
-    if (a < 0n) { if (n % 2 === 0) { throw new Error(NO_DECIMAL); } return -decRoot(-a, n); }
-    return floorRoot(a * DEC ** BigInt(n - 1), BigInt(n));
-  }
-  function decPi() {
-    if (!DEC_PI) { var bounds = piBounds(86); DEC_PI = (bounds[0] + bounds[1]) / 2000000n; }
-    return DEC_PI;
-  }
-  // e^a is e^(a / 2^k) squared k times, with a / 2^k small enough for a short series. Twenty more places are worked
-  // than are kept, since each squaring doubles what was cut off.
-  function decExp(a) {
-    if (a > 600n * DEC || a < -600n * DEC) { throw new Error(NO_DECIMAL); }
-    var more = 10n ** 20n, unit = DEC * more, x = a * more, halvings = 0;
-    while ((x < 0n ? -x : x) > unit / 64n) { x /= 2n; halvings += 1; }
-    var term = unit, total = unit;
-    for (var n = 1n; term !== 0n; n += 1n) { term = term * x / unit / n; total += term; }
-    for (; halvings > 0; halvings -= 1) { total = total * total / unit; }
-    return total / more;
-  }
-  // The log is found near enough as an ordinary decimal and then closed in on: each step triples the places.
-  function decLn(a) {
-    if (a <= 0n) { throw new Error(NO_DECIMAL); }
-    var y = BigInt(Math.round((lnOf(a) - 80 * Math.LN10) * 1e15)) * DEC / 10n ** 15n;
-    for (var i = 0; i < 4; i++) { var e = decExp(y); y += 2n * decDiv(a - e, a + e); }
-    return y;
-  }
-  function decSinCos(a) {
-    var pi = decPi(), turn = 2n * pi, r = a % turn;
-    if (r > pi) { r -= turn; } else if (r < -pi) { r += turn; }
-    var sin = 0n, cos = 0n, term = DEC;
-    for (var n = 0n; term !== 0n; n += 1n) {
-      if (n % 2n === 0n) { cos += n % 4n === 0n ? term : -term; } else { sin += n % 4n === 1n ? term : -term; }
-      term = term * r / DEC / (n + 1n);
-    }
-    return [sin, cos];
-  }
-  function decAtan(a) {
-    var below = a < 0n, turned = false, halvings = 0;
-    if (below) { a = -a; }
-    if (a > DEC) { a = decDiv(DEC, a); turned = true; }
-    // The angle is halved until its tangent is small: atan x = 2 atan(x / (1 + √(1 + x²))).
-    while (a > DEC / 8n) { a = decDiv(a, DEC + decRoot(DEC + decMul(a, a), 2)); halvings += 1; }
-    var total = 0n, term = a, square = decMul(a, a);
-    for (var k = 1n; term !== 0n; k += 2n) { total += (k % 4n === 1n ? term : -term) / k; term = decMul(term, square); }
-    for (; halvings > 0; halvings -= 1) { total *= 2n; }
-    if (turned) { total = decPi() / 2n - total; }
-    return below ? -total : total;
-  }
-  function decPow(a, power) {
-    var up = power < 0 ? -power : power, out = DEC, base = a;
-    for (; up > 0; up = Math.floor(up / 2)) { if (up % 2) { out = decMul(out, base); } base = decMul(base, base); }
-    return power < 0 ? decDiv(DEC, out) : out;
-  }
-  function decLnOf(prime) {
-    if (!has(DEC_LN, prime)) { DEC_LN[prime] = decLn(BigInt(prime) * DEC); }
-    return DEC_LN[prime];
-  }
-
-  // --- kernels ---
-
-  // One spelling of a polynomial, or of one over another, to tell two kernels of the same thing as one.
-  function fnKey(w) {
-    w = fnW(w);
-    function one(p) { return Object.keys(p.terms).sort().map(function (key) { return key + ":" + p.terms[key][0]; }).join(" + "); }
-    return w instanceof Rational ? "(" + one(w.above) + ")/(" + one(w.below) + ")" : one(w);
-  }
-  // kind: sin, cos, asin, acos, atan, ln, exp (n: its base, "e" or a prime), root (n: which root), abs, or alt for
-  // (−1)^n. arg: what it is of.
-  // Its name comes from what it is and never from when it was made, so that an expression is held, ordered and
-  // written the same way whatever was worked out before it.
-  function fnHash(text) {
-    var a = 0x811c9dc5, b = 0x9e3779b9;
-    for (var i = 0; i < text.length; i++) {
-      var c = text.charCodeAt(i);
-      a = Math.imul(a ^ c, 0x01000193) >>> 0;
-      b = Math.imul(b ^ c, 0x85ebca6b) >>> 0;
-      b = ((b << 13) | (b >>> 19)) >>> 0;
-    }
-    return a.toString(36) + b.toString(36);
-  }
-  function fnKernel(kind, arg, n) {
-    var key = kind + (n === undefined ? "" : " " + n) + " of " + fnKey(arg);
-    if (!has(FN_BY_KEY, key)) {
-      var name = "⟦" + fnHash(key) + "⟧";
-      while (has(FN_KERNELS, name)) { name = name.slice(0, -1) + "+⟧"; }
-      FN_BY_KEY[key] = name;
-      FN_KERNELS[name] = { kind: kind, arg: arg, n: n };
-    }
-    return lettered(FN_BY_KEY[key]);
-  }
-  function fnIs(name) { return has(FN_KERNELS, name); }
-  // The arithmetic of polynomials hands back a plain number when nothing else is left. Here that is a polynomial.
-  function fnW(w) { return isNumber(w) ? polyOf(w) : w; }
-  function fnHas(w) { return fnW(w).letters().some(fnIs); }
-  // What something is held as inside: a polynomial or one over another.
-  function fnWhole(x, what) {
-    if (x instanceof Fn) { return x.whole; }
-    if (x instanceof Poly || x instanceof Rational) { return x; }
-    return polyOf(exactOf(x, what || "This"));
-  }
-  // What is handed back: a plain number, polynomial or fraction of them when no function is left in it.
-  function fnOut(w) {
-    w = fnReduce(fnW(w));
-    if (fnHas(w)) { return new Fn(w); }
-    return w instanceof Poly && !w.letters().length ? w.constant() : w;
-  }
-  function fnTerm(p) { var terms = termsOf(p); return terms.length === 1 ? terms[0] : null; }
-  // Whether the term that stands last in a fixed order is below zero, to give a thing and its opposite one spelling.
-  function fnBelowZero(w) {
-    w = fnW(w);
-    function lead(p) { var keys = Object.keys(p.terms).sort(); return keys.length ? signOfReal(p.terms[keys[keys.length - 1]][0]) : 0; }
-    return (w instanceof Rational ? lead(w.above) * lead(w.below) : lead(w)) < 0;
-  }
-  // The fraction every term shares, above zero: 6x + 4 is 2(3x + 2), and x/2 + 1/3 is (1/6)(3x + 2).
-  function fnContent(p) {
-    var top = 0n, bottom = 1n, plain = true;
-    termsOf(p).forEach(function (term) {
-      if (!(term[0] instanceof F)) { plain = false; return; }
-      top = gcd(top, absolute(term[0].n));
-      bottom = lcm(bottom, term[0].d);
-    });
-    if (!plain || top === 0n) { return F(1); }
-    var shared = 0n;
-    termsOf(p).forEach(function (term) { shared = gcd(shared, absolute(term[0].n * (bottom / term[0].d))); });
-    return F(shared, bottom);
-  }
-  // The number above zero that every term has as a factor, of whatever kind: 2 in 2x + 4, π in πx + π, √2 in √2 x.
-  // What is left has whole numbers with nothing in common.
-  function fnScale(p) {
-    var terms = termsOf(p);
-    if (!terms.length || terms[0][0] instanceof F) { return fnContent(p); }
-    var size = signOfReal(terms[0][0]) > 0 ? terms[0][0] : terms[0][0].neg(), ratios;
-    try { ratios = terms.map(function (term) { return term[0].div(size); }); } catch (error) { return fnContent(p); }
-    if (!ratios.every(function (ratio) { return ratio instanceof F; })) { return fnContent(p); }
-    return size.mul(fnContent(polyFrom(terms.map(function (term, at) { return [ratios[at], term[1]]; }))));
-  }
-
-  // Each function of a whole, as a whole. A number goes in exactly where it has an exact value.
-  var FN_EXACT = { sin: sin, cos: cos, asin: asin, acos: acos, atan: atan };
-  function fnBuild(kind, w, n) {
-    w = fnW(w);
-    switch (kind) {
-      case "sin": case "cos": case "asin": case "acos": case "atan": return fnAngle(kind, w);
-      case "ln": return fnLnWhole(w);
-      case "exp": return fnExpOf(n, w);
-      case "root": return fnRootWhole(w, n);
-      case "abs": return fnAbsWhole(w);
-      default:
-        // (−1)^n: what is even in the power changes nothing, so n − 1 and 3n + 1 are both n + 1, and that is −(−1)^n.
-        if (!(w instanceof Poly) || !termsOf(w).every(function (term) { return term[0] instanceof F && term[0].d === 1n; })) { return fnKernel("alt", w); }
-        var odd = termsOf(w).filter(function (term) { return term[0].n % 2n !== 0n; }), sign = 1;
-        var left = polyFrom(odd.filter(function (term) { if (!Object.keys(term[1]).length) { sign = -1; return false; } return true; }).map(function (term) { return [F(1), term[1]]; }));
-        return scaledBy(termsOf(left).length ? fnKernel("alt", left) : polyOf(1), F(sign));
-    }
-  }
-  function fnAngle(kind, w) {
-    w = fnW(w);
-    if (!w.letters().length) {
-      try { return polyOf(FN_EXACT[kind](w.constant())); } catch (error) {
-        if (/has no value|takes a number from/.test(error.message)) { throw error; }
-      }
-    }
-    if (kind === "acos") { return fnKernel(kind, w); }
-    // sin(−u) is −sin u and cos(−u) is cos u, so each angle is kept one way round.
-    var turned = fnBelowZero(w), made = fnKernel(kind, turned ? w.neg() : w);
-    return turned && kind !== "cos" ? made.neg() : made;
-  }
-  function fnTrigWhole(name, w) {
-    var one = polyOf(1);
-    switch (name) {
-      case "sin": case "cos": return fnAngle(name, w);
-      case "tan": return fnAngle("sin", w).div(fnAngle("cos", w));
-      case "sec": return one.div(fnAngle("cos", w));
-      case "csc": return one.div(fnAngle("sin", w));
-      default: return fnAngle("cos", w).div(fnAngle("sin", w));
-    }
-  }
-  // The log of a number is written in the logs of its primes, so that ln 18 − ln 2 is seen to be 2 ln 3.
-  function fnLnNumber(c) {
-    if (signOfReal(c) <= 0) { throw new Error("The log of " + c + " is not a real number. A log takes a number above 0."); }
-    if (!(c instanceof F)) {
-      // π is positive. Split a single rational multiple of its power exactly.
-      if (c instanceof Exact && isOne(c.below)) {
-        var terms = sumTerms(c.above), factors = terms.length === 1 && terms[0][1];
-        if (factors && factors.length === 1 && factors[0].base === "π") {
-          return fnLnNumber(terms[0][0]).add(fnKernel("ln", polyOf(PI)).mul(factors[0].power));
-        }
-      }
-      // A root of a fraction: some power of it is a fraction, and its log is that log divided.
-      for (var k = 2; k <= 12; k++) {
-        var up;
-        try { up = c.pow(F(k)); } catch (error) { break; }
-        if (up instanceof F) { return fnLnNumber(up).div(k); }
-      }
-      return fnKernel("ln", polyOf(c));
-    }
-    var out = polyOf(0), above, below;
-    try { above = primesOf(c.n); below = primesOf(c.d); } catch (error) { return fnKernel("ln", polyOf(c)); }
-    above.forEach(function (pair) { out = out.add(fnKernel("ln", polyOf(F(pair[0]))).mul(F(pair[1]))); });
-    below.forEach(function (pair) { out = out.sub(fnKernel("ln", polyOf(F(pair[0]))).mul(F(pair[1]))); });
-    return out;
-  }
-  // A log is split where that keeps every place it has a value: ln(x^2) is 2 ln|x|, ln(x^3) is 3 ln x and ln(x^2 y) is
-  // 2 ln|x| + ln y. ln(xy) and ln(A/P) stay one log, since both letters may be below zero, unless the pack says they
-  // are above zero: then they are ln x + ln y and ln A − ln P.
-  function fnLnWhole(w) {
-    w = fnW(w);
-    // The log of a number below zero is not real, however the number is written: \ln(\cos 2) has no value.
-    if (fnHas(w) && !Object.keys(fnLetters(w, {})).length) {
-      var sign = 1;
-      try { sign = fnSign(w); } catch (error) { sign = 1; }
-      if (sign < 0) { throw new Error("The log of " + fnTex(w) + " is not a real number. A log takes a number above 0."); }
-    }
-    if (w instanceof Rational) {
-      if (fnNeverBelow(w.above) || fnNeverBelow(w.below)) { return fnLnWhole(w.above).sub(fnLnWhole(w.below)); }
-      return fnKernel("ln", w);
-    }
-    var terms = termsOf(w);
-    if (!terms.length) { throw new Error("The log of 0 is not a number. A log takes a number above 0."); }
-    if (terms.length > 1) {
-      var content = fnContent(w);
-      return fnLnNumber(content).add(fnKernel("ln", scaledBy(w, F(1).div(content))));
-    }
-    if (signOfReal(terms[0][0]) < 0) {
-      if (!Object.keys(terms[0][1]).length) { fnLnNumber(terms[0][0]); }
-      return fnKernel("ln", w);
-    }
-    var out = fnLnNumber(terms[0][0]), powers = terms[0][1];
-    var odd = Object.keys(powers).filter(function (name) {
-      var k = FN_KERNELS[name];
-      return powers[name] % 2 !== 0 && !fnNeverNegative(name) && !(k && (k.kind === "exp" || k.kind === "root"));
-    });
-    if (odd.length > 1) {
-      var together = polyOf(1);
-      odd.forEach(function (name) { together = together.mul(lettered(name).pow(powers[name])); });
-      out = out.add(fnKernel("ln", together));
-    }
-    Object.keys(powers).forEach(function (name) {
-      if (odd.length > 1 && odd.indexOf(name) >= 0) { return; }
-      var k = FN_KERNELS[name], part;
-      if (k && k.kind === "exp") {
-        part = k.n === "e" ? k.arg : k.arg.mul(fnLnNumber(F(BigInt(k.n))));
-      } else if (k && k.kind === "root") {
-        part = fnLnWhole(k.arg).div(k.n);
-      } else if (powers[name] % 2 === 0 && !fnNeverNegative(name)) {
-        part = fnKernel("ln", fnAbsWhole(lettered(name)));
-      } else {
-        part = fnKernel("ln", lettered(name));
-      }
-      out = out.add(part.mul(F(powers[name])));
-    });
-    return out;
-  }
-  // base^x, with base "e" or a prime: one kernel for each term of x, so that e^{x + 1} is e^x times e.
-  function fnExpOf(base, x) {
-    x = fnW(x);
-    if (x instanceof Rational) { return fnExpTerm(base, x); }
-    var out = polyOf(1);
-    termsOf(x).forEach(function (term) { out = out.mul(fnExpTerm(base, polyFrom([term]))); });
-    return out;
-  }
-  function fnExpTerm(base, x) {
-    if (!x.letters().length && base !== "e" && x.constant() instanceof F) { return polyOf(F(BigInt(base)).pow(x.constant())); }
-    // e to a log: e^{ln 5} is 5, e^{2 ln x} is x², and e^{x ln 2} is 2^x.
-    var one = base === "e" && x instanceof Poly ? fnTerm(x) : null;
-    var logs = one ? Object.keys(one[1]).filter(function (name) { return fnIs(name) && FN_KERNELS[name].kind === "ln" && one[1][name] === 1; }) : [];
-    if (logs.length === 1) {
-      var of = FN_KERNELS[logs[0]].arg, others = {};
-      Object.keys(one[1]).forEach(function (name) { if (name !== logs[0]) { others[name] = one[1][name]; } });
-      var rest = polyFrom([[one[0], others]]);
-      if (!of.letters().length && of.constant() instanceof F && of.constant().d === 1n) { return fnExpOf(String(of.constant().n), rest); }
-      if (!rest.letters().length && rest.constant() instanceof F && absolute(rest.constant().n) <= 20n && rest.constant().d <= 60n) { return fnW(fnPower(of, rest)); }
-    }
-    var turned = fnBelowZero(x), arg = turned ? x.neg() : x, times = 1;
-    if (arg instanceof Poly) {
-      // 3x in the power is the kernel of x, cubed.
-      var content = fnContent(arg);
-      if (content.d === 1n && content.n > 1n && content.n <= 20n) { times = Number(content.n); arg = scaledBy(arg, F(1, content.n)); }
-    }
-    var made = fnKernel("exp", arg, base).pow(times);
-    return turned ? polyOf(1).div(made) : made;
-  }
-  // A root of a whole. What can come out from under it does: a number, a letter's power, a factor that repeats.
-  function fnRootWhole(w, n) {
-    w = fnW(w);
-    if (w instanceof Rational) {
-      // An even root of a fraction is the root above over the root below where one of them is never below zero.
-      // Elsewhere it is not: √(x/y) has a value where x and y are both below zero, and √x/√y has none.
-      if (n % 2 || fnNeverBelow(w.below) || fnNeverBelow(w.above)) { return fnRootWhole(w.above, n).div(fnRootWhole(w.below, n)); }
-      var top = fnTerm(w.above), bottom = fnTerm(w.below);
-      if (top && bottom) {
-        var powers = {};
-        Object.keys(top[1]).forEach(function (name) { powers[name] = top[1][name]; });
-        Object.keys(bottom[1]).forEach(function (name) { powers[name] = (powers[name] || 0) - bottom[1][name]; });
-        return fnRootTogether(top[0], bottom[0], powers, n);
-      }
-      return fnKernel("root", w, n);
-    }
-    var one = fnTerm(w), out;
-    if (!termsOf(w).length) { return polyOf(0); }
-    if (one) {
-      // Under an even root, letters whose signs are not known and that stand to odd powers go together, as does a
-      // number below zero in front: what has to be at least zero is their product. √(xy) has a value at x = y = −1.
-      var signed = Object.keys(one[1]).filter(function (name) { return one[1][name] % 2 !== 0 && !fnNeverNegative(name); });
-      if (n % 2 === 0 && (signed.length > 1 || signOfReal(one[0]) < 0)) { return fnRootTogether(one[0], F(1), one[1], n); }
-      out = polyOf(rootOf(one[0], n));
-      Object.keys(one[1]).forEach(function (name) { out = out.mul(fnLetterRoot(name, F(one[1][name], n), n)); });
-      return out;
-    }
-    var content = fnContent(w), rest = scaledBy(w, F(1).div(content)), inside = polyOf(1);
-    out = polyOf(rootOf(content, n));
-    if (n % 2 && fnBelowZero(rest)) { rest = rest.neg(); out = out.neg(); }
-    var parts = null;
-    if (!fnHas(rest) && plainNumbers(rest)) { try { parts = rest.factored(); } catch (error) { parts = null; } }
-    // An odd root of a product is the product of the roots for every real number: the cube root of 2x(x + 2)^2 is
-    // ∛2 · ∛x · (∛(x + 2))^2. So each factor has one root, however the product was written. An even root of a product
-    // stays whole: √(x(x + 1)) has a value at x = −2, where √x does not.
-    if (n % 2 && parts instanceof Factored && isNumber(parts.front) && parts.front instanceof F && parts.front.eq(1) && parts.factors.length > 1) {
-      return parts.factors.reduce(function (product, pair) { return product.mul(fnRootWhole(pair[0].pow(pair[1]), n)); }, out);
-    }
-    if (parts instanceof Factored && isNumber(parts.front) && parts.front instanceof F && parts.front.eq(1) && parts.factors.some(function (pair) { return pair[1] >= n; })) {
-      // Out of an even root a factor comes as |u|, the root of (x − 1)^2 being |x − 1|, unless it is never below zero,
-      // or it is the one factor left under the root to an odd power: there the root has a value only where it is not.
-      var oddLeft = parts.factors.filter(function (pair) { return (pair[1] % n) % 2 === 1; });
-      parts.factors.forEach(function (pair) {
-        var up = Math.floor(pair[1] / n), barred = n % 2 === 0 && up % 2 === 1 && !fnNeverBelow(pair[0]) && !(oddLeft.length === 1 && oddLeft[0] === pair);
-        out = out.mul(fnW(barred ? fnAbsWhole(pair[0]) : pair[0]).pow(up));
-        inside = inside.mul(pair[0].pow(pair[1] % n));
-      });
-      return inside.letters().length ? out.mul(fnTerm(inside) ? fnRootWhole(inside, n) : fnKernel("root", inside, n)) : out;
-    }
-    // One factor to a power under the root is that power of the factor's root: the sixth root of (x^2 + 1)^2 is
-    // the cube root of x^2 + 1.
-    if (parts instanceof Factored && isNumber(parts.front) && parts.front instanceof F && parts.front.eq(1) && parts.factors.length === 1 && parts.factors[0][1] > 1) {
-      var shared = Number(gcd(BigInt(parts.factors[0][1]), BigInt(n))), base = parts.factors[0][0];
-      // An even power under an even root is of |u|: the sixth root of (x − 1)^2 is the cube root of |x − 1|.
-      if (n % 2 === 0 && parts.factors[0][1] % 2 === 0 && !fnNeverBelow(base)) { return out.mul(fnRootWhole(fnAbsWhole(base), n / shared).pow(parts.factors[0][1] / shared)); }
-      return out.mul(fnKernel("root", base, n / shared).pow(parts.factors[0][1] / shared));
-    }
-    return out.mul(fnKernel("root", rest, n));
-  }
-  // An even root of c times letters to powers (below zero for a letter under the bar), kept as one root: what comes
-  // out is a whole power of each letter, the size of it where its sign is not known, and the rest stays under the
-  // one root. √(x^3 y) is |x|√(xy), √(-2x) is √(-2x) and √(2E/m) is √(2E/m).
-  function fnRootTogether(top, bottom, powers, n) {
-    var out = polyOf(1), above = polyOf(1), below = polyOf(1);
-    if (!(top instanceof F) || !(bottom instanceof F)) {
-      // A number with π or a root in it stays under the root as it is: √(V/(πh)).
-      above = polyOf(top);
-      below = polyOf(bottom);
-    } else {
-    var c = top.div(bottom), size = signOfReal(c) < 0 ? c.neg() : c;
-    above = polyOf(signOfReal(c) < 0 ? -1 : 1);
-    // The part of the number that comes out whole comes out: √(8xy) is 2√(2xy).
-    var number = rootOf(size, n);
-    if (number instanceof F) { out = polyOf(number); } else {
-      var whole = F(1);
-      [size.n, size.d].forEach(function (part, at) {
-        primesOf(part).forEach(function (pair) {
-          var up = F(pair[0]).pow(Number(pair[1] / BigInt(n)));
-          whole = at ? whole.div(up) : whole.mul(up);
-        });
-      });
-      out = polyOf(whole);
-      var left = size.div(whole.pow(n));
-      above = above.mul(polyOf(F(left.n))); below = below.mul(polyOf(F(left.d)));
-    }
-    }
-    Object.keys(powers).forEach(function (name) {
-      var p = powers[name];
-      if (!p) { return; }
-      var up = p < 0 ? -Math.floor(-p / n) : Math.floor(p / n), rest = p - up * n, letter = lettered(name);
-      if (up) { out = out.mul(fnW(up % 2 && !fnNeverNegative(name) ? fnAbsWhole(letter) : letter).pow(up)); }
-      if (rest > 0) { above = above.mul(letter.pow(rest)); } else if (rest < 0) { below = below.mul(letter.pow(-rest)); }
-    });
-    var inside = below.letters().length || !below.constant().eq(1) ? fnW(above.div(below)) : above;
-    if (!Object.keys(fnLetters(inside, {})).length) {
-      var value = fnW(inside).constant();
-      if (signOfReal(value) < 0) { throw new Error("The square root of " + value + " is not a real number."); }
-      return out.mul(polyOf(rootOf(value, n)));
-    }
-    return out.mul(fnKernel("root", inside, n));
-  }
-  // A letter to a fraction: x^{7/2} is x^3 times the kernel √x. Out of an even root (n) a letter to an even power is
-  // of |x|: the square root of x^2 is |x|, the sixth root of x^2 the cube root of |x|, and the fourth root of x^2 the
-  // square root of |x|. To an odd power it is above zero wherever the root has a value, and a root of it stays.
-  function fnLetterRoot(name, q, n) {
-    var k = FN_KERNELS[name];
-    // The power the letter had under the root: q is that power over n, in lowest terms.
-    if (n % 2 === 0 && (q.n * BigInt(n) / q.d) % 2n === 0n && !fnNeverNegative(name)) {
-      var bar = fnAbsWhole(lettered(name)), whole = q.n / q.d, rest = q.n - whole * q.d, out = fnW(bar).pow(Number(whole));
-      return rest ? out.mul(fnRootWhole(bar, Number(q.d)).pow(Number(rest))) : out;
-    }
-    if (k && k.kind === "root") { return fnRootWhole(k.arg, k.n * Number(q.d)).pow(Number(q.n)); }
-    if (k && k.kind === "exp") { return fnExpOf(k.n, k.arg.mul(q)); }
-    var whole = q.n / q.d, left = q.n - whole * q.d, out = lettered(name).pow(Number(whole));
-    return left ? out.mul(fnKernel("root", lettered(name), Number(q.d)).pow(Number(left))) : out;
-  }
-  function fnAbsWhole(w) {
-    w = fnW(w);
-    if (w instanceof Rational) { return fnAbsWhole(w.above).div(fnAbsWhole(w.below)); }
-    var one = fnTerm(w);
-    if (!termsOf(w).length) { return w; }
-    if (one) {
-      var out = polyOf(signOfReal(one[0]) < 0 ? one[0].neg() : one[0]);
-      Object.keys(one[1]).forEach(function (name) {
-        var k = FN_KERNELS[name], power = one[1][name];
-        var above = fnNeverNegative(name);
-        out = out.mul(lettered(name).pow(above ? power : power - power % 2));
-        if (!above && power % 2) { out = out.mul(fnKernel("abs", lettered(name))); }
-      });
-      return out;
-    }
-    var content = fnContent(w), rest = scaledBy(w, F(1).div(content));
-    return polyOf(content).mul(fnKernel("abs", fnBelowZero(rest) ? rest.neg() : rest));
-  }
-  // One thing to the power of another.
-  function fnPower(b, x) {
-    var base = fnWhole(b, "pow"), power = fnWhole(x, "pow");
-    if (!power.letters().length && power.constant() instanceof F) {
-      var c = power.constant();
-      if (absolute(c.n) > 20n || c.d > 60n) { throw new Error("A power here is a whole number from -20 to 20, or a fraction of small numbers such as F(3, 2)."); }
-      return fnW((c.d === 1n ? base : fnRootWhole(base, Number(c.d))).pow(Number(c.n)));
-    }
-    if (!base.letters().length) {
-      var number = base.constant(), out = polyOf(1);
-      if (number instanceof F && number.n !== 0n) {
-        primesOf(absolute(number.n)).forEach(function (pair) { out = out.mul(fnExpOf(String(pair[0]), power.mul(F(pair[1])))); });
-        primesOf(number.d).forEach(function (pair) { out = out.div(fnExpOf(String(pair[0]), power.mul(F(pair[1])))); });
-        return number.n < 0n ? out.mul(fnBuild("alt", power)) : out;
-      }
-    }
-    return fnExpOf("e", power.mul(fnLnWhole(base)));
-  }
-
-  // --- what ties kernels together, put in after each step ---
-
-  // √x squared is x, |x| squared is x², and (−1)^n squared is 1.
-  function fnLower(p) {
-    var changed = false, out = polyOf(0);
-    termsOf(p).forEach(function (term) {
-      var part = null, powers = {};
-      Object.keys(term[1]).forEach(function (name) {
-        var k = FN_KERNELS[name], power = term[1][name], period = !k ? 0 : k.kind === "root" ? k.n : k.kind === "abs" || k.kind === "alt" ? 2 : 0;
-        if (!period || power < period) { powers[name] = power; return; }
-        changed = true;
-        powers[name] = power % period;
-        var value = k.kind === "root" ? k.arg : k.kind === "abs" ? k.arg.mul(k.arg) : polyOf(1);
-        part = (part || polyOf(1)).mul(value.pow(Math.floor(power / period)));
-      });
-      var rest = polyFrom([[term[0], powers]]);
-      out = out.add(part ? part.mul(rest) : rest);
-    });
-    return changed ? out : p;
-  }
-  // sin² + cos² is 1. Each of the two is tried written in the other, and the shortest way of writing the whole
-  // is kept: sin²x stays as it is, 1 − cos²x becomes sin²x, and (1 − cos²x)/sin x becomes sin x.
-  function fnSwap(p, from, to) {
-    var changed = false, out = polyOf(0), rest = polyOf(1).sub(lettered(to).pow(2));
-    termsOf(p).forEach(function (term) {
-      var power = term[1][from] || 0, powers = {};
-      if (power < 2) { out = out.add(polyFrom([term])); return; }
-      changed = true;
-      Object.keys(term[1]).forEach(function (name) { powers[name] = name === from ? power % 2 : term[1][name]; });
-      out = out.add(polyFrom([[term[0], powers]]).mul(rest.pow(Math.floor(power / 2))));
-    });
-    return changed ? out : p;
-  }
-  function fnSize(w) {
-    function of(p) { return termsOf(p).reduce(function (total, term) { return total + 100 + degreeOf(term); }, 0); }
-    return w instanceof Rational ? of(w.above) + of(w.below) + 50 : of(w);
-  }
-  function fnPythagoras(w) {
-    w = fnW(w);
-    var pairs = {};
-    w.letters().forEach(function (name) {
-      var k = FN_KERNELS[name];
-      if (k && (k.kind === "sin" || k.kind === "cos")) { (pairs[fnKey(k.arg)] = pairs[fnKey(k.arg)] || {})[k.kind] = name; }
-    });
-    Object.keys(pairs).forEach(function (key) {
-      var s = pairs[key].sin, c = pairs[key].cos, arg = FN_KERNELS[s || c].arg;
-      function squared(p) { return termsOf(p).some(function (term) { return (term[1][s] || 0) >= 2 || (term[1][c] || 0) >= 2; }); }
-      var above = w instanceof Rational ? w.above : w, below = w instanceof Rational ? w.below : null;
-      if (!squared(above) && !(below && squared(below))) { return; }
-      s = s || fnKernel("sin", arg).letters()[0];
-      c = c || fnKernel("cos", arg).letters()[0];
-      var best = w, least = fnSize(w);
-      [above, fnSwap(above, s, c), fnSwap(above, c, s)].forEach(function (top, i) {
-        (below ? [below, fnSwap(below, s, c), fnSwap(below, c, s)] : [null]).forEach(function (bottom, j) {
-          if (!i && !j) { return; }
-          var tried = fnW(bottom ? fnLowerAll(top.div(bottom)) : top), size = fnSize(tried);
-          if (size < least) { best = tried; least = size; }
-        });
-      });
-      w = best;
-    });
-    return w;
-  }
-  function fnLowerAll(w) {
-    w = fnW(w);
-    if (!(w instanceof Rational)) { return fnW(fnLower(w)); }
-    var above = fnLower(w.above), below = fnLower(w.below);
-    return above === w.above && below === w.below ? w : fnW(above.div(below));
-  }
-  // Roots of one thing in one term are one root: x^{2/3} over x^{1/6} is √x, and x over √x is √x.
-  function fnRootPower(arg, q) {
-    if (q.n < 0n) { return polyOf(1).div(fnRootPower(arg, q.neg())); }
-    var whole = q.n / q.d, left = q.n - whole * q.d, out = arg.pow(Number(whole));
-    return left ? out.mul(fnRootWhole(arg, Number(q.d)).pow(Number(left))) : out;
-  }
-  function fnRootsTogether(w) {
-    w = fnW(w);
-    var bottom = w instanceof Rational ? fnTerm(w.below) : null, above = w instanceof Rational ? w.above : w;
-    if (w instanceof Rational && !bottom) { return w; }
-    var down = bottom ? bottom[1] : {}, needed = false;
-    function root(name) { return fnIs(name) && FN_KERNELS[name].kind === "root" ? FN_KERNELS[name] : null; }
-    function letterOf(arg) { var one = arg instanceof Poly ? fnTerm(arg) : null, names = one ? Object.keys(one[1]) : []; return names.length === 1 && one[1][names[0]] === 1 && one[0] instanceof F && one[0].eq(1) ? names[0] : null; }
-    var parts = termsOf(above).map(function (term) {
-      var net = {}, up = {}, under = {};
-      Object.keys(term[1]).forEach(function (name) { up[name] = term[1][name]; });
-      Object.keys(down).forEach(function (name) { under[name] = down[name]; });
-      [[up, 1], [under, -1]].forEach(function (side) {
-        Object.keys(side[0]).forEach(function (name) {
-          var k = root(name);
-          if (!k) { return; }
-          var key = fnKey(k.arg);
-          if (net[key]) { needed = true; } else { net[key] = { arg: k.arg, q: F(0) }; }
-          net[key].q = net[key].q.add(F(side[1] * side[0][name], k.n));
-          delete side[0][name];
-        });
-      });
-      // The letter itself on the other side of the fraction from its root joins it.
-      Object.keys(net).forEach(function (key) {
-        var letter = letterOf(net[key].arg);
-        if (!letter) { return; }
-        if ((net[key].q.n > 0n && under[letter]) || (net[key].q.n < 0n && up[letter])) {
-          needed = true;
-          net[key].q = net[key].q.add(F((up[letter] || 0) - (under[letter] || 0)));
-          delete up[letter];
-          delete under[letter];
-        }
-      });
-      return { c: bottom ? term[0].div(bottom[0]) : term[0], up: up, under: under, net: net };
-    });
-    if (!needed) { return w; }
-    var out = polyOf(0);
-    parts.forEach(function (part) {
-      var value = polyFrom([[part.c, part.up]]);
-      Object.keys(part.net).forEach(function (key) { value = value.mul(fnRootPower(part.net[key].arg, part.net[key].q)); });
-      if (Object.keys(part.under).length) { value = value.div(polyFrom([[F(1), part.under]])); }
-      out = out.add(value);
-    });
-    // Kept only where it is shorter: over one root, a sum of terms comes back to where it started.
-    out = fnLowerAll(fnW(out));
-    var best = fnSize(out) < fnSize(w) ? out : w;
-    if (!bottom || parts.length < 2) { return best; }
-    // Lowest terms in powers that are fractions too. The power of a thing that every term above shares with the
-    // bottom goes out of both: 2x√x + 3x∛x² + 6√x∛x² over 6x√x∛x² is 2∛x + 3√x + 6 over 6x.
-    var things = {}, lowest = {};
-    parts.forEach(function (part) { Object.keys(part.net).forEach(function (key) { things[key] = part.net[key].arg; }); });
-    var keys = Object.keys(things);
-    var counted = parts.map(function (part) {
-      var up = {}, under = {}, q = {};
-      Object.keys(part.up).forEach(function (name) { up[name] = part.up[name]; });
-      Object.keys(part.under).forEach(function (name) { under[name] = part.under[name]; });
-      keys.forEach(function (key) {
-        var power = part.net[key] ? part.net[key].q : F(0), letter = letterOf(things[key]);
-        // The letter itself is a power of it as well, wherever it stands.
-        if (letter) { power = power.add(F((up[letter] || 0) - (under[letter] || 0))); delete up[letter]; delete under[letter]; }
-        q[key] = power;
-        if (!has(lowest, key) || power.sub(lowest[key]).n < 0n) { lowest[key] = power; }
-      });
-      return { c: part.c, up: up, under: under, q: q };
-    });
-    var top = polyOf(0), below = polyFrom([[F(1), counted[0].under]]);
-    counted.forEach(function (part) {
-      var value = polyFrom([[part.c, part.up]]);
-      keys.forEach(function (key) { value = value.mul(fnRootPower(things[key], lowest[key].n < 0n ? part.q[key].sub(lowest[key]) : part.q[key])); });
-      top = top.add(value);
-    });
-    keys.forEach(function (key) { if (lowest[key].n < 0n) { below = below.mul(fnRootPower(things[key], lowest[key].neg())); } });
-    var lower = fnLowerAll(fnW(top.div(below)));
-    return fnSize(lower) < fnSize(best) ? lower : best;
-  }
-  function fnReduce(w) {
-    w = fnW(w);
-    for (var round = 0; round < 8; round++) {
-      var next = fnW(fnPythagoras(fnRootsTogether(fnLowerAll(w))));
-      if (next === w || fnKey(next) === fnKey(w)) { return next; }
-      w = next;
-    }
-    return w;
-  }
-
-  // --- its value as a decimal, where the letters are given decimals ---
-
-  function fnDec(w, values) {
-    w = fnW(w);
-    if (w instanceof Rational) { return decDiv(fnDec(w.above, values), fnDec(w.below, values)); }
-    var total = 0n;
-    termsOf(w).forEach(function (term) {
-      var part = decOf(term[0]);
-      Object.keys(term[1]).forEach(function (name) { part = decMul(part, decPow(fnDecOf(name, values), term[1][name])); });
-      total += part;
-    });
-    return total;
-  }
-  function fnDecOf(name, values) {
-    if (has(values, name)) { return values[name]; }
-    var k = FN_KERNELS[name], out;
-    if (!k) { throw new Error(NO_DECIMAL); }
-    var at = fnDec(k.arg, values);
-    switch (k.kind) {
-      case "sin": out = decSinCos(at)[0]; break;
-      case "cos": out = decSinCos(at)[1]; break;
-      case "asin": case "acos":
-        if (at > DEC || at < -DEC) { throw new Error(NO_DECIMAL); }
-        out = at === DEC || at === -DEC ? (at > 0n ? decPi() / 2n : -decPi() / 2n) : decAtan(decDiv(at, decRoot(DEC - decMul(at, at), 2)));
-        if (k.kind === "acos") { out = decPi() / 2n - out; }
-        break;
-      case "atan": out = decAtan(at); break;
-      case "ln": out = decLn(at); break;
-      case "exp": out = decExp(k.n === "e" ? at : decMul(at, decLnOf(k.n))); break;
-      case "root": out = decRoot(at, k.n); break;
-      case "abs": out = at < 0n ? -at : at; break;
-      default:
-        if (at % DEC !== 0n) { throw new Error(NO_DECIMAL); }
-        out = (at / DEC) % 2n === 0n ? DEC : -DEC;
-    }
-    values[name] = out;
-    return out;
-  }
-
-  // --- a value put in for a letter, and the slope ---
-
-  function fnPut(w, map) {
-    w = fnW(w);
-    if (w instanceof Rational) {
-      var under = fnPut(w.below, map);
-      if (fnIsZero(under)) { throw new Error("divides by zero"); }
-      return fnW(fnPut(w.above, map).div(under));
-    }
-    var out = polyOf(0);
-    termsOf(w).forEach(function (term) {
-      var part = polyOf(term[0]);
-      Object.keys(term[1]).forEach(function (name) { part = fnW(part.mul(fnW(fnPutLetter(name, map)).pow(term[1][name]))); });
-      out = fnW(out.add(part));
-    });
-    return out;
-  }
-  function fnPutLetter(name, map) {
-    if (has(map, name)) { return map[name]; }
-    var k = FN_KERNELS[name];
-    if (!k) { return lettered(name); }
-    var arg = fnPut(k.arg, map);
-    map[name] = fnKey(arg) === fnKey(k.arg) ? lettered(name) : fnReduce(fnW(fnBuild(k.kind, arg, k.n)));
-    return map[name];
-  }
-
-  // --- how it is written ---
-
-  function fnBracketed(text) { return /\\frac/.test(text) ? "\\left(" + text + "\\right)" : "(" + text + ")"; }
-  // A function of something: \sin x, \sin 3x, \sin(x + 1), \sin\left(\frac{\pi x}{6}\right), \sin^{2} x, \ln|x|.
-  // Inside a function or under a root, what is added comes before what is taken away: 1 − x^2, and not −x^2 + 1.
-  function fnInsideTex(w) {
-    var text = fnTex(w), level = 0, starts = [];
-    if (text[0] !== "-") { return text; }
-    for (var at = 1; at < text.length - 2; at++) {
-      if (text[at] === "{" || text[at] === "(") { level += 1; } else if (text[at] === "}" || text[at] === ")") { level -= 1; }
-      else if (!level && text[at] === " " && (text[at + 1] === "+" || text[at + 1] === "-") && text[at + 2] === " ") { starts.push(at); }
-    }
-    var first = starts.filter(function (place) { return text[place + 1] === "+"; })[0];
-    if (first === undefined) { return text; }
-    var next = starts.filter(function (place) { return place > first; })[0], end = next === undefined ? text.length : next;
-    return text.slice(first + 3, end) + " - " + text.slice(1, first) + text.slice(end);
-  }
-  // The logs that are written with bars, in an antiderivative: ln|x| + C.
-  var FN_BARS = null;
-  function fnOfTex(word, arg, power, barred) {
-    arg = fnW(arg);
-    var text = fnInsideTex(arg), one = arg instanceof Poly ? fnTerm(arg) : null, names = one ? Object.keys(one[1]) : [];
-    if (one && !names.length && fnAsDecimal(one[0])) { text = decimalText(one[0]); }
-    // A fraction in front of the letter goes under the whole of it: \frac{\pi x}{6}, and not \frac{\pi}{6}x.
-    var under = !one || !names.length ? 1n : one[0] instanceof F ? one[0].d : one[0] instanceof Surd && nothing(one[0].a) ? one[0].b.d : 1n;
-    if (under !== 1n) { text = "\\frac{" + fnTex(scaledBy(arg, F(under))) + "}{" + under + "}"; }
-    var bars = !!one && names.length === 1 && one[1][names[0]] === 1 && fnIs(names[0]) && FN_KERNELS[names[0]].kind === "abs" && one[0] instanceof F && one[0].eq(1);
-    // A number of several parts stands in brackets: \ln(1 + \sqrt{2}), which is not \ln 1 + \sqrt{2}.
-    var plain = !!one && !fnHas(arg) && !/\\frac|^-/.test(text) && !(names.length && /^\d*\.\d/.test(text)) && numberPieces(one[0]).length < 2;
-    // A log of several letters stands in brackets, \ln(xy), as a log of one stands bare, \ln x.
-    if (word === "\\ln" && names.length > 1) { plain = false; }
-    if (barred && !bars) { return word + (power > 1 ? "^{" + power + "}" : "") + (/\\frac/.test(text) ? "\\left|" + text + "\\right|" : "|" + text + "|"); }
-    return word + (power > 1 ? "^{" + power + "}" : "") + (plain ? (/^\\/.test(text) ? "" : " ") + text : bars ? text : fnBracketed(text));
-  }
-  // Whether a fraction is one that is written as a decimal: 1.04 and 0.8, and not 1/2 or 3/4.
-  function fnAsDecimal(value) {
-    if (!(value instanceof F) || value.d <= 4n) { return false; }
-    var twos = value.d, places = 0;
-    while (twos % 2n === 0n) { twos /= 2n; }
-    while (twos % 5n === 0n) { twos /= 5n; }
-    if (twos !== 1n) { return false; }
-    while ((10n ** BigInt(places)) % value.d !== 0n) { places += 1; }
-    return places <= 4;
-  }
-  // A number that a power stands on: 2, 1.04, or a fraction in brackets.
-  function fnBaseTex(value) {
-    if (value.n < 0n) { return fnBracketed("-" + sizeTex(value)); }
-    if (value.d === 1n) { return String(value.n); }
-    return fnAsDecimal(value) ? decimalText(value) : "\\left(" + sizeTex(value) + "\\right)";
-  }
-  // What a number to a power is, as a fraction times a power of π: null where it is neither.
-  function fnRootParts(c, n) {
-    var up = c, tries = [0, 1, -1, 2, -2, 3, -3];
-    try { for (var i = 1; i < n; i++) { up = up.mul(c); } } catch (error) { return null; }
-    for (var at = 0; at < tries.length; at++) {
-      var pi = F(1), left = null;
-      for (var k = 0; k < Math.abs(tries[at]); k++) { pi = pi.mul(PI); }
-      try { left = tries[at] > 0 ? up.div(pi) : up.mul(pi); } catch (error) { left = null; }
-      if (left instanceof F) { return left.n > 0n ? { f: left, pi: tries[at] > 0 ? pi : F(1).div(pi), k: tries[at] } : null; }
-    }
-    return null;
-  }
-  // A number beside a root goes under it: 2√3 beside √x is 2√(3x), and 1/√π beside √A is √(A/π). What comes
-  // back is the number left in front and the number that goes under.
-  function fnUnderRoot(c, n) {
-    var parts = fnRootParts(c, n), front = F(1), under = F(1);
-    if (!parts) { return null; }
-    try {
-      primesOf(parts.f.n).forEach(function (pair) {
-        var count = Number(pair[1]);
-        front = front.mul(F(pair[0]).pow(F(Math.floor(count / n))));
-        under = under.mul(F(pair[0]).pow(F(count % n)));
-      });
-      primesOf(parts.f.d).forEach(function (pair) {
-        var count = Number(pair[1]), out = parts.k ? Math.floor(count / n) : Math.ceil(count / n);
-        // With no π a number is not left under a root below: 1/√2 is √2/2.
-        front = front.div(F(pair[0]).pow(F(out)));
-        under = parts.k ? under.div(F(pair[0]).pow(F(count % n))) : under.mul(F(pair[0]).pow(F(out * n - count)));
-      });
-    } catch (error) {
-      return null;
-    }
-    // A power of π that comes out whole stays in front: π√x, and not √(π²x).
-    var pi = parts.pi;
-    if (parts.k && parts.k % n === 0) {
-      for (var out = 0; out < Math.abs(parts.k) / n; out++) { front = parts.k > 0 ? front.mul(PI) : front.div(PI); }
-      pi = F(1);
-    }
-    if (pi instanceof F && nothing(under.sub(F(1)))) { return null; }
-    return { front: front, under: under.mul(pi) };
-  }
-  // Several logs of plain numbers as one: [[1, 2], [2, 3]], which is ln 2 + 2 ln 3, is 1 times the log of 18, and
-  // −(1/6) ln 2 stays as it is.
-  function fnLogOne(logs) {
-    var top = 0n, bottom = 1n, of = F(1);
-    logs.forEach(function (pair) { bottom = lcm(bottom, pair[0].d); });
-    logs.forEach(function (pair) { top = gcd(top, absolute(pair[0].n * (bottom / pair[0].d))); });
-    var share = F(top, bottom);
-    if (logs.every(function (pair) { return pair[0].n < 0n; })) { share = share.neg(); }
-    logs.forEach(function (pair) { of = of.mul(pair[1].pow(pair[0].div(share))); });
-    return { share: share, of: of };
-  }
-  function fnLogShort(of) { return of.n <= 1000n && of.d <= 1000n; }
-  // The logs of plain numbers among the terms are written as one: ln 2 + 2 ln 3 is ln 18.
-  function fnLogsTogether(terms) {
-    var logs = [], rest = [];
-    terms.forEach(function (term) {
-      var names = Object.keys(term.up), k = names.length === 1 && term.up[names[0]] === 1 ? FN_KERNELS[names[0]] : null;
-      var plain = !!k && k.kind === "ln" && !k.arg.letters().length && k.arg.constant() instanceof F && term.c instanceof F && !Object.keys(term.down).length && !term.piece;
-      (plain ? logs : rest).push(plain ? [term.c, k.arg.constant()] : term);
-    });
-    if (!logs.length) { return terms; }
-    var one = fnLogOne(logs);
-    // Where one log would be of a number too long to read, each stays its own: (25/32) ln 5 − (23/16) ln 2.
-    if (!fnLogShort(one.of)) { return terms; }
-    return rest.concat([{ c: one.share, up: {}, down: {}, piece: fnOfTex("\\ln", polyOf(one.of), 1) }]);
-  }
-  // One term: its number, its letters, and its kernels. down: what it is divided by, when that is one term.
-  function fnTermTex(term) {
-    var c = term.c, minus = signOfReal(c) < 0, top = [], bottom = [];
-    var exps = {}, angles = {}, rootsUp = {}, rootsDown = {}, lettersUp = [], lettersDown = [], barsUp = [], barsDown = [], laterUp = [], laterDown = [], signs = [];
-    if (minus) { c = c.neg(); }
-    function each(side, sign) {
-      Object.keys(side).sort(byLetter).forEach(function (name) {
-        var k = FN_KERNELS[name], power = side[name];
-        if (!k) { (sign > 0 ? lettersUp : lettersDown).push(powerTex(name, power)); return; }
-        switch (k.kind) {
-          case "exp": exps[k.n] = (exps[k.n] || polyOf(0)).add(k.arg.mul(F(sign * power))); break;
-          case "sin": case "cos":
-            var key = fnKey(k.arg);
-            angles[key] = angles[key] || { arg: k.arg, sin: 0, cos: 0 };
-            angles[key][k.kind] += sign * power;
-            break;
-          case "root":
-            var roots = sign > 0 ? rootsUp : rootsDown;
-            (roots[k.n] = roots[k.n] || []).push([k.arg, power]);
-            break;
-          case "alt": signs.push({ key: fnKey(k.arg), text: "(-1)^{" + fnTex(k.arg) + "}" }); break;
-          case "abs":
-            var inside = fnInsideTex(k.arg);
-            (sign > 0 ? barsUp : barsDown).push((/\\frac/.test(inside) ? "\\left|" + inside + "\\right|" : "|" + inside + "|") + (power > 1 ? "^{" + power + "}" : ""));
-            break;
-          case "ln": (sign > 0 ? laterUp : laterDown).push("1" + fnOfTex("\\ln", k.arg, power, !!FN_BARS && FN_BARS[name] === true)); break;
-          default: (sign > 0 ? laterUp : laterDown).push("2" + fnOfTex("\\arc" + k.kind.slice(1), k.arg, power));
-        }
-      });
-    }
-    each(term.up, 1);
-    each(term.down, -1);
-    // Bars beside the letters, before a root: 3x^2|y|\sqrt{2x}. Then logs, then angles, each kind in the order of its
-    // writing: never in the order they were made.
-    barsUp.sort();
-    barsDown.sort();
-    laterUp = laterUp.sort().map(function (text) { return text.slice(1); });
-    laterDown = laterDown.sort().map(function (text) { return text.slice(1); });
-    signs.sort(function (a, b) { return a.text < b.text ? -1 : a.text > b.text ? 1 : 0; });
-    // A root beside the number joins the roots of the letters: 2√3 x√x is 2x√(3x).
-    var indexes = Object.keys(rootsUp);
-    if (!(c instanceof F) && indexes.length === 1) {
-      var joined = fnUnderRoot(c, Number(indexes[0]));
-      if (joined) { rootsUp[indexes[0]].push([polyOf(joined.under), 1]); c = joined.front; }
-    }
-    // A root above and the same root below are one root of a fraction: √(2E) over √m is √(2E/m) where m is above
-    // zero. An even root joins them only where each side is one root, as the printing of a product below keeps it, and
-    // one side is never below zero: √x over √(x + 1) is not √(x/(x + 1)), which has a value at x = −2.
-    function oneRoot(pairs) {
-      var sums = pairs.filter(function (pair) { return !(pair[0] instanceof Poly) || !fnTerm(pair[0]); });
-      return !sums.length || sums.length === 1 && sums[0][0] instanceof Poly && pairs.every(function (pair) { return pair === sums[0] || !pair[0].letters().length; });
-    }
-    Object.keys(rootsDown).forEach(function (n) {
-      if (!rootsUp[n]) { return; }
-      if (Number(n) % 2 === 0 && !(oneRoot(rootsUp[n]) && oneRoot(rootsDown[n]))) { return; }
-      var signed = function (pairs) { return pairs.some(function (pair) { return !fnNeverBelow(pair[0]); }); };
-      if (Number(n) % 2 === 0 && signed(rootsUp[n]) && signed(rootsDown[n])) { return; }
-      var under = rootsDown[n].reduce(function (product, pair) { return fnMul(product, fnInt(pair[0], pair[1])); }, polyOf(1));
-      rootsUp[n].push([fnDiv(polyOf(1), under), 1]);
-      delete rootsDown[n];
-    });
-    var powers = [];
-    // Powers of e are one power. Powers of numbers with the same thing in the power are one number to it:
-    // 2^n · 13^n / 5^{2n} is 1.04^n.
-    Object.keys(exps).forEach(function (base) {
-      var power = exps[base];
-      if (power instanceof Poly && !termsOf(power).length) { return; }
-      if (base === "e") {
-        // A log in the power is the base of a power: e^{n ln r} is r^n, and e^{t ln(r + 1)} is (r + 1)^t.
-        var bases = {}, kept = polyOf(0);
-        if (power instanceof Poly) {
-          termsOf(power).forEach(function (term) {
-            var logs = Object.keys(term[1]).filter(function (name) { return fnIs(name) && FN_KERNELS[name].kind === "ln"; }), rest = {};
-            if (logs.length !== 1 || term[1][logs[0]] !== 1) { kept = kept.add(polyFrom([term])); return; }
-            Object.keys(term[1]).forEach(function (name) { if (name !== logs[0]) { rest[name] = term[1][name]; } });
-            bases[logs[0]] = (bases[logs[0]] || polyOf(0)).add(polyFrom([[term[0], rest]]));
-          });
-          Object.keys(bases).sort().forEach(function (name) {
-            var of = FN_KERNELS[name].arg, one = of instanceof Poly ? fnTerm(of) : null, names = one ? Object.keys(one[1]) : [];
-            var letter = !!one && names.length === 1 && one[1][names[0]] === 1 && !fnIs(names[0]) && one[0] instanceof F && one[0].eq(1);
-            // The letter itself beside its power goes into the power: r^n over r is r^{n − 1}.
-            if (letter) {
-              [[term.up, lettersUp, 1], [term.down, lettersDown, -1]].forEach(function (side) {
-                var times = side[0][names[0]] || 0, at = times ? side[1].indexOf(powerTex(names[0], times)) : -1;
-                if (at >= 0) { side[1].splice(at, 1); bases[name] = bases[name].add(polyOf(side[2] * times)); }
-              });
-            }
-            powers.push({ text: (letter ? powerTex(names[0], 1) : fnBracketed(fnTex(of))) + "^{" + fnTex(fnW(bases[name])) + "}", e: true });
-          });
-          power = fnW(kept);
-          if (!termsOf(power).length) { return; }
-        }
-        powers.push({ text: power instanceof Poly && !power.letters().length && nothing(power.constant().sub(F(1))) ? "e" : "e^{" + fnTex(power) + "}", e: true });
-        return;
-      }
-      var content = power instanceof Poly ? fnContent(power) : F(1), unit = power instanceof Poly ? scaledBy(power, F(1).div(content)) : power;
-      if (fnBelowZero(unit)) { unit = unit.neg(); content = content.neg(); }
-      var whole = content.d === 1n && absolute(content.n) <= 60n, key = whole ? fnKey(unit) : base + " alone";
-      var group = powers.filter(function (one) { return one.key === key; })[0];
-      if (!group) { group = { key: key, base: F(1), unit: whole ? unit : power }; powers.push(group); }
-      group.base = group.base.mul(F(BigInt(base)).pow(whole ? content : F(1)));
-    });
-    powers.sort(function (a, b) { return (a.e ? 1 : 0) - (b.e ? 1 : 0); });
-    // (−1)^n beside 2^n is (−2)^n.
-    signs = signs.filter(function (sign) {
-      var group = powers.filter(function (one) { return !one.e && one.key === sign.key; })[0];
-      if (group) { group.base = group.base.neg(); }
-      return !group;
-    }).map(function (sign) { return sign.text; });
-    // A fraction in front of the one power left is put into the power: (5/2) · 2^n is 5 · 2^{n − 1}.
-    var numbered = powers.filter(function (one) { return !one.e; });
-    // A whole number in front that is a power of the base goes into the power: 2 · 2^n is 2^{n + 1}.
-    if (numbered.length === 1 && c instanceof F && c.d === 1n && c.n > 1n && numbered[0].base.d === 1n && numbered[0].base.n > 1n && numbered[0].unit instanceof Poly && !fnHas(numbered[0].unit)) {
-      var left = c.n, times = 0;
-      while (left % numbered[0].base.n === 0n) { left /= numbered[0].base.n; times += 1; }
-      if (left === 1n) { c = F(1); numbered[0].unit = numbered[0].unit.add(polyOf(times)); }
-    }
-    if (numbered.length === 1 && c instanceof F && c.d !== 1n && numbered[0].unit instanceof Poly && !fnHas(numbered[0].unit)) {
-      for (var back = 1; back <= 6; back++) {
-        var moved = c.mul(numbered[0].base.pow(F(back)));
-        if (moved.d === 1n) {
-          c = moved;
-          if (c.n < 0n) { c = c.neg(); minus = !minus; }
-          numbered[0].unit = numbered[0].unit.sub(polyOf(back));
-          break;
-        }
-      }
-    }
-    var powerTexts = powers.map(function (one) { return one.e ? one.text : fnBaseTex(one.base) + "^{" + fnTex(one.unit) + "}"; });
-    // Under one root: what is one term each is multiplied out, x^2y, and a sum to a power keeps its brackets. An odd
-    // root of a product is the product of the roots, so all go under one. An even root is not: √x √(x + 1) is not
-    // √(x^2 + x), which has a value at x = −2. There each sum has its own root, and a number joins one: √(2x + 2).
-    function radicals(roots) {
-      var out = [];
-      Object.keys(roots).sort(function (a, b) { return a - b; }).forEach(function (n) {
-        var groups = [roots[n]];
-        // A root above and below already joined into one root of a fraction stays one: √(x/(x + 1)).
-        if (Number(n) % 2 === 0 && roots[n].every(function (pair) { return pair[0] instanceof Poly; })) {
-          var terms = roots[n].filter(function (pair) { return fnTerm(pair[0]); }), sums = roots[n].filter(function (pair) { return !fnTerm(pair[0]); });
-          var number = terms.every(function (pair) { return !(pair[0] instanceof Poly) || !pair[0].letters().length; });
-          groups = sums.map(function (pair) { return [pair]; }).sort(function (a, b) { var p = fnTex(a[0][0]), q = fnTex(b[0][0]); return p < q ? -1 : p > q ? 1 : 0; });
-          // Roots of terms join only where the one root reads back as them: √2 √x is √(2x), and √x √y is not √(xy),
-          // which has a value at x = y = −1.
-          var lettered = terms.filter(function (pair) { return pair[0] instanceof Poly && pair[0].letters().length; });
-          if (lettered.length > 1) {
-            var apart = polyOf(1), whole = polyOf(1);
-            lettered.forEach(function (pair) { apart = apart.mul(fnKernel("root", pair[0], Number(n)).pow(pair[1])); whole = whole.mul(pair[0].pow(pair[1])); });
-            if (fnKey(fnRootWhole(whole, Number(n))) !== fnKey(apart)) {
-              var numbers = terms.filter(function (pair) { return lettered.indexOf(pair) < 0; });
-              groups = lettered.map(function (pair, at) { return at ? [pair] : numbers.concat([pair]); }).concat(groups);
-              number = null;
-            }
-          }
-          if (number === null) { /* each root of letters is its own */ } else if (!groups.length) { groups = [terms]; } else if (number) { groups[0] = terms.concat(groups[0]); } else { groups.unshift(terms); }
-        }
-        groups.forEach(function (group) {
-          var plain = polyOf(1), raised = [];
-          group.forEach(function (pair) {
-            if (pair[1] > 1 && !fnTerm(pair[0])) { raised.push("(" + fnTex(pair[0]) + ")^{" + pair[1] + "}"); } else { plain = fnMul(plain, fnInt(pair[0], pair[1])); }
-          });
-          var first = fnInsideTex(plain), lone = plain instanceof Poly && !plain.letters().length && nothing(plain.constant().sub(F(1)));
-          if (raised.length && !lone && !fnTerm(plain)) { first = "(" + first + ")"; }
-          out.push("\\sqrt" + (Number(n) === 2 ? "" : "[" + n + "]") + "{" + (raised.length && lone ? "" : first) + raised.sort().join("") + "}");
-        });
-      });
-      return out;
-    }
-    var trig = [];
-    Object.keys(angles).sort().forEach(function (key) {
-      var a = angles[key].sin, b = angles[key].cos, tans = 0, cots = 0;
-      if (a > 0 && b < 0) { tans = Math.min(a, -b); a -= tans; b += tans; }
-      if (a < 0 && b > 0) { cots = Math.min(-a, b); a += cots; b -= cots; }
-      [["\\sin", a], ["\\cos", b], ["\\sec", -b], ["\\csc", -a], ["\\tan", tans], ["\\cot", cots]].forEach(function (pair) {
-        if (pair[1] > 0) { trig.push(fnOfTex(pair[0], angles[key].arg, pair[1])); }
-      });
-    });
-    var below = lettersDown.concat(barsDown, radicals(rootsDown), laterDown), front = "";
-    var pieces = term.piece ? [term.piece] : lettersUp.concat(barsUp, signs, powerTexts, radicals(rootsUp), laterUp, trig);
-    if (c instanceof F) {
-      if (below.length) {
-        if (c.d !== 1n) { below.unshift(String(c.d)); }
-        front = c.n === 1n && pieces.length ? "" : String(c.n);
-      } else {
-        front = c.eq(1) && pieces.length ? "" : sizeTex(c);
-      }
-    } else {
-      // Over a bottom, what the number is divided by goes down with it: \sqrt{2} over 2\sqrt{x}.
-      if (below.length) {
-        var over = 1n;
-        numberPieces(c).forEach(function (piece) { if (piece.size) { over = over * piece.size.d / gcd(over, piece.size.d); } });
-        if (over > 1n) { c = c.mul(F(over)); below.unshift(String(over)); }
-      }
-      front = tex(c);
-      // A number of several parts stands in brackets before what it multiplies: one fraction is its own bracket.
-      var level = 0, apart = false;
-      for (var at = 0; at < front.length; at++) {
-        if (front[at] === "{" || front[at] === "(") { level += 1; } else if (front[at] === "}" || front[at] === ")") { level -= 1; }
-        else if (!level && at && front[at] === " " && (front[at + 1] === "+" || front[at + 1] === "-")) { apart = true; }
-      }
-      if ((pieces.length || (minus && !below.length)) && apart) { front = "(" + front + ")"; }
-    }
-    function join(list) {
-      return list.reduce(function (text, piece) {
-        if (!text) { return piece; }
-        // A whole number stands against a fraction in brackets: 27(2/3)^n.
-        if (/^\d+$/.test(text) && /^\\left\(\\frac/.test(piece)) { return text + piece; }
-        if (/^(?:\d|\(-1\)|\\left\(\\frac)/.test(piece)) { return text + " \\cdot " + piece; }
-        // A function of a bare number is closed off before the next function: \ln(3)\sin x, which is not the
-        // log of 3 sin x.
-        var bare = /^([\s\S]*\\[A-Za-z]+(?:_\{[^{}]*\})?(?:\^\{[^{}]*\})?) ?([\d.]+)$/.exec(text) ||
-          /^([\s\S]*\\(?:ln|log)(?:_\{[^{}]*\})?(?:\^\{[^{}]*\})?) ?((?:\\[A-Za-z]+|[A-Za-z])(?:_\{?\w+\}?)?)$/.exec(text);
-        if (bare && /^\\(?!sqrt|left|frac)[A-Za-z]/.test(piece)) { return bare[1] + "(" + bare[2] + ")" + piece; }
-        return text + (/\\[A-Za-z]+$/.test(text) && /^[A-Za-z]/.test(piece) ? " " : "") + piece;
-      }, "");
-    }
-    var above = join((front ? [front] : []).concat(pieces));
-    return { minus: minus, text: below.length ? "\\frac{" + (above || "1") + "}{" + join(below) + "}" : above, stacked: below.length > 0 };
-  }
-  function fnSumTex(terms) {
-    if (!terms.length) { return "0"; }
-    var made = fnLogsTogether(terms).map(function (term) {
-      var one = fnTermTex(term), names = Object.keys(term.up).concat(Object.keys(term.down));
-      one.constant = !names.length && !term.piece;
-      one.degree = Object.keys(term.up).reduce(function (total, name) { return total + (fnIs(name) ? 0 : term.up[name]); }, 0);
-      one.kernels = names.filter(fnIs).length + (term.piece ? 1 : 0);
-      return one;
-    });
-    made.sort(function (a, b) {
-      if (a.constant !== b.constant) { return a.constant ? 1 : -1; }
-      if (a.degree !== b.degree) { return b.degree - a.degree; }
-      if (a.kernels !== b.kernels) { return a.kernels - b.kernels; }
-      return a.text < b.text ? -1 : a.text > b.text ? 1 : 0;
-    });
-    // What is taken away does not come first when something is added: 1 − ln x, and not −ln x + 1.
-    if (made[0].minus) {
-      var added = made.filter(function (one) { return !one.minus; })[0];
-      if (added) { made.splice(made.indexOf(added), 1); made.unshift(added); }
-    }
-    return made.map(function (one, i) { return (i ? (one.minus ? " - " : " + ") : one.minus ? "-" : "") + one.text; }).join("");
-  }
-  function fnTermsOf(p, bottom) {
-    var out = [];
-    termsOf(p).forEach(function (term) {
-      var c = bottom ? term[0].div(bottom[0]) : term[0], down = bottom ? bottom[1] : {};
-      // A number of two parts standing alone is two terms: 8 − 16√2, and not one term to put a sign before.
-      if (c instanceof Surd && !nothing(c.a) && !nothing(c.b) && !Object.keys(term[1]).length && !Object.keys(down).length) {
-        out.push({ c: c.a, up: {}, down: {} }, { c: c.sub(c.a), up: {}, down: {} });
-      } else {
-        // What a term has above and below goes from both.
-        var up = {}, under = {};
-        Object.keys(term[1]).forEach(function (name) { var left = term[1][name] - (down[name] || 0); if (left > 0) { up[name] = left; } });
-        Object.keys(down).forEach(function (name) { var left = down[name] - (term[1][name] || 0); if (left > 0) { under[name] = left; } });
-        out.push({ c: c, up: up, down: under });
-      }
-    });
-    return out;
-  }
-  // A log in another base: ln 5 over ln 3 is \log_{3} 5, and ln x over ln 10 is \log x. null where it is not one.
-  function fnLogBase(w) {
-    var under = [], numbers = [], others = [];
-    function numberLog(term) {
-      var names = Object.keys(term[1]), k = names.length === 1 && term[1][names[0]] === 1 ? FN_KERNELS[names[0]] : null;
-      return !!k && k.kind === "ln" && !k.arg.letters().length && k.arg.constant() instanceof F && term[0] instanceof F ? k.arg.constant() : null;
-    }
-    if (!termsOf(w.below).every(function (term) { var of = numberLog(term); if (of) { under.push([term[0], of]); } return !!of; })) { return null; }
-    var bottom = fnLogOne(under), base = bottom.of;
-    if (base.d !== 1n || base.n < 2n) { return null; }
-    var fits = termsOf(w.above).every(function (term) {
-      var mine = Object.keys(term[1]).filter(function (name) { return fnIs(name) && FN_KERNELS[name].kind === "ln"; }), up = {}, of = numberLog(term);
-      if (mine.length !== 1 || term[1][mine[0]] !== 1) { return false; }
-      if (of) { numbers.push([term[0].div(bottom.share), of]); return true; }
-      Object.keys(term[1]).forEach(function (name) { if (name !== mine[0]) { up[name] = term[1][name]; } });
-      others.push({ c: term[0].div(bottom.share), up: up, down: {}, piece: null, of: FN_KERNELS[mine[0]].arg });
-      return true;
-    });
-    if (!fits) { return null; }
-    function word(b) { return b.n === 10n ? "\\log" : "\\log_{" + b.n + "}"; }
-    var out = others.map(function (term) { return { c: term.c, up: term.up, down: {}, piece: fnOfTex(word(base), term.of, 1) }; });
-    if (numbers.length) {
-      var one = fnLogOne(numbers), share = one.share, times = null, power = F(1);
-      // The log of a power of the base is a number: \log_{2} 8 is 3.
-      for (var j = 0; j <= 40 && times === null; j++) {
-        if (power.eq(one.of)) { times = j; } else if (F(1).div(power).eq(one.of)) { times = -j; }
-        power = power.mul(base);
-      }
-      if (times !== null) {
-        if (times) { out.push({ c: share.mul(F(times)), up: {}, down: {} }); }
-      } else {
-        // A share of a log is the log in a higher base: a third of \log_{2} 12 is \log_{8} 12.
-        var raised = !others.length && share.n > 0n && share.d > 1n && share.d <= 12n ? base.pow(F(share.d)) : null;
-        if (raised && raised.n <= 1000000n) { base = raised; share = F(share.n); }
-        out.push({ c: share, up: {}, down: {}, piece: fnOfTex(word(base), polyOf(one.of), 1) });
-      }
-    }
-    return fnSumTex(out);
-  }
-  function fnTex(w) {
-    w = fnW(w);
-    // With no function in it, it is written as any polynomial or fraction of them is.
-    if (!fnHas(w)) { return w.tex(); }
-    if (!(w instanceof Rational)) { return fnSumTex(fnTermsOf(w)); }
-    var base = fnLogBase(w);
-    if (base !== null) { return base; }
-    // A bottom that is a number below zero turns its sign and the top's: ln 2 over ln 1.04, and not −ln 2 over ln(25/26).
-    if (!Object.keys(fnLetters(w.below, {})).length) {
-      var below = null;
-      try { below = fnDec(w.below, {}); } catch (error) { below = null; }
-      if (below !== null && below < 0n) { w = new Rational(fnW(w.above.neg()), fnW(w.below.neg())); }
-    }
-    var bottom = fnTerm(w.below);
-    if (bottom) {
-      // A bottom of one term goes into each term above where there is one term, or where fewer than half of them
-      // are left as fractions: ln(x + 1) − ln x − 1/x, and (1 − ln x) over x^2 stays one fraction.
-      var terms = fnTermsOf(w.above, bottom);
-      if (terms.length === 1 || terms.filter(function (term) { return fnTermTex(term).stacked; }).length * 2 < terms.length) { return fnSumTex(terms); }
-    }
-    var top = fnTex(w.above);
-    // Where every term above is taken away, the minus sign goes in front of the fraction.
-    if (/^-/.test(top)) {
-      var turned = fnTex(fnW(w.above.neg()));
-      if (termsOf(w.above).length === 1) { return "-\\frac{" + top.slice(1) + "}{" + fnTex(w.below) + "}"; }
-      if (!/^-/.test(turned) && fnInsideTex(w.above) === top) { return "-\\frac{" + turned + "}{" + fnTex(w.below) + "}"; }
-    }
-    return "\\frac{" + top + "}{" + fnTex(w.below) + "}";
-  }
-
-  // --- the same thing, told by value ---
-
-  function fnLetters(w, found) {
-    w.letters().forEach(function (name) { if (fnIs(name)) { fnLetters(FN_KERNELS[name].arg, found); } else { found[name] = true; } });
-    return found;
-  }
-  // Exact changes of argument used only when comparing two answers. Leave
-  // the teacher's chosen phase and frequency intact when printing the key.
-  function fnAngleIdentity(k) {
-    var w = k.arg, kind = k.kind, sign = 1;
-    if (w instanceof Poly) {
-      var c = w.constant();
-      if (c instanceof Surd && c.unit === "pi" && !c.a.n) {
-        var shift = c.b.mul(2);
-        if (shift.d === 1n) {
-          var n = Number((shift.n % 4n + 4n) % 4n);
-          sign = (kind === "cos" ? [1,-1,-1,1] : [1,1,-1,-1])[n];
-          if (n % 2) { kind = kind === "cos" ? "sin" : "cos"; }
-          w = w.sub(c);
-        }
-      }
-      var term = fnTerm(w);
-      if (term && w.degree() === 1 && term[0] instanceof F && absolute(term[0].n) === 2n && term[0].d === 1n) {
-        var half = w.div(2), cosine = fnAngle("cos",half);
-        return kind === "sin" ? fnAngle("sin",half).mul(cosine).mul(2*sign) : cosine.pow(2).mul(2).sub(1).mul(sign);
-      }
-    }
-    return fnAngle(kind,w).mul(sign);
-  }
-  // Use the numerator of a difference. Merge products of exponentials
-  // with the same base before testing every remaining coefficient for zero.
-  function fnIdentity(p, upToConstant) {
-    if (p instanceof Rational) {
-      if (p.below.degree()) { upToConstant = false; }
-      p = p.above;
-    }
-    // Up to a constant, a log or a sine of a number is a number: ln|2x| and ln|x| differ by ln 2.
-    function constant(w) { return !Object.keys(fnLetters(w, {})).length; }
-    if (!termsOf(p).length || (upToConstant === true && constant(p))) { return true; }
-    if (!fnHas(p) || termsOf(p).length > 128) { return false; }
-    var out = polyOf(0), work = 0;
-    function times(a,b) {
-      work += fnTermCount(a) * fnTermCount(b);
-      if (work > 4096) { throw new Error("Identity exceeds the work limit."); }
-      return fnMul(a,b);
-    }
-    termsOf(p).forEach(function (term) {
-      var powers = {}, exps = {}, rest = polyOf(term[0]);
-      Object.keys(term[1]).forEach(function (name) {
-        var k = FN_KERNELS[name], power = term[1][name];
-        if (k && k.kind === "exp") {
-          exps[k.n] = fnAdd(exps[k.n] || polyOf(0),fnMul(k.arg,polyOf(power)));
-        } else if (k && (k.kind === "sin" || k.kind === "cos") && power <= 12) {
-          var angle = fnAngleIdentity(k);
-          for (var i = 0; i < power; i++) { rest = times(rest,angle); }
-        } else { powers[name] = power; }
-      });
-      Object.keys(exps).forEach(function (base) { rest = times(rest,fnExpOf(base,exps[base])); });
-      out = fnAdd(out,times(rest,polyFrom([[F(1),powers]])));
-    });
-    out = fnReduce(out);
-    return out instanceof Poly && (!termsOf(out).length || (upToConstant === true && constant(out)));
-  }
-  function fnSame(a, b) {
-    try { return fnIdentity(fnReduce(fnSub(a,b))); }
-    catch (error) { return false; }
-  }
-
-  // --- what a check does with one ---
-
-  Fn.prototype.tex = function () { return fnTex(this.whole); };
-  Fn.prototype.letters = function () { return Object.keys(fnLetters(this.whole, {})).sort(byLetter); };
-  ["add", "sub", "mul", "div"].forEach(function (op) {
-    Fn.prototype[op] = function (o) { return fnOut(fnW(this.whole)[op](fnWhole(o, op))); };
-  });
-  Fn.prototype.neg = function () { return fnOut(this.whole.neg()); };
-  Fn.prototype.pow = function (power) { return fnOut(fnPower(this, power)); };
-  Fn.prototype.eq = function (o) { try { return fnSame(this.whole, fnWhole(o)); } catch (error) { return false; } };
-  Fn.prototype.top = function () { return fnOut(this.whole instanceof Rational ? this.whole.above : this.whole); };
-  Fn.prototype.bottom = function () { return fnOut(this.whole instanceof Rational ? this.whole.below : polyOf(1)); };
-  // A number with a log, e or the sine of 1 in it, as a decimal.
-  Fn.prototype.toNumber = function () {
-    if (this.letters().length) { throw new Error("This has the letter " + this.letters()[0] + " in it, so it is not one number. Give the letter a value first, with .at()."); }
-    return fnPlain(fnDec(this.whole, {}));
-  };
-  if (typeof Symbol !== "undefined" && Symbol.toPrimitive) { Fn.prototype[Symbol.toPrimitive] = lettersOnly; }
-
-  // What a check calls. Each takes a number, as before, or an expression with a letter in it.
-  function fnLettered(x) { return x instanceof Fn || x instanceof Rational || (x instanceof Poly && x.letters().length > 0); }
-  var E = new Fn(fnKernel("exp", polyOf(1), "e"));
-  // pow(2, P("n")) is 2^n, pow(P("x"), F(1, 2)) is √x, and pow(E, x) is e^x.
-  function fnPow(base, power) {
-    if (base === undefined || power === undefined) { throw new Error("pow takes what is raised and then its power: pow(2, P(\"n\")) is 2^n."); }
-    return fnOut(fnPower(base, power));
-  }
-
-  // --- a stated answer ---
-
-  // What a tree read from text comes to, as a whole. e: the letter e is the number e.
-  function fnOfNode(node, e) {
-    function of(part) { return fnW(fnOfNode(part, e)); }
-    switch (node.t) {
-      case "num": return polyOf(node.v);
-      case "sym": return node.v === "e" && e ? E.whole : lettered(node.v);
-      case "pi": return polyOf(PI);
-      case "sqrt": return fnRootWhole(of(node.a), node.n || 2);
-      case "neg": return of(node.a).neg();
-      case "+": return of(node.a).add(of(node.b));
-      case "-": return of(node.a).sub(of(node.b));
-      case "*": return of(node.a).mul(of(node.b));
-      case "/": return of(node.a).div(of(node.b));
-      case "^": return fnPower(of(node.a), of(node.b));
-      case "abs": return fnAbsWhole(of(node.a));
-      case "fn":
-        if (node.f === "log") { return fnLnWhole(of(node.a)).div(fnLnWhole(node.base ? of(node.base) : polyOf(10))); }
-        if (node.f === "ln") { return fnLnWhole(of(node.a)); }
-        if (node.f === "exp") { return fnExpOf("e", of(node.a)); }
-        return node.f.charAt(0) === "a" ? fnAngle(node.f, of(node.a)) : fnTrigWhole(node.f, of(node.a));
-      default: throw new Error("cannot tell what this is");
-    }
-  }
-  function fnTermCount(w) { w = fnW(w); return w instanceof Rational ? termsOf(w.above).length + termsOf(w.below).length : termsOf(w).length; }
-  // Whether a fraction is not in lowest terms: something with a letter or a function in it goes out of both.
-  function fnCancels(top, bottom) {
-    if (!bottom.letters().length) { return false; }
-    var value = fnW(top.div(bottom)), left = value instanceof Rational ? value.below : polyOf(1);
-    return fnW(bottom.div(left)).letters().length > 0;
-  }
-  // A number that is one root with nothing brought out from under it: √3, and not 2√3.
-  function fnBareRoot(c, n) {
-    if (c instanceof F) { return c.eq(1); }
-    var parts = fnRootParts(c, n);
-    // A fraction stays under a root only with π in it, as in √(A/π).
-    if (!parts || (!parts.k && parts.f.d !== 1n)) { return false; }
-    try {
-      return primesOf(parts.f.n).concat(primesOf(parts.f.d)).every(function (pair) { return Number(pair[1]) < n; });
-    } catch (error) {
-      return false;
-    }
-  }
-  // Whether something is left to do in a stated answer: a number not worked out, like terms not combined, a
-  // factor left under a root, a fraction not in lowest terms, a function of a number that has a plain value, or
-  // two factors that cancel, as in sin x cot x.
-  function fnLeftToDo(node, e) {
-    function whole(part) { return fnReduce(fnW(fnOfNode(part, e))); }
-    function number(part) {
-      return part.t === "num" || part.t === "pi" || ((part.t === "sqrt" || part.t === "neg") && number(part.a)) ||
-        (["+", "-", "*", "/", "^"].indexOf(part.t) >= 0 && number(part.a) && number(part.b));
-    }
-    function plain(w) { return w instanceof Poly && !w.letters().length && w.constant() instanceof F; }
-    function listed(part, marks, out) {
-      if (marks.indexOf(part.t) >= 0 && part.b) { listed(part.a, marks, out); listed(part.b, marks, out); } else if (part.t === "neg" && marks === "+-") { listed(part.a, marks, out); } else { out.push(part); }
-      return out;
-    }
-    function sides(w) { return w instanceof Rational ? [w.above, w.below] : [w, polyOf(1)]; }
-    // The log of a plain number, times a fraction, over what it is divided by: "" where it is not that.
-    function numberLog(w) {
-      var pair = sides(w);
-      var fits = termsOf(pair[0]).length > 0 && termsOf(pair[0]).every(function (term) {
-        var names = Object.keys(term[1]);
-        return term[0] instanceof F && names.length === 1 && term[1][names[0]] === 1 && fnIs(names[0]) && FN_KERNELS[names[0]].kind === "ln" && !FN_KERNELS[names[0]].arg.letters().length;
-      });
-      return fits ? "over " + fnKey(pair[1]) : "";
-    }
-    // A product or a quotient that is one term, written with more sines, cosines and their kin than it needs:
-    // csc x cos x is cot x, and sin x over cos x is tan x. The question restated is not its answer.
-    function words(part) {
-      if (!part || typeof part !== "object") { return 0; }
-      var here = part.t === "fn" && ["sin", "cos", "tan", "sec", "csc", "cot"].indexOf(part.f) >= 0 ? 1 : 0;
-      return here + words(part.a) + words(part.b) + words(part.base);
-    }
-    function wordy(part) {
-      var stated = words(part);
-      if (stated < 2) { return false; }
-      var w = whole(part);
-      if (!fnTerm(w instanceof Rational ? w.above : w) || (w instanceof Rational && !fnTerm(w.below))) { return false; }
-      return stated > (fnTex(w).match(/\\(?:sin|cos|tan|sec|csc|cot)(?![A-Za-z])/g) || []).length;
-    }
-    function left(part) {
-      var i, j;
-      if (number(part)) { try { return !sumWrittenOut(part); } catch (error) { return true; } }
-      switch (part.t) {
-        case "sym": return false;
-        case "neg": return left(part.a);
-        case "sqrt":
-          if (left(part.a)) { return true; }
-          // Nothing comes out from under it: its root is one term with no number and no letter in front.
-          // A fraction of letters may stand under one root, √(2E/m): one such term over another.
-          var index = part.n || 2, rooted = fnW(fnRootWhole(whole(part.a), index));
-          var made = fnTerm(rooted instanceof Rational ? rooted.above : rooted), under = rooted instanceof Rational ? fnTerm(rooted.below) : [F(1), {}];
-          var bare = function (powers) {
-            return Object.keys(powers).every(function (name) {
-              var k = FN_KERNELS[name];
-              return !!k && (k.kind === "exp" || (k.kind === "root" && k.n === index && powers[name] < index));
-            });
-          };
-          var front = null;
-          try { front = made && under ? made[0].div(under[0]) : null; } catch (error) { front = null; }
-          return !(front && fnBareRoot(front, index) && bare(made[1]) && bare(under[1]));
-        case "fn": case "abs":
-          if (left(part.a) || (part.base && left(part.base))) { return true; }
-          return !fnHas(whole(part));
-        case "^":
-          if (left(part.a) || left(part.b)) { return true; }
-          if (part.b.t === "num" && part.b.v.eq(1)) { return true; }
-          if (part.a.t === "sqrt" && part.b.t === "num" && part.b.v.d === 1n && part.b.v.n >= BigInt(part.a.n || 2)) { return true; }
-          // A size to an even power is the power with no bars: |x|² is x².
-          if (part.a.t === "abs" && part.b.t === "num" && part.b.v.d === 1n && part.b.v.n >= 2n && part.b.v.n % 2n === 0n) { return true; }
-          return part.a.t === "sym" && part.a.v === "e" && e && !fnHas(whole(part));
-        case "+": case "-":
-          var terms = listed(part, "+-", []);
-          if (terms.some(left)) { return true; }
-          var values = terms.map(whole), logs = {};
-          for (i = 0; i < values.length; i++) {
-            if (values[i] instanceof Poly && !termsOf(values[i]).length) { return true; }
-            for (j = i + 1; j < values.length; j++) { if (plain(fnReduce(fnW(values[i].div(values[j]))))) { return true; } }
-            var log = numberLog(values[i]);
-            if (log) { (logs[log] = logs[log] || []).push(values[i]); }
-          }
-          // The logs of plain numbers go together, ln 2 + ln 3 is ln 6, unless the one log would be of a number too
-          // long to read: the key keeps those apart as well.
-          return Object.keys(logs).some(function (key) {
-            if (logs[key].length < 2) { return false; }
-            var pairs = [];
-            logs[key].forEach(function (value) {
-              termsOf(sides(value)[0]).forEach(function (term) { pairs.push([term[0], FN_KERNELS[Object.keys(term[1])[0]].arg.constant()]); });
-            });
-            return fnLogShort(fnLogOne(pairs).of);
-          });
-        case "*":
-          var factors = listed(part, "*", []);
-          if (factors.some(left)) { return true; }
-          if (wordy(part)) { return true; }
-          // A 1 that multiplies is left to drop: 1 · cos x.
-          if (factors.some(function (factor) { return factor.t === "num" && factor.v.eq(1); })) { return true; }
-          var made_ = factors.map(whole), keys = made_.map(fnKey), above = polyOf(1), below = polyOf(1);
-          if (keys.some(function (key, at) { return keys.indexOf(key) !== at; })) { return true; }
-          if (factors.filter(function (factor, at) { return number(factor) && plain(made_[at]); }).length > 1) { return true; }
-          made_.forEach(function (one) { above = above.mul(sides(one)[0]); below = below.mul(sides(one)[1]); });
-          return fnCancels(fnW(above), fnW(below));
-        case "/":
-          if (left(part.a) || left(part.b)) { return true; }
-          if (wordy(part)) { return true; }
-          var top = sides(whole(part.a)), bottom = sides(whole(part.b));
-          // Lowest terms: the two share no number, and nothing with a letter or a function in it.
-          // A π beside a number does not hide the number: 2V over 2πh shares the 2. And a π that every term above
-          // and below has is shared too. What comes back: the number every term shares, and the fewest π's a term has.
-          var shared = function (p) {
-            var terms = termsOf(p), out = [], fewest = 9, times = [0, -1, 1, -2, 2];
-            var tries = [F(1), PI, F(1).div(PI), PI.mul(PI), F(1).div(PI.mul(PI))];
-            for (var at = 0; at < terms.length; at++) {
-              var c = terms[at][0], found = null;
-              for (var k = 0; k < tries.length && !found; k++) {
-                try { var part = c.mul(tries[k]); if (part instanceof F) { found = part; fewest = Math.min(fewest, times[k]); } } catch (error) { found = null; }
-              }
-              if (!found) {
-                // A root beside a number does not hide the number either: 2 over 2√(2x) shares the 2. Each part of
-                // such a number counts by the fraction in front of it.
-                var pieces = c instanceof F ? [] : numberPieces(c);
-                if (!pieces.length || pieces.some(function (piece) { return !piece.size; })) { return null; }
-                pieces.forEach(function (piece, nth) { var marked = { }; marked["⟦part " + at + " " + nth + "⟧"] = 1; out.push([piece.size, marked]); });
-                fewest = Math.min(fewest, 0);
-                continue;
-              }
-              out.push([found, terms[at][1]]);
-            }
-            return out.length ? { number: fnContent(polyFrom(out)), pi: fewest } : null;
-          };
-          if (fnKey(top[1]) === fnKey(bottom[1])) {
-            var mine = shared(top[0]), theirs = shared(bottom[0]);
-            if (mine && theirs && mine.number.d === 1n && theirs.number.d === 1n && gcd(mine.number.n, theirs.number.n) > 1n) { return true; }
-            if (mine && theirs && mine.pi > 0 && theirs.pi > 0) { return true; }
-          }
-          // One log over another in base 10 is over the same thing above and below, which is no fault.
-          if (fnKey(top[1]) === fnKey(bottom[1])) { return fnCancels(top[0], bottom[0]); }
-          return fnCancels(fnW(top[0].mul(bottom[1])), fnW(top[1].mul(bottom[0])));
-        default: return false;
-      }
-    }
-    return left(node);
-  }
-  // A stated answer is the one a check worked out when the two have the same value, nothing is left to do in it,
-  // and it has no more terms than the worked one: sin²x and not 1 − cos²x. names: letters with marks, as f(x).
-  function fnStated(text, mine, names) {
-    var tree = readMath(text, names), e = Object.keys(fnLetters(mine, {})).indexOf("e") < 0, raw = fnW(fnOfNode(tree, e));
-    return { tree: tree, e: e, raw: raw, whole: fnReduce(raw) };
-  }
-  function fnMatches(text, mine) {
-    try {
-      var stated = fnStated(text, mine);
-      return fnSame(stated.whole, mine) && !fnLeftToDo(stated.tree, stated.e) && fnTermCount(stated.raw) <= fnTermCount(mine);
-    } catch (error) {
-      return false;
-    }
-  }
-  Fn.prototype.matches = function (text) { return fnMatches(text, this.whole); };
-
-  // --- calculus: antiderivatives, areas and limits ---
-
-  // Thrown inside when a way of working does not fit, so that the next way is tried.
-  var FN_PAST = "past what is worked out here";
-  function fnPast() { return new Error(FN_PAST); }
-  function fnAdd(a, b) { return fnW(fnW(a).add(fnW(b))); }
-  function fnSub(a, b) { return fnW(fnW(a).sub(fnW(b))); }
-  function fnMul(a, b) { return fnW(fnW(a).mul(fnW(b))); }
-  function fnDiv(a, b) { return fnW(fnW(a).div(fnW(b))); }
-  function fnInt(w, power) { return power === 0 ? polyOf(1) : power === 1 ? fnW(w) : fnW(fnW(w).pow(power)); }
-  function fnIsZero(w) {
-    w = fnReduce(fnW(w));
-    if (w instanceof Poly && !termsOf(w).length) { return true; }
-    try { return fnIdentity(w); } catch (error) { return false; }
-  }
-  // Whether a number written with logs, e or a sine is above or below zero.
-  function fnSign(w) {
-    w = fnW(w);
-    if (Object.keys(fnLetters(w, {})).length) { throw fnPast(); }
-    var value = fnDec(w, {});
-    return value > 0n ? 1 : value < 0n ? -1 : 0;
-  }
-
-
-  // Whether a whole is never below zero whatever its letters are: x^2 + 1, e^x + 3, |x| + 2.
-  function fnNeverBelow(w) {
-    w = fnW(w);
-    // A quadratic with no real zero that opens upward: x^2 + 2x + 5.
-    if (w instanceof Poly && !fnHas(w) && w.letters().length === 1 && plainNumbers(w) && w.degree() === 2 && w.coef(2) instanceof F && w.coef(1) instanceof F && w.coef(0) instanceof F &&
-        w.coef(2).n > 0n && w.coef(1).mul(w.coef(1)).sub(w.coef(2).mul(w.coef(0)).mul(F(4))).n < 0n) { return true; }
-    return w instanceof Poly && termsOf(w).every(function (term) {
-      return !fnBelowZero(term[0]) && Object.keys(term[1]).every(function (name) {
-        var k = FN_KERNELS[name];
-        return term[1][name] % 2 === 0 || fnNeverNegative(name) || (!!k && (k.kind === "exp" || k.kind === "abs" || (k.kind === "root" && k.n % 2 === 0)));
-      });
-    });
-  }
-
-  // --- an answer that is itself an integral or a sum, not worked out ---
-
-  // Two ranges the same length, and what to add to the letter of one to get the other: null where they differ.
-  function fnShift(mine, theirs) {
-    var far = [mine[0], mine[1], theirs[0], theirs[1]].map(function (end) { return end === Infinity ? 1 : end === -Infinity ? -1 : 0; });
-    if (far[0] !== far[2] || far[1] !== far[3]) { return null; }
-    if (far[0] && far[1]) { return polyOf(0); }
-    var low = far[0] ? null : fnSub(theirs[0], mine[0]), high = far[1] ? null : fnSub(theirs[1], mine[1]);
-    if (low && high && !fnSame(low, high)) { return null; }
-    return low || high;
-  }
-  function fnBraced(text) { text = text.trim(); return text.charAt(0) === "{" && text.charAt(text.length - 1) === "}" ? text.slice(1, -1) : text; }
-  function fnReadEnd(text) {
-    var said = plainMarks(fnBraced(text)).replace(/\s+/g, "");
-    if (said === "∞" || said === "+∞") { return Infinity; }
-    if (said === "-∞") { return -Infinity; }
-    return fnReduce(fnW(fnOfNode(readMath(fnBraced(text)), true)));
-  }
-  var FN_SMALL = "(\\{(?:[^{}]|\\{[^{}]*\\})*\\}|\\\\[A-Za-z]+|-?[^\\s{}\\\\^_])";
-  function readNotation(text, sigma, student) {
-    var input = writtenPowers(text);
-    if (input.length > 2048 || /[\p{Sc}°%]/u.test(input)) { return null; }
-    function end(raw) {
-      if (student && !/^[+−-]?(?:∞|\\infty)$/.test(fnBraced(raw)) && !algebraAnswer(fnBraced(raw), true)) {
-        throw new Error("unreadable bound");
-      }
-      return fnReadEnd(raw);
-    }
-    if (!sigma) {
-      var said = input.replace(/\\limits(?![A-Za-z])/g, "").replace(/\\[dt]frac(?![A-Za-z])/g, "\\frac").trim();
-      var m = new RegExp("^(?:\\\\int|∫)\\s*_\\s*" + FN_SMALL + "\\s*\\^\\s*" + FN_SMALL + "([\\s\\S]*)$").exec(said), turned = false;
-      if (!m) { m = new RegExp("^(?:\\\\int|∫)\\s*\\^\\s*" + FN_SMALL + "\\s*_\\s*" + FN_SMALL + "([\\s\\S]*)$").exec(said); turned = true; }
-      if (!m) { return null; }
-      var body = /^([\s\S]*?)(?:\\[,;:! ]|\s)*(?:\\mathrm\s*\{\s*d\s*\}|d)\s*(\\[A-Za-z]+|[A-Za-z])\s*$/.exec(m[3]);
-      if (!body || !body[1].trim()) { return null; }
-      var letter = letterName(body[2]), tree = readMath(body[1]);
-      var ends = [end(turned ? m[2] : m[1]), end(turned ? m[1] : m[2])];
-      var inside = body[1];
-    } else {
-      var said = input.replace(/\\limits(?![A-Za-z])/g, "").replace(/\\[dt]frac(?![A-Za-z])/g, "\\frac").trim();
-      var m = new RegExp("^(?:\\\\sum|∑|Σ)\\s*_\\s*\\{\\s*(\\\\[A-Za-z]+|[A-Za-z])\\s*=([^{}]*(?:\\{[^{}]*\\}[^{}]*)*)\\}\\s*\\^\\s*" + FN_SMALL + "([\\s\\S]*)$").exec(said);
-      if (!m || !m[4].trim()) { return null; }
-      var letter = letterName(m[1]), tree = readMath(m[4]);
-      // What is added up, where it is a sum itself, stands in brackets: without them only its first term is summed.
-      var body = m[4].replace(/\\left\s*\(/g, "(").replace(/\\right\s*\)/g, ")").trim(), depth = 0, closes = -1;
-      for (var at = 0; at < body.length && closes < 0; at++) {
-        if (body[at] === "(") { depth += 1; } else if (body[at] === ")") { depth -= 1; if (!depth) { closes = at; } }
-      }
-      if ((tree.t === "+" || tree.t === "-") && !(body[0] === "(" && closes === body.length - 1)) { return null; }
-      var ends = [end(m[2]), end(m[3])];
-      inside = m[4];
-    }
-    if (student) {
-      var expression = algebraAnswer(inside, true);
-      if (!expression || expression.op || expression.holes.length) { return null; }
-    }
-    if (fnLeftToDo(tree, letter !== "e")) { return null; }
-    return {letter:letter, whole:fnReduce(fnW(fnOfNode(tree, letter !== "e"))), ends:ends};
-  }
-  function sameNotation(key, typed, student) {
-    if (!typed || !key || (key.letter !== typed.letter && has(fnLetters(typed.whole, {}), key.letter))) { return false; }
-    var shift = fnShift(key.ends, typed.ends), map = {};
-    if (shift === null) { return false; }
-    map[typed.letter] = fnAdd(lettered(key.letter), shift);
-    var moved = fnReduce(fnPut(typed.whole, map));
-    if (fnKey(moved) === fnKey(key.whole)) { return true; }
-    if (!student) { return fnSame(moved, key.whole); }
-    var gap = fnReduce(fnSub(moved, key.whole));
-    return gap instanceof Poly && !termsOf(gap).length;
-  }
-
-  // --- its value at a plain number, as a decimal, for zeros, turning points and areas worked in decimals ---
-
-  function fnPlain(dec) {
-    var below = dec < 0n, size = below ? -dec : dec, text = String(size / DEC) + "." + String(size % DEC + DEC).slice(1, 25);
-    return (below ? -1 : 1) * Number(text);
-  }
-
-  // A polynomial, or one over another, that meets one of these becomes one, and the work goes on here. A power
-  // that is not a whole number, or has a letter in it, is worked here too: P("x").pow(F(1, 2)) is √x.
-  [Poly, Rational].forEach(function (Maker) {
-    ["add", "sub", "mul", "div"].forEach(function (op) {
-      var plain = Maker.prototype[op];
-      Maker.prototype[op] = function (o) { return o instanceof Fn ? new Fn(this)[op](o) : plain.call(this, o); };
-    });
-    var plainPow = Maker.prototype.pow;
-    Maker.prototype.pow = function (power) { return typeof power === "number" && Number.isInteger(power) ? plainPow.call(this, power) : fnOut(fnPower(this, power)); };
-  });
-  /* ---------- end of functions of a letter ---------- */
-
-  // The natural log of a whole number above 0, however many digits it has.
-  function lnOf(n) {
-    var bits = n.toString(2).length;
-    return bits <= 1000 ? Math.log(Number(n)) : Math.log(Number(n >> BigInt(bits - 64))) + (bits - 64) * Math.LN2;
-  }
-
-
   /* ---------- answers that are a word: names from definitions, claims, patterns and moves ---------- */
 
   // ---- Shapes named from their corners ----
@@ -7185,41 +3648,6 @@
   }
 
 
-  // A polynomial in one letter as its coefficients, from the plain number up; its value at x; what is left when
-  // one is divided by another.
-  function polyValue(list, x) { var out = F(0); for (var i = list.length - 1; i >= 0; i--) { out = out.mul(x).add(list[i]); } return out; }
-  function leftOver(a, b) {
-    a = a.slice();
-    while (a.length >= b.length && a.length) {
-      var times = a[a.length - 1].div(b[b.length - 1]), shift = a.length - b.length;
-      for (var k = 0; k < b.length; k++) { a[shift + k] = a[shift + k].sub(times.mul(b[k])); }
-      a.pop();
-      while (a.length && a[a.length - 1].n === 0n) { a.pop(); }
-    }
-    return a;
-  }
-  // Sturm's row for a polynomial: how many times its signs change at a number. The roots between two numbers
-  // that are not roots are the difference.
-  function sturmRow(list) {
-    var row = [list, list.slice(1).map(function (c, i) { return c.mul(F(i + 1)); })];
-    while (row[row.length - 1].length > 1) {
-      var rest = leftOver(row[row.length - 2], row[row.length - 1]);
-      if (!rest.length) { break; }
-      row.push(rest.map(function (c) { return c.neg(); }));
-    }
-    return row;
-  }
-  function changesAt(row, x) {
-    var signs = row.map(function (one) { return signOf(polyValue(one, x)); }).filter(Boolean);
-    return signs.reduce(function (count, sign, i) { return count + (i && sign !== signs[i - 1] ? 1 : 0); }, 0);
-  }
-  // Every root of a polynomial in one letter is nearer 0 than this.
-  function rootBound(list) {
-    var top = list[list.length - 1].abs(), most = F(0);
-    list.slice(0, -1).forEach(function (c) { var q = c.abs().div(top); if (q.gt(most)) { most = q; } });
-    return most.add(F(1));
-  }
-
   // ---- Patterns that repeat ----
   // Pattern(["star", "heart", "heart", "star", "heart", "heart", "?"]) is a pattern that repeats: .unit is its part
   // that repeats, .period how many things that is, .missing what goes where "?" is (a list where there are
@@ -7288,26 +3716,6 @@
   var TEX_ENVIRONMENTS = "Bmatrix Bmatrix* Bsmallmatrix Bsmallmatrix* CD Vmatrix Vmatrix* Vsmallmatrix Vsmallmatrix* align align* alignat alignat* aligned alignedat array bmatrix bmatrix* bsmallmatrix bsmallmatrix* cases cases* crampedsubarray dcases dcases* drcases drcases* empheq eqnarray eqnarray* equation equation* flalign flalign* gather gather* gathered lgathered matrix matrix* multline multline* multlined numcases pmatrix pmatrix* prooftree psmallmatrix psmallmatrix* rcases rcases* rgathered smallmatrix smallmatrix* split spreadlines subarray subnumcases vmatrix vmatrix* vsmallmatrix vsmallmatrix* xalignat xalignat* xxalignat";
   /* ---------- math typed on a page: equations of numbers, and LaTeX that will not typeset ---------- */
 
-  // An equation whose sides are all numbers, as a step, a hint or a line of a lesson writes it once its {given},
-  // {kept} and {} are filled in: 3 × 6 = 18, \(\frac{3}{6} + \frac{2}{6} = \frac{5}{6}\), 50% + 25% = 75%. The kit works
-  // each side out exactly and says where two sides differ. Math between \( and \) is read whole; in plain words an
-  // equation runs as far as its numbers and signs do, each way from an equals sign. A side with a letter or a word in
-  // it is left alone, and so are: an equation that runs on into words (half of 10 = 5, 4 x 3 + 1 = 13), one whose
-  // number is followed by a word that changes it (60 + 60 = 2 hours, 4 × 25 = 1 hundred), a ratio (2:3), a time
-  // (1:30), a number that goes on (0.333...), an equation where no side works anything out (page 10 = 5), and words
-  // in quotation marks, which are someone's: Sam wrote "3 × 6 = 15".
-  var TYPED_SIGN = /.\s*[+\-−×·*÷\/^²³]|\\(?:times|cdot|div|[dt]?frac|sqrt|pi|ln|log_)|[π√∛∜(]/;
-  var TYPED_ONWARD = /^(?:of|de|del|times|veces|por|by|over|sobre|minus|plus|menos|más|mas|than|que|x|entre|divided|dividido|multiplied|multiplicado|squared|cubed|al)$/i;
-  // Words after a number that make it another number: a place, a part of a whole, a percent, and money.
-  var TYPED_SCALED = /^(?:hundreds?|thousands?|millions?|billions?|dozens?|tens|ones|score|cien|cientos?|centenas?|mil|miles|millón|millon|millones|decenas?|docenas?|unidades|percent|per|por|halves|half|thirds?|quarters?|fourths?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?|twelfths?|hundredths?|thousandths?|medios?|tercios?|cuartos?|quintos?|sextos?|séptimos?|septimos?|octavos?|novenos?|décimos?|decimos?|centésimos?|centesimos?|milésimos?|milesimos?|cents?|dollars?|pennies|penny|nickels?|dimes?|centavos?|dólar|dolar|dólares|dolares|euros?|pounds?|pence|square|cubic|cuadrados?|cúbicos?|cubicos?)$/i;
-  function typedScaled(word) {
-    var w = String(word || "").replace(/[.,;:!?)]+$/, "");
-    return !!w && (TYPED_SCALED.test(w) || has(UNITS, bare(w)));
-  }
-  // Someone's words, in quotation marks, are left as they are: a mistake shown on purpose.
-  function unquoted(text) {
-    return String(text).replace(/"[^"]*"|“[^”]*”|«[^»]*»|„[^“”]*[“”]|‘[^’]*’/g, " ");
-  }
   // Unambiguous superscript squares and cubes: 3² -> 3^2, (1 + 2)² -> (1 + 2)^2, 2/3² -> 2/3^2.
   // Detached, chained (3²³) or exponent-stacked (2^3²) superscripts are left alone.
   function expandSuperscripts(s) {
@@ -7336,165 +3744,6 @@
       out += ch;
     }
     return out;
-  }
-  function typedEval(side, inMath) {
-    var s = String(side).trim();
-    if (!/[\dπ]|\\pi\b/.test(s) || /\{\}|\{(?:given|kept)\.|\.\.\.|…|\\overline|\\[lcv]?dots|[:<>≤≥≈≠&]/.test(s)) { return null; }
-    // A colour says nothing of the number it colours: \color{#2F8F46}{24} is 24.
-    s = s.replace(/\\(?:color|textcolor)\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}/g, "").replace(/(\d)\\,(?=\d{3}(?!\d))/g, "$1").replace(/\\[,;:! ]|\\quad|\\qquad|\\left|\\right|\\[bB]igg?[lr]?|\\displaystyle/g, " ")
-      .replace(/\^\s*\{?\s*\\circ\s*\}?|°|¢|\\%|%/g, function (mark) { return mark === "\\%" || mark === "%" ? "%" : " "; })
-      .replace(/(\d+(?:\.\d+)?)\s*%/g, "($1/100)").replace(/\\?\$\s*(?=\d)/g, "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1")
-      .replace(/÷|\\div(?![A-Za-z])/g, " ÷ ").replace(/×|·/g, "*").replace(/−/g, "-").replace(/\\[dt]frac/g, "\\frac");
-    // A unit after a number, 12 \text{ cm}, is set aside: the sides were found to carry the same ones.
-    if (inMath) { s = s.replace(/\\(?:text|mathrm|textrm|mbox)\s*\{[^{}]*\}(?:\s*(?:\^\s*(?:\{\s*[23]\s*\}|[23])|[²³]))?/g, " "); }
-    s = expandSuperscripts(s);
-    // 1 1/2 is one and a half, as 1\frac{1}{2} is, and two numbers with only a space between them are two readings of
-    // one: left alone.
-    s = s.replace(/(^|[^\d.)}])(\d+)\s*\\frac\s*\{(\d+)\}\s*\{(\d+)\}/g, "$1($2+$3/$4)").replace(/(^|[^\d.\/^])(\d+)\s+(\d+)\/(\d+)(?![\d.\/^])/g, "$1($2+$3/$4)");
-    // Prefer ordinary precedence for a slash beside an exponent: 2/3^2 is 2 / (3^2) and 3^-2/2 is (3^-2) / 2, while (2/3)^2 stays (2/3)^2.
-    s = s.replace(/(\d+)\/(\d+)(?=\s*\^)/g, "$1 / $2").replace(/(\^\s*[+-]?\s*\d+)\/(\d+)/g, "$1 / $2");
-    if (/\d\s+\d/.test(s) || /\d\s*\\frac/.test(s)) { return null; }
-    if (/[A-Za-zÀ-ɏ]/.test(s.replace(/÷|\\(?:frac|sqrt|times|cdot|pi|ln|log(?=_))(?![A-Za-z])/g, ""))) { return null; }
-    var tree;
-    try { tree = readMath(s); } catch (error) { return null; }
-    try {
-      // A change of base may reduce to a number, as ln(8)/ln(2) does.
-      // Leave any remaining symbolic functions out of arithmetic comparisons.
-      var value = /\\(?:ln|log_)/.test(s) ? fnOut(fnOfNode(tree, false)) : constantOf(tree);
-      return isNumber(value) ? { value: value } : null;
-    } catch (error) {
-      if (error && error.message === ZERO_TO_ZERO) { return { undefined: ZERO_TO_ZERO.slice(0, -1) }; }
-      return error && error.message === "divides by zero" ? { undefined: "divides by zero" } : null;
-    }
-  }
-  // The units each side of an equation in math carries, \text{ cm} or \mathrm{kg}, each once, as one word.
-  function texUnits(side) {
-    var units = (String(side).match(/\\(?:text|mathrm|textrm|mbox)\s*\{[^{}]*\}/g) || []).map(function (one) { return bare(one.replace(/^[^{]*\{|\}$/g, "")); });
-    return units.filter(function (one, at) { return one && units.indexOf(one) === at; }).sort().join(" ");
-  }
-  // Whether the sides of an equation with a unit on some of them are to be read as one amount: false where the word
-  // scales its number (dozen, hundred) or where two sides are a unit's conversion apart (120 and 2 hours).
-  function oneAmount(sides, word) {
-    var power = 1, rest = [];
-    word.split(" ").forEach(function (one) {
-      if (/^(?:sq|square|cuadrad[oa]s?)$/.test(one)) { power = 2; } else if (/^(?:cu|cubic|cubic[oa]s?)$/.test(one)) { power = 3; } else if (one) { rest.push(one); }
-    });
-    var unit = UNITS[rest.join(" ")];
-    if (!unit && rest.some(function (one) { return TYPED_SCALED.test(one); })) { return false; }
-    var factors = [];
-    if (unit) {
-      Object.keys(UNITS).forEach(function (name) {
-        var other = UNITS[name];
-        if (other.family !== unit.family || other === unit) { return; }
-        var factor = unit.size.div(other.size).pow(power);
-        factors.push(factor, F(1).div(factor));
-      });
-    }
-    var evals = sides.map(function (side) { return typedEval(side, true); });
-    if (evals.some(function (one) { return one === null; })) { return false; }
-    if (evals.some(function (one) { return !!one.undefined; })) { return true; }
-    var values = evals.map(function (one) { return one.value; });
-    for (var i = 0; i < values.length; i++) {
-      for (var j = 0; j < values.length; j++) {
-        if (i === j) { continue; }
-        try {
-          if (compared(values[j], F(0)) === 0) { continue; }
-          var ratio = values[i].div(values[j]);
-          if (factors.some(function (factor) { return compared(ratio, factor) === 0; })) { return false; }
-        } catch (error) { return false; }
-      }
-    }
-    return true;
-  }
-  function typedEquations(text, marks) {
-    var found = [];
-    var local = String(text).replace(/\{,\}/g, ",");
-    if (marks) { local = fromLocal(local, marks); }
-    segments(unquoted(local), true).forEach(function (part) {
-      if ("tex" in part) {
-        var s = part.tex, depth = 0, from = 0, sides = [];
-        if (/\\(?:approx|neq|ne|le|ge|leq|geq|lt|gt|pm|mp|equiv|sim|simeq|cong|propto|stackrel|overset)(?![A-Za-z])|[<>≈≠≤≥]|\\begin/.test(s)) { return; }
-        for (var i = 0; i < s.length; i++) {
-          if (s[i] === "\\") { i++; continue; }
-          if (s[i] === "{") { depth++; }
-          if (s[i] === "}") { depth--; }
-          if (s[i] === "=" && depth === 0) { sides.push(s.slice(from, i)); from = i + 1; }
-        }
-        if (!sides.length) { return; }
-        sides.push(s.slice(from));
-        // Sides with different units, 60 \text{ min} = 1 \text{ h}, are one amount written two ways.
-        var units = sides.map(texUnits), counted = units.filter(Boolean);
-        if (counted.length && (counted.length !== units.length || counted.some(function (one) { return one !== counted[0]; }))) {
-          // A unit on one side only, 2 \times 15 = 30\text{ sq ft}, names what the number counts, and the sides are read.
-          // Not where they are one amount in two units, 60 + 60 = 2\text{ h}, nor where the word scales the number.
-          if (counted.length !== units.length && counted.every(function (one) { return one === counted[0]; }) && oneAmount(sides, counted[0])) {
-            found.push({ sides: sides, math: true, written: part.tex });
-            return;
-          }
-          if (units.some(function (one) { return one && one.split(" ").some(typedScaled); }) || counted.length !== units.length) { return; }
-        }
-        found.push({ sides: sides, math: true, written: part.tex });
-        return;
-      }
-      part.text.split(/[;?!]|[.,](?=\s|$)|:(?=\s)/).forEach(function (piece) {
-        var words = piece.split(/\s+/).filter(Boolean);
-        var token = /^[0-9()+\-−*\/.·×÷^²³%$,=]+$/;
-        var at = 0;
-        while (at < words.length) {
-          if (!token.test(words[at])) { at++; continue; }
-          var start = at;
-          while (at < words.length && token.test(words[at])) { at++; }
-          var run = words.slice(start, at).join(" "), before = words[start - 1], after = words[at];
-          if (run.indexOf("=") < 0) { continue; }
-          var sides = run.split("=");
-          // A run that starts or ends on a sign goes on past it: x + 3 = 7, or 3 + 4 = 7 + y.
-          if (/^[+\-−*\/·×÷^]$/.test(words[start]) || /^[²³]/.test(words[start]) || /[+\-−*\/·×÷^]$/.test(run)) { continue; }
-          // 1 and 1/2 is one number: an equation that starts on its fraction goes on from the 1.
-          if (before && (TYPED_ONWARD.test(before) || (/^(?:and|y|e|et)$/i.test(before) && /^\d+$/.test(words[start - 2] || "") && /^\d+\/\d+$/.test(words[start])))) { continue; }
-          if (after && (TYPED_ONWARD.test(after.replace(/[.,;:!?]+$/, "")) || typedScaled(after))) { continue; }
-          if (sides.some(function (side) { return !side.trim(); }) || /[<>!]$/.test(sides[0])) { continue; }
-          found.push({ sides: sides, math: false, written: run });
-        }
-      });
-    });
-    return found;
-  }
-  // Each equation of numbers in a text that does not hold, said as "5 + 5 + 5 = 16, where 5 + 5 + 5 is 15".
-  // marks: how the text's language writes numbers, 2,5 for 2.5, where that is not the kit's way.
-  function typedWrong(text, marks) {
-    var wrong = [];
-    typedEquations(text, marks).forEach(function (equation) {
-      var sides = equation.sides.map(function (side) { return side.trim(); });
-      if (!sides.some(function (side) { return TYPED_SIGN.test(side); })) { return; }
-      var evals = sides.map(function (side) { return typedEval(side, equation.math); });
-      var written = function (side) { return equation.math ? plainMath(side).trim() : side; };
-      for (var i = 0; i + 1 < evals.length; i++) {
-        if (evals[i] === null || evals[i + 1] === null) { continue; }
-        if (evals[i].undefined || evals[i + 1].undefined) {
-          var bad = [i, i + 1].filter(function (k) { return !!evals[k].undefined; });
-          wrong.push(sides.map(written).join(" = ") + ", where " +
-            bad.map(function (k) { return written(sides[k]) + " is undefined (" + evals[k].undefined + ")"; }).join(" and "));
-          break;
-        }
-        var a = evals[i].value, b = evals[i + 1].value, same;
-        try { same = compared(a, b) === 0; } catch (error) { same = true; }
-        if (same) { continue; }
-        // A side that is one number as it is written, 15, 5/12 or \frac{5}{12}, needs no saying what it is.
-        var worked = [i, i + 1].filter(function (k) {
-          return TYPED_SIGN.test(sides[k]) && !/^-?\d+(?:\.\d+)?(?:\/\d+)?$|^\\[dt]?frac\s*\{\d+\}\s*\{\d+\}$/.test(sides[k].replace(/\s+/g, ""));
-        });
-        var said = sides.map(written).join(" = ") + (worked.length ? ", where " + worked.map(function (k) { return written(sides[k]) + " is " + show(evals[k].value); }).join(" and ") :
-          ", and " + written(sides[i]) + " is not " + written(sides[i + 1]));
-        // A decimal that is the other side rounded: 1/3 = 0.33.
-        var rounded = [i, i + 1].some(function (k) {
-          var places = /^-?\d*\.(\d+)$/.exec(sides[k].replace(/\s+/g, ""));
-          return places && Math.abs(a.toNumber() - b.toNumber()) <= 0.5 * Math.pow(10, -places[1].length) + 1e-12;
-        });
-        wrong.push(said + (rounded ? " (a rounded number is written with ≈)" : ""));
-        break;
-      }
-    });
-    return wrong;
   }
 
   // LaTeX a page cannot typeset as it was meant: \( with no \) to close it, a brace left open or closed twice, \left
@@ -7666,6 +3915,13 @@
           sum = sum ? sum.add(term) : term;
         });
         return sum || undefined;
+      case "structured":
+        if (inner && (inner.form === "sequence" || inner.form === "set") && Array.isArray(inner.items)) {
+          items = inner.items.map(fromEngine);
+          if (items.some(function (item) { return item === undefined; })) { return undefined; }
+          return new List(items, inner.ordered === false || inner.form === "set");
+        }
+        return undefined;
       default: return undefined;
     }
   }
@@ -7676,14 +3932,44 @@
   function keyChecks(problem, result) {
     var notes = [], doubts = [];
     if (problem.proof) { return { notes: notes, doubts: doubts }; }
-    var working = [problem.check, problem.cross_check].filter(Boolean);
-    // What check worked out: where it is a number, a point, a list or a polynomial, the value itself; where it is
-    // another thing, such as an inequality, the answer as the pack states it, which the key is read against.
     var answered = result ? fromEngine(result.worked) : undefined;
     if (answered === undefined && typeof problem.answer === "string") { answered = problem.answer; }
+    // Rust checks exact endpoints, unions and direction. Bind its verdict to the rows actually drawn.
+    // A bare assignment has no drawing yet. Its generated key is checked when expanded.
+    var pending = problem.math && !problem.check && !problem.figure && !problem.key_figure;
+    var checked = result && result.number_line;
+    function shade(figure) { return figure && has(figure, "line") && has(figure, "shade") ? figure.shade : null; }
+    if (!pending && result && result.ok && result.worked && ["region", "interval", "comparison"].indexOf(result.worked.kind) >= 0) {
+      if (JSON.stringify(shade(problem.figure)) !== JSON.stringify(checked ? checked.sheet : null) ||
+          JSON.stringify(shade(problem.key_figure)) !== JSON.stringify(checked ? checked.key : null)) {
+        notes.push("The number-line shading changed after checking. Check the current drawing again.");
+      }
+    }
+    var checkedBox = result && result.box_plot;
+    function boxSnapshot(figure) {
+      if (!figure || typeof figure !== "object" || !has(figure, "box_plot")) { return null; }
+      return figure.outliers !== undefined ? { box_plot: figure.box_plot, outliers: figure.outliers } : { box_plot: figure.box_plot };
+    }
+    if (!pending && result && result.ok && checkedBox) {
+      if (JSON.stringify(boxSnapshot(problem.figure)) !== JSON.stringify(checkedBox.sheet) ||
+          JSON.stringify(boxSnapshot(problem.key_figure)) !== JSON.stringify(checkedBox.key)) {
+        notes.push("The box plot changed after checking. Check the current drawing again.");
+      }
+    }
     if (!problem.key_figure || typeof problem.key_figure !== "object") {
-      // No key picture: the worksheet's own ray, where the problem asks which inequality it shows, is still read.
-      if (problem.check && !problem.open) { doubts = keyTies(problem, answered, working).doubts; }
+      // R4: a prompt-only plane figure with a shaded region is checked against the inequality answer.
+      if (!problem.open && problem.check && typeof problem.answer === "string" && /[<>≤≥]/.test(plainMarks(problem.answer)) &&
+          problem.figure && typeof problem.figure === "object" && has(problem.figure, "plane") &&
+          !mentions([problem.check, problem.cross_check].filter(Boolean), "figure")) {
+        var sheetRegions = (Array.isArray(problem.figure.shade) ? problem.figure.shade : [])
+          .filter(function (region) { return region && typeof region === "object" && Array.isArray(region.where); });
+        if (sheetRegions.length === 1) {
+          try {
+            var sheetEnds = problem.figure.plane.map(function (span) { return [plotNumber(span[0]).at, plotNumber(span[1]).at]; });
+            checkShadedRegion(sheetRegions[0], problem.answer, problem.figure.plane, sheetEnds, true, { notes: notes, doubts: doubts, seen: null });
+          } catch (error) { /* plane bounds could not be read here */ }
+        }
+      }
       return { notes: notes, doubts: doubts };
     }
     var kept = keptOfResult(result);
@@ -7693,7 +3979,12 @@
       keyGraphDoubts(problem, problem.key_figure, kept).forEach(function (doubt) { doubts.push(doubt); });
       return { notes: notes, doubts: doubts };
     }
-    var keyed = keyTies(problem, answered, working), rest = problem;
+    var keyed = keyTies(problem, answered, kept), rest = problem;
+    if (checked && checked.key) { keyed.seen = without(keyed.seen, "shade"); }
+    numberLineTies(problem, answered, kept, keyed);
+    shadedTies(problem, answered, keyed);
+    dataPictureTies(problem, answered, kept, keyed);
+    piecewiseTies(problem, result, keyed);
     if (keyed.seen !== problem.key_figure) {
       rest = {};
       Object.keys(problem).forEach(function (key) { rest[key] = problem[key]; });
@@ -7727,7 +4018,7 @@
       var notes = texNotes(textsOf(problem)).map(function (one) { return one.text; }), doubts = [];
       var held = pictureNotes(problem);
       held.notes.forEach(function (n) { if (notes.indexOf(n) < 0) { notes.push(n); } });
-      doubts = doubts.concat(held.doubts, boxPlotDoubts(problem));
+      doubts = doubts.concat(held.doubts);
       var working = [problem.check, problem.cross_check].filter(Boolean);
       var printed = printedIn(problem), figure = problem.figure && typeof problem.figure === "object" && has(problem.figure, "plane") ? problem.figure : null;
       if (figure && printed.graphs.length && !mentions(working, "figure")) {
@@ -7824,7 +4115,7 @@
     if (typeof value === "string") { return { value: value }; }
     // A polynomial with no letter left in it is a plain number.
     if (value instanceof Poly) { return { value: value.letters().length ? value : value.coef(0) }; }
-    if (value instanceof Surd || value instanceof Exact || value instanceof Complex || value instanceof Factored || value instanceof List || value instanceof Answer) { return { value: value }; }
+    if (value instanceof Surd || value instanceof Exact || value instanceof List || value instanceof Answer) { return { value: value }; }
     return { error: "The answer must be a number, text, math, or one of the kinds of answer a check can build, such as Point(1, 2)." };
   }
 
@@ -8303,61 +4594,18 @@
   function listed(items) { return items.length > 1 ? items.slice(0, -1).join(", ") + " and " + items[items.length - 1] : items.join(""); }
 
 
-  // The unit of the answer, as one language prints it, and what it measures: { unit, power, word }, with power 2 for a
-  // square unit and 3 for a cubic one. null for a word the kit does not hold as a unit, such as goals.
-  function unitIn(problem, language) {
-    var unit = problem.unit;
-    if (unit && typeof unit === "object") { unit = unit[language]; }
-    if (unit && typeof unit === "object") { unit = unit.other; }
-    return typeof unit === "string" ? unit : "";
-  }
-  function measured(word) {
-    var text = bare(word);
-    var power = /²|\^\{?2\}?|\b(?:square|sq|cuadrad[oa]s?)\b/.test(text) ? 2 : /³|\^\{?3\}?|\b(?:cubic|cu|cubic[oa]s?)\b/.test(text) ? 3 : 1;
-    var base = text.replace(/[²³]|\^\{?[23]\}?|\b(?:square|sq|cubic|cu|cuadrad[oa]s?|cubic[oa]s?)\b/g, " ").replace(/\s+/g, " ").trim();
-    return has(UNITS, base) ? { unit: UNITS[base], power: power, word: String(word).trim() } : null;
-  }
-
-
-  // A ray or a stretch shaded on a number line, as the numbers it covers: [3, "right", "open"] is x > 3.
-  function shadedPieces(shade) {
-    if (!Array.isArray(shade) || !shade.length) { return null; }
-    var pieces = [];
-    var fine = shade.every(function (one) {
-      if (!Array.isArray(one) || !one.length) { return false; }
-      if (one.length === 1 && one[0] === "all") { pieces.push({ low: null, high: null, lowIn: false, highIn: false }); return true; }
-      var from = pictured(one[0]), to;
-      if (!from) { return false; }
-      if (one[1] === "left" || one[1] === "right") {
-        pieces.push(one[1] === "left" ? { low: null, high: from, lowIn: false, highIn: one[2] !== "open" } : { low: from, high: null, lowIn: one[2] !== "open", highIn: false });
-        return true;
-      }
-      to = pictured(one[1]);
-      if (!to) { return false; }
-      pieces.push({ low: from, high: to, lowIn: one[2] !== "open", highIn: one[3] !== "open" });
-      return true;
-    });
-    return fine ? tidy(pieces) : null;
-  }
-  function samePieces(a, b) {
-    function sameEnd(x, y) { return x === null || y === null ? x === y : compared(x, y) === 0; }
-    return a.length === b.length && a.every(function (p, i) { return sameEnd(p.low, b[i].low) && sameEnd(p.high, b[i].high) && p.lowIn === b[i].lowIn && p.highIn === b[i].highIn; });
-  }
-  function saidPieces(pieces, letter) {
-    if (!pieces.length) { return "no number"; }
-    return pieces.map(function (p) {
-      if (p.low === null && p.high === null) { return "every number"; }
-      if (p.low === null) { return letter + (p.highIn ? " ≤ " : " < ") + show(p.high); }
-      if (p.high === null) { return letter + (p.lowIn ? " ≥ " : " > ") + show(p.low); }
-      if (compared(p.low, p.high) === 0) { return letter + " = " + show(p.low); }
-      return show(p.low) + (p.lowIn ? " ≤ " : " < ") + letter + (p.highIn ? " ≤ " : " < ") + show(p.high);
-    }).join(" or ");
-  }
   // A picture without one of its settings, or without one thing of a list it holds.
   function without(figure, name, item) {
     var out = {};
     Object.keys(figure || {}).forEach(function (key) { out[key] = figure[key]; });
     if (item === undefined) { delete out[name]; } else if (Array.isArray(out[name])) { out[name] = out[name].filter(function (one) { return JSON.stringify(one) !== JSON.stringify(item); }); }
+    return out;
+  }
+  // Clear a checked display array while keeping the key present so SCALES still treats scale/step/top/from as layout.
+  function clearField(figure, name) {
+    var out = {};
+    Object.keys(figure || {}).forEach(function (key) { out[key] = figure[key]; });
+    if (Array.isArray(out[name])) { out[name] = []; }
     return out;
   }
   // What a list on the key has that the same list on the worksheet has not.
@@ -8398,46 +4646,492 @@
     return "key_figure fills its blanks with " + filled.map(said).join(", ") + ", and the answer is " + things.map(said).join(", ") + ": the same numbers in another order. " +
       "If each blank takes one thing of the answer, write {answer.1}, {answer.2} and so on in those places, and the key cannot put them another way.";
   }
-  // The key's picture shows the answer. Where the answer is an inequality, a point, a line or a curve, and the key
-  // shades, plots or draws one, the two are compared: a ray the wrong way, a point somewhere else, a line through
-  // other points. Where the answer is a number, the numbers on the key are weighed in typedOnKey.
-  // Notes say that the key is wrong; doubts are about the worksheet's own picture.
-  // seen: the key's picture without what was compared with the answer here, for typedOnKey to weigh the rest of.
-  function keyTies(problem, answered, working) {
+  function pointLabel(point) {
+    if (!Array.isArray(point)) { return ""; }
+    for (var i = 2; i < point.length; i++) {
+      var item = point[i];
+      if (typeof item === "string") {
+        var trimmed = item.trim();
+        if (trimmed && trimmed !== "open" && trimmed !== "closed" && trimmed.indexOf("{}") < 0) {
+          return trimmed;
+        }
+      }
+    }
+    return "";
+  }
+  function samePoint(a, b) {
+    try { return compared(a[0], b[0]) === 0 && compared(a[1], b[1]) === 0; } catch (error) { return false; }
+  }
+  function parsePointText(text) {
+    var m = /^\((.*)\)$/.exec(String(text || "").trim());
+    if (!m) { return null; }
+    var parts = splitTop(m[1], false);
+    if (!parts || parts.length !== 2) { return null; }
+    var x = readValue(parts[0]), y = readValue(parts[1]);
+    return x instanceof F && y instanceof F ? [x, y] : null;
+  }
+  function keptPoints(kept) {
+    var out = [];
+    Object.keys(kept || {}).forEach(function (name) {
+      var entry = kept[name];
+      if (!entry || typeof entry.text !== "string") { return; }
+      var one = parsePointText(entry.text);
+      if (one) { out.push(one); return; }
+      var list = splitTop(entry.text.trim(), false);
+      if (Array.isArray(list)) {
+        list.forEach(function (part) {
+          var item = parsePointText(part);
+          if (item) { out.push(item); }
+        });
+      }
+    });
+    return out;
+  }
+  function sheetEndpoints(sheet) {
+    var out = [];
+    ["segments", "lines", "rays"].forEach(function (kind) {
+      (Array.isArray(sheet && sheet[kind]) ? sheet[kind] : []).forEach(function (item) {
+        var ends = Array.isArray(item) ? lineThrough(item) : null;
+        if (ends) { out.push(ends.from, ends.to); }
+      });
+    });
+    return out;
+  }
+  function isHelperPoint(point, x, y, sheet, keptList, allowSheetVertex) {
+    if (keptList.some(function (p) { return samePoint([x, y], p); })) { return true; }
+    var hasLabel = !!pointLabel(point);
+    if (x.eq(0) && y.eq(0) && hasLabel) { return true; }
+    if (allowSheetVertex && hasLabel && sheetEndpoints(sheet).some(function (p) { return samePoint([x, y], p); })) { return true; }
+    return false;
+  }
+  function pointOnAnyLine(x, y, lines) {
+    return (Array.isArray(lines) ? lines : []).some(function (line) {
+      var ends = Array.isArray(line) ? lineThrough(line) : null;
+      if (!ends) { return false; }
+      try {
+        return ends.to[0].sub(ends.from[0]).mul(y.sub(ends.from[1])).sub(ends.to[1].sub(ends.from[1]).mul(x.sub(ends.from[0]))).eq(0);
+      } catch (error) { return false; }
+    });
+  }
+  function isZeroValue(value) {
+    return value instanceof F ? value.eq(0) : value instanceof Poly ? !termsOf(value).length : false;
+  }
+  function polyOfExpression(expr) {
+    try {
+      var ratio = ratioOf(readMath(expr)), value = quotientOf(ratio.n, ratio.d);
+      if (value instanceof F) { return polyOf(value); }
+      if (value instanceof Rational && !value.below.letters().length && plainNumbers(value.below) && !value.below.constant().eq(0)) {
+        value = value.above.div(value.below.constant());
+      }
+      return value instanceof Poly && value.letters().every(function (name) { return name === "x"; }) && plainNumbers(value) ? value : null;
+    } catch (error) { return null; }
+  }
+  function equationOfText(text) {
+    if (typeof text !== "string") { return null; }
+    var raw = plainMarks(plotText(text)).trim();
+    if (!raw) { return null; }
+    var plot = plotStated(text), gap = null;
+    if (/^[^=<>≤≥]+=[^=<>≤≥]+$/.test(raw)) {
+      try {
+        var halves = raw.split("=");
+        var eq = new Equation(new Expr(readMath(halves[0])), new Expr(readMath(halves[1])));
+        if (!eq.names.length && eq.gap.letters().every(function (name) { return name === "x" || name === "y"; })) {
+          gap = eq.gap;
+        }
+      } catch (error) { /* not an exact polynomial equation */ }
+    }
+    if (!gap && PLOT_LEAD.x.test(raw)) {
+      var poly = polyOfExpression(raw.replace(PLOT_LEAD.x, ""));
+      if (poly) { gap = P("y").sub(poly); }
+    }
+    if (!gap && !plot) { return null; }
+    return { gap: gap, plot: plot, said: text.trim() };
+  }
+  function supportedGraphsFor(problem, kept) {
+    var specs = [], values = { given: problem.given, kept: kept || {} };
+    ["text", "solution", "key_steps", "look_for"].forEach(function (field) {
+      var said = problem[field];
+      if (!said || typeof said !== "object") { return; }
+      var words = {};
+      Object.keys(said).forEach(function (language) {
+        words[language] = [].concat(said[language]).map(function (line) {
+          try { return fill(String(line), { given: givenIn(problem.given, language), kept: values.kept }); } catch (error) { return String(line); }
+        });
+        words[language].forEach(function (line) {
+          line.replace(/\\\((.*?)\\\)/g, function (all, inner) {
+            if (inner.indexOf("=") >= 0) {
+              var eq = equationOfText(inner);
+              if (eq) { specs.push(eq); }
+            }
+            return all;
+          });
+        });
+      });
+      printedIn({ text: words }).graphs.forEach(function (g) {
+        specs.push({ gap: g.poly ? P("y").sub(g.poly) : g.gap || null, plot: g.plot || plotStated(g.written), said: g.written });
+      });
+    });
+    Object.keys(values.kept).forEach(function (name) {
+      var entry = values.kept[name];
+      if (entry && typeof entry.text === "string" && entry.text.indexOf("=") >= 0) {
+        var eq = equationOfText(entry.text);
+        if (eq) { specs.push(eq); }
+      }
+    });
+    Object.keys(problem.given || {}).forEach(function (name) {
+      var value = problem.given[name];
+      if (typeof value === "string") {
+        var eq = value.indexOf("=") >= 0 ? equationOfText(value) : null;
+        if (!eq && /\bx\b/.test(value)) { eq = equationOfText(value); }
+        if (eq) { specs.push(eq); }
+      }
+    });
+    return specs;
+  }
+  // Exact polynomial equation proportionality: gapA = c * gapB for a nonzero rational c.
+  function samePolyEquation(gapA, gapB) {
+    if (!gapA || !gapB) { return false; }
+    try {
+      var ta = Object.keys(gapA.terms || {}).filter(function (k) { return !gapA.terms[k][0].eq(0); });
+      var tb = Object.keys(gapB.terms || {}).filter(function (k) { return !gapB.terms[k][0].eq(0); });
+      if (!ta.length || ta.length !== tb.length) { return false; }
+      var ratio = null;
+      for (var i = 0; i < ta.length; i++) {
+        var key = ta[i];
+        if (!has(gapB.terms, key) || gapB.terms[key][0].eq(0)) { return false; }
+        var cur = gapA.terms[key][0].div(gapB.terms[key][0]);
+        if (ratio === null) { ratio = cur; if (ratio.eq(0)) { return false; } }
+        else if (!cur.eq(ratio)) { return false; }
+      }
+      return ratio !== null;
+    } catch (error) { return false; }
+  }
+  // Canonical symbolic key for exact comparison of nonpolynomial plot expressions without sampling.
+  function canonicalPlotNode(node) {
+    if (!node) { return ""; }
+    switch (node.t) {
+      case "num": return "n:" + node.v.n.toString() + "/" + node.v.d.toString();
+      case "pi": return "pi";
+      case "sym": return "v:" + node.v;
+      case "neg": {
+        var inner = canonicalPlotNode(node.a);
+        return node.a && node.a.t === "neg" ? canonicalPlotNode(node.a.a) : "(-" + inner + ")";
+      }
+      case "abs": return "abs(" + canonicalPlotNode(node.a) + ")";
+      case "sqrt": {
+        var n = node.n || 2;
+        if (n === 2 && node.a && node.a.t === "^" && node.a.b && node.a.b.t === "num" && node.a.b.v.eq(2)) {
+          return "abs(" + canonicalPlotNode(node.a.a) + ")";
+        }
+        return "rt[" + n + "](" + canonicalPlotNode(node.a) + ")";
+      }
+      case "+": {
+        var addTerms = [];
+        (function flat(x) { if (x && x.t === "+") { flat(x.a); flat(x.b); } else { addTerms.push(canonicalPlotNode(x)); } })(node);
+        return "+(" + addTerms.sort().join(",") + ")";
+      }
+      case "-": {
+        var subTerms = [canonicalPlotNode(node.a), "(-" + canonicalPlotNode(node.b) + ")"];
+        if (node.b && node.b.t === "neg") { subTerms[1] = canonicalPlotNode(node.b.a); }
+        return "+(" + subTerms.sort().join(",") + ")";
+      }
+      case "*": {
+        var mulTerms = [];
+        (function flat(x) { if (x && x.t === "*") { flat(x.a); flat(x.b); } else { mulTerms.push(canonicalPlotNode(x)); } })(node);
+        return "*(" + mulTerms.sort().join(",") + ")";
+      }
+      case "/": if (node.a && node.b && node.a.t === "fn" && node.b.t === "fn" && node.a.f === "ln" && node.b.f === "ln" && node.b.a.t === "num") { return "log[" + canonicalPlotNode(node.b.a) + "](" + canonicalPlotNode(node.a.a) + ")"; }
+        return "/(" + canonicalPlotNode(node.a) + "," + canonicalPlotNode(node.b) + ")";
+      case "^": {
+        if (node.a && node.a.t === "sym" && node.a.v === "e") { return "exp(" + canonicalPlotNode(node.b) + ")"; }
+        return "^(" + canonicalPlotNode(node.a) + "," + canonicalPlotNode(node.b) + ")";
+      }
+      case "fn": {
+        if (node.f === "log") {
+          var baseKey = node.base ? canonicalPlotNode(node.base) : "n:10/1";
+          return "log[" + baseKey + "](" + canonicalPlotNode(node.a) + ")";
+        }
+        return node.f + "(" + canonicalPlotNode(node.a) + ")";
+      }
+      default: return "";
+    }
+  }
+  function samePlotTree(exprA, exprB) {
+    if (typeof exprA !== "string" || typeof exprB !== "string") { return false; }
+    try {
+      var a = plainMarks(plotText(exprA)).replace(PLOT_LEAD.x, "").trim();
+      var b = plainMarks(plotText(exprB)).replace(PLOT_LEAD.x, "").trim();
+      if (!a || !b) { return false; }
+      var ka = canonicalPlotNode(readMath(a)), kb = canonicalPlotNode(readMath(b));
+      return !!ka && ka === kb;
+    } catch (error) { return false; }
+  }
+  function curveSpan(raw, ends, values) {
+    var low = ends ? ends[0][0] : -5, high = ends ? ends[0][1] : 5;
+    if (raw.from !== undefined) {
+      try { low = Math.max(low, plotNumber(typeof raw.from === "string" ? fill(raw.from, values) : raw.from).at); } catch (error) { return null; }
+    }
+    if (raw.to !== undefined) {
+      try { high = Math.min(high, plotNumber(typeof raw.to === "string" ? fill(raw.to, values) : raw.to).at); } catch (error) { return null; }
+    }
+    return high > low ? [low, high] : null;
+  }
+  function expandExpr(rawExpr, values, stated) {
+    var expr = String(rawExpr);
+    if (typeof stated === "string") { expr = expr.split("{}").join(stated); }
+    try { expr = fill(expr, values); } catch (error) { return null; }
+    return expr.indexOf("{") >= 0 ? null : expr;
+  }
+  function checkGraphItem(item, target, ends, values, stated) {
+    var showCurve = " The key's picture has to show the answer: write \"{}\" for the expression and the key draws the answer itself.";
+    if (item.kind === "line") {
+      var lineEnds = lineThrough(item.raw);
+      if (!lineEnds) { return { status: "unreadable", label: "a line" }; }
+      var from = lineEnds.from, to = lineEnds.to;
+      var lineLabel = from[0].eq(to[0]) ? "x = " + show(from[0]) : (function () {
+        var slope = to[1].sub(from[1]).div(to[0].sub(from[0]));
+        return "y = " + plainMath(polyOf(P("x").mul(slope).add(from[1].sub(slope.mul(from[0])))).tex());
+      })();
+      if (from[0].eq(to[0]) && from[1].eq(to[1])) {
+        return { status: "mismatch", label: lineLabel, note: "key_figure draws a line through " + onPlane(from[0], from[1]) + " and " + onPlane(to[0], to[1]) + ", which does not define a line. The key's picture has to show the answer." };
+      }
+      if (target.gap) {
+        var dxExact = to[0].sub(from[0]), dyExact = to[1].sub(from[1]);
+        var xt = P("t").mul(dxExact).add(from[0]), yt = P("t").mul(dyExact).add(from[1]);
+        var lineSub = null;
+        try { lineSub = target.gap.at({ x: xt, y: yt }); } catch (error) { lineSub = null; }
+        if (isZeroValue(lineSub)) { return { status: "match", label: lineLabel }; }
+        var mid = [from[0].add(to[0]).div(2), from[1].add(to[1]).div(2)];
+        var quarter = [from[0].mul(3).add(to[0]).div(4), from[1].mul(3).add(to[1]).div(4)];
+        var failAt = !liesOn(target.gap, from[0], from[1]) ? from : !liesOn(target.gap, to[0], to[1]) ? to :
+          !liesOn(target.gap, mid[0], mid[1]) ? mid : !liesOn(target.gap, quarter[0], quarter[1]) ? quarter : null;
+        var whereLine = failAt ? "which does not pass through " + onPlane(failAt[0], failAt[1]) : "which does not lie along that line";
+        return { status: "mismatch", label: lineLabel,
+          note: "key_figure draws a line through " + onPlane(from[0], from[1]) + " and " + onPlane(to[0], to[1]) + ", and the answer is " + plainMath(target.said) +
+            ", " + whereLine + ". The key's picture has to show the answer." };
+      }
+      if (!target.plot || !ends) { return { status: "unreadable", label: lineLabel }; }
+      var x1 = approx(from[0]), y1 = approx(from[1]), x2 = approx(to[0]), y2 = approx(to[1]);
+      var dx = x2 - x1, dy = y2 - y1, offLine = null, checkedLine = false;
+      for (var li = 0; li < 48 && !offLine; li++) {
+        var t = (li + 0.4142) / 48, lx = x1 + dx * t, ly = y1 + dy * t;
+        if (lx < ends[0][0] || lx > ends[0][1] || ly < ends[1][0] || ly > ends[1][1]) { continue; }
+        checkedLine = true;
+        var gLine = target.plot.gap(lx, ly), sLine = Math.abs(target.plot.gap(lx, ly + 1)) + Math.abs(target.plot.gap(lx, ly - 1)) + 1;
+        if (!(Math.abs(gLine) <= 1e-6 * sLine)) { offLine = [lx, ly]; }
+      }
+      if (!checkedLine && !offLine) { return { status: "unreadable", label: lineLabel }; }
+      if (!offLine) { return { status: "unverified", label: lineLabel,
+        doubt: "key_figure draws the line " + lineLabel + ", and the kit cannot verify symbolically that it matches " + plainMath(target.said) + ". Check it by hand." }; }
+      return { status: "mismatch", label: lineLabel,
+        note: "key_figure draws a line through " + onPlane(from[0], from[1]) + " and " + onPlane(to[0], to[1]) + ", and the answer is " + target.said +
+          ": the two differ near (" + Math.round(offLine[0] * 100) / 100 + ", " + Math.round(offLine[1] * 100) / 100 + "). The key's picture has to show the answer." };
+    }
+    if (item.kind === "poly") {
+      var curve = drawnCurve(item.raw.poly);
+      if (!curve) { return { status: "unreadable", label: "a curve" }; }
+      var polyLabel = "y = " + plainMath(curve.tex());
+      if (target.gap) {
+        var zero = null;
+        try { zero = target.gap.at({ y: curve }); } catch (error) { zero = null; }
+        if (isZeroValue(zero)) { return { status: "match", label: polyLabel }; }
+        return { status: "mismatch", label: polyLabel,
+          note: "key_figure draws the curve y = " + plainMath(curve.tex()) + ", and the answer is " + plainMath(target.said) + ". The key's picture has to show the answer." };
+      }
+      if (!target.plot || !ends) { return { status: "unreadable", label: polyLabel }; }
+      var polySpan = curveSpan(item.raw, ends, values);
+      if (!polySpan) { return { status: "unreadable", label: polyLabel }; }
+      var offPoly = null, checkedPoly = false;
+      for (var pi = 0; pi < 48 && !offPoly; pi++) {
+        var px = polySpan[0] + (polySpan[1] - polySpan[0]) * (pi + 0.4142) / 48, py;
+        try { py = approx(curve.at({ x: px })); } catch (error) { continue; }
+        if (!isFinite(py)) { continue; }
+        checkedPoly = true;
+        var gPoly = target.plot.gap(px, py), sPoly = Math.abs(target.plot.gap(px, py + 1)) + Math.abs(target.plot.gap(px, py - 1)) + 1;
+        if (!(Math.abs(gPoly) <= 1e-6 * sPoly)) { offPoly = [px, py]; }
+      }
+      if (!checkedPoly && !offPoly) { return { status: "unreadable", label: polyLabel }; }
+      if (!offPoly) { return { status: "unverified", label: polyLabel,
+        doubt: "key_figure draws the curve " + polyLabel + ", and the kit cannot verify symbolically that it matches " + plainMath(target.said) + ". Check it by hand." }; }
+      return { status: "mismatch", label: polyLabel,
+        note: "key_figure draws the curve " + polyLabel + ", and the answer is " + target.said + ". The key's picture has to show the answer." };
+    }
+    if (item.kind === "fn") {
+      var fnLabel = "y = " + String(item.raw.fn).replace(PLOT_LEAD.x, "").trim();
+      var fnExpr = expandExpr(item.raw.fn, values, stated);
+      if (fnExpr === null) { return { status: "unreadable", label: fnLabel }; }
+      var fnSpan = curveSpan(item.raw, ends, values);
+      if (!fnSpan) { return { status: "unreadable", label: fnLabel }; }
+      var f;
+      try { f = plotOf(fnExpr, ["x"], PLOT_LEAD.x); } catch (error) { return { status: "unreadable", label: fnLabel }; }
+      var exactOff = false;
+      if (target.gap) {
+        var fnPoly = polyOfExpression(plainMarks(plotText(fnExpr)).replace(PLOT_LEAD.x, ""));
+        if (fnPoly) {
+          var fnZero = null;
+          try { fnZero = target.gap.at({ y: fnPoly }); } catch (error) { fnZero = null; }
+          if (isZeroValue(fnZero)) { return { status: "match", label: fnLabel }; }
+          exactOff = true;
+        }
+      }
+      // Recognize exact even-y polynomial relations against ±sqrt(p(x)) branches (e.g. semicircles).
+      if (!exactOff && target.gap) {
+        try {
+          var fnTree = readMath(plainMarks(plotText(fnExpr)).replace(PLOT_LEAD.x, ""));
+          var radInner = fnTree && fnTree.t === "sqrt" && (!fnTree.n || fnTree.n === 2) ? fnTree.a :
+            (fnTree && fnTree.t === "neg" && fnTree.a && fnTree.a.t === "sqrt" && (!fnTree.a.n || fnTree.a.n === 2) ? fnTree.a.a : null);
+          if (radInner) {
+            var radRatio = ratioOf(radInner), radPoly = quotientOf(radRatio.n, radRatio.d);
+            if (radPoly instanceof Poly && radPoly.letters().every(function (nm) { return nm === "x"; }) && plainNumbers(radPoly)) {
+              var gapKeys = Object.keys(target.gap.terms || {});
+              var allEvenY = gapKeys.length > 0 && gapKeys.every(function (k) { return ((target.gap.terms[k][1].y || 0) % 2) === 0; });
+              if (allEvenY) {
+                var subPoly = polyOf(0);
+                gapKeys.forEach(function (k) {
+                  var entry = target.gap.terms[k], coef = entry[0], exps = entry[1];
+                  var xPow = exps.x ? P("x").pow(exps.x) : polyOf(1);
+                  var yPow = exps.y ? radPoly.pow(exps.y / 2) : polyOf(1);
+                  subPoly = subPoly.add(xPow.mul(yPow).mul(coef));
+                });
+                if (isZeroValue(subPoly)) { return { status: "match", label: fnLabel }; }
+              }
+            }
+          }
+        } catch (error) { /* fall through */ }
+      }
+      if (!exactOff && samePlotTree(fnExpr, target.said || stated)) {
+        return { status: "match", label: fnLabel };
+      }
+      // Recognize exact piecewise linear |a*x + b| branches when fn has a restricted domain.
+      if (!exactOff && (item.raw.from !== undefined || item.raw.to !== undefined)) {
+        var absMatch = /^\s*(?:y|[A-Za-z]\s*\(\s*x\s*\))\s*=\s*\|\s*([^|]+)\s*\|\s*$/.exec(plainMarks(String(target.said || stated || ""))) ||
+          /^\s*\|\s*([^|]+)\s*\|\s*$/.exec(plainMarks(String(target.said || stated || "")));
+        if (absMatch) {
+          var innerAbs = polyOfExpression(absMatch[1]);
+          var branchPoly = polyOfExpression(plainMarks(plotText(fnExpr)).replace(PLOT_LEAD.x, ""));
+          if (innerAbs && branchPoly && (branchPoly.eq(innerAbs) || branchPoly.eq(innerAbs.neg()))) {
+            var loB = fValAt(branchPoly, fnSpan[0]), hiB = fValAt(branchPoly, fnSpan[1]);
+            if (loB !== null && hiB !== null && loB >= -1e-9 && hiB >= -1e-9) { return { status: "match", label: fnLabel }; }
+          }
+        }
+      }
+      function fValAt(poly, xNum) {
+        try { return approx(poly.at({ x: F(String(Math.round(xNum * 1e6) / 1e6)) })); } catch (error) { return null; }
+      }
+      var offFn = null, checkedFn = false;
+      if (target.plot) {
+        for (var k = 0; k < 48 && offFn === null; k++) {
+          var x = fnSpan[0] + (fnSpan[1] - fnSpan[0]) * (k + 0.4142) / 48, y = f(x);
+          if (!isFinite(y)) { if (target.plot.fn && isFinite(target.plot.fn(x))) { offFn = [x, target.plot.fn(x)]; checkedFn = true; } continue; }
+          checkedFn = true;
+          var gFn = target.plot.gap(x, y), sFn = Math.abs(target.plot.gap(x, y + 1)) + Math.abs(target.plot.gap(x, y - 1)) + 1;
+          if (!(Math.abs(gFn) <= 1e-6 * sFn)) { offFn = [x, y]; }
+        }
+      }
+      if (!exactOff) {
+        if (!checkedFn && !offFn) { return { status: "unreadable", label: fnLabel }; }
+        if (!offFn) { return { status: "unverified", label: fnLabel,
+          doubt: "key_figure draws the curve " + fnLabel + ", and the kit cannot verify symbolically that it matches " + plainMath(target.said || stated || "") + ". Check it by hand." }; }
+      }
+      var whereFn = offFn ? "near (" + Math.round(offFn[0] * 100) / 100 + ", " + Math.round(offFn[1] * 100) / 100 + ")" : "from it";
+      return { status: "mismatch", label: fnLabel,
+        note: "key_figure draws the curve y = " + item.raw.fn + ", and the answer is " + stated + ": the two differ " + whereFn + "." + showCurve };
+    }
+    var relLabel = String(item.raw.relation).trim();
+    var relExpr = expandExpr(item.raw.relation, values, stated);
+    if (relExpr === null || !ends) { return { status: "unreadable", label: relLabel }; }
+    var relEq = equationOfText(relExpr);
+    if (relEq && relEq.gap && target.gap) {
+      if (samePolyEquation(relEq.gap, target.gap)) { return { status: "match", label: relLabel }; }
+      var relNear = null;
+      if (target.plot) {
+        try {
+          var rs = plotSides(relExpr);
+          if (rs.length === 1 && rs[0].sign === "=") {
+            var rm = rs[0].gap, rt = target.plot.gap;
+            var rd = plotCrossings(rm, ends), rw = plotCrossings(rt, ends);
+            if (rd.length && rw.length) {
+              rd.some(function (pl) { if (!plotThrough(rt, pl, ends)) { relNear = pl; } return relNear; });
+              rw.some(function (pl) { if (!relNear && !plotThrough(rm, pl, ends)) { relNear = pl; } return relNear; });
+            } else if (rd.length) {
+              rd.some(function (pl) { if (!plotThrough(rt, pl, ends)) { relNear = pl; } return relNear; });
+            }
+          }
+        } catch (error) { relNear = null; }
+      }
+      var relWhere = relNear ? ": the two differ near (" + Math.round(relNear[0] * 100) / 100 + ", " + Math.round(relNear[1] * 100) / 100 + ")." : ".";
+      return { status: "mismatch", label: relLabel,
+        note: "key_figure draws the curve " + item.raw.relation + ", and the answer is " + plainMath(target.said || stated || "") + relWhere + showCurve };
+    }
+    if (!target.plot) { return { status: "unreadable", label: relLabel }; }
+    var sides;
+    try { sides = plotSides(relExpr); } catch (error) { return { status: "unreadable", label: relLabel }; }
+    if (sides.length !== 1 || sides[0].sign !== "=") { return { status: "unreadable", label: relLabel }; }
+    var mine = sides[0].gap, theirs = target.plot.gap;
+    var drawn = plotCrossings(mine, ends), wanted = plotCrossings(theirs, ends), offRel = null;
+    if (drawn.length && wanted.length) {
+      drawn.some(function (place) { if (!plotThrough(theirs, place, ends)) { offRel = place; } return offRel; });
+      wanted.some(function (place) { if (!offRel && !plotThrough(mine, place, ends)) { offRel = place; } return offRel; });
+    } else if (drawn.length && !wanted.length) {
+      drawn.some(function (place) { if (!plotThrough(theirs, place, ends)) { offRel = place; } return offRel; });
+    } else {
+      return { status: "unreadable", label: relLabel };
+    }
+    if (!offRel) {
+      return { status: "unverified", label: relLabel,
+        doubt: "key_figure draws the curve " + relLabel + ", and the kit cannot verify symbolically that it matches " + plainMath(target.said || stated || "") + ". Check it by hand." };
+    }
+    return { status: "mismatch", label: relLabel,
+      note: "key_figure draws the curve " + item.raw.relation + ", and the answer is " + stated + ": the two differ near (" +
+        Math.round(offRel[0] * 100) / 100 + ", " + Math.round(offRel[1] * 100) / 100 + ")." + showCurve };
+  }
+  // Compare the plotted points, lines and curves with the checked answer.
+  function keyTies(problem, answered, kept) {
     var out = { notes: [], doubts: [], seen: problem.key_figure }, key = problem.key_figure, sheet = problem.figure && typeof problem.figure === "object" ? problem.figure : {};
-    var region = answered instanceof Region ? answered : null, letter = (region && region.letter) || "x";
-    if (!region && typeof problem.answer === "string") {
-      // Every number and no number are regions too, in the letter x where the answer names none.
-      try { var read = readRegion(problem.answer); if (read && typeof answered === "string") { region = read; letter = read.letter || "x"; } } catch (error) { region = null; }
-    }
-    if (region) {
-      var drawn = key && typeof key === "object" && has(key, "line") ? shadedPieces(key.shade) : null;
-      if (drawn) { out.seen = without(out.seen, "shade"); }
-      if (drawn && !samePieces(drawn, region.pieces)) {
-        out.notes.push("key_figure shades " + saidPieces(drawn, letter) + ", and the answer is " + saidPieces(region.pieces, letter) + ". The key's picture has to show the answer: " +
-          'a ray is [where it starts, "left" or "right", "open" or "closed"], and a stretch is [from, to, "open" or "closed", "open" or "closed"].');
-      }
-      var asked = has(sheet, "line") ? shadedPieces(sheet.shade) : null;
-      if (asked && !samePieces(asked, region.pieces) && !mentions(working, "figure")) {
-        out.doubts.push("The worksheet's picture shades " + saidPieces(asked, letter) + ", and the answer is " + saidPieces(region.pieces, letter) +
-          ". If the picture is the inequality the problem is about, the check reads it: figure.shade.");
-      }
-    }
     if (!key || typeof key !== "object" || !has(key, "plane")) { return out; }
     plotTies(problem, key, sheet, out);
     var points = addedTo(sheet.points, key.points), lines = addedTo(sheet.lines, key.lines), curves = addedTo(sheet.curves, key.curves);
+    var keptList = keptPoints(kept);
     if (answered instanceof Tuple && !answered.vector && answered.items.length === 2) {
       var named = points.filter(function (point) { return Array.isArray(point) && typeof point[2] === "string" && point[2].indexOf("{}") >= 0; });
-      (named.length ? named : points.length === 1 ? points : []).forEach(function (point) {
-        var x = pictured(point[0]), y = pictured(point[1]);
-        if (!x || !y) { return; }
-        out.seen = without(out.seen, "points", point);
-        var same = false;
-        try { same = compared(x, answered.items[0]) === 0 && compared(y, answered.items[1]) === 0; } catch (error) { same = true; }
-        if (!same) {
-          out.notes.push("key_figure plots " + onPlane(x, y) + ", and the answer is " + plainMath(answered.tex()) + ". The key's picture has to show the answer: plot the point where the answer is.");
+      var plottedSingle = points.filter(function (point) { return Array.isArray(point) && pictured(point[0]) && pictured(point[1]); });
+      if (named.length || plottedSingle.length === 1) {
+        (named.length ? named : plottedSingle).forEach(function (point) {
+          var x = pictured(point[0]), y = pictured(point[1]);
+          if (!x || !y) { return; }
+          out.seen = without(out.seen, "points", point);
+          if (!samePoint([x, y], answered.items)) {
+            out.notes.push("key_figure plots " + onPlane(x, y) + ", and the answer is " + plainMath(answered.tex()) + ". The key's picture has to show the answer: plot the point where the answer is.");
+          }
+        });
+      } else if (plottedSingle.length > 1) {
+        var matchesSingle = [], nonMatchesSingle = [];
+        plottedSingle.forEach(function (point) {
+          var x = pictured(point[0]), y = pictured(point[1]);
+          if (samePoint([x, y], answered.items)) { matchesSingle.push({ point: point, x: x, y: y }); }
+          else { nonMatchesSingle.push({ point: point, x: x, y: y }); }
+        });
+        matchesSingle.forEach(function (m) { out.seen = without(out.seen, "points", m.point); });
+        if (!matchesSingle.length) {
+          var badSingle = nonMatchesSingle.filter(function (m) { return !isHelperPoint(m.point, m.x, m.y, sheet, keptList, false); });
+          if (badSingle.length) {
+            badSingle.forEach(function (m) { out.seen = without(out.seen, "points", m.point); });
+            out.notes.push("key_figure plots " + listed(badSingle.map(function (m) { return onPlane(m.x, m.y); })) + ", and none of them is the answer, " + plainMath(answered.tex()) + ". The key's picture has to show the answer: plot the point where the answer is.");
+          }
+        } else {
+          if (matchesSingle.length > 1) {
+            out.notes.push("key_figure plots " + onPlane(matchesSingle[0].x, matchesSingle[0].y) + " more than once. Plot the answer point once: " + plainMath(answered.tex()) + ".");
+          }
+          nonMatchesSingle.forEach(function (extra) {
+            if (isHelperPoint(extra.point, extra.x, extra.y, sheet, keptList, true)) {
+              out.seen = without(out.seen, "points", extra.point);
+            } else if (!pointOnAnyLine(extra.x, extra.y, key.lines)) {
+              out.seen = without(out.seen, "points", extra.point);
+              out.doubts.push("key_figure also plots " + onPlane(extra.x, extra.y) + ", which is not the answer, " + plainMath(answered.tex()) + ". Mark the answer point with \"{}\" or remove the extra point.");
+            }
+          });
         }
-      });
+      }
       // Lines the key draws to find a point, as the two lines of a system are, pass through it.
       lines.forEach(function (line) {
         var ends = lineThrough(line);
@@ -8454,22 +5148,42 @@
       });
       return out;
     }
-    // Several points, as the corners of a figure moved or turned are: the points the key plots, where it plots as
-    // many as the answer has, are those, and so are the ends of the segments it joins them with.
+    // Several points, as the corners of a figure moved or turned are: check every plotted point regardless of count,
+    // tracking duplicates and missing answer points, while preserving legitimate helpers.
     var corners = severalPoints(answered);
     if (corners) {
-      var among = function (x, y) {
-        return corners.some(function (corner) { try { return compared(x, corner[0]) === 0 && compared(y, corner[1]) === 0; } catch (error) { return true; } });
-      };
+      var among = function (x, y) { return corners.some(function (corner) { return samePoint([x, y], corner); }); };
       var listedCorners = corners.map(function (corner) { return onPlane(corner[0], corner[1]); }).join(", ");
       var plotted = points.filter(function (point) { return Array.isArray(point) && pictured(point[0]) && pictured(point[1]); });
-      if (plotted.length === corners.length) {
-        plotted.forEach(function (point) {
-          out.seen = without(out.seen, "points", point);
-          if (!among(pictured(point[0]), pictured(point[1]))) {
-            out.notes.push("key_figure plots " + onPlane(pictured(point[0]), pictured(point[1])) + ", which is not one of the answer's points: " + listedCorners + ". The key's picture has to show the answer.");
+      var used = corners.map(function () { return false; }), duplicates = [], extras = [];
+      plotted.forEach(function (point) {
+        var x = pictured(point[0]), y = pictured(point[1]);
+        var free = -1, seenAny = false;
+        for (var i = 0; i < corners.length; i++) {
+          if (samePoint([x, y], corners[i])) {
+            seenAny = true;
+            if (!used[i]) { free = i; break; }
           }
-        });
+        }
+        if (free >= 0) { used[free] = true; out.seen = without(out.seen, "points", point); }
+        else if (seenAny) { duplicates.push({ point: point, x: x, y: y }); out.seen = without(out.seen, "points", point); }
+        else { extras.push({ point: point, x: x, y: y }); }
+      });
+      var missing = corners.filter(function (_, i) { return !used[i]; }), matched = corners.length - missing.length;
+      extras.forEach(function (extra) {
+        out.seen = without(out.seen, "points", extra.point);
+        if (!isHelperPoint(extra.point, extra.x, extra.y, sheet, keptList, missing.length === 0)) {
+          out.notes.push("key_figure plots " + onPlane(extra.x, extra.y) + ", which is not one of the answer's points: " + listedCorners + ". The key's picture has to show the answer.");
+        }
+      });
+      duplicates.forEach(function (dup) {
+        out.notes.push("key_figure plots " + onPlane(dup.x, dup.y) + " more than once" +
+          (missing.length ? " and leaves out " + missing.map(function (c) { return onPlane(c[0], c[1]); }).join(", ") : "") +
+          ". Plot each point of the answer once: " + listedCorners + ".");
+      });
+      if (matched > 0 && missing.length > 0 && !duplicates.length && !out.notes.length) {
+        out.doubts.push("key_figure plots only " + matched + " of the " + corners.length + " answer points, leaving out " +
+          missing.map(function (c) { return onPlane(c[0], c[1]); }).join(", ") + ". Plot every point of the answer: " + listedCorners + ".");
       }
       var joined = addedTo(sheet.segments, key.segments).filter(lineThrough);
       if (joined.length === corners.length || joined.length === corners.length - 1) {
@@ -8487,76 +5201,647 @@
       }
       return out;
     }
-    // y = 2x + 1, or the polynomial alone: what is zero along the graph. Where the checks are the math engine's, the
-    // answer is the equation the pack states, which the check confirmed.
+    // y = 2x + 1, or the polynomial alone: what is zero along the graph. Check all added lines and curves together.
+    var stated = typeof problem.answer === "string" ? problem.answer : null;
     if (typeof answered === "string" && /^[^=<>≤≥]+=[^=<>≤≥]+$/.test(answered)) {
       try { var halves = answered.split("="); answered = new Equation(new Expr(readMath(halves[0])), new Expr(readMath(halves[1]))); } catch (error) { /* not one to draw */ }
     }
     var gap = null, said = "";
     if (answered instanceof Equation && !answered.names.length && answered.gap.letters().every(function (name) { return name === "x" || name === "y"; })) { gap = answered.gap; said = answered.tex(); }
     if (answered instanceof Poly && answered.letters().join("") === "x" && plainNumbers(answered)) { gap = P("y").sub(answered); said = "y = " + answered.tex(); }
-    if (!gap) { return out; }
-    if (lines.length === 1 && lineThrough(lines[0])) {
-      var ends = lineThrough(lines[0]);
-      out.seen = without(out.seen, "lines", lines[0]);
-      [ends.from, ends.to].some(function (at) {
-        if (liesOn(gap, at[0], at[1])) { return false; }
-        out.notes.push("key_figure draws a line through " + onPlane(ends.from[0], ends.from[1]) + " and " + onPlane(ends.to[0], ends.to[1]) + ", and the answer is " + plainMath(said) +
-          ", which does not pass through " + onPlane(at[0], at[1]) + ". The key's picture has to show the answer.");
-        return true;
-      });
+    var answerPlot = stated !== null ? plotStated(stated) : said ? plotStated(plainMath(said)) : null;
+    if (!gap && listedLinesDrawn(problem, lines, stated, kept, out)) { return out; }
+    if (!gap && !answerPlot) { return out; }
+    var addedItems = [];
+    lines.forEach(function (line) { if (Array.isArray(line) && lineThrough(line)) { addedItems.push({ kind: "line", field: "lines", raw: line }); } });
+    curves.forEach(function (curve) {
+      if (!curve || typeof curve !== "object") { return; }
+      if (Array.isArray(curve.poly)) { addedItems.push({ kind: "poly", field: "curves", raw: curve }); }
+      else if (curve.fn !== undefined) { addedItems.push({ kind: "fn", field: "curves", raw: curve }); }
+      else if (curve.relation !== undefined) { addedItems.push({ kind: "relation", field: "curves", raw: curve }); }
+    });
+    // A segment or ray that lies on the answer's own graph is checked: its numbers need no other source.
+    if (gap && gap.letters().length === 2) {
+      ["segments", "rays"].forEach(function (kind) { addedTo(sheet[kind], key[kind]).forEach(function (row) {
+        if (Array.isArray(row) && lineThrough(row) && drawsLine(gap, row)) { out.seen = without(out.seen, kind, row); }
+      }); });
     }
-    if (curves.length === 1 && curves[0] && Array.isArray(curves[0].poly)) {
-      var curve = drawnCurve(curves[0].poly);
-      var zero = curve ? gap.at({ y: curve }) : null;
-      if (curve) { out.seen = without(out.seen, "curves", curves[0]); }
-      if (curve && !(zero instanceof F ? zero.eq(0) : zero instanceof Poly && !termsOf(zero).length)) {
-        out.notes.push("key_figure draws the curve y = " + plainMath(curve.tex()) + ", and the answer is " + plainMath(said) + ". The key's picture has to show the answer.");
+    if (!addedItems.length) { return out; }
+    var ends = null;
+    try { ends = key.plane.map(function (span) { return [plotNumber(span[0]).at, plotNumber(span[1]).at]; }); } catch (error) { ends = null; }
+    var values = { given: problem.given, kept: kept || {} };
+    var target = { gap: gap, plot: answerPlot, said: said || stated || "" };
+    var answerDesc = said ? plainMath(said) : stated || "";
+    var matches = [], mismatches = [], unverified = [];
+    addedItems.forEach(function (item) {
+      var res = checkGraphItem(item, target, ends, values, stated !== null ? stated : answerDesc);
+      res.item = item;
+      if (res.status === "match" || res.status === "unreadable") {
+        out.seen = without(out.seen, item.field, item.raw);
+        if (res.status === "match") { matches.push(res); }
+      } else if (res.status === "unverified") {
+        out.seen = without(out.seen, item.field, item.raw);
+        unverified.push(res);
+      } else {
+        mismatches.push(res);
+      }
+    });
+    if (!mismatches.length) {
+      unverified.forEach(function (u) { if (u.doubt) { out.doubts.push(u.doubt); } });
+      return out;
+    }
+    var supported = supportedGraphsFor(problem, kept);
+    var isSupported = function (extra) {
+      return supported.some(function (g) {
+        var r = checkGraphItem(extra.item, g, ends, values, stated !== null ? stated : g.said);
+        return r.status === "match" || r.status === "unverified";
+      });
+    };
+    // G7: when the answer is a pure horizontal/vertical line (e.g. asymptote y = -3 or axis x = 2),
+    // accept drawn curve(s) that match graphs printed in the problem's words or solution.
+    if (!matches.length && !unverified.length && target.gap && target.gap.letters().length === 1 && mismatches.every(isSupported)) {
+      mismatches.forEach(function (m) { out.seen = without(out.seen, m.item.field, m.item.raw); });
+      return out;
+    }
+    if (addedItems.length === 1) {
+      out.seen = without(out.seen, mismatches[0].item.field, mismatches[0].item.raw);
+      out.notes.push(mismatches[0].note);
+      return out;
+    }
+    if (!matches.length && !unverified.length) {
+      mismatches.forEach(function (m) { out.seen = without(out.seen, m.item.field, m.item.raw); });
+      out.notes.push("key_figure draws " + listed(mismatches.map(function (m) { return m.label; })) + ", and none of them is the answer, " + answerDesc + ". The key's picture has to show the answer.");
+      return out;
+    }
+    unverified.forEach(function (u) { if (u.doubt) { out.doubts.push(u.doubt); } });
+    mismatches.forEach(function (extra) {
+      out.seen = without(out.seen, extra.item.field, extra.item.raw);
+      if (isSupported(extra)) { return; }
+      out.doubts.push("key_figure also draws " + extra.label + ", which is neither the answer (" + answerDesc + ") nor a graph printed in the problem's words or solution. Remove it if it does not belong, or print it in the solution or look_for.");
+    });
+    return out;
+  }
+
+  function drawsLine(gap, row) { return checkGraphItem({ kind: "line", raw: row }, { gap: gap }, null, {}, "").status === "match"; }
+  // An answer that lists lines, x = 2, y = 1. True only when every line the key draws is one of them, or is printed in the
+  // words, and each of them is drawn or is an axis, which the plane draws itself. Anything else is left to the other checks:
+  // x = 2, y = 3 is also the answer to a system, whose key draws two other lines.
+  function listedLinesDrawn(problem, lines, stated, kept, out) {
+    var parts = typeof stated === "string" ? splitTop(stated.trim(), true) : null;
+    var rows = lines.filter(function (line) { return Array.isArray(line) && lineThrough(line); });
+    if (!parts || parts.length < 2 || !rows.length) { return false; }
+    var wanted = parts.map(function (part) { return part.indexOf("=") >= 0 ? equationOfText(part) : null; });
+    if (!wanted.every(function (eq) { return eq && eq.gap && eq.gap.letters().length && termsOf(eq.gap).every(function (t) { return degreeOf(t) <= 1; }); })) { return false; }
+    var on = function (eq) { return function (row) { return !!eq.gap && drawsLine(eq.gap, row); }; };
+    var printed = supportedGraphsFor(problem, kept), axes = [[0, 0, 1, 0], [0, 0, 0, 1]];
+    if (!wanted.some(function (eq) { return rows.some(on(eq)); })) { return false; }
+    if (!wanted.every(function (eq) { return rows.concat(axes).some(on(eq)); })) { return false; }
+    if (!rows.every(function (row) { return wanted.concat(printed).some(function (eq) { return on(eq)(row); }); })) { return false; }
+    rows.forEach(function (row) { out.seen = without(out.seen, "lines", row); });
+    return true;
+  }
+
+  // G2: Number line points verified bidirectionally against scalar or numeric-list answers (keeping kept/given helpers).
+  function numberLineTies(problem, answered, kept, out) {
+    var key = problem.key_figure, sheet = problem.figure && typeof problem.figure === "object" ? problem.figure : {};
+    if (!key || typeof key !== "object" || !has(key, "line") || !Array.isArray(key.points)) { return; }
+    var values = { given: problem.given, kept: kept || {} };
+    var keyExp = key, sheetExp = sheet;
+    try { keyExp = fillFigure(withAnswer(key, problem.answer), values); } catch (error) { keyExp = key; }
+    try { sheetExp = fillFigure(sheet, { given: problem.given }); } catch (error) { sheetExp = sheet; }
+    var sheetPts = Array.isArray(sheet.points) ? sheet.points : [];
+    var sheetExpPts = Array.isArray(sheetExp.points) ? sheetExp.points : [];
+    var sheetExpJson = sheetExpPts.map(function (it) { return JSON.stringify(it); });
+    var addedEntries = [], allPlotted = [];
+    (Array.isArray(key.points) ? key.points : []).forEach(function (origPt, idx) {
+      var expPt = Array.isArray(keyExp.points) ? keyExp.points[idx] : origPt;
+      var raw = Array.isArray(expPt) ? expPt[0] : (expPt && typeof expPt === "object" ? expPt.at : expPt);
+      var num = pictured(raw);
+      if (!num) { return; }
+      var isAdded = sheetExpJson.indexOf(JSON.stringify(expPt)) < 0 && sheetPts.map(function (it) { return JSON.stringify(it); }).indexOf(JSON.stringify(origPt)) < 0;
+      var entry = { orig: origPt, value: num, isAdded: isAdded };
+      allPlotted.push(entry);
+      if (isAdded) { addedEntries.push(entry); }
+    });
+    if (!addedEntries.length) { return; }
+    var want = [];
+    if (answered instanceof F) { want = [answered]; }
+    else if (answered instanceof List && answered.items.length && answered.items.every(function (v) { return v instanceof F; })) { want = answered.items; }
+    else if (typeof problem.answer === "string") {
+      var parsed = readValue(problem.answer);
+      if (parsed instanceof F) { want = [parsed]; }
+    }
+    if (!want.length) { return; }
+    var helpers = [], keptValues = [];
+    Object.keys(kept || {}).forEach(function (name) {
+      var entry = kept[name];
+      var v = entry && typeof entry.text === "string" ? readValue(entry.text) : null;
+      if (v instanceof F) { helpers.push(v); keptValues.push(v); }
+    });
+    Object.keys(problem.given && typeof problem.given === "object" ? problem.given : {}).forEach(function (name) {
+      var gval = problem.given[name];
+      if (Array.isArray(gval) || (gval && typeof gval === "object")) { return; }
+      var v = pictured(gval);
+      if (v) { helpers.push(v); }
+    });
+    helpers.push(F(0));
+    var used = want.map(function () { return false; }), wrong = [], duplicates = [];
+    allPlotted.forEach(function (p) {
+      var free = -1, seenAny = false;
+      for (var i = 0; i < want.length; i++) {
+        if (want[i].eq(p.value)) {
+          seenAny = true;
+          if (!used[i]) { free = i; break; }
+        }
+      }
+      if (free >= 0) { used[free] = true; }
+      else if (p.isAdded && seenAny) { duplicates.push(p.value); }
+      else if (p.isAdded && !helpers.some(function (h) { return h.eq(p.value); })) { wrong.push(p.value); }
+    });
+    var missing = want.filter(function (_, i) { return !used[i]; });
+    // Which answers are plotted, and what else is, is in the words: only a wrong point where one number is asked, or where none is right, is a fact.
+    var span = Array.isArray(key.line) ? key.line.map(pictured) : [], off = span[0] && span[1] && !want.some(function (v) { return !v.lt(span[0]) && !v.gt(span[1]); });
+    duplicates = [];
+    if (want.length > 1 ? missing.length < want.length : off && !wrong.length) { if (!wrong.length) { addedEntries.forEach(function (p) { out.seen = without(out.seen, "points", p.orig); }); } return; }
+    addedEntries.forEach(function (p) { out.seen = without(out.seen, "points", p.orig); });
+    // A value the check kept is the author's word for a point that is not the answer.
+    if (!wrong.length && missing.length === want.length && addedEntries.some(function (p) { return keptValues.some(function (v) { return v.eq(p.value); }); })) { return; }
+    if (wrong.length || missing.length || duplicates.length) {
+      var parts = [];
+      if (wrong.length) { parts.push("plots " + listed(wrong.map(function (v) { return show(v); }))); }
+      if (duplicates.length) { parts.push("repeats " + listed(duplicates.map(function (v) { return show(v); }))); }
+      if (missing.length) { parts.push("leaves out " + listed(missing.map(function (v) { return show(v); }))); }
+      out.notes.push("key_figure " + listed(parts) + " on the number line, and the answer is " + listed(want.map(function (v) { return show(v); })) +
+        ". The key's picture has to show the answer.");
+    }
+  }
+
+  // G2: Shaded fraction/decimal/percent bar, grid, or shape verified using the actual string/list schema (no English heuristics).
+  function parseShadedItem(raw) {
+    if (typeof raw !== "string") { return null; }
+    var text = raw.trim(), m, n, d;
+    if ((m = /^(\d+)\/(\d+)$/.exec(text))) { n = Number(m[1]); d = Number(m[2]); }
+    else if ((m = /^(\d+)%$/.exec(text))) { n = Number(m[1]); d = 100; }
+    else if ((m = /^(\d*)\.(\d{1,2})$/.exec(text))) { d = m[2].length === 1 ? 10 : 100; n = Number(m[1] || 0) * d + Number(m[2]); }
+    else { return null; }
+    if (!Number.isInteger(n) || !Number.isInteger(d) || n < 0 || d <= 0) { return null; }
+    var on = F(n), parts = F(d);
+    return { on: on, parts: parts, ratio: on.div(parts), raw: text };
+  }
+  function shadedTies(problem, answered, out) {
+    var key = problem.key_figure, sheet = problem.figure && typeof problem.figure === "object" ? problem.figure : {};
+    if (!key || typeof key !== "object" || key.shaded === undefined || key.unequal === true || sheet.unequal === true) { return; }
+    var values = { given: problem.given };
+    var keyExp = key, sheetExp = sheet;
+    try { keyExp = fillFigure(withAnswer(key, problem.answer), values); } catch (error) { keyExp = key; }
+    try { sheetExp = fillFigure(sheet, values); } catch (error) { sheetExp = sheet; }
+    var rawKey = Array.isArray(keyExp.shaded) ? keyExp.shaded : [keyExp.shaded];
+    var rawSheet = sheetExp.shaded === undefined ? [] : (Array.isArray(sheetExp.shaded) ? sheetExp.shaded : [sheetExp.shaded]);
+    var keyItems = rawKey.map(parseShadedItem), sheetItems = rawSheet.map(parseShadedItem);
+    if (!keyItems.length || keyItems.some(function (x) { return !x; }) || sheetItems.some(function (x) { return !x; })) { return; }
+    var ans = answered instanceof F ? answered : (typeof problem.answer === "string" ? readValue(problem.answer) : null);
+    if (!(ans instanceof F)) { return; }
+    var givenFracs = [];
+    Object.keys(problem.given && typeof problem.given === "object" ? problem.given : {}).forEach(function (name) {
+      var parsed = parseShadedItem(problem.given[name]);
+      if (parsed) { givenFracs.push(parsed); }
+    });
+    function matchesAnswer(item, sheetItem) {
+      if (item.ratio.eq(ans)) { return true; }
+      if (ans.d === 1n && ans.n >= 0n && item.on.eq(ans)) {
+        if (sheetItem) { return item.parts.eq(sheetItem.parts); }
+        if (givenFracs.length === 1) { return item.ratio.eq(givenFracs[0].ratio) && item.parts.eq(givenFracs[0].parts); }
+        return item.on.lte(item.parts.mul(4));
+      }
+      return false;
+    }
+    if (sheetItems.length === keyItems.length) {
+      var changedIdx = [], unchangedBlankIdx = [];
+      for (var i = 0; i < keyItems.length; i++) {
+        if (!keyItems[i].on.eq(sheetItems[i].on) || !keyItems[i].parts.eq(sheetItems[i].parts)) {
+          changedIdx.push(i);
+        } else if (sheetItems[i].on.eq(0) && keyItems[i].on.eq(0) && keyItems[i].parts.eq(sheetItems[i].parts)) {
+          unchangedBlankIdx.push(i);
+        }
+      }
+      if (changedIdx.length) {
+        var before = out.seen;
+        out.seen = without(out.seen, "shaded");
+        changedIdx.forEach(function (idx) {
+          if (!matchesAnswer(keyItems[idx], sheetItems[idx])) { out.seen = before; }
+        });
+      } else if (unchangedBlankIdx.length && unchangedBlankIdx.length < sheetItems.length && !ans.eq(0)) {
+        out.seen = without(out.seen, "shaded");
+        out.doubts.push("key_figure leaves the blank shaded target " + keyItems[unchangedBlankIdx[0]].raw +
+          " unshaded while the answer is " + show(ans) + ". Shade the target with \"{}\" if it should show the answer.");
+      }
+      return;
+    }
+    if (!sheetItems.length && keyItems.length === 1) {
+      if (matchesAnswer(keyItems[0], null)) { out.seen = without(out.seen, "shaded"); }
+      return;
+    }
+    if (keyItems.length > sheetItems.length) {
+      var addedItems = keyItems.slice(sheetItems.length);
+      if (addedItems.every(function (it) { return matchesAnswer(it, null); })) { out.seen = without(out.seen, "shaded"); }
+    }
+  }
+
+  // G2: Verify labelled data displays (bar_graph/bars, line_plot, histogram, scatter points, clock) against problem data/answer.
+  function dataPictureTies(problem, answered, kept, out) {
+    var key = problem.key_figure, sheet = problem.figure && typeof problem.figure === "object" ? problem.figure : {};
+    if (!key || typeof key !== "object") { return; }
+    var values = { given: problem.given, kept: kept || {} };
+    var expanded = key, sheetExpanded = sheet;
+    try { expanded = fillFigure(withAnswer(key, problem.answer), values); } catch (error) { expanded = key; }
+    try { sheetExpanded = fillFigure(sheet, { given: problem.given }); } catch (error) { sheetExpanded = sheet; }
+    function escapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+    function filledPromptLines() {
+      var lines = [];
+      var text = problem.text;
+      if (!text || typeof text !== "object") { return lines; }
+      Object.keys(text).forEach(function (lang) {
+        [].concat(text[lang]).forEach(function (line) {
+          try { lines.push(fill(String(line), { given: givenIn(problem.given, lang), kept: values.kept })); }
+          catch (error) { lines.push(String(line)); }
+        });
+      });
+      return lines;
+    }
+    function exactNumList(arr) {
+      if (!Array.isArray(arr) || !arr.length) { return null; }
+      var res = [];
+      for (var i = 0; i < arr.length; i++) {
+        var v = pictured(arr[i]);
+        if (!v) { return null; }
+        res.push(v);
+      }
+      return res;
+    }
+    function numKey(v) { return show(v); }
+    function sameMultiset(a, b) {
+      if (a.length !== b.length) { return false; }
+      var ka = a.map(numKey).sort(), kb = b.map(numKey).sort();
+      return ka.every(function (v, i) { return v === kb[i]; });
+    }
+    function sameNumList(a, b) {
+      return a.length === b.length && a.every(function (v, i) { return v.eq(b[i]); });
+    }
+    function givenDataArrays(excludeList) {
+      var g = problem.given && typeof problem.given === "object" ? problem.given : {};
+      var found = [];
+      Object.keys(g).forEach(function (name) {
+        var nums = exactNumList(g[name]);
+        if (nums && nums.length >= 2 && !(excludeList && sameNumList(nums, excludeList))) {
+          found.push({ name: name, nums: nums });
+        }
+      });
+      return found;
+    }
+    function singleGivenDataArray(excludeList) {
+      var found = givenDataArrays(excludeList);
+      return found.length === 1 ? found[0].nums : null;
+    }
+    // 1. bar_graph / bars vs nested given object, top-level given keys, template labels, or unambiguous prompt pairs
+    var barKey = Array.isArray(expanded.bar_graph) ? "bar_graph" : (Array.isArray(expanded.bars) ? "bars" : null);
+    if (barKey && JSON.stringify(expanded[barKey]) !== JSON.stringify(sheetExpanded[barKey])) {
+      var bars = expanded[barKey].filter(function (row) { return Array.isArray(row) && row.length >= 2 && typeof row[0] === "string"; });
+      var lines = filledPromptLines();
+      if (bars.length >= 1) {
+        var barIssues = [], barMatched = 0, numberFirst = false;
+        var seenBarKeys = {};
+        bars.forEach(function (row) { seenBarKeys[row[0].trim().toLowerCase()] = true; });
+        if (Array.isArray(sheetExpanded[barKey])) {
+          sheetExpanded[barKey].forEach(function (srow) {
+            if (Array.isArray(srow) && typeof srow[0] === "string") {
+              var slbl = srow[0].trim();
+              if (slbl && !seenBarKeys[slbl.toLowerCase()]) { barIssues.push("bar for " + slbl + " is missing"); }
+            }
+          });
+        }
+        var gObjBar = problem.given && typeof problem.given === "object" ? problem.given : {};
+        var nestedBar = null;
+        Object.keys(gObjBar).some(function (k) {
+          var v = gObjBar[k];
+          if (v && typeof v === "object" && !Array.isArray(v) && bars.every(function (row) { return has(v, row[0].trim()) && pictured(v[row[0].trim()]); })) {
+            nestedBar = v; return true;
+          }
+          return false;
+        });
+        var topLevelBar = null;
+        if (!nestedBar && bars.length >= 2) {
+          var gNumKeys = {};
+          Object.keys(gObjBar).forEach(function (k) {
+            var v = pictured(gObjBar[k]);
+            if (v) { gNumKeys[k.toLowerCase()] = { name: k, val: v }; }
+          });
+          if (bars.every(function (row) { var g = gNumKeys[row[0].trim().toLowerCase()], v = pictured(row[1]); return g && v && g.val.eq(v); })) {   // named like the givens: a match clears
+            topLevelBar = gNumKeys;
+          }
+        }
+        if (nestedBar) {
+          bars.forEach(function (row) {
+            var lbl = row[0].trim(), val = pictured(row[1]), want = pictured(nestedBar[lbl]);
+            if (!val || !want) { return; }
+            barMatched++;
+            if (!want.eq(val)) { barIssues.push(lbl + " is drawn as " + show(val) + " instead of " + show(want)); }
+          });
+          Object.keys(nestedBar).forEach(function (k) {
+            if (pictured(nestedBar[k]) && !seenBarKeys[k.trim().toLowerCase()]) {
+              barIssues.push("bar for " + k + " is missing");
+            }
+          });
+        } else if (topLevelBar) {
+          bars.forEach(function (row) {
+            var lbl = row[0].trim(), val = pictured(row[1]), want = topLevelBar[lbl.toLowerCase()].val;
+            if (!val) { return; }
+            barMatched++;
+            if (!want.eq(val)) { barIssues.push(lbl + " is drawn as " + show(val) + " instead of " + show(want)); }
+          });
+        } else if (lines.length) {
+          var joined = lines.join(" ; ");
+          bars.forEach(function (row) {
+            var lbl = row[0].trim(), val = pictured(row[1]);
+            if (!lbl || !val) { return; }
+            var reAfter = new RegExp("(^|[^A-Za-z])" + escapeRe(lbl) + "\\s*[:=]?\\s*(-?\\d+(?:\\.\\d+)?)(?![\\w])", "gi");
+            var hits = [], m;
+            while ((m = reAfter.exec(joined)) !== null) {
+              var hv = pictured(m[2]);
+              if (hv) { hits.push(hv); }
+            }
+            if (!hits.length) {
+              var reBefore = new RegExp("(^|[^\\w.])(-?\\d+(?:\\.\\d+)?)\\s+" + escapeRe(lbl) + "(?![A-Za-z])", "gi");
+              numberFirst = true;
+              while ((m = reBefore.exec(joined)) !== null) {
+                var hb = pictured(m[2]);
+                if (hb) { hits.push(hb); }
+              }
+            }
+            var uniq = [];
+            hits.forEach(function (hv) { if (!uniq.some(function (u) { return u.eq(hv); })) { uniq.push(hv); } });
+            if (uniq.length === 1) {
+              barMatched++;
+              if (!uniq[0].eq(val)) {
+                barIssues.push(lbl + " is drawn as " + show(val) + " instead of " + show(uniq[0]));
+              }
+            }
+          });
+        }
+        if (barIssues.length && (sheetExpanded[barKey] || numberFirst)) { /* the words may change the data */ }
+        else if (barIssues.length) {
+          out.seen = clearField(out.seen, barKey);
+          out.notes.push("key_figure draws a bar graph where " + listed(barIssues) + ". The key's picture must match the problem's data.");
+        } else if (barMatched === bars.length) {
+          out.seen = clearField(out.seen, barKey);
+        }
       }
     }
-    return out;
-  }
-  // A box plot is the five numbers of its data. Where the problem gives the data as a list, the box plot it draws,
-  // on the worksheet or on the key, is compared with them, the quartiles found either way a book finds them.
-  function dataLists(problem) {
-    var lists = [];
-    Object.keys(problem.given || {}).forEach(function (name) {
-      var list = problem.given[name];
-      if (Array.isArray(list) && list.length >= 4 && list.every(function (one) { return pictured(one); })) { lists.push({ name: name, data: new Numbers(list.map(pictured)) }); }
-    });
-    return lists;
-  }
-  function boxPlotDoubts(problem) {
-    var out = [], lists = dataLists(problem);
-    if (!lists.length) { return out; }
-    function shown(numbers) { return numbers.map(function (one) { return show(one); }).join(", "); }
-    [["The worksheet's picture", problem.figure], ["key_figure", problem.key_figure]].forEach(function (pair) {
-      var held = pair[1] && typeof pair[1] === "object" ? pair[1] : null, box = held ? held.box_plot : null;
-      if (!Array.isArray(box)) { return; }
-      // One box plot, or several on one scale, each with the outliers marked beyond its whiskers.
-      var several = Array.isArray(box[0]), plots = several ? box : [box], beyond = held.outliers === undefined ? [] : several ? held.outliers : [held.outliers];
-      plots.forEach(function (plot, n) {
-        if (!Array.isArray(plot) || plot.length !== 5 || !plot.every(function (one) { return pictured(one); })) { return; }
-        var five = plot.map(pictured), near = null;
-        var marked = Array.isArray(beyond) && Array.isArray(beyond[n]) && beyond[n].every(function (one) { return pictured(one); }) ? beyond[n].map(pictured).sort(byValue) : [];
-        // The list a plot most likely draws is the one in its place, where there is a list for each plot.
-        var mine = lists.length === plots.length ? [lists[n]].concat(lists.filter(function (list, i) { return i !== n; })) : lists;
-        var fits = mine.some(function (list) {
-          return ["exclusive", "inclusive"].some(function (how) {
-            var real = list.data.five(how), far = [];
-            // With outliers marked, the whiskers end at the last values that are not outliers.
-            if (marked.length) { far = list.data.outliers(how); var ends = list.data.whiskers(how); real = [ends[0], real[1], real[2], real[3], ends[1]]; }
-            near = near || { name: list.name, five: real, far: far };
-            return real.every(function (one, i) { return one.eq(five[i]); }) && far.length === marked.length && far.every(function (one, i) { return one.eq(marked[i]); });
-          });
+    // 2. line_plot vs single numeric given array (clearField preserves scale/step in SCALES)
+    if (Array.isArray(expanded.line_plot) && JSON.stringify(expanded.line_plot) !== JSON.stringify(sheetExpanded.line_plot)) {
+      var lpNums = exactNumList(expanded.line_plot);
+      var lpData = singleGivenDataArray();
+      if (lpNums && lpData && (!sheetExpanded.line_plot || sameMultiset(lpNums, lpData))) {
+        out.seen = clearField(out.seen, "line_plot");
+        if (!sameMultiset(lpNums, lpData)) {
+          out.notes.push("key_figure draws line_plot [" + lpNums.map(numKey).join(", ") + "], which does not match the given data [" + lpData.map(numKey).join(", ") + "].");
+        }
+      }
+    }
+    // 3. histogram + edges vs explicit raw-data or pre-binned-counts binding (from check expression/name, never length or key match)
+    if (Array.isArray(expanded.histogram) && Array.isArray(expanded.edges) &&
+        JSON.stringify(expanded.histogram) !== JSON.stringify(sheetExpanded.histogram)) {
+      var hCounts = exactNumList(expanded.histogram), hEdges = exactNumList(expanded.edges);
+      if (hCounts && hEdges && hEdges.length === hCounts.length + 1) {
+        var binOk = hEdges.every(function (e, i) { return i === 0 || e.gt(hEdges[i - 1]); });
+        var hCandidates = givenDataArrays(hEdges);
+        if (binOk && hCandidates.length === 1) {
+          var gName = hCandidates[0].name, hData = hCandidates[0].nums;
+          var checkCode = [problem.check, problem.cross_check].filter(Boolean).join("\n");
+          var gRef = "given(?:\\.\\s*" + escapeRe(gName) + "\\b|\\[\\s*[\"']" + escapeRe(gName) + "[\"']\\s*\\])";
+          var hasRawCall = new RegExp("(?:histogram|Data|filter|select|len|mean|median|quartiles|mad|sort|min|max|variance|sample_variance)\\s*\\(\\s*" + gRef).test(checkCode);
+          var isCountName = /^(?:counts?|freq(?:uenc(?:y|ies))?|bin_?counts?|bar_?counts?|class_?counts?|shares?)$/i.test(gName);
+          var directKeyBind = JSON.stringify(key.histogram).indexOf("{given." + gName + "}") >= 0;
+          var role = (hasRawCall && !isCountName) ? "raw" : ((isCountName || directKeyBind) && !hasRawCall) ? "binned" : "ambiguous";
+          var seenHist = out.seen;
+          out.seen = clearField(out.seen, "histogram");
+          if (role === "binned") {
+            if (!sameNumList(hCounts, hData)) {
+              out.notes.push("key_figure draws histogram counts [" + hCounts.map(numKey).join(", ") + "], and the given counts are [" + hData.map(numKey).join(", ") + "].");
+            }
+          } else if (role === "raw") {
+            var expected = hCounts.map(function () { return 0; }), outside = [];
+            hData.forEach(function (v) {
+              var placed = false;
+              for (var i = 0; i < hCounts.length; i++) {
+                var lo = hEdges[i], hi = hEdges[i + 1];
+                var inBin = i === hCounts.length - 1 ? (!v.lt(lo) && !v.gt(hi)) : (!v.lt(lo) && v.lt(hi));
+                if (inBin) { expected[i]++; placed = true; break; }
+              }
+              if (!placed) { outside.push(v); }
+            });
+            if (outside.length) {
+              /* out-of-range observations may be intentionally omitted; open gap matching prior behavior */
+            } else {
+              var exactCounts = expected.every(function (e, i) { return hCounts[i].eq(F(e)); });
+              var totalN = F(hData.length);
+              var exactShares = expected.every(function (e, i) {
+                var share = F(e).div(totalN);
+                return hCounts[i].eq(share) || (expanded.unit === "%" && hCounts[i].eq(share.mul(100)));
+              });
+              if (!exactCounts && !exactShares && (sheetExpanded.histogram || givenDataArrays().length !== 1)) { out.seen = seenHist; }
+              else if (!exactCounts && !exactShares) {
+                out.notes.push("key_figure draws histogram counts [" + hCounts.map(numKey).join(", ") + "], and the given data in those intervals give [" + expected.join(", ") + "].");
+              }
+            }
+          } else if (!sameNumList(hCounts, hData) && !hCounts.every(function (c, i) {
+            return c.eq(F(hData.filter(function (v) { return !v.lt(hEdges[i]) && (v.lt(hEdges[i + 1]) || (i === hCounts.length - 1 && v.eq(hEdges[i + 1]))); }).length));
+          })) {
+            out.doubts.push("key_figure draws histogram counts [" + hCounts.map(numKey).join(", ") + "], and the kit cannot tell from given." + gName + " whether those values are raw observations or pre-binned counts. Check the histogram counts by hand.");
+          }
+        }
+      }
+    }
+    // 4. scatter plot points on a plane vs paired given x/y arrays (preserves pre-filled helpers on worksheet)
+    var isPointAnswer = (answered instanceof Tuple && !answered.vector && answered.items.length === 2) || !!severalPoints(answered);
+    if (!isPointAnswer && has(expanded, "plane") && Array.isArray(expanded.points) &&
+        JSON.stringify(expanded.points) !== JSON.stringify(sheetExpanded.points)) {
+      var gObj = problem.given && typeof problem.given === "object" ? problem.given : {};
+      var xs = exactNumList(gObj.x), ys = exactNumList(gObj.y);
+      if (xs && ys && xs.length >= 2 && xs.length === ys.length) {
+        var sheetPtJsons = (Array.isArray(sheet.points) ? sheet.points : []).map(function (it) { return JSON.stringify(it); });
+        var sheetExpPtJsons = (Array.isArray(sheetExpanded.points) ? sheetExpanded.points : []).map(function (it) { return JSON.stringify(it); });
+        var addedPts = [];
+        (Array.isArray(key.points) ? key.points : []).forEach(function (origPt, idx) {
+          var expPt = expanded.points[idx];
+          if (!Array.isArray(expPt) || !pictured(expPt[0]) || !pictured(expPt[1])) { return; }
+          if (sheetPtJsons.indexOf(JSON.stringify(origPt)) >= 0 || sheetExpPtJsons.indexOf(JSON.stringify(expPt)) >= 0) { return; }
+          addedPts.push({ orig: origPt, exp: expPt });
         });
-        if (fits) { return; }
-        out.push(pair[0] + " draws a box plot of " + shown(five) + (marked.length ? " with " + shown(marked) + " marked as outliers" : "") + ", and the five numbers of given." + near.name + " are " +
-          shown(near.five) + (marked.length ? (near.far.length ? ", with " + shown(near.far) + " beyond them" : ", with no outliers") : "") + ". Draw the box plot the data gives: Data(given." + near.name + ")" +
-          (marked.length ? ".whiskers(), .q1(), .median(), .q3() and .outliers() in the check find them." : ".five() in the check finds them."));
-      });
+        if (addedPts.length) {
+          var gotPairs = addedPts.map(function (p) { return show(pictured(p.exp[0])) + "," + show(pictured(p.exp[1])); }).sort();
+          var wantPairs = xs.map(function (x, i) { return show(x) + "," + show(ys[i]); }).sort();
+          addedPts.forEach(function (p) { out.seen = without(out.seen, "points", p.orig); });
+          if (gotPairs.length === wantPairs.length && !sheetExpanded.points && gotPairs.some(function (p, i) { return p !== wantPairs[i]; })) {
+            out.notes.push("key_figure plots (" + addedPts.map(function (p) { return show(pictured(p.exp[0])) + ", " + show(pictured(p.exp[1])); }).join("), (") +
+              "), which does not match the given pairs (" + xs.map(function (x, i) { return show(x) + ", " + show(ys[i]); }).join("), (") + ").");
+          }
+        }
+      }
+    }
+    // 5. clock key vs time answer or single H:MM value in given
+    if (typeof expanded.clock === "string" && expanded.clock.trim() && expanded.clock !== sheetExpanded.clock) {
+      var parseClock = function (s) {
+        var m = /^\s*(\d{1,2}):(\d{2})(?:\s*([ap])\.?\s*m\.?)?\s*$/i.exec(String(s));
+        if (!m) { return null; }
+        var hh = Number(m[1]), mm = Number(m[2]);
+        if (mm < 0 || mm >= 60 || hh < 0 || hh > 23) { return null; }
+        return { h12: hh % 12, m: mm, raw: m[1] + ":" + m[2] };
+      };
+      var kClock = parseClock(expanded.clock);
+      var aClock = typeof problem.answer === "string" ? parseClock(problem.answer) : null;
+      var clockLabel = "the answer";
+      if (!aClock && problem.given && typeof problem.given === "object") {
+        var givenTimes = [];
+        Object.keys(problem.given).forEach(function (k) {
+          var v = problem.given[k];
+          if (typeof v === "string") {
+            var pc = parseClock(v);
+            if (pc) { givenTimes.push(pc); }
+          }
+        });
+        if (givenTimes.length === 1) { aClock = givenTimes[0]; clockLabel = "the given time"; }
+      }
+      if (kClock && aClock && !(sheetExpanded.clock && (kClock.h12 !== aClock.h12 || kClock.m !== aClock.m))) {
+        out.seen = without(out.seen, "clock");
+        if (kClock.h12 !== aClock.h12 || kClock.m !== aClock.m) {
+          out.notes.push("key_figure draws a clock showing " + kClock.raw + ", and " + clockLabel + " is " + aClock.raw + ". The key's picture has to show the answer.");
+        }
+      }
+    }
+  }
+
+  // G15: Piecewise / step graph segments and curves verified bidirectionally against Structured::Pieces (constant & sloped).
+  function piecewiseTies(problem, result, out) {
+    var key = problem.key_figure, sheet = problem.figure && typeof problem.figure === "object" ? problem.figure : {};
+    if (!key || typeof key !== "object" || !has(key, "plane")) { return; }
+    var worked = result && result.worked;
+    if (!worked || worked.kind !== "structured" || !worked.value || worked.value.form !== "pieces") { return; }
+    var pieces = Array.isArray(worked.value.pieces) ? worked.value.pieces : [];
+    if (!pieces.length) { return; }
+    var expected = [];
+    for (var i = 0; i < pieces.length; i++) {
+      var row = pieces[i];
+      if (!Array.isArray(row) || row.length !== 2) { return; }
+      var expr = row[0], region = row[1];
+      if (!expr || !region || !Array.isArray(region.pieces) || region.pieces.length !== 1) { return; }
+      var pieceVal = fromEngine(expr), piecePoly = pieceVal instanceof F ? P(String(pieceVal)) : (pieceVal instanceof Poly && pieceVal.letters().every(function (l) { return l === "x"; }) ? pieceVal : null);
+      if (!piecePoly) { return; }
+      var iv = region.pieces[0];
+      if (!iv || !iv.low || !iv.high || iv.low.kind !== "rational" || iv.high.kind !== "rational") { return; }
+      var lo = readValue(String(iv.low.value)), hi = readValue(String(iv.high.value));
+      if (!(lo instanceof F) || !(hi instanceof F)) { return; }
+      expected.push({ poly: piecePoly, isConst: !piecePoly.letters().length, desc: plainMath(piecePoly.tex()), lo: lo, hi: hi, loEnd: iv.low_in ? "closed" : "open", hiEnd: iv.high_in ? "closed" : "open", used: false });
+    }
+    var addedSegs = addedTo(sheet.segments, key.segments);
+    var addedCurves = addedTo(sheet.curves, key.curves);
+    if (!addedSegs.length && !addedCurves.length) { return; }
+    var values = { given: problem.given };
+    var issues = [], seenBefore = out.seen, drawnEnds = [], sloped = expected.some(function (ep) { return !ep.isConst; });
+    // Where two pieces meet at one height, any dots draw the same graph.
+    var meets = function (ep, x) { return expected.some(function (o) { return o !== ep && (o.lo.eq(x) || o.hi.eq(x)) && isZeroValue(P(String(ep.poly.at({ x: x }))).sub(P(String(o.poly.at({ x: x }))))); }); };
+    addedSegs.forEach(function (seg) {
+      if (!Array.isArray(seg) || seg.length < 4) { return; }
+      var x1 = pictured(seg[0]), y1 = pictured(seg[1]), x2 = pictured(seg[2]), y2 = pictured(seg[3]);
+      if (!x1 || !y1 || !x2 || !y2) { return; }
+      var flip = x1.gt(x2);
+      var lo = flip ? x2 : x1, hi = flip ? x1 : x2;
+      var loY = flip ? y2 : y1, hiY = flip ? y1 : y2;
+      var e1 = seg[4] === "open" || seg[4] === "closed" ? seg[4] : "closed";
+      var e2 = seg[5] === "open" || seg[5] === "closed" ? seg[5] : "closed";
+      var loEnd = flip ? e2 : e1, hiEnd = flip ? e1 : e2;
+      if (seg.slice(4).indexOf("dashed") >= 0) {
+        if ([y1, y2].every(function (v) { return v.eq(F(0)) || expected.some(function (ep) { return ep.isConst && ep.poly.at({ x: 0 }).eq(v); }); })) { out.seen = without(out.seen, "segments", seg); }
+        return;
+      }
+      out.seen = without(out.seen, "segments", seg);
+      drawnEnds.push({ lo: lo, hi: hi, loY: loY, hiY: hiY, loEnd: loEnd, hiEnd: hiEnd });
+      function segMatches(ep) {
+        if (!ep.lo.eq(lo) || !ep.hi.eq(hi)) { return false; }
+        if (!termsOf(ep.poly).every(function (t) { return degreeOf(t) <= 1; })) { return false; }
+        try {
+          var ey1 = ep.poly.at({ x: lo }), ey2 = ep.poly.at({ x: hi });
+          return ey1 instanceof F && ey2 instanceof F && ey1.eq(loY) && ey2.eq(hiY);
+        } catch (error) { return false; }
+      }
+      var matchIdx = -1;
+      for (var j = 0; j < expected.length; j++) {
+        var ep = expected[j];
+        if (!ep.used && segMatches(ep) && (ep.loEnd === loEnd || meets(ep, lo)) && (ep.hiEnd === hiEnd || meets(ep, hi))) {
+          matchIdx = j; break;
+        }
+      }
+      if (matchIdx >= 0) { expected[matchIdx].used = true; return; }
+      var near = expected.filter(function (ep) { return ep.lo.eq(lo) && ep.hi.eq(hi); })[0];
+      if (near) {
+        if (near.isConst && !loY.eq(hiY)) {
+          issues.push("segment from (" + show(lo) + ", " + show(loY) + ") to (" + show(hi) + ", " + show(hiY) + ") is not level");
+        } else if (!segMatches(near)) {
+          issues.push("on [" + show(lo) + ", " + show(hi) + "] the segment does not lie on y = " + near.desc);
+        } else {
+          issues.push("on [" + show(lo) + ", " + show(hi) + "] the endpoints are (" + loEnd + ", " + hiEnd + ") instead of (" + near.loEnd + ", " + near.hiEnd + ")");
+        }
+      } else {
+        issues.push("segment [" + show(lo) + ", " + show(hi) + "] does not match any piece of the answer");
+      }
     });
-    return out;
+    addedCurves.forEach(function (curve) {
+      if (!curve || typeof curve !== "object" || curve.fn === undefined) { return; }
+      var fnExpr = expandExpr(curve.fn, values, problem.answer);
+      if (fnExpr === null) { return; }
+      var curvePoly = polyOfExpression(plainMarks(plotText(fnExpr)).replace(PLOT_LEAD.x, ""));
+      var lo = pictured(typeof curve.from === "string" ? fill(curve.from, values) : curve.from);
+      var hi = pictured(typeof curve.to === "string" ? fill(curve.to, values) : curve.to);
+      if (!curvePoly || !lo || !hi) { return; }
+      if (!sloped && curvePoly.letters().length) { return; }   // a line beside a step graph is no step
+      out.seen = without(out.seen, "curves", curve);
+      var curveDesc = plainMath(curvePoly.tex());
+      var ends = Array.isArray(curve.ends) && curve.ends.length === 2 ? curve.ends : null;
+      if (ends && !curve.dashed) { drawnEnds.push({ lo: lo, hi: hi, loY: polyOf(curvePoly).at({ x: lo }), hiY: polyOf(curvePoly).at({ x: hi }), loEnd: ends[0], hiEnd: ends[1] }); }
+      var matchIdx = -1;
+      for (var j = 0; j < expected.length; j++) {
+        var ep = expected[j];
+        if (!ep.used && ep.lo.eq(lo) && ep.hi.eq(hi) && isZeroValue(curvePoly.sub(ep.poly)) && (!ends || ((ep.loEnd === ends[0] || meets(ep, lo)) && (ep.hiEnd === ends[1] || meets(ep, hi))))) {
+          matchIdx = j; break;
+        }
+      }
+      if (matchIdx >= 0) { expected[matchIdx].used = true; return; }
+      var near = expected.filter(function (ep) { return ep.lo.eq(lo) && ep.hi.eq(hi); })[0];
+      if (near) {
+        issues.push("curve on [" + show(lo) + ", " + show(hi) + "] draws y = " + curveDesc + (ends ? " (" + ends.join(", ") + ")" : "") +
+          " instead of y = " + near.desc + " (" + near.loEnd + ", " + near.hiEnd + ")");
+      } else {
+        issues.push("curve on [" + show(lo) + ", " + show(hi) + "] draws y = " + curveDesc + ", which does not match any piece of the answer");
+      }
+    });
+    var missing = [];
+    if (sloped) {
+      var all = expected.every(function (ep) { return ep.used; });
+      if (!all || issues.length) { out.seen = seenBefore; }
+      issues = [];
+      // Only the answer's own pieces: another function drawn beside them may have its dots where it likes.
+      var own = drawnEnds.filter(function (d) { return expected.some(function (ep) { return ep.lo.eq(d.lo) && ep.hi.eq(d.hi) && polyOf(ep.poly).at({ x: d.lo }).eq(d.loY) && polyOf(ep.poly).at({ x: d.hi }).eq(d.hiY); }); });
+      own.forEach(function (d) { own.forEach(function (o) {
+        if (d.hi.eq(o.lo) && d.hiEnd === "closed" && o.loEnd === "closed" && !d.hiY.eq(o.loY)) {
+          out.doubts.push("key_figure draws two closed dots at x = " + show(d.hi) + ", so the graph has two values there, and the answer is a function. Make one of them open.");
+        }
+      }); });
+    }
+    if (missing.length) {
+      issues.push("missing " + listed(missing.map(function (ep) { return "y = " + ep.desc + " on [" + show(ep.lo) + ", " + show(ep.hi) + "]"; })));
+    }
+    if (issues.length) {
+      out.notes.push("key_figure draws a piecewise graph that disagrees with the answer: " + listed(issues) + ".");
+    }
   }
 
   // ---- What a picture draws from an expression ----
@@ -8567,6 +5852,7 @@
   // for it: sqrt(x), cbrt(x), abs(x), pi, theta and ** are √, ∛, |x|, π, θ and ^.
   function plotText(text) {
     var s = String(text).replace(/\*\*/g, "^");
+    s = s.replace(/(^|[^A-Za-z\\])log(\d+)\s*\(/g, "$1log_$2(");
     [["sqrt\\s*\\(", "√("], ["cbrt\\s*\\(", "√[3]("], ["pi(?![A-Za-z])", "π"], ["theta(?![A-Za-z])", "θ"]].forEach(function (pair) {
       s = s.replace(new RegExp("(^|[^A-Za-z\\\\])" + pair[0], "g"), "$1" + pair[1]);
     });
@@ -8667,86 +5953,56 @@
     });
     return out;
   }
-  // A number a picture is given: 3, "3/4", "1 1/2", "0.25", "π/2", "-2π", "√3". exact: the number itself, for
-  // what is written along an axis. at: the same as a device counts, for where it is drawn.
+  // Delegate exact plot number, label, angle, unit-circle, and sign-chart math to the Rust engine (KitPlot).
+  function callPlot(req) {
+    var fn = root && root.KitPlot;
+    if (typeof fn !== "function") {
+      throw new Error("KitPlot is not loaded for plot math.");
+    }
+    var out = fn(req);
+    if (!out || !out.ok) {
+      throw new Error((out && out.error) || "plot math failed");
+    }
+    return out;
+  }
   function plotNumber(value) {
-    var exact;
-    if (typeof value === "number") { exact = written(value); }
-    else {
-      try { exact = constantOf(readMath(plotText(value))); } catch (error) { throw new Error("it is not a number the kit can read: write 3, \"3/4\", \"0.25\", \"π/2\" or \"√3\""); }
-    }
-    var at = approx(exact);
-    if (!isFinite(at)) { throw new Error("it is not a number"); }
-    return { exact: exact, at: at, decimal: typeof value === "string" ? /\d\.\d/.test(value) : value % 1 !== 0, pi: exact instanceof Surd && exact.unit === "pi" };
+    var out = callPlot({ op: "number", value: value });
+    return { exact: value, at: out.at, decimal: out.decimal, pi: out.pi, label: out.label };
   }
-  // How such a number is written on a picture: 3/4 or 0.75 as the pack wrote its numbers, 3π/2, -√3/2.
-  function plotLabel(exact, decimal) {
-    return exact instanceof F ? show(exact, decimal ? "decimal" : "mixed") : labelMath(tex(exact));
+  function plotLabel(value, decimal) {
+    var req = { op: "label", value: value };
+    if (decimal !== undefined) { req.decimal = Boolean(decimal); }
+    return callPlot(req).label;
   }
-  // An angle: "150°", or radians as a number, "5π/6". at: in radians, as a device counts. turn: the part of a whole
-  // turn it is, exact, where it is one.
+  function plotStepLabel(base, step, n, decimal) {
+    var req = { op: "step_label", base: base, step: step, n: n };
+    if (decimal !== undefined) { req.decimal = Boolean(decimal); }
+    return callPlot(req).label;
+  }
+  function plotRatioLabel(base, num, den, decimal) {
+    var req = { op: "ratio_label", base: base, num: num, den: den };
+    if (decimal !== undefined) { req.decimal = Boolean(decimal); }
+    return callPlot(req).label;
+  }
   function plotAngle(value) {
-    var text = String(value).trim(), inDeg = /°$/.test(text) || /\bdeg(?:rees)?$/.test(text);
-    var number = plotNumber(inDeg ? text.replace(/\s*(?:°|deg(?:rees)?)$/, "") : typeof value === "number" ? value : text);
-    var radians = inDeg ? number.exact.mul(PI).div(180) : number.exact;
-    return { exact: radians, at: inDeg ? number.at * Math.PI / 180 : number.at, degrees: inDeg, label: inDeg ? plotLabel(number.exact, number.decimal) + "°" : plotLabel(number.exact, number.decimal) };
+    var out = callPlot({ op: "angle", value: value });
+    return { exact: out.exact_label, at: out.at, degrees: out.degrees, decimal: out.decimal, label: out.label };
   }
-  // The point of the unit circle at an angle: where it is, and its two numbers as they are written, exact where
-  // roots write them (-√3/2 and 1/2 at 150°) and to three places where they do not.
   function plotUnit(value) {
-    var angle = plotAngle(value), x = Math.cos(angle.at), y = Math.sin(angle.at), exact = true, across, up;
-    function near(n) { var text = (Math.round(n * 1000) / 1000).toFixed(3).replace(/\.?0+$/, ""); return text === "-0" ? "0" : text; }
-    try { across = labelMath(tex(cos(angle.exact))); up = labelMath(tex(sin(angle.exact))); }
-    catch (error) { exact = false; across = near(x); up = near(y); }
-    return { at: angle.at, x: x, y: y, cos: across, sin: up, exact: exact, label: angle.label, degrees: angle.degrees };
+    var out = callPlot({ op: "unit", value: value });
+    return { at: out.at, x: out.x, y: out.y, cos: out.cos, sin: out.sin, exact: out.exact, label: out.label, degrees: out.degrees };
   }
-  // The sign of an expression in one letter over each stretch that the numbers in at cut the number line into, and
-  // what it is at each of those numbers: "0", "none" where it has no value, or "" for anything else. trouble says
-  // where the sign changes inside a stretch: a number is then missing from the list. from, to: the ends of the
-  // line where the chart is of a stretch of it, as a chart of sin x from 0 to 2π is. Without them the line runs on
-  // both ways, and is looked along far past the numbers listed.
   function plotSigns(text, at, from, to) {
-    var tree, written = plotText(text).replace(/^\s*[A-Za-z]'{0,2}\s*\(\s*[A-Za-z]\s*\)\s*=/, "");
-    try { tree = readMath(written); } catch (error) { throw new Error("it cannot be read as math"); }
-    var names = Object.keys(lettersIn(tree, {})).filter(function (name) { return name !== "e"; });
-    if (names.length > 1) { throw new Error("it has the letters " + listed(names.map(labelMath), "and") + ", and a sign chart is of an expression in one letter"); }
-    var work = plotOf(written, names.length ? [names[0]] : ["x"]);
-    var marks = at.map(function (one) { return plotNumber(one); }).sort(function (p, q) { return p.at - q.at; });
-    var ends = [from, to].map(function (end) { return end === undefined || end === null ? null : plotNumber(end); });
-    var reach = marks.length > 1 ? Math.max(marks[marks.length - 1].at - marks[0].at, 1) : Math.max(Math.abs(marks.length ? marks[0].at : 0), 1), size = 0;
-    var signs = [], trouble = null;
-    function said(mark) { return plotLabel(mark.exact, mark.decimal); }
-    for (var i = 0; i <= marks.length; i++) {
-      var left = i ? marks[i - 1] : ends[0], right = i < marks.length ? marks[i] : ends[1], places = [], k;
-      if (left && right) { for (k = 1; k < 48; k++) { places.push(left.at + (right.at - left.at) * k / 48); } }
-      else {
-        // A stretch that runs on for ever is looked along nearer and farther by turns: each place twice as far out.
-        var start = left ? left.at : right ? right.at : 0, way = left ? 1 : -1;
-        for (k = -8; k <= 12; k += 0.5) { places.push(start + way * reach * Math.pow(2, k)); }
-        if (!left && !right) { for (k = -8; k <= 12; k += 0.5) { places.push(reach * Math.pow(2, k)); } places.push(0); }
-        places.sort(function (p, q) { return p - q; });
-      }
-      var seen = "", turned = null;
-      places.forEach(function (x) {
-        var value = work(x);
-        if (!isFinite(value) || value === 0) { return; }
-        size = Math.max(size, Math.abs(value));
-        var sign = value > 0 ? "+" : "-";
-        if (seen && sign !== seen && turned === null) { turned = x; }
-        seen = seen || sign;
-      });
-      if (turned !== null && !trouble) {
-        trouble = "it changes sign near " + Math.round(turned * 100) / 100 + ", " + (left && right ? "between " + said(left) + " and " + said(right) : left ? "after " + said(left) : right ? "before " + said(right) : "along the line");
-      }
-      signs.push(seen);
-    }
-    return {
-      letter: names[0] || "x", signs: signs, trouble: trouble, ends: ends.map(function (end) { return end ? { at: end.at, label: said(end) } : null; }),
-      marks: marks.map(function (mark) {
-        var value = work(mark.at);
-        return { at: mark.at, label: plotLabel(mark.exact, mark.decimal), is: !isFinite(value) ? "none" : Math.abs(value) <= 1e-9 * Math.max(size, 1) ? "0" : "" };
-      })
-    };
+    var req = { op: "signs", expr: String(text), at: at || [] };
+    if (from !== undefined && from !== null) { req.from = from; }
+    if (to !== undefined && to !== null) { req.to = to; }
+    var out = callPlot(req);
+    return { letter: out.letter, signs: out.signs, trouble: out.trouble, ends: out.ends, marks: out.marks, confirmed: out.confirmed };
+  }
+  function plotRegionMatch(drawn, answer, plane) {
+    var req = { op: "region_match", drawn: drawn, answer: answer };
+    if (Array.isArray(plane) && plane.length === 2) { req.window = plane; }
+    return callPlot(req);
   }
 
   // --- a diagram built from its points ---
@@ -9287,8 +6543,9 @@
       var chart = read("a sign chart", figure.sign_chart, function () {
         return plotSigns(String(figure.sign_chart), [].concat(figure.at === undefined ? [] : figure.at), figure.from, figure.to);
       });
-      if (chart && chart.trouble) {
-        notes.push(who + " charts the sign of " + quoted(figure.sign_chart) + ", and " + chart.trouble + ". A sign chart is cut at every number where the expression is zero or has no value: list them all in at.");
+      if (chart && (chart.trouble || chart.confirmed === false)) {
+        var why = chart.trouble || "its zeros and domain breaks cannot be verified completely here";
+        notes.push(who + " charts the sign of " + quoted(figure.sign_chart) + ", and " + why + ". A sign chart is cut at every number where the expression is zero or has no value: list them all in at.");
       }
     }
     return notes;
@@ -9395,48 +6652,73 @@
     var stated = typeof problem.answer === "string" ? problem.answer : null, ends;
     if (stated === null) { return; }
     try { ends = key.plane.map(function (span) { return [plotNumber(span[0]).at, plotNumber(span[1]).at]; }); } catch (error) { return; }
-    var curves = addedTo(sheet.curves, key.curves).filter(function (curve) { return curve && typeof curve === "object" && (curve.fn !== undefined || curve.relation !== undefined); });
-    var answer = plotStated(stated), show = " The key's picture has to show the answer: write \"{}\" for the expression and the key draws the answer itself.";
-    if (answer && curves.length === 1) {
-      var curve = curves[0], off = null, k;
-      try {
-        if (curve.fn !== undefined) {
-          var f = plotOf(String(curve.fn), ["x"], PLOT_LEAD.x);
-          for (k = 0; k < 48 && off === null; k++) {
-            var x = ends[0][0] + (ends[0][1] - ends[0][0]) * (k + 0.4142) / 48, y = f(x);
-            if (!isFinite(y)) { if (answer.fn && isFinite(answer.fn(x))) { off = [x, answer.fn(x)]; } continue; }
-            var gap = answer.gap(x, y), size = Math.abs(answer.gap(x, y + 1)) + Math.abs(answer.gap(x, y - 1)) + 1;
-            if (!(Math.abs(gap) <= 1e-6 * size)) { off = [x, y]; }
-          }
-        } else {
-          var mine = plotSides(String(curve.relation))[0].gap, theirs = answer.gap;
-          var drawn = plotCrossings(mine, ends), wanted = plotCrossings(theirs, ends);
-          if (drawn.length && wanted.length) {
-            drawn.some(function (place) { if (!plotThrough(theirs, place, ends)) { off = place; } return off; });
-            wanted.some(function (place) { if (!off && !plotThrough(mine, place, ends)) { off = place; } return off; });
-          }
-        }
-        out.seen = without(out.seen, "curves", curve);
-      } catch (error) { off = null; }
-      if (off) {
-        out.notes.push("key_figure draws the curve " + (curve.fn !== undefined ? "y = " + curve.fn : curve.relation) + ", and the answer is " + stated + ": the two differ near (" +
-          Math.round(off[0] * 100) / 100 + ", " + Math.round(off[1] * 100) / 100 + ")." + show);
-      }
-    }
-    // A region the key shades is where the answer's inequalities hold.
+    // A region the key shades is where the answer's inequalities hold, or a single printed 2D inequality in the text.
     var regions = addedTo(sheet.shade, key.shade).filter(function (region) { return region && typeof region === "object" && Array.isArray(region.where); });
     if (regions.length === 1 && /[<>≤≥]/.test(plainMarks(stated))) {
-      var apart = null;
-      try {
-        var shaded = plotHolds(regions[0].where), asked = plotHolds(stated.split(/\s*(?:,|;|\band\b)\s*/).filter(Boolean));
-        plotGrid(ends, 37, function (px, py) { if (shaded(px, py) !== asked(px, py)) { apart = [px, py]; } return apart; });
-        out.seen = without(out.seen, "shade", regions[0]);
-      } catch (error) { apart = null; }
-      if (apart) {
-        out.notes.push("key_figure shades where " + listed(regions[0].where.map(String), "and") + ", and the answer is " + stated + ": the two differ at (" +
-          Math.round(apart[0] * 100) / 100 + ", " + Math.round(apart[1] * 100) / 100 + ")." + show);
+      checkShadedRegion(regions[0], stated, key.plane, ends, false, out);
+    } else if (regions.length === 1 && problem.text && typeof problem.text === "object") {
+      var ineqs = [];
+      Object.keys(problem.text).forEach(function (lang) {
+        [].concat(problem.text[lang]).forEach(function (line) {
+          try { line = fill(String(line), { given: givenIn(problem.given, lang) }); } catch (error) { line = String(line); }
+          line.replace(/\\\((.*?)\\\)/g, function (all, inner) {
+            var plain = plainMarks(inner).trim();
+            if (/[<>≤≥]/.test(plain) && /\bx\b/.test(plain) && /\by\b/.test(plain) && ineqs.indexOf(plain) < 0) {
+              ineqs.push(plain);
+            }
+            return all;
+          });
+        });
+      });
+      if (ineqs.length === 1) {
+        checkShadedRegion(regions[0], ineqs[0], key.plane, ends, false, out);
       }
     }
+  }
+  function checkShadedRegion(region, stated, plane, ends, isPrompt, out) {
+    var whereText = listed(region.where.map(String), "and");
+    var label = isPrompt ? "The worksheet's picture shades where " : "key_figure shades where ";
+    var show = isPrompt
+      ? " If the picture is another region, the check reads it: figure.shade."
+      : " The key's picture has to show the answer: write \"{}\" for the expression and the key draws the answer itself.";
+    var exact;
+    try {
+      exact = plotRegionMatch(region.where.map(String), [stated], plane);
+    } catch (error) {
+      if (!isPrompt) { out.seen = without(out.seen, "shade", region); }
+      out.notes.push(label + whereText + ", and the answer is " + stated + ": the math engine could not verify this shaded region (" +
+        (error && error.message ? error.message : String(error)) + ").");
+      return;
+    }
+    if (!isPrompt) { out.seen = without(out.seen, "shade", region); }
+    var apart = null;
+    if (exact && exact.supported) {
+      if (exact.matches) { return; }
+      if (exact.kind !== "strictness") {
+        try {
+          var shaded = plotHolds(region.where), asked = plotHolds(stated.split(/\s*(?:,|;|\band\b)\s*/).filter(Boolean));
+          plotGrid(ends, 37, function (px, py) { if (shaded(px, py) !== asked(px, py)) { apart = [px, py]; } return apart; });
+        } catch (error) { apart = null; }
+      }
+      var why = apart
+        ? "the two differ at (" + Math.round(apart[0] * 100) / 100 + ", " + Math.round(apart[1] * 100) / 100 + ")"
+        : (exact.reason || "the shaded regions differ");
+      (isPrompt ? out.doubts : out.notes).push(label + whereText + ", and the answer is " + stated + ": " + why + "." + show);
+      return;
+    }
+    try {
+      var shadedU = plotHolds(region.where), askedU = plotHolds(stated.split(/\s*(?:,|;|\band\b)\s*/).filter(Boolean));
+      plotGrid(ends, 37, function (px, py) { if (shadedU(px, py) !== askedU(px, py)) { apart = [px, py]; } return apart; });
+    } catch (error) { apart = null; }
+    if (apart) {
+      (isPrompt ? out.doubts : out.notes).push(label + whereText + ", and the answer is " + stated + ": the two differ at (" +
+        Math.round(apart[0] * 100) / 100 + ", " + Math.round(apart[1] * 100) / 100 + ")." + show);
+      return;
+    }
+    out.doubts.push(label + whereText + ", and the answer is " + stated + ": the kit cannot verify this shaded region completely by sampling." +
+      (isPrompt
+        ? show
+        : " Write \"{}\" for the expression so the key draws the answer itself, or check the boundary and shading by hand."));
   }
 
   // The diagrams whose key is read with the answer written where "{}" stands, and that figure: a "{}" that no
@@ -9467,6 +6749,20 @@
       if (pair[0] === "key_figure" && Array.isArray(figure.geometry) && typeof problem.answer === "string") {
         figure = Object.assign({}, figure, { geometry: figure.geometry.map(function (step) {
           return step && typeof step.label === "string" && step.label.indexOf("{}") >= 0 ? Object.assign({}, step, { label: step.label.split("{}").join(problem.answer) }) : step;
+        }) });
+      }
+      // On the key, substitute "{}" in curve fn/relation before plotNotes reads the curve.
+      if (pair[0] === "key_figure" && Array.isArray(figure.curves) && typeof problem.answer === "string") {
+        figure = Object.assign({}, figure, { curves: figure.curves.map(function (curve) {
+          if (!curve || typeof curve !== "object") { return curve; }
+          var copy = curve;
+          ["fn", "relation"].forEach(function (field) {
+            if (typeof curve[field] === "string" && curve[field].indexOf("{}") >= 0) {
+              if (copy === curve) { copy = Object.assign({}, curve); }
+              copy[field] = curve[field].split("{}").join(problem.answer);
+            }
+          });
+          return copy;
         }) });
       }
       // So is a diagram of structure: the brick the key fills in is a brick of its pyramid, the number it writes by
@@ -9555,10 +6851,28 @@
           });
           var pair = inner.split("=");
           if (pair.length === 2) {
+            var addedGraph = false;
             [[pair[0], pair[1]], [pair[1], pair[0]]].forEach(function (two) {
-              var poly = GRAPHED.test(two[0]) ? polyOfSide(two[1]) : null;
-              if (poly && poly.letters().join("") === "x") { out.graphs.push({ poly: poly, written: inner.trim() }); }
+              if (!GRAPHED.test(two[0])) { return; }
+              var poly = polyOfSide(two[1]);
+              if (poly && poly.letters().join("") === "x") {
+                out.graphs.push({ poly: poly, gap: P("y").sub(poly), plot: plotStated(inner.trim()), written: inner.trim() });
+                addedGraph = true;
+                return;
+              }
+              var pPlot = plotStated(inner.trim());
+              if (pPlot) {
+                out.graphs.push({ poly: null, gap: null, plot: pPlot, written: inner.trim() });
+                addedGraph = true;
+              }
             });
+            if (!addedGraph) {
+              var relEq = equationOfText(inner.trim());
+              if (relEq && (relEq.gap ? (relEq.gap.letters().indexOf("x") >= 0 && relEq.gap.letters().indexOf("y") >= 0) :
+                (/\bx\b/.test(inner) && /\by\b/.test(inner)))) {
+                out.graphs.push({ poly: null, gap: relEq.gap, plot: relEq.plot, written: inner.trim() });
+              }
+            }
           }
           return all;
         });
@@ -9567,36 +6881,57 @@
     return out;
   }
   // The graphs a picture draws on a plane, its curves and its lines, that are none of the graphs given, each as what
-  // y is: a curve from its numbers, a line through two points, and a curve drawn from its function, set beside the
-  // graphs place by place. values are what the picture's {given.name} and {kept.name} stand for.
-  function graphsApart(picture, graphs, values) {
+  // y is: a curve from its numbers, a line through two points, a curve drawn from its function, and a relation, set
+  // beside the graphs exactly where possible and across the plane window otherwise.
+  function graphsApart(picture, graphs, values, unverifiedOut) {
     var out = [], drawn = [];
-    (Array.isArray(picture.curves) ? picture.curves : []).forEach(function (curve) { if (curve && Array.isArray(curve.poly)) { var poly = drawnCurve(curve.poly); if (poly) { drawn.push(poly); } } });
+    var ends = [[-6, 6], [-8, 8]];
+    if (Array.isArray(picture && picture.plane)) {
+      try { ends = picture.plane.map(function (span) { return [plotNumber(span[0]).at, plotNumber(span[1]).at]; }); } catch (error) { /* default window */ }
+    }
+    var targets = graphs.map(function (other) {
+      return { gap: other.gap || (other.poly ? P("y").sub(other.poly) : null), plot: other.plot || plotStated(other.written), said: other.written };
+    });
+    var items = [];
     (Array.isArray(picture.lines) ? picture.lines : []).forEach(function (line) {
-      var ends = Array.isArray(line) ? lineThrough(line) : null;
-      if (!ends || ends.from[0].eq(ends.to[0])) { return; }
-      var slope = ends.to[1].sub(ends.from[1]).div(ends.to[0].sub(ends.from[0]));
-      drawn.push(P("x").mul(slope).add(ends.from[1].sub(slope.mul(ends.from[0]))));
+      if (Array.isArray(line) && lineThrough(line)) { items.push({ kind: "line", raw: line }); }
     });
-    drawn.forEach(function (poly) {
-      if (graphs.some(function (other) { return other.poly.eq(poly); })) { return; }
-      out.push(plainMath(polyOf(poly).tex()));
+    (Array.isArray(picture.curves) ? picture.curves : []).forEach(function (curve) {
+      if (!curve || typeof curve !== "object") { return; }
+      if (Array.isArray(curve.poly)) { items.push({ kind: "poly", raw: curve }); }
+      else if (curve.fn !== undefined) { items.push({ kind: "fn", raw: curve }); }
+      else if (curve.relation !== undefined) { items.push({ kind: "relation", raw: curve }); }
     });
-    var filled;
-    try { filled = Array.isArray(picture.curves) ? fillFigure(picture, values).curves : []; } catch (error) { filled = []; }
-    (filled || []).forEach(function (curve) {
-      if (!curve || typeof curve !== "object" || curve.fn === undefined) { return; }
-      var f;
-      try { f = plotOf(String(curve.fn), ["x"], PLOT_LEAD.x); } catch (error) { return; }
-      var same = graphs.some(function (other) {
-        for (var k = -12; k <= 12; k++) {
-          var mine = f(k / 4 + 0.03), theirs;
-          try { theirs = approx(other.poly.at({ x: F(k, 4).add(F(3, 100)) })); } catch (error) { return false; }
-          if (isFinite(mine) !== isFinite(theirs) || (isFinite(mine) && Math.abs(mine - theirs) > 1e-9 * Math.max(1, Math.abs(theirs)))) { return false; }
+    items.forEach(function (item) {
+      var unverifiedDoubt = null, matchedExact = false;
+      targets.forEach(function (target) {
+        if (matchedExact) { return; }
+        var r = checkGraphItem(item, target, ends, values, target.said);
+        if (r.status === "match" || r.status === "unreadable") {
+          matchedExact = true;
+          unverifiedDoubt = null;
+        } else if (r.status === "unverified" && unverifiedOut && !unverifiedDoubt) {
+          unverifiedDoubt = r.doubt || null;
         }
-        return true;
       });
-      if (!same) { out.push(String(curve.fn).replace(PLOT_LEAD.x, "").trim()); }
+      if (matchedExact) { return; }
+      if (unverifiedDoubt) {
+        unverifiedOut.push(unverifiedDoubt);
+        return;
+      }
+      var matched = false;
+      if (!matched) {
+        var lbl = item.kind === "fn" ? String(item.raw.fn).replace(PLOT_LEAD.x, "").trim() :
+          item.kind === "relation" ? String(item.raw.relation).trim() :
+          item.kind === "poly" ? (function () { var c = drawnCurve(item.raw.poly); return c ? plainMath(polyOf(c).tex()) : "a curve"; })() :
+          (function () {
+            var le = lineThrough(item.raw);
+            if (!le || le.from[0].eq(le.to[0])) { return "a line"; }
+            var sl = le.to[1].sub(le.from[1]).div(le.to[0].sub(le.from[0]));
+            return plainMath(polyOf(P("x").mul(sl).add(le.from[1].sub(sl.mul(le.from[0])))).tex());
+          })();
+        out.push(lbl);
+      }
     });
     return out;
   }
@@ -9625,11 +6960,13 @@
       graphs = graphs.concat(printedIn({ text: words }).graphs);
     });
     if (!graphs.length) { return []; }
-    return graphsApart({ plane: key.plane, lines: added.lines, curves: added.curves }, graphs, values).map(function (drawn) {
+    var unverifiedDoubts = [];
+    var mismatchDoubts = graphsApart({ plane: key.plane, lines: added.lines, curves: added.curves }, graphs, values, unverifiedDoubts).map(function (drawn) {
       return "The key draws y = " + drawn + ", and the problem's words print " + plainMath(graphs[0].written) + (graphs.length > 1 ? " and other graphs, none of them that one" : "") +
         ". If the key shows that graph, draw the one the words print. If it shows another, print it where the key's words say what it is, in the solution or in look_for: " +
         "\\(y = " + drawn + "\\).";
     });
+    return unverifiedDoubts.concat(mismatchDoubts);
   }
 
 
@@ -9645,173 +6982,6 @@
   }
   // The same for math a person typed with plain marks in it: x >= 1/2 is x \ge \frac{1}{2}.
   function mathKey(text) { return texKey(mathText(expandSuperscripts(String(text)))); }
-  // Factors can be written in any order: (x - 3)(x - 2) is (x - 2)(x - 3). What stands in front of the first bracket
-  // stays in front, and the brackets after it, each with its power, are put in one order.
-  function factorKey(text) {
-    var key = texKey(text), open = key.indexOf("("), groups = [], deep = 0, from = open;
-    if (open < 0) { return key; }
-    for (var i = open; i < key.length; i++) {
-      if (key[i] === "(") { if (deep === 0) { from = i; } deep += 1; continue; }
-      if (key[i] !== ")") { if (deep === 0) { return key; } continue; }
-      deep -= 1;
-      if (deep === 0) {
-        var power = /^\^(\d|\{\d+\})/.exec(key.slice(i + 1));
-        i += power ? power[0].length : 0;
-        groups.push(key.slice(from, i + 1));
-      }
-    }
-    return deep === 0 ? key.slice(0, open) + groups.sort().join("") : key;
-  }
-  // A stated number with roots or π in it, read as a tree, is written out when nothing in it is left to do. It is
-  // a sum of unlike terms. A term is a number, π or a power of π, and roots, each once: 3\pi\sqrt{34}. A fraction
-  // has such sums above and below, in lowest terms, with no root of a number below: \frac{\sqrt{6} + \sqrt{2}}{4},
-  // \frac{5}{\pi}. A root has nothing left to take out and is of the lowest kind that will do, so \sqrt{12},
-  // \sqrt[3]{54}, \sqrt[4]{4} and \sqrt{3 + 2\sqrt{2}} are not written out. A whole number to a fraction power,
-  // 5^{3/4}, stands for the root.
-  function oneRoot(node, index) {
-    var value = wideOf(constantOf(node)), terms = sumTerms(value.above);
-    if (!isOne(value.below) || terms.length !== 1 || !terms[0][0].eq(1)) { return false; }
-    // Nothing whole comes out of it, as π does from \sqrt{3\pi^2}.
-    if (terms[0][1].some(function (x) { return x.power.ge(1) || x.power.le(-1); })) { return false; }
-    return terms[0][1].reduce(function (all, x) { return lcm(all, x.power.d); }, 1n) === BigInt(index);
-  }
-  function fractionWrittenOut(node) {
-    if (!sumWrittenOut(node.a) || !sumWrittenOut(node.b)) { return false; }
-    var top = wideOf(constantOf(node.a)), bottom = wideOf(constantOf(node.b));
-    if (!isOne(top.below) || !isOne(bottom.below)) { return false; }
-    var all = sumTerms(top.above).concat(sumTerms(bottom.above)), shared = 0n, least = null, whole = true;
-    all.forEach(function (term) {
-      var pi = term[1].filter(function (x) { return x.base === "π"; })[0], power = pi ? pi.power : F(0);
-      whole = whole && term[0].d === 1n;
-      shared = gcd(shared, term[0].n);
-      least = least === null || power.lt(least) ? power : least;
-    });
-    var rooted = sumTerms(bottom.above).some(function (term) { return term[1].some(function (x) { return x.base !== "π"; }); });
-    // A whole π in every term above and below would cancel. Half a one, as in \frac{5\sqrt{2\pi}}{\pi}, is left.
-    return whole && shared === 1n && least.lt(1) && !rooted;
-  }
-  function termWrittenOut(node) {
-    var parts = [], numbers = 0, pis = 0, fractions = 0, kinds = {}, fine = true;
-    (function factors(node) {
-      if (node.t === "*") { factors(node.a); factors(node.b); } else if (node.t === "neg") { factors(node.a); } else { parts.push(node); }
-    })(node);
-    parts.forEach(function (part) {
-      if (part.t === "num") {
-        numbers += 1;
-        fine = fine && !(parts.length > 1 && (part.v.eq(1) || part.v.eq(-1)));
-      } else if (part.t === "pi" || (part.t === "^" && part.a.t === "pi" && wholeNode(part.b, 2n))) {
-        pis += 1;
-      } else if (part.t === "sqrt") {
-        // Two roots of numbers of one kind are one root, √2 √3 being √6. Roots of sums stand side by side.
-        var index = part.n || 2, ofSum = addedIn(part.a, []).length > 1;
-        fine = fine && !(kinds[index] && !ofSum) && sumWrittenOut(part.a) && oneRoot(part, index);
-        kinds[index] = kinds[index] || !ofSum;
-      } else if (part.t === "^" && part.a.t === "sqrt" && wholeNode(part.b, 2n) && part.b.v.n < BigInt(part.a.n || 2)) {
-        // A root of a sum to a power less than its own: the cube root of 3 + π, squared.
-        fine = fine && addedIn(part.a.a, []).length > 1 && sumWrittenOut(part.a.a) && oneRoot(part.a, part.a.n || 2);
-      } else if (part.t === "^" && wholeNode(part.a, 2n) && part.b.t === "num" && part.b.v.d !== 1n && !part.b.decimal) {
-        fine = fine && !(constantOf(part) instanceof F);
-      } else if (part.t === "/") {
-        fractions += 1;
-        fine = fine && fractionWrittenOut(part);
-      } else if (part.t === "+" || part.t === "-") {
-        fine = fine && sumWrittenOut(part);
-      } else {
-        fine = false;
-      }
-    });
-    return fine && numbers <= 1 && pis <= 1 && fractions <= 1 && !(fractions && numbers);
-  }
-  function sumWrittenOut(node) {
-    var terms = addedIn(node, []);
-    if (!terms.every(termWrittenOut)) { return false; }
-    if (terms.length === 1) { return true; }
-    // Like terms are combined: no term is zero, and the terms stated hold between them just as many as the number
-    // has, so nothing in one is left to go with something in another. A term with π under it is taken as it stands.
-    var sizes = terms.map(function (term) { var value = wideOf(constantOf(term)); return isOne(value.below) ? sumTerms(value.above).length : null; });
-    if (sizes.indexOf(0) >= 0) { return false; }
-    if (sizes.indexOf(null) >= 0) { return true; }
-    return sumTerms(wideOf(constantOf(node)).above).length === sizes.reduce(function (all, size) { return all + size; }, 0);
-  }
-  // A stated number is the one a check worked out when nothing is left between them, which is exact, and it is
-  // written out. The terms may come in any order and a fraction may stand in front or over all: 16\pi + 64,
-  // \frac{25}{4}\pi, \frac{\sqrt{5} - 1}{2}.
-  function sameNumber(text, worked) {
-    try {
-      var tree = readMath(expandSuperscripts(String(text))), gap = wideOf(constantOf(tree)).sub(worked);
-      return gap instanceof F && gap.n === 0n && sumWrittenOut(tree);
-    } catch (error) {
-      return false;
-    }
-  }
-  // A stated complex number is the one a check worked out when nothing is left between them, and it is written
-  // out: 3 + 2i, \frac{1}{2} + \frac{5}{2}i, \frac{-1 + i\sqrt{3}}{2}, 2i\sqrt{3}. i is a factor of a term, once, and
-  // is not under a root, raised to a power or below a fraction. With that so, what is left to ask is what is asked
-  // of a real number, with i taken as one more thing that is not a fraction: a root of π that nothing else uses
-  // stands in for it, and the number is judged as that real number would be.
-  function letterInPlace(node, name, may) {
-    if (node.t === "sym") { return may && node.v === name; }
-    if (node.t === "num" || node.t === "pi") { return true; }
-    if (node.t === "neg") { return letterInPlace(node.a, name, may); }
-    if (node.t === "+" || node.t === "-" || node.t === "*") { return letterInPlace(node.a, name, may) && letterInPlace(node.b, name, may); }
-    if (node.t === "/") { return letterInPlace(node.a, name, may) && letterInPlace(node.b, name, false); }
-    if (node.t === "sqrt") { return letterInPlace(node.a, name, false); }
-    if (node.t === "^") { return letterInPlace(node.a, name, false) && letterInPlace(node.b, name, false); }
-    return false;
-  }
-  function withoutLetter(node) {
-    if (node.t === "sym") { return { t: "sqrt", n: 59, a: { t: "pi" } }; }
-    if (node.t === "num" || node.t === "pi") { return node; }
-    var out = { t: node.t, a: withoutLetter(node.a) };
-    if (node.b) { out.b = withoutLetter(node.b); }
-    if (node.n) { out.n = node.n; }
-    return out;
-  }
-  function sameComplex(text, worked) {
-    try {
-      var tree = readMath(text);
-      return isZero(constantOf(tree, true).sub(worked)) && letterInPlace(tree, "i", true) && sumWrittenOut(withoutLetter(tree));
-    } catch (error) {
-      return false;
-    }
-  }
-  // form: the form the problem prints its answer in, which says how a brace or a word in it is to be read.
-  function sameOne(text, worked, form) {
-    // An answer with a structure reads the stated one in any of the usual ways of writing it.
-    if (worked instanceof Answer) { return worked.matches(text, form); }
-    // A number with roots or π in it is told by its value, and has to be written out.
-    if (worked instanceof Surd || worked instanceof Exact) { return sameNumber(text, worked); }
-    if (worked instanceof Complex) { return sameComplex(text, worked); }
-    // Math is compared as it is written: the check writes it one way only, simplified, so that is the form the key prints.
-    if (worked instanceof Factored) { return factorKey(text) === factorKey(worked.tex()) || factorKey(mathText(text)) === factorKey(worked.tex()) || sameFactored(text, worked); }
-    // A polynomial is told by its value, and has to be written out: its terms in any order, like terms combined.
-    if (worked instanceof Poly) { return texKey(text) === texKey(worked.tex()) || mathKey(text) === texKey(worked.tex()) || samePoly(text, worked); }
-    if (isMath(worked)) { return texKey(text) === texKey(worked.tex()) || mathKey(text) === texKey(worked.tex()); }
-    // What a check hands back as text is text, and is the same as the stated answer only when it reads the same. It
-    // is never read as a number: a date written 6/12 is not the fraction 1/2, and is not the date 1/2 either.
-    // Text that is math is the same however its signs are spelled and spaced: \geq for \ge, 2^{5} for 2^5.
-    if (typeof worked === "string") { return (asRead(text) === asRead(worked) && capitalsAgree(text, worked)) || (form === "math" && mathKey(text) === mathKey(worked)); }
-    // A number is the same number however it is written: 0.5, 1/2, 50% and \frac{1}{2}.
-    var stated = readValue(text);
-    return stated !== null && worked instanceof F && stated.eq(worked);
-  }
-  // Capitals count where they are the meaning: in a name of one letter, side a and vertex A, and inside a word, mL
-  // and ML. A whole word may be written small, with a capital first or all in capitals: Odd is odd and YES is yes.
-  // So may the word a text of several words opens with, A triangle and a triangle, a.m. and p.m. after a time, and
-  // the T and F of a truth table.
-  function capitalsAgree(one, other) {
-    function words(text) { return String(text).replace(/(\d)\s*([ap])\.?\s?m\b\.?/gi, "$1").match(/[\p{L}\p{M}]+/gu) || []; }
-    function usual(word) { return word === word.toLowerCase() || word === word.toUpperCase() || word === word[0].toUpperCase() + word.slice(1).toLowerCase(); }
-    var a = words(one), b = words(other);
-    if (a.length !== b.length) { return true; }
-    // A column of truth values is T and F, or V and F, in either case.
-    if (a.length && a.every(function (word) { return /^[tfv]$/i.test(word); })) { return true; }
-    return a.every(function (word, i) {
-      if (word === b[i] || word.toLowerCase() !== b[i].toLowerCase()) { return true; }
-      if (word.length === 1) { return i === 0 && a.length > 1 && /^[aeoy]$/i.test(word); }
-      return usual(word) && usual(b[i]);
-    });
-  }
   // Text with the differences that change nothing taken out: capitals, how much room the words and the signs have,
   // which minus sign was typed, and how a.m. and p.m. are dotted. So 300+20+5 is 300 + 20 + 5, 7,12,15 is 7, 12, 15,
   // 8 − 3 = 5 is 8 - 3 = 5 and 7:45 AM is 7:45 a.m. Words keep their spelling, and digits their places: 1 000 is
@@ -9966,1367 +7136,13 @@
     return left ? left === right : !(right && read && read.form === "percent");
   }
   function numberSign(read) { return read && (read.style.sign || (read.style.degree ? "°" : "")); }
-  function signOfUnit(unit) {
-    var name = bare(unit);
-    if (/^(?:¢|cents?|centavos?)$/.test(name)) { return "¢"; }
-    if (/^(?:\$|dollars?|dolares?)$/.test(name)) { return "$"; }
-    if (/^(?:°|degrees?|grados?)$/.test(name)) { return "°"; }
-    return /^\p{Sc}$/u.test(name) ? name : "";
-  }
-  function requiredForm(response, read) {
-    if (!response || response.kind === "list" || response.kind === "set") { return "right"; }
-    if (!read || read.form !== response.kind) { return response.kind; }
-    if (read.form === "scientific" && (!read.style.figures || (response.figures && response.figures !== read.style.figures))) { return "scientific"; }
-    if (read.form === "mixed") {
-      var part = read.style.fraction;
-      if (read.value.d === 1n || absolute(read.value.n) <= read.value.d || (part && BigInt(part.top) >= BigInt(part.bottom))) { return "mixed"; }
-    }
-    if (read.form === "fraction") {
-      var bottom = read.style.fraction ? BigInt(read.style.fraction.bottom) : read.value.d;
-      if (response.denominator && BigInt(response.denominator) !== bottom) { return "denominator"; }
-      if (response.simplified && bottom !== read.value.d) { return "simplify"; }
-    }
-    return "right";
-  }
-  function splitRelation(text) {
-    var match = plainMarks(text).match(/^([^=<>≤≥]+)([=<>≤≥])([^=<>≤≥]+)$/);
-    return match && [match[1].trim(), match[2], match[3].trim()];
-  }
-  function reverseOrder(sign) {
-    return { "=": "=", "<": ">", ">": "<", "≤": "≥", "≥": "≤" }[sign];
-  }
-  function isolatedRelation(text, variable) {
-    if (typeof text !== "string" || text.length > 512 || /[\p{Sc}%°]/u.test(text)) { return null; }
-    var sides = splitRelation(text);
-    if (!sides || (sides[0] !== variable && sides[2] !== variable)) { return null; }
-    var swap = sides[2] === variable, number = writtenNumber(sides[swap ? 0 : 2]);
-    if (!number || numberSign(number) || number.form === "percent") { return null; }
-    return { sign: swap ? reverseOrder(sides[1]) : sides[1], value: number.value };
-  }
-  // The requested model keeps both given quantities. Comparing solution
-  // sets alone would also accept the solved answer in the model box.
-  function modelMatches(text, input, variable) {
-    if (typeof text !== "string" || text.length > 512 || /[\p{Sc}°%]/u.test(text)) { return false; }
-    try {
-      var model = splitRelation(text), original = splitRelation(input.join(" "));
-      if (!model || !original || isolatedRelation(text, variable)) { return false; }
-      function side(expr, given) {
-        var a = algebraAnswer(expr, true), b = algebraAnswer(given, true);
-        return a && b && a.letters.size === b.letters.size && algebraFits(a, b);
-      }
-      return (model[1] === original[1] && side(model[0], original[0]) && side(model[2], original[2])) ||
-        (model[1] === reverseOrder(original[1]) && side(model[0], original[2]) && side(model[2], original[0]));
-    } catch (error) { return false; }
-  }
-  function readEndpoint(text) {
-    if (typeof text !== "string" && typeof text !== "number") { return null; }
-    try {
-      var at = isolatedRelation("x=" + text, "x");
-      return at && at.sign === "=" ? at.value : null;
-    } catch (error) { return null; }
-  }
-  function rayMatches(shade, expected) {
-    if (!expected || !Array.isArray(shade) || shade.length !== 3 || shade[1] !== expected[1] || shade[2] !== expected[2]) { return false; }
-    try {
-      var at = readEndpoint(shade[0]);
-      return !!at && at.eq(F(expected[0]));
-    } catch (error) { return false; }
-  }
-  function linearGrade(task, required, variable, options) {
-    var result = options.result || {}, d = result.derivation;
-    if (!result.ok || !d || d.variable !== variable || !d.steps.length ||
-        plainMarks(task.statement).replace(/÷/g, "/").replace(/\s/g, "") !== plainMarks(d.input.join("")).replace(/\s/g, "")) {
-      return "notYet";
-    }
-    var end = isolatedRelation(d.steps[d.steps.length-1].after.join(" "), variable);
-    if (!end || end.sign !== required.sign || !end.value.eq(required.value)) { return "notYet"; }
-    var model = options.model, shade = options.shade;
-    if (options.numbers) {
-      var marks = marksIn(options.numbers, options.language || "en");
-      if (model) { model = toPlain(model, marks); }
-      if (Array.isArray(shade)) { shade = [toPlain(String(shade[0]), marks), shade[1], shade[2]]; }
-    }
-    if ((task.prompt && task.prompt !== "symbols") && !modelMatches(model, d.input, variable)) { return "model"; }
-    if (task.prompt === "tickets" && options.meaning !== "price") { return "meaning"; }
-    if (task.prompt === "temperature" && options.meaning !== "rate") { return "meaning"; }
-    if (task.graph && !rayMatches(shade, d.shade)) { return "graph"; }
-    return "right";
-  }
-
-  // A repeated value must carry two different explicit units to count as two members.
-  function duplicateMember(marks, mark) {
-    return marks.length > 0 && (!mark || marks.includes("") || marks.includes(mark));
-  }
   function setContents(text) {
     // plainMarks removes dollar signs as TeX delimiters. Here they identify the currency.
     var source = String(text).replace(/\\(?:left|right)(?=\\?[{}])/g, "").replace(/\\([{}])/g, "$1");
     var inner = unwrapped(source, "{}⦃⦄", true);
     return inner === null ? String(text) : inner;
   }
-  function emptyAnswer(text) {
-    return /^(?:\{\s*\}|∅|\\(?:emptyset|varnothing)(?:\{\})?|no solutions?|sin solución)$/i.test(String(text).trim());
-  }
-  // Index exact numeric answers once. A bare number can fill the remaining place after
-  // matching the written units, so "47, $47" and "$47, 47" give the same result.
-  function numericSetFits(expected, parts, implied, distinct) {
-    var wants = expected.map(writtenNumber), got = parts.map(writtenNumber);
-    if (!wants.every(Boolean) || !got.every(Boolean)) { return null; }
-    var byValue = new Map();
-    for (var i = 0; i < wants.length; i++) {
-      var id = String(wants[i].value), bucket = byValue.get(id), mark = numberSign(wants[i]) || implied;
-      if (!bucket) { bucket = { signs: [], bare: 0 }; byValue.set(id, bucket); }
-      if (distinct && duplicateMember(bucket.signs, mark)) { return false; }
-      bucket.signs.push(mark);
-    }
-    return got.every(function (item) {
-      var bucket = byValue.get(String(item.value)), mark = numberSign(item);
-      if (!bucket || bucket.signs.length <= bucket.bare) { return false; }
-      if (!mark && item.form !== "percent") {
-        bucket.bare++;
-        return !distinct || bucket.bare === 1;
-      }
-      var at = bucket.signs.indexOf(mark || "");
-      if (at < 0) { return false; }
-      bucket.signs.splice(at, 1);
-      return true;
-    });
-  }
-  // A worksheet keeps the printed key after a check. Read a numeric key back
-  // with the same rules as the author checker, so ∛2 and 2^(1/3) still agree.
-  // Only closed, bounded expressions qualify. Leave variables, named units,
-  // equations and requests about form to their own comparisons.
-  // A number in bars whose sign is known, without its bars: |\cos 1| is \cos 1 and |\cos 2| is -\cos 2. The key
-  // keeps the bars an area brought in, and a student may write the log without them.
-  function fnSettled(w) {
-    var map = {}, any = false;
-    (function walk(part) {
-      fnW(part).letters().forEach(function (name) {
-        if (!fnIs(name) || has(map, name)) { return; }
-        var k = FN_KERNELS[name];
-        walk(k.arg);
-        if (k.kind !== "abs" || Object.keys(fnLetters(fnW(k.arg), {})).length) { return; }
-        var sign = 0;
-        try { sign = fnSign(k.arg); } catch (error) { sign = 0; }
-        if (sign) { map[name] = sign > 0 ? fnW(k.arg) : fnW(k.arg).neg(); any = true; }
-      });
-    })(w);
-    return any ? fnPut(w, map) : w;
-  }
-  function samePrintedNumber(part, item, anyForm) {
-    if (part.length > 512 || item.length > 512 || /[\p{Sc}°%]/u.test(part + item)) { return false; }
-    var left = 96, maxInteger = (1n << 64n) - 1n;
-    function numeric(node, scale) {
-      if (--left < 0 || scale > 512) { return false; }
-      if (node.t === "sym") { return node.v === "i" || node.v === "e"; }
-      if (node.t === "num") { return node.v.d <= maxInteger && absolute(node.v.n) <= maxInteger; }
-      if (node.t === "pi") { return true; }
-      // A sine or a cosine of a number is a number too: ln|cos 2| is the area under tan x from 2 to 3.
-      if (node.t === "fn" && !["ln", "log", "exp", "sin", "cos", "tan", "sec", "csc", "cot", "asin", "acos", "atan"].includes(node.f)) { return false; }
-      if (node.t === "^" && (node.b.t !== "num" || absolute(node.b.v.n) > 64n || node.b.v.d > 60n)) { return false; }
-      if (node.t === "^") { scale *= Math.max(1, Number(absolute(node.b.v.n))); }
-      if (node.t === "sqrt") { scale *= node.n || 2; }
-      return !!node.a && numeric(node.a,scale) && (!node.b || numeric(node.b,scale)) && (!node.base || numeric(node.base,scale));
-    }
-    try {
-      var key = readMath(expandSuperscripts(item)), text = expandSuperscripts(part), entered = readMath(text);
-      if (!numeric(key,1) || !numeric(entered,1)) { return false; }
-      var value;
-      try { value = constantOf(key, true); }
-      catch (error) { value = fnOut(fnOfNode(key, true)); }
-      if (/(?:ln|log)/.test(part + item)) {
-        // Ratios of logs can reduce to a rational. Compare their exact
-        // prime exponents, including when both logs have a common factor.
-        return fnSame(fnSettled(fnOfNode(entered,true)), fnSettled(fnOfNode(key,true)));
-      }
-      if (anyForm && isNumber(value)) { return isNothing(constantOf(entered, true).sub(value)); }
-      return (value instanceof Surd || value instanceof Exact || value instanceof Complex || value instanceof Fn) &&
-        sameOne(text, value, "math");
-    } catch (error) { return false; }
-  }
 
-  // Read an answer as an expression, retaining every divisor before cancellation.
-  // This path is also used for a serialized Rust result, where only the key survives.
-  // Keep the work bounded *before* expanding a product, including nested powers.
-  function algebraAnswer(raw, allowConstant, subtree, functions) {
-    if (raw.length > 512 || /[\p{Sc}°%]/u.test(raw) || /\\(?:text|mathrm|operatorname)/.test(raw)) { return null; }
-    var text = writtenPowers(plainMarks(raw));
-    var sides = text.split(/([=<>≤≥])/);
-    if (sides.length > 3 || /[A-Za-z]{5,}(?![A-Za-z])/.test(text.replace(/\\[A-Za-z]+/g, ""))) { return null; }
-    var op = sides[1], tree = subtree || readMath(sides[0]), letters = new Set(), holes = [], angle = null;
-    if (op) {
-      var other = readMath(sides[2]), reverse = op === ">" || op === "≥";
-      tree = {t:"-", a:reverse ? other : tree, b:reverse ? tree : other};
-      if (reverse) { op = op === ">" ? "<" : "≤"; }
-    }
-    var nodes = 0, work = 0, radicals = 0, calls = 0, guards = new Set(), nonnegArgs = [];
-    function bound(p) {
-      if (p.degree() > 32 || termsOf(p).length > 128) { throw new Error("answer is too large"); }
-      return p;
-    }
-    function times(a, b) {
-      work += termsOf(a).length * termsOf(b).length;
-      if (work > 4096) { throw new Error("answer is too large"); }
-      return bound(a.mul(b));
-    }
-    function power(base, n) {
-      var out = polyOf(1);
-      while (n-- > 0) { out = times(out, base); }
-      return out;
-    }
-    function recordHolePoly(p, depth) {
-      if (!termsOf(p).length) { throw new Error("undefined"); }
-      if (!p.degree()) { return; }
-      if (!functions || (depth || 0) > 6) { holes.push(p); return; }
-      var terms = termsOf(p);
-      // Strip common exp/root/abs kernels dividing every term of p.
-      var common = Object.keys(terms[0][1]).filter(function (name) {
-        var k = FN_KERNELS[name];
-        return k && (k.kind === "exp" || k.kind === "root" || k.kind === "abs") &&
-          terms.every(function (t) { return (t[1][name] || 0) > 0; });
-      });
-      var rest = p;
-      if (common.length) {
-        common.forEach(function (name) {
-          var k = FN_KERNELS[name];
-          if (k.kind === "root" || k.kind === "abs") {
-            var inner = k.arg instanceof Rational ? k.arg.above : k.arg;
-            recordHolePoly(inner, (depth || 0) + 1);
-          }
-        });
-        rest = polyFrom(terms.map(function (t) {
-          var powers = Object.assign({}, t[1]);
-          common.forEach(function (name) { delete powers[name]; });
-          return [t[0], powers];
-        }));
-      }
-      if (!rest.degree()) { return; }
-      if (termsOf(rest).length === 1) {
-        Object.keys(termsOf(rest)[0][1]).forEach(function (name) {
-          var k = FN_KERNELS[name];
-          if (k && k.kind === "exp") { return; }
-          if (k && (k.kind === "root" || k.kind === "abs")) {
-            var inner = k.arg instanceof Rational ? k.arg.above : k.arg;
-            recordHolePoly(inner, (depth || 0) + 1);
-          } else if (!has(FN_POSITIVE, name)) { holes.push(lettered(name)); }
-        });
-        return;
-      }
-      holes.push(rest);
-    }
-    function forbid(p) { recordHolePoly(p, 0); }
-    function whole(p, size) { return {n:p, d:polyOf(1), size:size || 1}; }
-    function polyIsNonnegKernel(p) {
-      var one = fnTerm(p);
-      if (!one || !isOne(one[0])) { return false; }
-      var ks = Object.keys(one[1]);
-      if (ks.length !== 1 || one[1][ks[0]] !== 1) { return false; }
-      var k = FN_KERNELS[ks[0]];
-      return !!k && (k.kind === "abs" || k.kind === "exp" || (k.kind === "root" && k.n % 2 === 0));
-    }
-    function isNonnegPoly(p) {
-      if (!(p instanceof Poly)) { return false; }
-      if (polyIsNonnegKernel(p)) { return true; }
-      if (definiteFactor(p)) { return true; }
-      var one = fnTerm(p);
-      if (one && signOfReal(one[0]) > 0) {
-        return Object.keys(one[1]).every(function (name) {
-          var k = FN_KERNELS[name];
-          return one[1][name] % 2 === 0 || fnNeverNegative(name) || (k && (k.kind === "abs" || k.kind === "exp" || (k.kind === "root" && k.n % 2 === 0)));
-        });
-      }
-      return false;
-    }
-    function addNonnegGuard(unit) {
-      if (unit instanceof Poly && isNonnegPoly(unit)) { return; }
-      var key = "nonneg " + fnKey(unit);
-      if (!guards.has(key)) {
-        guards.add(key);
-        nonnegArgs.push(unit);
-      }
-    }
-    function absOfPoly(p) {
-      if (!termsOf(p).length) { return polyOf(0); }
-      if (!p.letters().length) {
-        var c0 = p.constant();
-        return polyOf(signOfReal(c0) < 0 ? c0.neg() : c0);
-      }
-      if (polyIsNonnegKernel(p)) { return p; }
-      var c = fnContent(p), rest = c.eq(1) ? p : scaledBy(p, F(1).div(c));
-      if (fnBelowZero(rest)) { rest = rest.neg(); }
-      var out = polyOf(c);
-      var one = fnTerm(rest);
-      if (one) {
-        var absCoef = signOfReal(one[0]) < 0 ? one[0].neg() : one[0];
-        out = out.mul(polyOf(absCoef));
-        Object.keys(one[1]).forEach(function (name) {
-          var k = FN_KERNELS[name], pw = one[1][name];
-          var nonneg = fnNeverNegative(name);
-          if (nonneg) { out = out.mul(lettered(name).pow(pw)); }
-          else if (k && k.kind === "root" && k.n % 2 === 1 && k.arg instanceof Poly) {
-            out = out.mul(fnKernel("root", absOfPoly(k.arg), k.n).pow(pw));
-          } else {
-            var ev = pw - (pw % 2);
-            if (ev) { out = out.mul(lettered(name).pow(ev)); }
-            if (pw % 2) { out = out.mul(fnKernel("abs", lettered(name))); }
-          }
-        });
-        return out;
-      }
-      if (definiteFactor(rest)) { return out.mul(rest); }
-      if (!fnHas(rest) && plainNumbers(rest) && rest.degree() <= 8) {
-        var parts = null;
-        try { parts = rest.factored(); } catch (error) { parts = null; }
-        if (parts instanceof Factored && parts.front instanceof F) {
-          out = out.mul(polyOf(parts.front.n < 0n ? parts.front.neg() : parts.front));
-          parts.factors.forEach(function (pair) {
-            var fac = fnBelowZero(pair[0]) ? pair[0].neg() : pair[0], pw = pair[1];
-            if (definiteFactor(fac)) { out = out.mul(fac.pow(pw)); }
-            else {
-              var ev = pw - (pw % 2);
-              if (ev) { out = out.mul(fac.pow(ev)); }
-              if (pw % 2) { out = out.mul(fnKernel("abs", fac)); }
-            }
-          });
-          return out;
-        }
-      }
-      return out.mul(fnKernel("abs", rest));
-    }
-    // Extract pure power rest = base^k (k >= 2) WITHOUT splitting mixed-variable products like x^5 * y^2.
-    function extractPurePower(p) {
-      if (!(p instanceof Poly) || p.degree() < 2) { return null; }
-      var one = fnTerm(p);
-      if (one) {
-        var g = 0n;
-        Object.keys(one[1]).forEach(function (name) {
-          var e = BigInt(one[1][name]);
-          g = g === 0n ? e : gcd(g, e);
-        });
-        var k = Number(g);
-        if (k < 2) { return null; }
-        if (signOfReal(one[0]) < 0 && k % 2 === 0) { return null; }
-        var bc = rootOf(one[0], k);
-        if (!(bc instanceof F)) { return null; }
-        var pows = {};
-        Object.keys(one[1]).forEach(function (name) { pows[name] = one[1][name] / k; });
-        return {base: polyFrom([[bc, pows]]), k: k};
-      }
-      if (!fnHas(p) && plainNumbers(p) && p.degree() <= 16) {
-        var parts = null;
-        try { parts = p.factored(); } catch (error) { parts = null; }
-        if (parts instanceof Factored && parts.front instanceof F && parts.factors.length === 1 && parts.factors[0][1] >= 2) {
-          var k2 = parts.factors[0][1], front = parts.front;
-          if (front.n < 0n && k2 % 2 === 0) { return null; }
-          var rf = null;
-          try { rf = rootOf(front, k2); } catch (error) { rf = null; }
-          if (rf instanceof F) {
-            return {base: parts.factors[0][0].mul(polyOf(rf)), k: k2};
-          }
-        }
-      }
-      return null;
-    }
-    function rootOfArg(arg, n) {
-      var even = n % 2 === 0;
-      if (arg instanceof Poly && !arg.letters().length) {
-        return {n: polyOf(rootOf(arg.constant(), n)), d: polyOf(1)};
-      }
-      if (arg instanceof Poly) {
-        var oneK = fnTerm(arg);
-        if (oneK && isOne(oneK[0])) {
-          var ks = Object.keys(oneK[1]);
-          if (ks.length === 1 && oneK[1][ks[0]] === 1 && FN_KERNELS[ks[0]] && FN_KERNELS[ks[0]].kind === "root") {
-            var innerK = FN_KERNELS[ks[0]], prod = n * innerK.n;
-            if (prod <= 60) {
-              if (even && innerK.n % 2 === 1) { addNonnegGuard(innerK.arg); }
-              return {n: fnKernel("root", innerK.arg, prod), d: polyOf(1)};
-            }
-          }
-        }
-        // A number every term has comes out, of whatever kind: √(2x) is √2 √x, and √(πx) is √π √x.
-        var c = fnScale(arg), rest = arg, scaleRoot = polyOf(1);
-        try {
-          scaleRoot = polyOf(rootOf(c, n));
-          rest = c instanceof F && c.eq(1) ? arg : scaledBy(arg, F(1).div(c));
-        } catch (error) {
-          c = fnContent(arg);
-          scaleRoot = polyOf(rootOf(c, n));
-          rest = c.eq(1) ? arg : scaledBy(arg, F(1).div(c));
-        }
-        if (!even && fnBelowZero(rest)) { rest = rest.neg(); scaleRoot = scaleRoot.neg(); }
-        // Letters the pack says are above zero come out of the root as the kit's own roots take them out:
-        // √(18x^5y^2) is 3x^2y√(2x).
-        var declared = fnTerm(rest);
-        if (even && declared && signOfReal(declared[0]) > 0 && Object.keys(declared[1]).length &&
-            Object.keys(declared[1]).every(function (name) { return has(FN_POSITIVE, name); })) {
-          return {n: scaleRoot.mul(fnRootWhole(rest, n)), d: polyOf(1)};
-        }
-        var pp = extractPurePower(rest);
-        if (pp) {
-          var g = Number(gcd(BigInt(n), BigInt(pp.k))), nr = n / g, kr = pp.k / g;
-          var q = Math.floor(kr / nr), r = kr % nr;
-          if (!even) {
-            var outOdd = scaleRoot.mul(pp.base.pow(q));
-            if (r) {
-              var subOdd = rootOfArg(pp.base, nr);
-              outOdd = outOdd.mul(subOdd.n.pow(r));
-            }
-            return {n: outOdd, d: polyOf(1)};
-          }
-          if (pp.k % 2 === 0) {
-            var ab = absOfPoly(pp.base), outEv = scaleRoot.mul(ab.pow(q));
-            if (r) { outEv = outEv.mul(fnKernel("root", ab, nr).pow(r)); }
-            return {n: outEv, d: polyOf(1)};
-          }
-          addNonnegGuard(pp.base);
-          var outMix = scaleRoot.mul(pp.base.pow(q));
-          if (r) { outMix = outMix.mul(fnKernel("root", pp.base, nr).pow(r)); }
-          return {n: outMix, d: polyOf(1)};
-        }
-        if (even) { addNonnegGuard(rest); }
-        return {n: scaleRoot.mul(fnKernel("root", rest, n)), d: polyOf(1)};
-      }
-      // A number over letters is the root of the number over the root of the letters: √(2/x) is √2/√x, each with a
-      // value where x is above zero. A number below zero under an even root goes to the bottom with its sign.
-      if (arg instanceof Rational && arg.above instanceof Poly && !arg.above.letters().length && signOfReal(arg.above.constant())) {
-        var top = arg.above.constant(), flip = even && signOfReal(top) < 0;
-        try {
-          var outTop = rootOf(flip ? top.neg() : top, n), low = rootOfArg(flip ? arg.below.neg() : arg.below, n);
-          return {n: polyOf(outTop).mul(low.d), d: low.n};
-        } catch (error) { /* left whole */ }
-      }
-      if (even) { addNonnegGuard(arg); }
-      return {n: fnKernel("root", arg, n), d: polyOf(1)};
-    }
-    function rationalExp(node) {
-      if (node.t === "num" && node.v instanceof F) { return node.v; }
-      if (node.t === "neg") { var inner = rationalExp(node.a); return inner ? inner.neg() : null; }
-      if (node.t === "/") {
-        var top = rationalExp(node.a), bot = rationalExp(node.b);
-        if (top && bot && bot.n !== 0n) { return top.div(bot); }
-      }
-      return null;
-    }
-    function floorBigInt(q) {
-      var k = q.n / q.d, rem = q.n % q.d;
-      if (rem < 0n) { k -= 1n; }
-      return k;
-    }
-    // Extract a strictly positive constant scale (rational content and constant
-    // exponential factors such as e) from a polynomial without splitting variables.
-    function stripPositiveScale(p) {
-      var terms = termsOf(p);
-      if (!terms.length) { throw new Error("undefined"); }
-      var c = fnScale(p), shift = fnLnNumber(c), rest = c instanceof F && c.eq(1) ? p : scaledBy(p, F(1).div(c));
-      var expNames = Object.keys(terms[0][1]).filter(function (name) {
-        var k = FN_KERNELS[name];
-        return k && k.kind === "exp" && !k.arg.letters().length;
-      });
-      if (expNames.length) {
-        var common = {};
-        expNames.forEach(function (name) {
-          var min = terms[0][1][name];
-          for (var i = 1; i < terms.length; i++) {
-            var count = terms[i][1][name] || 0;
-            if (count < min) { min = count; }
-          }
-          if (min > 0) { common[name] = min; }
-        });
-        var stripped = Object.keys(common);
-        if (stripped.length) {
-          stripped.forEach(function (name) {
-            var k = FN_KERNELS[name], times = F(common[name]);
-            var logBase = k.n === "e" ? polyOf(1) : fnLnNumber(F(BigInt(k.n)));
-            shift = shift.add(k.arg.mul(logBase).mul(times));
-          });
-          rest = polyFrom(termsOf(rest).map(function (term) {
-            var powers = Object.assign({}, term[1]);
-            stripped.forEach(function (name) {
-              powers[name] -= common[name];
-              if (!powers[name]) { delete powers[name]; }
-            });
-            return [term[0], powers];
-          }));
-        }
-      }
-      return {unit: rest, shift: shift};
-    }
-    // A call is a formal indeterminate in the rational calculation.
-    // Keep its original argument domain even if the call later cancels.
-    function call(op, a, index) {
-      var arg = fnReduce(fnDiv(a.n,a.d)), value, bottom = polyOf(1);
-      if (++calls > 16 || fnTermCount(arg) > 48) { throw new Error("too many functions"); }
-      if (op === "ln") {
-        var num = arg instanceof Rational ? arg.above : arg;
-        var den = arg instanceof Rational ? arg.below : polyOf(1);
-        var topPart = stripPositiveScale(num), botPart = stripPositiveScale(den);
-        var unit = fnReduce(fnDiv(topPart.unit, botPart.unit));
-        var shift = topPart.shift.sub(botPart.shift);
-        if (unit instanceof Poly && !unit.letters().length) {
-          return {n: shift.add(fnLnNumber(unit.constant())), d: polyOf(1), size: a.size + 1};
-        }
-        var uNum = unit instanceof Rational ? unit.above : unit;
-        var uDen = unit instanceof Rational ? unit.below : polyOf(1);
-        // A log of letters the pack says are above zero has a value everywhere, and is split: ln(x^2 y) is 2 ln x + ln y.
-        var aboveZero = function (p) {
-          var one = fnTerm(p);
-          return !!one && signOfReal(one[0]) > 0 && Object.keys(one[1]).every(function (name) { return has(FN_POSITIVE, name); });
-        };
-        if (aboveZero(uNum) && aboveZero(uDen)) { return {n: shift.add(fnLnWhole(unit)), d: polyOf(1), size: a.size + 1}; }
-        forbid(uNum);
-        if (uDen.degree()) { forbid(uDen); }
-        // The log split as the checker splits it, only where every point with a value keeps it: ln(x^2) is
-        // 2 ln|x| and ln(1/|cos x|) is -ln|cos x|. Each log that comes out is above zero where it has a value.
-        var split = fnW(fnLnWhole(unit)), logs = fnW(split).letters().filter(function (name) { return fnIs(name) && FN_KERNELS[name].kind === "ln"; });
-        if (!logs.length) { guards.add("ln " + fnKey(unit)); }
-        logs.forEach(function (name) { guards.add("ln " + fnKey(FN_KERNELS[name].arg)); });
-        return {n: shift.add(split), d: polyOf(1), size: a.size + 1};
-      }
-      if (op === "abs") {
-        if (arg instanceof Rational) {
-          return {n: absOfPoly(arg.above), d: absOfPoly(arg.below), size: a.size + 1};
-        }
-        return {n: absOfPoly(arg), d: polyOf(1), size: a.size + 1};
-      }
-      if (op === "root") {
-        var rOut = rootOfArg(arg, index || 2);
-        return {n: rOut.n, d: rOut.d, size: a.size + 1};
-      }
-      if (op === "asin" || op === "acos") {
-        guards.add(op + " " + fnKey(arg));
-      }
-      if (["sin","cos","tan","cot","sec","csc"].includes(op)) {
-        var sine = fnAngle("sin",arg), cosine = fnAngle("cos",arg);
-        value = op === "sec" || op === "csc" ? polyOf(1) : op === "sin" || op === "tan" ? sine : cosine;
-        if (op === "tan" || op === "sec") { bottom = cosine; }
-        if (op === "cot" || op === "csc") { bottom = sine; }
-        forbid(bottom);
-      } else if (op === "exp") { value = fnKernel("exp",arg,"e"); }
-      else if (op === "asin" || op === "acos" || op === "atan") { value = fnKernel(op,arg); }
-      else { throw new Error("unknown function"); }
-      return {n:value, d:bottom, size:a.size+1};
-    }
-    function elementary(node) {
-      if (node.t === "sqrt") { return call("root",read(node.a),node.n || 2); }
-      if (node.t === "abs") { return call("abs",read(node.a)); }
-      if (node.t === "fn") {
-        if (node.f !== "log") { return call(node.f,read(node.a)); }
-        var base = node.base || {t:"num",v:F(10)};
-        if (base.t !== "num" || base.v.n <= 0n || base.v.eq(1)) { throw new Error("invalid log base"); }
-        var log = call("ln",read(node.a));
-        log.d = call("ln",read(base)).n;
-        forbid(log.d);
-        return log;
-      }
-      if (node.t !== "^") { return null; }
-      if (node.a.t === "sym" && node.a.v === "e") { return call("exp",read(node.b)); }
-      var q = rationalExp(node.b);
-      if (q && q.d > 1n && q.d <= 60n && absolute(q.n) <= 20n) {
-        var baseVal = read(node.a), rooted = call("root", baseVal, Number(q.d));
-        var cnt = Number(absolute(q.n));
-        if (q.n < 0n) { forbid(rooted.n); }
-        return {
-          n: power(q.n < 0n ? rooted.d : rooted.n, cnt),
-          d: power(q.n < 0n ? rooted.n : rooted.d, cnt),
-          size: Math.max(1, cnt * rooted.size)
-        };
-      }
-      if (!q) {
-        var baseVal = read(node.a), baseQ = null;
-        if (!baseVal.n.degree() && !baseVal.d.degree()) {
-          var bn = baseVal.n.constant(), bd = baseVal.d.constant();
-          if (bn instanceof F && bd instanceof F && bd.n !== 0n) { baseQ = bn.div(bd); }
-        }
-        if (baseQ && baseQ.n !== 0n && absolute(baseQ.n) <= 1000000n && baseQ.d <= 1000000n) {
-          var expVal = read(node.b);
-          if (baseQ.n > 0n) {
-            if (baseQ.eq(1)) { return whole(polyOf(1), baseVal.size + expVal.size + 1); }
-            if (!expVal.d.degree()) {
-              var expP = expVal.n.div(expVal.d.constant()), ec0 = expP.constant();
-              if (termsOf(expP).length <= 8 && expP.degree() <= 4 &&
-                  (!(ec0 instanceof F) || (absolute(ec0.n) <= 32n && ec0.d <= 12n))) {
-                var built = fnPower(polyOf(baseQ), expP);
-                if (built instanceof Rational) {
-                  return {n: built.above, d: built.below, size: baseVal.size + expVal.size + 2};
-                }
-                return {n: fnW(built), d: polyOf(1), size: baseVal.size + expVal.size + 2};
-              }
-            }
-          } else if (!expVal.d.degree()) {
-            var normB = expVal.n.div(expVal.d.constant()), shiftFactor = F(1);
-            var c0 = normB.constant();
-            if (c0 instanceof F) {
-              var k = floorBigInt(c0);
-              if (k !== 0n && absolute(k) <= 32n) {
-                shiftFactor = baseQ.pow(F(k));
-                normB = normB.sub(polyOf(F(k)));
-              }
-            }
-            var pKey = "power " + String(baseQ) + " " + fnKey(normB);
-            guards.add(pKey);
-            return {n: polyOf(shiftFactor).mul(fnKernel("power", normB, String(baseQ))), d: polyOf(1), size: baseVal.size + expVal.size + 2};
-          }
-        }
-        if (!baseQ && (baseVal.n.degree() || baseVal.d.degree())) {
-          var expVal = read(node.b);
-          if (baseVal.size + expVal.size + 2 > 512) { throw new Error("answer is too large"); }
-          var lnBase = call("ln", baseVal);
-          return call("exp", {n: times(expVal.n, lnBase.n), d: times(expVal.d, lnBase.d), size: baseVal.size + expVal.size + 2});
-        }
-      }
-      return null;
-    }
-    function read(node) {
-      if (++nodes > 96) { throw new Error("too many terms"); }
-      if (node.t === "sym") {
-        if (functions && node.v === "e") { return whole(E.whole); }
-        letters.add(node.v);
-        return whole(lettered(node.v));
-      }
-      if (node.t === "num") { return whole(polyOf(node.v), String(node.v).length); }
-      if (node.t === "pi") { return whole(polyOf(PI)); }
-      if (node.t === "sqrt" && !node.n && node.a.t === "num" && ++radicals <= 4 &&
-          node.a.v.d < 1000000n && absolute(node.a.v.n) < 1000000n) { return whole(polyOf(constantOf(node)), 8); }
-      if (functions) {
-        var result = elementary(node);
-        if (result) { return result; }
-      }
-      if (node.t === "fn" && (node.f === "sin" || node.f === "cos")) {
-        // One angle, reduced modulo sin² u + cos² u = 1. No numerical sampling.
-        var twice = node.a.t === "*" && node.a.a.t === "num" && node.a.a.v.eq(2);
-        var arg = twice ? node.a.b : node.a;
-        if (arg.t !== "sym" || (angle && angle !== arg.v)) { throw new Error("unsupported angle"); }
-        angle = arg.v;
-        letters.add(angle);
-        var sinU = lettered("@s"), cosU = lettered("@c");
-        if (!twice) { return whole(node.f === "sin" ? sinU : cosU); }
-        return whole(node.f === "sin" ? sinU.mul(cosU).mul(2) : cosU.pow(2).mul(2).sub(1));
-      }
-      if (!["neg", "+", "-", "*", "/", "^"].includes(node.t)) { throw new Error("unsupported expression"); }
-      var a = read(node.a);
-      if (node.t === "neg") { return {n:a.n.neg(), d:a.d, size:a.size}; }
-      if (node.t === "^") {
-        if (node.b.t !== "num" || node.b.v.d !== 1n || absolute(node.b.v.n) > 20n) { throw new Error("unsupported exponent"); }
-        var exp = Number(node.b.v.n), count = Math.abs(exp);
-        if (count * a.size > 512) { throw new Error("answer is too large"); }
-        if (exp <= 0) { forbid(a.n); }
-        return {n:power(exp < 0 ? a.d : a.n, count), d:power(exp < 0 ? a.n : a.d, count), size:Math.max(1,count * a.size)};
-      }
-      if (functions && (node.t === "+" || node.t === "-") &&
-          ((node.a.t === "num" && node.a.v.n === 0n) || (node.b.t === "num" && node.b.v.n === 0n))) {
-        throw new Error("redundant zero term");
-      }
-      var b = read(node.b), size = a.size + b.size;
-      if (size > 512) { throw new Error("answer is too large"); }
-      if (node.t === "/") { forbid(b.n); return {n:times(a.n,b.d), d:times(a.d,b.n), size:size}; }
-      if (node.t === "*") { return {n:times(a.n,b.n), d:times(a.d,b.d), size:size}; }
-      var left = times(a.n,b.d), right = times(b.n,a.d);
-      return {n:bound(node.t === "+" ? left.add(right) : left.sub(right)), d:times(a.d,b.d), size:size};
-    }
-    var value = read(tree);
-    if (!allowConstant && (!letters.size || (letters.size === 1 && letters.has("i")))) { return null; }
-    return {text:text, op:op, n:value.n, d:value.d, holes:holes, letters:letters, angle:angle, guards:guards, nonnegArgs:nonnegArgs, functions:functions};
-  }
-  // A nonzero constant plus even powers of the same sign never vanishes.
-  function definiteFactor(p) {
-    var c = p.constant();
-    return c instanceof F && c.n !== 0n && termsOf(p).every(function (t) {
-      return t[0] instanceof F && (t[0].n > 0n) === (c.n > 0n) &&
-        Object.keys(t[1]).every(function (letter) { return t[1][letter] % 2 === 0; });
-    });
-  }
-  // If p divides a power of the product of the other divisors, every zero
-  // of p is already excluded. Reduce after each multiplication, with a
-  // separate work cap for student text. Failure to prove coverage is safe.
-  function factorCovered(p, other) {
-    function small(q) {
-      return q.degree() <= 8 && q.letters().length <= 5 && termsOf(q).length <= 24 &&
-        termsOf(q).every(function (t) { return t[0] instanceof F && String(t[0]).length <= 32; });
-    }
-    if (!small(p)) { return false; }
-    var letters = p.letters(), lead = leadTerm(p, letters), rest = polyOf(1), work = 0;
-    var possible = other.filter(function (q) {
-      return small(q) && q.letters().some(function (v) { return letters.indexOf(v) !== -1; });
-    });
-    for (var k = 0; k < p.degree(); k++) {
-      for (var j = 0; j < possible.length; j++) {
-        var q = possible[j];
-        work += termsOf(q).length * termsOf(rest).length;
-        if (work > 2048 || rest.degree() + q.degree() > 32) { return false; }
-        rest = rest.mul(q);
-        while (termsOf(rest).length) {
-          work += termsOf(rest).length + termsOf(p).length;
-          if (work > 2048 || rest.degree() > 32) { return false; }
-          var names = letters.concat(rest.letters().filter(function (v) { return letters.indexOf(v) === -1; }));
-          var top = leadTerm(rest, names), powers = {};
-          if (String(top[0]).length > 256) { return false; }
-          for (var i = 0; i < names.length; i++) {
-            var n = (top[1][names[i]] || 0) - (lead[1][names[i]] || 0);
-            if (n < 0) { break; }
-            if (n) { powers[names[i]] = n; }
-          }
-          if (i < names.length) { break; }
-          rest = rest.sub(polyFrom([[top[0].div(lead[0]), powers]]).mul(p));
-        }
-        if (!termsOf(rest).length) { return true; }
-      }
-    }
-    return false;
-  }
-  // Remove shared factors with multiplicity, then use Sturm's theorem on
-  // univariate remainders. Never use sample points to infer equal domains.
-  function holesIncluded(holes, other) {
-    function small(p) {
-      return p.degree() <= 8 && p.letters().length === 1 &&
-        termsOf(p).every(function (term) { return term[0] instanceof F && String(term[0]).length <= 32; });
-    }
-    return holes.every(function (p) {
-      if (other.some(function (q) { return proportional(p,q); })) { return true; }
-      if (p.letters().some(function (name) { return name[0] === "@"; })) { return false; }
-      if (definiteFactor(p)) { return true; }
-      if (!small(p) || other.some(function (q) { return q.letters().length > 1; })) {
-        if (factorCovered(p, other)) { return true; }
-        if (!small(p)) { return false; }
-      }
-      for (var i = 0; i < other.length; i++) {
-        var q = other[i];
-        if (!small(q) || p.letters()[0] !== q.letters()[0]) { continue; }
-        while (p.degree()) {
-          var g = commonFactor(p,q);
-          if (!g.degree()) { break; }
-          p = dividedBy(p,g);
-        }
-        if (!p.degree()) { return true; }
-      }
-      var list = coefficients(p,"check a denominator"), row = sturmRow(list), beyond = rootBound(list);
-      return changesAt(row,beyond.neg()) === changesAt(row,beyond);
-    });
-  }
-  function algebraFits(a, b, upToConstant) {
-    if ((a.functions || b.functions) && (a.guards.size !== b.guards.size ||
-        Array.from(a.guards).some(function (guard) { return !b.guards.has(guard); }))) { return false; }
-    if (a.op !== b.op || a.angle !== b.angle || Array.from(a.letters).some(function (v) { return !b.letters.has(v); }) ||
-        !holesIncluded(a.holes,b.holes) || !holesIncluded(b.holes,a.holes)) { return false; }
-    if (termsOf(a.n).length * termsOf(b.d).length + termsOf(a.d).length * termsOf(b.n).length > 4096) { return false; }
-    // On this common domain, compare the ratio of the two differences.
-    // An inequality only survives multiplication by a positive constant.
-    // Never clear a variable denominator on just one side of an inequality.
-    var left = a.n.mul(b.d), right = b.n.mul(a.d);
-    if (a.op) {
-      if (!termsOf(left).length) { return !termsOf(right).length && a.letters.size === b.letters.size; }
-      if (a.op === "=" && proportional(a.n,b.n)) { return true; }
-      if (!proportional(left,right)) { return false; }
-      if (a.op === "=") { return true; }
-      var k = Object.keys(left.terms)[0];
-      return signOfReal(left.terms[k][0]) === signOfReal(right.terms[k][0]);
-    }
-    if (a.functions || b.functions) {
-      // On the already-verified shared domain:
-      // 1. Substitute |u| -> u (and |-u| -> u) whenever nonneg(u) is in the shared guards.
-      // 2. Unify roots of the same radicand via a common root index L = lcm <= 12.
-      function normalizeOnSharedDomain(p) {
-        var nn = (a.nonnegArgs || []).concat(b.nonnegArgs || []);
-        var subs = {};
-        p.letters().forEach(function (name) {
-          var k = FN_KERNELS[name];
-          if (k && k.kind === "abs") {
-            for (var i = 0; i < nn.length; i++) {
-              if (fnSame(k.arg, nn[i])) { subs[name] = nn[i]; break; }
-              if (fnSame(k.arg.neg(), nn[i])) { subs[name] = nn[i]; break; }
-            }
-          }
-        });
-        var groups = {};
-        p.letters().forEach(function (name) {
-          var k = FN_KERNELS[name];
-          if (k && k.kind === "root") {
-            var key = fnKey(k.arg);
-            if (!groups[key]) { groups[key] = {arg: k.arg, list: []}; }
-            groups[key].list.push({name: name, n: k.n});
-          }
-        });
-        Object.keys(groups).forEach(function (key) {
-          var g = groups[key];
-          if (g.list.length > 1) {
-            var L = 1n;
-            g.list.forEach(function (item) { L = lcm(L, BigInt(item.n)); });
-            if (L <= 12n) {
-              var common = fnKernel("root", g.arg, Number(L));
-              g.list.forEach(function (item) { subs[item.name] = common.pow(Number(L) / item.n); });
-            }
-          }
-        });
-        if (!Object.keys(subs).length) { return p; }
-        var out = polyOf(0);
-        termsOf(p).forEach(function (t) {
-          var term = polyOf(t[0]);
-          Object.keys(t[1]).forEach(function (name) {
-            var base = has(subs, name) ? subs[name] : lettered(name);
-            term = term.mul(base.pow(t[1][name]));
-          });
-          out = out.add(term);
-        });
-        return out;
-      }
-      if (upToConstant === true) {
-        // A constant over a variable denominator need not be constant.
-        return fnIdentity(fnReduce(fnDiv(normalizeOnSharedDomain(left.sub(right)),a.d.mul(b.d))),true);
-      }
-      return fnIdentity(fnReduce(normalizeOnSharedDomain(left.sub(right))));
-    }
-    var diff = left.sub(right);
-    if (!a.angle || !termsOf(diff).length) { return !termsOf(diff).length; }
-    var parts = partsIn(diff,"@s"), square = polyOf(1).sub(lettered("@c").pow(2));
-    for (var i = parts.length - 1; i >= 2; i--) { parts[i-2] = parts[i-2].add(parts[i].mul(square)); }
-    return !termsOf(parts[0]).length && (!parts[1] || !termsOf(parts[1]).length);
-  }
-  // In complex factorization tasks i is a constant. Expand the product
-  // modulo i² + 1 and require its imaginary part to vanish exactly.
-  function realProduct(key) {
-    if (!key || key.op || key.angle || key.holes.length || key.d.degree()) { return null; }
-    if (!key.letters.has("i")) { return key; }
-    var row = partsIn(key.n,"i");
-    for (var k = row.length - 1; k >= 2; k--) { row[k-2] = row[k-2].sub(row[k]); }
-    if (row[1] && termsOf(row[1]).length) { return null; }
-    var letters = new Set(key.letters);
-    letters.delete("i");
-    return Object.assign({},key,{letters:letters,n:row[0]});
-  }
-  function commonProductFits(text) {
-    var tree;
-    try { tree = readMath(writtenPowers(text)); } catch (error) { return false; }
-    while (tree.t === "neg") { tree = tree.a; }
-    var factors = [];
-    (function split(node) {
-      if (node.t === "*") { split(node.a); split(node.b); }
-      else if (node.t === "neg") { split(node.a); }
-      else { factors.push(node); }
-    })(tree);
-    if (factors.length < 2) { return false; }
-    var sum = false, monomial = false;
-    for (var i = 0; i < factors.length; i++) {
-      var node = factors[i], parsed;
-      try { parsed = algebraAnswer("", true, node); } catch (error) { return false; }
-      if (!parsed || parsed.op || parsed.angle || parsed.holes.length || parsed.d.degree()) { return false; }
-      var terms = termsOf(parsed.n);
-      if (terms.length >= 2) { sum = true; continue; }
-      if (terms.length !== 1) { return false; }
-      var t = terms[0], coef = t[0];
-      var lettered = Object.keys(t[1]).length > 0;
-      var unit = coef instanceof F ? absolute(coef.n) === 1n && coef.d === 1n : false;
-      if (lettered || !unit) { monomial = true; }
-    }
-    return sum && monomial;
-  }
-  function algebraForm(text, key, kind, mode, student) {
-    if (!key || key.op || key.angle || key.holes.length || key.d.degree()) { return false; }
-    if (kind === "expanded") { return samePoly(text, key.n.div(key.d.constant())); }
-    // Before running the author's check the number system is unknown.
-    // The computed factorization will subsequently enforce the chosen one.
-    var modes = [mode];
-    if (!student && !mode) {
-      if (/√/.test(text)) { modes.push("reals"); }
-      if (key.letters.has("i")) { modes.push("complex"); }
-    }
-    return modes.some(function (how) {
-      try {
-        var base = how === "complex" ? realProduct(key) : key;
-        if (!base) { return false; }
-        var poly = base.n.div(base.d.constant());
-        if (poly.degree() > 16 || termsOf(poly).length > 64 || !termsOf(poly).every(function (t) {
-          var c = t[0];
-          return c instanceof F ? absolute(c.n) <= 1000000n && c.d <= 1000000n :
-            (c instanceof Surd || c instanceof Exact) && c.tex().length <= 80;
-        })) { return false; }
-        if (how === "common") {
-          if (!commonProductFits(text)) { return false; }
-          var tree = readMath(writtenPowers(text));
-          var stated = ratioOf(tree);
-          return !stated.d.letters().length && !stated.d.degree() && stated.n.eq(poly.mul(stated.d));
-        }
-        return sameFactored(text, poly.factored(how), student);
-      } catch (error) { return false; }
-    });
-  }
-  // A function name or derivative is a label, never a product of
-  // letters. In particular f⁻¹(x) is not x/f and dy/dx is not d*y/d*x.
-  function equationLabel(s) {
-    var name = nameMarks(writtenPowers(plainMarks(s))).replace(/\s+/g, "")
-      .replace(/\^(?:-1|\(-1\))\(/, "^{-1}(");
-    return CALLED.test(name) || MARKED.test(name) ? name : "";
-  }
-  // Compare principal roots through their radicands. The only denominator
-  // we can bring inside an even root here is a positive constant.
-  function principalFormula(s) {
-    if (s.length > 512 || /[\p{Sc}°%]/u.test(s) || /\\(?:text|mathrm|operatorname)/.test(s)) { return null; }
-    var tree = readMath(writtenPowers(plainMarks(s)).replace(/\bsqrt(?=\s*\()/g,"√"));
-    function rootOf(node) {
-      if (node.t === "sqrt") { return {degree:node.n || 2, arg:node.a}; }
-      if (node.t !== "^") { return null; }
-      var q = node.b;
-      if (q.t === "/" && q.a.t === "num" && q.b.t === "num" && q.a.v.eq(1) && q.b.v.d === 1n) {
-        q = {t:"num",v:q.a.v.div(q.b.v)};
-      }
-      if (q.t === "num" && q.v.n === 1n && q.v.d >= 2n && q.v.d <= 60n) {
-        return {degree:Number(q.v.d),arg:node.a};
-      }
-      return null;
-    }
-    var division = tree.t === "/", product = tree.t === "*";
-    var root = rootOf(division || product ? tree.a : tree), other = tree.b;
-    if (product && !root) { root = rootOf(tree.b); other = tree.a; }
-    if (!root) { return null; }
-    var arg = root.arg;
-    if (division || product) {
-      var another = rootOf(other);
-      if (another && another.degree !== root.degree) { return null; }
-      var base = another ? another.arg : other, c = algebraAnswer("",true,base);
-      if (c.letters.size || c.holes.length || signOfReal(c.n.constant()) * signOfReal(c.d.constant()) !== 1) { return null; }
-      var power = another ? base : {t:"^",a:base,b:{t:"num",v:F(root.degree)}};
-      arg = {t:tree.t,a:arg,b:power};
-    }
-    return {degree:root.degree, value:algebraAnswer("",true,arg)};
-  }
-  function elementaryFits(part, item, upToConstant) {
-    if (item.length > 512 || part.length > 512 || /[=<>≤≥≠]/.test(item) ||
-        !/(?:sin|cos|tan|sec|cot|csc|exp|ln|log|sqrt|cbrt|abs|lvert|√|∛|∜|e\s*\^|\||\^\s*[\({-]?\s*(?:-?\d+\s*[/.]|[^{}\s()]*[A-Za-z]))/.test(part + " " + item)) { return null; }
-    function expression(s) {
-      if (s.length > 512 || /[\p{Sc}°%]/u.test(s) || /\\(?:text|mathrm|operatorname)/.test(s)) { return null; }
-      var text = writtenPowers(plainMarks(s)).replace(/(^|[^\\A-Za-z])sqrt(?=\s*\()/g,"$1√")
-        .replace(/(^|[^\\A-Za-z])cbrt(?=\s*\()/g,"$1√[3]")
-        .replace(/(^|[^\\A-Za-z])a(sin|cos|tan)(?=\s*\()/g,"$1arc$2");
-      return algebraAnswer("",true,readMath(text),true);
-    }
-    // Bare principal roots use the same proof as r = sqrt(A/π).
-    try {
-      var root = principalFormula(item);
-      if (upToConstant !== true && root && root.value.letters.size) {
-        var given = principalFormula(part);
-        if (given && root.degree === given.degree && algebraFits(given.value,root.value)) { return true; }
-      }
-    } catch (error) { /* Nested calls may still have a common domain. */ }
-    var expected;
-    try { expected = expression(item); } catch (error) { return null; }
-    if (!expected || !expected.letters.size) { return null; }
-    try {
-      var entered = expression(part);
-      return !!entered && algebraFits(entered,expected,upToConstant);
-    } catch (error) { return false; }
-  }
-
-  function formulaFits(part, item) {
-    if (item.length > 512 || part.length > 512 || !item.includes("=") || /[<>≤≥≠]/.test(item)) { return null; }
-    var key = item.split("="), answer = part.split("=");
-    if (key.length !== 2) { return null; }
-    var label = equationLabel(key[0]);
-    if (!label && equationLabel(key[1])) { key.reverse(); label = equationLabel(key[0]); }
-    var plain = !label && LETTER.test(key[0].trim());
-    if (!label && !plain) { return null; }
-    var matches = function (s) { return label ? equationLabel(s) === label : s.trim() === key[0].trim(); };
-    if (answer.length !== 2 || /[\p{Sc}°%]/u.test(part) || /\\(?:text|mathrm|operatorname)/.test(part)) {
-      return label ? false : null;
-    }
-    if (matches(answer[1])) { answer.reverse(); }
-    if (!matches(answer[0])) { return label ? false : null; }
-    var a = answer[1], b = key[1], elementary = elementaryFits(a,b);
-    if (elementary !== null) { return elementary; }
-    if (label) {
-      try {
-        var want = algebraAnswer(b,true);
-        if (want) {
-          var got = algebraAnswer(a,true);
-          return !!got && algebraFits(got,want);
-        }
-      } catch (error) { /* A radical or logarithm may still have a rule below. */ }
-    }
-    try {
-      var expected = principalFormula(b);
-      if (expected) {
-        var actual = principalFormula(a);
-        return !!actual && actual.degree === expected.degree && algebraFits(actual.value,expected.value);
-      }
-    } catch (error) { /* Fall through to exact keys for expressions outside this grammar. */ }
-    if (/(?:log|ln|exp|e\^)/.test(a+b) && samePrintedNumber(a,b,false)) { return true; }
-    return label ? sameOne(a,b,"math") : null;
-  }
-
-  function readAlgebra(text) {
-    try { return algebraAnswer(text); } catch (error) { return null; }
-  }
-
-  // One adapter for live WebAssembly, build-time verification and the Node CLI.
-  // pack: the pack the report is of, where the caller has it. What a trap gives is then written the way the stated
-  // answer is, as it is where JavaScript works the checks out: 15% beside 75%, $1,262.00 beside $2.10, 110° beside 70°.
-  function dslReportToResults(report, pack) {
-    var schemaNotes = report.schema_errors || [];
-    if (schemaNotes.length && !(report.results || []).length) {
-      return [{ id: "pack", ok: false, notes: schemaNotes, doubts: [] }];
-    }
-    var stated = {};
-    if (pack && typeof pack === "object") {
-      try {
-        var plain = plainPack(pack), first = Array.isArray(plain.langs) && plain.langs.length ? plain.langs[0] : "en";
-        examplesOf(plain).concat(plain.problem || []).forEach(function (problem) {
-          if (problem && typeof problem === "object" && problem.id !== undefined) { stated[problem.id] = inLanguage(problem, first); }
-        });
-      } catch (error) { stated = {}; }
-    }
-    function likeTheAnswer(problem, number, written) {
-      if (!problem || number === null || number === undefined || problem.answer === undefined || typeof problem.answer === "object") { return written; }
-      try {
-        return shownLike(problem, Array.isArray(number) ? new List(number.map(function (one) { return F(one); }), false) : F(number));
-      } catch (error) { return written; }
-    }
-    return (report.results || []).map(function (r, idx) {
-      var kept = {};
-      Object.keys(r.kept || {}).forEach(function (name) {
-        var entry = r.kept[name];
-        kept[name] = {
-          text: entry.formatted,
-          tex: entry.tex != null ? entry.tex : entry.formatted,
-          math: Boolean(entry.math),
-          number: Boolean(entry.number),
-          expression: Boolean(entry.expression)
-        };
-      });
-      var notes = (idx === 0 ? schemaNotes : []).concat(r.errors || []);
-      var out = { id: r.id, ok: Boolean(r.ok && notes.length === 0), notes: notes, doubts: r.doubts || [], kept: kept };
-      if (Array.isArray(r.traps) && r.traps.length) {
-        var numbers = Array.isArray(r.trap_numbers) ? r.trap_numbers : [];
-        out.traps = r.traps.map(function (written, at) { return likeTheAnswer(stated[r.id], numbers[at], written); });
-      }
-      if (Array.isArray(r.known) && r.known.length) { out.known = r.known; }
-      // What the drawing engine needs to set the key's picture beside, and what the page groups and counts by.
-      ["worked", "of", "open", "proof", "words", "derivation", "linear_reader"].forEach(function (field) { if (r[field] !== undefined) { out[field] = r[field]; } });
-      // A part's id is its problem's and its letter, garden.a: the page labels it Problem 1a.
-      if (typeof r.of === "string" && typeof r.id === "string" && r.id.indexOf(r.of + ".") === 0) { out.part = r.id.slice(r.of.length + 1); }
-      var worked = r.worked || {}, value = worked.value;
-      switch (worked.kind) {
-        case "structured":
-          if (value.form === "sequence") { out.anyOrder = !value.ordered; }
-          else if (value.form === "primitive") {
-            out.structure = "primitive";
-            out.primitiveLetters = value.variable ? [value.variable] : [];
-          }
-          else if (value.form === "expression") {
-            out.structure = "expression";
-            out.expressionShape = shapeOf(readMath(value.notation.text));
-          } else if (value.form === "notation") { out.structure = value.sigma ? "sigma" : "integral"; }
-          else if (value.form === "divided") {
-            out.structure = "divided";
-            out.division = [value.quotient, value.remainder, value.by].map(function (p) {
-              var variable = P(p.var);
-              return p.coeffs.reduceRight(function (acc, q) { return acc.mul(variable).add(F(q)); }, P(0)).tex();
-            });
-          } else if (value.form === "equivalent") { out.anyForm = true; }
-          else if (value.form !== "equation") { out.structure = value.form; }
-          break;
-        case "region": case "interval": out.region = true; break;
-        case "set":
-          out.anyOrder = true;
-          if (Array.isArray(value) && value.length === 1) {
-            var only = value[0] || {};
-            if (only.kind === "point" && only.value) {
-              out.coordinates = { vector: false, parts: [only.value.x, only.value.y] };
-            } else if (only.kind === "structured" && only.value && only.value.form === "exact_point") {
-              out.structure = "exact_point";
-            }
-          }
-          break;
-        case "formula": out.structure = "formula"; break;
-        case "point": out.coordinates = { vector: false, parts: [value.x, value.y] }; break;
-        case "vector": out.coordinates = { vector: true, parts: [value.dx, value.dy] }; break;
-        case "coordinates": out.coordinates = value; break;
-        case "matrix": out.matrix = value.data; break;
-        case "factored":
-          out.response = { kind: "factored" };
-          if (value.mode) { out.factorMode = value.mode; }
-          else if (value.only_common) { out.factorMode = "gcf"; }
-          break;
-        case "written":
-          if (value.form === "time") {
-            out.clock = {minutes:value.clock.minutes, style:{Face:"face",Day:"12",Military:"24"}[value.clock.style]};
-          }
-          if (value.form === "ratio") { out.ratio = value.parts; }
-          if (value.form === "fraction" && value.whole === null) {
-            out.response = { kind: "fraction", denominator: value.bottom };
-          }
-          break;
-      }
-      return out;
-    });
-  }
-
-  // A free constant is a single additive letter distinct from the variables
-  // of integration. Comparing nonconstant terms recognizes (x²+1)³+C and
-  // x⁶+3x⁴+3x²+K. Keep a printed key free of redundant constant terms.
-  function polynomialPrimitive(text, variables, printed) {
-    var value = readAlgebra(text);
-    if (!value || value.op || value.angle || value.holes.length || value.d.degree()) { return null; }
-    var extra = Array.from(value.letters).filter(function (name) { return !variables.includes(name); });
-    if (extra.length !== 1 || !/^[cCkK]$/.test(extra[0])) { return null; }
-    var terms = addedWith(readMath(value.text), 1, []), free = 0;
-    var valid = terms.every(function (term) {
-      var names = Object.keys(lettersIn(term.node, {}));
-      if (!names.includes(extra[0])) { return names.length || !printed; }
-      return term.node.t === "sym" && term.sign === 1 && ++free === 1;
-    });
-    if (!valid || !free) { return null; }
-    return value.n.div(value.d.constant()).sub(lettered(extra[0]));
-  }
-
-  // Keep the type of a checked answer across the worker or WASM boundary.
-  // Match only within that type. In particular k may be renamed in a family
-  // of solutions, but not in an arbitrary algebra problem.
-  function structuredFits(kind, answer, text, form, result) {
-    if (answer.length > 2048 || text.length > 2048) { return false; }
-    if (kind === "expression") { return sameArithmetic(result.expressionShape, text); }
-    if (kind === "vertex" || kind === "standard") {
-      var expected = readAlgebra(answer), actual = readAlgebra(text);
-      if (!expected || !actual || !algebraFits(actual,expected) || expected.d.degree()) { return false; }
-      var poly = expected.n.div(expected.d.constant());
-      return (kind === "standard" ? poly.standard() : poly.vertexForm()).matches(actual.text);
-    }
-    if (kind === "divided") {
-      var portions = text.split(/\s+(?:\\text\s*\{\s*)?(?:R|remainder|residuo)\b\s*\}?\s*:?/);
-      if (portions.length > 2 || !portions.every(function (s) { return algebraAnswer(s.replace(/,\s*$/,""),true); })) { return false; }
-      var pieces = result.division.map(function (s) { return P(s); });
-      return new Divided(pieces[0],pieces[1],pieces[2]).matches(writtenPowers(text));
-    }
-    if (kind === "integral" || kind === "sigma") {
-      var sigma = kind === "sigma";
-      return sameNotation(readNotation(answer, sigma, false), readNotation(text, sigma, true), true);
-    }
-    if (kind === "exact_point" || kind === "exact_vector") {
-      var isVec = kind === "exact_vector";
-      var normPi = function (s) { return String(s).replace(/(^|[^a-zA-Z\\])pi(?![a-zA-Z])/g, "$1π"); };
-      var inner = unwrapped(normPi(answer), isVec ? "⟨⟩<>()" : "()");
-      if (inner === null) { return false; }
-      var rawItems = splitTop(inner, true);
-      if (rawItems.length < 2) { rawItems = splitTop(inner, false); }
-      return new Tuple(rawItems.map(function (x) { return constantOf(readMath(x)); }), isVec).matches(normPi(text), form);
-    }
-    if (kind === "formula") { return Logic(answer).matches(text); }
-    if (kind === "periodic") {
-      if (emptyAnswer(answer)) { return emptyAnswer(text); }
-      // Terms in a periodic family are linear in the integer parameter.
-      var inside = answer.trim().replace(WHOLE_K, "").replace(ANY_WHOLE, "");
-      var unit = /°|\\circ/.test(inside) ? "°" : "";
-      var families = eitherSign(splitTop(inside.replace(DEGREE_MARK, ""), false)).map(familyOf);
-      if (!families.length || families.indexOf(null) >= 0 || /[\p{Sc}%]/u.test(text) ||
-          /[\^⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(text.replace(DEGREE_MARK, ""))) { return false; }
-      return repeatingOf(families, unit, "k").matches(text);
-    }
-    if (kind === "primitive") {
-      var variables = result.primitiveLetters || [];
-      var base = polynomialPrimitive(answer, variables, false);
-      if (base) {
-        var student = polynomialPrimitive(text, variables, false);
-        return !!student && base.sub(student).degree() === 0;
-      }
-      function withoutConstant(s) {
-        // Spaces in \sin x and \ln x separate the command from its argument.
-        var clean = expandSuperscripts(s).replace(/[−–—]/g,"-").trim();
-        var suffix = /^(.*?)\s*\+\s*([cCkK])$/.exec(clean);
-        if (suffix && suffix[1] && !variables.includes(suffix[2])) { return suffix[1]; }
-        var prefix = /^([cCkK])\s*([+-])\s*(.+)$/.exec(clean);
-        if (prefix && !variables.includes(prefix[1])) { return (prefix[2] === "-" ? "-" : "") + prefix[3]; }
-        return null;
-      }
-      var want = withoutConstant(answer), got = withoutConstant(text);
-      if (want === null || got === null) { return false; }
-      var family = elementaryFits(got,want,true);
-      if (family !== null) { return family; }
-      return gradeTyped({answer:want, show_as:"math"}, got, {result:{ok:true}}) === "right";
-    }
-    function matchRows(expected, entered, fits) {
-      if (!expected.length || expected.length !== entered.length || expected.length > 64) { return false; }
-      return entered.every(function (row) {
-        var i = expected.findIndex(function (other) { return fits(other, row); });
-        if (i < 0) { return false; }
-        expected.splice(i,1);
-        return true;
-      });
-    }
-    if (kind === "pieces") {
-      return matchRows(pieceRows(answer), pieceRows(text), function (expected, entered) {
-        var region = readRegion(expected[1]);
-        return region && !/[\p{Sc}°%]/u.test(entered[1]) &&
-          new Region(region.pieces, region.letter).matches(entered[1]) &&
-          gradeTyped({answer:expected[0], show_as:"math"}, entered[0], {result:{ok:true}}) === "right";
-      });
-    }
-    if (kind === "groups") {
-      function groups(s) {
-        var parts = s.trim().split(/\s*;\s*|\s*\n\s*/);
-        if (parts.length === 1 && /^[{([]/.test(parts[0])) { parts = splitTop(parts[0], false); }
-        return parts.map(function (part) {
-          var label = /^([^:=]+?)\s*[:=]\s*(.+)$/.exec(part.trim());
-          return {name:label ? label[1].toLowerCase() : "", items:label ? label[2] : part.trim()};
-        });
-      }
-      return matchRows(groups(answer), groups(text), function (expected, entered) {
-        return expected.name === entered.name &&
-          gradeTyped({answer:expected.items, show_as:form},entered.items,{result:{ok:true, anyOrder:true}}) === "right";
-      });
-    }
-    return false;
-  }
-
-  // The verified result supplies ordering and any required denominator without rerunning the author's check.
-  // A shared key uses the first language. Students type in the language they see.
-  // A typed answer is read with the letters the pack and the problem say are above zero: options.letters is the pack's.
-  // A call that says no letters keeps the ones in force: the grader asks itself about a row, a list or an answer
-  // without its constant of integration, and those are read with the letters of the problem.
-  function gradeTyped(problem, typed, options) {
-    var outer = options && options.letters, inner = problem && problem.letters;
-    if (outer === undefined && inner === undefined) { return gradeTypedIn(problem, typed, options); }
-    return withLetters(lettersBoth(outer, inner), function () { return gradeTypedIn(problem, typed, options); });
-  }
-  function typedFits(problem, typed, options) {
-    var grade = gradeTyped(problem, typed, options);
-    return grade === null ? null : grade === "right";
-  }
-  function gradeTypedIn(problem, typed, options) {
-    if (problem.open || problem.proof || problem.varies || problem.answer === undefined) { return null; }
-    var text = String(typed === undefined || typed === null ? "" : typed).trim();
-    if (!text || text.length > 4096) { return "notYet"; }
-    options = options || {};
-    var lang = options.language || problem.language || "en", source = problem.language || options.sourceLanguage || lang;
-    var key = problem, result = options.result || {}, response = problem.response || result.response;
-    try {
-      if (options.numbers && problem.show_as !== "text") {
-        key = plainPack({ langs: [source], numbers: options.numbers, problem: [problem] }).problem[0];
-        text = toPlain(text, marksIn(options.numbers, lang));
-      }
-      // A number typed with the unit the page prints beside the box is that number: "25 cm" where centimeters are
-      // asked for. Another unit, or square where plain is asked for, is left in and is not yet right.
-      var asked = measured(unitIn(key, lang));
-      var tail = asked && /^(.*[\d)}π])\s*(\p{L}[\p{L}\s.]*(?:\^\{?[23]\}?|[²³])?)$/u.exec(text);
-      var typedUnit = tail && measured(tail[2]);
-      if (typedUnit && typedUnit.unit === asked.unit && typedUnit.power === asked.power) { text = tail[1]; }
-      if (response && response.kind === "isolated") {
-        var required = isolatedRelation(key.answer, response.variable), submitted = isolatedRelation(text, response.variable);
-        if (!required) { return "notYet"; }
-        if (!submitted) {
-          var equivalent = gradeTypedIn({answer:key.answer, show_as:"math"}, text, {result:{ok:true}});
-          return equivalent === "right" ? "isolated" : "notYet";
-        }
-        if (submitted.sign !== required.sign || !submitted.value.eq(required.value)) { return "notYet"; }
-        return key.math && key.math.operation === "isolate" ? linearGrade(key.math, required, response.variable, options) : "right";
-      }
-      var letters = choicesOf(key).length ? chosenLetters(key) : "";
-      if (letters) {
-        var sorted = function (s) { return s.toUpperCase().replace(/[\s,]+/g, "").split("").sort().join(""); };
-        if (sorted(text) === sorted(letters)) { return "right"; }
-      }
-      var form = formOf(key), range = acceptedRange(key);
-      var braced = setContents(key.answer) !== String(key.answer);
-      if (result.ok && result.structure && !letters && !response && !range &&
-          !(braced && (result.structure === "exact_point" || result.structure === "exact_vector"))) {
-        return structuredFits(result.structure, key.answer, text, form, result) ? "right" : "notYet";
-      }
-      if (result.ok && (result.matrix || (result.coordinates && !braced)) && !letters && !response && !range) {
-        if (/[\p{Sc}°%]/u.test(text)) { return "notYet"; }
-        var shapeKey = result.matrix ? Matrix(result.matrix) :
-          new Tuple(result.coordinates.parts.map(function (s) { return F(s); }), result.coordinates.vector);
-        return shapeKey.matches(text, form) ? "right" : "notYet";
-      }
-      if (result.ok && result.clock && !letters && !response && !range) {
-        return new Clock(result.clock.minutes,result.clock.style).matches(text) ? "right" : "notYet";
-      }
-      if (result.ok && result.ratio && !letters && !response && !range) {
-        return Ratio(result.ratio).matches(text) ? "right" : "notYet";
-      }
-      if (result.ok && !range && !letters && !response && !choicesOf(key).length && text.length <= 512) {
-        var limitKey = plainMarks(key.answer).trim();
-        if (/^[+-]?\s*∞$/.test(limitKey)) {
-          return !/[\p{Sc}°%]/u.test(text) && new Unbounded(limitKey[0] === "-" ? -1 : 1).matches(text) ? "right" : "notYet";
-        }
-        if (new NoLimit().matches(limitKey)) { return new NoLimit().matches(text) ? "right" : "notYet"; }
-      }
-      var distinct = !!(letters.includes(",") || (result.worked && result.worked.kind === "set"));
-      var unordered = !range && (response ? response.kind === "set" : distinct || (!letters && result.anyOrder));
-      if (unordered && emptyAnswer(key.answer)) { return emptyAnswer(text) ? "right" : "notYet"; }
-      // Compare regions before splitting lists. A union may be written as two
-      // inequalities, and the order of its components is immaterial.
-      if (form === "math" && !range && !letters && !choicesOf(key).length && !response &&
-          text.length <= 512 && !/[\p{Sc}°%]/u.test(text) &&
-          (result.region || /[<>≤≥≠∞∪\[\]]|\\(?:le|ge|lt|gt|cup|infty|ne)|\s(?:or|o)\s/.test(key.answer))) {
-        var region = readRegion(key.answer);
-        // Whole/empty intervals omit the variable. Preserve it from the checked
-        // assignment so a predicate in a different variable cannot earn credit.
-        if (region && result.derivation && key.math && key.math.operation === "isolate") {
-          return new Region(region.pieces, result.derivation.variable).matches(text) ? "right" : "notYet";
-        }
-        if (region && new Region(region.pieces, region.letter).matches(text)) { return "right"; }
-      }
-      var expected = itemsStated(unordered ? setContents(key.answer) : key.answer);
-      var parts = itemsStated(unordered ? setContents(text) : text);
-      if (unordered) {
-        expected = eitherSign(expected);
-        parts = eitherSign(parts);
-      }
-      if (expected.length !== parts.length) { return "notYet"; }
-      var implied = signOfUnit(unitIn(key, lang));
-      if (unordered && form !== "text") {
-        var fits = numericSetFits(expected, parts, implied, distinct || !!response);
-        if (fits !== null) { return fits ? "right" : "notYet"; }
-      }
-      var shape = response && (response.kind === "expanded" || response.kind === "factored"), grade = "right";
-      function matches(part, item, i) {
-        if (key.math && key.math.operation === "power_roots" && result.ok && unordered) {
-          // Every member is an exact real constant. Accept unsimplified radicals
-          // as well as the printed form, including the names used by the DSL.
-          var rootText = part.replace(/(^|[^\\A-Za-z])sqrt(?=\s*\()/g, "$1√")
-            .replace(/(^|[^\\A-Za-z])cbrt(?=\s*\()/g, "$1∛")
-            .replace(/(^|[^\\A-Za-z])root\(\s*([+-]?\d+)\s*,\s*([23])\s*\)/g, "$1√[$3]($2)");
-          return samePrintedNumber(rootText, item, true);
-        }
-        if (form === "math" && !letters && plainMarks(item).includes("π")) {
-          part = part.replace(/(^|[^a-zA-Z\\])pi(?![a-zA-Z])/g, "$1π");
-        }
-        var want = form !== "text" && writtenNumber(item);
-        if (!want) {
-          if (form === "math" && !range && !letters && !choicesOf(key).length) {
-            var special = formulaFits(part,item);
-            if (special === null && !shape) { special = elementaryFits(part,item); }
-            if (special !== null) { return special; }
-            var desired = readAlgebra(item);
-            if (desired) {
-              var actual = readAlgebra(part);
-              if (shape && result.factorMode === "complex") {
-                desired = realProduct(desired);
-                actual = realProduct(actual);
-              }
-              if (!desired || !actual || !algebraFits(actual,desired)) { return false; }
-              if (shape && !algebraForm(actual.text,desired,response.kind,result.factorMode,true)) { grade = response.kind; }
-              return true;
-            }
-          }
-          return sameOne(part, item, form) ||
-            (result.ok && form === "math" && !range && !letters && samePrintedNumber(part, item, result.anyForm));
-        }
-        var got = writtenNumber(part), sign = numberSign(want) || implied;
-        if (got && ((numberSign(got) && numberSign(got) !== sign) || (sign && got.form === "percent"))) { return false; }
-        if (!got && /[\p{Sc}°]/u.test(part)) { return false; }
-        var value = got ? got.value : readValue(part);
-        if (value === null) { return false; }
-        if (range) { return value.cmp(range[i].low) >= 0 && value.cmp(range[i].high) <= 0; }
-        return value.eq(want.value);
-      }
-      var correct = parts.every(function (part, i) {
-        if (!unordered) { return matches(part, expected[i], i); }
-        var at = expected.findIndex(function (item) { return matches(part, item); });
-        if (at < 0) { return false; }
-        expected.splice(at, 1);
-        return true;
-      });
-      if (!correct) { return "notYet"; }
-      if (shape) { return grade; }
-      return response ? requiredForm(response, writtenNumber(text)) : "right";
-    } catch (error) { return "notYet"; }
-  }
   function chosenLetters(problem, text) {
     var picked = chosenBy(problem, text);
     if (!picked.found.length || picked.found.some(function (found) { return found.length !== 1; })) { return ""; }
@@ -11343,16 +7159,15 @@
 
 
   return {
-    LEVELS: LEVELS, SHOW_AS: SHOW_AS,
-    readEndpoint: readEndpoint,
-    F: F, P: P, root: rootOf, PI: PI, parseAnswer: parseAnswer, formOf: formOf, show: show, tex: tex, readNumber: readNumber, readCoded: readCoded, readItems: readItems, showItem: showItem, plainPack: plainPack, marksIn: marksIn, localMarks: localMarks, labelMath: labelMath, fromLocal: fromLocal,
+    PACK_RULES: PackRules, LEVELS: LEVELS, SHOW_AS: SHOW_AS,
+    F: F, P: P, root: rootOf, PI: PI, parseAnswer: parseAnswer, formOf: formOf, show: show, tex: tex, readNumber: readNumber, readCoded: readCoded, readItems: readItems, showItem: showItem, plainPack: plainPack, toPlain: toPlain, marksIn: marksIn, localMarks: localMarks, labelMath: labelMath,
     plainMath: plainMath, segments: segments, fill: fill, fillFigure: fillFigure,
     geometry: geometryOf, tiles: tilesOf, gantt: ganttOf,
     diagram: { network: networkOf, venn: vennOf, tree: treeOf, factorTree: factorTreeOf, mapping: mappingOf, machine: machineOf,
       circuit: circuitOf, bricks: bricks, algebraTiles: algebraTilesOf, areaModel: areaModelOf, shapeLines: shapeLines, patternMarks: patternMarks },
-    plot: { fn: plotOf, LEAD: PLOT_LEAD, notes: plotNotes, closed: plotClosed, sides: plotSides, number: plotNumber, label: plotLabel, angle: plotAngle, unit: plotUnit, signs: plotSigns },
-    typedWrong: typedWrong, texWrong: texWrong, drawnChecks: drawnChecks, withDrawn: withDrawn, texDefined: texDefined,
+    plot: { fn: plotOf, LEAD: PLOT_LEAD, notes: plotNotes, closed: plotClosed, sides: plotSides, number: plotNumber, label: plotLabel, stepLabel: plotStepLabel, ratioLabel: plotRatioLabel, angle: plotAngle, unit: plotUnit, signs: plotSigns },
+    texWrong: texWrong, drawnChecks: drawnChecks, withDrawn: withDrawn, texDefined: texDefined,
     PART_LETTERS: PART_LETTERS, CHOICE_LETTERS: CHOICE_LETTERS, givenIn: givenIn, trapsOf: trapsOf, inLanguage: inLanguage, partOf: partOf,
-    dslReportToResults: dslReportToResults, itemsStated: itemsStated, acceptedRange: acceptedRange, choicesOf: choicesOf, chosenLetters: chosenLetters, gradeTyped: gradeTyped, typedFits: typedFits
+    itemsStated: itemsStated, acceptedRange: acceptedRange, choicesOf: choicesOf, chosenLetters: chosenLetters
   };
 });

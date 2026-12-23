@@ -12,19 +12,17 @@
 //   node src/math_engine.mjs roots 'x^2=12' | node src/math_engine.mjs verify-roots 'x^2=12'
 //   node src/math_engine.mjs try 'given.top / 4' '{"given":{"top":3}}'
 //                                         (one check, said in a line or two: its kind, its value, what it kept)
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { instantiateMathEngine, lessonText } from "./math_engine_wasm.mjs";
-import { createRequire } from "node:module";
+import { findUnsafeNumber, instantiateMathEngine, lessonText, parseJsonPreserveUnsafeInts, reportToKitResults } from "./math_engine_wasm.mjs";
 import { isDeepStrictEqual } from "node:util";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = existsSync(join(HERE, "web")) ? join(HERE, "web") : join(HERE, "..", "web");
 const DEFAULT_WASM = join(WEB, "wasm", "math_engine.wasm");
 
-// Share the conversion with the page so answer forms survive both paths.
-export const reportToKitResults = createRequire(import.meta.url)(join(WEB, "core.js")).dslReportToResults;
+export { findUnsafeNumber, parseJsonPreserveUnsafeInts, reportToKitResults };
 
 /**
  * Instantiate the compiled Rust/WASM checker from a Uint8Array / Buffer (or default path in Node).
@@ -57,7 +55,7 @@ function roots(kit, statement, source) {
   if (source === undefined) return checked;
   let input;
   try {
-    input = JSON.parse(source);
+    input = parseJsonPreserveUnsafeInts(source);
   } catch {
     return {ok: false, error: "Expected a JSON root certificate on stdin"};
   }
@@ -69,7 +67,7 @@ function roots(kit, statement, source) {
 function verifyInput(kit, statement, source) {
   let input;
   try {
-    input = JSON.parse(source);
+    input = parseJsonPreserveUnsafeInts(source);
   } catch {
     return {ok: false, error: "Expected a JSON derivation on stdin"};
   }
@@ -85,7 +83,7 @@ function verifyInput(kit, statement, source) {
 function teach(kit, statement, rawOptions) {
   let options;
   try {
-    options = JSON.parse(rawOptions ?? "{}");
+    options = parseJsonPreserveUnsafeInts(rawOptions ?? "{}");
   } catch {
     return {ok: false, error: "Expected lesson options as JSON"};
   }
@@ -116,7 +114,7 @@ async function runCli() {
   } else if (cmd === "pack-json") {
     const raw = readFileSync(0, "utf8");
     const report = kit.checkPackJson(raw);
-    const results = reportToKitResults(report, JSON.parse(raw));
+    const results = reportToKitResults(report);
     process.stdout.write(JSON.stringify(results));
     process.exitCode = report.ok ? 0 : 1;
   } else if (!rest.length) {
@@ -136,12 +134,12 @@ async function runCli() {
     console.log(JSON.stringify(result, null, 2));
     process.exitCode = result.ok ? 0 : 1;
   } else if (cmd === "eval") {
-    const opts = rest[1] ? JSON.parse(rest[1]) : {};
+    const opts = rest[1] ? parseJsonPreserveUnsafeInts(rest[1]) : {};
     const res = kit.evalDsl(rest[0], opts);
     console.log(JSON.stringify(res, null, 2));
     process.exit(res.ok ? 0 : 1);
   } else if (cmd === "try") {
-    const res = kit.evalDsl(rest[0], rest[1] ? JSON.parse(rest[1]) : {});
+    const res = kit.evalDsl(rest[0], rest[1] ? parseJsonPreserveUnsafeInts(rest[1]) : {});
     console.log(tried(res));
     process.exit(res.ok ? 0 : 1);
   } else {
@@ -150,6 +148,15 @@ async function runCli() {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+function isMainEntry() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
+  } catch {
+    return fileURLToPath(import.meta.url) === process.argv[1];
+  }
+}
+
+if (isMainEntry()) {
   runCli();
 }

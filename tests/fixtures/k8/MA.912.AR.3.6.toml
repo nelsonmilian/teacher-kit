@@ -1,0 +1,113 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.3.6"]
+
+[title]
+en = "Vertex and zeros of a quadratic function"
+
+# Find the vertex from the zeros.
+[[problem]]
+id = "vertex-real"
+level = "practice"
+form = "direct"
+answer = "(3, -4)"
+show_as = "math"
+given = { b = 6, c = 5 }
+check = '''
+let roots = P(1, 0 - given.b, given.c).roots()
+let vx = (roots[0] + roots[1]) / 2
+let vy = vx * vx - given.b * vx + given.c
+Point(vx, vy)
+'''
+cross_check = '''
+let vx = given.b / 2
+Point(vx, vx * vx - given.b * vx + given.c)
+'''
+trap = '''
+let roots = P(1, 0 - given.b, given.c).roots()
+let vx = (roots[0] + roots[1]) / 2
+Point(vx, 0 - (vx * vx - given.b * vx + given.c))
+'''
+text = { en = 'Find the vertex of the quadratic function \(y = x^2 - {given.b}x + {given.c}\). Write it as an ordered pair.' }
+work = { en = 'Find the zeros or use the vertex formula, then evaluate the function at the vertex x-coordinate.' }
+hints = { en = ['The x-coordinate of the vertex is halfway between the zeros.', 'Factor x² - 6x + 5 to find the zeros.', 'Substitute the vertex x-value into the function to get y.'] }
+solution = { en = ['The zeros are 1 and 5, so the vertex x-coordinate is 3.', 'The vertex is {}.'] }
+
+# Find the zeros of a quadratic function.
+[[problem]]
+id = "zeros-quadratic"
+level = "practice"
+form = "missing"
+answer = "3, 4"
+given = { b = 7, c = 12 }
+check = 'P(1, 0 - given.b, given.c).roots()'
+cross_check = '''
+let d = given.b * given.b - 2 * 2 * given.c
+[(given.b - sqrt(d)) / 2, (given.b + sqrt(d)) / 2]
+'''
+trap = '''
+let r = P(1, 0 - given.b, given.c).roots()
+[0 - r[1], 0 - r[0]]
+'''
+text = { en = 'Find the real zeros of the quadratic function \(y = x^2 - {given.b}x + {given.c}\). Fill in the blank with both zeros, separated by a comma: \(\square\).' }
+work = { en = 'Set the function equal to zero and factor or use the quadratic formula.' }
+hints = { en = ['Find two numbers whose product is 12 and whose sum is 7.', 'The factors are (x - 3) and (x - 4).', 'Set each factor equal to zero.'] }
+solution = { en = ['Factoring gives \((x - 3)(x - 4) = 0\).', 'The real zeros are {}.'] }
+
+# A repeated zero.
+[[problem]]
+id = "repeated-zero"
+level = "practice"
+form = "direct"
+answer = "4"
+given = { b = 8, c = 16 }
+check = 'P(1, 0 - given.b, given.c).roots()[0]'
+cross_check = 'given.b / 2'
+trap = '0 - given.b / 2'
+text = { en = 'The quadratic function \(y = x^2 - {given.b}x + {given.c}\) has one repeated real zero. Find it.' }
+work = { en = 'Factor the perfect square or use the vertex x-coordinate.' }
+hints = { en = ['Notice that x² - 8x + 16 is a perfect square.', 'It factors as (x - 4)².', 'Set the factor equal to zero.'] }
+solution = { en = ['The quadratic is \((x - 4)^2 = 0\).', 'The repeated zero is {}.'] }
+
+# Diagnose claiming real zeros for a sum of squares.
+[[problem]]
+id = "no-real-zeros"
+level = "practice"
+form = "mistake"
+answer = "none"
+show_as = "text"
+given = { c = 4 }
+check = 'if len(P(1, 0, given.c).roots()) == 0 { "none" } else { "has zeros" }'
+cross_check = 'if given.c > 0 { "none" } else { "has zeros" }'
+trap = 'if given.c > 0 { "two" } else { "none" }'
+text = { en = 'A student says the function \(y = x^2 + {given.c}\) has real zeros at 2 and -2 because 2 squared is 4. How many real zeros does it have? Answer none, one or two.' }
+work = { en = 'Check whether the quadratic can equal zero for a real x.' }
+hints = { en = ['A square is never negative for a real number.', 'x² + 4 is at least 4 for every real x.', 'Therefore it never equals zero.'] }
+solution = { en = ['Since x² is nonnegative, x² + 4 is always at least 4.', 'The function has {} real zeros.'] }
+
+# Interpret the vertex and zeros in a real setting.
+[[problem]]
+id = "profit-model"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'A shop models its daily profit in dollars with \(P(x) = -2x^2 + 16x - 24\), where x is a price increase in dollars. The vertex is (4, 8) and the zeros are x = 2 and x = 6. Explain what the vertex and each zero mean in this situation, including units, and state the maximum profit.' }
+work = { en = 'Explain the vertex and zeros in words with units, and state the maximum profit.' }
+hints = { en = ['The vertex gives the maximum profit and the price increase that produces it.', 'The zeros are the price increases where the profit is zero.', 'Use dollars for the profit and dollars for the price increase.'] }
+look_for = { en = ['Explains that the vertex (4, 8) means a price increase of 4 dollars gives the maximum daily profit of 8 dollars.', 'Explains that the zeros x = 2 and x = 6 are the break-even price increases where daily profit is 0 dollars.', 'States the maximum profit as 8 dollars with the correct units.'] }
+
+# Explain vertex and zeros from the forms.
+[[problem]]
+id = "forms-explain"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain how to find the vertex and zeros of a quadratic function from vertex form and from standard form, and explain how the discriminant tells how many real zeros the function has.' }
+work = { en = 'Describe the vertex and zeros in each form and the discriminant rule.' }
+hints = { en = ['Vertex form shows the vertex directly.', 'Standard form gives the vertex x-coordinate as -b/(2a) and the zeros by factoring or the quadratic formula.', 'The sign of the discriminant b² - 4ac tells whether there are two, one or no real zeros.'] }
+look_for = { en = ['Reads the vertex from vertex form and explains how to find the zeros by setting the function equal to zero.', 'Finds the vertex x-coordinate from standard form with -b/(2a) and the zeros with factoring or the quadratic formula.', 'Explains that a positive discriminant gives two real zeros, zero gives one repeated real zero, and a negative discriminant gives no real zeros.'] }

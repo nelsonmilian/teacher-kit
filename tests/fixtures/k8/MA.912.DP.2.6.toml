@@ -1,0 +1,113 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.2.6"]
+
+[title]
+en = "Direction and strength of association from a line and residuals"
+
+# Tell the direction from a scatter plot with a line of fit.
+[[problem]]
+id = "direction-positive"
+level = "practice"
+form = "direct"
+answer = "positive"
+show_as = "text"
+given = { xs = [1, 2, 3, 4, 5], ys = [4, 9, 8, 11, 13] }
+figure = { plane = [[0, 6], [0, 16]], step = [1, 2], points = [[1, 4], [2, 9], [3, 8], [4, 11], [5, 13]], lines = [[1, 5, 5, 13]], axes = ["Hours of practice", "Points scored"] }
+check = 'if Data(given.xs).line(given.ys).slope > 0 { "positive" } else { "negative" }'
+cross_check = 'if Data(given.xs).r(given.ys) > 0 { "positive" } else { "negative" }'
+trap = 'if given.ys[2] < given.ys[1] { "negative" } else { "positive" }'
+text = { en = 'Five players practiced for {given.xs} hours. In the same order, they scored {given.ys} points. The scatter plot shows the data with its line of fit. Is the direction of the association positive or negative? Answer positive or negative.' }
+work = { en = 'Check whether the line of fit rises or falls from left to right.' }
+hints = { en = ['Look at the whole pattern, not at one pair of points.', 'Read the line of fit from left to right.', 'What sign does the slope of the line have?'] }
+solution = { en = ['One player scored less than the player before, but the line of fit slopes upward.', 'The direction of the association is {}.'] }
+
+# Compare the strength of two associations by their residuals.
+[[problem]]
+id = "strength-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { xs = [1, 2, 3, 4], ya = [3, 4, 7, 8], yb = [2, 7, 3, 9] }
+check = '''
+let la = Data(given.xs).line(given.ya)
+let lb = Data(given.xs).line(given.yb)
+let sa = (given.ya[0] - (la.slope * given.xs[0] + la.intercept))^2 + (given.ya[1] - (la.slope * given.xs[1] + la.intercept))^2 + (given.ya[2] - (la.slope * given.xs[2] + la.intercept))^2 + (given.ya[3] - (la.slope * given.xs[3] + la.intercept))^2
+let sb = (given.yb[0] - (lb.slope * given.xs[0] + lb.intercept))^2 + (given.yb[1] - (lb.slope * given.xs[1] + lb.intercept))^2 + (given.yb[2] - (lb.slope * given.xs[2] + lb.intercept))^2 + (given.yb[3] - (lb.slope * given.xs[3] + lb.intercept))^2
+if sa < sb { "A" } else { "B" }
+'''
+cross_check = 'if Data(given.xs).r(given.ya) > Data(given.xs).r(given.yb) { "A" } else { "B" }'
+trap = 'if given.ya[3] > given.yb[3] { "A" } else { "B" }'
+text = { en = 'Two data sets have the same x-values {given.xs}. In the same order, data set A has y-values {given.ya} and data set B has y-values {given.yb}. Each is fitted with its least-squares line. Which data set shows the stronger linear association? Say A or B.' }
+work = { en = 'Compare how far the points lie from each line of fit.' }
+hints = { en = ['Stronger association means the points stay closer to the line of fit.', 'The lines are y = 1.8x + 1 for A and y = 1.7x + 1 for B.', 'Find the largest residual of each data set, without its sign.'] }
+solution = { en = ['No point of A is more than 0.6 from its line, and B has a point 3.1 from its line.', 'Data set {} shows the stronger linear association.'] }
+
+# Correct a direction read from the wrong end.
+[[problem]]
+id = "direction-mistake"
+level = "practice"
+form = "mistake"
+answer = "negative"
+show_as = "text"
+given = { xs = [1, 2, 3, 4, 5], ys = [10, 9, 7, 6, 4] }
+check = 'if Data(given.xs).line(given.ys).slope < 0 { "negative" } else { "positive" }'
+cross_check = 'if Data(given.xs).r(given.ys) < 0 { "negative" } else { "positive" }'
+trap = 'if given.ys[0] > given.ys[4] { "positive" } else { "negative" }'
+text = { en = 'Five data points have x-values {given.xs} and, in the same order, y-values {given.ys}. A student says the association is positive because the first y-value is greater than the last. Is the association positive or negative? Answer positive or negative.' }
+work = { en = 'Check whether the line of fit rises or falls as x increases.' }
+hints = { en = ['Read the points from left to right as x increases.', 'The y-values go down as x goes up.', 'A line of fit slopes downward, so the direction is negative.'] }
+solution = { en = ['As x increases, y decreases, so the line slopes downward.', 'The direction of the association is {}.'] }
+
+# A reader judges an interpretation in context.
+[[problem]]
+id = "interpret-context"
+level = "stretch"
+form = "direct"
+open = true
+given = { xs = [1, 2, 3, 4, 5], ys = [55, 58, 62, 63, 67] }
+figure = { plane = [[0, 6], [50, 70]], step = [1, 5], points = [[1, 55], [2, 58], [3, 62], [4, 63], [5, 67]], lines = [[0, "52.3", 5, "66.8"]], axes = ["Hours of practice", "Points scored"] }
+check = '''
+let r = Data(given.xs).line(given.ys)
+keep("slope", r.slope)
+'''
+text = { en = 'A scatter plot shows hours of practice {given.xs} and points scored {given.ys}, with a line of fit. Describe the direction and strength of the association in context, and explain why this does not prove that practice causes the higher scores.' }
+work = { en = 'Describe the direction and strength using the line and residuals, then explain the difference between association and causation.' }
+hints = { en = ['The points rise as practice hours increase, so the direction is positive.', 'The points stay fairly close to the line, so the association is fairly strong.', 'Another variable, such as motivation, could affect both practice and scores.'] }
+look_for = { en = ['Describes the direction as positive with slope about {kept.slope} points per hour of practice.', 'Describes the strength as fairly strong because the points stay close to the line with small residuals.', 'Explains that the association does not prove causation because another variable could affect both practice and scores.'] }
+
+# A reader judges a description and a line of fit.
+[[problem]]
+id = "graph-scatter"
+level = "stretch"
+form = "cases"
+open = true
+given = { xs = [1, 2, 3, 4, 5], ys = [8, 6, 7, 4, 3] }
+figure = { plane = [[0, 6], [0, 10]], step = [1, 2], points = [[1, 8], [2, 6], [3, 7], [4, 4], [5, 3]], axes = ["x", "y"] }
+check = 'keep("n", len(given.xs))'
+text = { en = 'The scatter plot shows x-values {given.xs} and y-values {given.ys}. Describe the direction and strength of the association, and sketch a line of fit on the plot.' }
+work = { en = 'Describe the trend and how closely the points follow it, then draw a line of fit.' }
+hints = { en = ['As x increases, y tends to decrease.', 'The points are fairly close to a downward line.', 'Draw a line that slopes downward through the middle of the points.'] }
+look_for = { en = ['Describes the direction as negative.', 'Describes the strength as strong or fairly strong because the points follow a downward line with some scatter.', 'Sketches a downward-sloping line of fit through the middle of the {kept.n} plotted points.'] }
+
+# A reader judges a fitted line and its slope in context.
+[[problem]]
+id = "model-strong"
+level = "challenge"
+form = "cases"
+open = true
+given = { xs = [1, 2, 3, 4, 5], ys = [20, 22, 25, 27, 30] }
+check = '''
+let r = Data(given.xs).line(given.ys)
+keep("slope", r.slope)
+'''
+text = { en = 'At the end of weeks {given.xs}, a plant is {given.ys} centimeters tall, in the same order. Fit a line to the data, describe the direction and strength of the association, and explain what the slope means in context.' }
+work = { en = 'Fit the line, describe the association, and interpret the slope with units.' }
+hints = { en = ['The line rises from left to right, so the direction is positive.', 'The points are close to the line, so the association is strong.', 'The slope tells how much the predicted height changes from one week to the next.'] }
+look_for = { en = ['Fits a line with positive slope about {kept.slope}.', 'Describes the association as positive and strong because the points lie close to the line.', 'Explains the slope as about {kept.slope} centimeters of predicted growth each week.'] }

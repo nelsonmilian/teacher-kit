@@ -65,7 +65,7 @@ open = true
 text = { en = 'The expression \(4x + 9\) describes a real situation. Write a short story or description for it, say what \(x\) stands for, and say what each part, \(4x\) and \(9\), means in your story.' }
 work = { en = "Write one or two sentences, and name the variable." }
 hints = { en = ["Choose something that costs a certain amount each.", "What could 9 be in your story?", "Say what x counts."] }
-look_for = { en = ["Says what x stands for, a count of something such as tickets, hours or items.", "Uses 4 as an amount per item and 9 as a fixed amount that is added once.", "Writes a context in which the total is 4 times x plus 9, with the order of the operations matching the expression."] }
+look_for = { en = ["Says what x stands for, a count of something such as tickets, hours or items.", "Says what 4x means in the story, such as the cost of x items at 4 dollars each.", "Says what 9 means in the story: a fixed amount that is added once. Mentioning a 9 without saying what it stands for in the expression is not enough.", "The whole story is worth 4 times x plus 9."] }
 
 [[problem]]
 id = "words"

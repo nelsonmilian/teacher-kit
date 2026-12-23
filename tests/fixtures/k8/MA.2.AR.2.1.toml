@@ -65,10 +65,10 @@ level = "stretch"
 form = "always"
 open = true
 given = { a = 27, b = 13, c = 26, d = 14 }
-text = { en = 'Explain why "\({given.a} + {given.b} = {given.c} + {given.d}\)" is true. Try to tell without adding both sides.' }
+text = { en = 'Explain why "\({given.a} + {given.b} = {given.c} + {given.d}\)" is true. Tell how you know without adding both sides.' }
 work = { en = "Write or draw how you know." }
 hints = { en = ["Compare 27 with 26.", "Compare 13 with 14.", "What happens to the total when one number gets 1 less and the other gets 1 more?"] }
-look_for = { en = ["Says that {given.c} is one less than {given.a} and {given.d} is one more than {given.b}, so the total does not change.", "Or adds both sides and shows they are the same amount, which is also a correct reason.", "Says that both sides of the equal sign are the same amount, in words, pictures or numbers."] }
+look_for = { en = ["Says that {given.c} is one less than {given.a} and {given.d} is one more than {given.b}, so the total does not change. Adding both sides to check is fine, but it is not the reason asked for.", "Says that both sides of the equal sign are the same amount, in words, pictures or numbers."] }
 
 [[problem]]
 id = "why-false"
@@ -79,4 +79,4 @@ given = { a = 36, b = 24, c = 37, d = 25 }
 text = { en = 'Explain why "\({given.a} + {given.b} = {given.c} + {given.d}\)" is false.' }
 work = { en = "Write or draw how you know." }
 hints = { en = ["Compare 36 with 37.", "Compare 24 with 25.", "Are both numbers on the right side bigger than the numbers on the left?"] }
-look_for = { en = ["Says that both numbers on the right, {given.c} and {given.d}, are one more than the numbers on the left, so the right side is more.", "Or works out the two sides and shows that they are different amounts.", "Says that the two sides must be the same amount for the equation to be true."] }
+look_for = { en = ["Gives one true reason: {given.c} and {given.d} on the right are each one more than the numbers on the left, or the two sides worked out come to different amounts.", "Says that one side is more, or that the sides are not the same amount, so the equation is false."] }

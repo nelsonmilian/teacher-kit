@@ -30,7 +30,7 @@ trap = "[given.x1, -given.y1, given.x2, -given.y2, given.x3, -given.y3]"
 text = { en = "Triangle ABC has vertices A\\(({given.x1}, {given.y1})\\), B\\(({given.x2}, {given.y2})\\) and C\\(({given.x3}, {given.y3})\\). It is reflected over the \\(y\\)-axis. Write the image vertices A', B' and C' as six numbers: the \\(x\\) then \\(y\\) of A', then of B', then of C', with commas between." }
 work = { en = "Reflect each vertex over the \\(y\\)-axis and write its new coordinates." }
 hints = { en = ["A reflection over the \\(y\\)-axis keeps each point the same distance from the axis, on the other side.", "Which coordinate changes sign?", "Do this for each of the three vertices."] }
-solution = { en = ["Reflecting over the \\(y\\)-axis changes the sign of every \\(x\\)-coordinate and keeps \\(y\\).", "The image vertices are {}."] }
+solution = { en = ["Reflecting over the \\(y\\)-axis changes the sign of every \\(x\\)-coordinate and keeps \\(y\\).", "The image vertices are A'\\(({answer.1}, {answer.2})\\), B'\\(({answer.3}, {answer.4})\\), C'\\(({answer.5}, {answer.6})\\)."] }
 
 # A translation.
 [[problem]]
@@ -49,7 +49,7 @@ trap = "[given.x - known(4), given.y + known(3)]"
 text = { en = "Point P is at \\(({given.x}, {given.y})\\). It is translated 4 units right and 3 units down. Write the coordinates of the image P' as \\(x\\), then \\(y\\), with a comma between." }
 work = { en = "Add the horizontal move to \\(x\\) and the vertical move to \\(y\\)." }
 hints = { en = ["Right means \\(x\\) gets larger.", "Down means \\(y\\) gets smaller.", "Start at \\(-2\\) and move 4 to the right."] }
-solution = { en = ["Right 4 changes \\(x\\) from \\(-2\\) to 2, and down 3 changes \\(y\\) from 5 to 2.", "The image is {}."] }
+solution = { en = ["Right 4 changes \\(x\\) from \\(-2\\) to 2, and down 3 changes \\(y\\) from 5 to 2.", "The image is \\(({answer.1}, {answer.2})\\)."] }
 
 # A rotation with its direction stated: the mistake turns the other way.
 [[problem]]
@@ -68,7 +68,7 @@ trap = "[given.y, -given.x]"
 text = { en = "Point P is at \\(({given.x}, {given.y})\\). It is rotated 90° counterclockwise about the origin. Rosa says the image is \\((1, -3)\\). Find the image P', and write \\(x\\), then \\(y\\), with a comma between." }
 work = { en = "Turn the point a quarter turn counterclockwise about the origin." }
 hints = { en = ["Counterclockwise is the way opposite to the hands of a clock.", "P is to the right of the origin. After a quarter turn counterclockwise it is above the origin.", "The new \\(x\\) is the opposite of the old \\(y\\)."] }
-solution = { en = ["A 90° counterclockwise turn sends \\((x, y)\\) to \\((-y, x)\\), so \\((3, 1)\\) goes to \\((-1, 3)\\).", "The image is {}."] }
+solution = { en = ["A 90° counterclockwise turn sends \\((x, y)\\) to \\((-y, x)\\), so \\((3, 1)\\) goes to \\((-1, 3)\\).", "The image is \\(({answer.1}, {answer.2})\\)."] }
 
 # A dilation centered at the origin with a scale factor below 1.
 [[problem]]
@@ -87,7 +87,7 @@ trap = "[given.x * 2, given.y * 2]"
 text = { en = "Point P is at \\(({given.x}, {given.y})\\). It is dilated with its center at the origin and a scale factor of \\(\\frac{1}{2}\\). Write the coordinates of the image P' as \\(x\\), then \\(y\\), with a comma between." }
 work = { en = "Multiply each coordinate by the scale factor." }
 hints = { en = ["A dilation centered at the origin multiplies both coordinates by the scale factor.", "A scale factor less than 1 makes the figure smaller.", "Half of \\(-4\\) is \\(-2\\)."] }
-solution = { en = ["Multiplying both coordinates by \\(\\frac{1}{2}\\) gives 3 and \\(-2\\).", "The image is {}."] }
+solution = { en = ["Multiplying both coordinates by \\(\\frac{1}{2}\\) gives 3 and \\(-2\\).", "The image is \\(({answer.1}, {answer.2})\\)."] }
 
 # A reflection over a line parallel to the axis.
 [[problem]]
@@ -99,7 +99,7 @@ figure = { plane = [[-3, 7], [0, 6]], step = [1, 1], points = [[5, 3, "P"]], lin
 text = { en = "Point P is at \\((5, 3)\\). It is reflected over the vertical line \\(x = 2\\). Find and plot the image P', and say how you know where it is." }
 work = { en = "Find how far P is from the line, then go the same distance on the other side." }
 hints = { en = ["How far is P from the line \\(x = 2\\)?", "The image is the same distance on the other side of the line.", "The \\(y\\)-coordinate does not change."] }
-look_for = { en = ["Finds the distance from P to the line and places the image the same distance on the other side of the line.", "Keeps the y-coordinate of P, because the mirror line is vertical, and gives the image as an ordered pair.", "Checks that the line is halfway between P and the image."] }
+look_for = { en = ["Finds the distance from P to the line and places the image the same distance on the other side of the line.", "Keeps the y-coordinate of P, because the mirror line is vertical, and gives the image as an ordered pair. Saying that the line is halfway between P and the image is a good reason too."] }
 
 # Describing the effect: the direction of the turn must be named.
 [[problem]]
@@ -127,7 +127,7 @@ figure = { plane = [[-6, 6], [-1, 6]], step = [1, 1], points = [[2, 1, "A"], [5,
 text = { en = "Triangle ABC and its image A'B'C' are shown. Name the single transformation that moves ABC onto A'B'C', say how you know, and write a rule for what happens to each \\((x, y)\\)." }
 work = { en = "Compare the coordinates of each vertex and its image, then write your rule." }
 hints = { en = ["Compare A and A'.", "Which coordinate changed? Which stayed the same?", "Does the rule work for B and C too?"] }
-look_for = { en = ["Names a reflection over the y-axis and says each point and its image are the same distance from the axis.", "Writes the rule that \\((x, y)\\) goes to \\((-x, y)\\), checked on all three vertices.", "Says the size and shape stay the same, and only the position changes."] }
+look_for = { en = ["Names a reflection over the y-axis.", "Says how it is known, such as each point and its image are the same distance from the y-axis on opposite sides, or only the sign of x changes.", "Writes the rule that \\((x, y)\\) goes to \\((-x, y)\\), and it fits all three vertices."] }
 
 # Draw an image: a reader judges the drawing.
 [[problem]]

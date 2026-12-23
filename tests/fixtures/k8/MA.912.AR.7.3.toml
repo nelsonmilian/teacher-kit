@@ -1,0 +1,97 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.7.3"]
+
+[title]
+en = "Modeling with square root and cube root functions"
+
+# Evaluate a square root model.
+[[problem]]
+id = "model-value"
+level = "practice"
+form = "direct"
+answer = "30"
+unit = { en = "m/s" }
+given = { g = 20, h = 45 }
+check = 'sqrt(given.g) * sqrt(given.h)'
+cross_check = 'sqrt(given.g * given.h)'
+trap = 'given.g * given.h'
+text = { en = 'The speed of a falling object is modeled by \(v = \sqrt{ {given.g} h}\), where h is the drop height in meters. What is the speed when h = {given.h} meters?' }
+work = { en = 'Substitute h = 45 into the model and simplify the radical.' }
+hints = { en = ['Substitute 45: \(v = \sqrt{ 20 \cdot 45 }\).', '20 * 45 = 900.', 'The square root of 900 is 30.'] }
+solution = { en = ['\(v = \sqrt{ 900 }\) = 30.', 'The speed is {} m/s.'] }
+
+# Solve a radical model for the input.
+[[problem]]
+id = "solve-model"
+level = "practice"
+form = "missing"
+answer = "32"
+given = { k = 2, d = 8 }
+check = '''
+let a = given.d ^ 2 / given.k
+if sqrt(given.k) * sqrt(a) == given.d { a } else { -1 }
+'''
+cross_check = 'given.d * given.d / given.k'
+trap = 'given.d ^ 2'
+text = { en = 'The diagonal of a square with area A square inches is \(d = \sqrt{ {given.k}A}\) inches long. Find the area when the diagonal is {given.d} inches long. Fill in the blank: \(A = \square\).' }
+work = { en = 'Substitute the length of the diagonal, then square both sides.' }
+hints = { en = ['Substitute 8 for d.', 'Square both sides: 64 = 2A.', 'Divide by 2.'] }
+solution = { en = ['Squaring gives 64 = 2A.', 'The area is {} square inches.'] }
+
+# Diagnose a missing division in an average rate.
+[[problem]]
+id = "average-rate"
+level = "stretch"
+form = "mistake"
+answer = "2/3"
+given = { a = 4, t1 = 1, t2 = 4 }
+check = 'avg_rate(given.t1, sqrt(given.a * given.t1), given.t2, sqrt(given.a * given.t2))'
+cross_check = '(sqrt(given.a * given.t2) - sqrt(given.a * given.t1)) / (given.t2 - given.t1)'
+trap = 'sqrt(given.a * given.t2) - sqrt(given.a * given.t1)'
+text = { en = 'The distance a toy car has rolled after t seconds, in meters, is modeled by \(d(t) = \sqrt{ {given.a}t}\). A student subtracts the outputs from t = {given.t1} to t = {given.t2} and gets 2 without dividing by the change in time. Find the correct average rate of change.' }
+work = { en = 'Evaluate the model at both times and divide the change in output by the change in time.' }
+hints = { en = ['d(1) = 2 and d(4) = 4.', 'The change in distance is 2.', 'Divide 2 by 4 - 1.'] }
+solution = { en = ['The change is 2 meters over 3 seconds.', 'The average rate of change is {} meters per second.'] }
+
+# Graph the radical model.
+[[problem]]
+id = "graph-model"
+level = "stretch"
+form = "cases"
+open = true
+given = { a = 4 }
+figure = { plane = [[0, 9], [0, 7]], step = [1, 1], axes = ["Time", "Distance"] }
+text = { en = 'The distance a toy car has rolled after t seconds, in meters, is modeled by \(d(t) = \sqrt{ {given.a}t}\). Graph the model, label the endpoint and any intercepts, and state the sensible domain and range.' }
+work = { en = 'Plot the endpoint and several points, draw the square root curve, and state domain and range.' }
+hints = { en = ['At t = 0, d = 0.', 'At t = 1, d = 2; at t = 4, d = 4.', 'The graph starts at (0, 0) and increases to the right.'] }
+look_for = { en = ['Draws a square root curve starting at (0, 0) and passing through points such as (1, 2) and (4, 4).', 'Labels the endpoint and intercept at (0, 0).', 'States domain t ≥ 0 and range d ≥ 0 for the situation.'] }
+
+# Interpret the features in context.
+[[problem]]
+id = "interpret-model"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'The distance a toy car has rolled after t seconds, in meters, is modeled by \(d(t) = \sqrt{4t}\). Explain what the endpoint, the increasing behavior, the domain and range, and the end behavior of the graph mean for the car.' }
+work = { en = 'Connect each feature of the square root graph to the distance story and its units.' }
+hints = { en = ['The endpoint is the starting time and distance.', 'The distance increases as time increases.', 'The domain is t ≥ 0 and the range is d ≥ 0.'] }
+look_for = { en = ['Explains that the endpoint (0, 0) means zero distance at time zero.', 'Explains that the distance increases as time increases, with domain t ≥ 0 and range d ≥ 0.', 'Explains that the distance keeps increasing without bound as time increases, but more slowly than a linear model.'] }
+
+# Write and constrain a radical model.
+[[problem]]
+id = "constraints-story"
+level = "challenge"
+form = "cases"
+open = true
+given = { r = 10 }
+check = 'keep("max", given.r ^ 2)'
+text = { en = 'A circular pond with area A square feet has radius r feet. The radius can be at most {given.r} feet. Write a model for r in terms of A, state the domain and range that make sense, and explain how the limit on the radius limits the graph.' }
+work = { en = 'Start from the area formula, solve it for r, and then use the limit on the radius.' }
+hints = { en = ['The area of a circle is A = \(πr^{ 2 }\).', 'Divide by π, then take the square root.', 'Find the area when the radius is 10 feet.'] }
+look_for = { en = ['Writes r as the square root of A/π.', 'States that A is greater than 0 and at most {kept.max}π, and that r is greater than 0 and at most {given.r}.', 'Explains that the graph stops at the point where A = {kept.max}π and r = {given.r}.'] }

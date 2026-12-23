@@ -1,0 +1,49 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.4.2"]
+
+[title]
+en = "Converting between polar and rectangular equations"
+
+[[problem]]
+id = "rect-to-polar"
+level = "practice"
+form = "direct"
+open = true
+given = { r2 = 16 }
+check = '''
+keep("r", root(given.r2, 2))
+'''
+text = { en = 'Convert the rectangular equation x² + y² = {given.r2} to a polar equation. Explain why both equations describe the same set of points.' }
+work = { en = 'Replace x² + y² with an expression in r.' }
+hints = { en = ['In polar coordinates, x² + y² = r².', 'Solve the new equation for r.', 'r is the directed distance from the origin.'] }
+look_for = { en = ['Writes r = {kept.r}. Also correct: r² = {given.r2} or r = −{kept.r}.', 'Explains that both equations give every point {kept.r} units from the origin, a circle.', 'Uses x² + y² = r² and does not leave x or y in the polar equation.'] }
+
+[[problem]]
+id = "polar-to-rect"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = "A student converts r = 2 sin θ to rectangular coordinates by writing y = 2 and says it is a horizontal line. Find the correct rectangular equation, identify the curve, and explain the error." }
+work = { en = "Multiply by r, then substitute y = r sin θ and x² + y² = r²." }
+hints = { en = ["Multiply both sides by r: r² = 2r sin θ.", "Substitute x² + y² = r² and y = r sin θ.", "Complete the square in y."] }
+look_for = { en = ["Multiplies by r and substitutes to get x² + y² = 2y, or x² + (y − 1)² = 1.", "Identifies the curve as a circle centered at (0, 1) with radius 1.", "Explains that y is r sin θ, not sin θ, so y = 2 is the line r sin θ = 2 and not r = 2 sin θ."] }
+
+[[problem]]
+id = "polar-line"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("slope", tan(45))
+keep("r2", 6^2)
+'''
+text = { en = 'In these polar equations r can be any real number. (a) Convert θ = 45° to a rectangular equation. (b) Convert r = 6 to a rectangular equation. For each one, explain whether the new equation has exactly the same points as the polar equation.' }
+work = { en = 'Use tan θ = y/x for (a) and r² = x² + y² for (b).' }
+hints = { en = ['For θ = 45°, a negative r gives points in Quadrant III.', 'For r = 6, square both sides.', 'Ask which points r = −6 gives.'] }
+look_for = { en = ['Writes y = x for (a), with slope tan 45° = {kept.slope}. The points match because r can be positive, zero or negative. With r ≥ 0 only, θ = 45° would be half of the line.', 'Writes x² + y² = {kept.r2} for (b).', 'Explains that squaring also allows r = −6, which gives the same circle, so no points are added.'] }

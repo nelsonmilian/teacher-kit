@@ -51,7 +51,7 @@ open = true
 text = { en = "Choose a question that has a few answers, such as favorite fruit or number of pets. Ask at least 10 classmates and record each answer. Tell the question you asked, and how you kept track." }
 work = { en = "Write the question, then record each answer with a tally mark." }
 hints = { en = ["Pick a question where people can answer with a word or a number.", "Make a tally mark each time someone answers.", "Count the marks to check that you asked everyone."] }
-look_for = { en = ["Asks one clear question that can be answered with a category or a whole number.", "Records an answer from each person, such as with tally marks or a list, so none is missed or counted twice.", "Tells how many answers were collected and what the question was."] }
+look_for = { en = ["Tells the question, and it can be answered with a category or a whole number.", "Has one recorded answer for each person, from at least 10 classmates.", "Tells how the answers were kept track of, such as with a tally mark or a name on a list for each person. Saying only that they were counted is not enough."] }
 
 # Make a table.
 [[problem]]
@@ -91,7 +91,7 @@ key_figure = { bar_graph = [["dogs", 12], ["cats", 8], ["fish", 4], ["birds", 16
 text = { en = "Make a bar graph of this data. Count the scale by 4s. Give your graph a title and label both sides." }
 work = { en = "Mark the scale 0, 4, 8, 12 and 16, then draw a bar for each pet." }
 hints = { en = ["Each mark on the scale is 4 more than the last.", "The bar for dogs goes up to 12.", "Label what the bars show and what the numbers count."] }
-look_for = { en = ["Draws bars of equal width that end at 12, 8, 4 and 16 on a scale that counts by 4s.", "Gives the graph a title and labels for the pets and for the numbers.", "Shows the graph either up and down or on its side, with a bar for every pet."] }
+look_for = { en = ["Draws bars of equal width that end at 12, 8, 4 and 16 on a scale that counts by 4s.", "Gives the graph a title and labels for the pets and for the numbers.", "Shows the graph either up and down or on its side, with a bar for every pet. Reading the graph is not asked for, so a slip in that does not count against the student. Point it out."] }
 
 # Make a line plot.
 [[problem]]

@@ -32,6 +32,7 @@ level = "practice"
 form = "compare"
 answer = "8/77"
 show_as = "fraction"
+response = { kind = "fraction", simplified = true }
 given = { part = 32, whole = 340 }
 check = 'unit_rate(given.part, given.whole - given.part)'
 cross_check = '1 / (given.whole / given.part - 1)'
@@ -79,5 +80,5 @@ open = true
 figure = { line = [0, 100], step = 10, labels = "all", unit = "%", double = [0, 60], double_labels = [0, 60], names = ["percent", "students"] }
 text = { en = 'In a class of 60 students, 35% walk to school. Use a double number line or a tape diagram marked in tenths of 100% to show how the 60 students and the 100% go together, and use it to find how many students are 10%.' }
 work = { en = "Mark the whole as 100% and 60 students, then cut it into equal parts." }
-hints = { en = ["What fraction of the whole is 10%?", "Cut the bar in ten equal parts.", "Half of a 10% part is a 5% part."] }
-look_for = { en = ["Draws a bar or double number line with 100% matched to the whole of 60 students and equal parts below it.", "Finds that each 10% part is one tenth of the whole, then builds 35% from 10% parts and half of one more part.", "Labels both the percent scale and the count scale so a reader can see how the two match."] }
+hints = { en = ["What fraction of the whole is 10%?", "Cut the bar in ten equal parts.", "How many students line up with one part?"] }
+look_for = { en = ["Draws a bar or double number line with 100% matched to the whole of 60 students and equal parts below it.", "Finds that 10% is one tenth of the whole, and gives that number of students. Going on to find 35% is not needed.", "Labels both the percent scale and the count scale so a reader can see how the two match."] }

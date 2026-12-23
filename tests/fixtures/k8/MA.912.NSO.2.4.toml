@@ -1,0 +1,82 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.2.4"]
+
+[title]
+en = "Solving problems with complex numbers"
+
+[[problem]]
+id = "solve-equation"
+level = "practice"
+form = "direct"
+answer = "2 + 2i"
+show_as = "math"
+check = '(Complex(5, 7) - Complex(1, 3)) / 2'
+cross_check = 'Complex((5 - 1) / 2, (7 - 3) / 2)'
+trap = 'Complex(5 - 1, 7 - 3)'
+text = { en = "Solve \\(2z + (1 + 3i) = 5 + 7i\\) for z. Write z as \\(a + bi\\)." }
+work = { en = "Subtract the constant complex number, then divide each part by 2." }
+hints = { en = ["Subtract 1 + 3i from both sides.", "Divide the real part by 2 and the imaginary part by 2.", "Write z as a + bi."] }
+solution = { en = ["\\(2z = 4 + 4i\\), so \\(z = 2 + 2i\\).", "The solution is {}."] }
+
+[[problem]]
+id = "multiply-unknown"
+level = "practice"
+form = "missing"
+answer = "3 - i"
+show_as = "math"
+check = 'Complex(4, 2) / Complex(1, 1)'
+cross_check = 'Complex(4, 2) * Complex(1, -1) / 2'
+trap = 'Complex(4, 2) / Complex(1, -1)'
+text = { en = "Find the complex number z such that \\((1 + i)z = 4 + 2i\\). Fill the blank: \\(z = \\square\\)." }
+work = { en = "Divide both sides by 1 + i and write the quotient as a + bi." }
+hints = { en = ["Divide 4 + 2i by 1 + i.", "Multiply numerator and denominator by 1 - i.", "Write the result as a + bi."] }
+solution = { en = ["\\(z = \\frac{4 + 2i}{1 + i} = \\frac{(4 + 2i)(1 - i)}{2} = 3 - i\\).", "The solution is {}."] }
+
+[[problem]]
+id = "quadratic-complex"
+level = "stretch"
+form = "mistake"
+answer = '1 - 2i, 1 + 2i'
+show_as = "math"
+given = { b = 2, c = 5 }
+check = 'P(1, -given.b, given.c).complexRoots()'
+cross_check = 'let h = given.b / 2; let k = given.c - h ^ 2; [Complex(h, 0 - sqrt(k)), Complex(h, sqrt(k))]'
+trap = 'Complex(given.b / 2, 0)'
+text = { en = "A student solves \\(x^2 - {given.b}x + {given.c} = 0\\) and says there is no solution because the discriminant is negative. Find all complex solutions. Write each one, with a comma between them." }
+work = { en = "Use the quadratic formula and write the square root of the negative number with i." }
+hints = { en = ["The discriminant is 4 - 20 = -16.", "The square root of -16 is 4i.", "Simplify the two roots and write them with i."] }
+solution = { en = ["\\(x = \\frac{2 \\pm \\sqrt{-16}}{2} = \\frac{2 \\pm 4i}{2} = 1 \\pm 2i\\).", "The solutions are {}."] }
+
+[[problem]]
+id = "circuit-impedance"
+level = "practice"
+form = "cases"
+answer = "5 + 3i"
+show_as = "math"
+check = 'Complex(3, 4) + Complex(2, -1)'
+cross_check = 'Complex(3 + 2, 4 - 1)'
+trap = 'Complex(3 - 2, 4 + 1)'
+text = { en = "A circuit has two parts with impedances \\(3 + 4i\\) ohms and \\(2 - i\\) ohms in series. Find the total impedance." }
+work = { en = "Add the two complex impedances." }
+hints = { en = ["Add the real parts: 3 + 2.", "Add the imaginary parts: 4 - 1.", "Write the total as a + bi."] }
+solution = { en = ["The total impedance is \\((3 + 2) + (4 - 1)i = 5 + 3i\\).", "The total impedance is {}."] }
+
+[[problem]]
+id = "model-story"
+level = "stretch"
+form = "pattern"
+open = true
+[problem.text]
+en = "Write and solve a real-life problem that uses complex numbers. Explain what the real part and the imaginary part mean in the situation."
+[problem.work]
+en = "Write the problem, solve it with complex numbers, and explain what each part means."
+[problem.hints]
+en = ["Choose a situation with two linked quantities, such as impedance or a position on a plane.", "Use complex numbers to model the two quantities.", "Solve the problem and explain what each part stands for."]
+[problem.look_for]
+en = ["Writes a real-life problem whose quantities are complex numbers.", "Solves the problem correctly and explains what the real and imaginary parts mean in the situation."]

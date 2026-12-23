@@ -85,10 +85,10 @@ level = "practice"
 form = "most"
 open = true
 figure = { bar_graph = [["cats", 6], ["dogs", 9], ["birds", 3]], title = "Pets at home", axes = ["Pet", "Children"] }
-text = { en = "Look at the bar graph. Write two things the graph tells you. Use the numbers on the graph." }
+text = { en = "Look at the bar graph. Write two things the graph tells you. Use a number from the graph in each one." }
 work = { en = "Write a sentence for each thing." }
 hints = { en = ["Which bar is the tallest?", "Which bar is the shortest?", "How many does each bar show?"] }
-look_for = { en = ["Reads a bar at the right number and ties it to its category, such as the number of children with dogs.", "Makes a true comparison between categories, such as which has the most or which has the fewest.", "Uses the numbers on the graph and not how long the bars look."] }
+look_for = { en = ["Writes two different true things that the graph tells, such as how many children one bar shows, or which pet has the most or the fewest.", "Each one uses a number read from the graph and says what it counts. A sentence with no number, such as birds have the fewest, is not finished."] }
 
 # Make up a question: a reader judges it against the display.
 [[problem]]

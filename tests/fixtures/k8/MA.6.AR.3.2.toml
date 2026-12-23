@@ -29,7 +29,7 @@ solution = { en = ['\(500 \div 3 = 166\frac{2}{3}\).', "She reads {} words per m
 [[problem]]
 id = "per-word"
 level = "stretch"
-form = "compare"
+form = "direct"
 answer = "3/500"
 show_as = "fraction"
 unit = { en = "minutes per word" }
@@ -95,7 +95,11 @@ id = "interpret"
 level = "practice"
 form = "mistake"
 open = true
-text = { en = 'Tamika reads at a rate of 500 words in 3 minutes, a unit rate of about 167 words per minute. Her friend Eli says, "That means she reads exactly 167 words each minute." Explain what the unit rate tells you and what Eli got wrong. Then tell how many words Tamika reads in 6 minutes at this rate.' }
+check = '''
+keep("rate", 500 / 3, "mixed")
+keep("words", 500 / 3 * 6, "integer")
+'''
+text = { en = "Tamika reads at a rate of 500 words in 3 minutes, a unit rate of about 167 words per minute. Her friend Eli says, \"That means she reads exactly 167 words each minute.\" Explain what the unit rate tells you. Divide 500 by 3 to show what Eli got wrong. Then tell how many words Tamika reads in 6 minutes at this rate." }
 work = { en = "Say what the unit rate compares in a sentence, then use the rate to answer." }
 hints = { en = ["The unit rate is the number of words for one minute.", "Is 500 divided by 3 a whole number?", "Six minutes is two times three minutes."] }
-look_for = { en = ["Says the unit rate tells how many words she reads in one minute, written with its units, words per minute.", "Notices that 500 divided by 3 is not a whole number, so about 167 is a rounded value, not an exact reading each minute.", "Uses the rate or doubles the 3 minutes to find the words in 6 minutes, with a correct unit."] }
+look_for = { en = ["Says the unit rate tells about how many words she reads in one minute, with its units, words per minute.", "Shows that 500 divided by 3 is not a whole number, such as {kept.rate}, so 167 is rounded and Eli is wrong to say exactly. Saying only that 167 is rounded is not enough.", "Finds {kept.words} words in 6 minutes from the given rate, and not from the rounded 167."] }

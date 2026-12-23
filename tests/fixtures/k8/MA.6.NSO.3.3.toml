@@ -85,17 +85,17 @@ work = { en = 'Write the power as a product.' }
 hints = { en = ['Zero is a factor five times.', 'Zero times any number is zero.', 'Every product along the way is zero.'] }
 solution = { en = ['\({given.base} \times {given.base} \times {given.base} \times {given.base} \times {given.base}\).', 'The value is {}.'] }
 
-# A negative base raised to an odd power stays negative.
+# Compare a negative base raised to an even power and to an odd power.
 [[problem]]
 id = 'negative-odd'
 level = 'practice'
 form = 'compare'
-answer = '-27'
-given = { base = -3, exp = 3 }
-check = 'given.base ^ given.exp'
-cross_check = 'given.base * given.base * given.base'
-trap = 'abs(given.base) ^ given.exp'
-text = { en = 'Is \(({given.base})^{given.exp}\) positive or negative? Find its value.' }
-work = { en = 'Write the power as a product.' }
-hints = { en = ['Negative 3 is a factor three times.', 'Two of the negatives make a positive.', 'One negative factor is left over.'] }
-solution = { en = ['\(({given.base})({given.base}) = 9\), and \(9 \times ({given.base})\) is negative.', 'The value is {}.'] }
+answer = '36'
+given = { base = -3, exp = 3, other = 2 }
+check = 'given.base ^ given.other - given.base ^ given.exp'
+cross_check = 'given.base * given.base - given.base * given.base * given.base'
+trap = 'given.base ^ given.other - abs(given.base) ^ given.exp'
+text = { en = 'Compare \(({given.base})^{given.other}\) and \(({given.base})^{given.exp}\). Find \(({given.base})^{given.other} - ({given.base})^{given.exp}\).' }
+work = { en = 'Evaluate each power as a product, then subtract.' }
+hints = { en = ['Negative 3 squared is \((-3)(-3) = 9\).', 'Negative 3 cubed is \((-3)(-3)(-3) = -27\).', 'Subtracting a negative adds its opposite: \(9 - (-27)\).'] }
+solution = { en = ['\(({given.base})^{given.other} = 9\) and \(({given.base})^{given.exp} = -27\).', 'Comparing them gives \(9 - (-27) = {}\).'] }

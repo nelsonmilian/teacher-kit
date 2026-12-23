@@ -1,0 +1,114 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.4.1"]
+
+[title]
+en = "Solving one-variable absolute value equations"
+
+# Solve an absolute value equation with two solutions.
+[[problem]]
+id = "two-solutions"
+level = "practice"
+form = "direct"
+answer = "-2, 8"
+given = { a = 3, k = 5 }
+check = '''
+let lo = given.a - given.k
+let hi = given.a + given.k
+if abs(lo - given.a) == given.k && abs(hi - given.a) == given.k { [lo, hi] } else { [] }
+'''
+cross_check = '[given.a - given.k, given.a + given.k]'
+trap = 'given.a + given.k'
+text = { en = 'Solve \(|x - {given.a}| = {given.k}\) over the real numbers. List all solutions in increasing order, separated by a comma.' }
+work = { en = 'Split the absolute value into the two cases x - 3 = 5 and x - 3 = -5.' }
+hints = { en = ['The distance from x to 3 is 5.', 'One solution is 3 + 5 and the other is 3 - 5.', 'List both values in increasing order.'] }
+solution = { en = ['The two cases give x = 8 and x = -2.', 'The solutions are {}.'] }
+
+# Diagnose an extraneous solution when the variable is outside the absolute value.
+[[problem]]
+id = "extraneous"
+level = "practice"
+form = "mistake"
+answer = "1"
+given = { a = 3, m = 2 }
+check = '''
+let c1 = 0 - given.a / (given.m - 1)
+let c2 = given.a / (given.m + 1)
+let ok1 = abs(c1 - given.a) == given.m * c1
+let ok2 = abs(c2 - given.a) == given.m * c2
+if ok1 && ok2 { [c1, c2] } else if ok1 { c1 } else if ok2 { c2 } else { [] }
+'''
+cross_check = 'given.a / (given.m + 1)'
+trap = '0 - given.a / (given.m - 1)'
+text = { en = 'A student solves \(|x - {given.a}| = {given.m}x\), lists x = -3 and x = 1, and does not check either candidate. Find the correct solution.' }
+work = { en = 'Solve the two cases x - 3 = 2x and x - 3 = -2x, then substitute each candidate into the original equation.' }
+hints = { en = ['The right side 2x must be nonnegative because it equals an absolute value.', 'Check x = -3 in |x - 3| = 2x.', 'Check x = 1 in |x - 3| = 2x.'] }
+solution = { en = ['Checking x = -3 gives 6 = -6, which is false, so -3 is extraneous.', 'Checking x = 1 gives 2 = 2, so the only solution is {}.'] }
+
+# Solve an absolute value equation with one solution.
+[[problem]]
+id = "one-solution"
+level = "stretch"
+form = "missing"
+answer = "4"
+given = { a = 4, r = 0 }
+check = '''
+let lo = given.a - given.r
+let hi = given.a + given.r
+if lo == hi && abs(lo - given.a) == given.r { lo } else { [lo, hi] }
+'''
+cross_check = 'given.a + given.r'
+trap = '0 - given.a'
+text = { en = 'Solve \(|x - {given.a}| = {given.r}\). Fill in the blank: \(x = \square\).' }
+work = { en = 'An absolute value is zero only when the expression inside is zero.' }
+hints = { en = ['The distance from x to 4 is 0.', 'Only one number is 0 units from 4.', 'Set x - 4 = 0.'] }
+solution = { en = ['The expression inside the bars must equal 0.', 'The solution is {}.'] }
+
+# Decide that an absolute value equation has no real solution.
+[[problem]]
+id = "no-solution"
+level = "stretch"
+form = "mistake"
+answer = "no solution"
+show_as = "text"
+given = { a = 2, rhs = -3 }
+check = 'if abs(given.rhs) == given.rhs { [given.a - given.rhs, given.a + given.rhs] } else { "no solution" }'
+cross_check = 'if given.rhs < 0 { "no solution" } else { [given.a - given.rhs, given.a + given.rhs] }'
+trap = '[given.a - abs(given.rhs), given.a + abs(given.rhs)]'
+text = { en = 'A student solves \(|x - {given.a}| = {given.rhs}\) and writes x = -1 or x = 5. What is the correct solution? Answer no solution if there is none.' }
+work = { en = 'An absolute value is never negative, so compare the right side with zero before splitting into cases.' }
+hints = { en = ['Absolute value gives a distance, which cannot be negative.', 'The right side is -3, which is below zero.', 'No real number has distance -3 from 2.'] }
+solution = { en = ['The right side is negative, and an absolute value is never negative.', 'The equation has {}.'] }
+
+# Write an absolute value equation from a real situation.
+[[problem]]
+id = "write-story"
+level = "stretch"
+form = "cases"
+open = true
+given = { target = 18, diff = 4 }
+check = '''
+keep("lo", given.target - given.diff)
+keep("hi", given.target + given.diff)
+if abs(given.diff) == given.diff { given.target } else { 0 }
+'''
+text = { en = 'A freezer is set to {given.target} degrees Fahrenheit. Its temperature T may differ from the set point by at most {given.diff} degrees. Write an absolute value equation whose solutions are the two boundary temperatures, solve it, and say what each solution means.' }
+work = { en = 'Translate the allowed difference into an absolute value equation, then solve both cases.' }
+hints = { en = ['The distance between T and the set point is |T - 18|.', 'Set that distance equal to 4 for the two boundary temperatures.', 'Solve T - 18 = 4 and T - 18 = -4.'] }
+look_for = { en = ['Writes |T - {given.target}| = {given.diff}, or an equivalent absolute value equation with the same target and difference.', 'Solves the equation to get T = {kept.lo} and T = {kept.hi}.', 'Explains that {kept.lo} degrees and {kept.hi} degrees are the two boundary temperatures {given.diff} degrees from the set point.'] }
+
+# Explain an extraneous solution.
+[[problem]]
+id = "explain-extraneous"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Explain why solving an equation such as \(|x - 6| = 2x\) can produce an extraneous solution, and describe how checking each candidate in the original equation removes it. Use the candidates x = -6 and x = 2 in your explanation.' }
+work = { en = 'Explain why the two algebraic cases can introduce a value that does not satisfy the original absolute value equation.' }
+hints = { en = ['The right side 2x must be nonnegative because it equals an absolute value.', 'A solution of a case equation is only a candidate for the original equation.', 'Substituting x = -6 gives 12 = -12, while x = 2 gives 4 = 4.'] }
+look_for = { en = ['Explains that the absolute value equals a nonnegative quantity, so the right side 2x must be at least 0.', 'Shows that x = -6 makes the right side 2x negative while the absolute value is positive, so it fails.', 'Shows that x = 2 satisfies both sides after substitution and is the only solution after rejecting the extraneous candidate.'] }

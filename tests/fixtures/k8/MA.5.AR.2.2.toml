@@ -59,7 +59,7 @@ solution = { en = ["The parentheses give \\(6 + 4 = 10\\), and \\(10 \\times 3 =
 [[problem]]
 id = "multi"
 level = "challenge"
-form = "cases"
+form = "direct"
 answer = "13"
 given = { a = 6, b = 24, c = 4, d = 5 }
 check = "given.a + given.b / given.c * 2 - given.d"

@@ -1,0 +1,53 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-ma.frameworks-math-2017" = ["AI.A-REI.B.3"]
+
+[title]
+en = "Solving linear equations in one variable"
+
+[[problem]]
+id = "lin-direct"
+level = "practice"
+form = "direct"
+answer = "x = 5"
+show_as = "math"
+check = 'isolate("4x-3=2x+7")'
+cross_check = 'isolate("4x-2x=7+3")'
+trap = 'isolate("4x-3=2x-7")'
+text = { en = "Solve 4x − 3 = 2x + 7 for x." }
+work = { en = "Collect variable terms on one side and constants on the other." }
+hints = { en = ["Subtract 2x from both sides to get 2x − 3 = 7.", "Add 3 to both sides to get 2x = 10.", "Divide both sides by 2."] }
+solution = { en = ["2x = 10, so x = 5.", "The solution is {}."] }
+
+[[problem]]
+id = "lin-mistake"
+level = "practice"
+form = "mistake"
+answer = "x = 5"
+show_as = "math"
+check = 'isolate("5x+2=3x+12")'
+cross_check = 'isolate("5x-3x=12-2")'
+trap = 'isolate("5x-2=3x+12")'
+text = { en = "Ben solved 5x + 2 = 3x + 12 by subtracting 3x to get 2x + 2 = 12, then added 2 instead of subtracting 2 to get 2x = 14 and x = 7. Find the correct solution for x." }
+work = { en = "Undo the operations on x in reverse order to isolate x." }
+hints = { en = ["Subtracting 3x gives 2x + 2 = 12.", "Subtract 2 from both sides to get 2x = 10.", "Divide by 2 to solve for x."] }
+solution = { en = ["2x = 10, so x = 5.", "The correct solution is {}."] }
+
+[[problem]]
+id = "lin-backwards"
+level = "stretch"
+form = "backwards"
+answer = "b = 6"
+show_as = "math"
+check = 'isolate("2*4+b=14")'
+cross_check = 'isolate("b+2*4=14")'
+trap = 'isolate("b+2+4=14")'
+text = { en = "The equation 2x + b = 14 has the solution x = 4. Substitute 4 for x to write a linear equation in b, then solve that equation for b." }
+work = { en = "Substitute x = 4 into the equation, then solve for b." }
+hints = { en = ["Substitute 4 for x: 2(4) + b = 14.", "That gives 8 + b = 14.", "Subtract 8 from 14."] }
+solution = { en = ["8 + b = 14, so b = 6.", "The missing value is {}."] }

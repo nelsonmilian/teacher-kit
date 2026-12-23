@@ -74,7 +74,7 @@ solution = { en = ["{given.n} is less than 10, so there are no groups of ten.", 
 [[problem]]
 id = "tens-in-100"
 level = "stretch"
-form = "compare"
+form = "direct"
 answer = "10"
 given = { n = 100 }
 check = 'floor(expanded(given.n).value() / 10)'
@@ -93,10 +93,10 @@ form = "always"
 open = true
 given = { n = 52, tens = 50, ones = 2 }
 figure = { blocks = [0, 5, 2] }
-text = { en = 'Read each one aloud: \({given.n}\), \({given.tens} + {given.ones}\) and fifty-two. Tell how you know they name the same number.' }
+text = { en = 'Read each one aloud, and say the plus sign when you see one: \({given.n}\), \({given.tens} + {given.ones}\) and fifty-two. Tell how you know they name the same number.' }
 work = { en = "Say each one out loud, then say how you know." }
 hints = { en = ["Say the number in the first one.", "Say how many tens and ones in the second.", "Do the blocks show the same number?"] }
-look_for = { en = ["Reads {given.n} as fifty-two, {given.tens} + {given.ones} as fifty plus two, and the words fifty-two as the number {given.n}.", "Says that all three show 5 tens and 2 ones, or counts the blocks, to explain why they match."] }
+look_for = { en = ["Reads {given.n} as fifty-two, {given.tens} + {given.ones} as fifty plus two, and the words as fifty-two.", "Tells how the three match: each one is 5 tens and 2 ones, shown with the blocks or said in words. Saying only that they are the same number is not a reason."] }
 
 # Write a number in standard and expanded form.
 [[problem]]

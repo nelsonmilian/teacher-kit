@@ -1,0 +1,113 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.6.6"]
+
+[title]
+en = "Modeling real situations with polynomial functions"
+
+# Evaluate a polynomial model.
+[[problem]]
+id = "model-value"
+level = "practice"
+form = "direct"
+answer = "53"
+given = { x = 4 }
+check = 'P(-1, 12, -20, 5).at(given.x)'
+cross_check = '0 - given.x ^ 3 + 12 * given.x ^ 2 - 20 * given.x + 5'
+trap = 'P(-1, 12, -20, 5).at(0 - given.x)'
+text = { en = 'A company models its profit in thousands of dollars by \(P(x) = -x^3 + 12x^2 - 20x + 5\) for a price increase of x dollars. What is the profit, in thousands of dollars, when x = {given.x}?' }
+work = { en = 'Substitute x = 4 into the polynomial and evaluate.' }
+hints = { en = ['Substitute 4 for x.', 'Compute -64 + 192 - 80 + 5.', 'Add the terms carefully.'] }
+solution = { en = ['P(4) = -64 + 192 - 80 + 5 = 53.', 'The profit is {} thousand dollars.'] }
+
+# Find break-even values of a polynomial model.
+[[problem]]
+id = "break-even"
+level = "stretch"
+form = "missing"
+answer = "1, 2, 3"
+check = 'P(1, -6, 11, -6).roots()'
+cross_check = '''
+let p = (P("x") - 1) * (P("x") - 2) * (P("x") - 3)
+p.roots()
+'''
+trap = '[1, 2]'
+text = { en = 'A shop models its profit by \(P(x) = x^3 - 6x^2 + 11x - 6\), where x is in thousands of units. Find the break-even values where P(x) = 0. Fill in the blank, separated by a comma: \(\square\).' }
+work = { en = 'Solve the polynomial equation P(x) = 0 by factoring.' }
+hints = { en = ['Test x = 1: 1 - 6 + 11 - 6 = 0.', 'Factor out (x - 1) and factor the quadratic.', 'The factorization is (x - 1)(x - 2)(x - 3).'] }
+solution = { en = ['Factoring gives (x - 1)(x - 2)(x - 3) = 0.', 'The break-even values are {}.'] }
+
+# Diagnose a missing division in an average rate.
+[[problem]]
+id = "average-rate"
+level = "stretch"
+form = "mistake"
+answer = "12"
+given = { t1 = 2, t2 = 4 }
+check = 'avg_rate(given.t1, P(1, -3, 2, 100).at(given.t1), given.t2, P(1, -3, 2, 100).at(given.t2))'
+cross_check = '(P(1, -3, 2, 100).at(given.t2) - P(1, -3, 2, 100).at(given.t1)) / (given.t2 - given.t1)'
+trap = 'P(1, -3, 2, 100).at(given.t2) - P(1, -3, 2, 100).at(given.t1)'
+text = { en = 'The population of a colony after t years is modeled by \(P(t) = t^3 - 3t^2 + 2t + 100\). A student subtracts the outputs from t = {given.t1} to t = {given.t2} and gets 24 without dividing by the change in time. Find the correct average rate of change.' }
+work = { en = 'Subtract the outputs and divide by the change in time.' }
+hints = { en = ['P(2) = 100 and P(4) = 124.', 'The change in output is 24.', 'Divide 24 by 4 - 2.'] }
+solution = { en = ['The change in output is 24 over 2 years.', 'The average rate of change is {} per year.'] }
+
+# Determine a sensible domain for a model.
+[[problem]]
+id = "domain-constraint"
+level = "practice"
+form = "cases"
+answer = "5"
+given = { h = 20, k = 4 }
+check = '''
+let p = P(0 - given.k, given.h, 0, 0)
+let m = given.h / given.k
+if p.at(m) == 0 && p.at(m - 1) > 0 && p.at(m + 1) < 0 { m } else { 0 }
+'''
+cross_check = 'given.h / given.k'
+trap = 'given.h - given.k'
+text = { en = 'A package has a square base with side x inches and a height of \({given.h} - {given.k}x\) inches. Its volume is \(V(x) = -{given.k}x^3 + {given.h}x^2\). Every length must be positive, so x is greater than 0. What number must x be less than?' }
+work = { en = 'Decide what the height must be, then solve for x.' }
+hints = { en = ['The height 20 - 4x must be positive.', 'Find where the height is 0: 20 - 4x = 0.', 'Divide 20 by 4.'] }
+solution = { en = ['The height is 0 when 20 = 4x, and it is negative for larger x.', 'x must be less than {}.'] }
+
+# Graph the polynomial model.
+[[problem]]
+id = "graph-model"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[0, 6], [-8, 16]], step = [1, 2], axes = ["x", "y"] }
+text = { en = 'A profit model is \(P(x) = -x^3 + 6x^2 - 5x\) for x units produced. Graph the model for a sensible domain, label the intercepts, estimate the relative maximum and minimum, and state the domain and range that make sense for the situation.' }
+work = { en = 'Plot the intercepts and turning points on a sensible nonnegative domain and describe the end behavior.' }
+hints = { en = ['Factor P(x) = -x(x - 1)(x - 5).', 'The model is defined for x ≥ 0 and has zeros at 0, 1 and 5.', 'The graph dips below the axis, rises to a relative maximum between 3 and 4, and then falls.'] }
+look_for = { en = ['Draws the cubic curve for x ≥ 0 with zeros at x = 0, x = 1 and x = 5.', 'Marks the vertical intercept at (0, 0), estimates the relative maximum and minimum, and shows the falling end behavior on the right.', 'States a sensible domain that starts at x = 0, and a range that matches the graph drawn on that domain.'] }
+
+# Interpret the features of the model in context.
+[[problem]]
+id = "interpret-model"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'A profit model is \(P(x) = -x^3 + 6x^2 - 5x\) for x units produced. Explain what the zeros, the relative maximum, the end behavior and a sensible domain and range mean in the context of the business.' }
+work = { en = 'Connect each feature of the polynomial graph to the business situation and its units.' }
+hints = { en = ['The zeros are break-even points.', 'The relative maximum is the greatest profit shown by the model.', 'Production x must be nonnegative, and the model eventually falls for large x.'] }
+look_for = { en = ['Explains that the zeros x = 0, x = 1 and x = 5 are break-even production levels.', 'Explains that the relative maximum gives the greatest profit for x ≥ 0 and the turning point marks where profit starts to decrease.', 'Explains that x cannot be negative and that the cubic end behavior makes the model fall for large production levels.'] }
+
+# Write a polynomial model and state its constraints.
+[[problem]]
+id = "constraints-story"
+level = "challenge"
+form = "cases"
+open = true
+given = { s = 12 }
+check = 'keep("max", given.s / 2)'
+text = { en = 'An open box is made from a square sheet of cardboard with sides of {given.s} inches. A square of side x inches is cut from each corner, and the sides are folded up. Write a polynomial model for the volume, state the values of x that make sense, and explain how they limit the graph.' }
+work = { en = 'Write the volume polynomial from the dimensions, then state the physical constraints on x and how they restrict the graph.' }
+hints = { en = ['The base has sides 12 - 2x and the height is x.', 'The volume is V(x) = \(x(12 - 2x)^{ 2 }\).', 'Both x > 0 and 12 - 2x > 0 are required.'] }
+look_for = { en = ['Writes the volume as V(x) = \(x({given.s} - 2x)^{ 2 }\).', 'States that x must be between 0 and {kept.max}.', 'Explains that only the part of the graph between x = 0 and x = {kept.max} has a positive height and a positive base.'] }

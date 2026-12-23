@@ -243,3 +243,41 @@ def test_the_page_builder_and_the_checker_hold_a_lesson_and_a_story_to_the_rules
     assert re.search(r"var LOOKS = (\[[^\]]*\])", stage).group(1) == json.dumps(rules["story_looks"]).replace('", "', '", "')
     eases = re.search(r"var ease = \{(.*?)\n  \};", stage, re.S).group(1)
     assert sorted(re.findall(r"^\s*(\w+): function", eases, re.M)) == sorted(rules["story_eases"]), "the eases a story may name are the ones the stage draws"
+
+
+def test_play_rules_align_unicode_and_dollar_identifier_boundaries_across_python_and_node(tmp_path):
+    """cafeFlash, caféFlash, $Flash, Flash$, caféM.Text, $k.F and caféF() are ordinary JS identifiers,
+    not banned manim APIs or engine calls; real banned calls and punctuation-bounded Flash still fail
+    identically in both Python (build_page) and Node (check_answers.mjs)."""
+    pack = ROOT / "samples" / "decimals-first-look" / "pack.toml"
+    allowed_snippets = [
+        "export default async function lesson(k, M) { const cafeFlash = 1; await k.say(`${cafeFlash}`); }",
+        "export default async function lesson(k, M) { const caféFlash = 1; await k.say(`${caféFlash}`); }",
+        "export default async function lesson(k, M) { const $Flash = 1; const Flash$ = 2; await k.say(`${$Flash + Flash$}`); }",
+        "export default async function lesson(k, M) { const caféM = { Text: 1 }; const $k = { F: () => 1 }; const caféF = () => 1; await k.say(`${caféM.Text + $k.F() + caféF()}`); }",
+    ]
+    refused_snippets = [
+        ("export default async function lesson(k, M) { new M.Flash(); }", "unsupported"),
+        ("export default async function lesson(k, M) { const x = [Flash]; await k.say(`${x}`); }", "unsupported"),
+        ('export default async function lesson(k, M) { new M.Text({ text: "hi" }); }', "k.label and k.tex"),
+        ("export default async function lesson(k, M) { k.F(1, 2); }", "works math out"),
+    ]
+
+    for i, src in enumerate(allowed_snippets):
+        build_page.check_lesson_source(src)
+        path = tmp_path / f"ok{i}.lesson.js"
+        path.write_text(src, encoding="utf-8")
+        done = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), str(pack), "--lesson", str(path)],
+                              capture_output=True, text=True, cwd=ROOT, timeout=60)
+        assert done.returncode == 0, f"allowed[{i}] rejected by Node:\n{done.stdout}\n{done.stderr}"
+
+    for i, (src, match) in enumerate(refused_snippets):
+        with pytest.raises(pack_file.PackError, match=match) as py_err:
+            build_page.check_lesson_source(src)
+        path = tmp_path / f"bad{i}.lesson.js"
+        path.write_text(src, encoding="utf-8")
+        done = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), str(pack), "--lesson", str(path)],
+                              capture_output=True, text=True, cwd=ROOT, timeout=60)
+        assert done.returncode == 1, f"refused[{i}] accepted by Node:\n{done.stdout}\n{done.stderr}"
+        fails = re.findall(r"^  FAIL  (.*)$", done.stdout, re.M)
+        assert fails and fails[0] == str(py_err.value), f"refused[{i}]: Node {fails} vs Python {py_err.value}"

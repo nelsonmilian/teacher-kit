@@ -81,10 +81,10 @@ level = "stretch"
 form = "direct"
 open = true
 figure = { line = [2, 3], step = "1/10", labels = [2, "2.5", 3] }
-text = { en = "Plot and label these three numbers on the number line: \\(\\sqrt{5}\\), \\(\\sqrt[3]{10}\\) and 2.3. Show how you decided where \\(\\sqrt{5}\\) and \\(\\sqrt[3]{10}\\) go." }
+text = { en = "Plot and label these three numbers on the number line: \\(\\sqrt{5}\\), \\(\\sqrt[3]{10}\\) and 2.3. Show how you decided where \\(\\sqrt{5}\\) and \\(\\sqrt[3]{10}\\) go. Then write the three numbers in order from least to greatest." }
 work = { en = "Find each value to the nearest tenth first, then mark the points." }
 hints = { en = ["Square 2.2 and 2.3 to place the square root of 5.", "Cube 2.1 and 2.2 to place the cube root of 10.", "Label each dot with its number."] }
-look_for = { en = ["Places each dot within a tenth of its true value, with the cube root of 10 to the left of the square root of 5, and 2.3 to the right of both.", "Shows how each was found, by squaring or cubing tenths, and not only by pressing a calculator.", "Labels every dot clearly with the number it stands for."] }
+look_for = { en = ["Places each dot within a tenth of its true value, with the cube root of 10 to the left of the square root of 5, and 2.3 to the right of both.", "Shows how each was found, by squaring or cubing tenths, and not only by pressing a calculator.", "Labels every dot clearly with the number it stands for.", 'Writes the three numbers in order from least to greatest: \(\sqrt[3]{10}\), \(\sqrt{5}\), 2.3.'] }
 
 # Why rounding is not enough.
 [[problem]]

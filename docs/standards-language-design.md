@@ -51,7 +51,7 @@ This is the kit as this brief found it, before Phase 1. What each phase changed 
 
 ### Audit data
 
-- `tools/standard_audit/reviewed.py` holds the reviewed requirements per Florida benchmark: required actions as AND of OR lists, scope, remaining checks, bound capabilities, examples, and rubric.
+- `tools/standard_audit/frameworks/us-fl.best-math-2025.review.json` holds the reviewed requirements per Florida benchmark: required actions as AND of OR lists, scope, remaining checks, bound capabilities, examples, and rubric.
 - `capabilities.tsv` and `capability_routes.tsv` hold capability ids and routes. Keep them as the authority.
 - `tools/standard_audit/standards.py` derives parent codes by splitting strings and requires `derivation.benchmark` for generated examples. `examples.py` requires ordinary reviewed worksheet fixtures to cite one benchmark. Generated lessons share multi-benchmark fixtures.
 - `tools/verification_matrix.py`, `src/build_map.py`, `web/map.js`, and `tools/build_site.py` assume Florida files and `MA.` prefixes.
@@ -180,7 +180,7 @@ Rules:
 
 ### 2.5 Audit layer
 
-- `tools/standard_audit/reviewed.py`, `capabilities.tsv`, and `capability_routes.tsv` remain the authority for reviewed Florida coverage.
+- `tools/standard_audit/frameworks/us-fl.best-math-2025.review.json`, `capabilities.tsv`, and `capability_routes.tsv` remain the authority for reviewed Florida coverage.
 - Do not add `[[align]]`, alignment scopes, evidence tiers, or rule inheritance to the content DSL. An explicit alignment assertion can be added later if build-time enforcement becomes a product requirement.
 - A citation never asserts coverage. The audit keeps deciding whether a reviewed example or fixture satisfies a benchmark.
 - When California and Massachusetts need reviewed coverage, add their rules to the audit as data. Start with citation support only.
@@ -257,7 +257,7 @@ What Phase 2 chose:
 - The derivation is `input`, `variable`, `steps`, `answer`, `shade` and `outcome`; power facts are `input`, `variable`, `exponent`, `target` and `answer`. A certificate is that math alone: any other key, a `benchmark` among them, is refused (WASM `linear_problem`, `math_engine.mjs verify-roots`). Phase 2 still accepted a `benchmark` key an older kit wrote; the cleanup after Phase 3 refuses it.
 - The engine reads JSON alone, and no field that cites: `benchmarks`, `practices`, `standard`, `cite`, `format_version` and a lesson's `benchmark` are refused by name. Python sends none of them: `pack_file.for_engine` gives `--json` and the on-screen pack, and `_prepare_lessons` asks for lessons without them. The one JSON a page is both drawn and checked from keeps its `citations` and a pack's free-text `standard`, which WASM `check_pack_json` drops with the other runtime keys, so the text reaches serde unparsed and every integer stays exact. The worksheet audit reads a pack's codes from its file. The Phase 1 projection of version 2 Florida codes into `benchmarks` is gone.
 - Phase 2 kept Rust TOML readers for format version 1 (`from_toml`: CLI `validate`, `pack` and `plan`, WASM `validate_pack_toml`, `check_pack_toml`, `check_plan_toml`) and read its citation fields as `IgnoredAny`. The cleanup after Phase 3 removed them with format version 1: the `toml` crate is now only a test dependency of `math-engine-schema`, and the CLI and `src/math_engine.mjs` take a pack's JSON from `src/pack_file.py --json`.
-- The audit reads which generated lessons are a benchmark's from `lesson=` rules in `reviewed.py` (relation, operations undone, whether terms are collected, or `power_roots`), applied to the certificate by `standards.lesson_fits`. A benchmark that requires a graph needs the lesson's key ray. The 298 K-8 reviewed rows, 278 links and 20 rubric-only rows are unchanged.
+- The audit previously read which generated lessons were a benchmark's from `lesson` rules in `us-fl.best-math-2025.review.json` (applied by `standards.lesson_fits`). Step 4 of the legacy cleanup migrated all five standards (`MA.7.AR.2.1`–`MA.8.AR.2.3`) to ordinary worksheet packs verified through solver certificates in `example_report.mjs`, and removed the legacy lesson audit path; `tests/fixtures/ma7_linear.toml` and `tests/fixtures/ma8_ar2.toml` stay on disk as engine and page tests for `math = {operation = ...}`.
 
 ### Phase 3 — Cleanup and audit expansion
 

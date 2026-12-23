@@ -22,19 +22,27 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { loadMathEngineWasm, reportToKitResults } from "./math_engine.mjs";
+import { loadMathEngineWasm, parseJsonPreserveUnsafeInts, reportToKitResults } from "./math_engine.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const web = existsSync(join(here, "web")) ? join(here, "web") : join(here, "..", "web");
 let wasmKitPromise = null;
 // How a lesson's and a story's files begin, and the math each declares beside its function: in play_rules.json, which
-// build_page.py reads for the same rules.
+// build_page.py reads for the same rules. Shared pack rule vocabularies live in pack_rules.json.
 const PLAY_RULES = JSON.parse(readFileSync(join(here, "play_rules.json"), "utf8"));
+const PACK_RULES = JSON.parse(readFileSync(join(here, "pack_rules.json"), "utf8"));
 const LESSON_HEAD = new RegExp(PLAY_RULES.lesson.head, "m");
 const STORY_HEAD = new RegExp(PLAY_RULES.story.head, "m");
 const CHECKED_HEAD = new RegExp(PLAY_RULES.checked, "m");
-const PLAY = Object.fromEntries(Object.entries(PLAY_RULES.patterns).map(([name, pattern]) => [name, new RegExp(pattern, "g")]));
-const BANNED_MANIM = new RegExp(`\\b(${PLAY_RULES.banned_manim.join("|")})\\b`, "g");
+const IDENT = PLAY_RULES.ident.js;
+function compilePlay(pattern, flags = "u") {
+  const expanded = pattern.replaceAll("{<}", `(?<![${IDENT}])`).replaceAll("{>}", `(?![${IDENT}])`).replaceAll("{ID}", IDENT);
+  return new RegExp(expanded, flags);
+}
+const PLAY = Object.fromEntries(Object.entries(PLAY_RULES.patterns).map(([name, pattern]) => [name, compilePlay(pattern, "gu")]));
+const PLAY_TEST = Object.fromEntries(Object.entries(PLAY_RULES.patterns).map(([name, pattern]) => [name, compilePlay(pattern, "u")]));
+const BANNED_MANIM = compilePlay(`{<}(${PLAY_RULES.banned_manim.join("|")}){>}`, "gu");
+const STORY_RETURNS = Object.fromEntries(PLAY_RULES.story.returns.map((key) => [key, compilePlay(`{<}${key}{>}`, "u")]));
 // What the rules say of a lesson or a story that breaks one, with its {names} filled in.
 function says(rule, fields = {}) {
   let words = PLAY_RULES.says[rule];
@@ -98,12 +106,12 @@ function playNotes(kind, source, langCount) {
     if (banned.length) notes.push(says("banned", { names: banned.join(", ") }));
     const direct = sorted(all(PLAY.direct_text, code).map((m) => m[1]));
     if (direct.length) notes.push(says("direct_text", { names: direct.map((name) => `M.${name}`).join(", ") }));
-    if (new RegExp(PLAY_RULES.patterns.camera).test(code) && !source.includes(PLAY_RULES.camera_made_by)) notes.push(says("camera"));
-    if (all(PLAY.tex_call, code).some((m) => new RegExp(PLAY_RULES.patterns.tex_p).test(m[2].replace(PLAY.tex_text, "").replace(PLAY.tex_command, ""))))
+    if (PLAY_TEST.camera.test(code) && !source.includes(PLAY_RULES.camera_made_by)) notes.push(says("camera"));
+    if (all(PLAY.tex_call, code).some((m) => PLAY_TEST.tex_p.test(m[2].replace(PLAY.tex_text, "").replace(PLAY.tex_command, ""))))
       notes.push(says("tex_p"));
-    if (langCount > 1 && new RegExp(PLAY_RULES.patterns.say_single).test(code)) notes.push(says("say_single", { count: langCount }));
+    if (langCount > 1 && PLAY_TEST.say_single.test(code)) notes.push(says("say_single", { count: langCount }));
   } else {
-    for (const key of PLAY_RULES.story.returns) if (!new RegExp(`\\b${key}\\b`).test(code)) notes.push(says("story_returns", { key }));
+    for (const key of PLAY_RULES.story.returns) if (!STORY_RETURNS[key].test(code)) notes.push(says("story_returns", { key }));
     const look = all(PLAY.story_look, code).find((m) => !PLAY_RULES.story_looks.includes(m[1]));
     if (look) notes.push(says("story_look", { value: look[1], list: PLAY_RULES.story_looks.join(", ") }));
     const ease = all(PLAY.camera_ease, code).find((m) => !PLAY_RULES.story_eases.includes(m[1]));
@@ -112,17 +120,19 @@ function playNotes(kind, source, langCount) {
   const bare = codeOnly(source), file = `${kind}.js`;
   const used = sorted(all(PLAY.engine, bare).map((m) => m[0].trim()));
   if (used.length) notes.push(says("engine", { file, names: used.join(", ") }));
-  if (new RegExp(PLAY_RULES.patterns.other_export).test(bare)) notes.push(says("other_export", { file }));
+  if (PLAY_TEST.other_export.test(bare)) notes.push(says("other_export", { file }));
   return notes;
 }
 // A pack's answers, checked by the Rust engine, with what its page draws and typesets checked beside them.
 async function checkWithWasm(text) {
   wasmKitPromise = wasmKitPromise || loadMathEngineWasm();
   const wasm = await wasmKitPromise;
-  const renderPack = forRendering(JSON.parse(text));
+  context.KitUnitTrig = (deg) => wasm.exactUnitTrig(deg);
+  context.KitPlot = (req) => wasm.plotValue(req);
+  const renderPack = forRendering(parseJsonPreserveUnsafeInts(text));
   // The text goes to the engine as it came, so every number stays exact. The engine reads none of what the pack cites:
   // it drops the citations the page prints, and reads format version 1's citation fields into fields it ignores.
-  const results = reportToKitResults(wasm.checkPackJson(text), renderPack);
+  const results = reportToKitResults(wasm.checkPackJson(text));
   return JSON.parse(kit.drawn(JSON.stringify(renderPack), JSON.stringify(results)));
 }
 
@@ -138,7 +148,7 @@ function forRendering(pack) {
 }
 
 // One sandbox holds the code that draws the page, with nothing of Node in it.
-const context = vm.createContext({});
+const context = vm.createContext({ KitPackRules: PACK_RULES });
 vm.runInContext(readFileSync(join(web, "core.js"), "utf8"), context, { filename: "core.js" });
 const kit = vm.runInContext(`KitRun = (function () {
   return {
@@ -183,7 +193,7 @@ if (process.argv[2] === "--page" || process.argv[2] === "--plan-page") {
     layoutFn = context.__kitLayout || null;
   }
   const text = readFileSync(0, "utf8");
-  const parsed = JSON.parse(text);
+  const parsed = parseJsonPreserveUnsafeInts(text);
   if (parsed.on_screen) vm.runInContext(readFileSync(join(web, "onscreen_draw.js"), "utf8"), context, { filename: "onscreen_draw.js" });
   const results = await checkWithWasm(text);
   const said = results.filter((r) => !r.ok || (r.doubts || []).length).map((r) => `${r.id}: ${(r.ok ? r.doubts : r.notes).join(" ")}`);
@@ -216,14 +226,14 @@ for (const path of named) {
   let pack;
   try {
     pack = execFileSync("python3", [join(here, reader[0]), reader[1], path], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
-    JSON.parse(pack);
+    parseJsonPreserveUnsafeInts(pack);
   } catch (error) {
     console.log(`${path}: ${String(error.stdout || error.message).trim()}`);
     failed += 1;
     continue;
   }
   // A pack with versions is checked in each: the one read above, and each of the others in turn.
-  const runs = [[path, pack]], read = JSON.parse(pack);
+  const runs = [[path, pack]], read = parseJsonPreserveUnsafeInts(pack);
   for (const letter of (read.versions || []).filter((one) => one !== read.version)) {
     runs.push([`${path} (version ${letter})`, execFileSync("python3", [join(here, reader[0]), reader[1], "--version", letter, path], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 })]);
   }
@@ -326,19 +336,22 @@ async function readPlay(kind, path, langs, order, colors) {
   // The rules a file is held to before it runs, as build_page.py holds it: a file that breaks one is not run.
   const broken = playNotes(kind, source, order.length);
   if (broken.length) return { notes: broken };
-  const sandbox = vm.createContext({}, { microtaskMode: "afterEvaluate" });
+  const sandbox = vm.createContext({ KitPackRules: PACK_RULES }, { microtaskMode: "afterEvaluate" });
   vm.runInContext("var window = globalThis;", sandbox);
   for (const file of ["core.js", kind === "story" ? "stage.js" : "lesson.js"]) vm.runInContext(readFileSync(join(web, file), "utf8"), sandbox, { filename: file });
   const code = source.replace(CHECKED_HEAD, "$1$2").replace(head, kind === "story" ? "KIT_STORY = function story(S)" : "KIT_LESSON = async function lesson(k, M)");
   try { vm.runInContext(code, sandbox, { filename: path, timeout: 5000 }); } catch (error) { return { notes: [`The ${kind} could not be read: ${error.message}`] }; }
   const { values, facts, notes } = await workedOut(vm.runInContext("typeof checked === 'undefined' ? undefined : checked", sandbox));
   if (notes.length) return { values, facts, notes };
+  wasmKitPromise = wasmKitPromise || loadMathEngineWasm();
+  const wasm = await wasmKitPromise;
+  sandbox.KIT_TYPED_WRONG = (text, marks) => wasm.typedWrong(text, marks);
   sandbox.KIT_IN = JSON.stringify({ values, langs, order, colors: colors || null });
   let shown;
   if (kind === "story") {
     try {
       const out = JSON.parse(vm.runInContext("(function () { var o = JSON.parse(KIT_IN), spec = KIT_STORY(KitStage.makeKit(o.values)); " +
-        "return JSON.stringify({ notes: KitStage.storyNotes(spec, o.langs, KitCore), texts: KitStage.storyTexts(spec, o.langs) }); })()", sandbox, { timeout: 5000 }));
+        "return JSON.stringify({ notes: KitStage.storyNotes(spec, o.langs, { typedWrong: KIT_TYPED_WRONG, texWrong: KitCore.texWrong }), texts: KitStage.storyTexts(spec, o.langs) }); })()", sandbox, { timeout: 5000 }));
       notes.push(...out.notes);
       shown = out.texts.map((text) => ({ what: "the story", text }));
     } catch (error) { return { values, facts, notes: [`The story could not be run here to read its math: ${error.message}`] }; }
@@ -367,7 +380,7 @@ async function readPlay(kind, path, langs, order, colors) {
     read.add(one.text);
     if (kind === "story") continue;   // storyNotes read the story's math and captions above
     const text = one.latex ? `\\(${one.text}\\)` : one.text;
-    if (!one.mistake) for (const said of core.typedWrong(text)) notes.push(`${one.what} "${one.text}" shows ${said}`);
+    if (!one.mistake) for (const said of wasm.typedWrong(text)) notes.push(`${one.what} "${one.text}" shows ${said}`);
     for (const said of core.texWrong(text)) notes.push(`${one.what} "${one.text}" has LaTeX that will not typeset: ${said}`);
   }
   return { values, facts, read: [...read], notes: [...new Set(notes)] };

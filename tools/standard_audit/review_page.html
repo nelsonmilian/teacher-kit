@@ -57,7 +57,7 @@ code{font:.86em ui-monospace,monospace;background:#eef2ef;border-radius:4px;padd
 <footer>
 <h2>Move a standard into the index</h2>
 <ol>
-<li>Copy the standard’s entries into <code>REVIEW</code> in <code>tools/standard_audit/standards.py</code> and add its code to <code>PARENTS</code>. Or print them with <code>python3 tools/standard_audit/dispatch.py --entries CODE</code>.</li>
+<li>Copy the standard’s JSON entries into <code>tools/standard_audit/frameworks/us-fl.best-math-2025.review.json</code>. Or print them with <code>python3 tools/standard_audit/dispatch.py --entries CODE</code>.</li>
 <li>Correct each entry against Florida’s text. Keep one group for each thing the student must produce. Put kinds of numbers, forms and limits in the scope.</li>
 <li>Rewrite the line that starts with <code id="marker"></code> as what still has to be checked or built. The index refuses an entry that still carries the mark.</li>
 <li>Run <code>python3 tools/check.py</code>. The count of reviewed benchmarks in the tests changes with each standard you add.</li>

@@ -4,18 +4,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
-const Figures = require("../figures.js");
-const wasm = await loadMathEngineWasm();
+import { K, wasm, checkDrawn } from "./helpers.mjs";
+const Figures = createRequire(import.meta.url)("../figures.js");
 
 // A pack checked as src/check_answers.mjs checks one: its answers by the Rust engine, and what its page draws by the
 // code that draws it.
 function checkedPack(pack) {
-  const full = { checker: "dsl", ...pack };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(full)), full);
-  return K.withDrawn(results, K.drawnChecks(full, results));
+  return checkDrawn({ checker: "dsl", ...pack });
 }
 // One problem, in the languages its text is written in.
 function checked(problem) {

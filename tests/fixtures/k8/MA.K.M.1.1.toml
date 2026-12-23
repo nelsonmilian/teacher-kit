@@ -20,7 +20,7 @@ figure = { scene = [{ thing = "red crayon", at = [3, 1], size = 3 }], room = [6,
 text = { en = "Look at the crayon. Tell two things about it that you could measure." }
 work = { en = "Say your answer. You do not need to measure anything." }
 hints = { en = ["Is the crayon long or short?", "Is it heavy or light?", "How much room does it take up?"] }
-look_for = { en = ["Names a measurable attribute, such as how long it is, how heavy it is or how much space it takes up.", "Names two different attributes, not the same one in two ways.", "Does not need to measure; any everyday words for length, weight or volume are accepted."] }
+look_for = { en = ["Names two things about the crayon that can be measured, such as how long it is, how heavy it is or how much space it takes up. Any everyday words will do, and nothing has to be measured.", "The two are different things to measure, not the same one said in two ways, such as long and not short."] }
 
 # Choose the measurable attributes of a cup.
 [[problem]]
@@ -28,11 +28,11 @@ id = "cup"
 level = "practice"
 form = "cases"
 open = true
-figure = { pick = [{ label = "how tall" }, { label = "what color" }, { label = "how much holds" }, { label = "its name" }], mark = "cross", alt = { en = "Four ideas about a cup: how tall, what color, how much it holds, its name." } }
-text = { en = "Think about a cup. Cross out each idea about a cup that you can measure." }
+figure = { pick = [{ label = "how tall" }, { label = "what color" }, { label = "how much fits" }, { label = "its name" }], mark = "circle", alt = { en = "Four ideas about a cup: how tall, what color, how much fits, its name." } }
+text = { en = "Think about a cup. Circle each idea about a cup that you can measure." }
 work = { en = "Think about whether you could use a ruler, a scale or a measuring cup." }
 hints = { en = ["Could you use a ruler for any of these?", "Could you tell how much water the cup holds?", "Can you measure a color or a name?"] }
-look_for = { en = ["Marks how tall it is and how much it holds as things that can be measured.", "Leaves what color it is and what its name is unmarked, since color and name are not measured.", "Gives a reason in any words, such as a ruler for how tall, or water for how much it holds."] }
+look_for = { en = ["Circles how tall it is and how much fits in it, the two ideas that can be measured.", "Does not circle what color it is or its name."] }
 
 # A mistake: color is not an attribute you measure.
 [[problem]]
@@ -42,6 +42,6 @@ form = "mistake"
 open = true
 figure = { scene = [{ thing = "green apple", at = [3, 1], size = 2.4 }], room = [6, 2], alt = { en = "One green apple." } }
 text = { en = "Jo says, \"I can measure how green the apple is.\" Tell Jo something about the apple that you can measure instead." }
-work = { en = "Say what Jo could measure, and what tool could help." }
+work = { en = "Say what Jo could measure instead." }
 hints = { en = ["Can you put a ruler on green?", "Could you weigh the apple?", "Could you measure around the apple?"] }
-look_for = { en = ["Names an attribute of the apple that can be measured, such as its weight or how far it is around.", "Says that a color is not something you measure with a ruler or a scale.", "Accepts a tool or a word for how the attribute could be measured."] }
+look_for = { en = ["Names something about the apple that can be measured, such as how heavy it is, how tall it is or how far it is around.", "What the child names is not a color again, and not something like its name or its taste."] }

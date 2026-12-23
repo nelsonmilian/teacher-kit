@@ -20,6 +20,7 @@
     en: {
       onScreenSteps: ["Watch the lesson.", "Work each problem on paper, then type the answer in its box and press Check. A wrong try shows a hint, where there is one.", ""],
       onScreenNote: "Type each answer in its box and press Check. A wrong try shows a hint, where there is one.",
+      integer: "You have the right value. Write it as an integer.",
       decimal: "You have the right value. Write it as a decimal.",
       money: "You have the right value. Write it as an amount of money, with its currency sign.",
       fraction: "You have the right value. Write it as a fraction.",
@@ -34,15 +35,17 @@
       meaning: "Check which quantity the unknown represents.",
       graph: "Check the endpoint, the direction and whether the point is included.",
       isolated: "Write the letter alone on one side and a number on the other.",
+      equation: "You have an equivalent equation. Write it in the form the problem asks for.",
       factored: "You have the right value. Write it in factored form.",
       simplify: "You have the right value. Simplify the fraction.",
       denominator: "You have the right value. Use a denominator of {}.",
-      checkTyped: "Check", right: "Right!", notYet: "Not yet. Try again.", typedLabel: "Your answer to problem", hint: "Hint",
+      checkTyped: "Check", right: "Right!", notYet: "Not yet. Try again.", enterAnswer: "Enter an answer first.", numberFormat: "Number format", writtenIn: "Written in {}. Edit this answer or switch back to {} to check it.", typedLabel: "Your answer to problem", hint: "Hint",
       cannotCheck: "The answers could not be checked in this viewer, so the key is hidden. Open the page file in a browser to see it. The worksheet has no answers on it."
     },
     es: {
       onScreenSteps: ["Mira la lección.", "Resuelve cada problema en papel, escribe la respuesta en su casilla y pulsa Comprobar. Un intento fallido muestra una pista, si la hay.", ""],
       onScreenNote: "Escribe cada respuesta en su casilla y pulsa Comprobar. Un intento fallido muestra una pista, si la hay.",
+      integer: "El valor es correcto. Escríbelo como un número entero.",
       decimal: "El valor es correcto. Escríbelo como decimal.",
       money: "El valor es correcto. Escríbelo como una cantidad de dinero, con su signo de moneda.",
       fraction: "El valor es correcto. Escríbelo como fracción.",
@@ -57,18 +60,19 @@
       meaning: "Revisa qué cantidad representa la incógnita.",
       graph: "Revisa el extremo, la dirección y si se incluye el punto.",
       isolated: "Escribe la letra sola en un lado y un número en el otro.",
+      equation: "Tienes una ecuación equivalente. Escríbela en la forma que pide el problema.",
       factored: "El valor es correcto. Escribe la expresión factorizada.",
       simplify: "El valor es correcto. Simplifica la fracción.",
       denominator: "El valor es correcto. Usa {} como denominador.",
-      checkTyped: "Comprobar", right: "¡Correcto!", notYet: "Todavía no. Inténtalo otra vez.", typedLabel: "Tu respuesta al problema", hint: "Pista",
+      checkTyped: "Comprobar", right: "¡Correcto!", notYet: "Todavía no. Inténtalo otra vez.", enterAnswer: "Escribe una respuesta primero.", numberFormat: "Formato de números", writtenIn: "Escrito en {}. Edita esta respuesta o vuelve a {} para comprobarla.", typedLabel: "Tu respuesta al problema", hint: "Pista",
       cannotCheck: "No se pudieron comprobar las respuestas en este visor, así que la clave está oculta. Abra el archivo en un navegador para verla. La hoja de trabajo no tiene respuestas."
     }
   };
   // The words the page says as it runs (web/onscreen.js): all of them but the steps and the note.
-  var LIVE = ["checkTyped", "right", "notYet", "typedLabel", "hint", "cannotCheck",
+  var LIVE = ["checkTyped", "right", "notYet", "enterAnswer", "numberFormat", "writtenIn", "typedLabel", "hint", "cannotCheck",
     "writeModel", "writeAnswer", "writeMeaning", "showMethod", "rate", "hours", "temperature", "price", "totalCost", "tickets",
     "writeEndpoint", "writeDirection", "writeDot", "open", "closed", "left", "rightRay", "model", "meaning", "graph",
-    "decimal", "money", "fraction", "scientific", "mixed", "expanded", "factored", "isolated", "simplify", "denominator"];
+    "integer", "decimal", "money", "fraction", "scientific", "mixed", "expanded", "factored", "isolated", "equation", "simplify", "denominator"];
   function words(l) { return WORDS[l] || WORDS.en; }
 
   return Pages.answerOnScreen(function (inside) {
@@ -153,7 +157,12 @@
         ".kit-sheet ol.drill .on-screen { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; gap: .05in; margin: 0; }",
         ".kit-sheet ol.drill .on-screen input { flex: 1 1 0; width: auto; min-width: .4in; }",
         ".kit-sheet ol.drill .on-screen button { padding: .07in .09in; }",
-        "@media print { .kit-sheet .on-screen { display: none; } }"
+        ".kit-number-format { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 10px; font: 600 10pt/1.2 var(--body); color: var(--ink); }",
+        ".kit-number-format .kit-nf-label { color: var(--muted); }",
+        ".kit-number-format button { font: 600 9.5pt/1.2 var(--body); padding: 4px 10px; border: 1.5px solid var(--grid-strong); border-radius: 6px; background: #FFFFFF; color: var(--ink); cursor: pointer; }",
+        ".kit-number-format button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }",
+        ".kit-number-format-note { font-weight: 500; }",
+        "@media print { .kit-sheet .on-screen, .kit-number-format { display: none; } }"
       ],
       // The page's steps (lesson, worksheet), and the note above its worksheet, in the page's first language.
       steps: function (l) { return words(l).onScreenSteps; },

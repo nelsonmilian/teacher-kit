@@ -1,0 +1,94 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.7.4"]
+
+[title]
+en = "Modeling with radical functions"
+
+# Approximate a square root model value.
+[[problem]]
+id = "square-root-approx"
+level = "practice"
+form = "direct"
+answer = "1.41"
+show_as = "decimal"
+given = { a = 2 }
+check = 'rounded(sqrt(given.a), 0.01)'
+cross_check = 'rounded(given.a / sqrt(given.a), 0.01)'
+trap = 'rounded(given.a, 0.01)'
+text = { en = 'The side length of a square is modeled by \(s = \sqrt{A}\). Find the side length when the area is {given.a}, to the nearest hundredth.' }
+work = { en = 'Substitute A = 2 and approximate \(\sqrt{ 2 }\) to two decimal places.' }
+hints = { en = ['\(s = \sqrt{ 2 }\).', '\(\sqrt{ 2 }\) is between 1.41 and 1.42.', 'Round to the nearest hundredth.'] }
+solution = { en = ['\(\sqrt{ 2 }\) is about 1.414.', 'To the nearest hundredth, the side length is {}.'] }
+
+# Diagnose a missing division in a cube root model.
+[[problem]]
+id = "cube-root-average"
+level = "stretch"
+form = "mistake"
+answer = "1/19"
+given = { v1 = 8, v2 = 27 }
+check = 'avg_rate(given.v1, root(given.v1, 3), given.v2, root(given.v2, 3))'
+cross_check = '(root(given.v2, 3) - root(given.v1, 3)) / (given.v2 - given.v1)'
+trap = 'root(given.v2, 3) - root(given.v1, 3)'
+text = { en = 'A cube with volume V has side length \(s(V) = \sqrt[3]{V}\). A student subtracts the side lengths at V = {given.v1} and V = {given.v2} and gets 1 without dividing by the change in volume. Find the correct average rate of change.' }
+work = { en = 'Evaluate the cube root model at both volumes and divide by the change in V.' }
+hints = { en = ['The cube root of 8 is 2 and the cube root of 27 is 3.', 'The change in side length is 1.', 'Divide 1 by 27 - 8.'] }
+solution = { en = ['The change in side length is 1 over a change of 19 in volume.', 'The average rate of change is {}.'] }
+
+# Find the greatest input that a limit allows.
+[[problem]]
+id = "height-limit"
+level = "practice"
+form = "cases"
+answer = "20"
+given = { k = 5, d = 10 }
+check = '''
+let h = given.d ^ 2 / given.k
+if sqrt(given.k) * sqrt(h) == given.d { h } else { -1 }
+'''
+cross_check = 'given.d * given.d / given.k'
+trap = 'given.d ^ 2'
+text = { en = 'A signal from a tower h meters tall reaches \(d = \sqrt{ {given.k}h}\) kilometers. The signal must not reach farther than {given.d} kilometers. What is the greatest height, in meters, that the tower can have?' }
+work = { en = 'Find the height that reaches exactly the limit, then decide whether taller towers are allowed.' }
+hints = { en = ['Set the square root of 5h equal to 10.', 'Square both sides: 5h = 100.', 'A taller tower would reach farther than the limit.'] }
+solution = { en = ['Squaring gives 5h = 100. A taller tower would reach farther.', 'The greatest height is {} meters.'] }
+
+# Graph a radical model.
+[[problem]]
+id = "graph-model"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[0, 8], [0, 4]], step = [1, 1], axes = ["Area", "Side"] }
+text = { en = 'A square side length is modeled by \(s(A) = \sqrt{A}\). Graph the model, label the endpoint, and state the domain, range and end behavior.' }
+work = { en = 'Plot the endpoint and several points, draw the square root curve, and state its features.' }
+hints = { en = ['The graph starts at (0, 0).', 'At A = 1, s = 1; at A = 4, s = 2.', 'The graph increases to the right without bound.'] }
+look_for = { en = ['Draws a square root curve starting at the origin and rising to the right through sample points consistent with the model.', 'Labels the endpoint at the origin.', 'States domain A ≥ 0, range s ≥ 0, and that the values increase without bound as A increases.'] }
+
+# Interpret a radical model.
+[[problem]]
+id = "interpret-model"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'A cube side length is modeled by \(s(V) = \sqrt[3]{V}\). Explain what the domain, the increasing behavior, the average rate of change and the end behavior mean for the cube as volume increases.' }
+work = { en = 'Connect the cube-root model features to volume and side length in context.' }
+hints = { en = ['Volume can be any nonnegative value for a physical cube.', 'The side length increases as volume increases.', 'A cube root grows more slowly than a linear model for large V.'] }
+look_for = { en = ['Explains that the domain V ≥ 0 gives nonnegative side lengths s ≥ 0.', 'Explains that the side length increases as volume increases, with a positive average rate of change.', 'Explains that the side length grows without bound as V increases but more slowly than a linear function.'] }
+
+# Write and constrain a radical model.
+[[problem]]
+id = "constraints-story"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = 'A spherical balloon has volume V and radius r modeled by \(r = \sqrt[3]{\frac{3V}{4\pi}}\). Write the model in words, state the sensible domain and range for V and r, and explain how the constraint on V limits the graph.' }
+work = { en = 'Interpret the cube-root model and state the nonnegative constraints for volume and radius.' }
+hints = { en = ['Volume is nonnegative.', 'Radius is nonnegative.', 'The cube-root graph starts at (0, 0) and increases to the right.'] }
+look_for = { en = ['States that the radius is the cube root of 3V divided by 4π.', 'States the sensible domain V ≥ 0 and range r ≥ 0.', 'Explains that the graph starts at (0, 0) and uses only nonnegative volume and radius values.'] }

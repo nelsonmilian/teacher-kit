@@ -1,0 +1,61 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.2.4"]
+
+[title]
+en = "Transformations with two or more defining values"
+
+[[problem]]
+id = "table-two-changes"
+level = "practice"
+form = "direct"
+open = true
+figure = { table = [["x", "-1", "0", "1", "2", "3"], ["f(x)", "1", "0", "1", "4", "9"], ["g(x)", "4", "1", "0", "1", "4"], ["h(x)", "-2", "0", "-2", "-8", "-18"]], headers = "left" }
+check = '''
+keep("kg", 0 - 1)
+keep("kh", -2 / 1)
+'''
+text = { en = 'The table gives values of \(f(x) = x^{ 2 }\) and of two transformed functions, g and h. Each one is f after a single change of the form f(x) + k, k · f(x), f(kx) or f(x + k). For each function, name the type of change and find the value of k. Explain how the table shows it.' }
+work = { en = 'Compare the row for g with the row for f, then do the same for h.' }
+hints = { en = ['The output 0 is at x = 0 for f and at x = 1 for g.', 'In each column, compare the output of h with the output of f.', 'f(x + k) is 0 where x + k = 0.'] }
+look_for = { en = ['Says that g is f shifted right 1 unit, so g(x) = f(x + k) with k = {kept.kg}.', 'Says that h is f reflected over the x-axis and stretched vertically by a factor of 2, so h(x) = k · f(x) with k = {kept.kh}.', 'Supports each value with entries of the table: the row for g is the row for f moved one column to the right, and each output of h is {kept.kh} times the output of f.'] }
+
+[[problem]]
+id = "graph-defining"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-4, 3], [-2, 6]], step = [1, 1], axes = ["x", "y"], curves = [{ fn = "x^2", name = "f" }, { poly = [3, -2, -1], name = "g" }] }
+check = '''
+let c = figure.curves[1].poly
+keep("a", c[2])
+keep("h", -c[1] / (2 * c[2]))
+keep("k", c[0] - c[1] ^ 2 / (4 * c[2]))
+keep("y0", c[0])
+'''
+text = { en = 'The graph shows \(f(x) = x^{ 2 }\) and a transformed function g. State the transformations that take f to g, and find the values of a, h and k in \(g(x) = a(x - h)^{ 2 } + k\). Explain how the graph gives each value.' }
+work = { en = 'Locate the vertex of g and decide whether the parabola opens upward or downward, then compare its width with the parent parabola.' }
+hints = { en = ['The vertex of g is the highest point on its graph.', 'The parabola opens downward, so a is negative.', 'The vertex is (-1, 4), so h = -1 and k = 4.'] }
+look_for = { en = ['Says that g is f reflected over the x-axis, then shifted left 1 unit and up {kept.k} units.', 'Reads the vertex ({kept.h}, {kept.k}), so h = {kept.h} and k = {kept.k}.', 'Finds a = {kept.a} from the downward opening and the same width as f, or from a point such as (0, {kept.y0}).'] }
+
+[[problem]]
+id = "graph-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { plane = [[-5, 3], [-10, 5]], step = [1, 1], axes = ["x", "y"], curves = [{ fn = "x^2", name = "f" }, { poly = [-16, -12, -3], name = "g" }], points = [[-2, -4], [-1, -7]] }
+check = '''
+let c = figure.curves[1].poly
+keep("a", c[2])
+keep("h", -c[1] / (2 * c[2]))
+keep("k", c[0] - c[1] ^ 2 / (4 * c[2]))
+'''
+text = { en = 'The graph shows \(f(x) = x^{ 2 }\) and a transformed function g. A student says that g is f stretched vertically by a factor of 3, shifted left 2 units and shifted up 4 units. Find the student’s mistakes, state the correct transformations, and find a, h and k in \(g(x) = a(x - h)^{ 2 } + k\).' }
+work = { en = 'Compare the direction, width and vertex of the two graphs.' }
+hints = { en = ['Which way does g open?', 'Compare the vertex of g with the vertex of f.', 'From its vertex to the point 1 unit to the right, g drops 3 units.'] }
+look_for = { en = ['Finds the mistakes: g is also reflected over the x-axis, and it is shifted down 4 units, not up 4.', 'Keeps what is right: the vertical stretch by a factor of 3 and the shift left 2 units.', 'States a = {kept.a}, h = {kept.h} and k = {kept.k}, with vertex ({kept.h}, {kept.k}).'] }

@@ -51,11 +51,11 @@ solution = { en = ["The square base has 4 sides, so there are 4 triangular faces
 [[problem]]
 id = "pyramid-face"
 level = "practice"
-form = "compare"
+form = "direct"
 answer = "isosceles"
 show_as = "text"
-given = { a = 13, b = 13, c = 10, h = 12 }
-figure = { solid = "pyramid", base = "{given.c}", height = "{given.h}", slant = "{given.a}", unit = "cm" }
+given = { a = 9, b = 9, c = 8, h = 7 }
+figure = { solid = "pyramid", base = "{given.c}", height = "{given.h}", unit = "cm" }
 check = '''
 extra(given.h)
 triangle_class(given.a, given.b, given.c)
@@ -74,7 +74,7 @@ level = "stretch"
 form = "always"
 open = true
 figure = { solid = "cone", radius = 3, height = 4, slant = 5, unit = "cm", flip = true }
-text = { en = "Name this solid. Then tell its faces: how many are flat, how many are curved, and whether it has an apex." }
+text = { en = "Name this solid. Then tell its faces: how many are flat, how many are curved, and whether it has an apex. Does it belong with the solids whose faces are all flat, or with the solids that have a curved surface? Tell why." }
 work = { en = "Write the name, then list its attributes." }
 hints = { en = ["Turn the picture in your mind so the pointed end is up.", "How many faces are flat circles?", "Is there a point where the surface comes together?"] }
-look_for = { en = ["Names the solid a right circular cone, even though it is shown upside down.", "Says it has one flat face, one curved surface and an apex.", "Accepts everyday words for flat, curved and the point."] }
+look_for = { en = ["Names the solid a right circular cone, even though it is shown upside down.", "Says it has one flat face, one curved surface and an apex.", "Accepts everyday words for flat, curved and the point.", "Classifies the cone with the solids that have a curved surface (not the solids whose faces are all flat) and explains that its side is curved."] }

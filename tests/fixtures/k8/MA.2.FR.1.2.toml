@@ -85,7 +85,7 @@ figure = { shape = [[0, 0], [4, 0], [4, 2], [0, 2]], sides = ["", "", "", ""] }
 text = { en = "Here is a rectangle. Cut it into 4 equal parts. Then cut a copy of it into 4 equal parts a different way. Tell how you know the parts in each cut are equal." }
 work = { en = "Draw both cuts in the same size of rectangle." }
 hints = { en = ["Cut it into 2 equal parts first.", "Try cutting each half again.", "For another way, try lines that go the other direction, or from corner to corner."] }
-look_for = { en = ["Divides the rectangle into 4 parts that look equal in size, using straight cuts.", "Shows a second cut of the same rectangle that is different from the first by more than a turn or a flip.", "Gives a reason the parts are equal, such as they fit on top of each other or they cover the same number of squares."] }
+look_for = { en = ["Cuts the rectangle into 4 parts that are equal in size.", "Shows a second cut into 4 equal parts that is truly different, and not the first one turned or flipped.", "Gives a reason for each of the two cuts, such as the parts fit on top of each other, cover the same number of squares, or are each half of a half. After cuts from corner to corner, half of a half is the reason to use, since the four triangles do not all fit on top of each other. Saying only that the parts are equal is not a reason."] }
 
 # Florida's cake.
 [[problem]]
@@ -97,4 +97,4 @@ figure = { shape = [[0, 0], [3, 0], [3, 3], [0, 3]], sides = ["", "", "", ""] }
 text = { en = "Kai says a square cake cut into 4 equal pieces must have 4 pieces that are squares. Draw a cut of this square into 4 equal pieces that are not squares, and tell Kai why the pieces are equal." }
 work = { en = "Draw your cuts on the square and write one sentence for Kai." }
 hints = { en = ["Equal means the same size, not the same shape.", "Try cutting from one side to the other in straight lines.", "Try cutting corner to corner."] }
-look_for = { en = ["Draws 4 pieces that are not squares, such as 4 strips or 4 triangles.", "Makes the pieces the same size, for example by cutting through the middle or by cutting both diagonals.", "Tells Kai that equal-sized parts of the same whole can have different shapes."] }
+look_for = { en = ["Draws 4 pieces that are not squares and are the same size, such as 4 strips or the 4 triangles made by cutting corner to corner both ways.", "Tells Kai why the pieces are equal, such as they fit on top of each other, or each one is half of a half of the cake."] }

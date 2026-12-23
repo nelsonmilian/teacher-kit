@@ -1,0 +1,120 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.3.2"]
+
+[title]
+en = "Building a two-way relative frequency table"
+
+# Correct a joint relative frequency found by subtracting.
+[[problem]]
+id = "joint-mistake"
+level = "practice"
+form = "mistake"
+answer = "1/10"
+show_as = "fraction"
+given = { total = 100, band = 40, sports = 35, pct = 25 }
+check = '''
+let both = given.band * given.pct / 100
+let tw = TwoWay([[both, given.band - both], [given.sports - both, given.total - given.band - given.sports + both]])
+tw.joint(0, 0)
+'''
+cross_check = 'relative_freq(given.band * given.pct, given.total * 100)'
+trap = 'relative_freq(given.band, given.total) - relative_freq(given.pct, 100)'
+text = { en = 'In a survey of {given.total} students, {given.band} play band and {given.sports} play sports. Of the band students, {given.pct}% also play sports. A student subtracts the conditional relative frequency from the marginal relative frequency and gets 0.15 for the joint relative frequency of playing both. Find the true joint relative frequency of playing both.' }
+work = { en = 'Decide how the conditional relative frequency uses the band students, then find the joint one.' }
+hints = { en = ['The joint relative frequency is the marginal times the conditional.', '40 out of 100 play band, and 25% of them also play sports.', 'Multiply 0.40 by 0.25 and simplify.'] }
+solution = { en = ['The joint relative frequency is 0.40 × 0.25 = 0.10.', 'The joint relative frequency of playing both is {}.'] }
+
+# Find a marginal relative frequency from a joint and a conditional.
+[[problem]]
+id = "marginal-missing"
+level = "practice"
+form = "missing"
+answer = "3/5"
+show_as = "fraction"
+given = { total = 100, both = 18, tablet = 40, cond = 30 }
+check = '''
+let laptop = given.both / (given.cond / 100)
+let tw = TwoWay([[given.both, laptop - given.both], [given.tablet - given.both, given.total - laptop - given.tablet + given.both]])
+tw.rowMarginal(0)
+'''
+cross_check = 'given.both / (given.cond * given.total / 100)'
+trap = 'relative_freq(given.tablet, given.total)'
+text = { en = 'In a survey of {given.total} students, {given.both} own both a laptop and a tablet, {given.tablet} own a tablet, and {given.cond}% of laptop owners also own a tablet. Fill in the blank with the marginal relative frequency of laptop owners: \(\square\).' }
+work = { en = 'Use the relationship joint = conditional × marginal and solve for the marginal.' }
+hints = { en = ['The joint relative frequency equals the conditional relative frequency times the marginal.', 'The joint is 0.18 and the conditional is 0.30.', 'Divide 0.18 by 0.30.'] }
+solution = { en = ['The marginal relative frequency of laptop owners is 0.18 ÷ 0.30 = 0.60.', 'The marginal relative frequency is {}.'] }
+
+# Complete the cell for neither.
+[[problem]]
+id = "neither-direct"
+level = "stretch"
+form = "direct"
+answer = "3/10"
+show_as = "fraction"
+given = { total = 200, band = 90, sports = 70, both = 20 }
+check = '''
+let tw = TwoWay([[given.both, given.band - given.both], [given.sports - given.both, given.total - given.band - given.sports + given.both]])
+tw.joint(1, 1)
+'''
+cross_check = 'relative_freq(given.total - given.band - given.sports + given.both, given.total)'
+trap = 'relative_freq(given.total - given.band - given.sports, given.total)'
+text = { en = 'In a survey of {given.total} students, {given.band} take art, {given.sports} take drama, and {given.both} take both. Find the joint relative frequency of students who take neither class.' }
+work = { en = 'Build the two-way table and find the neither cell out of the total.' }
+hints = { en = ['Subtract art and drama from the total, but add back the students counted in both.', 'The number who take neither is 200 − 90 − 70 + 20.', 'Divide that count by 200 and simplify.'] }
+solution = { en = ['The neither cell has 60 students out of 200.', 'The joint relative frequency of taking neither is {}.'] }
+
+# A reader judges a complete two-way relative frequency table.
+[[problem]]
+id = "construct-table"
+level = "stretch"
+form = "cases"
+open = true
+given = { bus = "0.6", lunch = "0.45", cond = "0.4" }
+check = '''
+let both = given.bus * given.cond
+keep("both", both, "decimal")
+keep("bus_only", given.bus - both, "decimal")
+keep("lunch_only", given.lunch - both, "decimal")
+keep("neither", 1 - given.bus - given.lunch + both, "decimal")
+'''
+text = { en = 'In a survey, the relative frequency of students who ride the bus is {given.bus}, and the relative frequency of students who buy lunch is {given.lunch}. Among bus riders, the conditional relative frequency of buying lunch is {given.cond}. Construct a complete two-way relative frequency table with rows for bus and no bus and columns for lunch and no lunch.' }
+work = { en = 'Find the joint relative frequencies, then fill all four cells so each row and column adds correctly.' }
+hints = { en = ['Find the joint relative frequency of bus and lunch first.', 'Use the marginals to fill bus only and lunch only.', 'The four cells must add to 1.'] }
+look_for = { en = ['Builds a labeled two-way relative frequency table with bus and no bus rows and lunch and no lunch columns.', 'Gives {kept.both} for bus and lunch, {kept.bus_only} for bus only, {kept.lunch_only} for lunch only and {kept.neither} for neither.', 'Checks that each row and column adds to its marginal and the four cells add to 1.'] }
+
+# A reader judges a tree diagram and the path used.
+[[problem]]
+id = "tree-diagram"
+level = "stretch"
+form = "direct"
+open = true
+given = { total = 100, swim = 60, compete = 30, pct = 25 }
+check = '''
+let both = given.swim * given.pct / 100
+let tw = TwoWay([[both, given.swim - both], [given.compete - both, given.total - given.swim - given.compete + both]])
+keep("both", tw.joint(0, 0))
+keep("swim_only", tw.joint(0, 1))
+'''
+text = { en = 'In a club of {given.total} members, {given.swim} swim and {given.compete} compete. Of the swimmers, {given.pct}% also compete. Draw a tree diagram for the two events and use it to find the joint relative frequency of swimming but not competing.' }
+work = { en = 'Draw the first branch for swimming, then the conditional branch for competing, and multiply along the path.' }
+hints = { en = ['The first branch uses the marginal relative frequency of swimming.', 'The second branch uses the conditional relative frequency of competing among swimmers.', 'Swimming but not competing is 0.60 times 0.75.'] }
+look_for = { en = ['Draws a tree diagram with a swimming branch and then competing or not competing branches.', 'Finds the joint relative frequency of both as {kept.both} and swimming only as {kept.swim_only}.', 'Explains that multiplying along the swimming-only path gives the joint relative frequency of swimming but not competing.'] }
+
+# A reader judges a survey design.
+[[problem]]
+id = "model-survey"
+level = "challenge"
+form = "cases"
+open = true
+given = { n = 80 }
+check = 'keep("n", given.n)'
+text = { en = 'Design a survey of {given.n} students that records two categorical variables. State the marginal and one conditional relative frequency you would compute, and explain how you would use them to build a two-way relative frequency table.' }
+work = { en = 'Choose two categorical questions, describe the table, and explain which relative frequencies you would compute.' }
+hints = { en = ['Choose two yes-or-no or category questions for each student.', 'A marginal describes one variable; a conditional describes one variable within a category of the other.', 'Use joint = conditional × marginal to fill the table cells.'] }
+look_for = { en = ['Names two categorical variables and describes how each of the {kept.n} students would be recorded.', 'States a marginal relative frequency and a conditional relative frequency that could be computed.', 'Explains how joint, marginal and conditional relative frequencies fit together in a two-way relative frequency table.'] }

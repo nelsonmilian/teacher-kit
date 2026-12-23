@@ -73,7 +73,7 @@ figure = { line_plot = [], scale = [0, 2], step = "1/4", title = "Leaf lengths (
 text = { en = "Ana's six leaves measure {given.a}, {given.b}, {given.c}, {given.a}, {given.b} and {given.a} inch. Show the lengths on this line plot with one X for each leaf." }
 work = { en = "Put an X above each length. Stack the repeats." }
 hints = { en = ["Find 1/2 on the number line.", "Each leaf gets its own X.", "Lengths that repeat stack up."] }
-look_for = { en = ["Puts three Xs above {given.a}, two above {given.b} and one above {given.c}, six marks in all.", "Stacks the repeated lengths above the same mark and places each X on its fraction of the scale.", "Does not leave out a repeat or mark a length that is not in the list."] }
+look_for = { en = ["Puts three Xs above {given.a}, two above {given.b} and one above {given.c}, six in all, with the repeats stacked.", "Uses the line as it is marked, in quarter inches, so the Xs for {given.b} are on their own mark and not in a space between two marks."] }
 
 # Make a line graph of money over time: Florida's own example.
 [[problem]]
@@ -94,7 +94,7 @@ level = "challenge"
 form = "cases"
 open = true
 figure = { table = [["Pencil", 1, 2, 3, 4, 5, 6], ["Length (in)", "", "", "", "", "", ""]], headers = "left" }
-text = { en = "Measure six pencils or crayons to the nearest quarter inch. Record each length in the table. Then say what you would do to show the data on a line plot." }
+text = { en = "Measure six pencils or crayons to the nearest quarter inch. Record each length in the table. Then say how you would mark the number line of a line plot for your data, and where the Xs would go." }
 work = { en = "Measure each object and write its length in the table." }
 hints = { en = ["Line up the end of the ruler with the end of the object.", "Read to the nearest quarter inch.", "Write every length, even if two are the same."] }
-look_for = { en = ["Records six lengths in the table, each in inches and to the nearest quarter inch.", "Keeps repeated lengths as separate entries.", "Says the lengths would go above a number line, one X for each object."] }
+look_for = { en = ["Records six lengths in the table, each in inches and to the nearest quarter inch. Two objects with the same length are two entries.", "Says how to mark the number line: in quarter inches, over all the lengths.", "Says to put one X above its length for each object, so a repeated length has a stack of Xs."] }

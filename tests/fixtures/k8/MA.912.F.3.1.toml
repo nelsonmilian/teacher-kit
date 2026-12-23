@@ -1,0 +1,55 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.3.1"]
+
+[title]
+en = "Combining linear and quadratic functions"
+
+[[problem]]
+id = "combine-values"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+let f = 2 * 2 + 3
+let g = 2 ^ 2 - 1
+keep("sum", f + g)
+keep("diff", f - g)
+keep("prod", f * g)
+keep("quot", f / g)
+'''
+text = { en = 'Let \(f(x) = 2x + 3\) and \(g(x) = x^{ 2 } - 1\). Write (f + g)(x), (f - g)(x) and (fg)(x) in simplified form, and write (f/g)(x) as a fraction. Find the value of each at x = 2. State the domain of f/g in inequality or set-builder notation.' }
+work = { en = 'Combine the expressions first, then substitute x = 2. For the domain, look at the denominator.' }
+hints = { en = ['f(2) = 7 and g(2) = 3.', 'Add, subtract, multiply and divide the two outputs.', 'The quotient is undefined where g(x) = \(x^{ 2 }\) - 1 equals 0.'] }
+look_for = { en = ['Writes \((f + g)(x) = x^{ 2 } + 2x + 2\), \((f - g)(x) = -x^{ 2 } + 2x + 4\), \((fg)(x) = 2x^{ 3 } + 3x^{ 2 } - 2x - 3\) and \((f/g)(x) = \frac{2x + 3}{x^{ 2 } - 1}\).', 'Finds (f + g)(2) = {kept.sum}, (f - g)(2) = {kept.diff}, (fg)(2) = {kept.prod} and (f/g)(2) = {kept.quot}.', 'States that x = 1 and x = -1 are excluded because g(x) = 0 there, and writes the domain in inequality or set-builder notation. Interval notation is also correct.'] }
+
+[[problem]]
+id = "domain-restriction"
+level = "stretch"
+form = "mistake"
+open = true
+check = '''
+keep("hole_y", 2 + 2)
+'''
+text = { en = 'A student simplifies (f/g)(x) for \(f(x) = x^{ 2 } - 4\) and \(g(x) = x - 2\) and writes (f/g)(x) = x + 2 with domain all real numbers. Explain the error, give the correct simplified expression with its domain, and describe the graph feature at the excluded value.' }
+work = { en = 'Factor the numerator, cancel only where the denominator is not zero, and state the excluded x-value.' }
+hints = { en = ['The denominator x - 2 is zero at x = 2.', 'Canceling is valid only for x ≠ 2.', 'The graph of y = x + 2 has a hole at the excluded x-value.'] }
+look_for = { en = ['Explains that the student ignored the excluded value x = 2 where g(x) = 0.', 'Gives (f/g)(x) = x + 2 for x ≠ 2, with domain x ≠ 2 or (-∞, 2) ∪ (2, ∞).', 'Describes a hole in the graph at (2, {kept.hole_y}), noting that the simplified line is missing that single point.'] }
+
+[[problem]]
+id = "context-combine"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("break", 120/15)
+'''
+text = { en = 'A company’s revenue for x items is \(R(x) = 20x\) dollars and its cost is \(C(x) = 5x + 120\) dollars. Write the profit function P(x) = R(x) - C(x), find the break-even number of items, and state a sensible domain for x in this context. Explain what the domain restriction means.' }
+work = { en = 'Subtract the cost function from the revenue function, solve for zero profit, and interpret the inputs.' }
+hints = { en = ['P(x) = 20x - (5x + 120).', 'Set P(x) = 0 to find the break-even point.', 'The number of items cannot be negative and is counted in whole items.'] }
+look_for = { en = ['Writes the profit function \(P(x) = 15x - 120\).', 'Finds the break-even number of items by solving 15x - 120 = 0 to get x = {kept.break}.', 'States a sensible domain such as x ≥ 0 or whole numbers x ≥ 0, and explains that negative items do not make sense and the model applies to nonnegative whole-item counts.'] }

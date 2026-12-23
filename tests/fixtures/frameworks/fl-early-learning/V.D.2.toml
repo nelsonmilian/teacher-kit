@@ -1,0 +1,71 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.D.2"]
+
+[title]
+en = "Describing and sorting shapes"
+
+[[problem]]
+id = "describe-flat"
+level = "practice"
+form = "direct"
+open = true
+figure = { pick = ["red triangle", "blue square", "green circle", "yellow rectangle"] }
+[problem.text]
+en = "Tell about the sides and corners of each shape."
+[problem.work]
+en = "Ask the child to describe each flat shape by its sides and corners."
+[problem.hints]
+en = ["Count the straight sides you can see.", "Count the corners where two sides meet.", "A circle has no straight sides and no corners."]
+[problem.look_for]
+en = ["Describes each flat shape by its sides and corners.", "Uses size, sides, or corners to tell the shapes apart."]
+
+[[problem]]
+id = "describe-solids"
+level = "stretch"
+form = "compare"
+open = true
+figure = { scene = [{ thing = "cube", at = [2, 1.2], size = 2 }, { thing = "sphere", at = [5, 1.4], size = 1.6 }, { thing = "cone", at = [8, 1.2], size = 2 }, { thing = "cylinder", at = [10.5, 1.2], size = 1.8 }], room = [12, 3.6] }
+[problem.text]
+en = "Tell how the solid shapes are alike and different."
+[problem.work]
+en = "Ask the child to compare the solid shapes by their faces, edges, and curves."
+[problem.hints]
+en = ["Look at which shapes can roll and which can stack.", "A cube has flat square faces.", "A sphere is round all over with no flat face."]
+[problem.look_for]
+en = ["Describes at least one feature of each solid shape.", "Compares solids by faces, edges, curves, or whether they roll or stack."]
+
+[[problem]]
+id = "sort-flat"
+level = "practice"
+form = "cases"
+open = true
+figure = { pick = ["red triangle", "blue circle", "small green triangle", "yellow square", "purple rectangle", "orange circle"] }
+[problem.text]
+en = "Sort the flat shapes by size, sides or corners."
+[problem.work]
+en = "Cut out the shapes, or point to the ones that go together, and say why each group belongs together."
+[problem.hints]
+en = ["Look for shapes of the same size.", "Look for shapes with three sides or four sides.", "Look for shapes with no straight sides."]
+[problem.look_for]
+en = ["Sorts the flat shapes into groups by size, sides, or corners.", "Explains the feature used for each group."]
+
+[[problem]]
+id = "sort-solids"
+level = "challenge"
+form = "most"
+open = true
+figure = { scene = [{ thing = "cube", at = [2, 1.2], size = 2 }, { thing = "sphere", at = [5, 1.4], size = 1.6 }, { thing = "cone", at = [8, 1.2], size = 2 }, { thing = "cylinder", at = [10.5, 1.2], size = 1.8 }], room = [12, 3.6] }
+[problem.text]
+en = "Which solid shapes can stack? Tell how you sorted them."
+[problem.work]
+en = "Ask the child to sort the solid shapes by whether they stack or roll and to explain the groups."
+[problem.hints]
+en = ["Look at the faces that could sit flat on a table.", "A sphere rolls and cannot stack.", "A cube, a cylinder, and a cone have flat faces."]
+[problem.look_for]
+en = ["Sorts the solids by whether they stack or roll.", "Names the feature used, such as flat faces or curved surfaces.", "Accepts any fair group: a cone sits on top but nothing stacks on it; a cylinder can stack and roll."]

@@ -170,5 +170,85 @@ pub fn check_pyramid_volume(base_area: &Ratio, height: &Ratio, volume: &Ratio) -
     (from_u128_pair(3, 1) * volume.clone()) == (base_area.clone() * height.clone())
 }
 
+/// Exact circle π-coefficient certificate:
+/// True when `radius > 0`, all fractions are valid, `circ_pi == 2 * radius` (C = circ_pi * π),
+/// and `area_pi == radius^2` (A = area_pi * π).
+pub fn check_circle_measure(radius: &Ratio, circ_pi: &Ratio, area_pi: &Ratio) -> bool {
+    if is_zero(&radius.bottom) || is_zero(&circ_pi.bottom) || is_zero(&area_pi.bottom) {
+        return false;
+    }
+    if !pos(radius) {
+        return false;
+    }
+    // Mutation site: replace `from_u128_pair(2, 1) * radius.clone()` with `radius.clone()`
+    // to drop the factor of 2 in circumference = 2*pi*r.
+    let circ_ok = (from_u128_pair(2, 1) * radius.clone()) == *circ_pi;
+    let area_ok = (radius.clone() * radius.clone()) == *area_pi;
+    circ_ok && area_ok
+}
+
+/// Exact right-cylinder π-coefficient certificate:
+/// True when `radius > 0`, `height > 0`, all fractions are valid,
+/// `vol_pi == radius^2 * height` (V = vol_pi * π), and
+/// `sa_pi == 2 * (radius^2 + radius * height)` (SA = sa_pi * π).
+pub fn check_cylinder_measure(
+    radius: &Ratio,
+    height: &Ratio,
+    vol_pi: &Ratio,
+    sa_pi: &Ratio,
+) -> bool {
+    if is_zero(&radius.bottom) || is_zero(&height.bottom) {
+        return false;
+    }
+    if is_zero(&vol_pi.bottom) || is_zero(&sa_pi.bottom) {
+        return false;
+    }
+    if !pos(radius) || !pos(height) {
+        return false;
+    }
+    let r2 = radius.clone() * radius.clone();
+    let vol_ok = (r2.clone() * height.clone()) == *vol_pi;
+    // Mutation site: replace `r2 + radius.clone() * height.clone()` with `radius.clone() * height.clone()`
+    // to drop the two circular bases from cylinder surface area.
+    let sa_ok = (from_u128_pair(2, 1) * (r2 + radius.clone() * height.clone())) == *sa_pi;
+    vol_ok && sa_ok
+}
+
+/// Exact right-cone volume π-coefficient certificate:
+/// True when `radius > 0`, `height > 0`, all fractions are valid, and
+/// `3 * vol_pi == radius^2 * height` (V = vol_pi * π).
+pub fn check_cone_volume_pi(radius: &Ratio, height: &Ratio, vol_pi: &Ratio) -> bool {
+    if is_zero(&radius.bottom) || is_zero(&height.bottom) || is_zero(&vol_pi.bottom) {
+        return false;
+    }
+    if !pos(radius) || !pos(height) {
+        return false;
+    }
+    // Mutation site: replace `from_u128_pair(3, 1) * vol_pi.clone()` with `vol_pi.clone()`
+    // to drop the 1/3 factor in cone volume.
+    (from_u128_pair(3, 1) * vol_pi.clone())
+        == ((radius.clone() * radius.clone()) * height.clone())
+}
+
+/// Exact sphere π-coefficient certificate:
+/// True when `radius > 0`, all fractions are valid,
+/// `3 * vol_pi == 4 * radius^3` (V = vol_pi * π), and
+/// `sa_pi == 4 * radius^2` (SA = sa_pi * π).
+pub fn check_sphere_measure(radius: &Ratio, vol_pi: &Ratio, sa_pi: &Ratio) -> bool {
+    if is_zero(&radius.bottom) || is_zero(&vol_pi.bottom) || is_zero(&sa_pi.bottom) {
+        return false;
+    }
+    if !pos(radius) {
+        return false;
+    }
+    let r2 = radius.clone() * radius.clone();
+    let r3 = r2.clone() * radius.clone();
+    // Mutation site: replace `from_u128_pair(3, 1) * vol_pi.clone()` with `from_u128_pair(2, 1) * vol_pi.clone()`
+    // to corrupt the 4/3 factor in sphere volume.
+    let vol_ok = (from_u128_pair(3, 1) * vol_pi.clone()) == (from_u128_pair(4, 1) * r3);
+    let sa_ok = (from_u128_pair(4, 1) * r2) == *sa_pi;
+    vol_ok && sa_ok
+}
+
 #[cfg(test)]
 mod tests;

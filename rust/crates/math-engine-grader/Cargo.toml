@@ -1,0 +1,13 @@
+[package]
+name = "math-engine-grader"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+math-engine-core = { path = "../math-engine-core" }
+num-bigint.workspace = true
+num-integer.workspace = true
+num-traits.workspace = true
+serde.workspace = true
+serde_json.workspace = true

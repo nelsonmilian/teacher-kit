@@ -1,0 +1,83 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 4
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["4.MD.3"]
+
+[title]
+en = "Area and perimeter of rectangles"
+
+[[problem]]
+id = "garden-area"
+level = "practice"
+form = "direct"
+answer = "48"
+unit = { en = "sq ft" }
+given = { l = 8, w = 6 }
+check = 'rect_area(given.l, given.w)'
+cross_check = 'given.l * given.w'
+trap = 'polygon_perimeter([given.l, given.w, given.l, given.w])'
+text = { en = "A rectangular garden is {given.l} feet long and {given.w} feet wide. What is its area in square feet?" }
+work = { en = "Find the area of the rectangle in square feet." }
+hints = { en = ["Area measures the space inside a rectangle.", "Multiply the length by the width.", "8 times 6 gives the area in square feet."] }
+solution = { en = ["The area is length times width: 8 × 6 = 48.", "The garden has an area of {} sq ft."] }
+
+[[problem]]
+id = "rug-perimeter"
+level = "practice"
+form = "direct"
+answer = "22"
+unit = { en = "ft" }
+given = { l = 7, w = 4 }
+check = 'polygon_perimeter([given.l, given.w, given.l, given.w])'
+cross_check = '2 * (given.l + given.w)'
+trap = 'rect_area(given.l, given.w)'
+text = { en = "A rectangular rug is {given.l} feet long and {given.w} feet wide. How many feet of fringe go around its perimeter?" }
+work = { en = "Find the distance around the outside of the rectangle." }
+hints = { en = ["Perimeter is the distance around the outside.", "A rectangle has two sides of 7 feet and two sides of 4 feet.", "Add 7 + 4 + 7 + 4."] }
+solution = { en = ["The perimeter is 2 × (7 + 4) = 2 × 11 = 22.", "The rug needs {} ft of fringe."] }
+
+[[problem]]
+id = "tile-mistake"
+level = "stretch"
+form = "mistake"
+answer = "60"
+unit = { en = "sq ft" }
+given = { l = 10, w = 6 }
+check = 'rect_area(given.l, given.w)'
+cross_check = 'given.l * given.w'
+trap = 'polygon_perimeter([given.l, given.w, given.l, given.w])'
+text = { en = "Maya says a rectangular patio {given.l} feet long and {given.w} feet wide has an area of 32 square feet because she added the side lengths. Find the correct area in square feet." }
+work = { en = "Find the area of the patio in square feet." }
+hints = { en = ["Adding all four sides finds perimeter, not area.", "Area is the number of square feet covering the inside.", "Multiply 10 by 6."] }
+solution = { en = ["Maya found the perimeter, 32 feet. The area is 10 × 6 = 60.", "The patio has an area of {} sq ft."] }
+
+[[problem]]
+id = "missing-width"
+level = "stretch"
+form = "missing"
+open = true
+given = { a = 72, w = 8 }
+check = 'keep("length", given.a / given.w)'
+text = { en = "A rectangular floor has an area of {given.a} square feet and a width of {given.w} feet. Write a multiplication equation with an unknown factor for the missing length, find the missing length in feet, and justify your answer by multiplying back." }
+work = { en = "Write the multiplication equation, find the missing length in feet, and check by multiplying back." }
+hints = { en = ["Area equals length times width: l × 8 = 72 (or 8 × ? = 72).", "What number times 8 makes 72?", "Divide 72 by 8, then multiply the length by 8 to verify the area is 72 sq ft."] }
+look_for = { en = ["Writes an unknown-factor multiplication equation such as l × 8 = 72 or 8 × ? = 72.", "Finds the missing length as {kept.length} ft with linear units (ft, not sq ft).", "Justifies the answer by multiplying back: {kept.length} × 8 = 72 sq ft."] }
+
+[[problem]]
+id = "area-explain"
+level = "stretch"
+form = "compare"
+open = true
+given = { l = 6, w = 4 }
+check = '''
+keep("area", rect_area(given.l, given.w))
+keep("perimeter", polygon_perimeter([given.l, given.w, given.l, given.w]))
+'''
+text = { en = "A rectangle is {given.l} m long and {given.w} m wide. Find both its area and its perimeter, and explain why area is measured in square meters while perimeter is measured in meters." }
+work = { en = "Find both measurements, then compare the units each measurement counts." }
+hints = { en = ["Area counts square units that cover the inside.", "Perimeter counts unit lengths around the outside.", "Multiply 6 by 4 for area and add all four sides for perimeter."] }
+look_for = { en = ["Finds the area as {kept.area} sq m and the perimeter as {kept.perimeter} m.", "Explains that area counts 2D square meters covering the interior, while perimeter counts 1D meter lengths along the boundary."] }

@@ -28,15 +28,15 @@ solution = { en = ['The neighboring tenths are 18.5 and 18.6.', '18.507 is below
 id = 'hundredths'
 level = 'practice'
 form = 'compare'
-answer = '18.51'
+answer = '0.01'
 given = { n = '18.507' }
-check = 'rounded(given.n, 1 / 100)'
-cross_check = 'floor(given.n / (1 / 100) + 1 / 2) * (1 / 100)'
-trap = 'floor(given.n / (1 / 100)) * (1 / 100)'
-text = { en = 'Which hundredth is closer to {given.n}, 18.50 or 18.51?' }
-work = { en = 'Show the two neighboring multiples of one hundredth.' }
-hints = { en = ['Find the nearest hundredth on each side.', 'The midpoint of 18.50 and 18.51 is 18.505.', '18.507 lies above it.'] }
-solution = { en = ['The midpoint of 18.50 and 18.51 is 18.505.', '18.507 lies above it. The rounded number is {}.'] }
+check = 'rounded(given.n, 1 / 100) - rounded(given.n, 1 / 10)'
+cross_check = 'floor(given.n / (1 / 100) + 1 / 2) * (1 / 100) - floor(given.n / (1 / 10) + 1 / 2) * (1 / 10)'
+trap = 'ceil(given.n / (1 / 10)) * (1 / 10) - rounded(given.n, 1 / 100)'
+text = { en = 'Round {given.n} to the nearest hundredth and to the nearest tenth. How much greater is the result rounded to the nearest hundredth than the result rounded to the nearest tenth?' }
+work = { en = 'Round {given.n} to each place value, then compare the two rounded numbers.' }
+hints = { en = ['18.507 is between 18.50 and 18.51, closer to 18.51.', '18.507 is between 18.5 and 18.6, closer to 18.5.', 'Find the difference between 18.51 and 18.5.'] }
+solution = { en = ['{given.n} rounds to 18.51 to the nearest hundredth and to 18.5 to the nearest tenth.', 'The difference is \(18.51 - 18.5 = {}\).'] }
 
 [[problem]]
 id = 'carry'

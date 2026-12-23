@@ -3,13 +3,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
+import { K, wasm, checkDrawn as checked } from "./helpers.mjs";
 const require = createRequire(import.meta.url);
-const K = require("../core.js");
 require("../themes.js");
 const Figures = require("../figures.js");
 const P = require("../pages.js");
-const wasm = await loadMathEngineWasm();
 
 const F = K.F;
 // The answer as the pack states it: its value, the form it is shown in and how it is written.
@@ -34,11 +32,6 @@ function packOf(problem, more = {}) {
 }
 const plain = (html) => html.replace(/<span[^>]*data-tex="([^"]*)"[^>]*>.*?<\/span>/g, (all, tex) => "⟦" + tex.replace(/&quot;/g, '"').replace(/&amp;/g, "&") + "⟧")
   .replace(/<br>/g, "⏎").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
-// The pack's answers worked out by the Rust engine, with what its page draws checked beside them, as a build does.
-function checked(pack) {
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  return K.withDrawn(results, K.drawnChecks(pack, results));
-}
 function key(problem, more, lang) {
   const pack = packOf(problem, more), results = checked(pack), result = results.find((one) => one.id === "p1"), found = P.fromChecks(results);
   const html = P.answerKey(pack, lang || pack.langs[0], found.traps, found.kept);
@@ -366,6 +359,7 @@ test("a language that writes 1.234,5 is read that way and printed that way", () 
   // The text is read the language's way: 2.500 is two thousand five hundred and 1,5 is one and a half.
   const steps = { text: "Ana da 2.500 pasos cada día. ¿Cuántos pasos da en 1,5 días?", answer: "3.750", check: "2500 * 1.5" };
   assert.deepEqual([key(steps, COMMA).ok, key(steps, COMMA).answer], ["ok", "3.750"]);
+  assert.equal(key({ ...steps, trap: "2500 + 5" }, COMMA).trap, "2.505");
   // Money, a percent, a list with semicolons and a number on a picture all go the same way.
   assert.equal(key({ text: "Un kilo cuesta 2,50 €. ¿Cuánto cuestan 1,5 kilos?", answer: "3,75 €", check: "2.50 * 1.5" }, COMMA).answer, "3,75 €");
   assert.equal(key({ text: "¿Qué parte de 40 es 3? En porcentaje.", answer: "7,5%", check: "3 / 40" }, COMMA).answer, "7,5%");
@@ -471,4 +465,63 @@ test("the checked answer alone, for a page that sets it into its own words, is t
   assert.equal(P.answerValue({ answer: "7/5", show_as: "mixed" }), '<span class="tex" data-tex="1\\frac{2}{5}">1 2/5</span>');
   assert.equal(P.answerValue({ answer: "$35" }), "$35");
   assert.equal(P.answerValue({ answer: "<b>" , show_as: "text" }), "&lt;b&gt;");
+});
+
+test("equation response enforces product form, original quantities, variable, and optional side while preserving ordinary equations", () => {
+  const Grader = require("../grader.js");
+  const OnScreen = require("../onscreen_draw.js");
+  assert.match(OnScreen.live("en").equation, /equivalent equation/i);
+  assert.match(OnScreen.live("es").equation, /ecuación equivalente/i);
+
+  const gradeFor = (answer, response, check = 'Equation(P("n") * 6, 24)') => {
+    const item = { id: "p1", text: { en: "Write the equation." }, answer, show_as: "math", check, ...(response ? { response } : {}) };
+    const pack = { checker: "dsl", langs: ["en"], grade: 3, problem: [item] };
+    const res = checked(pack).find((r) => r.id === "p1");
+    assert.equal(res.ok, true, JSON.stringify(res));
+    return (typed) => Grader.gradeTyped(item, typed, { language: "en", sourceLanguage: "en", result: res });
+  };
+
+  const rows = gradeFor("6n = 24", { kind: "equation", form: "product", variable: "n" });
+  for (const s of ["6n=24", "6*n=24", "n*6=24", "6 × n = 24", "n × 6 = 24", "6 · n = 24", "6 ⋅ n = 24", "6(n)=24", "(6)(n)=24", "24=6n"]) {
+    assert.equal(rows(s), "right", `rows accept ${s}`);
+  }
+  for (const s of ["n=4", "n=24/6", "n=\\frac{24}{6}", "12n=48", "6n-24=0", "6n=2*12", "6n=\\frac{48}{2}", "2*3*n=24", "1*6*n=24", "6n+0=24"]) {
+    assert.equal(rows(s), "equation", `rows form-reject ${s}`);
+  }
+  for (const s of ["24n=6", "6+n=24", "6m=24", "4", "6n<24"]) {
+    assert.equal(rows(s), "notYet", `rows wrong ${s}`);
+  }
+
+  const leftOnly = gradeFor("6n = 24", { kind: "equation", form: "product", variable: "n", side: "left" });
+  assert.equal(leftOnly("6n=24"), "right");
+  assert.equal(leftOnly("n*6=24"), "right");
+  assert.equal(leftOnly("24=6n"), "equation");
+
+  const plainEq = gradeFor("6n = 24", null);
+  for (const s of ["6n=24", "24=6n", "n=4", "12n=48"]) {
+    assert.equal(plainEq(s), "right", `ordinary Equation keeps equivalence for ${s}`);
+  }
+
+  // slope_intercept and proportional opt-in forms
+  const si = gradeFor("y = 2x + 3", { kind: "equation", form: "slope_intercept", variable: "y" }, 'Equation("y", 2 * P("x") + 3)');
+  for (const s of ["y = 2x + 3", "y = 3 + 2x", "2x + 3 = y", "y = (2x + 3)", "y = 2x - (-3)"]) assert.equal(si(s), "right", `si accept ${s}`);
+  for (const s of ["2x - y = -3", "y - 3 = 2x", "y = 2(x + 1.5)", "y = -(-3 - 2x)", "y = -(-2x - 3)"]) assert.equal(si(s), "equation", `si form-reject ${s}`);
+  assert.equal(si("y = 3x + 2"), "notYet");
+
+  const siSwap = gradeFor("y = -3x + 4", { kind: "equation", form: "slope_intercept", variable: "y" }, 'Equation("y", -3 * P("x") + 4)');
+  for (const s of ["y = -3x + 4", "y = 4 - 3x", "y = 4 - (3x)", "y = (-3)x + 4"]) assert.equal(siSwap(s), "right", `siSwap accept ${s}`);
+  for (const s of ["y = -(3x - 4)", "y = -(-4 + 3x)"]) assert.equal(siSwap(s), "equation", `siSwap form-reject ${s}`);
+
+  const siLeft = gradeFor("y = 3x - 2", { kind: "equation", form: "slope_intercept", variable: "y", side: "left" }, 'Equation("y", 3 * P("x") - 2)');
+  for (const s of ["y = 3x - 2", "y = -2 + 3x", "y = 3x + (-2)"]) assert.equal(siLeft(s), "right", `siLeft accept ${s}`);
+  for (const s of ["3x - y = 2", "3x - 2 = y", "y = -(2 - 3x)"]) assert.equal(siLeft(s), "equation", `siLeft form-reject ${s}`);
+
+  const prop = gradeFor("h = \\frac{1}{8}e", { kind: "equation", form: "proportional", variable: "h" }, 'Equation("h", P("e") / 8)');
+  for (const s of ["h = \\frac{1}{8}e", "h = e/8", "h = 0.125e", "h = 1/8 e"]) assert.equal(prop(s), "right", `prop accept ${s}`);
+  for (const s of ["e = 8h", "h = (2/16)e"]) assert.equal(prop(s), "equation", `prop form-reject ${s}`);
+  assert.equal(prop("h = 8e"), "notYet");
+
+  const plainSi = gradeFor("y = 2x + 3", null, 'Equation("y", 2 * P("x") + 3)');
+  assert.equal(plainSi("2x - y = -3"), "right");
+  assert.equal(plainSi("y = -(-3 - 2x)"), "right");
 });

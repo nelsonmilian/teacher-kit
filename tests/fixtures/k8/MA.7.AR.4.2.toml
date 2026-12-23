@@ -63,7 +63,7 @@ solution = { en = ["k = e ÷ h = 54 ÷ 6. Mo divided hours by dollars, which is 
 [[problem]]
 id = "gallons"
 level = "stretch"
-form = "backwards"
+form = "direct"
 answer = "1/30"
 unit = { en = "gallons per mile" }
 given = { miles = 150, gallons = 5 }

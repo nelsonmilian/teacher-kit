@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
+import { wasm, reportToKitResults } from "./helpers.mjs";
 const require = createRequire(import.meta.url);
-require("../core.js"); require("../themes.js");
+require("../themes.js");
+const Grader = require("../grader.js");
 const P = require("../pages.js");
-const wasm = await loadMathEngineWasm();
 
 const EXAMPLE = {
   answer: "1", unit: { en: "mile", es: "milla" }, check: "return F(2, 5).add(F(3, 5));",
@@ -278,12 +278,29 @@ test("a box with one layer shows only the bottom layer of cubes", () => {
   assert.deepEqual(labels(svg), ["3", "4", "5"]);
 });
 
-test("a box whose height the problem asks for is drawn open, with a question mark in place of the height", () => {
-  // A closed box drawn to scale would let a student measure the answer off the page.
+test("a box whose height the problem asks for is drawn dashed to its top, with a question mark bracketed over its height", () => {
+  // A box drawn solid and to scale would let a student measure the answer off the page.
   const [open] = drawings(sheet("en", boxed({ box: [4, 3, "?"], fill: "layer" })));
   assert.deepEqual(labels(open), ["3", "4", "?"]);
-  assert.ok(!open.includes('class="lid"'), "no top on a box of unknown height");
-  assert.ok(drawings(sheet("en", boxed({ box: [4, 3, 2] })))[0].includes('class="lid"'));
+  assert.ok(!open.includes('class="lid"') && open.includes('class="lid rise"') && open.includes('class="reach"'), "a dashed top, and a bracket beside it");
+  const known = drawings(sheet("en", boxed({ box: [4, 3, 2] })))[0];
+  assert.ok(known.includes('class="lid"') && !known.includes('class="reach"'));
+});
+
+test("a classic sheet's later pages say its title, a name and the page, in the sheet's language, and its room to work in can give", () => {
+  const html = sheet("en", PACK), css = /<style>([\s\S]*?)<\/style>/.exec(html)[1];
+  assert.ok(css.includes("@page kit-worksheet {") && css.includes("@page kit-worksheet:first {") && css.includes('counter(page) " / " counter(pages)') && css.includes("Name ____"));
+  assert.match(html, /<ol class="problems" data-page="7\.27 10\.1">/);
+  assert.ok(html.includes('class="work"') && !html.includes("data-fixed"));
+  const answers = key("en", PACK);
+  assert.ok(answers.includes("@page kit-key {") && !answers.includes("Name ____"));
+  // A sheet with a line of its own on each page has no second one, and a title cannot close the styles.
+  assert.ok(!sheet("en", { ...PACK, layout: { one_per_page: true } }).includes("@page kit-"));
+  const odd = sheet("en", { ...PACK, title: { en: 'a "b" </style><b>c' } });
+  assert.ok(!/content: "[^"]*</.test(odd) && odd.includes("\\22 b\\22 "));
+  // Room whose height the pack sets is never made shorter.
+  const set = { ...PACK, problem: PACK.problem.map((problem) => ({ ...problem, work_rows: 8 })) };
+  assert.ok(sheet("en", set).includes("data-fixed"));
 });
 
 test("the worked example and the key show the drawings too, once each even in two languages", () => {
@@ -384,6 +401,19 @@ test("the key says what to look for in an open problem, and that no program chec
 test("answers at a glance lists the answers a program worked out, under their own numbers", () => {
   const glance = key("en", { ...PACK, problem: [PACK.problem[0], OPEN, PACK.problem[1]] }).match(/<section class="glance">[\s\S]*?<\/section>/)[0];
   assert.deepEqual([...glance.matchAll(/<span class="num">(\d+)<\/span>/g)].map((m) => m[1]), ["1", "3"]);
+  assert.ok(glance.includes("See the page: 2"), glance);
+  const esGlance = key("es", { ...PACK, problem: [PACK.problem[0], OPEN, PACK.problem[1]] }).match(/<section class="glance">[\s\S]*?<\/section>/)[0];
+  assert.ok(esGlance.includes("Ver en la página: 2"), esGlance);
+  const multiSkip = key("en", { ...PACK, problem: [OPEN, OPEN, PACK.problem[0], OPEN, PACK.problem[1]] }).match(/<section class="glance">[\s\S]*?<\/section>/)[0];
+  assert.ok(multiSkip.includes("See the page: 1, 2, 4"), multiSkip);
+  const allChecked = key("en", PACK).match(/<section class="glance">[\s\S]*?<\/section>/)[0];
+  assert.ok(!allChecked.includes("glance-skip"), allChecked);
+  const htSkip = key("ht", {
+    ...HAITIAN,
+    words: { ht: { ...HAITIAN.words.ht, lookFor: "Sa pou w chèche", notChecked: "Pa tcheke." } },
+    problem: [HAITIAN.problem[0], { ...OPEN, text: { ht: "Eksplike." }, look_for: { ht: ["Yon bagay."] }, work: { ht: "Ekri." }, hints: { ht: ["A.", "B.", "C."] } }],
+  }).match(/<section class="glance">[\s\S]*?<\/section>/)[0];
+  assert.ok(!htSkip.includes("glance-skip"), htSkip);
 });
 
 test("both languages of an open problem are shown side by side", () => {
@@ -1065,7 +1095,7 @@ test("a sheet and its key name the version they are, where the pack has versions
 });
 
 test("an answer typed on screen is read as the kit reads a stated answer: the same value, written any usual way", () => {
-  const fits = (problem, typed) => Core.typedFits(problem, typed);
+  const fits = (problem, typed) => Grader.typedFits(problem, typed);
   assert.deepEqual(["84", " 84 ", "84.0", "85", ""].map((t) => fits({ answer: "84" }, t)), [true, true, true, false, false]);
   assert.deepEqual(["1 2/5", "7/5", "1.4"].map((t) => fits({ answer: "7/5", show_as: "mixed" }, t)), [true, true, true]);
   assert.deepEqual(["(2,3)", "(3, 2)"].map((t) => fits({ answer: "(2, 3)" }, t)), [true, false]);
@@ -1087,6 +1117,36 @@ test("a page for students has its worksheet alone, and on screen a box for each 
   assert.ok(P.sheetCss(P.themeOf(ENGLISH), undefined, undefined, { ...ENGLISH, on_screen: true }).includes(".kit-sheet .on-screen {"));
   assert.ok(!P.sheetCss(P.themeOf(ENGLISH), undefined, undefined, ENGLISH).includes("on-screen"));
   assert.deepEqual(O.hintsOf(ENGLISH.problem[0], "en").length, 3);
+  assert.ok(typeof O.live("en").enterAnswer === "string" && O.live("en").enterAnswer.trim().length > 0);
+  assert.ok(typeof O.live("es").enterAnswer === "string" && O.live("es").enterAnswer.trim().length > 0);
+  assert.notEqual(O.live("en").enterAnswer, O.live("es").enterAnswer);
+  assert.equal(O.live("en").numberFormat, "Number format");
+  assert.equal(O.live("es").numberFormat, "Formato de números");
+  assert.ok(typeof O.live("en").writtenIn === "string" && O.live("en").writtenIn.includes("{}"));
+  assert.ok(typeof O.live("es").writtenIn === "string" && O.live("es").writtenIn.includes("{}"));
+  const V = require("../view.js");
+  const biDiff = V.page({ ...ENGLISH, langs: ["en", "es"], numbers: { es: { decimal: "," } }, title: { en: "T", es: "T" },
+    example: { ...ENGLISH.example, text: { en: "2 + 3?", es: "¿2 + 3?" }, steps: { en: ["A", "{}"], es: ["A", "{}"] } },
+    problem: ENGLISH.problem.map((p) => ({ ...p, text: { en: p.text.en, es: p.text.en }, work: { en: p.work.en, es: p.work.en }, hints: { en: p.hints.en, es: p.hints.en }, solution: { en: p.solution.en, es: p.solution.en } })) },
+    [], {});
+  assert.deepEqual(biDiff.formats, [
+    { lang: "en", name: "English", sample: "1,234.5" },
+    { lang: "es", name: "Español", sample: "1.234,5" },
+  ]);
+  const biRev = V.page({ ...ENGLISH, langs: ["es", "en"], numbers: { es: { decimal: ",", thousands: " " } }, title: { en: "T", es: "T" },
+    example: { ...ENGLISH.example, text: { en: "2 + 3?", es: "¿2 + 3?" }, steps: { en: ["A", "{}"], es: ["A", "{}"] } },
+    problem: ENGLISH.problem.map((p) => ({ ...p, text: { en: p.text.en, es: p.text.en }, work: { en: p.work.en, es: p.work.en }, hints: { en: p.hints.en, es: p.hints.en }, solution: { en: p.solution.en, es: p.solution.en } })) },
+    [], {});
+  assert.deepEqual(biRev.formats, [
+    { lang: "es", name: "Español", sample: "1\u00a0234,5" },
+    { lang: "en", name: "English", sample: "1,234.5" },
+  ]);
+  const biSame = V.page({ ...ENGLISH, langs: ["en", "es"], title: { en: "T", es: "T" },
+    example: { ...ENGLISH.example, text: { en: "2 + 3?", es: "¿2 + 3?" }, steps: { en: ["A", "{}"], es: ["A", "{}"] } },
+    problem: ENGLISH.problem.map((p) => ({ ...p, text: { en: p.text.en, es: p.text.en }, work: { en: p.work.en, es: p.work.en }, hints: { en: p.hints.en, es: p.hints.en }, solution: { en: p.solution.en, es: p.solution.en } })) },
+    [], {});
+  assert.equal(biSame.formats, undefined);
+  assert.equal(V.page(ENGLISH, [], {}).formats, undefined);
 });
 
 test("orientation, book styles, frames, chapter opener pages, custom CSS and custom layout.js customize layout cleanly", () => {
@@ -1094,6 +1154,11 @@ test("orientation, book styles, frames, chapter opener pages, custom CSS and cus
   // Regular worksheet supports landscape orientation and custom CSS.
   const wsCss = P.sheetCss(P.themeOf(ENGLISH), "letter", { orientation: "landscape", css_text: ".kit-sheet .say { color: #222; }" });
   assert.match(wsCss, /@page \{ size: letter landscape;/);
+  assert.match(wsCss, /@media print \{ \.kit-sheet \.foot \{ break-before: avoid;/);
+  assert.ok(wsCss.includes(".kit-sheet[data-kind=key] .note { break-inside: avoid; }"));
+  assert.ok(wsCss.includes(".kit-sheet[data-kind=key]:not(.one-per-page) .note { margin-top: .02in; }"));
+  assert.ok(wsCss.includes(".kit-sheet[data-kind=key]:not(.one-per-page) .foot { margin-top: 0; }"));
+  assert.ok(wsCss.includes(".kit-sheet[data-kind=key]:not(.one-per-page) ol.problems > li.problem:last-child { padding-bottom: .1in; }"));
   assert.match(wsCss, /max-width: 11in;/);
   assert.ok(wsCss.includes(".kit-sheet .say { color: #222; }"));
   assert.ok(sheet("en", { ...ENGLISH, layout: { orientation: "landscape" } }).includes("landscape"));
@@ -1175,4 +1240,277 @@ test("one_per_page, work_space, numbered multi-examples and clickable standard l
   const lined = P.worksheet({ ...ENGLISH, layout: { work_space: "lined" } }, "en");
   assert.ok(lined.includes('class="work work-lined"'));
   assert.ok(!P.worksheet({ ...ENGLISH, citations: cites(["BAD"], [], { BAD: "javascript:alert(1)" }) }, "en").includes("javascript:"));
+});
+
+test("answer key suppresses the universal program-checked claim whenever any open task or open multipart part exists", () => {
+  const enConfirmed = "Every answer on this key was worked out by a program";
+  const esConfirmed = "Un programa calculó y comprobó cada respuesta de esta clave";
+  const enReminder = "The wording of the problems and the steps of each solution were not checked by a program. Read each one before you hand it out.";
+  const esReminder = "Ningún programa revisó la redacción de los problemas ni los pasos de cada solución. Lea cada uno antes de entregarlo.";
+  const htConfirmed = "Yon pwogram verifye chak repons.";
+  const htReminder = "Li redaksyon ak etap yo anvan ou bay li.";
+  const enNotChecked = "No program can check this one. Read the student's thinking.";
+  const esNotChecked = "Ningún programa puede revisar esta respuesta. Lea el razonamiento del estudiante.";
+  const htNotChecked = "Pa gen pwogram ki verifye sa.";
+
+  // Fully checked keys keep localized confirmed notice in en, es, both, and custom language (ht).
+  assert.ok(key("en").includes(enConfirmed));
+  assert.ok(key("es").includes(esConfirmed));
+  const checkedBoth = key("both");
+  assert.ok(checkedBoth.includes(enConfirmed) && checkedBoth.includes(esConfirmed));
+  assert.ok(key("ht", HAITIAN).includes(htConfirmed));
+
+  // 100% open packs suppress both confirmed and mixed reminder while preserving per-item notChecked (including one_per_page).
+  const openOnly = { ...PACK, example: false, problem: [OPEN] };
+  for (const [mode, confirmed, reminder, notChecked] of [
+    ["en", enConfirmed, enReminder, enNotChecked],
+    ["es", esConfirmed, esReminder, esNotChecked],
+  ]) {
+    const k = key(mode, openOnly);
+    assert.ok(!k.includes(confirmed), mode);
+    assert.ok(!k.includes(reminder), mode);
+    assert.ok(k.includes(notChecked), mode);
+  }
+  const openBoth = key("both", openOnly);
+  assert.ok(!openBoth.includes(enConfirmed) && !openBoth.includes(esConfirmed));
+  assert.ok(!openBoth.includes(enReminder) && !openBoth.includes(esReminder));
+  assert.ok(openBoth.includes(enNotChecked) && openBoth.includes(esNotChecked));
+
+  const openOnePerPage = key("en", { ...openOnly, layout: { one_per_page: true } });
+  assert.ok(!openOnePerPage.includes(enConfirmed) && !openOnePerPage.includes(enReminder));
+  assert.ok(openOnePerPage.includes(enNotChecked));
+
+  // All-open multipart problem suppresses both confirmed and mixed reminder.
+  const multiAllOpen = {
+    ...PACK,
+    problem: [{
+      id: "ao1",
+      level: "practice",
+      text: { en: "Explain both.", es: "Explica ambos." },
+      work: { en: "Show work.", es: "Muestra trabajo." },
+      hints: { en: ["A.", "B.", "C."], es: ["A.", "B.", "C."] },
+      solution: { en: ["Done."], es: ["Listo."] },
+      part: [
+        { id: "ao1.a", open: true, text: { en: "First.", es: "Primero." }, look_for: { en: ["One."], es: ["Uno."] } },
+        { id: "ao1.b", open: true, text: { en: "Second.", es: "Segundo." }, look_for: { en: ["Two."], es: ["Dos."] } },
+      ],
+    }],
+  };
+  const allOpenMultiKey = key("both", multiAllOpen);
+  assert.ok(!allOpenMultiKey.includes(enConfirmed) && !allOpenMultiKey.includes(esConfirmed));
+  assert.ok(!allOpenMultiKey.includes(enReminder) && !allOpenMultiKey.includes(esReminder));
+
+  const openHt = {
+    ...HAITIAN,
+    example: false,
+    words: { ht: { ...HAITIAN.words.ht, lookFor: "Sa pou w chèche", notChecked: htNotChecked } },
+    problem: [{ ...OPEN, text: { ht: "Eksplike." }, look_for: { ht: ["Yon bagay."] }, work: { ht: "Ekri." }, hints: { ht: ["A.", "B.", "C."] } }],
+  };
+  const openHtKey = key("ht", openHt);
+  assert.ok(!openHtKey.includes(htConfirmed));
+  assert.ok(openHtKey.includes(htNotChecked));
+
+  // Mixed custom-language pack works both without and with optional confirmedMixed.
+  const mixedHtBase = {
+    ...HAITIAN,
+    words: { ht: { ...HAITIAN.words.ht, lookFor: "Sa pou w chèche", notChecked: htNotChecked } },
+    problem: [
+      HAITIAN.problem[0],
+      { ...OPEN, text: { ht: "Eksplike." }, look_for: { ht: ["Yon bagay."] }, work: { ht: "Ekri." }, hints: { ht: ["A.", "B.", "C."] } },
+    ],
+  };
+  const mixedHtNoReminder = key("ht", mixedHtBase);
+  assert.ok(!mixedHtNoReminder.includes(htConfirmed));
+  assert.ok(mixedHtNoReminder.includes(htNotChecked));
+  const mixedHtWithReminder = key("ht", { ...mixedHtBase, words: { ht: { ...mixedHtBase.words.ht, confirmedMixed: htReminder } } });
+  assert.ok(!mixedHtWithReminder.includes(htConfirmed));
+  assert.ok(mixedHtWithReminder.includes(htReminder));
+
+  // Mixed packs (checked + open) suppress confirmed AND keep the wording/steps reminder + notChecked.
+  for (const [mode, confirmed, reminder, notChecked] of [
+    ["en", enConfirmed, enReminder, enNotChecked],
+    ["es", esConfirmed, esReminder, esNotChecked],
+  ]) {
+    const k = key(mode, withOpen);
+    assert.ok(!k.includes(confirmed), mode);
+    assert.ok(k.includes(reminder), mode);
+    assert.ok(k.includes(notChecked), mode);
+  }
+  const mixedBoth = key("both", withOpen);
+  assert.ok(!mixedBoth.includes(enConfirmed) && !mixedBoth.includes(esConfirmed));
+  assert.ok(mixedBoth.includes(enReminder) && mixedBoth.includes(esReminder));
+  assert.ok(mixedBoth.includes(enNotChecked) && mixedBoth.includes(esNotChecked));
+
+  // Multipart problem where parent is NOT open but one sub-part is open suppresses confirmed AND keeps reminder.
+  const multiWithOpenPart = {
+    ...PACK,
+    problem: [
+      {
+        id: "m1",
+        level: "practice",
+        text: { en: "Use the fraction.", es: "Usa la fracción." },
+        work: { en: "Show work.", es: "Muestra trabajo." },
+        hints: { en: ["A.", "B.", "C."], es: ["A.", "B.", "C."] },
+        solution: { en: ["Done: {}."], es: ["Listo: {}."] },
+        part: [
+          {
+            id: "m1.a",
+            answer: "1/2",
+            check: "return F(1, 2);",
+            text: { en: "Compute half.", es: "Calcula la mitad." },
+          },
+          {
+            id: "m1.b",
+            open: true,
+            text: { en: "Explain why.", es: "Explica por qué." },
+            look_for: { en: ["Gives a reason."], es: ["Da una razón."] },
+          },
+        ],
+      },
+    ],
+  };
+  for (const [mode, confirmed, reminder, notChecked] of [
+    ["en", enConfirmed, enReminder, enNotChecked],
+    ["es", esConfirmed, esReminder, esNotChecked],
+  ]) {
+    const k = key(mode, multiWithOpenPart);
+    assert.ok(!k.includes(confirmed), mode);
+    assert.ok(k.includes(reminder), mode);
+    assert.ok(k.includes(notChecked), mode);
+  }
+  const multiBoth = key("both", multiWithOpenPart);
+  assert.ok(!multiBoth.includes(enConfirmed) && !multiBoth.includes(esConfirmed));
+  assert.ok(multiBoth.includes(enReminder) && multiBoth.includes(esReminder));
+  assert.ok(multiBoth.includes(enNotChecked) && multiBoth.includes(esNotChecked));
+});
+
+test("view.js keyNote and allOk match whether tasks are checked, mixed, open, or open multipart", () => {
+  const V = require("../view.js");
+  const enKeyAll = "Every answer here was worked out by code and matched when this page was built.";
+  const enAllOk = "Every answer was worked out by code and matched.";
+  const esKeyAll = "Un programa calculó y comprobó cada respuesta al crear esta página.";
+  const esAllOk = "Un programa calculó y comprobó cada respuesta.";
+
+  const okResults = (pack) => pack.problem.map((p) => ({ id: p.id, ok: true, ...(p.open ? { open: true } : {}) }));
+  const doubtResults = (pack) => pack.problem.map((p, i) => ({ id: p.id, ok: true, ...(p.open ? { open: true } : {}), ...(i === 0 ? { doubts: ["check me"] } : {}) }));
+
+  // 100% checked pack keeps universal notes in en, es, and both.
+  const checkedView = V.page(PACK, okResults(PACK), {});
+  assert.ok(checkedView.modes.en.key.includes(enKeyAll));
+  assert.ok(checkedView.modes.en.checks.includes(enAllOk));
+  assert.ok(checkedView.modes.es.key.includes(esKeyAll));
+  assert.ok(checkedView.modes.es.checks.includes(esAllOk));
+  assert.ok(checkedView.modes.both.key.includes(enKeyAll));
+  assert.ok(checkedView.modes.both.checks.includes(enAllOk));
+
+  // 100% open pack uses keyNoteOpen / allOkOpen and omits universal claims.
+  const openOnly = { ...PACK, example: false, problem: [OPEN] };
+  const openView = V.page(openOnly, okResults(openOnly), {});
+  assert.ok(openView.modes.en.key.includes("No answer on this key was checked by code. Read the student's thinking."));
+  assert.ok(openView.modes.en.checks.includes("All tasks on this page are open: no answer was checked by code."));
+  assert.ok(!openView.modes.en.key.includes(enKeyAll) && !openView.modes.en.checks.includes(enAllOk));
+  assert.ok(openView.modes.es.key.includes("Ningún programa revisó las respuestas de esta clave. Lea el razonamiento del estudiante."));
+  assert.ok(openView.modes.es.checks.includes("Todas las tareas de esta página son abiertas: ningún programa comprobó ninguna respuesta."));
+  assert.ok(!openView.modes.es.key.includes(esKeyAll) && !openView.modes.es.checks.includes(esAllOk));
+  assert.ok(openView.modes.both.key.includes("No answer on this key was checked by code."));
+  assert.ok(!openView.modes.both.key.includes(enKeyAll) && !openView.modes.both.checks.includes(enAllOk));
+
+  // Mixed pack (checked + open) uses keyNoteMixed / allOkMixed and preserves lookKey on doubts.
+  const mixedView = V.page(withOpen, okResults(withOpen), {});
+  assert.ok(mixedView.modes.en.key.includes("Checked answers on this key were worked out by code when this page was built. Open tasks were not checked by code"));
+  assert.ok(mixedView.modes.en.checks.includes("Every checked answer was worked out by code and matched. Open tasks have no answer to check."));
+  assert.ok(!mixedView.modes.en.key.includes(enKeyAll) && !mixedView.modes.en.checks.includes(enAllOk));
+  assert.ok(mixedView.modes.es.key.includes("Un programa calculó las respuestas comprobadas de esta clave al crear esta página. Ningún programa revisó las tareas abiertas"));
+  assert.ok(mixedView.modes.es.checks.includes("Un programa calculó y comprobó cada respuesta comprobable. Las tareas abiertas no tienen respuesta para comprobar."));
+  assert.ok(!mixedView.modes.es.key.includes(esKeyAll) && !mixedView.modes.es.checks.includes(esAllOk));
+  assert.ok(mixedView.modes.both.key.includes("Open tasks were not checked by code"));
+  assert.ok(!mixedView.modes.both.key.includes(enKeyAll));
+
+  const mixedDoubt = V.page(withOpen, doubtResults(withOpen), {});
+  assert.ok(mixedDoubt.modes.en.key.includes("kit-sheet-note kit-look"));
+  assert.ok(mixedDoubt.modes.en.key.includes("Look again before you use this key."));
+
+  // Multipart problem with one checked part and one open sub-part uses keyNoteMixed / allOkMixed.
+  const multiWithOpenPart = {
+    ...PACK,
+    problem: [{
+      id: "m1", level: "practice",
+      text: { en: "Use the fraction.", es: "Usa la fracción." },
+      work: { en: "Show work.", es: "Muestra trabajo." },
+      hints: { en: ["A.", "B.", "C."], es: ["A.", "B.", "C."] },
+      solution: { en: ["Done: {}."], es: ["Listo: {}."] },
+      part: [
+        { id: "m1.a", answer: "1/2", check: "return F(1, 2);", text: { en: "Compute half.", es: "Calcula la mitad." } },
+        { id: "m1.b", open: true, text: { en: "Explain why.", es: "Explica por qué." }, look_for: { en: ["Gives a reason."], es: ["Da una razón."] } },
+      ],
+    }],
+  };
+  const multiView = V.page(multiWithOpenPart, [{ id: "m1.a", ok: true }, { id: "m1.b", ok: true, open: true }], {});
+  assert.ok(multiView.modes.en.key.includes("Open tasks were not checked by code"));
+  assert.ok(multiView.modes.en.checks.includes("Open tasks have no answer to check."));
+  assert.ok(!multiView.modes.en.key.includes(enKeyAll) && !multiView.modes.en.checks.includes(enAllOk));
+  assert.ok(multiView.modes.es.key.includes("Ningún programa revisó las tareas abiertas"));
+  assert.ok(!multiView.modes.es.key.includes(esKeyAll) && !multiView.modes.es.checks.includes(esAllOk));
+  assert.ok(multiView.modes.both.key.includes("Open tasks were not checked by code"));
+  assert.ok(!multiView.modes.both.key.includes(enKeyAll));
+});
+
+test("visual-fixes-1: localized Spanish pattern answers, classic closing wrapper, book look_for on checked picture, and work_rows", () => {
+  // H1: Spanish pattern key translates color/size/shape while English stays unchanged and SVG still draws blue square.
+  const pat = {
+    ...YOUNG,
+    problem: [
+      { ...YOUNG.problem[2], id: "next", answer: "blue square", check: "var p = figure.pattern; return p[p.indexOf('?') - 2];",
+        figure: { pattern: ["red circle", "blue square", "red circle", "?"] } },
+      { ...YOUNG.problem[2], id: "star", answer: "red star", check: "return 'red star';",
+        figure: { pattern: ["red star", "blue circle", "?"] } },
+      { ...YOUNG.problem[2], id: "small", answer: "small yellow triangle", check: "return 'small yellow triangle';",
+        figure: { pattern: ["small yellow triangle", "red circle", "?"] } },
+    ],
+  };
+  const esKey = key("es", pat);
+  assert.ok(esKey.includes("Respuesta: cuadrado azul"), esKey);
+  assert.ok(esKey.includes("Respuesta: estrella roja"), esKey);
+  assert.ok(esKey.includes("Respuesta: triángulo amarillo pequeño"), esKey);
+  assert.ok(esKey.includes("cuadrado azul") && !esKey.includes("blue square"), "no English answer on Spanish key");
+  assert.ok(esKey.includes("c-blue"), "pattern SVG still draws blue square");
+  const enKey = key("en", pat);
+  assert.ok(enKey.includes("Answer: blue square"), enKey);
+  const bothKey = key("both", pat);
+  assert.ok(bothKey.includes("blue square / cuadrado azul"), bothKey);
+
+  // H4(a): Classic layout attaches closing notice and footer inside the last <li class="problem">.
+  const classicKey = key("en", PACK);
+  assert.equal((classicKey.match(/<div class="sheet-close">/g) || []).length, 1);
+  assert.ok(classicKey.indexOf('<div class="sheet-close">') < classicKey.lastIndexOf("</li>\n</ol>"), "closing sits inside last problem");
+  assert.ok(classicKey.split('<div class="sheet-close">')[1].includes("worked out by a program"));
+  assert.ok(classicKey.split('<div class="sheet-close">')[1].includes('<footer class="foot">'));
+  const classicWs = sheet("en", PACK);
+  assert.equal((classicWs.match(/<div class="sheet-close">/g) || []).length, 1);
+  assert.ok(classicWs.indexOf('<div class="sheet-close">') < classicWs.lastIndexOf("</li>\n</ol>"));
+  // One-per-page and drill keys stay unchanged.
+  assert.ok(!key("en", { ...PACK, layout: { one_per_page: true } }).includes("sheet-close"));
+  const drillPack = { grade: 4, sheet: "drill", minutes: 3, langs: ["en"], title: { en: "Facts" },
+    problem: [{ id: "f1", answer: "6", check: "return 6;", text: { en: "2 × 3" } }] };
+  assert.ok(!P.answerKey(drillPack, "en").includes("sheet-close"));
+
+  // M12: Non-open book problem with look_for prints its look_for note in the answer grid.
+  const bookWithLook = {
+    ...BOOK,
+    problem: [{
+      id: "duck_place",
+      answer: "4",
+      check: "return 4;",
+      figure: { pick: ["big cat", "big dog", "big bunny", "big duck"], mark: "circle" },
+      text: { en: "Circle the duck. Is it first, second, third or fourth?", es: "Encierra el pato. ¿Es primero, segundo, tercero o cuarto?" },
+      look_for: { en: ["The duck is fourth."], es: ["El pato es el cuarto."] },
+    }],
+  };
+  const bEn = bookPages(sheet("en", bookWithLook));
+  const bAns = bEn[bEn.length - 1].html;
+  assert.ok(bAns.includes("The duck is fourth."), bAns);
+
+  // L13: work_rows sets --space to work_rows * 0.25in on gridded worksheets.
+  const tall = { ...PACK, problem: [{ ...PACK.problem[0], work_rows: 12 }] };
+  assert.ok(sheet("en", tall).includes("--space: 3in"), "12 rows = 3in");
 });

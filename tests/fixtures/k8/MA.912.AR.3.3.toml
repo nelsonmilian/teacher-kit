@@ -1,0 +1,122 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.3.3"]
+
+[title]
+en = "Quadratic inequalities in one variable"
+
+# Solve x^2 - k > 0.
+[[problem]]
+id = "outside-rays"
+level = "practice"
+form = "direct"
+answer = "x < -3 or x > 3"
+show_as = "math"
+given = { k = 9 }
+check = '''
+let roots = P(1, 0, 0 - given.k).roots()
+P("x").where("<", roots[0]).or(P("x").where(">", roots[1]))
+'''
+cross_check = 'P("x").where("<", 0 - sqrt(given.k)).or(P("x").where(">", sqrt(given.k)))'
+trap = 'P("x").where(">", 0 - sqrt(given.k)).and(P("x").where("<", sqrt(given.k)))'
+text = { en = 'Solve \(x^2 - {given.k} > 0\) over the real numbers. Write the solution as a compound inequality.' }
+work = { en = 'Find the roots of the boundary quadratic and determine which intervals make the expression positive.' }
+hints = { en = ['The boundary equation is x² = 9.', 'The roots are -3 and 3.', 'The parabola opens upward, so it is positive outside the roots.'] }
+solution = { en = ['The boundary roots are -3 and 3, and the expression is positive outside them.', 'The solution is {}.'] }
+
+# Solve x^2 - bx + c <= 0.
+[[problem]]
+id = "inside-interval"
+level = "practice"
+form = "missing"
+answer = "1 <= x <= 3"
+show_as = "math"
+given = { b = 4, c = 3 }
+check = '''
+let roots = P(1, 0 - given.b, given.c).roots()
+P("x").where(">=", roots[0]).and(P("x").where("<=", roots[1]))
+'''
+cross_check = '''
+let d = given.b * given.b - 2 * 2 * given.c
+P("x").where(">=", (given.b - sqrt(d)) / 2).and(P("x").where("<=", (given.b + sqrt(d)) / 2))
+'''
+trap = '''
+let roots = P(1, 0 - given.b, given.c).roots()
+P("x").where(">", roots[0]).and(P("x").where("<", roots[1]))
+'''
+text = { en = 'Solve \(x^2 - {given.b}x + {given.c} \le 0\) over the real numbers. Write the solution as a compound inequality: \(\square\).' }
+work = { en = 'Find the roots of the boundary quadratic, then take the interval where the upward parabola is at or below zero.' }
+hints = { en = ['Factor x² - 4x + 3 as (x - 1)(x - 3).', 'The boundary roots are 1 and 3.', 'An upward parabola is below zero between its roots, with endpoints included.'] }
+solution = { en = ['The roots are 1 and 3, and the parabola is at or below zero between them.', 'The solution is {}.'] }
+
+# Diagnose choosing the inside interval for >= 0.
+[[problem]]
+id = "wrong-side-mistake"
+level = "stretch"
+form = "mistake"
+answer = "x <= 1 or x >= 5"
+show_as = "math"
+given = { b = 6, c = 5 }
+check = '''
+let roots = P(1, 0 - given.b, given.c).roots()
+P("x").where("<=", roots[0]).or(P("x").where(">=", roots[1]))
+'''
+cross_check = '''
+let d = given.b * given.b - 2 * 2 * given.c
+P("x").where("<=", (given.b - sqrt(d)) / 2).or(P("x").where(">=", (given.b + sqrt(d)) / 2))
+'''
+trap = '''
+let roots = P(1, 0 - given.b, given.c).roots()
+P("x").where(">=", roots[0]).and(P("x").where("<=", roots[1]))
+'''
+text = { en = 'A student solves \(x^2 - {given.b}x + {given.c} \ge 0\) and incorrectly writes \(1 \le x \le 5\) by keeping the inside interval. Find the correct solution.' }
+work = { en = 'Find the boundary roots and decide where the upward parabola is at or above zero.' }
+hints = { en = ['The roots are 1 and 5.', 'The parabola opens upward, so it is positive outside the roots.', 'Include the endpoints because the inequality is >= 0.'] }
+solution = { en = ['The parabola is at or above zero outside the roots 1 and 5.', 'The correct solution is {}.'] }
+
+# Write a quadratic inequality from a story.
+[[problem]]
+id = "write-story"
+level = "stretch"
+form = "cases"
+open = true
+given = { area = 24, diff = 2 }
+check = '''
+let d = given.diff * given.diff + 2 * 2 * given.area
+keep("pos", (0 - given.diff + sqrt(d)) / 2)
+keep("neg", (0 - given.diff - sqrt(d)) / 2)
+'''
+text = { en = 'A rectangular garden has area at least {given.area} square meters. Its length is {given.diff} meters more than its width w. Write a quadratic inequality for w, solve it, and explain why one part of the solution is rejected in context.' }
+work = { en = 'Write the area inequality, solve the boundary quadratic, and reject the negative width interval.' }
+hints = { en = ['Area is w(w + 2), and it must be at least 24.', 'Solve w² + 2w - 24 >= 0.', 'A width cannot be negative, so keep only the positive interval.'] }
+look_for = { en = ['Writes w(w + {given.diff}) >= {given.area}, or the equivalent quadratic inequality, and finds the boundary roots.', 'Solves to w >= {kept.pos} or w <= {kept.neg}, then rejects the negative width interval.', 'States that the width must be at least {kept.pos} meters and explains why the other interval does not make sense.'] }
+
+# Graph the solution of a quadratic inequality.
+[[problem]]
+id = "graph-solution"
+level = "practice"
+form = "direct"
+open = true
+given = { k = 9 }
+check = 'keep("r", sqrt(given.k))'
+figure = { line = [-6, 6], step = 1, labels = "all" }
+text = { en = 'Graph the solution of \(x^2 - {given.k} > 0\) on the number line. Mark the endpoints and shade the solution set.' }
+work = { en = 'Find the boundary roots and shade the parts of the number line that satisfy the inequality.' }
+hints = { en = ['Find the roots of x² = 9.', 'The inequality is strict, so use open circles.', 'The solution is outside the two roots.'] }
+look_for = { en = ['Marks open circles at {kept.r} and its opposite on the number line.', 'Shades the two rays outside the endpoints.', 'Shows the same solution set as x < -{kept.r} or x > {kept.r}.'] }
+
+# Explain symbols and interval notation.
+[[problem]]
+id = "notation-explain"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'The inequality \(x^2 - 2x - 8 \ge 0\) has solution \(x \le -2\) or \(x \ge 4\). Explain how to write this solution in interval notation, why both endpoints are included, and why the solution is not the interval between the roots.' }
+work = { en = 'Translate the compound inequality into interval notation and explain the endpoints and the direction.' }
+hints = { en = ['A solution less than or equal to -2 is a ray to the left.', 'A solution greater than or equal to 4 is a ray to the right.', 'The parabola opens upward and is nonnegative outside its roots.'] }
+look_for = { en = ['Writes the solution in interval notation as \((-\infty, -2] \cup [4, \infty)\).', 'Explains that the endpoints are included because the inequality is greater than or equal to zero.', 'Explains that the upward parabola is nonnegative outside the roots, not between them.'] }

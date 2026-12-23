@@ -43,7 +43,7 @@ solution = { en = ['\(18 = 2 \times 3 \times 3\), so \(36 = 2 \times 2 \times 3 
 [[problem]]
 id = "prime-power"
 level = "practice"
-form = "missing"
+form = "direct"
 answer = '2^{5}'
 show_as = "math"
 given = { n = 32 }

@@ -46,7 +46,7 @@ solution = { en = ["Going back 10 months at 0.21 feet per month takes off 2.1 fe
 [[problem]]
 id = "temperature"
 level = "stretch"
-form = "compare"
+form = "direct"
 answer = "9/5"
 show_as = "fraction"
 given = { c1 = 10, f1 = 50, c2 = 30, f2 = 86 }

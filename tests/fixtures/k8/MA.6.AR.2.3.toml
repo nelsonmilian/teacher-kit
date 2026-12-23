@@ -72,10 +72,11 @@ id = "write-mult"
 level = "practice"
 form = "direct"
 open = true
+check = 'keep("cost", 4 * 7)'
 text = { en = 'Four friends share the cost of a gift equally. Each friend pays $7. Let \(c\) be the total cost. Write an equation for the story, solve it, and tell what the solution means.' }
-work = { en = "Write the equation, solve it with an inverse operation, and check by substituting." }
+work = { en = "Write the equation, solve it, then say what the number is in the story." }
 hints = { en = ["What is divided among the four friends?", "Division by 4 is undone by multiplying by 4.", "Put your answer back into the equation to check."] }
-look_for = { en = ["Writes an equation that matches the story, such as c/4 = 7 (or 7 = c/4), with c the total cost.", "Solves by the inverse operation, multiplying both sides by 4, and finds a total that is four times one share.", "Checks that the solution works in the equation and says the answer is the cost of the whole gift, not one share."] }
+look_for = { en = ['Writes an equation that matches the story, such as \(c \div 4 = 7\), \(7 = c \div 4\) or \(4 \cdot 7 = c\), with c the total cost.', 'Solves it and gets {kept.cost}: by multiplying both sides by 4, or by working out \(4 \cdot 7\) if c is already alone.', "Says that the solution is the cost of the whole gift, {kept.cost} dollars, and not one friend's share."] }
 
 [[problem]]
 id = "bar-model"
@@ -95,4 +96,4 @@ open = true
 text = { en = 'Jo says that the equation \(\frac{x}{0} = 5\) has the solution \(x = 0\). Explain why this equation has no meaning, and write one equation of the form \(\frac{x}{p} = q\) with \(p \ne 0\) that has an integer solution.' }
 work = { en = "Think about what division by 0 would mean, then write your own equation and solve it." }
 hints = { en = ["Can you share something among 0 groups?", "If x divided by p equals q, what do you get by multiplying q by p?", "Pick p and q first, then find x."] }
-look_for = { en = ["Explains that dividing by 0 is not defined, so x/0 = 5 cannot be solved.", "Writes a valid equation x/p = q with p not 0 and solves it by multiplying both sides by p.", "Checks that the integer solution works in the equation."] }
+look_for = { en = ["Explains that dividing by 0 is not defined, so x/0 = 5 cannot be solved.", "Writes a valid equation x/p = q with p not 0, and gives its integer solution, which is p times q. Solving steps and a check need not be shown."] }

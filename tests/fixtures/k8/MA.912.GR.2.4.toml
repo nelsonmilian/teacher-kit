@@ -1,0 +1,151 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.2.4"]
+
+[title]
+en = "Determining symmetries of a figure"
+
+# Count the lines of symmetry of a square.
+[[problem]]
+id = "square-lines"
+level = "practice"
+form = "direct"
+answer = "4"
+given = { x1 = 2, y1 = 2, x2 = -2, y2 = 2, x3 = -2, y3 = -2, x4 = 2, y4 = -2 }
+figure = { plane = [[-4, 4], [-4, 4]], step = [1, 1], segments = [[2, 2, -2, 2], [-2, 2, -2, -2], [-2, -2, 2, -2], [2, -2, 2, 2]], points = [[2, 2, "A"], [-2, 2, "B"], [-2, -2, "C"], [2, -2, "D"]], axes = ["x", "y"] }
+check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let c = Point(given.x3, given.y3)
+let d = Point(given.x4, given.y4)
+let okx = image(a, "reflect over the x-axis") == d && image(b, "reflect over the x-axis") == c && image(c, "reflect over the x-axis") == b && image(d, "reflect over the x-axis") == a
+let oky = image(a, "reflect over the y-axis") == b && image(b, "reflect over the y-axis") == a && image(c, "reflect over the y-axis") == d && image(d, "reflect over the y-axis") == c
+let okd1 = image(a, "reflect over y = x") == a && image(b, "reflect over y = x") == d && image(c, "reflect over y = x") == c && image(d, "reflect over y = x") == b
+let okd2 = image(a, "reflect over y = -x") == c && image(b, "reflect over y = -x") == b && image(c, "reflect over y = -x") == a && image(d, "reflect over y = -x") == d
+(if okx { 1 } else { 0 }) + (if oky { 1 } else { 0 }) + (if okd1 { 1 } else { 0 }) + (if okd2 { 1 } else { 0 })
+'''
+cross_check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let c = Point(given.x3, given.y3)
+let d = Point(given.x4, given.y4)
+if dist(a, b) == dist(b, c) && dist(b, c) == dist(c, d) && dist(c, d) == dist(d, a) && dist(a, c) == dist(b, d) { 4 } else { 0 }
+'''
+trap = 'if given.x1 == given.y1 { 2 } else { 4 }'
+text = { en = 'A square has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\), C\(({given.x3}, {given.y3})\) and D\(({given.x4}, {given.y4})\). How many lines of reflection symmetry does the square have?' }
+work = { en = 'Draw each line that you test, and check where each vertex goes.' }
+hints = { en = ['Check the horizontal and vertical lines through the center.', 'Also check both diagonals.', 'All four lines reflect the square onto itself.'] }
+solution = { en = ['The horizontal line, the vertical line and both diagonals map the square onto itself.', 'The square has {} lines of reflection symmetry.'] }
+
+# Count the lines of symmetry of a rectangle that is not a square.
+[[problem]]
+id = "rectangle-lines"
+level = "practice"
+form = "missing"
+answer = "2"
+given = { x1 = 4, y1 = 2, x2 = -4, y2 = 2, x3 = -4, y3 = -2, x4 = 4, y4 = -2 }
+figure = { plane = [[-5, 5], [-4, 4]], step = [1, 1], segments = [[4, 2, -4, 2], [-4, 2, -4, -2], [-4, -2, 4, -2], [4, -2, 4, 2]], points = [[4, 2, "A"], [-4, 2, "B"], [-4, -2, "C"], [4, -2, "D"]], axes = ["x", "y"] }
+check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let c = Point(given.x3, given.y3)
+let d = Point(given.x4, given.y4)
+let okx = image(a, "reflect over the x-axis") == d && image(b, "reflect over the x-axis") == c && image(c, "reflect over the x-axis") == b && image(d, "reflect over the x-axis") == a
+let oky = image(a, "reflect over the y-axis") == b && image(b, "reflect over the y-axis") == a && image(c, "reflect over the y-axis") == d && image(d, "reflect over the y-axis") == c
+let diagonal = dist(a, b) == dist(a, d) && dist(c, b) == dist(c, d)
+(if okx { 1 } else { 0 }) + (if oky { 1 } else { 0 }) + (if diagonal { 2 } else { 0 })
+'''
+cross_check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let c = Point(given.x3, given.y3)
+let d = Point(given.x4, given.y4)
+if dist(a, b) == dist(c, d) && dist(b, c) == dist(d, a) && dist(a, b) != dist(b, c) { 2 } else { 0 }
+'''
+trap = 'if given.x1 > given.y1 { 4 } else { 2 }'
+text = { en = 'A non-square rectangle has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\), C\(({given.x3}, {given.y3})\) and D\(({given.x4}, {given.y4})\). Fill in the blank with the number of lines of reflection symmetry: \(\square\).' }
+work = { en = 'Draw each line that you test, and check where each vertex goes.' }
+hints = { en = ['The horizontal and vertical lines through the center work.', 'Fold a sheet of paper along a diagonal. Do the edges match?', 'Only two lines work.'] }
+solution = { en = ['The horizontal and vertical lines through the center map the rectangle onto itself. A diagonal would have to swap a long side with a short side, so it does not.', 'The rectangle has {} lines of reflection symmetry.'] }
+
+# Find the order of rotational symmetry of a square.
+[[problem]]
+id = "square-rotation-order"
+level = "stretch"
+form = "mistake"
+answer = "4"
+given = { x1 = 2, y1 = 2, x2 = -2, y2 = 2, x3 = -2, y3 = -2, x4 = 2, y4 = -2 }
+check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let c = Point(given.x3, given.y3)
+let d = Point(given.x4, given.y4)
+let ok90 = image(a, known("rotate 90")) == b && image(b, known("rotate 90")) == c && image(c, known("rotate 90")) == d && image(d, known("rotate 90")) == a
+let ok180 = image(a, known("rotate 180")) == c && image(b, known("rotate 180")) == d && image(c, known("rotate 180")) == a && image(d, known("rotate 180")) == b
+let ok270 = image(a, known("rotate 270")) == d && image(b, known("rotate 270")) == a && image(c, known("rotate 270")) == b && image(d, known("rotate 270")) == c
+1 + (if ok90 { 1 } else { 0 }) + (if ok180 { 1 } else { 0 }) + (if ok270 { 1 } else { 0 })
+'''
+cross_check = 'if dist(Point(given.x1, given.y1), Point(given.x2, given.y2)) == dist(Point(given.x2, given.y2), Point(given.x3, given.y3)) && dist(Point(given.x1, given.y1), Point(given.x3, given.y3)) == dist(Point(given.x2, given.y2), Point(given.x4, given.y4)) { known(4) } else { 2 }'
+trap = 'if image(Point(given.x1, given.y1), "rotate 180") == Point(given.x3, given.y3) { 2 } else { 1 }'
+text = { en = 'A square has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\), C\(({given.x3}, {given.y3})\) and D\(({given.x4}, {given.y4})\). A student says its order of rotational symmetry is 2, because a 180° turn about its center maps it onto itself. That is a mistake. Find the correct order. Count every turn greater than 0° and up to 360° that maps the square onto itself, so the full turn counts as one.' }
+work = { en = 'List each angle of rotation about the center that works, then count.' }
+hints = { en = ['Where does A go in a 90° turn?', 'The student missed turns smaller and larger than 180°.', 'The full turn of 360° counts as one.'] }
+solution = { en = ['Turns of 90°, 180°, 270° and 360° all map the square onto itself.', 'The order of rotational symmetry is {}.'] }
+
+# Count the lines of symmetry of an isosceles triangle.
+[[problem]]
+id = "isosceles-lines"
+level = "practice"
+form = "direct"
+answer = "1"
+given = { x1 = -2, y1 = 0, x2 = 2, y2 = 0, x3 = 0, y3 = 3 }
+check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let c = Point(given.x3, given.y3)
+let oky = image(a, "reflect over the y-axis") == b && image(b, "reflect over the y-axis") == a && image(c, "reflect over the y-axis") == c
+let atA = dist(a, b) == dist(a, c)
+let atB = dist(b, a) == dist(b, c)
+(if oky { 1 } else { 0 }) + (if atA { 1 } else { 0 }) + (if atB { 1 } else { 0 })
+'''
+cross_check = 'if given.x1 == 0 - given.x2 && given.y1 == given.y2 && given.x3 == 0 && given.y3 > given.y1 { 1 } else { 0 }'
+trap = 'if given.x1 < 0 { 2 } else { 1 }'
+text = { en = 'An isosceles triangle has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). How many lines of reflection symmetry does the triangle have?' }
+work = { en = 'A line of symmetry of a triangle passes through a vertex. Test one line for each vertex.' }
+hints = { en = ['The triangle is symmetric left to right.', 'The vertical line through C swaps A and B.', 'A line through A would need AB and AC to be equal. Are they?'] }
+solution = { en = ['The vertical line through C swaps A and B. AB is not equal to AC or BC, so no line through A or B works.', 'The triangle has {} line of reflection symmetry.'] }
+
+# A reader judges the symmetries of a regular hexagon.
+[[problem]]
+id = "symmetry-list"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("angle", 360 / 6)
+keep("order", 360 / 60)
+keep("lines", 3 + 3)
+keep("corner", 720 / 6)
+keep("around", 360 / 120)
+'''
+text = { en = 'For a regular hexagon, describe all the lines of reflection symmetry and list every angle of rotation greater than 0° and up to 360° that maps it onto itself. Give the order of rotational symmetry. Regular hexagons also tessellate the plane: explain why copies fit around a point with no gaps, and say which of your rotations about the center of one tile map the whole tessellation onto itself.' }
+work = { en = 'Sketch a hexagon with its lines of symmetry, then sketch the tiles around one corner.' }
+hints = { en = ['Some lines go through opposite vertices, and some go through midpoints of opposite sides.', 'The angles that work are equally spaced, up to the full turn.', 'Find one interior angle of the hexagon. How many of them fit around a point?'] }
+look_for = { en = ['Describes {kept.lines} lines of symmetry: 3 through opposite vertices and 3 through midpoints of opposite sides.', 'Lists the multiples of {kept.angle}° up to 360°, and gives order {kept.order}.', 'Explains that each interior angle is {kept.corner}°, so {kept.around} hexagons fit around a point with no gap. Symmetry alone is not the reason.', 'Says that all of the rotations about the center of a tile map the whole tessellation onto itself.'] }
+
+# A reader judges translation symmetry and tessellations.
+[[problem]]
+id = "translation-symmetry"
+level = "challenge"
+form = "direct"
+open = true
+check = 'keep("order", 360 / 90)'
+text = { en = 'Explain why a finite figure cannot have translation symmetry, but an endless tessellation can. For a tessellation of the plane by squares, give a translation that maps it onto itself. Then give a rotation that also maps it onto itself, with its center, and the order of rotational symmetry at that center.' }
+work = { en = 'Sketch part of the tessellation, then mark one translation and one center of rotation.' }
+hints = { en = ['Think about the point of a finite figure that is farthest to the right.', 'How far must a tessellation of squares move to land on itself?', 'Try the center of a tile, a corner, and the midpoint of a side.'] }
+look_for = { en = ['Explains that a finite figure has a farthest point in the direction of the translation, and the translation moves it outside the figure.', 'Gives a translation by a whole number of tiles along the rows or columns, or a combination of the two.', 'Gives a center and its order: {kept.order} at the center or corner of a tile, or order 2 at the midpoint of a side.'] }

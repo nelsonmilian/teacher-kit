@@ -34,7 +34,7 @@ body:has(.kit-wrap.plan) { background: #E6E4DE; color: #1C1C1A; }
 .plan .plan-visual-fig svg, .plan .plan-visual-fig .figure { max-width: 100%; max-height: 2.05in; height: auto; width: auto; display: block; }
 .plan .kit-quick .beside { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 18pt; }
 .plan .kit-quick .beside > div, .plan .kit-quick .beside > p { flex: 1; min-width: 0; }
-.plan .kit-quick svg, .plan .kit-quick .figure { max-width: 2.55in; max-height: 1.65in; width: auto; height: auto; display: block; flex-shrink: 0; }
+.plan .kit-quick svg.figure, .plan .kit-quick .figure { max-width: 2.55in; max-height: 1.65in; width: auto; height: auto; display: block; flex-shrink: 0; }
 .plan .exit-foot { margin-top: 10pt; display: flex; flex-direction: column; gap: 3pt; }
 .plan .exit-foot #kit-plan-answer { margin: 0; }
 .plan .status { font-size: 7.6pt; margin: 0; opacity: .72; }
@@ -158,7 +158,7 @@ body:has(.kit-wrap.plan) { background: #E6E4DE; color: #1C1C1A; }
 .plan-layout-guide .g-exit-plate { background: #F5F7F8; padding: 24pt 26pt; break-inside: avoid; }
 .plan-layout-guide .g-exit-plate h2 { color: #0E7C86; margin-bottom: 12pt; }
 .plan-layout-guide .g-exit-plate .kit-quick .beside { flex-direction: column-reverse; align-items: stretch; gap: 14pt; }
-.plan-layout-guide .g-exit-plate .kit-quick svg { align-self: center; max-width: 100%; max-height: 2.0in; }
+.plan-layout-guide .g-exit-plate .kit-quick svg.figure { align-self: center; max-width: 100%; max-height: 2.0in; }
 .plan-layout-guide .g-exit-plate .kit-quick p { font-size: 10.6pt; font-weight: 500; line-height: 1.48; color: #1D1D1F; }
 .plan-layout-guide #kit-plan-answer { font-size: 13pt; font-weight: 800; color: #0E7C86; }
 .plan-layout-guide .page-foot { display: flex; justify-content: space-between; margin-top: 16pt; font-size: 8pt; color: #86868B; font-weight: 500; }
@@ -244,7 +244,7 @@ body:has(.kit-wrap.plan) { background: #E6E4DE; color: #1C1C1A; }
 .plan-layout-edition .ed2-exit-panel h2 { color: #8AD3DC; margin-bottom: 10pt; }
 .plan-layout-edition .ed2-exit-panel .kit-quick .beside { flex-direction: row-reverse; align-items: center; gap: 20pt; }
 .plan-layout-edition .ed2-exit-panel .kit-quick p { color: #EDF5F7; font-size: 10pt; line-height: 1.5; }
-.plan-layout-edition .ed2-exit-panel .kit-quick svg,
+.plan-layout-edition .ed2-exit-panel .kit-quick svg.figure,
 .plan-layout-edition .ed2-exit-panel .kit-quick .figure { background: #FFFFFF; padding: 10pt; max-width: 2.3in; max-height: 1.5in; color: #142B36; }
 .plan-layout-edition .ed2-exit-panel #kit-plan-answer { font-family: "Outfit", sans-serif; font-size: 14pt; font-weight: 800; color: #F6C453; }
 .plan-layout-edition .ed2-exit-panel .status { color: #B4D7DD; }

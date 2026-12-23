@@ -42,11 +42,11 @@ footer{margin-top:24px;border-top:1px solid #c0d1c8;padding:15px 0}.empty{paddin
 <main>
 <header><b>Teacher Kit &nbsp; / &nbsp; Math engine</b><nav><a href="standards.json">Evidence index</a><a href="benchmark-plan.csv">Benchmark CSV</a><a href="capabilities.csv">Capability CSV</a></nav></header>
 <h1>Which proofs can we reuse?</h1>
-<p>Find the math behind a group of benchmarks. A proposed match identifies work to review. A lesson link names a claim that Lean proved about the Rust code, with a stated scope.</p>
+<p>Find the math behind a group of benchmarks. A proposed match identifies work to review. A proof link names a claim that Lean proved about the Rust code, with a stated scope.</p>
 <div class="tools">
 <label>Benchmark, standard or words<input type="search" id="query" placeholder="Try MA.7.AR.2, MA.8.AR.2 or fractions"></label>
 <label>Grade<select id="grade"><option value="">All grades</option></select></label>
-<label>Evidence<select id="evidence"><option value="">All benchmarks</option><option value="lesson">Lesson links</option><option value="review">Awaiting review</option><option value="open">No proof yet</option></select></label>
+<label>Evidence<select id="evidence"><option value="">All benchmarks</option><option value="linked">Proof links</option><option value="review">Awaiting review</option><option value="open">No proof yet</option></select></label>
 <button id="reset">Reset</button>
 </div>
 <div class="flex"><button id="algebra">Compare MA.7.AR.2 and MA.8.AR.2</button><button id="allAR">Compare reviewed AR.2 standards</button><span id="filter"></span></div>
@@ -58,7 +58,7 @@ footer{margin-top:24px;border-top:1px solid #c0d1c8;padding:15px 0}.empty{paddin
 <div class="grid">
 <aside>
 <h2>Shared capabilities</h2>
-<p class="note">Counts include proposed uses through dependencies. Select a capability to inspect proposed matches and reviewed lesson links.</p>
+<p class="note">Counts include proposed uses through dependencies. Select a capability to inspect proposed matches and reviewed proof links.</p>
 <input id="capfind" type="search" aria-label="Find a capability" placeholder="Find a capability">
 <button id="showAll">All capabilities</button>
 <div id="caps"></div>
@@ -88,7 +88,7 @@ set("boundary",data.implementation?"The Rust record matches this checkout and it
 function match(r,filters){
   const e=$("evidence").value, g=$("grade").value;
   if(g!==""&&String(r.grade)!==g)return false;
-  if(e==="lesson"&&!r.links?.length||e==="review"&&r.reviewed||e==="open"&&r.links?.length)return false;
+  if(e==="linked"&&!r.links?.length||e==="review"&&r.requires?.length||e==="open"&&r.links?.length)return false;
   return !filters.length||filters.some(q=>/^ma[.]/.test(q)?[r.code,r.standard].some(x=>x.toLowerCase()===q):[r.code,r.summary,...r.plan.targets.map(k=>caps[k].name)].join(" ").toLowerCase().includes(q));
 }
 function pick(k,jump=false){
@@ -120,14 +120,14 @@ function showFocus(rows,summary){
     const bound=rows.filter(r=>c.linked.includes(r.code)).length;
     host.append(make("b",selected,"eyebrow"),make("h2",c.name),make("p",c.scope));
     const tags=make("div",undefined,"chips");
-    tags.append(chip(direct+" direct targets"),chip((rows.length-direct)+" through dependencies"),chip(bound+" lesson links",bound?"live":"review"));
+    tags.append(chip(direct+" direct targets"),chip((rows.length-direct)+" through dependencies"),chip(bound+" proof links",bound?"live":"review"));
     host.append(tags);
     if(c.dependencies.length)host.append(make("small","Uses these capabilities"),links(c.dependencies));
     if(c.proofs.length)host.append(detail("Claims proved about the Rust code",codes(c.proofs.map(k=>data.proofs[k].claim))));
     else host.append(make("p","This capability still needs an implementation proof for its stated scope.","note"));
   }else{
     host.append(make("b","Reuse across this selection","eyebrow"),make("h2",summary.references.length+" references to "+summary.proofs.length+" proved claims"));
-    host.append(make("p","The reviewed lessons share "+(summary.references.length-summary.proofs.length)+" repeated references. "+rows.filter(r=>!r.reviewed).length+" benchmarks still need an action review."));
+    host.append(make("p","The reviewed benchmarks share "+(summary.references.length-summary.proofs.length)+" repeated references. "+rows.filter(r=>!r.requires?.length).length+" benchmarks still need an action review."));
     host.append(make("p","For a new assignment, first check the mathematical inputs and domain. Then check the requested representation, method and interpretation.","note"));
   }
   if(summary.proofs.length)host.append(detail("All claims linked to these benchmarks",codes(summary.proofs.map(n=>data.proofs[n].claim))));
@@ -135,25 +135,19 @@ function showFocus(rows,summary){
 function rowView(r){
   const d=make("details"), head=make("summary");
   head.append(make("b",r.code));
-  if(r.links?.length)head.append(chip("Lesson link","live"));
+  if(r.links?.length)head.append(chip("Proof link","live"));
   if(r.rubric&&Object.keys(r.rubric).length)head.append(chip("Reader rubric","reader"));
-  if(!r.reviewed)head.append(chip("Review open","review"));
+  if(!r.requires?.length)head.append(chip("Review open","review"));
   head.append(make("span",r.summary,"task"));d.append(head);
   d.ontoggle=()=>{
     if(!d.open||d.childElementCount>1)return;
     const body=make("div",undefined,"inner");
     body.append(make("small","Proposed mathematical targets"),links(r.plan.targets));
-    if(r.reviewed){
+    if(r.requires?.length){
       body.append(make("h3","Required work"),make("p",r.requires.map(g=>g.join(" or ")).join(" · ")),make("p",r.scope));
       body.append(make("h3","Still to check"),make("p",r.remaining));
     }else if(r.plan.review.length)body.append(make("p","Check these possible requirements in the official text."),make("p",r.plan.review.map(k=>data.tags[k]).join(" · "),"note"));
-    if(r.readers){
-      for(const [reader,label] of [["canonical","Canonical reader"],["general","General reader"]]){
-        const inputs=Object.entries(r.assignments).filter(([id])=>r.readers[id]===reader).map(([,line])=>line.join(""));
-        if(inputs.length)body.append(detail(label,codes(inputs)));
-      }
-      body.append(make("p","The grammar proof applies to the canonical reader. Both readers use the same arithmetic and step checker.","note"));
-    }else if(r.assignments)body.append(detail("Checked lesson inputs",codes(Object.values(r.assignments))));
+    if(r.assignments)body.append(detail("Checked inputs",codes(Object.values(r.assignments))));
     if(r.criteria){
       const list=make("ul",undefined,"criteria");
       for(const [action,ids] of Object.entries(r.rubric))for(const id of ids)
@@ -178,7 +172,7 @@ function draw(){
   const summary={references:refs,proofs:own(refs)};
   set("filter",selected?caps[selected].name+" selected":"");
   set("nBench",shown(rows.length));set("nParents",own(rows.map(r=>r.standard)).length+" standards");set("nCaps",needs.length);
-  set("nProof",summary.proofs.length);set("nRefs",refs.length+" references in lessons");
+  set("nProof",summary.proofs.length);set("nRefs",refs.length+" references across benchmarks");
   menu(base);showFocus(rows,summary);set("rowsInfo",rows.length+" of "+data.benchmarks);
   const host=$("rows");host.replaceChildren();
   if(!rows.length)host.append(make("p","No benchmarks match. Try resetting the filters.","empty"));

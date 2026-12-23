@@ -379,7 +379,7 @@ def main():
     parser.add_argument("--out", type=Path, help="Directory for reproducible JSON and per-family CSV")
     args = parser.parse_args()
     results = run(args.seed, args.rounds)
-    errors = list(matrix.failures({"cases":results}))
+    errors = list(matrix.case_failures(results))
     families = sorted({item["family"] for item in results})
     totals = []
     for family in families:

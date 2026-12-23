@@ -1,0 +1,27 @@
+code	problem	also	avoid
+6.SP.B.5.c	quiz-mean	17/2¦8 1/2	34¦8
+6.SP.B.5.c	iqr-spread	8.0	12¦6
+6.SP.B.5.c	step-median	14.0	13¦15
+6.SP.B.5.c	extreme-shift	Mean	median
+7.G.B.6	triangle-banner	21 sq ft¦21 ft^2	42¦21 ft
+7.G.B.6	prism-bin	144 cu in¦144 in^3	26¦144 sq in
+7.G.B.6	box-paint	62 sq cm¦62 cm^2	30¦31¦62 cu cm
+3.MD.C.7.b	rect-garden	48 sq ft¦48 ft^2	28¦48 ft^3
+3.MD.C.7.b	rect-mistake	36 sq m¦36 m^2	13¦36 m
+3.MD.C.7.b	rect-compare	3 sq cm¦3 cm^2	53¦-3¦3 cm
+AI.A-REI.C.6	sys-tickets	(5,7)	(7, 5)¦(5, 6)
+AI.A-REI.C.6	sys-mistake	(2,5)	(4, 1)¦(2, 3)
+4.MD.A.3	rect-area	60 sq ft¦60 ft^2	34¦60 ft^3
+4.MD.A.3	rect-perimeter	46 m¦46 meters	23¦126
+AI.A-REI.B.3	lin-direct	5 = x	x = -2
+AI.A-REI.B.3	lin-mistake	5 = x	x = 7
+AI.A-REI.B.3	lin-backwards	6 = b	b = 8
+AI.S-ID.A.2	data-mean	17/2¦8 1/2	34¦8
+AI.S-ID.A.2	data-median	13.0	12¦10.5
+AI.S-ID.A.2	data-iqr	8.0	12¦6
+AI.S-ID.A.2	data-compare	2.0	4¦8
+GEO.G-GMD.A.3	cyl-volume	45*pi¦45\pi	15π¦48π
+GEO.G-GMD.A.3	cone-mistake	32*pi¦32\pi	96π¦16π
+GEO.G-GMD.A.3	sphere-volume	36*pi¦36\pi	27π¦12π
+GEO.G-GMD.A.3	pyramid-volume	56.0	168¦28
+GEO.G-GMD.A.3	volume-compare	9*pi¦9\pi	81π¦45π

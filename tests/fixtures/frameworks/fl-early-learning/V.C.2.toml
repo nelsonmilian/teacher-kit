@@ -1,0 +1,83 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.C.2"]
+
+[title]
+en = "Copying AB patterns"
+
+[[problem]]
+id = "copy-with-shapes"
+level = "practice"
+form = "direct"
+open = true
+figure = { pattern = ["red circle", "blue square", "red circle", "blue square"], ring = "unit" }
+[problem.text]
+en = "Copy the pattern with different things."
+[problem.work]
+en = "Give the child different counters or shapes and ask them to make the same pattern."
+[problem.hints]
+en = ["Say the pattern aloud.", "Use two different things, one for the circle and one for the square.", "Check that your pattern repeats the same way."]
+[problem.key_figure]
+pattern = ["green triangle", "yellow square", "green triangle", "yellow square"]
+ring = "unit"
+[problem.look_for]
+en = ["Copies the pattern with two different objects.", "Keeps the same AB order as the model."]
+
+[[problem]]
+id = "copy-actions"
+level = "practice"
+form = "cases"
+open = true
+figure = { pattern = ["red circle", "blue square", "red circle", "blue square"], ring = "unit" }
+[problem.text]
+en = "Copy the pattern in two ways: with claps and taps, and with two colors of blocks."
+[problem.work]
+en = "Ask the child to copy the pattern first with actions, then with blocks."
+[problem.hints]
+en = ["Say the pattern aloud as you copy it.", "Clap for the circle and tap for the square.", "Check that the same two actions repeat."]
+[problem.key_figure]
+pattern = ["yellow square", "green square", "yellow square", "green square"]
+ring = "unit"
+[problem.look_for]
+en = ["Copies the pattern with claps and taps.", "Copies the pattern with two colors of blocks in the same order."]
+
+[[problem]]
+id = "copy-mistake"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { pattern = ["red circle", "blue square", "red circle", "blue square"], ring = "unit" }
+[problem.text]
+en = "A child copies the pattern as circle, circle, square, square. What did the child do wrong? Make a correct copy with different things."
+[problem.work]
+en = "Ask the child to compare the copy with the model, show the correct copy with different things, and say what went wrong."
+[problem.hints]
+en = ["Say the model pattern aloud.", "Compare the child's pattern with the model.", "The circle and square should take turns."]
+[problem.key_figure]
+pattern = ["green triangle", "yellow rectangle", "green triangle", "yellow rectangle"]
+ring = "unit"
+[problem.look_for]
+en = ["Says the child put two circles together instead of taking turns.", "Copies the model correctly with different things."]
+
+[[problem]]
+id = "copy-compare"
+level = "stretch"
+form = "compare"
+open = true
+figure = { pattern = ["red circle", "blue square", "red circle", "blue square"], ring = "unit" }
+[problem.text]
+en = "Copy the pattern with different things. Then tell how your copy is like the model and how it is different."
+[problem.work]
+en = "Ask the child to make a copy with different things and describe how it matches the model."
+[problem.hints]
+en = ["Use two new things for your copy.", "Keep the same order as the model.", "Say one way it is the same and one way it is different."]
+[problem.key_figure]
+pattern = ["green triangle", "yellow rectangle", "green triangle", "yellow rectangle"]
+ring = "unit"
+[problem.look_for]
+en = ["Copies the pattern with different things.", "Says the copy has the same order but different objects."]

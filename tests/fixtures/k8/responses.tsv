@@ -8,11 +8,11 @@ MA.K.NSO.3.2	zero	-	0¦70
 MA.K.NSO.3.2	take-away	-	13¦4
 MA.K.NSO.3.2	all-gone	-	6¦12
 MA.2.NSO.1.4	half	-	60¦65¦100
-MA.2.NSO.1.4	to-zero	-	10¦3
+MA.2.NSO.1.4	to-zero	10.0	11¦0¦14¦3
 MA.2.NSO.1.4	to-hundred	-	90¦97¦10
 MA.2.NSO.1.4	down	-	50¦42
 MA.2.GR.2.2	triangle	25 cm¦25 centimeters	14¦528¦25 m¦25 sq cm
-MA.2.GR.2.2	rectangle	-	13¦36
+MA.2.GR.2.2	rectangle	4 cm¦4 centimeters	8¦17¦13
 MA.2.GR.2.2	square	-	14¦49
 MA.2.GR.2.2	pentagon	-	19¦240
 MA.3.NSO.2.4	product	-	15¦54
@@ -36,7 +36,7 @@ MA.6.NSO.3.3	negative-even	-	-16¦-8¦8
 MA.6.NSO.3.3	opposite	−16	16¦-8
 MA.6.NSO.3.3	fraction	-	8/3¦6/9¦2/27
 MA.6.NSO.3.3	zero-base	-	5¦1
-MA.6.NSO.3.3	negative-odd	−27	27¦-9
+MA.6.NSO.3.3	negative-odd	36.0	-18¦-36¦18¦-27
 MA.6.NSO.4.1	cross-zero	−3	3¦-11¦11
 MA.6.NSO.4.1	sum-negatives	−13	13¦-3¦3
 MA.6.NSO.4.1	subtract-negative	-	-3¦3¦-13
@@ -44,7 +44,7 @@ MA.6.NSO.4.1	below-zero	−15	3¦15¦-3
 MA.6.GR.1.2	across-axis	-	1¦-7¦5
 MA.6.GR.1.2	rational	8/4	1/2¦-2
 MA.6.GR.1.2	same-side	-	13¦-5
-MA.6.GR.1.2	reversed	7 1/2¦15/2	-7.5¦4.5
+MA.6.GR.1.2	reversed	5/2¦2 1/2	-2.5¦1.5¦7.5¦4.5
 MA.7.NSO.2.2	add	2/24	1/5¦-1/12¦19/12
 MA.7.NSO.2.2	subtract	3 3/4¦15/4	-0.75¦0.75¦-3.75
 MA.7.NSO.2.2	multiply	3/2¦1.5¦18/12	-1 1/2¦-3/2¦2/3
@@ -55,24 +55,24 @@ MA.7.GR.1.1	rhombus-diagonals	-	240¦34¦60
 MA.7.GR.1.1	rhombus-height	-	25¦10¦9
 MA.8.GR.1.4	supplementary	-	25¦65¦295
 MA.8.GR.1.4	complementary	-	155¦25¦115
-MA.8.GR.1.4	vertical	-	40¦50¦320
+MA.8.GR.1.4	vertical	60.0	10¦140¦80¦40
 MA.8.GR.1.4	algebraic	-	70¦56¦30
 MA.3.NSO.1.4	tie	780.0	775¦800¦770
-MA.3.NSO.1.4	same-number	800.0	780¦700¦770
+MA.3.NSO.1.4	same-number	20.0	30¦800¦780¦25
 MA.3.NSO.1.4	carry	1,000	990¦100¦996
 MA.3.NSO.1.4	near-zero	0.0	50¦100¦49
 MA.3.NSO.2.2	total	24.0	10¦20¦28
 MA.3.NSO.2.2	groups	4.0	18¦6¦3
 MA.3.NSO.2.2	one-array	6*4¦4 × 6	24¦6+4¦3*8
-MA.3.NSO.2.2	split-array	6*2+6*2¦2*6+2*6	6*4¦24¦6*2+2¦6*4+6*2
+MA.3.NSO.2.2	split-array	6*2+6*2¦2*6+2*6	24¦12+12¦6*4¦6*2+6*1
 MA.3.NSO.2.3	tens	420.0	42¦76¦4200
 MA.3.NSO.2.3	hundreds	2,700	27¦270¦27000
 MA.3.NSO.2.3	extra-zero	400.0	40¦85¦4000
 MA.3.NSO.2.3	nine-tens	630.0	63¦700¦6300
-MA.3.AR.2.1	rows	6*n=24¦n*6=24	6+n=24¦24n=6¦4
-MA.3.AR.2.1	boxes	5*n=30¦n*5=30	30n=5¦5n=10¦6
-MA.3.AR.2.1	bags	12*n=36¦n*12=36	36n=12¦12+n=36¦3
-MA.3.AR.2.3	factor	8.0	49¦7¦9
+MA.3.AR.2.1	rows	6*n=24¦n*6=24¦6 × n = 24¦24 = 6n	6+n=24¦24n=6¦4¦n=4¦n=24/6¦12n=48¦6n-24=0
+MA.3.AR.2.1	boxes	5*n=30¦n*5=30¦5 × n = 30	30n=5¦5n=10¦6¦30=5n¦n=6¦n=30/5¦10n=60
+MA.3.AR.2.1	bags	12*n=36¦n*12=36¦36=12n	36n=12¦12+n=36¦3¦n=3¦n=36/12¦24n=72
+MA.3.AR.2.3	factor	8.0¦n = 8¦8.¦= 8	49¦7¦9¦9.¦= 9
 MA.3.AR.2.3	other-factor	6.0	7¦5¦55
 MA.3.AR.2.3	dividend	108.0	3¦21¦96
 MA.3.AR.2.3	divisor	5.0	36¦9¦54
@@ -92,9 +92,9 @@ MA.3.M.2.1	midnight	12:14am¦12:14 AM	12:14 p.m.¦12:41 a.m.¦12:14
 MA.3.GR.2.1	cover	1,2,3,4,5,6	1,2,3,4,5¦1,2,3,4,4,6¦1,2,3,4,5,7¦6
 MA.3.GR.2.1	gap	5,6,7,8	5,6,6,8¦5,6,8¦1,2,3,4¦4
 MA.3.GR.2.1	count	15 square centimeters¦15 sq cm	8¦16¦5¦15 cm
-MA.3.GR.2.1	edge	8 square centimeters¦8 sq cm	12¦6¦4¦8 cm
+MA.3.GR.2.1	edge	4 square centimeters¦4 sq cm	2¦12¦8¦4 cm
 MA.4.NSO.1.4	tens	6,330	6320¦6300¦6326
-MA.4.NSO.1.4	hundreds	6,300	6400¦6330¦6000
+MA.4.NSO.1.4	hundreds	300.0	400¦6300¦6000¦326
 MA.4.NSO.1.4	half-thousand	9,000	8000¦8500
 MA.4.NSO.1.4	carry	10,000	9900¦9950¦1000
 MA.4.NSO.1.4	small	0.0	1000¦400¦410
@@ -137,7 +137,7 @@ MA.4.GR.2.2	same-floor	2 feet¦2 ft	1¦0¦42¦2 sq ft
 MA.4.GR.2.2	new-width	24 square centimeters¦24 cm²	21¦20¦10¦24 cm
 MA.4.GR.2.2	new-edge	26 feet¦26 ft	24¦36¦13¦26 sq ft
 MA.5.NSO.1.5	tenths	18.50¦37/2	18.6¦18.51¦19
-MA.5.NSO.1.5	hundredths	18.510	18.5¦18.6¦18.507
+MA.5.NSO.1.5	hundredths	.01¦1/100	0.09¦0.007¦18.51¦18.5
 MA.5.NSO.1.5	carry	10¦10.0	9.99¦10.01¦9.996
 MA.5.NSO.1.5	half	27.0	26¦26.5
 MA.5.NSO.2.5	tenth-of	1.420¦71/50	142¦14.02¦0.142
@@ -307,11 +307,11 @@ MA.6.AR.2.1	both-sides-gt	True, True, False, False	-2, 1¦true, true, true, fals
 MA.6.AR.2.1	negative-solution	True, False, False, False	-4¦false, false, false, true¦true, true, false, false
 MA.6.AR.2.1	both-sides-ge	False, False, True, True	3, 5¦false, false, false, true¦true, true, true, false
 MA.6.AR.2.4	minuend-fraction	10/8¦5/4¦1.25	1¦7/8¦9/8
-MA.6.AR.2.4	addend-decimal	2.150	43/20¦2 3/20¦4.65¦2.25
-MA.6.AR.2.4	subtrahend-decimal	7/4¦1 3/4	3.25¦1.25¦0.75
-MA.6.AR.2.4	factor-fraction	6/8¦0.75	3/16¦4/3¦1/4
-MA.6.AR.2.4	dividend-decimal	3/5¦0.60	3.75¦1.1¦1.9
-MA.6.AR.2.4	divisor-fraction	3/2¦1.5	27/32¦2/3¦3/8
+MA.6.AR.2.4	addend-decimal	2.150¦n = 2.15	43/20¦2 3/20¦4.65¦2.25¦n = 43/20
+MA.6.AR.2.4	subtrahend-decimal	7/4¦1 3/4¦y = 1.75	3.25¦1.25¦0.75
+MA.6.AR.2.4	factor-fraction	6/8¦0.75¦p = 3/4	3/16¦4/3¦1/4
+MA.6.AR.2.4	dividend-decimal	3/5¦0.60¦m = 0.6	3.75¦1.1¦1.9
+MA.6.AR.2.4	divisor-fraction	3/2¦1.5¦d = 1 1/2	27/32¦2/3¦3/8
 MA.7.AR.1.1	add-decimals	3/4 x + 9/5¦1.8 + 0.75x¦9/5 + 3/4 x	(1.5x - 2.4) + (4.2 - 0.75x)¦1.5x - 2.4 + 4.2 - 0.75x¦2.25x + 1.8
 MA.7.AR.1.1	add-cancel	3.0¦3/1	(5 - 3/4 x) + (3/4 x - 2)¦3/2 x + 3¦0x + 3
 MA.7.AR.1.1	subtract-example	-6 + 15/2 x¦7.5x - 6¦-6 + 7.5x	(7x - 4) - (2 - 1/2 x)¦7x - 4 - 2 + 1/2 x¦13/2 x - 6
@@ -324,11 +324,10 @@ MA.7.DP.2.3	marbles	0.25¦25%¦3/12	1/3¦3/4¦0.75¦75%
 MA.7.DP.2.3	die	2/6	1/2¦0.33¦33%¦2/3
 MA.7.DP.2.3	spinner	0.375¦37.5%¦135/360	1/3¦5/8¦0.625¦62.5%
 MA.7.DP.2.3	cards	12/52	3/10¦10/13¦0.23
-MA.8.AR.1.1	power-product	27 * x^6¦27x^{6}	3x^6¦9x^6¦27x^5
-MA.8.AR.1.1	multivariable-negative	27x^9 y^-6¦27x^9 y^{-6}¦27 * x^9 / y^6	3x^9/y^6¦9x^9/y^6¦27x^6/y
-MA.8.AR.1.1	negative-base-power	-1/8 x^6¦-0.125x^6¦-(1/8)x^6	x^6/8¦-8x^6¦-1/(8x^6)
-MA.8.AR.1.1	quotient-negative	2^{-2}x^{-3}¦1/4 x^-3¦0.25x^{-3}	4x^3¦4/x^3¦1/(4x^{-3})
-MA.8.AR.1.1	zero-exponent	8 * x^6¦8x^{6}	0¦40x^3¦6x^6
+MA.8.AR.1.1	power-product	27 * x^6¦27x^{6}¦x^6*27	3x^6¦9x^6¦27x^5¦(3x^2)^3¦(3x^2)(3x^2)(3x^2)
+MA.8.AR.1.1	multivariable-negative	27,9,-6¦+27, 9, -6	3, 9, -6¦27, 6, -6¦27, 9, 6¦9, 9, -6¦27, 9, -6, 0
+MA.8.AR.1.1	negative-base-power	-0.125, 6¦-1/8,6	1/8, 6¦-1/8, -6¦-1/8, 5¦6, 6¦-1/8, 6, 0
+MA.8.AR.1.1	quotient-negative	0.25, -3	4, 3¦1/4, 3¦1/4, -2¦2, -3¦1/4, -3, 0
 MA.8.AR.1.2	decimal-monomial	-2.3x^2 - 2.53x¦-23/10 x^2 - 253/100 x	(1.1 + x)(-2.3x)¦-2.3x^2 + 1.1¦2.53x - 2.3x^2
 MA.8.AR.1.2	fraction-negative	5/4 x - 1/6 x^2¦-1/6 x^2 + 1.25x	(-1/2 x)(1/3 x - 5/2)¦-1/6 x^2 - 5/4 x¦-1/6 x^2 - 5/2
 MA.8.AR.1.2	constant-monomial	2.4 - 6x¦-6x + 12/5	-0.6(10x - 4)¦-6x - 2.4¦-6x - 4
@@ -343,6 +342,8 @@ MA.8.AR.4.1	none-satisfy	False, False, False	true, false, false¦false, true, fa
 MA.8.AR.4.1	slope-intercept	True, False, False	true, true, false¦true, false, true
 MA.8.AR.4.1	rational-coeff	False, True, False	true, true, false¦false, true, true
 MA.8.GR.1.3	valid-triangle	Yes	no¦scalene
+MA.8.GR.1.3	isosceles-triangle	Yes	no¦scalene
+MA.8.GR.1.3	impossible-triangle	No	yes
 MA.8.GR.1.3	degenerate-compare	-	A¦both¦neither
 MA.8.GR.1.3	right-unordered	Yes	no
 MA.8.GR.1.3	not-right	No	yes
@@ -439,7 +440,7 @@ MA.1.DP.1.2	pictograph-more	-	13¦8
 MA.1.DP.1.2	fewest	-	6¦4
 MA.2.NSO.1.1	zero-tens	700+9	709¦700 + 0 + 9¦7 + 9
 MA.2.NSO.1.1	words-to-digits	-	4013¦431
-MA.2.NSO.1.1	to-words	-	eight hundred fifty six¦eighty-six
+MA.2.NSO.1.1	to-words	eight hundred fifty six	eight hundred sixty-five¦eighty-six
 MA.2.NSO.1.1	thousand	-	one hundred¦ten hundred
 MA.2.NSO.1.2	build	-	7¦214
 MA.2.NSO.1.2	tens-only	-	25¦24
@@ -492,7 +493,7 @@ MA.2.DP.1.2	stars-total	-	13¦15
 MA.2.DP.1.2	bars-fewer	-	10¦70
 MA.2.DP.1.2	table-two-step	-	65¦15
 MA.K.NSO.1.1	scattered	-	9¦eight
-MA.K.NSO.1.1	array	-	8¦fifteen
+MA.K.NSO.1.1	array	-	12¦8¦fifteen
 MA.K.NSO.1.1	twice	-	17¦15
 MA.K.NSO.1.1	moved	-	4¦3
 MA.1.NSO.1.3	compose-17	-	19¦217
@@ -634,8 +635,8 @@ MA.4.AR.2.1	list	True, False, True¦true,false,true	true, true, true¦false, fal
 MA.4.AR.2.1	both-products	True	false¦yes
 MA.4.AR.2.1	answer-first	True	false¦no
 MA.4.AR.2.2	tickets	-	88¦8¦104
-MA.4.AR.2.2	dividend	-	13¦7¦36
-MA.4.AR.2.2	divisor	-	63¦81¦9
+MA.4.AR.2.2	dividend	t = 42	13¦7¦36
+MA.4.AR.2.2	divisor	n = 8	63¦81¦9
 MA.4.AR.2.2	boxes	-	48¦60¦6
 MA.4.M.1.1	crayon	3.75¦3 3/4 in	4 3/4¦3 1/4¦4
 MA.4.M.1.1	leaf	7.3 cm	9.3¦73¦6.7
@@ -709,7 +710,7 @@ MA.5.AR.1.2	bread	-	1 1/4¦5/4
 MA.5.AR.1.2	trail	31/6	4 1/6¦7 1/6
 MA.5.AR.1.2	half-of-cup	9/8	2 1/4¦3/8
 MA.5.AR.1.2	ribbon-pieces	-	1 1/8¦3 7/8
-MA.5.AR.1.3	acre	-	3/2¦6¦1/3
+MA.5.AR.1.3	acre	1/6 acre¦1/6 acres	3/2¦6¦1/3¦1/6 sq m
 MA.5.AR.1.3	candy	-	5/2¦2 1/2¦4
 MA.5.AR.1.3	swap	-	5/3¦15¦1/8
 MA.5.AR.2.2	left-right	-	2¦1/2¦17
@@ -719,17 +720,14 @@ MA.5.AR.2.2	parens	10.0	30¦90
 MA.5.AR.2.3	florida	True¦TRUE	false¦yes
 MA.5.AR.2.3	list	True, False, False, True¦true,false,false,true	true, false, true, true¦true, true, true, true¦true, false, false, false
 MA.5.AR.2.3	mistake	False	true¦4
-MA.5.AR.2.4	paper	-	35¦265¦46
-MA.5.AR.2.4	stickers	-	8¦14¦42
-MA.5.AR.2.4	cards	-	9¦13¦36
-MA.5.AR.2.4	pens	-	14¦10¦44
+MA.5.AR.2.4	paper	s = 47	35¦265¦46
+MA.5.AR.2.4	stickers	n = 48	8¦14¦42
+MA.5.AR.2.4	cards	c = 12	9¦13¦36
+MA.5.AR.2.4	pens	b = 11	14¦10¦44
 MA.5.AR.3.1	start-one	-	46¦40¦42
 MA.5.AR.3.1	start-zero	-	62¦60¦68
 MA.5.AR.3.1	start-three	-	46¦44¦34
 MA.5.AR.3.1	down	-	20¦26¦-7
-MA.5.AR.3.2	repeat-input	Yes	no¦true
-MA.5.AR.3.2	two-outputs	No	yes¦false
-MA.5.AR.3.2	same-output	Yes	no¦true
 MA.5.M.1.1	week	10,080	168¦1440¦10 08
 MA.5.M.1.1	rope	54.0	27¦4.5¦90
 MA.5.M.1.1	juice	7 1/2¦7.5	120¦30¦15/4
@@ -763,9 +761,10 @@ MA.6.NSO.1.1	kai	-	-4
 MA.6.NSO.1.1	percent	70%	3/4¦75%
 MA.6.NSO.1.1	greatest	0.75¦75%	0.7¦72%
 MA.6.NSO.1.1	coldest	-2.50	-2.05¦-2.15
-MA.6.NSO.1.2	dive	-	8¦10
-MA.6.NSO.1.2	warmer	-	-9¦4
-MA.6.NSO.1.2	debt	-	-35¦50
+MA.6.NSO.1.2	dive	10,-8¦+10, -8	10, 8¦-10, -8¦-8, 10¦10¦10 ft, -8 ft
+MA.6.NSO.1.2	dive-lower	-	8¦10¦-10
+MA.6.NSO.1.2	warmer	-4 °C¦-4°C¦-4 degrees¦-4 C	-9¦4¦-4 °F¦-4 F¦-4 ft¦-4° °C¦-4 °C °C
+MA.6.NSO.1.2	debt	-50 dollars¦-$50¦$-50¦-50 $	-35¦50¦-50 cents¦-50 euros¦-50 ft¦-$50 dollars¦-50 dollars dollars
 MA.6.NSO.1.3	fraction	0.75	-3/4¦4/3
 MA.6.NSO.1.3	submarine	-	-150¦15
 MA.6.NSO.1.3	mirror	-	true, true¦false, false
@@ -796,22 +795,22 @@ MA.6.AR.1.1	profit	88.0	292.8¦128
 MA.6.AR.1.1	less-than	-	-7¦12
 MA.6.AR.1.1	notebooks	-	-8¦12
 MA.6.AR.1.3	florida	-	1¦-4
-MA.6.AR.1.3	square-mistake	-	-28¦-4
+MA.6.AR.1.3	square-mistake	-	-28¦-4¦x = 4
 MA.6.AR.1.3	divide	-	17¦5.5
 MA.6.AR.1.3	compare-squares	-	0¦42
 MA.6.AR.1.4	distribute	5 + 15x	15x + 1¦5(3x + 1)
 MA.6.AR.1.4	combine	5 x	6x¦2x + 3x
 MA.6.AR.1.4	negative	8 - 12x	-12x - 8¦-4(3x - 2)
-MA.6.AR.2.2	florida	-	-18¦-52
-MA.6.AR.2.2	variable-right	-	9¦15
-MA.6.AR.2.2	subtract-variable	-	-52¦-18
-MA.6.AR.2.2	temperature	-	-3¦-13
+MA.6.AR.2.2	florida	x = 52	-18¦-52
+MA.6.AR.2.2	variable-right	x = -9	9¦15¦x = 9
+MA.6.AR.2.2	subtract-variable	x = 52	-52¦-18¦x = -52
+MA.6.AR.2.2	temperature	x = 13	-3¦-13¦y = 13
 MA.6.AR.3.1	part-part	2 to 3¦2/3	3:2¦12:18
 MA.6.AR.3.1	part-whole	2 to 5¦2/5	2:3¦12:30
 MA.6.AR.3.1	order	3 to 4¦3/4	4:3¦6:8
 MA.6.AR.3.2	reading	500/3	167¦166.67¦3/500
 MA.6.AR.3.2	per-word	-	500/3¦3/5
-MA.6.AR.3.2	price	-	1.50¦12¦8
+MA.6.AR.3.2	price	$1.50 per pound	1.50¦12¦8¦1.50 per pound¦€1.50 per pound
 MA.6.AR.3.2	speed	-	540¦1/15
 MA.6.AR.3.2	rate	3 to 2¦3/2	2:3¦12:8
 MA.6.AR.3.3	blue	-	9.5¦10
@@ -819,7 +818,7 @@ MA.6.AR.3.3	whole	-	11¦10.5
 MA.6.AR.3.3	yellow	-	17¦12
 MA.6.AR.3.3	add-mistake	-	12¦16
 MA.6.AR.3.4	protein	-	9.41¦0.094¦9
-MA.6.AR.3.4	non-protein	-	77/8¦32/340
+MA.6.AR.3.4	non-protein	-	77/8¦32/340¦32/308
 MA.6.AR.3.4	part	-	35¦171
 MA.6.AR.3.4	whole	-	4.32¦43.2
 MA.6.AR.3.5	better-buy	-	Store A¦A
@@ -831,7 +830,7 @@ MA.6.GR.1.1	on-axis	-	y-axis¦neither
 MA.6.GR.1.1	mistake	-	x-axis¦neither
 MA.6.GR.1.3	perimeter	-	21¦7
 MA.6.GR.1.3	area-fractions	10.0	13¦4
-MA.6.GR.1.3	fourth-vertex	-	4¦-2
+MA.6.GR.1.3	fourth-vertex	x = -3	4¦-2
 MA.6.GR.1.3	garden	-	48¦24
 MA.6.GR.1.3	mix-up	-	21 square units¦21
 MA.6.GR.2.1	right	-	48¦14
@@ -856,7 +855,7 @@ MA.6.DP.1.4	mean-or-median	-	median
 MA.6.DP.1.4	plot-median	3.0	5¦4
 MA.6.DP.1.5	five-numbers	-	0, 0, 27.33, 30.5, 120
 MA.6.DP.1.5	bar-count	3,5,1	4, 5, 0¦3, 6, 0
-MA.6.DP.1.5	whisker	-	120
+MA.6.DP.1.5	whisker	-	43.75¦42¦120¦0
 MA.6.DP.1.6	mean-moves	-	18¦11
 MA.6.DP.1.6	new-extreme	38,2	46, 6¦38, 38
 MA.6.DP.1.6	which-center	Mean	median
@@ -888,14 +887,14 @@ MA.7.AR.3.3	exchange	-	271.74
 MA.7.AR.4.1	table-ratio	Proportional	not proportional
 MA.7.AR.4.1	table-difference	-	proportional
 MA.7.AR.4.1	taxi	-	proportional
-MA.7.AR.4.2	point	0.4	5/2
-MA.7.AR.4.2	table	-	1/4
+MA.7.AR.4.2	point	0.4¦k = 2/5	5/2
+MA.7.AR.4.2	table	k = 4	1/4
 MA.7.AR.4.2	babysitter	-	1/9
-MA.7.AR.4.2	gallons	-	30
-MA.7.AR.4.4	table-equation	y=7x¦y = 7 x	y = 12x¦y = x/7¦7x
-MA.7.AR.4.4	swap-roles	h = e/8¦h=\frac{e}{8}¦h = 1/8 e	h = 8e¦h = e
+MA.7.AR.4.2	gallons	k = 1/30	30
+MA.7.AR.4.4	table-equation	y=7x¦y = 7 x¦7x = y	y = 12x¦y = x/7¦7x¦x = y/7¦7x - y = 0¦y = 7x + 0
+MA.7.AR.4.4	swap-roles	h = e/8¦h=\frac{e}{8}¦h = 1/8 e¦h = 0.125e	h = 8e¦h = e¦e = 8h¦h = (2/16)e
 MA.7.AR.4.4	equation-table	21,35,56	10, 12, 15¦21 35 56
-MA.7.AR.4.4	printer	p=12m¦p = 12 m	p = m/12¦p = \frac{1}{12}m
+MA.7.AR.4.4	printer	p=12m¦p = 12 m¦12m = p	p = m/12¦p = \frac{1}{12}m¦m = p/12¦p = (36/3)m
 MA.7.AR.4.5	road-trip	-	4¦3.5
 MA.7.AR.4.5	apples	$20.00	20¦$15.50
 MA.7.AR.4.5	cyclist	-	12¦20.5
@@ -989,21 +988,24 @@ MA.8.AR.3.2	two-points	-2/1	2¦-1/2¦1/2
 MA.8.AR.3.2	table	2/1	3¦-2¦1/2
 MA.8.AR.3.2	candle	-2/1	2¦-1/2¦-6
 MA.8.AR.3.2	horizontal	-	4¦undefined¦1
-MA.8.AR.3.3	table	y=2x+3¦y = 3 + 2x	y = 3x + 2¦y = 2x - 3
-MA.8.AR.3.3	gym	y=15x+20	y = 20x + 15¦y = 25x
-MA.8.AR.3.3	swap	y=-3x+4	y = 4x - 3¦y = 3x + 4
-MA.8.AR.3.3	negative	y=3x-2	y = 3x + 2¦y = 3x + 1
-MA.8.AR.3.5	palm-slope	21/100¦0.210	4.76¦4.9
-MA.8.AR.3.5	palm-intercept	49/10¦4.90	7¦2.1
-MA.8.AR.3.5	temperature	1.8¦18/10¦36/20	5/9¦32
-MA.8.AR.3.5	line-of-fit	9.0	15¦3
-MA.8.AR.4.2	cross	2,5	5, 2¦0, 1
-MA.8.AR.4.2	off-page	-20,-6	-6, -20¦none
-MA.8.AR.4.2	negative	-1,2	1, 2¦2, -1
-MA.8.AR.4.3	cross	2,4	4, 2¦-2, 6
-MA.8.AR.4.3	gym	6,80	80, 6¦20, 50
-MA.8.AR.4.3	approximate	0.70	1¦2/3¦0.67
-MA.8.AR.4.3	intercepts	-1,2	3, 0¦2, -1
+MA.8.AR.3.3	table	y=2x+3¦y = 3 + 2x¦2x + 3 = y	y = 3x + 2¦y = 2x - 3¦2x - y = -3¦y - 3 = 2x¦y = 2(x + 1.5)¦y = -(-3 - 2x)¦y = -(-2x - 3)
+MA.8.AR.3.3	gym	y=15x+20¦y = 20 + 15x	y = 20x + 15¦y = 25x¦15x - y = -20¦y - 20 = 15x
+MA.8.AR.3.3	swap	y=-3x+4¦y = 4 - 3x	y = 4x - 3¦y = 3x + 4¦3x + y = 4¦y - 4 = -3x¦y = -(3x - 4)¦y = -(-4 + 3x)
+MA.8.AR.3.3	negative	y=3x-2¦y = -2 + 3x	y = 3x + 2¦y = 3x + 1¦3x - y = 2¦3x - 2 = y¦y = -(2 - 3x)¦3x - 2
+MA.8.AR.3.5	palm-slope	21/100¦0.210	4.76¦4.9¦m = 0.21
+MA.8.AR.3.5	palm-intercept	49/10¦4.90¦b = 4.9	7¦2.1
+MA.8.AR.3.5	temperature	1.8¦18/10¦36/20¦m = 9/5	5/9¦32
+MA.8.AR.3.5	line-of-fit	9.0¦b = 9	15¦3
+MA.8.AR.4.2	cross	2,5¦(2, 5)¦x = 2, y = 5	5, 2¦0, 1¦(5, 2)
+MA.8.AR.4.2	off-page	-20,-6¦(-20, -6)¦x = -20, y = -6	-6, -20¦none¦(-6, -20)
+MA.8.AR.4.2	negative	-1,2¦(-1, 2)¦x = -1, y = 2	1, 2¦2, -1¦(2, -1)
+MA.8.AR.4.2	classify-one	A	no solution¦infinitely many solutions
+MA.8.AR.4.2	classify-none	B	one solution¦infinitely many solutions
+MA.8.AR.4.2	classify-many	C	one solution¦no solution
+MA.8.AR.4.3	cross	2,4¦(2, 4)¦x = 2, y = 4	4, 2¦-2, 6¦(4, 2)
+MA.8.AR.4.3	gym	6,80¦(6, 80)	80, 6¦20, 50¦(80, 6)
+MA.8.AR.4.3	approximate	0.70¦x = 0.7	1¦2/3¦0.67
+MA.8.AR.4.3	intercepts	-1,2¦(-1, 2)¦x = -1, y = 2	3, 0¦2, -1¦(2, -1)
 MA.8.GR.1.1	ladder	15.0	21¦3
 MA.8.GR.1.1	model-tv	20.0	28¦4
 MA.8.GR.1.1	added-legs	17.0	23¦7
@@ -1015,9 +1017,9 @@ MA.8.GR.1.6	sides	10.0	8¦12
 MA.8.GR.1.6	expressions	36.0	72¦18
 MA.8.GR.1.6	times-180	-	1080¦540
 MA.8.GR.2.3	reflect-y	-1,2,-4,2,-3,5	1, -2, 4, -2, 3, -5¦1, 2, 4, 2, 3, 5
-MA.8.GR.2.3	translate	2,2	-6, 8¦2, 8
-MA.8.GR.2.3	rotate-ccw	-1,3	1, -3¦3, -1
-MA.8.GR.2.3	dilate	3,-2	12, -8¦6, -4
+MA.8.GR.2.3	translate	2,2¦(2, 2)¦x = 2, y = 2	-6, 8¦2, 8
+MA.8.GR.2.3	rotate-ccw	-1,3¦(-1, 3)¦x = -1, y = 3	1, -3¦3, -1¦(3, -1)
+MA.8.GR.2.3	dilate	3,-2¦(3, -2)¦x = 3, y = -2	12, -8¦6, -4¦(-2, 3)
 MA.8.GR.2.3	direction	Clockwise	counterclockwise¦anticlockwise
 MA.8.GR.2.4	puck	4.0	7¦9
 MA.8.GR.2.4	shadow	27.0	20¦6
@@ -1034,10 +1036,10 @@ MA.8.DP.2.3	die-300	-	294¦1/6
 MA.8.DP.2.3	three-flips	-	56¦3/8
 MA.8.DP.2.3	spinner-twice	-	40¦20
 MA.8.DP.2.3	marbles-twice	-	80¦40
-MA.6.AR.2.3	negative-factor	-	8¦-72¦27
-MA.6.AR.2.3	variable-right	-	-5¦80¦5
+MA.6.AR.2.3	negative-factor	x = -8	8¦-72¦27
+MA.6.AR.2.3	variable-right	n = -80	-5¦80¦5
 MA.6.AR.2.3	dive	-	5¦-1/5¦-405
-MA.6.AR.2.3	sign-mistake	-	-8¦392¦-49
+MA.6.AR.2.3	sign-mistake	x = 8	-8¦392¦-49
 MA.4.FR.1.1	write-mixed	-	204/100¦24/10¦2 40/100
 MA.4.FR.1.1	write-improper	-	13¦103
 MA.4.FR.1.3	identify	-	4/5¦2/3
@@ -1054,7 +1056,416 @@ MA.4.FR.1.2	greater-than-one	-	12/10¦0.12
 MA.4.FR.1.2	to-fraction	-	7/100¦7/10
 MA.4.FR.1.2	greater-fraction	-	2 35/100¦2.35
 MA.3.FR.1.3	standard-from-numeral-word	-	3/4¦1 1/3
-MA.3.FR.1.3	eighths	-	eight-ninths¦nine eighths¦9/8
+MA.3.FR.1.3	eighths	nine eighths	eight-ninths¦9/8
 MA.3.FR.1.3	halves	-	3/3¦1 1/2
 MA.3.FR.1.3	to-numeral-word	-	6 fifths¦five-sixths¦5/6
 MA.3.FR.1.3	from-word-form	-	4/5¦1 1/4
+MA.912.DP.3.1	joint	18/84	3/7¦1/2¦11/21
+MA.912.DP.3.1	marginal-mistake	42/84	9/22¦3/7¦11/21
+MA.912.DP.3.1	col-marginal	44/84	1/2¦3/7¦9/22
+MA.912.NSO.3.8	add-vector	<4,2>	<2, 6>¦<-2, 6>¦<4, -2>
+MA.912.NSO.3.8	subtract-mistake	<3,-5>	<-3, 5>¦<7, 7>¦<-3, -5>
+MA.912.NSO.3.8	missing-vector	<1,3>	<9, -5>¦<1, -3>
+MA.912.NSO.3.8	add-sub-pair	<2,2>, <6,-8>	<6, -8>, <2, 2>¦<2, -2>, <6, 8>¦<2, 2>
+MA.912.NSO.1.1	eval-cube-root	2.0	8/3
+MA.912.NSO.1.1	eval-three-fourths	8.0	16
+MA.912.NSO.1.1	eval-negative	3/27	9
+MA.912.NSO.1.1	write-power	4/6	3/2
+MA.912.NSO.1.2	product-power	x^{6}	x^8
+MA.912.NSO.1.2	power-power	x^{6}	x^5
+MA.912.NSO.1.2	coefficient-power	8x^{3}	2x^3
+MA.912.NSO.1.4	add-radicals	3√2	sqrt(10)
+MA.912.NSO.1.4	subtract-radicals	√2	sqrt(6)
+MA.912.NSO.1.4	multiply-radicals	2√3	2√2
+MA.912.NSO.1.4	divide-radicals	3.0	4
+MA.912.NSO.2.1	add-complex	4+6i	4 - 2i
+MA.912.NSO.2.1	subtract-complex	3-5i	3 + 5i
+MA.912.NSO.2.1	multiply-complex	5-i	1 - i
+MA.912.NSO.2.1	divide-complex	2i + 1	2 - i
+MA.912.NSO.2.1	real-product	13.0	-5
+MA.912.NSO.2.2	translate-sum	4+6i	4 - 2i
+MA.912.NSO.2.2	subtract-move	3-5i	3 + 5i
+MA.912.NSO.2.2	multiply-move	5-i	1 - i
+MA.912.NSO.2.2	conjugate-move	3-2i	-3 + 2i
+MA.912.NSO.2.3	distance-complex	5.0	sqrt(17)
+MA.912.NSO.2.3	midpoint-complex	3+4i	2 + 2i
+MA.912.NSO.2.3	distance-points	5.0	sqrt(7)
+MA.912.NSO.2.3	midpoint-points	(3,4)	(2, 2)
+MA.912.NSO.2.4	solve-equation	2+2i	4 + 4i
+MA.912.NSO.2.4	multiply-unknown	3-i	1 + 3i
+MA.912.NSO.2.4	quadratic-complex	1 + 2i, 1 - 2i	1
+MA.912.NSO.2.4	circuit-impedance	5+3i	1 + 5i
+MA.912.NSO.3.1	length-345	5.0	25
+MA.912.NSO.3.1	unit-direction	<0.6, 0.8>	<1, 1>
+MA.912.NSO.3.1	length-mistake	10.0	100
+MA.912.NSO.3.2	component-pair	-	<4, 3>
+MA.912.NSO.3.2	linear-to-component	<3,4>	<4, 3>
+MA.912.NSO.3.2	component-to-linear	3,4	4, 3
+MA.912.NSO.3.3	boat-current	<4,6>	<2, 6>
+MA.912.NSO.3.3	plane-wind	<3,-5>	<3, 5>
+MA.912.NSO.3.3	speed-scale	<6,8>	<6, 4>
+MA.912.NSO.3.4	dot-work	11.0	10
+MA.912.NSO.3.4	projection-diagonal	<4,4>	<2, -2>
+MA.912.NSO.3.4	projection-mistake	<6,0>	<0, 2>
+MA.912.NSO.3.6	scale-positive	<6,8>	<6, 4>
+MA.912.NSO.3.6	scale-negative	<-6,-8>	<6, 8>
+MA.912.NSO.3.6	scale-zero	<0,0>	<0, 4>
+MA.912.NSO.3.7	scaled-length	10.0	5
+MA.912.NSO.3.7	scaled-direction	<-0.6, -0.8>	<3/5, 4/5>
+MA.912.NSO.3.7	scaled-mistake	39.0	-39
+MA.912.NSO.4.1	matrix-product	[[19,22],[43,50]]	[[17, 23], [39, 53]]
+MA.912.NSO.4.1	row-totals	[[10],[8],[9]]	[[24], [15], [14]]
+MA.912.NSO.4.1	sales-mistake	[[28],[26]]	[[34], [21]]
+MA.912.NSO.4.2	system-2x2	6,4	4, 6
+MA.912.NSO.4.2	system-3x3	0,3,3	0, 3, 0
+MA.912.NSO.4.2	system-mistake	2,1	2, -1
+MA.912.NSO.4.3	matrix-product-story	[[9,10],[17,36]]	[[10, 8], [22, 33]]
+MA.912.NSO.4.3	matrix-product-3x2	[[58,64],[139,154]]	[[50, 62], [122, 152]]
+MA.912.NSO.4.3	matrix-product-mistake	[[19,22],[43,50]]	[[5, 12], [21, 32]]
+MA.912.NSO.4.4	det-2x2	7.0	23
+MA.912.NSO.4.4	inverse-2x2	[[1,-1],[-1,2]]	[[1, 1], [1, 2]]
+MA.912.NSO.4.4	inverse-3x3	[[0.75, -0.5, 0.25], [-0.5, 1, -0.5], [0.25, -0.5, 0.75]]	[[3, -2, 1], [-2, 4, -2], [1, -2, 3]]
+MA.912.AR.1.2	linear-both-sides	8 = x¦x = 16/2	8¦x = 1¦x - 8 = 0¦y = 8
+MA.912.AR.1.2	temperature-formula	5/9(y - 32)¦5(y - 32)/9¦(5y - 160)/9	5/9 y - 32¦9/5(y - 32)¦y - 32¦5/9(y + 32)
+MA.912.AR.1.2	area-formula	7 = x¦x = 14/2	7¦x = 17¦x - 7 = 0¦b = 7
+MA.912.AR.1.2	distribute-mistake	4 = x¦x = 8/2	4¦x = 10¦x - 4 = 0¦x = 7
+MA.912.AR.1.3	add-poly	-2x + 4x^2 + 2¦2 - 2x + 4x^2	2(2x^2 - x + 1)¦4x^2 + 6x + 2¦4x^2 - 2x - 2
+MA.912.AR.1.3	subtract-poly	\frac{1}{2}x^2 + \frac{5}{2}x - 4¦-4 + 5/2 x + 1/2 x^2	1/2(x^2 + 5x - 8)¦1/2 x^2 + 3/2 x - 4¦1/2 x^2 + 5/2 x + 4
+MA.912.AR.1.3	multiply-poly	-7x + 2x^2 - 15¦-15 - 7x + 2x^2	(2x + 3)(x - 5)¦2x^2 + 13x + 15¦2x^2 - 7x + 15
+MA.912.AR.1.4	monomial-divide	-3x + 2x^2 + 1¦1 - 3x + 2x^2	(2x - 1)(x - 1)¦2x^2 + 3x + 1¦2x^2 - 3x - 1
+MA.912.AR.1.4	exponent-mistake	x + 2x^2 - 3¦-3 + x + 2x^2	(2x + 3)(x - 1)¦2x^4 + x^3 - 3x^2¦2x^2 - x - 3
+MA.912.AR.1.4	missing-divisor	3x/4¦0.75x	3/4 x^2¦4/3 x¦3/4
+MA.912.AR.1.5	exact-division	-1 + x^2	(x - 1)(x + 1)¦x^2 + 2x + 3¦x^2 + 1
+MA.912.AR.1.5	zero-placeholder-mistake	2x + x^2 - 3¦-3 + 2x + x^2	(x + 3)(x - 1)¦x - 5¦x^2 - 2x - 3
+MA.912.AR.1.5	remainder-division	2x + x^2 + 3, 5	x^2 + 2x + 3, -5¦x^2 - 2x + 3, 5
+MA.912.AR.1.6	garden-area	-x + 2x^2 - 15¦-15 - x + 2x^2	(2x + 5)(x - 3)¦2x^2 + 11x + 15¦2x^2 - x + 15
+MA.912.AR.1.6	patio-length	5 + 2x	2(x + 5/2)¦2x - 5¦2x + 5x
+MA.912.AR.1.6	profit-mistake	11x + 3x^2 - 4¦-4 + 11x + 3x^2	(3x - 1)(x + 4)¦7x^2 + 17x + 4¦3x^2 + 11x + 4
+MA.912.AR.2.2	table-line	y=2x+3¦y = 3 + 2x¦2x + 3 = y	y = 3x + 2¦y = 2x - 3¦2x - y = -3¦y - 3 = 2x¦y = 2(x + 1.5)
+MA.912.AR.2.2	description-line	y=15x+20¦y = 20 + 15x	y = 20x + 15¦y = 25x¦15x - y = -20¦y - 20 = 15x
+MA.912.AR.2.2	points-line	y=-3x+4¦y = 4 - 3x	y = 4x - 3¦y = 3x + 4¦3x + y = 4¦y - 4 = -3x¦y = -(3x - 4)
+MA.912.AR.2.2	missing-line	3x-2¦-2 + 3x	3x + 2¦3x + 1¦3(x - 1) + 1
+MA.912.AR.2.3	parallel-point	y=2/3x+1¦y = 1 + 2/3 x	2x - 3y = -3¦y = 2/3 x + 5¦y = -3/2 x + 1
+MA.912.AR.2.3	perpendicular-point	y=-2/3x+3¦y = 3 - 2/3 x	2x + 3y = 9¦y = 2/3 x - 5¦y = 3/2 x + 3
+MA.912.AR.2.3	perpendicular-horizontal	-	y = -1¦x = 4¦y = 4¦x - 2 = 0
+MA.912.AR.2.3	parallel-missing	-2x+3¦3 - 2x	-2(x - 1) + 1¦1/2 x + 1/2¦-2x + 1
+MA.912.AR.2.4	table-features	-3/2,10¦-1.5, 10	3/2, 10¦-3/2, 7¦-3/2, 4
+MA.912.AR.2.4	equation-intercept	16/3¦32/6	-16/3¦8/3¦16
+MA.912.AR.2.4	candle-rate	-2/1¦-2.0	2¦-6¦-2/3
+MA.912.AR.2.5	drain-time	22.0¦22/1	13¦132¦20
+MA.912.AR.2.5	cost-solve	5.0¦5/1	7.5¦90¦30
+MA.912.AR.2.5	break-even	30.0¦30/1	31¦120¦480
+MA.912.AR.2.6	compound-and	[-4, 4)¦-4 <= x and x < 4	(-4, 4]¦[-4, 4]¦x <= -4 or x > 4
+MA.912.AR.2.6	compound-or	(-∞, -1) ∪ [5, ∞)¦x < -1 or x >= 5	x < -1 or x > 5¦x <= -1 or x >= 5¦x > -1 or x >= 5
+MA.912.AR.2.6	compound-missing	[-2, 4)¦-2 <= x and x < 4	(-2, 4]¦[-2, 4]¦x <= -2 or x > 4
+MA.912.AR.3.1	factor-solve	4, 3	-3, -4¦3, 4, 4¦-3¦4
+MA.912.AR.3.1	square-root-mistake	6, -6	6¦-6¦6, 6
+MA.912.AR.3.1	formula-missing	3/2, -2	3/2¦-3, 3¦-2, -3/2
+MA.912.AR.3.1	no-real-solution	No	yes¦Yes¦2¦-2
+MA.912.AR.3.2	pure-imaginary	2i, -2i	-2, 2¦-2i¦2i¦2i, 2i
+MA.912.AR.3.2	complex-write-equation	0 = x^2 - 6x + 13	x^2 + 6x + 13 = 0¦x^2 - 6x + 5 = 0¦x^2 + 6x - 13 = 0
+MA.912.AR.3.2	drop-imaginary	-1 + 2i, -1 - 2i	-1¦-1 + 2i¦-1 - 2i¦1 - 2i, 1 + 2i
+MA.912.AR.3.2	repeated-root	4.0¦4/1	-4, 4¦-4¦4, 4¦±4
+MA.912.AR.3.3	outside-rays	x > 3 or x < -3	(-3, 3)¦-3 < x < 3¦x <= -3 or x >= 3¦x > -3 or x < 3
+MA.912.AR.3.3	inside-interval	[1, 3]¦1 <= x and x <= 3	1 < x < 3¦(1, 3)¦x <= 1 or x >= 3¦[1, 3)
+MA.912.AR.3.3	wrong-side-mistake	x >= 5 or x <= 1	1 <= x <= 5¦[1, 5]¦x < 1 or x > 5¦x <= 1 or x > 5
+MA.912.AR.3.4	vertex-point	y = 2x^2 - 8x + 5¦2x^2 - 8x + 5 = y	y = -2(x - 2)^2 - 3¦y = 2(x + 2)^2 - 3¦y = 2(x - 2)^2 + 3
+MA.912.AR.3.4	table-vertex	y = -x^2 + 2x + 3	y = (x - 1)^2 + 4¦y = -(x + 1)^2 + 4¦y = -x^2 + 2x - 3
+MA.912.AR.3.4	graph-mistake	y = x^2 - 4¦y = (x - 0)^2 - 4	y = 4x^2 - 4¦y = -x^2 - 4¦y = x^2 + 4
+MA.912.AR.3.5	intercepts-point	y = -2x^2 + 8x + 10	y = 2(x + 1)(x - 5)¦y = (x + 1)(x - 5)¦y = -2(x - 1)(x + 5)
+MA.912.AR.3.5	intercepts-missing	y = 2x^2 - 14x + 20	y = (x - 2)(x - 5)¦y = 2(x + 2)(x + 5)¦y = -2(x - 2)(x - 5)
+MA.912.AR.3.5	leading-mistake	y = 2x^2 - 4x - 6	y = (x + 1)(x - 3)¦y = -2(x + 1)(x - 3)¦y = 2(x - 1)(x + 3)
+MA.912.AR.3.5	repeated-intercept	y = x^2 - 6x + 9	y = (x - 3)(x + 3)¦y = (x + 3)^2¦y = 9(x - 3)^2
+MA.912.AR.3.6	vertex-real	(3,-4)	(3, 4)¦(3, 5)¦(-3, -4)¦(3, -5)
+MA.912.AR.3.6	zeros-quadratic	4, 3	-3, -4¦3, 3, 4¦7, 12
+MA.912.AR.3.6	repeated-zero	4.0¦4/1	-4¦4, 4¦-4, 4¦2, 8
+MA.912.AR.3.6	no-real-zeros	None	2¦-2¦one¦two
+MA.912.AR.3.7	vertex-feature	(3,-4)	(3, 4)¦(5, -4)¦(3, 5)
+MA.912.AR.3.7	axis-mistake	3 = x	x = 5¦x = 1¦x = 2
+MA.912.AR.3.7	zeros-missing	3, -1/2	-1/2¦3¦-3/2, 3/2¦-1/2, -3
+MA.912.AR.3.7	intercept-backwards	3, -3	3¦-3¦9¦0
+MA.912.AR.3.8	projectile-max	45.0¦45/1	4¦20¦25¦70
+MA.912.AR.3.8	drone-return	6.0¦6/1	7¦-1¦3¦0
+MA.912.AR.3.8	profit-max	8.0¦8/1	-24¦4¦24¦32
+MA.912.AR.3.8	break-even	5, 1	5/6, 6¦1¦5¦1, 1, 5
+MA.912.AR.4.1	two-solutions	-2,8	8, -2¦8¦-2
+MA.912.AR.4.1	extraneous	-	-3¦1, -3¦-3, 1
+MA.912.AR.4.1	one-solution	-	-4¦4, -4
+MA.912.AR.4.1	no-solution	No solution	-1, 5¦all real numbers
+MA.912.AR.4.2	inside-interval	-1 ≤ x ≤ 5	-1 < x < 5¦(-1, 5)¦x <= -1 or x >= 5¦-1 <= x < 5
+MA.912.AR.4.2	outside-rays	x > 5 or x < -3	-3 < x < 5¦x <= -3 or x >= 5¦-3 <= x <= 5
+MA.912.AR.4.2	endpoint-missing	-5 <= x <= -1	(-5, -1)¦-5 < x < -1¦-5 <= x < -1
+MA.912.AR.4.2	no-solution	No solution	all real numbers¦-1 < x < 5
+MA.912.AR.4.3	vertex-form	(3,-1)	(-3, -1)¦(3, 1)¦(-1, 3)
+MA.912.AR.4.3	slope-right	2.0	-2¦1/2¦0
+MA.912.AR.4.3	y-intercept-mistake	5.0	-7¦-1¦3
+MA.912.AR.4.3	range-form	y ≥ -1	y >= 0¦y <= -1¦y > -1
+MA.912.AR.4.3	intercepts-form	1,5	5, 1¦5¦1
+MA.912.AR.4.4	tolerance-range	38 ≤ x ≤ 42	38 < x < 42¦x <= 38 or x >= 42¦38 <= x < 42
+MA.912.AR.4.4	rate-model	2 degrees per hour	-2¦1/2¦4
+MA.912.AR.4.4	evaluate-mistake	8.0	0¦-4¦4
+MA.912.AR.4.4	boundary-model	19,31	31¦31, 19¦19
+MA.912.AR.5.1	same-base	-	4¦6¦32
+MA.912.AR.5.1	shifted-power	-	4¦2¦27
+MA.912.AR.5.1	negative-exponent	-	3¦-1¦8
+MA.912.AR.5.1	no-solution	No solution	-3¦all real numbers
+MA.912.AR.5.2	log-solve	-	6¦3¦2
+MA.912.AR.5.2	exp-shift	-	3¦5¦27
+MA.912.AR.5.2	extraneous-candidate	-	9¦-3, 9¦3
+MA.912.AR.5.2	viability-context	No	yes¦Yes¦1/8
+MA.912.AR.5.3	growth-equation	Growth	decay¦Decay¦neither
+MA.912.AR.5.3	decay-equation	Decay	growth¦Growth
+MA.912.AR.5.3	negative-leading	No	yes¦Yes
+MA.912.AR.5.3	table-decay	Decay	growth¦Growth
+MA.912.AR.5.4	table-rule	y = 2(3)^x	y = 4x + 2¦y = 2*3*x¦y = 6^x
+MA.912.AR.5.4	description-rule	5(2)^x	2x + 5¦5 + 2x¦5*2x
+MA.912.AR.5.4	two-points-mistake	y = 3(2)^x	y = 3*4^x¦y = 3*4x
+MA.912.AR.5.4	decay-table	y = 16(0.5)^x¦y = 16/2^x	y = 16 - 8x¦y = 16(1/2)x
+MA.912.AR.5.5	growth-percent	-	105%¦1.05¦50%¦0.5
+MA.912.AR.5.5	decay-percent	-	80%¦0.8¦25%¦0.25
+MA.912.AR.5.5	scaled-exponent	-	5%¦102.5%¦2.05%
+MA.912.AR.5.5	factor-mistake	-	107%¦1.07¦7
+MA.912.AR.6.1	factored-roots	-2,1,3	-2, 1¦1, 3¦-2, 1, 3, 3
+MA.912.AR.6.1	complex-roots	1, -2i, 2i	1¦2i¦-2i
+MA.912.AR.6.1	multiplicity	-	1¦3¦-2
+MA.912.AR.6.2	remainder-eval	-	3¦-3¦2
+MA.912.AR.6.2	remainder-missing	-	31¦-31¦-3
+MA.912.AR.6.2	remainder-mistake	-	-20¦20¦2
+MA.912.AR.6.3	factor-check	Yes	no¦No
+MA.912.AR.6.3	factor-missing	-	1¦-2¦2
+MA.912.AR.6.3	roots-factor	1,2,3	1, 2¦1, 3¦2, 3
+MA.912.AR.6.4	end-behavior	Down on both ends	up on both ends¦down on the left and up on the right
+MA.912.AR.6.4	multiplicity-missing	-	1¦3
+MA.912.AR.6.4	relative-maximum	-	-1¦-2¦1
+MA.912.AR.6.5	zeros-sketch	-1,0,3	0, 3¦-1, 3¦-1, 0
+MA.912.AR.6.5	touch-cross	Touch	cross¦Cross
+MA.912.AR.6.5	end-behavior	Up on the left and down on the right	down on the left and up on the right¦down on both ends
+MA.912.AR.6.6	model-value	-	341¦-53¦530
+MA.912.AR.6.6	break-even	1,2,3	1, 2¦1, 3¦2, 3
+MA.912.AR.6.6	average-rate	-	24¦6¦8
+MA.912.AR.6.6	domain-constraint	-	16¦4¦0
+MA.912.AR.7.1	square-both-sides	-	-3¦3¦7
+MA.912.AR.7.1	extraneous-square	-	1¦1, 6¦6, 1
+MA.912.AR.7.1	radical-product-equation	-	2¦4¦16
+MA.912.AR.7.1	viability-context	No	yes¦Yes
+MA.912.AR.7.2	y-intercept-approx	-	3¦1.8¦1.73
+MA.912.AR.7.2	intercept-form	-	36¦2¦13
+MA.912.AR.7.2	y-intercept-mistake	-	16¦8¦2
+MA.912.AR.7.3	model-value	30 m/s	900¦15¦45
+MA.912.AR.7.3	solve-model	-	64¦16¦4
+MA.912.AR.7.3	average-rate	-	2¦3¦1/3
+MA.912.AR.7.4	square-root-approx	-	2¦1.4¦1.42
+MA.912.AR.7.4	cube-root-average	-	1¦19¦2/27
+MA.912.AR.7.4	height-limit	-	100¦2¦50
+MA.912.F.1.1	linear-table	-	exponential¦quadratic
+MA.912.F.1.1	quadratic-table	-	exponential¦linear
+MA.912.F.1.1	exponential-table	-	linear¦quadratic
+MA.912.F.1.2	evaluate-linear	-	12¦60
+MA.912.F.1.2	evaluate-unit	-	10¦120
+MA.912.F.1.2	table-value	-	3¦8
+MA.912.F.1.3	table-rate	-	3/2¦-3
+MA.912.F.1.3	equation-rate	-	35¦5
+MA.912.F.1.3	linear-rate	-	12¦6
+MA.912.F.1.4	linear-quotient	-	-3¦12
+MA.912.F.1.4	quadratic-quotient	-	21¦3
+MA.912.F.1.4	slope-quotient	-	3¦12
+MA.912.F.1.5	compare-slopes	-	A¦Same
+MA.912.F.1.5	compare-intercepts	-	B¦Same
+MA.912.F.1.5	slope-difference	-	4¦3¦-1
+MA.912.F.1.6	compare-y-intercepts	-	linear¦Same
+MA.912.F.1.6	compare-x-intercepts	-	-1¦5¦-2
+MA.912.F.1.6	compare-exponential-intercept	-	6¦7¦-4
+MA.912.GR.2.1	translation-rule	5,-2	-5, 2¦-2, 5
+MA.912.GR.2.1	rotation-describe	-	270¦180
+MA.912.GR.2.1	dilation-rule	-	2, 0, 0¦2, 1, 1
+MA.912.GR.2.1	reflection-describe	-	y-axis¦line n
+MA.912.GR.2.2	classify-translation	-	reflection preserves distance¦translation does not preserve distance
+MA.912.GR.2.2	dilation-one	Yes	no
+MA.912.GR.2.2	classify-rotation	-	rotation does not preserve distance¦translation preserves distance
+MA.912.GR.2.2	classify-dilation-two	-	dilation preserves distance¦translation does not preserve distance
+MA.912.GR.2.3	sequence-reflect-translate	-	translate then reflect
+MA.912.GR.2.3	similar-factor	-	1/2¦4
+MA.912.GR.2.3	self-reflection	-	x-axis
+MA.912.GR.2.4	square-lines	-	2¦8
+MA.912.GR.2.4	rectangle-lines	-	4¦0
+MA.912.GR.2.4	square-rotation-order	-	2¦1
+MA.912.GR.2.4	isosceles-lines	-	2¦3
+MA.912.GR.2.6	congruent-sequence	6,-3	4, -3¦-3, 6
+MA.912.GR.2.6	congruent-reflect	-	translation¦rotation
+MA.912.GR.2.6	congruent-rotate	-	reflection¦translation
+MA.912.GR.2.7	sss-third-vertex	2,4	-2, -4¦4, 2
+MA.912.GR.2.7	sas-image	-1,2	5, 0¦-3, 1
+MA.912.GR.2.7	ssa-second-point	5,0	4, 0¦3, 0
+MA.912.GR.2.8	similar-dilate	-	1/2¦4
+MA.912.GR.2.8	similar-reduce	-	2¦4
+MA.912.GR.2.8	similar-translate	-	no¦translation
+MA.912.GR.2.9	aa-image	5,10	3, 4¦3, 9
+MA.912.GR.2.9	sss-factor	-	2/3¦2
+MA.912.GR.2.9	similar-mistake	-	3¦4
+MA.912.GR.3.1	weighted-two-points	-	4¦-2
+MA.912.GR.3.1	weighted-section-point	-	1¦-2
+MA.912.GR.3.1	weighted-mistake	-	6¦3
+MA.912.GR.3.2	classify-rhombus	-	square¦parallelogram
+MA.912.GR.3.2	classify-triangle	-	equilateral¦scalene
+MA.912.GR.3.2	point-on-circle	-	outside¦inside
+MA.912.GR.3.3	midpoint	-	(5, -3)¦(-3, 2)
+MA.912.GR.3.3	partition	-	(4, 6)¦(3, 2)
+MA.912.GR.3.3	tangent	-	not tangent¦secant
+MA.912.GR.3.3	classify-quad	-	parallelogram¦square
+MA.912.GR.3.4	polygon-area	-	15¦7.5
+MA.912.GR.3.4	perimeter	-	20¦24
+MA.912.GR.3.4	triangle-area	-	12¦7
+MA.912.DP.1.2	circle-fraction	-	1/3¦2/5
+MA.912.DP.1.2	table-fraction	-	4/15¦1/5
+MA.912.DP.1.2	twoway-cond	-	3/14¦1/2
+MA.912.DP.1.2	lineplot-fraction	-	2¦4
+MA.912.DP.1.3	r-common-cause	0.6	1/3¦-3/5
+MA.912.DP.1.3	r-held-fixed	-	1¦-1
+MA.912.DP.1.3	r-both-ways	0.8	5/4¦-4/5
+MA.912.DP.1.3	correlation-sign	-	positive¦none
+MA.912.DP.1.4	percent-estimate	-	3.75%¦9%
+MA.912.DP.1.4	total-estimate	-	6/5¦60
+MA.912.DP.1.4	mean-estimate	-	15¦80
+MA.912.DP.1.4	interval-total	-	9/25¦800
+MA.912.DP.2.1	mean-direct	-	6¦40
+MA.912.DP.2.1	median-mistake	-	12.5¦9
+MA.912.DP.2.1	sd-missing	-	4¦8
+MA.912.DP.2.1	iqr-compare	-	3¦4
+MA.912.DP.2.2	normal-mean	-	9.5¦100
+MA.912.DP.2.2	normal-sd	-	4¦48
+MA.912.DP.2.2	normal-params	-	50, 9¦3, 50
+MA.912.DP.2.4	eye-slope	-	1/2¦8
+MA.912.DP.2.4	fit-intercept	-	2¦4
+MA.912.DP.2.4	predict-inside	-	11.5¦7
+MA.912.DP.2.4	extrapolate-mistake	-	24¦27
+MA.912.DP.2.5	residual-direct	-	-1¦5
+MA.912.DP.2.5	residual-missing	-	1¦7
+MA.912.DP.2.5	residual-mistake	2.7	173/10¦-27/10
+MA.912.DP.2.6	direction-positive	-	negative¦none
+MA.912.DP.2.6	strength-compare	-	B¦both
+MA.912.DP.2.6	direction-mistake	-	positive¦none
+MA.912.DP.2.7	r-fraction	0.8	16/25¦-4/5
+MA.912.DP.2.7	r-mistake	-0.8	4/5¦0.64
+MA.912.DP.2.7	r-compare	0.3	3/2¦-3/10
+MA.912.DP.2.8	quad-target-early	-	1¦8
+MA.912.DP.2.8	quad-target	-	1¦20
+MA.912.DP.2.8	quad-mistake	-	3¦21
+MA.912.DP.2.9	exp-growth	-	2¦24
+MA.912.DP.2.9	exp-initial	-	9¦0
+MA.912.DP.2.9	exp-predict	-	64¦32
+MA.912.DP.3.2	joint-mistake	0.1	3/20¦2/5
+MA.912.DP.3.2	marginal-missing	0.6	2/5¦1/5
+MA.912.DP.3.2	neither-direct	0.3	1/5¦1/10
+MA.912.DP.3.3	conditional-direct	0.9	18/23¦1/10
+MA.912.DP.3.3	marginal-mistake	0.2	0.18¦0.23
+MA.912.DP.3.3	compare-groups	-	Bus¦Same
+MA.912.DP.3.4	segment-fraction	0.75	1/4¦3/10
+MA.912.DP.3.4	segment-mistake	0.8	6/25¦1/5
+MA.912.DP.3.4	segment-compare	0.2	0¦3/5
+MA.912.DP.3.5	race-total	-	675/4¦192
+MA.912.DP.3.5	completion-greatest	-	70%¦67.5%
+MA.912.DP.3.5	rail-compare	-	3/10¦20
+MA.912.DP.4.2	independent-yes	-	no¦maybe
+MA.912.DP.4.2	independent-mistake	-	yes¦maybe
+MA.912.DP.4.2	product-gap	-	0.21¦-0.06
+MA.912.DP.4.3	conditional-direct	0.6	12/25¦2/5
+MA.912.DP.4.3	conditional-mistake	0.25	1/10¦4
+MA.912.DP.4.3	conditional-backwards	-	80¦25
+MA.912.DP.4.4	interpret-independence	-	yes¦maybe
+MA.912.DP.4.4	independent-complement	-	0.3¦0.56
+MA.912.DP.4.4	independent-conditional	-	0.1¦0.25
+MA.912.DP.4.5	empirical-joint	0.2	2/5¦1/2
+MA.912.DP.4.5	conditional-mistake	0.4	6/25¦3/4
+MA.912.DP.4.5	independence-compare	-	no¦maybe
+MA.912.DP.4.7	addition-overlap	0.75	9/10¦1/4
+MA.912.DP.4.7	addition-exclusive	-	4/15¦12/25
+MA.912.DP.4.7	addition-mistake	0.65	17/20¦1/5
+MA.912.DP.4.8	multiplication-dependent	0.3	3/4¦1/4
+MA.912.DP.4.8	multiplication-mistake	-	0.3¦0.4
+MA.912.DP.4.8	multiplication-reverse	-	0.09¦0.18
+MA.912.DP.4.9	count-arrange	-	35¦21
+MA.912.DP.4.9	count-addition-mistake	-	480¦20
+MA.912.DP.4.9	probability-combinations	-	25/64¦5/8
+MA.912.DP.5.4	variation-range	0.15	3¦3/10
+MA.912.DP.5.4	variation-mistake	0.2	5¦4/25
+MA.912.DP.5.4	variation-compare	-	A¦Same
+MA.912.DP.5.5	model-consistent	-	not consistent¦maybe
+MA.912.DP.5.5	model-mistake	-	consistent¦maybe
+MA.912.DP.5.5	model-boundary	-	A¦neither
+MA.912.T.1.2	hypotenuse-direct	-	14¦24
+MA.912.T.1.2	diagonal-mistake	-	21¦144
+MA.912.T.1.2	ratio-missing	-	10¦34
+MA.912.T.1.4	area-acute	-	56¦112
+MA.912.T.1.4	area-obtuse-missing	-	54¦-27
+MA.912.T.1.4	area-mistake	-	60¦13
+MA.912.FL.1.1	discount-price	-	60¦$20.00
+MA.912.FL.1.1	markup-discount	-	76.80¦$80.00
+MA.912.FL.1.1	percent-error-compare	-	B¦same
+MA.912.FL.1.1	simple-interest	-	150¦$1,150.00
+MA.912.FL.1.2	unit-price	-	2.50¦$0.40
+MA.912.FL.1.2	proportion-cost	-	20¦$60.00
+MA.912.FL.1.2	better-buy	-	A¦same
+MA.912.FL.1.2	salary-mistake	-	1400¦$504.00
+MA.912.FL.1.3	weighted-grade	-	230/3¦76.67
+MA.912.FL.1.3	weighted-mistake	-	80¦70
+MA.912.FL.1.3	weighted-compare	-	B¦same
+MA.912.FL.2.4	usd-to-eur	160	€250¦250
+MA.912.FL.2.4	fee-convert	388	€400¦400
+MA.912.FL.2.4	rate-compare	-	B¦same
+MA.912.FL.2.5	budget-remaining	-	850¦$1,250.00
+MA.912.FL.2.5	budget-mistake	-	800¦$1,100.00
+MA.912.FL.2.5	budget-compare	-	B¦same
+MA.912.FL.2.6	tax-single	-	3600¦$4,800.00
+MA.912.FL.2.6	tax-brackets-mistake	-	4000¦$5,000.00
+MA.912.FL.2.6	tax-deduction-compare	-	standard¦same
+MA.912.FL.3.1	compound-simple-gap	-	10¦$200.00
+MA.912.FL.3.1	which-grows-more	-	simple¦same
+MA.912.FL.3.1	one-year-mistake	-	yes¦maybe
+MA.912.FL.3.2	compound-amount	-	2205¦$2,200.00
+MA.912.FL.3.2	compound-mistake	-	1622.40¦$1,620.00
+MA.912.FL.3.2	compare-methods	-	C¦same
+MA.912.FL.3.3	future-value	-	1102.50¦$1,100.00
+MA.912.FL.3.3	present-value	-	2000¦$2,928.20
+MA.912.FL.3.3	future-mistake	-	1210¦$1,200.00
+MA.912.FL.3.6	monthly-charge	-	18¦$216.00
+MA.912.FL.3.6	total-due	-	816¦$800.00
+MA.912.FL.3.6	charge-mistake	-	15¦$180.00
+MA.912.FL.3.7	loan-total	-	15000¦$5,000.00
+MA.912.FL.3.7	loan-mistake	-	7200¦$6,000.00
+MA.912.FL.3.7	loan-compare	-	B¦same
+MA.912.FL.3.8	durable-total	-	1490¦$1,240.00
+MA.912.FL.3.8	durable-mistake	-	1010¦$800.00
+MA.912.FL.3.8	durable-compare	-	B¦same
+MA.912.FL.3.11	payoff-total	-	1344¦$1,200.00
+MA.912.FL.3.11	payoff-payment	-	112¦$100.00
+MA.912.FL.3.11	payoff-compare	-	B¦same
+MA.912.FL.4.1	cost-direct	-	1100¦$600.00
+MA.912.FL.4.1	cost-mistake	-	750¦$1,450.00
+MA.912.FL.4.1	policy-compare	-	B¦same
+MA.912.FL.4.2	expected-repair	-	100¦$500.00
+MA.912.FL.4.2	warranty-mistake	-	120¦$400.00
+MA.912.FL.4.2	plan-compare	-	B¦same
+MA.912.FL.4.3	plan-growth	-	12100¦$12,000.00
+MA.912.FL.4.3	plan-mistake	-	5955.08¦$5,900.00
+MA.912.FL.4.3	plan-compare	-	A¦same
+MA.912.FL.4.6	purchase-fees	-	90¦$100.00
+MA.912.FL.4.6	worth-gain	-	1028¦$1,040.00
+MA.912.FL.4.6	worth-compare	-	B¦same
+MA.7.AR.2.1	negative-scale	-5/4 >= x	x >= -5/4¦x < -5/4¦x <= 5/4
+MA.7.AR.2.1	positive-scale	-8 <= x	x <= -8¦x > -8¦x >= -1/2
+MA.7.AR.2.1	minus-unknown	1 > x	x > 1¦x <= 1¦x < 29
+MA.7.AR.2.1	sign-mistake	-3 > x	x > -3¦x <= -3¦x < 3
+MA.7.AR.2.2	shift-scale	x = 1	7/3¦-1¦x = 7/3
+MA.7.AR.2.2	tickets	x = 6	28/3¦18¦x = 18
+MA.7.AR.2.2	grouped	x = -4	-16/3¦4¦x = 4
+MA.8.AR.2.1	both-sides	x = -2	-4¦2¦x = 2
+MA.8.AR.2.1	rational	x = 3	1¦-3¦x = 1
+MA.8.AR.2.1	every	All	none¦one
+MA.8.AR.2.1	none	None	all¦one
+MA.8.AR.2.2	shift-scale	4 > x	x > 4¦x <= 4¦x < 12
+MA.8.AR.2.2	grouped	1/4 <= x	x <= 1/4¦x > 1/4¦x >= -3/4
+MA.8.AR.2.2	sign-mistake	-3 > x	x > -3¦x <= -3¦x < 3
+MA.8.AR.2.3	square	15, -15	15¦-15¦112.5
+MA.8.AR.2.3	cube	-	5¦-5, 5¦25
+MA.8.AR.2.3	zero	-	1¦0, 1
+MA.8.AR.2.3	exact	2√3, -2√3	2√3¦-√12¦3.46

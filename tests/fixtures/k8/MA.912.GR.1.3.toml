@@ -1,0 +1,75 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.1.3"]
+
+[title]
+en = "Proofs and problems about triangles"
+
+# Prove the base angles of an isosceles triangle are congruent.
+[[problem]]
+id = "base-angles-proof"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "In triangle ABC, AB = AC. Prove that angle B is congruent to angle C. You may add an auxiliary segment from A to side BC, but state what the segment is and justify each step. Write a two-column proof with a statement and a reason on each line." }
+work = { en = "Write a statement and a reason on each line." }
+hints = { en = ["What auxiliary segment from A could divide triangle ABC into two triangles?", "What does the auxiliary segment need to do to make the two triangles match?", "Which congruence criterion uses AB = AC, the shared segment, and the equal angles or right angles?"] }
+look_for = { en = ["If a segment is added, introduces a justified auxiliary segment from A to side BC, such as an angle bisector AD (SAS), a perpendicular AD (HL), or a midpoint D with AD drawn (SSS), and states what the segment is.", "Uses AB ≅ AC, the shared side AD ≅ AD, and the justified equal angles, right angles, or midpoint segments to prove triangle ABD congruent to triangle ACD with the matching criterion.", "Applies CPCTC to conclude angle B is congruent to angle C and does not assume D is a midpoint, an angle bisector, or a right angle without justification.", "Accepts a direct proof with no auxiliary segment: AB ≅ AC and AC ≅ AB with the shared angle A give triangle ABC ≅ triangle ACB by SAS, then CPCTC gives angle B ≅ angle C; accepts any other valid proof method, such as a coordinate or reflection argument, and rejects a proof that only states base angles are congruent, assumes them from appearance, or cites AAS or ASA without a justified second angle pair."] }
+
+# Prove the triangle angle-sum theorem using a line parallel to one side.
+[[problem]]
+id = "triangle-sum-proof"
+level = "practice"
+form = "missing"
+open = true
+text = { en = """
+In triangle ABC, line DE passes through A and is parallel to side BC. Points D and E lie on opposite sides of A, with D on the same side of line AC as B and E on the same side of line AB as C. Complete the two-column proof that the measures of the three interior angles of triangle ABC add to 180°. Fill in each blank.
+
+Given: line DE passes through A, DE ∥ BC, D is on the same side of line AC as B, and E is on the same side of line AB as C.
+Prove: m∠ABC + m∠BAC + m∠ACB = 180°.
+
+1. DE ∥ BC — Given
+2. angle DAB ≅ angle ABC and angle EAC ≅ angle ACB — Blank 1
+3. Blank 2 — Definition of congruent angles
+4. m∠DAB + m∠BAC + m∠EAC = 180° — Blank 3
+5. m∠ABC + m∠BAC + m∠ACB = 180° — Blank 4
+""" }
+work = { en = "Fill in each blank in the two-column proof." }
+hints = { en = ["Which angles at A are alternate interior angles with angles B and C?", "What is the measure of the straight angle on line DE at A?", "Replace the two angles at A with the equal interior angles of the triangle."] }
+look_for = { en = ["Blank 1 cites alternate interior angles using DE ∥ BC, and Blank 2 states m∠DAB = m∠ABC and m∠EAC = m∠ACB by the definition of congruent angles.", "Blank 3 states that the three angles on straight line DE at A sum to 180°, so m∠DAB + m∠BAC + m∠EAC = 180°, and Blank 4 cites substitution to get m∠ABC + m∠BAC + m∠ACB = 180°.", "Accepts equivalent wording for the reasons and accepts a valid alternate proof method, such as corresponding angles with a justified extension and a linear pair, or same-side interior angles with a linear pair, provided DE ∥ BC and no triangle angle sum is assumed.", "Rejects a circular proof that assumes the triangle angle sum and rejects citing corresponding angles for the given alternate interior pairs without justification."] }
+
+# Bound the third side of a real-world triangular brace with the triangle inequality.
+[[problem]]
+id = "inequality-solve"
+level = "practice"
+form = "backwards"
+open = true
+check = '''
+let lower = 15 - 8
+let upper = 15 + 8
+keep("lower", lower)
+keep("upper", upper)
+keep("least", lower + 1)
+keep("greatest", upper - 1)
+'''
+text = { en = "A triangular metal support brace has two sides that measure 8 cm and 15 cm. The third side has an integer length in centimeters. Find the greatest and least possible integer lengths of the third side and justify your answer using the triangle inequality." }
+work = { en = "Show the inequalities that bound the third side and list the allowed integer values." }
+hints = { en = ["The sum of any two sides of a triangle must be greater than the third side.", "Write the difference and sum of 15 and 8 to bound the third side.", "List the integers strictly between 7 and 23."] }
+look_for = { en = ["Writes the strict bounds {kept.lower} < x < {kept.upper} and explains that equality would make a degenerate triangle.", "Checks the relevant inequalities, such as 8 + x > 15 and 8 + 15 > x, and identifies the allowed integers.", "States that the least possible integer length is {kept.least} cm and the greatest is {kept.greatest} cm.", "Rejects {kept.lower} cm and {kept.upper} cm because the triangle inequality must be strict, and rejects a solution that checks only one inequality."] }
+
+# Correct an exterior-angle misconception in a real-world roof truss.
+[[problem]]
+id = "exterior-mistake"
+level = "practice"
+form = "mistake"
+open = true
+check = 'keep("interior", angle_pair("supplementary", 118))'
+text = { en = "A triangular roof truss PQR has side QR extended through R to point S. The exterior angle PRS measures 118°. A student says angle PRQ measures 118° because the exterior angle equals its adjacent interior angle. Find the correct measure of angle PRQ and explain the error." }
+work = { en = "Show the relationship between the exterior angle and its adjacent interior angle." }
+hints = { en = ["The exterior angle and its adjacent interior angle form a linear pair.", "Subtract 118 from 180.", "The exterior angle equals the sum of the two remote interior angles, not the adjacent interior angle."] }
+look_for = { en = ["Uses the linear pair relationship to write a supplementary equation for angle PRQ and the 118° exterior angle, and finds m∠PRQ = {kept.interior}°.", "Explains the error from the linear pair; optionally also states that an exterior angle equals the sum of the two remote interior angles, not the adjacent interior angle, but does not require that theorem.", "Checks that the adjacent interior angle and the 118° exterior angle are supplementary.", "Rejects the answer 118° and rejects confusing the adjacent interior angle with a remote interior angle."] }

@@ -1,0 +1,70 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.28(b)(11)(B)"]
+
+[title]
+en = "Determining and interpreting mean absolute deviation"
+
+[[problem]]
+id = "mad-even"
+level = "practice"
+form = "direct"
+answer = "2.4"
+show_as = "decimal"
+given = { vals = [4, 6, 8, 10, 12] }
+check = 'mad(given.vals)'
+cross_check = 'Data(given.vals).mad()'
+trap = 'Data(given.vals).range()'
+text = { en = "Five daily temperature readings were {given.vals} degrees. Find the mean absolute deviation (MAD)." }
+work = { en = "Compute the mean, take the absolute distance of each value from the mean, and average those distances." }
+hints = { en = ["The mean of 4, 6, 8, 10, 12 is 8.", "Distances from 8 are 4, 2, 0, 2, 4.", "Divide the sum of distances (12) by 5."] }
+solution = { en = ["Absolute deviations from mean 8 sum to 12; 12 ÷ 5 = 2.4.", "The MAD is {}."] }
+
+[[problem]]
+id = "mad-sign-mistake"
+level = "practice"
+form = "mistake"
+answer = "3"
+given = { vals = [5, 7, 11, 13] }
+check = 'mad(given.vals)'
+cross_check = 'mean(map(given.vals, "x", abs(x - mean(given.vals))))'
+trap = 'mean(map(given.vals, "x", x - mean(given.vals)))'
+text = { en = "For the test scores {given.vals}, Priya subtracted the mean from each score without taking absolute values and got 0. Find the true mean absolute deviation (MAD)." }
+work = { en = "Take the positive distance |x − mean| for every score before averaging." }
+hints = { en = ["The mean is (5 + 7 + 11 + 13) ÷ 4 = 9.", "Signed deviations (−4, −2, +2, +4) cancel to 0 unless you take absolute values.", "Average the distances 4, 2, 2, 4."] }
+solution = { en = ["Distances from mean 9 are 4, 2, 2, 4, averaging 12 ÷ 4 = 3.", "The MAD is {}."] }
+
+[[problem]]
+id = "mad-compare"
+level = "stretch"
+form = "compare"
+answer = "blue"
+show_as = "text"
+given = { red = [9, 10, 10, 11], blue = [4, 10, 10, 16] }
+check = 'if mad(given.blue) > mad(given.red) { "blue" } else { "red" }'
+cross_check = 'if Data(given.blue).mad() > Data(given.red).mad() { "blue" } else { "red" }'
+trap = 'if mad(given.blue) < mad(given.red) { "blue" } else { "red" }'
+text = { en = "Red team scored {given.red} and Blue team scored {given.blue}. Both teams have the same mean of 10. Which team has the greater mean absolute deviation? Write red or blue." }
+work = { en = "Compute the MAD for each team and compare." }
+hints = { en = ["Red team's distances from 10 are 1, 0, 0, 1.", "Blue team's distances from 10 are 6, 0, 0, 6.", "Which average distance from the mean is larger?"] }
+solution = { en = ["Red team has MAD 0.5 while Blue team has MAD 3.", "The {} team has the greater MAD."] }
+
+[[problem]]
+id = "mad-meaning"
+level = "stretch"
+form = "cases"
+open = true
+given = { same = [10, 10, 10, 10], spread = [4, 10, 10, 16] }
+check = '''
+keep("mad_same", mad(given.same))
+keep("mad_spread", mad(given.spread))
+'''
+text = { en = "Consider two data cases that both have a mean of 10: Case 1 is {given.same} and Case 2 is {given.spread}. Explain what the MAD equals in each case and what it tells you about the average distance from the mean." }
+work = { en = "Calculate the MAD for both cases and link each value to distance from the mean." }
+hints = { en = ["In Case 1, how far is every score from the mean of 10?", "In Case 2, the distances from 10 are 6, 0, 0, 6.", "Explain what zero MAD versus larger MAD shows about spread."] }
+look_for = { en = ["Reports MAD of {kept.mad_same} for Case 1 and {kept.mad_spread} for Case 2.", "Explains that MAD = {kept.mad_same} means every value equals the mean (zero spread), whereas MAD = {kept.mad_spread} means values sit an average of {kept.mad_spread} units away from 10."] }

@@ -22,15 +22,22 @@ def test_prebuilt_math_engine_wasm_matches_sha256_stamp():
 
 
 def test_freshness_compares_the_isolated_build_in_the_active_cargo_target(tmp_path, monkeypatch):
-    path = tmp_path / "target/wasm32-unknown-unknown/release/math_engine_wasm.wasm"
-    path.parent.mkdir(parents=True)
-    path.write_bytes(b"different from the shipped checker")
+    rel = tmp_path / "target/wasm32-unknown-unknown/release"
+    rel.mkdir(parents=True)
+    engine = rel / "math_engine_wasm.wasm"
+    grader = rel / "math_engine_grader_wasm.wasm"
+    engine.write_bytes(b"different from the shipped checker")
+    grader.write_bytes(build_wasm.GRADER_WASM.read_bytes())
     monkeypatch.setenv("CARGO_TARGET_DIR", str(tmp_path/"target"))
     monkeypatch.setattr(build_wasm.shutil, "which", lambda name: name if name == "cargo" else None)
     monkeypatch.setattr(build_wasm, "_rustc", lambda: build_wasm.OUT_SHA.read_text().splitlines()[1])
     monkeypatch.setattr(build_wasm.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], 0))
     assert build_wasm.check_fresh() == 1
-    path.write_bytes(build_wasm.OUT_WASM.read_bytes())
+    engine.write_bytes(build_wasm.OUT_WASM.read_bytes())
+    assert build_wasm.check_fresh() == 0
+    grader.write_bytes(b"different from the shipped grader")
+    assert build_wasm.check_fresh() == 1
+    grader.write_bytes(build_wasm.GRADER_WASM.read_bytes())
     assert build_wasm.check_fresh() == 0
 
 

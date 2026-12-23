@@ -1,0 +1,102 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.2.9"]
+
+[title]
+en = "Triangle similarity criteria from transformations"
+
+# The step in the AA argument that places the third vertex.
+[[problem]]
+id = "aa-image"
+level = "practice"
+form = "direct"
+answer = "5, 10"
+show_as = "text"
+given = { x1 = 0, y1 = 0, x2 = 4, y2 = 0, x3 = 1, y3 = 3, u1 = 2, v1 = 1, u2 = 14, v2 = 1 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let d = Point(given.u1, given.v1)
+let e = Point(given.u2, given.v2)
+let m = image(p3, known("dilate 3"), known("translate 2, 1"))
+if image(p1, known("dilate 3"), known("translate 2, 1")) == d && image(p2, known("dilate 3"), known("translate 2, 1")) == e { [m.x, m.y] } else { "other" }
+'''
+cross_check = '''
+let k = (given.u2 - given.u1) / (given.x2 - given.x1)
+[given.u1 + k * given.x3, given.v1 + k * given.y3]
+'''
+trap = '[given.u1 + given.x3, given.v1 + given.y3]'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Triangle DEF has D\(({given.u1}, {given.v1})\) and E\(({given.u2}, {given.v2})\). Angles A and D are congruent, angles B and E are congruent, and F is above side DE. A dilation about the origin, then a translation, maps A to D and B to E. Find the point where this sequence sends C, which is F. Write x, then y, with a comma between them.' }
+work = { en = 'Compare AB with DE to find the scale factor, then find the translation.' }
+hints = { en = ['Find the lengths of AB and DE.', 'Dilate A, B and C. What translation then puts A on D?', 'Check both steps on B before you use them on C.'] }
+solution = { en = ['DE is 3 times as long as AB. The dilation sends C to (3, 9), and the translation moves it 2 right and 1 up.', 'C lands at {}. The angles at D and E allow only one place for F, so C lands on F and the triangles are similar.'] }
+
+# The dilation that begins the argument for SSS similarity.
+[[problem]]
+id = "sss-factor"
+level = "practice"
+form = "missing"
+answer = "3/2"
+show_as = "fraction"
+given = { a1 = 4, b1 = 6, c1 = 8, a2 = 6, b2 = 9, c2 = 12 }
+check = 'similar_sss([given.a1, given.b1, given.c1], [given.a2, given.b2, given.c2])'
+cross_check = 'given.b2 / given.b1'
+trap = 'given.a1 / given.a2'
+text = { en = 'One triangle has sides {given.a1}, {given.b1} and {given.c1}. A second triangle has sides {given.a2}, {given.b2} and {given.c2}, in matching order. To justify that they are similar, first dilate the first triangle so that it is congruent to the second by SSS. Then a rigid motion finishes the map. Fill in the blank with the scale factor of the dilation: \(\square\).' }
+work = { en = 'Compare all three pairs of matching sides.' }
+hints = { en = ['Divide a side of the second triangle by the matching side of the first.', 'Is the ratio the same for all three pairs?', 'Multiply each side of the first triangle by your scale factor to check it.'] }
+solution = { en = ['The three ratios are equal, so one dilation makes all three sides match.', 'The scale factor is {}.'] }
+
+# Correct the scale factor of the dilation in a similarity argument.
+[[problem]]
+id = "similar-mistake"
+level = "stretch"
+form = "mistake"
+answer = "2"
+given = { a1 = 3, b1 = 4, c1 = 5, a2 = 6, b2 = 8, c2 = 10 }
+check = 'similar_sss([given.a1, given.b1, given.c1], [given.a2, given.b2, given.c2])'
+cross_check = 'given.a2 / given.a1'
+trap = 'given.a2 - given.a1'
+text = { en = 'One triangle has sides {given.a1}, {given.b1} and {given.c1}. A similar triangle has sides {given.a2}, {given.b2} and {given.c2}, in matching order. To map the first onto the second, a student starts with a dilation of scale factor 3, because 6 minus 3 is 3. That is a mistake. Find the correct scale factor from the first triangle to the second.' }
+work = { en = 'Divide a side of the second triangle by the matching side of the first.' }
+hints = { en = ['A scale factor multiplies; it is not found by subtracting.', 'Divide 6 by 3.', 'Check that 8 divided by 4 and 10 divided by 5 give the same value.'] }
+solution = { en = ['Each side of the second triangle is 2 times the matching side of the first.', 'The scale factor is {}.'] }
+
+# A reader judges the general argument for AA.
+[[problem]]
+id = "justify-aa"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain why the AA criterion guarantees that two triangles are similar, using a dilation followed by a congruence as the definition of similarity requires.' }
+work = { en = 'Describe the dilation and the rigid motion that map one triangle onto the other.' }
+hints = { en = ['Dilate one triangle so one pair of corresponding sides matches.', 'Dilations preserve angle measure, so the two given angles still match.', 'The remaining sides and angle are forced, so a rigid motion completes the map.'] }
+look_for = { en = ['Chooses a scale factor that makes one pair of corresponding sides match and dilates the first triangle by that factor.', 'Explains that the dilation preserves the two congruent angles, so the dilated triangle shares a side and two angles with the second triangle.', 'Concludes that a rigid motion maps the dilated triangle onto the second, so AA guarantees similarity.'] }
+
+# A reader judges the general argument for SSS similarity.
+[[problem]]
+id = "justify-sss-similar"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = 'Explain why SSS similarity follows from a dilation followed by a rigid motion. Given two triangles whose corresponding side lengths are proportional, describe how to build the similarity transformation.' }
+work = { en = 'Use the common side ratio as the dilation factor, then map the dilated triangle with a rigid motion.' }
+hints = { en = ['Let k be the common ratio of corresponding sides.', 'Dilate the first triangle by k so its sides match the second triangle side for side.', 'SSS congruence then gives a rigid motion mapping the dilated triangle onto the second.'] }
+look_for = { en = ['Uses the common ratio k of corresponding sides as the dilation scale factor.', 'Explains that the dilated triangle has all three sides congruent to the corresponding sides of the second triangle.', 'Applies SSS congruence to get a rigid motion from the dilated triangle to the second triangle, showing the original triangles are similar.'] }
+
+# A reader judges a counterexample for SSA.
+[[problem]]
+id = "counterexample-ssa"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Explain why SSA is not a similarity criterion by giving a counterexample: two triangles with two pairs of proportional sides and a congruent non-included angle that are not similar.' }
+work = { en = 'Describe two triangles that share the SSA data but have different third sides or angles.' }
+hints = { en = ['Fix an angle and two sides in SSA order, with the side opposite the angle shorter than the other given side.', 'The shorter side can swing to two different positions along the opposite ray.', 'The two triangles have the same SSA data but different shapes.'] }
+look_for = { en = ['Describes two different triangles that share two pairs of proportional sides and a congruent non-included angle.', 'Explains the ambiguous case: the side opposite the given angle can meet the third ray in two different places.', 'Concludes that SSA does not force the third side or the other angles to match, so it is not a similarity criterion.'] }

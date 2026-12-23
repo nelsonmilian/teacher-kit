@@ -46,7 +46,7 @@ solution = { en = ["The experimental probability is 13/60, about 0.217, and the 
 [[problem]]
 id = "more-trials"
 level = "stretch"
-form = "pattern"
+form = "compare"
 answer = "second"
 show_as = "text"
 given = { n1 = 20, r1 = 9, n2 = 400, r2 = 104, parts = 4 }

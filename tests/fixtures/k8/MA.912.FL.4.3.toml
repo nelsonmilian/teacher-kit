@@ -1,0 +1,100 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.4.3"]
+
+[title]
+en = "Comparing retirement savings plan growth"
+
+# Find the growth of a retirement account.
+[[problem]]
+id = "plan-growth"
+level = "practice"
+form = "direct"
+answer = "$12,100.00"
+show_as = "money"
+response = { kind = "money" }
+given = { p = 10000, rate = 10, years = 2 }
+check = 'money(compound_interest(given.p, given.rate / 100, 1, given.years).amount)'
+cross_check = 'money(given.p * (1 + given.rate / 100) ^ given.years)'
+trap = 'money(simple_interest(given.p, given.rate / 100, given.years).amount)'
+text = { en = 'A retirement account starts with ${given.p} and earns {given.rate}% annual return compounded annually. What is the account value after {given.years} years?' }
+work = { en = 'Apply the annual compound growth factor for the stated time.' }
+hints = { en = ['The growth factor each year is 1.10.', 'Multiply $10,000 by (1.10)².', 'Use compound growth, not simple interest.'] }
+solution = { en = ['The account value is $10,000 × (1.10)² = $12,100.00.', 'The account value after 2 years is {}.'] }
+
+# Correct a simple-interest value for a retirement account.
+[[problem]]
+id = "plan-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$5,955.08"
+show_as = "money"
+response = { kind = "money" }
+given = { p = 5000, rate = 6, years = 3 }
+check = 'money(compound_interest(given.p, given.rate / 100, 1, given.years).amount)'
+cross_check = 'money(given.p * (1 + given.rate / 100) ^ given.years)'
+trap = 'money(simple_interest(given.p, given.rate / 100, given.years).amount)'
+text = { en = 'A retirement account starts with ${given.p} and earns {given.rate}% annual return compounded annually. A student uses simple interest and says the account is worth $5,900.00 after {given.years} years. Find the correct account value.' }
+work = { en = 'Use the annual compound growth factor, not simple interest.' }
+hints = { en = ['The growth factor is 1.06 each year.', 'Multiply $5,000 by (1.06)³.', 'The value is slightly more than the simple-interest amount.'] }
+solution = { en = ['The compound value is $5,000 × (1.06)³ = $5,955.08.', 'The correct account value is {}.'] }
+
+# Compare two retirement plans.
+[[problem]]
+id = "plan-compare"
+level = "stretch"
+form = "compare"
+answer = "B"
+show_as = "text"
+given = { p = 8000, ra = 5, rb = 6, years = 2 }
+check = '''
+let a = money(compound_interest(given.p, given.ra / 100, 1, given.years).amount)
+let b = money(simple_interest(given.p, given.rb / 100, given.years).amount)
+if a > b { "A" } else { "B" }
+'''
+cross_check = 'if (1 + given.ra / 100) ^ given.years > 1 + given.rb / 100 * given.years { "A" } else { "B" }'
+trap = '''
+let a = compound_interest(given.p, given.ra / 100, 1, given.years).amount
+let s = simple_interest(given.p, given.ra / 100, given.years).amount
+if a > s { "A" } else { "B" }
+'''
+text = { en = 'Plan A starts with ${given.p} and earns {given.ra}% annual return compounded annually for {given.years} years. Plan B starts with ${given.p} and earns {given.rb}% simple interest for {given.years} years. Which plan has the greater value after {given.years} years? Answer A or B.' }
+work = { en = 'Compute the value of each plan under its stated growth method and compare.' }
+hints = { en = ['Plan A grows by the factor (1.05)².', 'Plan B grows by the factor 1 + 0.06 × 2.', 'Compare $8,820.00 with $8,960.00.'] }
+solution = { en = ['Plan A has value $8,820.00 and plan B has value $8,960.00.', 'Plan {} has the greater value.'] }
+
+# A reader compares plan types and models a retirement plan.
+[[problem]]
+id = "compare-plans"
+level = "challenge"
+form = "cases"
+open = true
+given = { pay = 3000, match = 50, years = 10 }
+check = '''
+keep("employer", given.pay * given.match / 100, "money")
+keep("with", (given.pay + given.pay * given.match / 100) * given.years, "money")
+keep("alone", given.pay * given.years, "money")
+'''
+text = { en = 'An employee can save ${given.pay} a year in a 401(k) at work, where the employer adds {given.match}% of what the employee saves, or in an individual retirement account (IRA) with no match. Find the total put into each account in {given.years} years, before any growth. Explain one advantage and one disadvantage of each plan for the employee, and one advantage and one disadvantage for a business that offers the match.' }
+work = { en = 'Find the total put into each account, then describe advantages and disadvantages for the employee and for the business.' }
+hints = { en = ['The employer adds {kept.employer} each year to the 401(k).', 'Multiply what goes into each account in one year by the number of years.', 'Think about what happens when the employee changes jobs, how many investments each plan offers, and who pays for the match.'] }
+look_for = { en = ['Finds {kept.with} put into the 401(k) and {kept.alone} put into the IRA.', 'Describes an advantage and a disadvantage of each plan for the employee. Examples: the 401(k) has the match, but the employer chooses the investments and part of the match can be lost by leaving early; the IRA has more choices and does not depend on the job, but it has no match and a lower yearly limit.', 'Describes both sides for the business. Example: a match helps to attract and keep workers, but it costs money and work to run.'] }
+
+[[problem]]
+id = "model-retirement"
+level = "stretch"
+form = "direct"
+open = true
+given = { p = 12000, rate = 5, years = 3 }
+check = '''
+keep("value", given.p * (1 + given.rate / 100) ^ given.years, "money")
+'''
+text = { en = 'Model a retirement savings plan that starts with ${given.p} and earns {given.rate}% annual return compounded annually for {given.years} years. State the assumptions, compute the account value, and explain how regular contributions would change the model.' }
+work = { en = 'State assumptions, compute the compound value, and explain how contributions change the growth.' }
+hints = { en = ['The account value is {kept.value}.', 'Regular contributions would add money over time, so the final value would be larger.', 'The model assumes the rate stays constant and no withdrawals occur.'] }
+look_for = { en = ['States assumptions such as a constant rate and no withdrawals.', 'Computes the account value {kept.value}.', 'Explains that regular contributions would increase the final value and require a different calculation.'] }

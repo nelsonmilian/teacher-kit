@@ -1,0 +1,72 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.1.1"]
+
+[title]
+en = "Proofs and problems about lines and angles"
+
+# Prove vertical angles are congruent from two linear pairs.
+[[problem]]
+id = "vertical-proof"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Segments AB and CD cross at point M. Point M lies between A and B and between C and D. Prove that angle AMC is congruent to angle BMD. Write a two-column proof with a statement and a reason on each line." }
+work = { en = "Write a statement and a reason on each line." }
+hints = { en = ["Which pairs of angles at M form straight lines?", "Use the linear pair relationship for both straight lines.", "What happens when you subtract the same angle measure from equal sums?"] }
+look_for = { en = ["Writes two linear-pair equations at M showing that angles AMC and CMB are supplementary and angles BMD and CMB are supplementary, citing the straight lines AB and CD.", "Subtracts the common angle measure from equal sums to get m∠AMC = m∠BMD, then concludes angle AMC is congruent to angle BMD by the definition of congruent angles.", "Accepts any valid proof from the two linear pairs, such as subtracting the common angle measure or substituting equal angle measures, and rejects a proof that only asserts vertical angles are congruent with no justification.", "Does not assume segments are equal or that M is a midpoint; only angle measures at the crossing are used."] }
+
+# Complete a proof that same-side interior angles are supplementary from corresponding angles and a linear pair.
+[[problem]]
+id = "parallel-proof"
+level = "practice"
+form = "missing"
+open = true
+text = { en = """
+Lines j and k are parallel. Line t crosses lines j and k. Angle 1 and angle 5 are corresponding angles, with angle 1 at the intersection of j and t and angle 5 at the intersection of k and t. Angle 5 and angle 3 form a linear pair at the intersection of k and t. Angles 1 and 3 are same-side interior angles. Complete the two-column proof that angle 1 and angle 3 are supplementary. Fill in each blank.
+
+Given: j ∥ k; angle 1 and angle 5 are corresponding angles; angle 5 and angle 3 form a linear pair.
+Prove: angle 1 and angle 3 are supplementary.
+
+1. j ∥ k — Given
+2. angle 1 ≅ angle 5 — Blank 1
+3. m∠1 = m∠5 — Blank 2
+4. angle 5 and angle 3 form a linear pair — Given
+5. m∠5 + m∠3 = 180° — Blank 3
+6. Blank 4 — Substitution
+7. angle 1 and angle 3 are supplementary — Blank 5
+""" }
+work = { en = "Fill in each blank in the two-column proof." }
+hints = { en = ["What does j ∥ k tell you about corresponding angles 1 and 5?", "What does a linear pair tell you about angles 5 and 3?", "Substitute m∠1 for m∠5 in the linear-pair equation."] }
+look_for = { en = ["Blank 1 cites corresponding angles using j ∥ k, and Blank 2 cites the definition of congruent angles to get m∠1 = m∠5 from angle 1 ≅ angle 5.", "Blank 3 cites the linear pair postulate for m∠5 + m∠3 = 180° because angles 5 and 3 form a linear pair; the definition of supplementary angles alone does not justify the line.", "Blank 4 writes m∠1 + m∠3 = 180° by substitution, and Blank 5 cites the definition of supplementary angles to conclude angle 1 and angle 3 are supplementary.", "Accepts equivalent reason wording and valid alternate order, and rejects citing the same-side interior angles theorem, treating angles 1 and 3 as vertical, or claiming same-side interior angles are congruent in general."] }
+
+# Solve for a length using the perpendicular bisector and justify it.
+[[problem]]
+id = "perp-bisector-solve"
+level = "practice"
+form = "backwards"
+open = true
+text = { en = "A straight walking path ℓ is the perpendicular bisector of the segment joining two park gates A and B, and ℓ meets segment AB at point M. A drinking fountain P lies on the path ℓ but not on segment AB, and AP = 13 m. Find PB and justify your answer." }
+work = { en = "Show the reasoning that connects the perpendicular bisector to the two segments from P." }
+hints = { en = ["What does a perpendicular bisector tell you about M and about the angles at M?", "Which two triangles could you compare using P, A, B, and M?", "Which congruence criterion uses the midpoint, the right angles, and the shared side PM?"] }
+look_for = { en = ["Identifies M as the midpoint of AB and the angles at M as right angles, so AM ≅ BM and ∠PMA ≅ ∠PMB, and notes that P is not on AB (if P is M, there are no triangles).", "Accepts either the perpendicular bisector theorem directly or the SAS and CPCTC proof: uses the shared side PM ≅ PM and SAS to prove triangle PMA congruent to triangle PMB, then CPCTC to get PA ≅ PB, without requiring both methods.", "States PB = 13 m and explains that every point on a perpendicular bisector is equidistant from the endpoints of the segment.", "Rejects unsupported claims that double AP or set PB equal to AB, rejects assuming PA = PB without the perpendicular bisector property or congruent triangles, and rejects a circular HL step that assumes PA ≅ PB before proving it."] }
+
+# Correct a same-side interior angle misconception in a real-world plan.
+[[problem]]
+id = "parallel-mistake"
+level = "practice"
+form = "mistake"
+open = true
+check = 'keep("other", angle_pair("supplementary", 73))'
+text = { en = "On a roof plan, two parallel guide lines are crossed by a straight valley line. One angle in a pair of same-side interior angles measures 73°. A student says the other same-side interior angle also measures 73° because same-side interior angles are congruent. Find the correct measure of the other angle and explain the student's error." }
+work = { en = "Show the angle relationship and the calculation." }
+hints = { en = ["Same-side interior angles between parallel lines are supplementary, not congruent.", "Subtract 73 from 180.", "Explain which angle pairs are congruent when parallel lines are crossed by a transversal."] }
+look_for = { en = ["Uses the parallel lines to state that same-side interior angles are supplementary, so the other angle measures {kept.other} degrees.", "Explains that the student confused supplementary same-side interior angles with congruent corresponding or alternate interior angles.", "Checks the answer by adding the two angle measures to verify that they are supplementary.", "Rejects 73° and rejects a claim that the angles are vertical or that parallel lines make every angle pair congruent."] }
+
+[layout]
+css = "layout.css"

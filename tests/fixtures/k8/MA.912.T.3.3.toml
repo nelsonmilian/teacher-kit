@@ -1,0 +1,83 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.3.3"]
+
+[title]
+en = "Solving and interpreting trigonometric models"
+
+[[problem]]
+id = "tide-solve"
+level = "practice"
+form = "direct"
+open = true
+given = { mid = 7, amp = 4, depth = 9 }
+check = '''
+keep("c", (given.depth - given.mid) / given.amp)
+let first = acos((given.depth - given.mid) / given.amp) * 6 / PI
+keep("t1", first)
+keep("t2", 12 - first)
+keep("t3", 12 + first)
+keep("t4", 24 - first)
+'''
+text = { en = 'The water depth in meters at a pier is modeled by d(t) = {given.mid} + {given.amp} cos(πt/6), where t is the number of hours after midnight and 0 ≤ t < 24. Find all the times when the depth is {given.depth} meters.' }
+work = { en = 'Set the model equal to {given.depth} and solve for the cosine. Then keep every time in the interval.' }
+hints = { en = ['Subtract the midline and divide by the amplitude.', 'cos(πt/6) = 1/2, and cosine is 1/2 at π/3 and at 5π/3.', 'The depths repeat every 12 hours.'] }
+look_for = { en = ['Gets cos(πt/6) = {kept.c}.', 'Finds all four times: t = {kept.t1}, {kept.t2}, {kept.t3} and {kept.t4} hours after midnight.', 'Explains that the equation has infinitely many solutions, and that only those with 0 ≤ t < 24 fit the day.'] }
+
+[[problem]]
+id = "ferris-graph"
+level = "stretch"
+form = "mistake"
+open = true
+given = { mid = 22, amp = 20 }
+figure = { plane = [[0, 12], [0, 50]], step = [1, 5], axes = ["Minutes", "Meters"] }
+key_figure = { plane = [[0, 12], [0, 50]], step = [1, 5], axes = ["Minutes", "Meters"], curves = [{ fn = "22 - 20 cos(π x/6)" }], points = [[0, 2], [3, 22], [6, 42], [9, 22], [12, 2]] }
+check = '''
+keep("min", given.mid - given.amp)
+keep("max", given.mid + given.amp)
+keep("q", 12 / 4)
+keep("h", 12 / 2)
+keep("q3", 3 * 12 / 4)
+'''
+text = { en = 'A Ferris wheel rider’s height in meters after t minutes is h(t) = {given.mid} − {given.amp} cos(πt/6). One turn takes 12 minutes. A student graphs one turn and gets a curve that starts at 42 meters. Graph the height correctly for 0 ≤ t ≤ 12, and explain the mistake.' }
+work = { en = 'Find the height at t = 0, 3, 6, 9 and 12. Then draw a smooth curve.' }
+hints = { en = ['cos 0 = 1.', 'At t = 0, subtract 20 from 22.', 'The highest point comes halfway through the turn.'] }
+look_for = { en = ['Draws a smooth curve through (0, {kept.min}), ({kept.q}, {given.mid}), ({kept.h}, {kept.max}), ({kept.q3}, {given.mid}) and (12, {kept.min}).', 'Explains that the student added 20 cos(πt/6) where the model subtracts it.', 'Labels or states the units: minutes across, meters up.'] }
+
+[[problem]]
+id = "constraints-model"
+level = "stretch"
+form = "cases"
+open = true
+given = { mid = 22, amp = 20 }
+check = '''
+keep("end", 2 * 12)
+keep("min", given.mid - given.amp)
+keep("max", given.mid + given.amp)
+'''
+text = { en = 'A Ferris wheel rider’s height in meters after t minutes is h(t) = {given.mid} − {given.amp} cos(πt/6). One turn takes 12 minutes, and the ride is exactly two turns. State the constraints on t and on h(t) for this ride. Then explain why a solution such as t = −3 or t = 27 must be left out.' }
+work = { en = 'Use the length of the ride for t. Use the lowest and highest points for h(t).' }
+hints = { en = ['The ride starts at t = 0.', 'Cosine is never less than −1 or more than 1.', 'The formula gives a height for any t, even when the rider is not on the wheel.'] }
+look_for = { en = ['Gives 0 ≤ t ≤ {kept.end}, in minutes.', 'Gives {kept.min} ≤ h(t) ≤ {kept.max}, in meters.', 'Explains that t = −3 is before the ride starts and t = 27 is after it ends, even though the formula still gives a height.'] }
+
+[[problem]]
+id = "interpret-features"
+level = "stretch"
+form = "direct"
+open = true
+given = { mid = 12, amp = 4 }
+check = '''
+keep("min", given.mid - given.amp)
+keep("max", given.mid + given.amp)
+keep("period", 2 * PI / (PI / 26))
+keep("peak", 26 / 2)
+'''
+text = { en = 'In one city the hours of daylight are modeled by L(w) = {given.mid} + {given.amp} sin(πw/26), where w is the number of weeks after the first day of spring. Explain what the midline, the amplitude, the period and the maximum mean for this city.' }
+work = { en = 'Find each feature first. Then write what it says about daylight, with units.' }
+hints = { en = ['The midline is the value halfway between the longest and the shortest day.', 'The period is 2π divided by the coefficient of w.', 'The sine is greatest when πw/26 = π/2.'] }
+look_for = { en = ['Says that daylight is {given.mid} hours at the midline and goes as far as {given.amp} hours above and below it.', 'Finds the period {kept.period} weeks, about one year, after which the pattern repeats.', 'Finds the maximum: {kept.max} hours of daylight, {kept.peak} weeks after the first day of spring. The shortest day has {kept.min} hours.'] }

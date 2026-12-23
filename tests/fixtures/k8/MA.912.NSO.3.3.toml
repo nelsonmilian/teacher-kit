@@ -1,0 +1,67 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.3.3"]
+
+[title]
+en = "Velocity and vector quantities"
+
+[[problem]]
+id = "boat-current"
+level = "practice"
+form = "direct"
+answer = "<4, 6>"
+show_as = "math"
+check = 'Vector(3, 4).add(Vector(1, 2))'
+cross_check = 'Vector(3 + 1, 4 + 2)'
+trap = 'Vector(3 - 1, 4 + 2)'
+text = { en = "A boat travels \\(\\langle 3, 4 \\rangle\\) m/s relative to the water. The current is \\(\\langle 1, 2 \\rangle\\) m/s. Find the boat's velocity relative to the ground in component form." }
+work = { en = "Add the boat's velocity vector and the current vector." }
+hints = { en = ["Add the x-components: 3 + 1.", "Add the y-components: 4 + 2.", "Write the resultant velocity as \\(\\langle x, y \\rangle\\)."] }
+solution = { en = ["The ground velocity is \\(\\langle 3 + 1, 4 + 2 \\rangle = \\langle 4, 6 \\rangle\\) m/s.", "The velocity is {} m/s."] }
+
+[[problem]]
+id = "plane-wind"
+level = "practice"
+form = "missing"
+answer = "<3, -5>"
+show_as = "math"
+check = 'Vector(5, 1).sub(Vector(2, 6))'
+cross_check = 'Vector(5 - 2, 1 - 6)'
+trap = 'Vector(5 - 2, 6 - 1)'
+text = { en = "A plane's ground velocity is \\(\\langle 5, 1 \\rangle\\) m/s and the wind velocity is \\(\\langle 2, 6 \\rangle\\) m/s. Find the plane's velocity relative to the air. Fill the blank: \\(\\square\\)." }
+work = { en = "Subtract the wind vector from the ground velocity vector." }
+hints = { en = ["Subtract the x-components: 5 - 2.", "Subtract the y-components: 1 - 6.", "Keep the sign of the y-component."] }
+solution = { en = ["The air velocity is \\(\\langle 5 - 2, 1 - 6 \\rangle = \\langle 3, -5 \\rangle\\) m/s.", "The velocity is {} m/s."] }
+
+[[problem]]
+id = "speed-scale"
+level = "practice"
+form = "mistake"
+answer = "<6, 8>"
+show_as = "math"
+check = 'Vector(3, 4).times(2)'
+cross_check = 'Vector(3 * 2, 4 * 2)'
+trap = 'Vector(3 * 2, 4)'
+text = { en = "A cyclist's velocity is \\(\\langle 3, 4 \\rangle\\) m/s. The cyclist speeds up by a factor of 2. A student says the new velocity is \\(\\langle 6, 4 \\rangle\\). Find the new velocity." }
+work = { en = "Multiply each component of the velocity by 2." }
+hints = { en = ["Multiply the x-component by 2.", "Multiply the y-component by 2.", "Write the new velocity in component form."] }
+solution = { en = ["\\(2\\langle 3, 4 \\rangle = \\langle 6, 8 \\rangle\\) m/s.", "The new velocity is {} m/s."] }
+
+[[problem]]
+id = "model-velocity"
+level = "stretch"
+form = "pattern"
+open = true
+[problem.text]
+en = "A swimmer heads straight across a river at \\(\\langle 0, 2 \\rangle\\) m/s while the current flows \\(\\langle 3, 0 \\rangle\\) m/s. Explain how to find the swimmer's actual velocity and describe its direction."
+[problem.work]
+en = "Add the two vectors, describe the resultant, and explain what each component means in the story."
+[problem.hints]
+en = ["The actual velocity is the sum of the swimmer's vector and the current vector.", "Add the matching components.", "Describe the direction using both components and the story."]
+[problem.look_for]
+en = ["Adds the two vectors to get \\(\\langle 3, 2 \\rangle\\) m/s.", "Explains that the current pushes the swimmer downstream.", "Describes the direction using both components."]

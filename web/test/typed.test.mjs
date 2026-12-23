@@ -4,36 +4,31 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
-const Stage = require("../stage.js");
-const wasm = await loadMathEngineWasm();
+import { K, wasm, checkDrawn } from "./helpers.mjs";
+const Stage = createRequire(import.meta.url)("../stage.js");
 
 // A pack checked as check_answers.mjs checks it: its answers by the math engine, and what its page draws and typesets
 // beside them.
 function checked(pack) {
-  pack = { checker: "dsl", langs: ["en"], ...pack };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  return K.withDrawn(results, K.drawnChecks(pack, results));
+  return checkDrawn({ checker: "dsl", langs: ["en"], ...pack });
 }
 const RIGHT = { id: "p1", level: "practice", answer: "18", check: "3 * 6", text: { en: "Find 3 × 6." } };
 const doubts = (problem) => checked({ problem: [{ ...RIGHT, ...problem }] })[0].doubts.join(" ");
 const notes = (problem) => checked({ problem: [{ ...RIGHT, ...problem }] })[0].notes.join(" ");
 
 test("an equation of numbers that does not hold is said, with what its sides come to", () => {
-  assert.deepEqual(K.typedWrong("So 3 × 6 = 15."), ["3 × 6 = 15, where 3 × 6 is 18"]);
-  assert.deepEqual(K.typedWrong("Hint: 5 + 5 + 5 = 16."), ["5 + 5 + 5 = 16, where 5 + 5 + 5 is 15"]);
-  assert.deepEqual(K.typedWrong("\\(\\frac{3}{6} + \\frac{2}{6} = \\frac{5}{12}\\)"), ["3/6 + 2/6 = 5/12, where 3/6 + 2/6 is 5/6"]);
-  assert.deepEqual(K.typedWrong("The answer: 17 × 23 = 381"), ["17 × 23 = 381, where 17 × 23 is 391"]);
-  assert.deepEqual(K.typedWrong("\\(3 \\times 4 = 12 = 6 \\times 3\\)"), ["3 × 4 = 12 = 6 × 3, where 6 × 3 is 18"]);
-  assert.deepEqual(K.typedWrong("1,200 + 300 = 1,600"), ["1,200 + 300 = 1,600, where 1,200 + 300 is 1500"]);
-  assert.match(K.typedWrong("1/3 = 0.33")[0], /rounded number is written with ≈/);
-  assert.deepEqual(K.typedWrong("\\(12 \\text{ cm} + 3 \\text{ cm} = 16 \\text{ cm}\\)"), ["12 cm + 3 cm = 16 cm, where 12 cm + 3 cm is 15"]);
-  assert.deepEqual(K.typedWrong("\\(\\frac{\\color{#2F8F46}{24}}{\\color{#2C64A8}{18}} = \\frac{4}{5}\\)").length, 1);
+  assert.deepEqual(wasm.typedWrong("So 3 × 6 = 15."), ["3 × 6 = 15, where 3 × 6 is 18"]);
+  assert.deepEqual(wasm.typedWrong("Hint: 5 + 5 + 5 = 16."), ["5 + 5 + 5 = 16, where 5 + 5 + 5 is 15"]);
+  assert.deepEqual(wasm.typedWrong("\\(\\frac{3}{6} + \\frac{2}{6} = \\frac{5}{12}\\)"), ["3/6 + 2/6 = 5/12, where 3/6 + 2/6 is 5/6"]);
+  assert.deepEqual(wasm.typedWrong("The answer: 17 × 23 = 381"), ["17 × 23 = 381, where 17 × 23 is 391"]);
+  assert.deepEqual(wasm.typedWrong("\\(3 \\times 4 = 12 = 6 \\times 3\\)"), ["3 × 4 = 12 = 6 × 3, where 6 × 3 is 18"]);
+  assert.deepEqual(wasm.typedWrong("1,200 + 300 = 1,600"), ["1,200 + 300 = 1,600, where 1,200 + 300 is 1500"]);
+  assert.match(wasm.typedWrong("1/3 = 0.33")[0], /rounded number is written with ≈/);
+  assert.deepEqual(wasm.typedWrong("\\(12 \\text{ cm} + 3 \\text{ cm} = 16 \\text{ cm}\\)"), ["12 cm + 3 cm = 16 cm, where 12 cm + 3 cm is 15"]);
+  assert.deepEqual(wasm.typedWrong("\\(\\frac{\\color{#2F8F46}{24}}{\\color{#2C64A8}{18}} = \\frac{4}{5}\\)").length, 1);
   // A unit on one side only names what the number counts.
-  assert.deepEqual(K.typedWrong("\\(2 \\times (5 \\times 3) = 31\\text{ sq ft}\\)"), ["2 × (5 × 3) = 31 sq ft, where 2 × (5 × 3) is 30"]);
-  assert.deepEqual(K.typedWrong("\\(3 + 4 = 8\\text{ apples}\\)"), ["3 + 4 = 8 apples, where 3 + 4 is 7"]);
+  assert.deepEqual(wasm.typedWrong("\\(2 \\times (5 \\times 3) = 31\\text{ sq ft}\\)"), ["2 × (5 × 3) = 31 sq ft, where 2 × (5 × 3) is 30"]);
+  assert.deepEqual(wasm.typedWrong("\\(3 + 4 = 8\\text{ apples}\\)"), ["3 + 4 = 8 apples, where 3 + 4 is 7"]);
 });
 
 test("an equation that holds, or that the kit cannot read as numbers alone, is left as it is", () => {
@@ -43,15 +38,15 @@ test("an equation that holds, or that the kit cannot read as numbers alone, is l
     "\\(10 - 3 = {}\\)", "\\(60 \\text{ min} = 1 \\text{ h}\\)", "\\(90^\\circ + 45^\\circ = 135^\\circ\\)", "\\(3 + 4 \\neq 8\\)",
     "\\(60 + 60 = 2\\text{ hours}\\)", "\\(12 \\times 12 = 1\\text{ sq ft}\\)", "\\(5 \\times 6 = 30\\text{ ft}^2\\)", "\\(6 + 6 = 1\\text{ dozen}\\)",
     'Sam wrote "3 × 6 = 15" on the board.', "Sam wrote “3 × 6 = 15” on the board.", "\\(\\frac{\\color{#2F8F46}{24}}{\\color{#2C64A8}{18}} = \\frac{4}{3}\\)"]) {
-    assert.deepEqual(K.typedWrong(line), [], line);
+    assert.deepEqual(wasm.typedWrong(line), [], line);
   }
 });
 
 test("a language that writes 2,5 for two and a half is read its way", () => {
   const marks = { decimal: ",", thousands: "." };
-  assert.deepEqual(K.typedWrong("2,5 + 2,5 = 5", marks), []);
-  assert.deepEqual(K.typedWrong("1.500 + 500 = 2.000", marks), []);
-  assert.equal(K.typedWrong("2,5 + 2,5 = 6", marks).length, 1);
+  assert.deepEqual(wasm.typedWrong("2,5 + 2,5 = 5", marks), []);
+  assert.deepEqual(wasm.typedWrong("1.500 + 500 = 2.000", marks), []);
+  assert.equal(wasm.typedWrong("2,5 + 2,5 = 6", marks).length, 1);
 });
 
 test("LaTeX MathJax cannot typeset is said, and LaTeX it can is not", () => {
@@ -144,7 +139,7 @@ test("a story's kit works no math out, and the build reads its math and captions
   assert.throws(() => S.values.third, /S.values has no third: declare it in checked.values/);
   const spec = { beats: [{ dur: 2, en: "So 2/3 + 1/3 = 3/6." }], math: { sum: ["\\frac{2}{3} + \\frac{1}{3} = 1", "#000"], wrong: ["23 \\times 4 = 812", "#f00", { mistake: true }],
     bad: ["23 \\times 4 = 812", "#f00"], broken: ["\\frac{1}{2", "#000"] } };
-  const said = Stage.storyNotes(spec, ["en"], K);
+  const said = Stage.storyNotes(spec, ["en"], { typedWrong: wasm.typedWrong, texWrong: K.texWrong });
   assert.equal(said.length, 3);
   assert.match(said[0], /^math bad shows 23 × 4 = 812, where 23 × 4 is 92/);
   assert.match(said[1], /^math broken has LaTeX that will not typeset/);

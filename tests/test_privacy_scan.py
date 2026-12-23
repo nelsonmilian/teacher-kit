@@ -49,6 +49,42 @@ def test_date_of_birth_is_found():
     assert kinds("DOB 03/14/2016") == ["date of birth"]
 
 
+def test_birthday_with_date_clue_still_triggers_stop():
+    cases = [
+        "birthday: 04/12/2015",
+        "birthday 4/12",
+        "birthday May 3",
+        "birthday is May 3rd",
+        "birthday 2014-01-02",
+        "cumpleaños: 12 de mayo",
+        "cumpleaños 04/12/2015",
+        "born on March 2",
+        "DOB: 2014-01-02",
+        "date of birth",
+        "d.o.b. 01/02/2015",
+        "May 3 is my birthday",
+        "04/12/2015 birthday",
+        "birthday in 2015",
+        "cumpleaños es el 12 de mayo",
+    ]
+    for text in cases:
+        findings = privacy_scan.scan(text)
+        assert [f.kind for f in findings] == ["date of birth"] and all(f.stop for f in findings), text
+
+
+def test_birthday_without_date_clue_passes():
+    cases = [
+        "Leo gets 12 cards for his birthday and 9 more later.",
+        "Para su cumpleaños Leo recibió 12 cartas y 9 más después.",
+        "Her birthday party had 24 cupcakes split among 6 kids.",
+        "Each birthday may have 4 balloons.",
+        "Leo ate 3/5 of his birthday cake.",
+        "In 2024 Maya spent 1/4 of her birthday money on 3 books.",
+    ]
+    for text in cases:
+        assert privacy_scan.scan(text) == [], text
+
+
 def test_teacher_name_is_found():
     assert kinds("Ms. Alvarez, period 3\n9 x 9 = 81") == ["teacher or class"]
 

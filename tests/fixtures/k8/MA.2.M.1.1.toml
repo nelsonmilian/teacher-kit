@@ -92,10 +92,10 @@ id = "tool"
 level = "practice"
 form = "cases"
 open = true
-text = { en = "Which tool would you use to measure each thing: a ruler, a yardstick or a meter stick? Choose a tool for the length of a pencil, the width of the classroom door and the length of the hallway. Tell why you chose each one." }
+text = { en = "You have a ruler, a yardstick and a meter stick. Which tool would you use to measure the length of a pencil? Which would you use for the width of the classroom door? For the length of the hallway, choose the tool you would lay down the fewest times. Tell why you chose each one." }
 work = { en = "Write the tool and the reason for each thing." }
-hints = { en = ["Is the thing short or long?", "Could the tool reach from one end to the other?", "Choose a tool that fits the thing without too many moves."] }
-look_for = { en = ["Chooses a ruler or a similar short tool for the pencil, and a longer tool such as a yardstick or a meter stick for the door and the hallway.", "Gives a reason that is about the length of the thing and the length of the tool.", "Accepts a different choice, such as a tape measure for the hallway, if the reason fits."] }
+hints = { en = ["Is the thing short or long?", "Could the tool reach from one end to the other?", "A meter stick is a little longer than a yardstick."] }
+look_for = { en = ["Chooses the ruler for the pencil, and the yardstick or the meter stick for the door.", "Chooses the meter stick for the hallway, because it is the longest of the three tools and has to be laid down the fewest times.", "Gives a reason for each choice that is about how long the thing is and how long the tool is."] }
 
 # Two units for one object, no conversion.
 [[problem]]

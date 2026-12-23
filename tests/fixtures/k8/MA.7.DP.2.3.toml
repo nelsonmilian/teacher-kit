@@ -59,13 +59,13 @@ solution = { en = ['The green sector measures \(360 - 90 - 135 = 135\) degrees o
 [[problem]]
 id = 'cards'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = '3/13'
 given = { total = 52, face = 12 }
 check = 'binomial_pmf(1, 1, given.face / given.total)'
 cross_check = 'given.face / given.total'
 trap = 'given.face / (given.total - given.face)'
-text = { en = 'A card is drawn at random from a standard {given.total}-card deck, which includes {given.face} face cards. Compare the number of face cards to the whole deck to find the theoretical probability of drawing a face card.' }
+text = { en = 'A card is drawn at random from a standard {given.total}-card deck, which includes {given.face} face cards. Find the theoretical probability of drawing a face card.' }
 work = { en = 'Use the full deck size as the denominator.' }
 hints = { en = ['All 52 cards are equally likely.', 'Put the 12 face cards over all 52 cards.', 'Divide numerator and denominator by 4.'] }
 solution = { en = ['Twelve of the 52 equally likely cards are face cards.', 'The probability is {}.'] }

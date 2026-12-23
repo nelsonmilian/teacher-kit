@@ -1,0 +1,110 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.3.3"]
+
+[title]
+en = "Interpreting joint, marginal and conditional relative frequencies"
+
+# Find a conditional relative frequency.
+[[problem]]
+id = "conditional-direct"
+level = "practice"
+form = "direct"
+answer = "9/10"
+show_as = "fraction"
+figure = { table = [["", "Positive", "Negative"], ["Disease", 18, 2], ["No disease", 5, 75]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0)'
+cross_check = 'relative_freq(figure.table[1][1], figure.table[1][1] + figure.table[1][2])'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).colCond(0, 0)'
+text = { en = 'The two-way table shows test results and disease status. What is the conditional relative frequency of a positive test among people who have the disease?' }
+work = { en = 'Use the disease row total as the denominator and the positive disease cell as the numerator.' }
+hints = { en = ['The condition is having the disease, so use the disease row.', 'There are 18 positive and 2 negative results in that row.', 'Divide 18 by the row total 20 and simplify.'] }
+solution = { en = ['There are 20 people with the disease, and 18 of them tested positive.', 'The conditional relative frequency is {}.'] }
+
+# Correct a joint relative frequency given as a marginal one.
+[[problem]]
+id = "marginal-mistake"
+level = "stretch"
+form = "mistake"
+answer = "1/5"
+show_as = "fraction"
+figure = { table = [["", "Positive", "Negative"], ["Disease", "0.18", "0.02"], ["No disease", "0.05", "0.75"]], headers = "both" }
+check = 'TwoWay([[100 * figure.table[1][1], 100 * figure.table[1][2]], [100 * figure.table[2][1], 100 * figure.table[2][2]]]).rowMarginal(0)'
+cross_check = 'figure.table[1][1] + figure.table[1][2]'
+trap = 'figure.table[1][1]'
+text = { en = 'The two-way relative frequency table shows test results and disease status. A student says the marginal relative frequency of having the disease is 0.18. Find the correct marginal relative frequency of having the disease.' }
+work = { en = 'Decide which cells of the table belong to people with the disease.' }
+hints = { en = ['Some people with the disease test negative.', 'The marginal relative frequency is the total of the disease row.', 'Add 0.18 and 0.02.'] }
+solution = { en = ['The disease row adds to 0.18 + 0.02 = 0.20.', 'The marginal relative frequency is {}.'] }
+
+# Compare conditional relative frequencies of two groups.
+[[problem]]
+id = "compare-groups"
+level = "stretch"
+form = "compare"
+answer = "Walk"
+show_as = "text"
+figure = { table = [["", "On time", "Late"], ["Bus", 30, 10], ["Walk", 21, 4]], headers = "both" }
+check = 'if TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0) > TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(1, 0) { "Bus" } else { "Walk" }'
+cross_check = 'if relative_freq(figure.table[1][1], figure.table[1][1] + figure.table[1][2]) > relative_freq(figure.table[2][1], figure.table[2][1] + figure.table[2][2]) { "Bus" } else { "Walk" }'
+trap = 'if figure.table[1][1] > figure.table[2][1] { "Bus" } else { "Walk" }'
+text = { en = 'The two-way table shows whether bus riders and walkers arrived on time. Which group has the greater conditional relative frequency of arriving on time? Answer Bus or Walk.' }
+work = { en = 'Divide each group on-time count by that group total before comparing.' }
+hints = { en = ['Find the on-time rate for bus riders using the bus row total.', 'Find the on-time rate for walkers using the walk row total.', 'Compare the two rates, not the raw counts.'] }
+solution = { en = ['Bus riders have rate 30/40 = 3/4 and walkers have rate 21/25 = 21/25.', 'The group with the greater conditional relative frequency is {}.'] }
+
+# A reader judges the meaning of three relative frequencies.
+[[problem]]
+id = "explain-context"
+level = "stretch"
+form = "direct"
+open = true
+figure = { table = [["", "Pass", "Fail"], ["Studied", 36, 4], ["Did not study", 12, 8]], headers = "both" }
+check = '''
+let tw = TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]])
+keep("joint", tw.joint(0, 0))
+keep("marginal", tw.rowMarginal(0))
+keep("conditional", tw.rowCond(0, 0))
+'''
+text = { en = 'The two-way table shows whether students studied and whether they passed. Explain what the joint relative frequency of studying and passing, the marginal relative frequency of studying, and the conditional relative frequency of passing among students who studied each mean in context.' }
+work = { en = 'Find each relative frequency from the table and describe the group it compares to the whole or to a row.' }
+hints = { en = ['Joint compares one cell with the grand total.', 'Marginal compares one row or column total with the grand total.', 'Conditional compares one cell with its row or column total.'] }
+look_for = { en = ['Finds the joint relative frequency {kept.joint} and explains it as the share of all surveyed students who studied and passed.', 'Finds the marginal relative frequency of studying as {kept.marginal} and explains it as the share of all students who studied.', 'Finds the conditional relative frequency of passing among students who studied as {kept.conditional} and explains that the denominator is the group who studied, not all students.'] }
+
+# A reader judges an interpretation of a segmented bar graph.
+[[problem]]
+id = "segmented-graph-interpret"
+level = "stretch"
+form = "cases"
+open = true
+figure = { bar_graph = [["Weekend", 75, 25], ["Weekday", 50, 50]], stacked = true, share = true, legend = ["Card", "Cash"], step = 25, axes = ["Day", "Percent"] }
+check = '''
+keep("weekend_card", figure.bar_graph[0][1] / 100, "percent")
+keep("weekday_card", figure.bar_graph[1][1] / 100, "percent")
+'''
+text = { en = 'The 100% segmented bar graph compares how weekend and weekday shoppers paid. Interpret the card segments for the two groups, explain what the graph shows about the association, and explain why the percentages are conditional rather than marginal.' }
+work = { en = 'Read each segment as a share of its own bar, compare the two bars, and state what the denominator is.' }
+hints = { en = ['Each bar totals 100%, so compare segments within each bar.', 'The weekend card segment is larger than the weekday card segment.', 'Each bar uses the shoppers in that day group as its denominator, so the percents are conditional.'] }
+look_for = { en = ['Reads the weekend card segment as {kept.weekend_card} and the weekday card segment as {kept.weekday_card}.', 'Explains that weekend shoppers paid by card more often than weekday shoppers, so day and payment method appear associated.', 'Explains that each percentage uses its own day group as the denominator, so these are conditional relative frequencies, not marginal relative frequencies.'] }
+
+# A reader judges the difference between two conditionals.
+[[problem]]
+id = "model-false-positive"
+level = "challenge"
+form = "cases"
+open = true
+given = { positive_disease = 18, negative_disease = 2, positive_healthy = 5, negative_healthy = 75 }
+check = '''
+let tw = TwoWay([[given.positive_disease, given.negative_disease], [given.positive_healthy, given.negative_healthy]])
+keep("sensitivity", tw.rowCond(0, 0))
+keep("disease_given_positive", tw.colCond(0, 0))
+'''
+text = { en = 'A screening test gives {given.positive_disease} positive and {given.negative_disease} negative results among people with the disease, and {given.positive_healthy} positive and {given.negative_healthy} negative results among people without it. Explain the difference between the conditional relative frequency of a positive test given the disease and the conditional relative frequency of the disease given a positive test, and identify which one includes false positives.' }
+work = { en = 'Build the two-way table, compute both conditional relative frequencies, and explain which denominator each uses.' }
+hints = { en = ['A positive test given the disease uses the disease row as the denominator.', 'The disease given a positive test uses the positive column as the denominator.', 'A false positive is a positive test in a person without the disease.'] }
+look_for = { en = ['Computes the probability of a positive test given the disease as {kept.sensitivity}.', 'Computes the conditional relative frequency of the disease given a positive test as {kept.disease_given_positive} and explains that its denominator is all positive tests, including false positives.', 'Explains that the condition and event must not be swapped and identifies the false positives among people without the disease.'] }

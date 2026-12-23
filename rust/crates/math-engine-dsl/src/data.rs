@@ -1,8 +1,10 @@
 //! Exact descriptive statistics, relations and linear objectives on feasible vertices.
 use crate::classroom::{error, list, number, text};
 use math_engine_core::{
-    linear_regression, mean, median, variance, Exact, MathError, Point, Rational as Q, Value,
+    linear_regression, mad, mean, median, quartiles_with_mode, variance, Exact, MathError, Point,
+    Rational as Q, TwoWayTable, Value,
 };
+use num_traits::ToPrimitive;
 use std::collections::BTreeMap;
 use Value::{Model, Rational as V};
 
@@ -79,32 +81,24 @@ pub fn data(method: &str, source: &[Value], args: &[Value]) -> Result<Value> {
                 )
             }
         }
-        ("mad", []) => {
-            let avg = mean(&xs)?;
-            V(mean(
-                &xs.into_iter()
-                    .map(|x| (x - avg.clone()).abs())
-                    .collect::<Vec<_>>(),
-            )?)
-        }
+        ("mad", []) => V(mad(&xs)?),
         ("q1" | "q3" | "iqr" | "five" | "outliers" | "whiskers", [])
         | ("q1" | "q3" | "iqr" | "five" | "outliers" | "whiskers", [_]) => {
             let inclusive = match args.first().map(text).transpose()? {
-                None | Some("exclusive") => false,
+                None => crate::quartiles_inclusive(),
+                Some("exclusive") => false,
                 Some("inclusive") => true,
                 _ => return Err(error("Quartiles use inclusive or exclusive halves.")),
             };
             if n < 2 {
                 return Err(error("Quartiles need two values or more."));
             }
-            let half = if inclusive { n.div_ceil(2) } else { n / 2 };
-            let (a, b) = (median(&sorted[..half])?, median(&sorted[n - half..])?);
-            let iqr = b.clone() - a.clone();
+            let (a, med, b, iqr) = quartiles_with_mode(&xs, inclusive)?;
             match method {
                 "q1" => V(a),
                 "q3" => V(b),
                 "iqr" => V(iqr),
-                "five" => nums([low, a, median(&sorted)?, b, high]),
+                "five" => nums([low, a, med, b, high]),
                 _ => {
                     let radius = iqr * Q::from_ratio(3, 2)?;
                     let (l, r) = (a - radius.clone(), b + radius);
@@ -160,6 +154,74 @@ pub fn data(method: &str, source: &[Value], args: &[Value]) -> Result<Value> {
             }
         }
         _ => return Err(error("Unknown data method or wrong number of arguments.")),
+    })
+}
+
+fn nonneg_u128(v: &Value) -> Result<u128> {
+    let q = rational(v)?;
+    if !q.is_integer() || q.is_negative() {
+        return Err(error("Expected a non-negative whole number count."));
+    }
+    q.numer()
+        .to_u128()
+        .ok_or_else(|| error("Count exceeds supported integer range."))
+}
+
+fn index_usize(v: &Value) -> Result<usize> {
+    let q = rational(v)?;
+    if !q.is_integer() || q.is_negative() {
+        return Err(error("Table index must be a non-negative whole number."));
+    }
+    q.numer()
+        .to_usize()
+        .ok_or_else(|| error("Table index out of range."))
+}
+
+pub fn two_way(method: &str, source: &[Value], args: &[Value]) -> Result<Value> {
+    let raw = match source {
+        [v] => v,
+        _ => return Err(error("TwoWay expects a 2D list of non-negative counts.")),
+    };
+    let row_vals = list(raw)?;
+    let mut rows = Vec::with_capacity(row_vals.len());
+    for row_v in row_vals {
+        let cells = list(row_v)?;
+        let mut row = Vec::with_capacity(cells.len());
+        for cell in cells {
+            row.push(nonneg_u128(cell)?);
+        }
+        rows.push(row);
+    }
+    let table = TwoWayTable::new(rows)?;
+    let u128_val = |n: u128| -> Result<Value> {
+        Ok(V(Q::new(n.into(), 1.into())?))
+    };
+    Ok(match (method, args) {
+        ("", []) => Model {
+            name: "TwoWay".into(),
+            args: vec![raw.clone()],
+        },
+        ("rowTotals", []) => Value::List(
+            table
+                .row_totals
+                .iter()
+                .map(|&n| u128_val(n))
+                .collect::<Result<Vec<_>>>()?,
+        ),
+        ("colTotals", []) => Value::List(
+            table
+                .col_totals
+                .iter()
+                .map(|&n| u128_val(n))
+                .collect::<Result<Vec<_>>>()?,
+        ),
+        ("total", []) => u128_val(table.grand_total)?,
+        ("joint", [r, c]) => V(table.joint(index_usize(r)?, index_usize(c)?)?),
+        ("rowCond", [r, c]) => V(table.row_cond(index_usize(r)?, index_usize(c)?)?),
+        ("colCond", [r, c]) => V(table.col_cond(index_usize(r)?, index_usize(c)?)?),
+        ("rowMarginal", [r]) => V(table.row_marginal(index_usize(r)?)?),
+        ("colMarginal", [c]) => V(table.col_marginal(index_usize(c)?)?),
+        _ => return Err(error("Unknown TwoWay method or wrong number of arguments.")),
     })
 }
 

@@ -11,7 +11,7 @@ Every check now runs in the math engine. A file that says `checker = "js"` is re
 - the Compute Engine, which compared the two engines, and the battery and parity tools built on it;
 - the tests that compared the engines, and the JavaScript column of the verification matrix.
 
-The page still draws, fills in and grades in JavaScript: the answer box grades a typed answer with `Core.gradeTyped` against the key the math engine wrote, and the pictures a key draws are page logic. SymPy stays, as an oracle independent of both.
+The page still draws and fills in with JavaScript: the pictures a key draws are page logic, and the answer box grades a typed answer with the Rust/WASM grader (`web/grader.js` + `web/wasm/math_grader.wasm`) against the key the math engine wrote when the page was built. SymPy stays, as an independent oracle.
 
 ## Closed in the second pass
 

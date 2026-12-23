@@ -1,0 +1,116 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.5.3"]
+
+[title]
+en = "Classifying exponential growth and decay"
+
+# Classify an exponential growth equation.
+[[problem]]
+id = "growth-equation"
+level = "practice"
+form = "direct"
+answer = "growth"
+show_as = "text"
+given = { a = 3, b = 2 }
+check = '''
+let y0 = given.a * given.b ^ 0
+let y1 = given.a * given.b ^ 1
+if given.a > 0 && avg_rate(0, y0, 1, y1) > 0 { "growth" } else { "decay" }
+'''
+cross_check = 'if given.a > 0 && given.b > 1 { "growth" } else { "decay" }'
+trap = 'if given.b > 1 { "decay" } else { "growth" }'
+text = { en = 'Classify the function \(f(x) = {given.a}({given.b})^x\) as exponential growth or exponential decay.' }
+work = { en = 'Compare the function values at x = 0 and x = 1 and check the sign of the leading coefficient.' }
+hints = { en = ['The leading coefficient 3 is positive.', 'The base 2 is greater than 1.', 'A positive coefficient with a base greater than 1 gives growth.'] }
+solution = { en = ['The values increase from 3 at x = 0 to 6 at x = 1.', 'The function shows exponential {}.'] }
+
+# Classify an exponential decay equation.
+[[problem]]
+id = "decay-equation"
+level = "practice"
+form = "missing"
+answer = "decay"
+show_as = "text"
+given = { a = 5, b = "1/2" }
+check = '''
+let y0 = given.a * given.b ^ 0
+let y1 = given.a * given.b ^ 1
+if given.a > 0 && avg_rate(0, y0, 1, y1) > 0 { "growth" } else { "decay" }
+'''
+cross_check = 'if given.a > 0 && given.b < 1 { "decay" } else { "growth" }'
+trap = 'if given.b < 1 { "growth" } else { "decay" }'
+text = { en = 'The function is \(f(x) = {given.a}({given.b})^x\). Fill in the blank: the function models exponential \(\square\).' }
+work = { en = 'Check whether the function values increase or decrease from x = 0 to x = 1.' }
+hints = { en = ['The leading coefficient 5 is positive.', 'The base 1/2 is between 0 and 1.', 'A positive coefficient with a base below 1 gives decay.'] }
+solution = { en = ['The values decrease from 5 at x = 0 to 5/2 at x = 1.', 'The function models exponential {}.'] }
+
+# Diagnose a negative leading coefficient.
+[[problem]]
+id = "negative-leading"
+level = "stretch"
+form = "mistake"
+answer = "no"
+show_as = "text"
+given = { a = -2, b = 3 }
+check = '''
+let y0 = given.a * given.b ^ 0
+let y1 = given.a * given.b ^ 1
+let r = avg_rate(0, y0, 1, y1)
+if given.a < 0 { "no" } else if r > 0 { "yes" } else { "no" }
+'''
+cross_check = 'if given.a < 0 { "no" } else { "yes" }'
+trap = 'if given.b > 1 { "yes" } else { "no" }'
+text = { en = 'A student classifies \(f(x) = {given.a}({given.b})^x\) as growth because the base 3 is greater than 1. Is the student correct? Answer yes or no.' }
+work = { en = 'Find the values of the function at x = 0, 1 and 2, then compare them with exponential growth.' }
+hints = { en = ['The base 3 is greater than 1.', 'The leading coefficient -2 is negative.', 'When the leading coefficient is negative, the base alone does not decide growth or decay in the standard form.'] }
+solution = { en = ['The leading coefficient is negative, so the base alone does not classify the function as growth.', 'The student is not correct; the answer is {}.'] }
+
+# Classify an exponential function from a table.
+[[problem]]
+id = "table-decay"
+level = "practice"
+form = "cases"
+answer = "decay"
+show_as = "text"
+given = { y0 = 8, y1 = 4, y2 = 2 }
+figure = { table = [["x", "0", "1", "2"], ["y", "{given.y0}", "{given.y1}", "{given.y2}"]], headers = "left" }
+check = '''
+let r1 = avg_rate(0, given.y0, 1, given.y1)
+let r2 = avg_rate(1, given.y1, 2, given.y2)
+if given.y1 / given.y0 == given.y2 / given.y1 && r1 < 0 && r2 < 0 { "decay" } else { "growth" }
+'''
+cross_check = 'if given.y1 / given.y0 < 1 { "decay" } else { "growth" }'
+trap = 'if given.y1 < given.y0 { "growth" } else { "decay" }'
+text = { en = 'The table shows values of an exponential function. Classify the function as growth or decay.' }
+work = { en = 'Compare successive output values and check whether the function increases or decreases.' }
+hints = { en = ['The y-values go from 8 to 4 to 2.', 'Each output is half the previous output.', 'The values decrease, so the function is decay.'] }
+solution = { en = ['Each y-value is multiplied by 1/2, and the values decrease.', 'The function is exponential {}.'] }
+
+# Classify from a graph or description.
+[[problem]]
+id = "classify-graph"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-2, 4], [0, 16]], curves = [{ fn = "4*(1/2)^x" }], step = [1, 4], axes = ["x", "y"] }
+text = { en = 'The graph shows an exponential function. Classify the function as growth or decay, explain how the graph shows this, and state what happens to the function values as x decreases.' }
+work = { en = 'Describe the direction of the graph and connect it to growth or decay.' }
+hints = { en = ['As x increases, the y-values get smaller.', 'The graph gets closer to the x-axis without crossing it.', 'Going left, the y-values grow without bound.'] }
+look_for = { en = ['Classifies the function as exponential decay.', 'Explains that the graph decreases and approaches the x-axis as x increases.', 'Explains that as x decreases, the y-values increase without bound toward the left.'] }
+
+# Explain when the base alone decides growth or decay.
+[[problem]]
+id = "explain-sign"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'For which values of a does the base b alone decide whether \(f(x) = ab^x\) is growth or decay? Use \(f(x) = 5(2)^x\) and \(f(x) = -5(2)^x\) to support your explanation.' }
+work = { en = 'Compare how the values of the two functions change as x increases.' }
+hints = { en = ['When a is positive, the outputs keep the sign of the base power.', 'When a is negative and b is greater than 1, the outputs are negative and keep decreasing.', 'State the condition a > 0 explicitly.'] }
+look_for = { en = ['States that for a > 0 and b > 1 the function grows, while for 0 < b < 1 it decays.', 'Explains that with a negative leading coefficient the outputs are negative and do not match the positive growth or decay pattern.', 'Compares \(5(2)^{ x }\), which grows, with \(-5(2)^{ x }\), whose values become more negative.'] }

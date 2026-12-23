@@ -227,6 +227,89 @@ impl Writing {
         }
     }
 
+    /// Add two nonnegative fractions with the same positive integer denominator,
+    /// preserving the unreduced denominator in the result (e.g. `2/6 + 1/6 -> 3/6`, `3/5 + 4/5 -> 7/5`).
+    pub fn add_like(&self, other: &Self) -> Result<Self> {
+        let (
+            Self::Fraction {
+                negative: neg1,
+                whole: w1,
+                top: a,
+                bottom: d1,
+            },
+            Self::Fraction {
+                negative: neg2,
+                whole: w2,
+                top: b,
+                bottom: d2,
+            },
+        ) = (self, other)
+        else {
+            return Err(invalid("Add like fractions with the same positive denominator."));
+        };
+        if *neg1 || *neg2 || w1.is_some() || w2.is_some() {
+            return Err(invalid("Add nonnegative fractions without whole parts."));
+        }
+        if a.is_negative() || !a.is_integer() || b.is_negative() || !b.is_integer() {
+            return Err(invalid(
+                "Use nonnegative whole numerators when adding like fractions.",
+            ));
+        }
+        if *d1 <= Rational::zero()
+            || !d1.is_integer()
+            || *d2 <= Rational::zero()
+            || !d2.is_integer()
+        {
+            return Err(invalid(
+                "Use positive whole denominators when adding like fractions.",
+            ));
+        }
+        if d1 != d2 {
+            return Err(invalid("Add like fractions with the same positive denominator."));
+        }
+        if a.bits() > crate::MAX_BITS || b.bits() > crate::MAX_BITS || d1.bits() > crate::MAX_BITS {
+            return Err(invalid("Fraction is too large."));
+        }
+        let top = a.clone() + b.clone();
+        if top.bits() > crate::MAX_BITS || d1.bits() > crate::MAX_BITS {
+            return Err(invalid("Fraction is too large."));
+        }
+        let lhs = amount(false, &None, a, d1)?;
+        let rhs = amount(false, &None, b, d2)?;
+        let sum = amount(false, &None, &top, d1)?;
+        crate::certified!(
+            crate::school::fraction::check_sum(&lhs.to_ratio(), &rhs.to_ratio(), &sum.to_ratio()),
+            "written like-fraction sum failed proved check"
+        );
+        Ok(Self::Fraction {
+            negative: false,
+            whole: None,
+            top,
+            bottom: d1.clone(),
+        })
+    }
+
+    /// Return the exact rational value of a written fraction.
+    pub fn rational_value(&self) -> Result<Rational> {
+        match self {
+            Self::Fraction {
+                negative,
+                whole,
+                top,
+                bottom,
+            } => amount(*negative, whole, top, bottom),
+            _ => Err(invalid("Expected a written fraction.")),
+        }
+    }
+
+    /// Format a written fraction as LaTeX using the shared fraction formatter.
+    pub fn format_latex(&self) -> Result<String> {
+        match self {
+            Self::Fraction { .. } => Ok(crate::value::fraction_str_to_latex(&self.to_string())),
+            _ => Err(invalid("Expected a written fraction.")),
+        }
+    }
+
     pub fn bits(&self) -> u64 {
         match self {
             Self::Time { .. } => 16,
@@ -853,3 +936,92 @@ const UNITS: &[(&str, i64, &[&str])] = &[
     ("months", 1, &["mo", "month", "months", "mes", "meses"]),
     ("months", 12, &["yr", "year", "years", "ano", "anos"]),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn frac(top: i64, bottom: i64) -> Writing {
+        Writing::new(
+            "Fraction",
+            &[
+                Value::Rational(Rational::from_i64(top)),
+                Value::Rational(Rational::from_i64(bottom)),
+            ],
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn add_like_preserves_unreduced_denominator_and_certifies_sum() {
+        let sum = frac(2, 6).add_like(&frac(1, 6)).unwrap();
+        assert_eq!(
+            sum,
+            Writing::Fraction {
+                negative: false,
+                whole: None,
+                top: Rational::from_i64(3),
+                bottom: Rational::from_i64(6),
+            }
+        );
+
+        let improper = frac(3, 5).add_like(&frac(4, 5)).unwrap();
+        assert_eq!(
+            improper,
+            Writing::Fraction {
+                negative: false,
+                whole: None,
+                top: Rational::from_i64(7),
+                bottom: Rational::from_i64(5),
+            }
+        );
+
+        let zero_lhs = frac(0, 5).add_like(&frac(2, 5)).unwrap();
+        assert_eq!(
+            zero_lhs,
+            Writing::Fraction {
+                negative: false,
+                whole: None,
+                top: Rational::from_i64(2),
+                bottom: Rational::from_i64(5),
+            }
+        );
+    }
+
+    #[test]
+    fn add_like_refuses_unlike_negative_mixed_and_non_fraction_inputs() {
+        assert!(frac(2, 6).add_like(&frac(1, 3)).is_err());
+        assert!(frac(-1, 5).add_like(&frac(2, 5)).is_err());
+        assert!(frac(2, 5).add_like(&frac(-1, 5)).is_err());
+
+        let mixed = Writing::new(
+            "Mixed",
+            &[
+                Value::Rational(Rational::from_i64(1)),
+                Value::Rational(Rational::from_i64(1)),
+                Value::Rational(Rational::from_i64(5)),
+            ],
+        )
+        .unwrap();
+        assert!(mixed.add_like(&frac(1, 5)).is_err());
+        assert!(frac(1, 5).add_like(&mixed).is_err());
+
+        let whole = Writing::Fraction {
+            negative: false,
+            whole: Some(Rational::from_i64(0)),
+            top: Rational::from_i64(2),
+            bottom: Rational::from_i64(5),
+        };
+        assert!(whole.add_like(&frac(1, 5)).is_err());
+
+        let ratio = Writing::new(
+            "Ratio",
+            &[
+                Value::Rational(Rational::from_i64(1)),
+                Value::Rational(Rational::from_i64(2)),
+            ],
+        )
+        .unwrap();
+        assert!(ratio.add_like(&frac(1, 2)).is_err());
+    }
+}

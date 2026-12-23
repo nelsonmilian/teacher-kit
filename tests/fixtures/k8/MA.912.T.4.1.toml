@@ -1,0 +1,51 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.4.1"]
+
+[title]
+en = "Polar coordinates and conversion"
+
+[[problem]]
+id = "polar-def"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Define polar coordinates (r, θ) for a point in the plane, explain why a point has many polar names, and explain how a negative value of r is plotted." }
+work = { en = "Describe r and θ, give examples of equivalent names, and explain the direction of a negative radius." }
+hints = { en = ["r is the directed distance from the origin and θ is the angle from the positive x-axis.", "Adding 360° or 2π to θ gives the same point.", "A negative r plots on the ray opposite the direction of θ."] }
+look_for = { en = ["Defines r as the directed distance from the origin and θ as the angle from the positive polar axis.", "Explains that adding full turns or using a negative r gives equivalent polar names for the same point.", "Explains that a negative r is plotted on the ray opposite the angle θ."] }
+
+[[problem]]
+id = "plot-polar"
+level = "stretch"
+form = "cases"
+open = true
+given = { r = 3 }
+figure = { polar = 4 }
+key_figure = { polar = 4, points = [[3, "2π/3", "P"]] }
+check = '''
+keep("x", given.r * cos(2 * PI / 3))
+keep("y", given.r * sin(2 * PI / 3))
+keep("neg_r", -given.r)
+keep("neg_angle", 2 * PI / 3 + PI)
+'''
+text = { en = 'Plot the polar point P({given.r}, 2π/3) on the grid. Give another polar name for P with a negative radius. Then find the rectangular coordinates of P as a check.' }
+work = { en = 'Turn to the angle first, then move out from the pole.' }
+hints = { en = ['The angle 2π/3 is in Quadrant II.', 'To use a negative radius, change the sign of r and add π to the angle.', 'x = r cos θ and y = r sin θ.'] }
+look_for = { en = ['Plots P on the ring for 3 along the ray at 2π/3.', 'Gives a correct name with a negative radius, such as ({kept.neg_r}, {kept.neg_angle}) or ({kept.neg_r}, −π/3).', 'Finds the rectangular coordinates ({kept.x}, {kept.y}) and sees that they are in the same quadrant as the plotted point.'] }
+
+[[problem]]
+id = "convert-polar"
+level = "stretch"
+form = "mistake"
+open = true
+given = { r = 10, angle = 60 }
+text = { en = "A student converts the polar point ({given.r}, {given.angle}°) to rectangular coordinates and writes (5√3, 5). Find the correct rectangular coordinates, and convert the rectangular point (−1, √3) to polar coordinates with r > 0 and θ in [0, 2π)." }
+work = { en = "Use x = r cos θ and y = r sin θ, and choose the quadrant for the inverse conversion." }
+hints = { en = ["x = 10 cos 60° and y = 10 sin 60°.", "For (−1, √3), r² = 1 + 3.", "The point (−1, √3) is in Quadrant II at angle 2π/3."] }
+look_for = { en = ["Finds the correct rectangular coordinates (5, 5√3) for the given polar point.", "Finds r = 2 and θ = 2π/3 for the rectangular point (−1, √3).", "Chooses θ from the quadrant of the point, because tan θ = −√3 alone also fits an angle in Quadrant IV."] }

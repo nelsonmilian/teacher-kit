@@ -46,7 +46,7 @@ solution = { en = ["400 − 120 = 280 people liked the idea, and 280 out of 400 
 [[problem]]
 id = "lunch"
 level = "stretch"
-form = "missing"
+form = "direct"
 answer = "216"
 given = { k = 45, n = 250, pop = 1200 }
 check = "sample_inference(given.k, given.n, given.pop, 0).pop_est"
@@ -81,4 +81,4 @@ open = true
 text = { en = "Ana wants to predict how many of the 900 students in her school walk to school. She asks the first 30 students she meets at the school's bike rack, and 24 walk. She predicts that 720 of the 900 students walk. Explain what is wrong with her method, and describe a better way to choose the 30 students." }
 work = { en = "Say why the sample is not random and how you would fix it." }
 hints = { en = ["Who is standing at the bike rack?", "Would every student in the school have the same chance of being asked?", "How could you pick 30 names by chance?"] }
-look_for = { en = ["Says the sample is not random, because students at the bike rack are more likely to walk or bike than the rest of the school.", "Says a prediction from a proportion only carries over to the population when the sample is random.", "Describes a fair way to choose, such as drawing names from a hat or using random numbers on a class list of all students."] }
+look_for = { en = ["Says the sample is not random, because students at the bike rack are more likely to walk or bike than the rest of the school.", "Sees that this makes the prediction for the whole school unsafe, in any words, such as calling the sample biased or not a good mix of the school.", "Describes a fair way to choose, such as drawing names from a hat or using random numbers on a class list of all students."] }

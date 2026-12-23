@@ -1,0 +1,24 @@
+code	targets	review
+V.A.1	count	model
+V.A.2	count	model
+V.A.3	count	model
+V.A.4	count	model
+V.A.5	count	model
+V.A.6	count order	model
+V.A.7	count	notation
+V.B.1	add count	model
+V.B.2	add count	model
+V.C.1	sequence	construct
+V.C.2	sequence	construct
+V.C.3	sequence	construct
+V.D.1	shape	model
+V.D.2	shape	explain
+V.D.3	shape	construct
+V.D.4	shape	construct
+V.E.1	-	explain model
+V.E.2	-	model
+V.F.1	units	units
+V.F.2	units	units explain
+V.F.3	order units	units
+V.F.4	plot.data frequency	graph explain
+V.F.5	-	data explain

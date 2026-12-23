@@ -35,25 +35,25 @@ given = { mins = [12, 15, 20, 24, 29, 40, 18, 33, 39], start = 0, end = 60, widt
 check = 'histogram(given.mins, given.start, given.end, given.width)'
 cross_check = '[Data(given.mins).frequency(12) + Data(given.mins).frequency(15) + Data(given.mins).frequency(18), Data(given.mins).frequency(20) + Data(given.mins).frequency(24) + Data(given.mins).frequency(29) + Data(given.mins).frequency(33) + Data(given.mins).frequency(39), Data(given.mins).frequency(40)]'
 trap = '[Data(given.mins).frequency(12) + Data(given.mins).frequency(15) + Data(given.mins).frequency(18) + Data(given.mins).frequency(20), Data(given.mins).frequency(24) + Data(given.mins).frequency(29) + Data(given.mins).frequency(33) + Data(given.mins).frequency(39) + Data(given.mins).frequency(40), 0]'
-text = { en = 'Nine students timed how many minutes they spent reading: {given.mins}. A histogram has three bars of width {given.width}, from {given.start} to {given.end} minutes. Sam put the 20 in the first bar and the 40 in the second bar. A value on the edge of a bar belongs in the bar that starts there. How many values belong in each bar, from the first bar to the last?' }
+text = { en = 'Nine students timed how many minutes they spent reading: {given.mins}. A histogram has three bars of width {given.width}, from {given.start} to {given.end} minutes. Sam put the 20 in the first bar and the 40 in the second bar, getting counts of 4, 5, 0. A value on the edge of a bar belongs in the bar that starts there. How many values belong in each bar, from the first bar to the last?' }
 work = { en = "Mark each value with the bar it belongs in, then count the marks for each bar." }
 hints = { en = ["The first bar covers 0 up to but not including 20. The second covers 20 up to but not including 40.", "A value exactly at the end of a bar goes in the next bar.", "Check that your three counts add up to nine."] }
 solution = { en = ["The first bar holds 12, 15 and 18. The second holds 20, 24, 29, 33 and 39. The third holds 40.", "The counts for the three bars are {}."] }
 
-# Where a whisker ends: the 1.5 rule fixes the fence, and the whisker stops at the last value inside it.
+# Compare the greatest data value to the upper whisker end using the 1.5 rule.
 [[problem]]
 id = "whisker"
 level = "stretch"
 form = "compare"
-answer = "42"
+answer = "78"
 given = { times = [15, 0, 32, 24, 0, 17, 42, 0, 29, 120, 0, 20], k = "1.5" }
-check = 'Data(given.times).whiskers()[1]'
-cross_check = 'let s = Data(given.times).sorted(); let fence = Data(given.times).q3() + given.k * Data(given.times).iqr(); if Data(given.times).max() > fence { s[len(s) - 2] } else { Data(given.times).max() }'
-trap = 'Data(given.times).max()'
-text = { en = 'For the homework minutes {given.times}, a value more than {given.k} times the interquartile range above the third quartile is drawn as a separate dot, and the upper whisker stops at the greatest value that is not one. At which value does the upper whisker of the box plot end?' }
-work = { en = "Find the interquartile range, then the fence, then the greatest value not above it." }
-hints = { en = ["The interquartile range is the third quartile minus the first quartile.", "Add 1.5 times that range to the third quartile to get the fence.", "Is 120 above the fence? Look for the next greatest value."] }
-solution = { en = ["The quartiles are 0 and 30.5, so the range is 30.5 and the fence is 30.5 + 1.5 × 30.5 = 76.25. 120 is above the fence and 42 is not.", "The upper whisker ends at {}."] }
+check = 'Data(given.times).max() - Data(given.times).whiskers()[1]'
+cross_check = 'let s = Data(given.times).sorted(); let fence = Data(given.times).q3() + given.k * Data(given.times).iqr(); let w = if Data(given.times).max() > fence { s[len(s) - 2] } else { Data(given.times).max() }; Data(given.times).max() - w'
+trap = 'Data(given.times).max() - (Data(given.times).q3() + given.k * Data(given.times).iqr())'
+text = { en = 'For the homework minutes {given.times}, a value more than {given.k} times the interquartile range above the third quartile is drawn as a separate dot, and the upper whisker stops at the greatest value that is not one. How much greater is the greatest data value than the end of the upper whisker?' }
+work = { en = "Find the interquartile range, the fence, and where the upper whisker ends, then compare it to the greatest value." }
+hints = { en = ["The interquartile range is the third quartile minus the first quartile: \\(30.5 - 0 = 30.5\\).", "Add 1.5 times 30.5 to 30.5 to get the fence 76.25. Since 120 is above 76.25, the upper whisker ends at 42.", "Subtract the upper whisker end from the greatest data value."] }
+solution = { en = ["The fence is 76.25, so 120 is drawn as a separate dot and the upper whisker ends at 42.", "The greatest value is \\(120 - 42 = {}\\) minutes greater than the upper whisker end."] }
 
 # Reader judged: the drawing itself, with its title, labels, scale and units.
 [[problem]]
@@ -61,10 +61,11 @@ id = "draw-box"
 level = "practice"
 form = "direct"
 open = true
+key_figure = { box_plot = [0, 0, "18.5", "30.5", 120], scale = [0, 130], step = 10, title = "Homework time (minutes)" }
 text = { en = 'Use the five numbers 0, 0, 18.5, 30.5 and 120 from the homework data to draw a box plot on a number line from 0 to 130. Give it a title, name what the number line shows and write its unit.' }
 work = { en = "Mark the five numbers, draw the box and the median line, then the whiskers." }
 hints = { en = ["Start by marking each of the five numbers above a number line.", "The box runs from the first quartile to the third quartile, with a line at the median.", "Draw each whisker from the box to the least and greatest values you decide to include."] }
-look_for = { en = ["The box runs from the first quartile to the third quartile with a line at the median 18.5, and the scale is even.", "The title, the label for the number line and the unit (minutes) are all written.", "The greatest value 120 is either at the end of a long whisker or drawn as a separate dot, and the student can say why."] }
+look_for = { en = ["The box runs from the first quartile to the third quartile with a line at the median 18.5, and the scale is even.", "The title, the label for the number line and the unit (minutes) are all written.", "The greatest value 120 is either at the end of a long whisker or drawn as a separate dot. The student does not have to say why."] }
 
 [[problem]]
 id = "draw-hist"
@@ -72,7 +73,15 @@ level = "practice"
 form = "direct"
 open = true
 figure = { histogram = ["", "", ""], edges = [0, 20, 40, 60], axes = ["Minutes", "Students"], top = 8 }
-text = { en = 'Use the nine reading times 12, 15, 20, 24, 29, 40, 18, 33 and 39 to draw a histogram with bars of width 20 that start at 0. Give it a title and label both axes with their units.' }
+key_figure = { histogram = [3, 5, 1], edges = [0, 20, 40, 60], axes = ["Minutes", "Students"], top = 8, title = "Reading time" }
+given = { mins = [12, 15, 20, 24, 29, 40, 18, 33, 39] }
+check = '''
+let bars = histogram(given.mins, 0, 60, 20)
+keep("a", bars[0])
+keep("b", bars[1])
+keep("c", bars[2])
+'''
+text = { en = 'Use the nine reading times {given.mins} to draw a histogram with bars of width 20 that start at 0. Give it a title and label both axes with their units.' }
 work = { en = "Count the values for each bar first, then draw bars that touch." }
 hints = { en = ["Decide where each bar starts and stops before you count.", "A value on the edge of a bar goes in the bar that starts there.", "Check that your bar counts add up to nine."] }
 look_for = { en = ["The bars have equal width 20, start at 0 and touch, with the value 40 counted in the bar that starts at 40.", "The height of each bar matches its count and the counts add up to nine.", "The title, both axis labels and the units of minutes and of students are written."] }

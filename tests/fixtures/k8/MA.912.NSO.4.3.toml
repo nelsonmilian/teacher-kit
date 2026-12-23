@@ -1,0 +1,78 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.4.3"]
+
+[title]
+en = "Matrix operations in problems"
+
+[[problem]]
+id = "matrix-product-story"
+level = "practice"
+form = "direct"
+answer = "[[9, 10], [17, 36]]"
+check = 'Matrix([[2, 1], [3, 5]]).mul(Matrix([[4, 2], [1, 6]]))'
+cross_check = 'Matrix([[2 * 4 + 1 * 1, 2 * 2 + 1 * 6], [3 * 4 + 5 * 1, 3 * 2 + 5 * 6]])'
+trap = 'Matrix([[2 * 4 + 1 * 2, 2 * 1 + 1 * 6], [3 * 4 + 5 * 2, 3 * 1 + 5 * 6]])'
+text = { en = "Matrix A shows the orders of two shops. Each row is a shop and each column is a product. Matrix B shows hours of work. Each row is a product and each column is a machine. \\(A = \\begin{bmatrix} 2 & 1 \\\\ 3 & 5 \\end{bmatrix}\\) and \\(B = \\begin{bmatrix} 4 & 2 \\\\ 1 & 6 \\end{bmatrix}\\). Find AB, the hours each shop's order needs on each machine." }
+work = { en = "Multiply each row of A by each column of B." }
+hints = { en = ["Multiply row 1 of A by column 1 of B.", "Then multiply row 1 by column 2, and row 2 by each column.", "Write the product as a 2 by 2 matrix."] }
+solution = { en = ["The product entries are \\(2(4) + 1(1) = 9\\), \\(2(2) + 1(6) = 10\\), \\(3(4) + 5(1) = 17\\), and \\(3(2) + 5(6) = 36\\).", "The product is {}."] }
+
+[[problem]]
+id = "matrix-product-3x2"
+level = "stretch"
+form = "missing"
+answer = "[[58, 64], [139, 154]]"
+check = 'Matrix([[1, 2, 3], [4, 5, 6]]).mul(Matrix([[7, 8], [9, 10], [11, 12]]))'
+cross_check = 'Matrix([[1 * 7 + 2 * 9 + 3 * 11, 1 * 8 + 2 * 10 + 3 * 12], [4 * 7 + 5 * 9 + 6 * 11, 4 * 8 + 5 * 10 + 6 * 12]])'
+trap = 'Matrix([[1 * 7 + 2 * 8 + 3 * 9, 1 * 9 + 2 * 10 + 3 * 11], [4 * 7 + 5 * 8 + 6 * 9, 4 * 9 + 5 * 10 + 6 * 11]])'
+text = { en = "Multiply the 2 by 3 matrix \\(\\begin{bmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\end{bmatrix}\\) by the 3 by 2 matrix \\(\\begin{bmatrix} 7 & 8 \\\\ 9 & 10 \\\\ 11 & 12 \\end{bmatrix}\\). Fill the blank: \\(\\square\\)." }
+work = { en = "Multiply each row of the first matrix by each column of the second." }
+hints = { en = ["The product will be a 2 by 2 matrix.", "Multiply row 1 by column 1: 1(7) + 2(9) + 3(11).", "Continue row by row and column by column."] }
+solution = { en = ["The entries are 58, 64, 139, and 154.", "The product is {}."] }
+
+[[problem]]
+id = "matrix-product-mistake"
+level = "practice"
+form = "mistake"
+answer = "[[19, 22], [43, 50]]"
+check = 'Matrix([[1, 2], [3, 4]]).mul(Matrix([[5, 6], [7, 8]]))'
+cross_check = 'Matrix([[1 * 5 + 2 * 7, 1 * 6 + 2 * 8], [3 * 5 + 4 * 7, 3 * 6 + 4 * 8]])'
+trap = 'Matrix([[1 * 5, 2 * 6], [3 * 7, 4 * 8]])'
+text = { en = "A student multiplies \\(\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}\\) and \\(\\begin{bmatrix} 5 & 6 \\\\ 7 & 8 \\end{bmatrix}\\) by multiplying matching entries and gets \\(\\begin{bmatrix} 5 & 12 \\\\ 21 & 32 \\end{bmatrix}\\). Find the correct product." }
+work = { en = "Multiply rows by columns, not matching entries." }
+hints = { en = ["Row 1 times column 1 is 1(5) + 2(7).", "Row 1 times column 2 is 1(6) + 2(8).", "Continue with row 2."] }
+solution = { en = ["Row-by-column multiplication gives \\(\\begin{bmatrix} 19 & 22 \\\\ 43 & 50 \\end{bmatrix}\\).", "The correct product is {}."] }
+
+[[problem]]
+id = "matrix-sum"
+level = "practice"
+form = "cases"
+open = true
+[problem.text]
+en = "Find A + B and A - B for \\(A = \\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}\\) and \\(B = \\begin{bmatrix} 5 & 6 \\\\ 7 & 8 \\end{bmatrix}\\). Show the entrywise work and state the dimensions of each result."
+[problem.work]
+en = "Add and subtract matching entries and state the dimensions."
+[problem.hints]
+en = ["Add matching entries for A + B.", "Subtract matching entries for A - B.", "Both results have the same dimensions as A and B."]
+[problem.look_for]
+en = ["Finds \\(A + B = \\begin{bmatrix} 6 & 8 \\\\ 10 & 12 \\end{bmatrix}\\) and \\(A - B = \\begin{bmatrix} -4 & -4 \\\\ -4 & -4 \\end{bmatrix}\\).", "States that both results have the same dimensions as A and B."]
+
+[[problem]]
+id = "model-matrices"
+level = "stretch"
+form = "pattern"
+open = true
+[problem.text]
+en = "A bakery sells two kinds of boxes. Matrix \\(A = \\begin{bmatrix} 2 & 3 \\\\ 4 & 1 \\end{bmatrix}\\) lists the boxes sold: each row is a day and each column is a kind of box. Matrix \\(B = \\begin{bmatrix} 5 \\\\ 6 \\end{bmatrix}\\) lists the price of each kind in dollars. Explain how matrix multiplication gives the total sales for each day."
+[problem.work]
+en = "Multiply the matrices and explain what each entry of the product means in the story."
+[problem.hints]
+en = ["Each row of A gives the boxes sold on one day.", "Multiply each row of A by the price column B.", "The product has one entry for each day."]
+[problem.look_for]
+en = ["Explains that each row of A multiplies the price column to give that day's total.", "Finds \\(\\begin{bmatrix} 28 \\\\ 26 \\end{bmatrix}\\) and says that the entries are the sales in dollars on day 1 and day 2."]

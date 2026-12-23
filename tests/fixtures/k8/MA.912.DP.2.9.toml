@@ -1,0 +1,113 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.2.9"]
+
+[title]
+en = "Fitting and predicting with exponential models"
+
+# Find a growth factor from the logarithms.
+[[problem]]
+id = "exp-growth"
+level = "practice"
+form = "direct"
+answer = "4"
+given = { xs = [1, 2, 3, 4], ys = [8, 32, 128, 512] }
+check = '''
+let logs = [log(given.ys[0], 2), log(given.ys[1], 2), log(given.ys[2], 2), log(given.ys[3], 2)]
+2 ^ Data(given.xs).line(logs).slope
+'''
+cross_check = 'given.ys[1] / given.ys[0]'
+trap = '''
+let logs = [log(given.ys[0], 2), log(given.ys[1], 2), log(given.ys[2], 2), log(given.ys[3], 2)]
+Data(given.xs).line(logs).slope
+'''
+text = { en = 'A lab counts {given.ys} cells at hours {given.xs}, in the same order. Take the logarithm base 2 of each count and fit a line. Use the line to find the growth factor of the exponential model.' }
+work = { en = 'Write the four logarithms, find the slope of the line, then turn the slope into a growth factor.' }
+hints = { en = ['The logarithms base 2 are 3, 5, 7 and 9.', 'The slope of the line is not the growth factor. It is the logarithm of the growth factor.', 'Check your answer with the ratio of two counts in a row.'] }
+solution = { en = ['The logarithms rise by 2 each hour, so the slope is 2 and the growth factor is \(2^{ 2 }\).', 'The growth factor is {}.'] }
+
+# Find the initial value of an exponential model.
+[[problem]]
+id = "exp-initial"
+level = "practice"
+form = "missing"
+answer = "3"
+given = { xs = [1, 2, 3, 4], ys = [9, 27, 81, 243] }
+check = '''
+let logs = [log(given.ys[0], 3), log(given.ys[1], 3), log(given.ys[2], 3), log(given.ys[3], 3)]
+3 ^ Data(given.xs).line(logs).intercept
+'''
+cross_check = 'given.ys[0] / (given.ys[1] / given.ys[0])'
+trap = 'given.ys[0]'
+text = { en = 'The counts at hours {given.xs} are {given.ys}, in the same order. Fit an exponential model and fill in the blank with the predicted count at hour 0: \(\square\).' }
+work = { en = 'Fit the exponential model, then evaluate it at hour 0.' }
+hints = { en = ['Each count is the same number of times the one before.', 'The first count is at hour 1, not at hour 0.', 'Work backward one hour from the count at hour 1.'] }
+solution = { en = ['The growth factor is 3, so the count at hour 0 is 9 divided by 3.', 'The predicted count at hour 0 is {}.'] }
+
+# Correct a prediction that adds instead of multiplying.
+[[problem]]
+id = "exp-predict"
+level = "stretch"
+form = "mistake"
+answer = "128"
+given = { xs = [1, 2, 3, 4], ys = [4, 8, 16, 32], x = 6 }
+check = '''
+let logs = [log(given.ys[0], 2), log(given.ys[1], 2), log(given.ys[2], 2), log(given.ys[3], 2)]
+let r = Data(given.xs).line(logs)
+2 ^ (r.slope * given.x + r.intercept)
+'''
+cross_check = 'given.ys[3] * (given.ys[1] / given.ys[0])^2'
+trap = 'given.ys[3] + 2 * (given.ys[3] - given.ys[2])'
+text = { en = 'The counts at hours {given.xs} are {given.ys}, in the same order. A student predicts the count at hour {given.x} by adding the last increase, 16, two more times and gets 64. Fit an exponential model and find the correct predicted count at hour {given.x}.' }
+work = { en = 'Fit the exponential model and evaluate it at the given hour.' }
+hints = { en = ['Does the count grow by the same amount each hour, or by the same factor?', 'The model is y = 2 · \(2^{ x }\).', 'Hour 6 is two hours after the last count.'] }
+solution = { en = ['The exponential model is y = 2 · \(2^{ x }\).', 'The predicted count at hour {given.x} is {}.'] }
+
+# A reader judges an explanation of the logarithm test.
+[[problem]]
+id = "log-test"
+level = "stretch"
+form = "direct"
+open = true
+given = { xs = [1, 2, 3, 4], ys = [3, 9, 27, 81] }
+check = 'keep("n", len(given.ys))'
+text = { en = 'The data pairs are x {given.xs} and y {given.ys}. Explain how to test whether an exponential model fits by taking the logarithm of the y-values, and why a y-value of 0 or a negative y-value cannot be used in this test.' }
+work = { en = 'Describe the log test and state the domain restriction.' }
+hints = { en = ['Take the logarithm of the y-values and check whether they form a line against x.', 'A line on the log scale means the original data are exponential.', 'A logarithm is defined only for positive values, so 0 and negative y-values cannot be used.'] }
+look_for = { en = ['Explains taking the logarithm of the dependent variable and checking whether the transformed points lie close to a line.', 'Explains that the slope and intercept of the log-line give the growth factor and initial value of the exponential model.', 'States that 0 and negative y-values cannot be used because the logarithm is undefined for them, so these {kept.n} values all being positive matters.'] }
+
+# A reader judges a fitted curve and a prediction.
+[[problem]]
+id = "exp-graph"
+level = "stretch"
+form = "cases"
+open = true
+given = { xs = [1, 2, 3, 4], ys = [10, 20, 40, 80], x = 5 }
+figure = { plane = [[0, 6], [0, 200]], step = [1, 20], points = [[1, 10], [2, 20], [3, 40], [4, 80]], axes = ["hour", "count"] }
+check = '''
+keep("factor", given.ys[1] / given.ys[0])
+keep("initial", given.ys[0]^2 / given.ys[1])
+keep("at5", given.ys[0]^2 / given.ys[1] * (given.ys[1] / given.ys[0]) ^ given.x)
+'''
+text = { en = 'The scatter plot shows counts {given.ys} at hours {given.xs}. Fit an exponential model, sketch its curve, and predict the count at hour {given.x}.' }
+work = { en = 'Fit the exponential model, sketch a curve through the points, and extend it to hour 5.' }
+hints = { en = ['The counts double each hour.', 'The model is y = 5 · \(2^{ x }\).', 'Substitute the given hour into the model.'] }
+look_for = { en = ['Fits an exponential model with growth factor {kept.factor} and initial value {kept.initial}, the value at hour 0.', 'Draws a curve that rises increasingly steeply through the plotted points.', 'Predicts a count of {kept.at5} at hour {given.x}.'] }
+
+# A reader judges a prediction at hour 0 and the limit of the logarithm.
+[[problem]]
+id = "exp-domain"
+level = "challenge"
+form = "cases"
+open = true
+given = { xs = [1, 2, 3, 4], ys = [24, 72, 216, 648], x = 0 }
+check = 'keep("initial", given.ys[0] / (given.ys[1] / given.ys[0]))'
+text = { en = 'A lab records counts {given.ys} at hours {given.xs}. Fit an exponential model, predict the count at hour {given.x}, and explain whether extrapolating to hour {given.x} is reasonable and what would happen if a future count were recorded as 0.' }
+work = { en = 'Fit the exponential model, evaluate it at the given hour, and discuss extrapolation and the logarithm restriction.' }
+hints = { en = ['The counts multiply by 3 each hour.', 'The model is y = 8 · \(3^{ x }\).', 'The count at hour 0 is {kept.initial}, and a future count of 0 would break a logarithm-based fit.'] }
+look_for = { en = ['Fits the exponential model with growth factor 3 and initial value {kept.initial}.', 'Predicts a count of {kept.initial} at hour {given.x}.', 'Explains that extrapolating to hour {given.x} is close to the data, while a future count of 0 could not be used in a logarithm fit because log 0 is undefined.'] }

@@ -81,10 +81,11 @@ id = "model"
 level = "stretch"
 form = "cases"
 open = true
+check = 'keep("left", 62 + 18 - 50)'
 text = { en = "Tom has 62¢. He gets 18¢ more and then buys a toy for 50¢. Draw or write a number sentence for each step. Tell why each step is adding or taking away. Then tell how many cents Tom has left." }
-work = { en = "Use ¢ in each amount. Do not use $ in this story." }
+work = { en = "Write your answer with ¢. Do not use $ in this story." }
 hints = { en = ["What happens to Tom's money when he gets more?", "What happens to it when he buys the toy?", "Use the answer to the first step in the second step."] }
-look_for = { en = ["Shows one step that adds the money Tom gets and one step that takes away the price of the toy, in that order.", "Writes every amount with ¢ and does not mix in dollars or a decimal point.", "Gives a final answer that matches the steps shown and writes it with ¢."] }
+look_for = { en = ["Shows one step that adds the 18¢ Tom gets and then one step that takes away the 50¢ he pays, in that order.", "Tells why the first step adds and why the second step takes away.", "Says that Tom has {kept.left}¢ left, with the ¢ sign and with no $ sign or decimal point. The number sentences may leave the ¢ sign out."] }
 
 # Reader judges the story the child makes up.
 [[problem]]

@@ -1,0 +1,90 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "HS"
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["G-GMD.3"]
+
+[title]
+en = "Volumes of cylinders, cones, spheres, and pyramids"
+
+[[problem]]
+id = "cyl-volume"
+level = "practice"
+form = "direct"
+answer = "96π"
+show_as = "math"
+unit = { en = "cu cm" }
+given = { r = 4, h = 6 }
+check = 'cylinder_volume(given.r, given.h)'
+cross_check = 'PI * given.r^2 * given.h'
+trap = 'cone_volume(given.r, given.h)'
+text = { en = "Find the exact volume of a cylinder with radius {given.r} cm and height {given.h} cm, in terms of π." }
+work = { en = "Use V = πr²h with the given radius and height." }
+hints = { en = ["Square the radius 4 cm to get 16 sq cm.", "Multiply 16π by the height 6 cm.", "Keep π exact and use cubic centimeters."] }
+solution = { en = ["V = π × 4² × 6 = 96π.", "The exact volume is {} cu cm."] }
+
+[[problem]]
+id = "cone-volume"
+level = "practice"
+form = "mistake"
+answer = "75π"
+show_as = "math"
+unit = { en = "cu cm" }
+given = { r = 5, h = 9 }
+check = 'cone_volume(given.r, given.h)'
+cross_check = 'F(known(1), known(3)) * PI * given.r^2 * given.h'
+trap = 'cylinder_volume(given.r, given.h)'
+text = { en = "Alex used the cylinder formula πr²h and got 225π cu cm for a cone of radius {given.r} cm and height {given.h} cm. Find the exact cone volume in terms of π." }
+work = { en = "Find the exact cone volume using the cone formula." }
+hints = { en = ["Compute the cylinder volume first: π × 5² × 9 = 225π.", "Take one-third of 225π.", "Divide 225π by 3."] }
+solution = { en = ["V = (1/3) × 225π = 75π.", "The cone's exact volume is {} cu cm."] }
+
+[[problem]]
+id = "sphere-volume"
+level = "practice"
+form = "direct"
+answer = "288π"
+show_as = "math"
+unit = { en = "cu in" }
+given = { r = 6 }
+check = 'sphere_volume(given.r)'
+cross_check = 'F(known(4), known(3)) * PI * given.r^3'
+trap = 'F(known(4), known(3)) * PI * given.r^2'
+text = { en = "Find the exact volume of a sphere with radius {given.r} in, in terms of π." }
+work = { en = "Use V = (4/3)πr³ with r = 6 in." }
+hints = { en = ["Cube the radius: 6³ = 216.", "Multiply 216 by 4/3.", "Keep π exact and use cubic inches."] }
+solution = { en = ["V = (4/3) × 216 × π = 288π.", "The exact volume is {} cu in."] }
+
+[[problem]]
+id = "pyramid-volume"
+level = "practice"
+form = "direct"
+answer = "70"
+unit = { en = "cu cm" }
+given = { base = 30, h = 7 }
+check = 'pyramid_volume(given.base, given.h)'
+cross_check = 'given.base * given.h / 3'
+trap = 'prism_volume(given.base, given.h)'
+text = { en = "A square pyramid has base area {given.base} sq cm and height {given.h} cm. Find its volume in cubic centimeters." }
+work = { en = "Find the volume of the pyramid using its base area and height." }
+hints = { en = ["Multiply the base area by the height: 30 × 7 = 210.", "Take one-third of that product.", "Divide 210 by 3."] }
+solution = { en = ["V = (1/3) × 30 × 7 = 70.", "The pyramid's volume is {} cu cm."] }
+
+[[problem]]
+id = "compare-volume"
+level = "stretch"
+form = "compare"
+answer = "12π"
+show_as = "math"
+unit = { en = "cu cm" }
+given = { r = 4, h = 3, sr = 3 }
+check = 'cylinder_volume(given.r, given.h) - sphere_volume(given.sr)'
+cross_check = 'PI * given.r^2 * given.h - F(known(4), known(3)) * PI * given.sr^3'
+trap = 'cylinder_volume(given.r, given.h) - cone_volume(given.r, given.h)'
+text = { en = "Compare a cylinder (radius {given.r} cm, height {given.h} cm) and a sphere (radius {given.sr} cm). How much greater is the cylinder's exact volume in cubic centimeters?" }
+work = { en = "Find both exact π volumes, then subtract the sphere's volume from the cylinder's." }
+hints = { en = ["The cylinder volume is π × 4² × 3 = 48π.", "The sphere volume is (4/3) × π × 3³ = 36π.", "Subtract 48π − 36π."] }
+solution = { en = ["48π − 36π = 12π.", "The cylinder has {} cu cm more volume."] }

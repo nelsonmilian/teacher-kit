@@ -1,0 +1,71 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.A.6"]
+
+[title]
+en = "More, fewer, or equal"
+
+[[problem]]
+id = "which-more"
+level = "practice"
+form = "compare"
+open = true
+figure = { objects = [8, 6], as = ["apple", "apple"] }
+[problem.text]
+en = "Count or match the groups. Which group has more?"
+[problem.work]
+en = "Ask the child to count or match the apples in both groups and say which has more."
+[problem.hints]
+en = ["Line up one apple from each group.", "Count each group to check.", "The group with apples left over has more."]
+[problem.look_for]
+en = ["Says the group of eight has more.", "Counts or matches the groups to show which has more."]
+
+[[problem]]
+id = "more-fewer-equal"
+level = "stretch"
+form = "cases"
+open = true
+figure = { objects = [7, 7], as = ["cookie", "cookie"] }
+[problem.text]
+en = "Does one group have more, or are they equal?"
+[problem.work]
+en = "Ask the child to compare the two groups and say whether one has more or they are equal."
+[problem.hints]
+en = ["Count each group.", "Match one cookie from each group.", "Check whether every cookie has a partner."]
+[problem.look_for]
+en = ["Says the two groups are equal.", "Matches or counts the groups to show they have the same number."]
+
+[[problem]]
+id = "longer-looks-more"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { scene = [{ thing = "apple", at = [1, 3] }, { thing = "apple", at = [3, 3] }, { thing = "apple", at = [5, 3] }, { thing = "apple", at = [7, 3] }, { thing = "apple", at = [9, 3] }, { thing = "apple", at = [1.0, 1] }, { thing = "apple", at = [2.1, 1] }, { thing = "apple", at = [3.2, 1] }, { thing = "apple", at = [4.3, 1] }, { thing = "apple", at = [5.4, 1] }, { thing = "apple", at = [6.5, 1] }], room = [10, 4] }
+[problem.text]
+en = "A child says the top group has more. Count or match to check."
+[problem.work]
+en = "Ask the child to count or match the groups and explain why the child in the story is wrong."
+[problem.hints]
+en = ["Match one apple from the top with one from the bottom.", "Count each group.", "The group with leftovers has more."]
+[problem.look_for]
+en = ["Matches or counts the groups.", "Says the bottom group of six has more than the top group of five."]
+
+[[problem]]
+id = "most-group"
+level = "challenge"
+form = "compare"
+open = true
+figure = { objects = [9, 7], as = ["duck", "duck"] }
+[problem.text]
+en = "Count the groups. Which group has more ducks?"
+[problem.work]
+en = "Ask the child to count each group and name the group with more."
+[problem.hints]
+en = ["Count each group first.", "Compare the two numbers.", "The larger number has more."]
+[problem.look_for]
+en = ["Says the group of nine has more.", "Counts the groups to compare them."]

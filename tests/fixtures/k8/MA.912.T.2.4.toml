@@ -1,0 +1,41 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.2.4"]
+
+[title]
+en = "Trigonometric expressions of π − x, π + x and 2π − x"
+
+[[problem]]
+id = "reflection-sin"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Using the unit circle, express sin(π − x), sin(π + x) and sin(2π − x) in terms of sin x for any real number x. Explain each sign with a reflection." }
+work = { en = "Identify the reflected unit-circle point for each expression and read its y-coordinate." }
+hints = { en = ["π − x reflects across the y-axis, keeping y.", "π + x reflects through the origin, changing the sign of y.", "2π − x reflects across the x-axis, changing the sign of y."] }
+look_for = { en = ["Gives sin(π − x) = sin x and explains the y-coordinate is unchanged.", "Gives sin(π + x) = −sin x and sin(2π − x) = −sin x.", "Explains the signs using unit-circle reflections."] }
+
+[[problem]]
+id = "reflection-cos"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = "A student says cos(π − x) = cos x because reflecting a point does not change its distance from the origin. Find the correct expressions for cos(π − x), cos(π + x) and cos(2π − x) in terms of cos x, and explain the error." }
+work = { en = "Read the x-coordinate of each reflected unit-circle point." }
+hints = { en = ["Reflecting across the y-axis changes the sign of x.", "Reflecting through the origin changes the sign of both coordinates.", "Reflecting across the x-axis keeps x unchanged."] }
+look_for = { en = ["Gives cos(π − x) = −cos x, cos(π + x) = −cos x and cos(2π − x) = cos x.", "Explains that the distance from the origin stays the same while the x-coordinate changes sign in the relevant reflections.", "Reads each sign from the reflected point for a general x, not from one sample angle."] }
+
+[[problem]]
+id = "tangent-reflections"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "Express tan(π − x), tan(π + x) and tan(2π − x) in terms of tan x for any real number x, and state the values of x where tangent is undefined." }
+work = { en = "Use the sine and cosine reflection identities or the unit-circle coordinates to form y/x." }
+hints = { en = ["tan θ = sin θ / cos θ.", "tan(π − x) = sin x / (−cos x).", "Tangent is undefined wherever cos x = 0."] }
+look_for = { en = ["Gives tan(π − x) = −tan x, tan(π + x) = tan x and tan(2π − x) = −tan x.", "Explains the signs using the reflected unit-circle coordinates.", "States that tangent is undefined where cos x = 0, at odd multiples of π/2, and that the identity holds wherever both sides are defined."] }

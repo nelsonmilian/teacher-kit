@@ -73,10 +73,10 @@ id = "cut-it"
 level = "stretch"
 form = "always"
 open = true
-figure = { shape = [[0, 0], [10, 0], [10, 4], [6, 4], [6, 8], [0, 8]], sides = ["{given.a} cm", "{given.b} cm", "", "", "{given.c} cm", "{given.d} cm"] }
+figure = { shape = [[0, 0], [10, 0], [10, 4], [6, 4], [6, 8], [0, 8]], sides = ["{given.a} cm", "{given.b} cm", "", "", "{given.c} cm", "{given.d} cm"], alt = { en = "An L-shaped figure with square corners. The bottom side is 10 cm, the left side is 8 cm, the top side is 6 cm and the right side is 4 cm. The two sides of the notch at the top right, one across and one up, have no length marked." } }
 given = { a = 10, b = 4, c = 6, d = 8 }
 check = 'keep("total", rect_area(given.a, given.b) + rect_area(given.c, given.d - given.b))'
 text = { en = 'Draw one line that cuts this figure into rectangles, and find its area. Then draw a different line that cuts it another way, and show that you get the same area.' }
 work = { en = "Draw the cuts on the figure and write each rectangle's area." }
 hints = { en = ["Extend one side of the figure across it to make two rectangles.", "Find the missing side of each rectangle by subtracting from the sides you know.", "Add the areas of the rectangles. Does the other cut give the same total?"] }
-look_for = { en = ["Draws a line that splits the figure into rectangles with no overlap and no gap, and finds each missing side from the given sides.", "Finds a total area of {kept.total} square centimeters.", "Draws a second, different cut and gets the same total, or says clearly why the two totals match.", "Accepts a cut into two or three rectangles, or a large rectangle with a corner taken away."] }
+look_for = { en = ["Draws a line that splits the figure into rectangles with no overlap and no gap, and finds the sides it needs from the given ones.", "Finds a total area of {kept.total} square centimeters.", "Draws a second, different cut and shows that it gives the same total. A large rectangle with a corner taken away is fine as one of the two ways."] }

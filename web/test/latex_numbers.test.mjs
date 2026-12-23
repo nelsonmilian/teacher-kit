@@ -4,13 +4,11 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-import {loadMathEngineWasm, reportToKitResults} from "../../src/math_engine.mjs";
+import { K, wasm, reportToKitResults } from "./helpers.mjs";
 const require = createRequire(import.meta.url);
-const K = require("../core.js");
 require("../themes.js");
 require("../figures.js");
 const P = require("../pages.js");
-const wasm = await loadMathEngineWasm();
 
 // A problem with its check in the math engine's language.
 const PART = { text: "6 of 8 seats are full. What part is full?", given: { full: 6, seats: 8 }, dsl: "given.full / given.seats" };

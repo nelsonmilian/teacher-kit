@@ -4,8 +4,7 @@
 // degree sign. A pack moved from JavaScript to the kit's math language therefore prints the same key.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const wasm = await loadMathEngineWasm();
+import { wasm, reportToKitResults } from "./helpers.mjs";
 // What a result says its traps give: one trap written bare is said alone, and several as a list.
 const gaps = (result) => result.traps ?? [result.trap];
 

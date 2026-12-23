@@ -1,0 +1,100 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.2"]
+
+[title]
+en = "Solving simple and compound interest problems"
+
+# Find a compound amount.
+[[problem]]
+id = "compound-amount"
+level = "practice"
+form = "direct"
+answer = "$2,205.00"
+show_as = "money"
+response = { kind = "money" }
+given = { p = 2000, rate = 5, years = 2 }
+check = 'money(compound_interest(given.p, given.rate / 100, 1, given.years).amount)'
+cross_check = 'money(given.p * (1 + given.rate / 100) ^ given.years)'
+trap = 'money(simple_interest(given.p, given.rate / 100, given.years).amount)'
+text = { en = 'A bank pays {given.rate}% annual interest compounded annually on a ${given.p} deposit. What is the amount after {given.years} years?' }
+work = { en = 'Use the compound interest formula with one compounding period per year.' }
+hints = { en = ['The growth factor each year is 1.05.', 'Multiply $2,000 by (1.05)².', 'Do not use the simple interest amount $2,200.00.'] }
+solution = { en = ['The amount is $2,000 × (1.05)² = $2,205.00.', 'The amount after 2 years is {}.'] }
+
+# Correct a simple-interest answer for a compound problem.
+[[problem]]
+id = "compound-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$1,622.40"
+show_as = "money"
+response = { kind = "money" }
+given = { p = 1500, rate = 4, years = 2 }
+check = 'money(compound_interest(given.p, given.rate / 100, 1, given.years).amount)'
+cross_check = 'money(given.p * (1 + given.rate / 100) ^ given.years)'
+trap = 'money(simple_interest(given.p, given.rate / 100, given.years).amount)'
+text = { en = 'A savings account pays {given.rate}% annual interest compounded annually on a ${given.p} deposit. A student uses simple interest and gets $1,620.00 after {given.years} years. Find the correct compound amount after {given.years} years.' }
+work = { en = 'Apply the annual growth factor to the whole balance each year.' }
+hints = { en = ['The growth factor is 1.04.', 'Year 1 gives $1,560.00; year 2 earns interest on $1,560.00.', 'Multiply $1,500 by (1.04)².'] }
+solution = { en = ['The compound amount is $1,500 × (1.04)² = $1,622.40.', 'The correct compound amount is {}.'] }
+
+# Compare simple and compound growth.
+[[problem]]
+id = "compare-methods"
+level = "stretch"
+form = "compare"
+answer = "S"
+show_as = "text"
+given = { p = 1000, rs = 7, rc = 6, years = 3 }
+check = '''
+let simple = simple_interest(given.p, given.rs / 100, given.years).amount
+let compound = compound_interest(given.p, given.rc / 100, 1, given.years).amount
+if compound > simple { "C" } else { "S" }
+'''
+cross_check = 'if (1 + given.rc / 100) ^ given.years > 1 + given.rs / 100 * given.years { "C" } else { "S" }'
+trap = '''
+let simple = simple_interest(given.p, given.rs / 100, given.years).amount
+let compound = compound_interest(given.p, given.rs / 100, 1, given.years).amount
+if compound > simple { "C" } else { "S" }
+'''
+text = { en = 'Account S pays {given.rs}% annual simple interest. Account C pays {given.rc}% annual interest compounded annually. Each account starts with ${given.p}. Which account has the greater amount after {given.years} years? Answer S or C.' }
+work = { en = 'Find the amount in each account at its own rate, then compare.' }
+hints = { en = ['Account S adds $70 each year.', 'Account C multiplies the balance by 1.06 each year.', 'Compare 1 + 0.07 × 3 with (1.06)³.'] }
+solution = { en = ['Account S grows by the factor 1.21, to $1,210.00. Account C grows by the factor (1.06)³ ≈ 1.191, to about $1,191.02.', 'Account {} has the greater amount after 3 years.'] }
+
+# A reader judges continuous compounding and doubling time.
+[[problem]]
+id = "continuous-model"
+level = "challenge"
+form = "cases"
+open = true
+given = { p = 1000, rate = 4, years = 5 }
+check = '''
+keep("annual", rounded(given.p * (1 + given.rate / 100) ^ given.years, 0.01), "money")
+keep("continuous", rounded(given.p * exp(given.rate / 100 * given.years), 0.01), "money")
+'''
+text = { en = 'A ${given.p} deposit earns {given.rate}% annual interest for {given.years} years. Compare annual compounding with continuous compounding, using the formula \(A = Pe^{rt}\). Explain why continuous compounding earns slightly more and describe how you would find the number of years for the money to double.' }
+work = { en = 'Compute both amounts, compare them, and describe the doubling-time method.' }
+hints = { en = ['Annual compounding gives about {kept.annual}.', 'Continuous compounding gives about {kept.continuous}.', 'Doubling time needs a logarithm or a whole number of compounding periods; the rate must be written as a decimal.'] }
+look_for = { en = ['Computes or estimates the annual amount {kept.annual} and the continuously compounded amount {kept.continuous}.', 'Explains that continuous compounding uses more compounding periods than annual compounding, so it earns slightly more at the same rate.', 'Describes finding the doubling time with a logarithm or by testing whole compounding periods, and states that the rate is written as a decimal.'] }
+
+[[problem]]
+id = "explain-solving"
+level = "stretch"
+form = "direct"
+open = true
+given = { p = 1200, rate = 5, years = 3 }
+check = '''
+keep("simple", simple_interest(given.p, given.rate / 100, given.years).amount, "money")
+keep("compound", compound_interest(given.p, given.rate / 100, 1, given.years).amount, "money")
+'''
+text = { en = 'A ${given.p} deposit earns {given.rate}% annual interest for {given.years} years. Explain how to decide whether to use simple interest or compound interest, and solve for both amounts. State the compounding period and the decimal rate you used.' }
+work = { en = 'State which method applies to each situation, show the formula, and compute both amounts.' }
+hints = { en = ['Simple interest gives {kept.simple}.', 'Annual compound interest gives {kept.compound}.', 'Check that the compounding period matches the unit of time and that the rate is a decimal.'] }
+look_for = { en = ['Explains that simple interest applies when interest is not earned on prior interest, while compound interest applies when it is.', 'Computes the simple amount {kept.simple} and the annually compounded amount {kept.compound}.', 'States the annual compounding period and writes the rate as a decimal before computing.'] }

@@ -2,17 +2,32 @@
 // A pack picks a theme with  theme = "football" , or a [theme] table that starts from a built-in theme and
 // changes its colours or level names. The theme only dresses the page: the problems carry the theme's world.
 (function (root, factory) {
-  var api = factory();
+  function loadPackRules() {
+    if (root.KitPackRules) { return root.KitPackRules; }
+    if (root.KitCore && root.KitCore.PACK_RULES) { return root.KitCore.PACK_RULES; }
+    if (typeof require === "function") {
+      var fs = require("node:fs"), path = require("node:path");
+      var candidates = [
+        path.join(__dirname, "..", "pack_rules.json"),
+        path.join(__dirname, "..", "src", "pack_rules.json")
+      ];
+      for (var i = 0; i < candidates.length; i++) {
+        if (fs.existsSync(candidates[i])) { return JSON.parse(fs.readFileSync(candidates[i], "utf8")); }
+      }
+    }
+    throw new Error("KitPackRules is not loaded (expected pack_rules.json).");
+  }
+  var api = factory(loadPackRules());
   if (typeof module === "object" && module.exports) { module.exports = api; }
   root.KitThemes = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (PackRules) {
   "use strict";
 
-  var LEVELS = ["practice", "stretch", "challenge"];
+  var LEVELS = PackRules.levels.slice();
   var BODY_FONT = '"Lexend", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif';
   var HEX = /^#[0-9A-Fa-f]{6}$/;
   var CODE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;   // a language code: en, es, ht, pt-BR
-  var CHANGEABLE = ["base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "banner", "levels"];
+  var CHANGEABLE = PackRules.theme_settings.slice();
   var FONT = /^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$/;
   var DATA_IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
   var IMAGE_LIMIT = 2100000;   // ~1.5 MB raw image as base64
@@ -113,7 +128,7 @@
   function pitch() { return '<div class="strip strip-pitch" aria-hidden="true"><span class="half"></span><span class="half"></span></div>'; }
   function ruler() {
     var marks = "";
-    for (var i = 0; i < 16; i++) { marks += "<span>" + i + "</span>"; }
+    for (var i = 0; i < 16; i++) { marks += "<span></span>"; }
     return '<div class="strip strip-ruler" aria-hidden="true">' + marks + "</div>";
   }
 

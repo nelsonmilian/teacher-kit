@@ -1,9 +1,9 @@
 // Compare the checked worksheet and student grader with the separate polynomial solver.
 import assert from "node:assert/strict";
-import {loadMathEngineWasm, reportToKitResults} from "../../src/math_engine.mjs";
-import Core from "../core.js";
+import { wasm as kit, reportToKitResults } from "./helpers.mjs";
+import Grader from "../grader.js";
 
-export const kit = await loadMathEngineWasm();
+export { kit };
 
 export function exercise(statement) {
   const math = {operation:"power_roots", statement, domain:"real"};
@@ -24,7 +24,7 @@ export function exercise(statement) {
     assert.equal(problem.hints[lang].length, 3);
     assert.ok(problem.solution[lang].at(-1).includes("{}"));
   }
-  return {pack, problem, result, right: s => Core.gradeTyped(problem,s,{result})==="right"};
+  return {pack, problem, result, right: s => Grader.gradeTyped(problem,s,{result})==="right"};
 }
 
 export function runGrid() {

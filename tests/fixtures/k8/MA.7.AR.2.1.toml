@@ -1,0 +1,90 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 7
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.7.AR.2.1"]
+
+[title]
+en = "One-step inequalities"
+
+[[problem]]
+id = "negative-scale"
+level = "practice"
+form = "direct"
+answer = "x <= -5/4"
+show_as = "math"
+check = 'isolate("5/6<=-2/3x")'
+cross_check = 'P(-2/3, 0).where(">=", 5/6)'
+trap = 'P(-2/3, 0).where("<=", 5/6)'
+text = { en = "Solve \\(\\frac{5}{6} \\le -\\frac{2}{3}x\\). Write the solution as an inequality for \\(x\\)." }
+work = { en = "Show what you do to both sides, and say what happens to the sign." }
+hints = { en = ["What number is \\(x\\) multiplied by?", "Divide both sides by \\(-\\frac{2}{3}\\).", "Dividing both sides by a negative number reverses the inequality sign."] }
+solution = { en = ["Divide both sides by \\(-\\frac{2}{3}\\). The number is negative, so the sign reverses.", "The solution is {}."] }
+
+[[problem]]
+id = "positive-scale"
+level = "practice"
+form = "direct"
+answer = "x >= -8"
+show_as = "math"
+check = 'isolate("x/4>=-2")'
+cross_check = 'P(1/4, 0).where(">=", -2)'
+trap = 'P(1/4, 0).where("<=", -2)'
+text = { en = "Solve \\(\\frac{x}{4} \\ge -2\\). Write the solution as an inequality for \\(x\\)." }
+work = { en = "Show what you do to both sides, and say whether the sign changes." }
+hints = { en = ["What is \\(x\\) divided by?", "Multiply both sides by 4.", "Is 4 positive or negative? What does that mean for the sign?"] }
+solution = { en = ["Multiply both sides by 4. The number 4 is positive, so the sign stays the same, even though \\(-2\\) is negative.", "The solution is {}."] }
+
+[[problem]]
+id = "minus-unknown"
+level = "stretch"
+form = "backwards"
+answer = "x < 1"
+show_as = "math"
+check = 'isolate("14<15-x")'
+cross_check = 'P(-1, 15).where(">", 14)'
+trap = 'P(-1, 15).where("<", 14)'
+text = { en = "Solve \\(14 < 15-x\\). Write the solution as an inequality for \\(x\\)." }
+work = { en = "Notice that \\(x\\) is taken away from 15." }
+hints = { en = ["What must be taken from 15 to leave exactly 14?", "Try \\(x = 0\\) and \\(x = 2\\) in the inequality.", "Which of the two makes it true? Which side of the endpoint is it on?"] }
+solution = { en = ["Taking exactly 1 from 15 leaves 14. To leave more than 14, less than 1 has to be taken away.", "The solution is {}."] }
+
+[[problem]]
+id = "sign-mistake"
+level = "practice"
+form = "mistake"
+answer = "x < -3"
+show_as = "math"
+check = 'isolate("-4x>12")'
+cross_check = 'P(-4, 0).where(">", 12)'
+trap = 'P(-4, 0).where("<", 12)'
+text = { en = "Lin solves \\(-4x > 12\\) and writes \\(x > -3\\). Test \\(x = 0\\) to see that this is wrong. Then write the correct solution." }
+work = { en = "Put the test number into the original inequality, and say what Lin missed." }
+hints = { en = ["What is \\(-4\\) times 0?", "Is that number greater than 12?", "Lin divided both sides by a negative number. What should happen to the sign?"] }
+solution = { en = ["0 is greater than \\(-3\\), but \\(-4\\) times 0 is 0, which is not greater than 12. Dividing by \\(-4\\) reverses the sign.", "The solution is {}."] }
+
+[[problem]]
+id = "write-words"
+level = "practice"
+form = "missing"
+open = true
+check = 'keep("n", 2.5 - 4)'
+text = { en = "2.5 less than a number is at least \\(-4\\). Write an inequality for this sentence, and solve it. Say what your letter stands for." }
+work = { en = "Choose a letter first, then turn the sentence into symbols." }
+hints = { en = ["What letter will stand for the number?", "Which number is taken away from which?", "Does \"at least\" include \\(-4\\) itself?"] }
+look_for = { en = ["Says that the letter stands for the unknown number.", "Writes an inequality that matches the sentence, such as \\(n - 2.5 \\ge -4\\), with the sign that includes \\(-4\\).", "Solves it: \\(n \\ge {kept.n}\\)."] }
+
+[[problem]]
+id = "graph-ray"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [-4, 4], step = 1, labels = "all" }
+check = 'keep("x", 7 - 5)'
+text = { en = "Solve \\(x+5 < 7\\). Then graph every solution on the number line." }
+work = { en = "Solve first, then decide between an open and a closed point." }
+hints = { en = ["Subtract 5 from both sides.", "Is the endpoint itself a solution?", "Which side of the endpoint makes the inequality true?"] }
+look_for = { en = ["Solves the inequality: \\(x < {kept.x}\\).", "Draws an open point at {kept.x}.", "Shades the number line to the left of {kept.x}, with the arrow at that end included."] }

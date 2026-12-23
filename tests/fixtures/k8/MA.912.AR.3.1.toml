@@ -1,0 +1,107 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.3.1"]
+
+[title]
+en = "Solving quadratic equations over the reals"
+
+# Solve by factoring.
+[[problem]]
+id = "factor-solve"
+level = "practice"
+form = "direct"
+answer = "3, 4"
+given = { a = 1, b = 7, c = 12 }
+check = 'P(given.a, 0 - given.b, given.c).roots()'
+cross_check = '''
+let d = given.b * given.b - 2 * 2 * given.a * given.c
+[(given.b - sqrt(d)) / (2 * given.a), (given.b + sqrt(d)) / (2 * given.a)]
+'''
+trap = '''
+let d = given.b * given.b - 2 * 2 * given.a * given.c
+let r1 = (given.b - sqrt(d)) / (2 * given.a)
+let r2 = (given.b + sqrt(d)) / (2 * given.a)
+[0 - r1, 0 - r2]
+'''
+text = { en = 'Solve \({given.a}x^2 - {given.b}x + {given.c} = 0\) over the real numbers. List the solutions separated by a comma, in increasing order.' }
+work = { en = 'Find two numbers whose product is 12 and whose sum is 7, then factor the quadratic.' }
+hints = { en = ['Look for factors of 12 that add to 7.', '3 times 4 is 12 and 3 plus 4 is 7.', 'Set each factor equal to zero.'] }
+solution = { en = ['Factoring gives \((x - 3)(x - 4) = 0\).', 'The solutions are {}.'] }
+
+# Diagnose dropping the negative square root.
+[[problem]]
+id = "square-root-mistake"
+level = "practice"
+form = "mistake"
+answer = "-6, 6"
+given = { c = 36 }
+check = 'P(1, 0, 0 - given.c).roots()'
+cross_check = '[0 - sqrt(given.c), sqrt(given.c)]'
+trap = 'sqrt(given.c)'
+text = { en = 'A student solves \(x^2 = {given.c}\) and lists only 6 as the solution. Give the complete set of real solutions, in increasing order, separated by a comma.' }
+work = { en = 'Take both square roots of the constant term.' }
+hints = { en = ['If x squared is 36, x can be positive or negative.', 'The square roots are 6 and -6.', 'List both roots, in increasing order.'] }
+solution = { en = ['Taking square roots gives \(x = 6\) or \(x = -6\).', 'The complete set of solutions is {}.'] }
+
+# Solve a quadratic with a non-unit leading coefficient.
+[[problem]]
+id = "formula-missing"
+level = "stretch"
+form = "missing"
+answer = "-2, 3/2"
+given = { a = 2, b = 1, c = 6 }
+check = 'P(given.a, given.b, 0 - given.c).roots()'
+cross_check = '''
+let d = given.b * given.b - 2 * 2 * given.a * (0 - given.c)
+[(0 - given.b - sqrt(d)) / (2 * given.a), (0 - given.b + sqrt(d)) / (2 * given.a)]
+'''
+trap = '(0 - given.b + sqrt(given.b * given.b - 2 * 2 * given.a * (0 - given.c))) / (2 * given.a)'
+text = { en = 'Solve \({given.a}x^2 + {given.b}x - {given.c} = 0\) over the real numbers. Fill in the blank with both solutions, in increasing order: \(\square\).' }
+work = { en = 'Use the quadratic formula with a = 2, b = 1 and c = -6.' }
+hints = { en = ['Find the discriminant b² - 4ac.', 'The discriminant is 1 + 48 = 49.', 'Take both signs of the square root and simplify each numerator.'] }
+solution = { en = ['The quadratic formula gives \((-1 \pm 7)/4\).', 'The solutions are {}.'] }
+
+# Decide whether a quadratic has real solutions.
+[[problem]]
+id = "no-real-solution"
+level = "practice"
+form = "mistake"
+answer = "no"
+show_as = "text"
+given = { c = 4 }
+check = 'if len(P(1, 0, given.c).roots()) == 0 { "no" } else { "yes" }'
+cross_check = 'if given.c > 0 { "no" } else { "yes" }'
+trap = 'if given.c > 0 { "yes" } else { "no" }'
+text = { en = 'A student solves \(x^2 + {given.c} = 0\) and writes x = 2 by ignoring the negative under the square root. Does the equation have a real solution? Answer yes or no.' }
+work = { en = 'Check whether the discriminant is negative.' }
+hints = { en = ['The discriminant is 0 - 4(1)(4).', 'A negative discriminant means no real solutions.', 'Do not take the square root of a negative number over the reals.'] }
+solution = { en = ['The discriminant is -16, so there is no real solution.', 'The answer is {}.'] }
+
+# Write a quadratic equation from a real situation.
+[[problem]]
+id = "write-story"
+level = "stretch"
+form = "cases"
+open = true
+given = { area = 40, diff = 3 }
+check = 'keep("pos", (0 - given.diff + sqrt(given.diff * given.diff + 2 * 2 * given.area)) / 2)'
+text = { en = 'A rectangular garden has area {given.area} square meters. Its length is {given.diff} meters more than its width w. Write a quadratic equation for w, solve it, and explain why one solution is rejected.' }
+work = { en = 'Write the area equation, rearrange to zero, solve, and reject the negative width.' }
+hints = { en = ['Length times width equals area.', 'Use w and w + 3 for the dimensions.', 'A width cannot be negative.'] }
+look_for = { en = ['Writes the equation w(w + {given.diff}) = {given.area} and rearranges it to a quadratic equal to zero.', 'Solves the equation to get w = {kept.pos} and a negative solution.', 'Rejects the negative solution because a width cannot be negative.'] }
+
+# Explain the four solution methods.
+[[problem]]
+id = "methods-explain"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain how you would choose between factoring, taking square roots, the quadratic formula and completing the square for a quadratic equation. Then show completing the square for \(x^2 + 6x - 7 = 0\) and state its solutions.' }
+work = { en = 'Describe when each method is useful, then complete the square step by step.' }
+hints = { en = ['Factoring works well when the numbers factor easily.', 'Taking square roots works when there is no x-term.', 'Completing the square rewrites x² + bx as (x + b/2)² minus a constant.'] }
+look_for = { en = ['Explains that factoring is quick when integer factors exist, square roots work for a squared expression equal to a number, the quadratic formula works for any quadratic, and completing the square rewrites the expression as a square.', 'Adds and subtracts the square of half the x-coefficient to complete the square for the given equation.', 'Reaches \((x + 3)^2 = 16\) and states both solutions, x = 1 and x = -7.'] }

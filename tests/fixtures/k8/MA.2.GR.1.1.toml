@@ -105,7 +105,7 @@ id = "draw-triangle"
 level = "challenge"
 form = "cases"
 open = true
-text = { en = "Draw two triangles that look different from each other. Use a ruler for the sides. Explain why both are triangles." }
+text = { en = "Draw two triangles that look different from each other. Use a ruler for the sides. Explain why both are triangles. Tell about their sides and their corners." }
 work = { en = "Draw them side by side. Count the sides and corners of each." }
 hints = { en = ["A triangle has three straight sides.", "Sides can be long or short, and the figure can lean.", "Check that the figure is closed."] }
-look_for = { en = ["Draws two closed figures with three straight sides each, drawn with a ruler or straight edge.", "The two figures differ in size, shape or direction, and both still have three sides and three corners.", "Explains with the number of sides, not with how the figure looks."] }
+look_for = { en = ["Draws two closed figures with three straight sides each, using a ruler or another straight edge.", "The two triangles differ in size, shape or direction.", "Explains with both the sides and the corners: each figure has three straight sides and three corners."] }

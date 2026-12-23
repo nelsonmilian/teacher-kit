@@ -1,0 +1,75 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.28(b)(7)(B)"]
+
+[title]
+en = "Lateral and total surface area of prisms and cylinders"
+
+[[problem]]
+id = "cyl-total-sa"
+level = "practice"
+form = "direct"
+answer = "48π"
+show_as = "math"
+unit = { en = "sq cm" }
+figure = { solid = "cylinder", radius = 3, height = 5, unit = "cm", alt = { en = "A closed right cylinder with radius 3 cm and height 5 cm." } }
+check = 'cylinder_surface_area(figure.radius, figure.height)'
+cross_check = '2 * PI * figure.radius * figure.height + 2 * PI * figure.radius^2'
+trap = 'cylinder_volume(figure.radius, figure.height)'
+text = { en = "Find the exact total surface area of the closed right cylinder shown, in terms of π." }
+work = { en = "Add the lateral area 2πrh and the two circular bases 2πr²." }
+hints = { en = ["Lateral surface area is 2π(3)(5) = 30π.", "The two circular bases add 2 × π(3²) = 18π.", "Total surface area is 30π + 18π."] }
+solution = { en = ["S = 2π(3)(5) + 2π(3²) = 30π + 18π = 48π.", "The exact total surface area is {} sq cm."] }
+
+[[problem]]
+id = "cyl-lateral-trap"
+level = "practice"
+form = "mistake"
+answer = "80π"
+show_as = "math"
+unit = { en = "sq in" }
+given = { d = 8, h = 6 }
+check = 'cylinder_surface_area(given.d / 2, given.h)'
+cross_check = '2 * PI * (given.d / 2) * given.h + 2 * PI * (given.d / 2)^2'
+trap = '2 * PI * (given.d / 2) * given.h'
+text = { en = "A closed tin can has diameter {given.d} in and height {given.h} in. Taylor found only the lateral label area (48π sq in) and forgot the top and bottom lids. Find the exact total surface area in terms of π." }
+work = { en = "Convert diameter 8 in to radius 4 in, then add both circular bases (2πr²) to the lateral area." }
+hints = { en = ["Radius is half the diameter: r = 4 in.", "Lateral area is 2π(4)(6) = 48π.", "Add the two lids: 2π(4²) = 32π, so 48π + 32π = 80π."] }
+solution = { en = ["With r = 4, S = 48π + 32π = 80π.", "The total surface area is {} sq in."] }
+
+[[problem]]
+id = "prism-vs-cyl-compare"
+level = "stretch"
+form = "compare"
+answer = "56.8"
+show_as = "decimal"
+unit = { en = "sq cm" }
+given = { r = 3, h = 5, l = 5, w = 4, bh = 3 }
+check = 'rounded(cylinder_surface_area(given.r, given.h) - box_surface_area(given.l, given.w, given.bh), 0.1)'
+cross_check = 'rounded((2 * PI * given.r * given.h + 2 * PI * given.r^2) - 2 * (given.l * given.w + given.l * given.bh + given.w * given.bh), 0.1)'
+trap = 'rounded(box_surface_area(given.l, given.w, given.bh), 0.1)'
+text = { en = "Compare a closed cylinder (radius {given.r} cm, height {given.h} cm) and a closed rectangular prism ({given.l} cm by {given.w} cm by {given.bh} cm). Use π ≈ 3.1416. To the nearest tenth of a square centimeter, how much greater is the cylinder's total surface area than the rectangular prism's total surface area?" }
+work = { en = "Find the total surface area of each solid, subtract, and round to the nearest tenth." }
+hints = { en = ["Rectangular prism total SA is 2(5×4 + 5×3 + 4×3) = 94 sq cm.", "Cylinder total SA is 48π ≈ 150.796 sq cm.", "Subtract 150.796 − 94 and round to one decimal place."] }
+solution = { en = ["48π − 94 ≈ 56.796, which rounds to 56.8.", "The cylinder's total surface area is {} sq cm greater."] }
+
+[[problem]]
+id = "cyl-net-explain"
+level = "stretch"
+form = "cases"
+open = true
+given = { r = 3, h = 5 }
+check = '''
+keep("lat", circle_circumference(given.r) * given.h)
+keep("bases", 2 * circle_area(given.r))
+keep("sa", cylinder_surface_area(given.r, given.h))
+'''
+text = { en = "Consider two surface-area cases for a right cylinder of radius {given.r} cm and height {given.h} cm: Case 1 is an open-ended paper label covering only the curved side (lateral surface area), and Case 2 is a sealed metal can (total surface area). Use an unrolled net to explain how to find each area." }
+work = { en = "Sketch the net, label its dimensions, and find the area for each case." }
+hints = { en = ["In Case 1 (label only), unrolling the curved side gives a rectangle of width 2πr and height h.", "In Case 2 (sealed can), include both circular lids of area πr² each.", "Compare {kept.lat} sq cm against {kept.sa} sq cm."] }
+look_for = { en = ["Explains Case 1 (lateral area): unrolling the curved side forms a rectangle of width 2πr and height h, giving {kept.lat} sq cm.", "Explains Case 2 (total surface area): adding the two circular bases ({kept.bases} sq cm) yields {kept.sa} sq cm."] }

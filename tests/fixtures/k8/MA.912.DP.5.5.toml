@@ -1,0 +1,120 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.5.5"]
+
+[title]
+en = "Deciding whether a model is consistent with data"
+
+# Test a model with a stated tolerance.
+[[problem]]
+id = "model-consistent"
+level = "practice"
+form = "direct"
+answer = "consistent"
+show_as = "text"
+given = { model_p = "0.6", k = 32, n = 50, pop = 1000, tol = "0.1" }
+check = '''
+let r = sample_inference(given.k, given.n, given.pop, given.tol)
+if r.lo <= given.model_p && given.model_p <= r.hi { "consistent" } else { "not consistent" }
+'''
+cross_check = '''
+let p = given.k / given.n
+if p - given.tol <= given.model_p && given.model_p <= p + given.tol { "consistent" } else { "not consistent" }
+'''
+trap = 'if given.k / given.n == given.model_p { "consistent" } else { "not consistent" }'
+text = { en = 'A model predicts that {given.model_p} of a population of {given.pop} parts have a certain property. A random sample of {given.n} parts has {given.k} with the property. Use the rule that the model is consistent when its predicted proportion is within {given.tol} of the sample proportion. Is the model consistent? Answer consistent or not consistent.' }
+work = { en = 'Find the sample proportion and compare it with the model proportion using the stated tolerance.' }
+hints = { en = ['Write the sample proportion as 32 out of 50.', 'The sample proportion is 0.64, and the model predicts 0.60.', 'Subtract, then compare the difference with the tolerance 0.10.'] }
+solution = { en = ['The sample proportion is 32/50 = 0.64, and the difference from 0.60 is 0.04.', 'The model is {}.'] }
+
+# Correct a decision that ignores the tolerance.
+[[problem]]
+id = "model-mistake"
+level = "stretch"
+form = "mistake"
+answer = "not consistent"
+show_as = "text"
+given = { model_p = "0.5", k = 38, n = 60, pop = 1200, tol = "0.1" }
+check = '''
+let r = sample_inference(given.k, given.n, given.pop, given.tol)
+if r.lo <= given.model_p && given.model_p <= r.hi { "consistent" } else { "not consistent" }
+'''
+cross_check = '''
+let p = given.k / given.n
+if p - given.tol <= given.model_p && given.model_p <= p + given.tol { "consistent" } else { "not consistent" }
+'''
+trap = 'if given.k > given.n * given.model_p { "consistent" } else { "not consistent" }'
+text = { en = 'A model predicts that {given.model_p} of a population of {given.pop} outcomes are successes. A random sample of {given.n} outcomes has {given.k} successes. A student sees that 38 is more than half of 60 and says the model is consistent. Use the rule that the model is consistent when its predicted proportion is within {given.tol} of the sample proportion. Find the correct decision.' }
+work = { en = 'Apply the stated rule instead of comparing counts.' }
+hints = { en = ['The sample proportion is 38 out of 60.', '38/60 is about 0.63, while the model predicts 0.50.', 'Compare the difference with the tolerance 0.10.'] }
+solution = { en = ['The sample proportion is 38/60, which differs from 0.50 by more than 0.10.', 'The model is {}.'] }
+
+# Test two models against one sample.
+[[problem]]
+id = "model-boundary"
+level = "stretch"
+form = "compare"
+answer = "B"
+show_as = "text"
+given = { p1 = "0.5", p2 = "0.7", k = 34, n = 50, pop = 800, tol = "0.08" }
+check = '''
+let r = sample_inference(given.k, given.n, given.pop, given.tol)
+let a = r.lo <= given.p1 && given.p1 <= r.hi
+let b = r.lo <= given.p2 && given.p2 <= r.hi
+if a && b { "both" } else if a { "A" } else if b { "B" } else { "neither" }
+'''
+cross_check = '''
+let p = given.k / given.n
+let a = p - given.tol <= given.p1 && given.p1 <= p + given.tol
+let b = p - given.tol <= given.p2 && given.p2 <= p + given.tol
+if a && b { "both" } else if a { "A" } else if b { "B" } else { "neither" }
+'''
+trap = 'if given.p1 < given.p2 { "A" } else { "B" }'
+text = { en = 'Two models predict the proportion of successes in a population of {given.pop}: model A predicts {given.p1} and model B predicts {given.p2}. A random sample of {given.n} has {given.k} successes. Use the rule that a model is consistent when its predicted proportion is within {given.tol} of the sample proportion. Which model is consistent? Answer A, B, both, or neither.' }
+work = { en = 'Find the sample proportion and test each model proportion against the stated tolerance.' }
+hints = { en = ['The sample proportion is 34 out of 50.', 'The sample proportion is 0.68.', 'Compare 0.50 and 0.70 with 0.68 using the tolerance 0.08.'] }
+solution = { en = ['The sample proportion is 34/50 = 0.68.', 'Model {} is within the stated tolerance of the sample proportion.'] }
+
+# A reader judges an explanation of sampling variation and tolerance.
+[[problem]]
+id = "explain-consistency"
+level = "stretch"
+form = "direct"
+open = true
+given = { model_p = "0.5", k = 22, n = 40, pop = 1000 }
+check = 'keep("p_hat", given.k / given.n, "percent")'
+text = { en = 'A model predicts that {given.model_p} of a population of {given.pop} trials are successes. A random sample of {given.n} trials has {given.k} successes. Explain why the sample result can differ from the model even when the model is true, and how a stated tolerance helps decide whether the model is consistent.' }
+work = { en = 'Find the sample proportion, explain sampling variation, and describe how a tolerance supports a consistency decision.' }
+hints = { en = ['The sample proportion is {kept.p_hat}.', 'Random samples vary from the model proportion even when the model is true.', 'A stated tolerance gives a range of sample results considered consistent with the model.'] }
+look_for = { en = ['Finds the sample proportion as {kept.p_hat} and compares it with the model proportion {given.model_p}.', 'Explains that random sampling produces variation, so a sample proportion need not equal the model proportion exactly.', 'States how a tolerance or interval around the sample proportion supports a reasoned consistency decision.'] }
+
+# A reader judges a simulation and a decision rule.
+[[problem]]
+id = "explain-simulation-criterion"
+level = "stretch"
+form = "cases"
+open = true
+given = { model_p = "0.25", k = 28, n = 80, pop = 2000 }
+check = 'keep("p_hat", given.k / given.n, "percent")'
+text = { en = 'A model predicts that {given.model_p} of a population of {given.pop} items are defective. A random sample of {given.n} items has {given.k} defective. Describe a simulation of the model to estimate how often a result as extreme as the sample occurs, and state a decision rule for whether the model is consistent.' }
+work = { en = 'Describe the simulation, a repeatable seed or tolerance, and a rule based on how often extreme results occur.' }
+hints = { en = ['Simulate many samples of size 80 with defect probability 0.25.', 'Count how often a simulated sample proportion is at least as far from 0.25 as {kept.p_hat}.', 'Use a stated cutoff, such as 5%, for how often chance alone gives a result that extreme.'] }
+look_for = { en = ['Describes simulating many samples of size {given.n} with the model proportion {given.model_p}, using a fixed seed or stated tolerance.', 'Counts how often the simulated result is as extreme as the observed proportion {kept.p_hat}.', 'States a cutoff and says which simulation results would make the model not consistent.'] }
+
+# A reader judges a justified decision about a model.
+[[problem]]
+id = "model-data-process"
+level = "challenge"
+form = "cases"
+open = true
+given = { model_p = "0.4", k = 18, n = 60 }
+check = 'keep("p_hat", given.k / given.n, "percent")'
+text = { en = 'A specific model for a data-generating process says each trial succeeds with probability {given.model_p}. In {given.n} trials, {given.k} succeed. Describe how you would model the process, check whether the observed result is consistent with the model, and justify your decision.' }
+work = { en = 'Describe the data-generating process, simulate or compare the observed result, and give a stated reason for the decision.' }
+hints = { en = ['The observed sample proportion is {kept.p_hat}.', 'A model is judged against the variation expected when the process is repeated.', 'Give a clear criterion and a reason, not only a yes or no.'] }
+look_for = { en = ['Describes the model as repeated trials with success probability {given.model_p} and records the observed proportion {kept.p_hat}.', 'Explains how to compare the observed result with results simulated from the model or with a stated tolerance.', 'Gives a justified decision about consistency and does not claim the model is proven true or false from one sample.'] }

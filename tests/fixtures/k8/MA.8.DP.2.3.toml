@@ -59,7 +59,7 @@ solution = { en = ["The probability of two reds is \\(\\frac{1}{16}\\), and \\(1
 [[problem]]
 id = "marbles-twice"
 level = "practice"
-form = "compare"
+form = "direct"
 answer = "32"
 given = { red = 2, total = 5, draws = 2, runs = 200 }
 check = "given.runs * binomial_pmf(given.draws, given.draws, given.red / given.total)"

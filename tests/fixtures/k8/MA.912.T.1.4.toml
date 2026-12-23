@@ -1,0 +1,106 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.1.4"]
+
+[title]
+en = "Area of a triangle from two sides and the included angle"
+
+# Find an area with an acute included angle.
+[[problem]]
+id = "area-acute"
+level = "practice"
+form = "direct"
+answer = "28"
+unit = { en = "cm²" }
+given = { a = 8, b = 14, angle = 30 }
+figure = { geometry = [{ point = "a", at = [0, 0] }, { point = "b", at = [14, 0] }, { point = "c", from = "a", turn = 30, far = 8 }, { segment = "ab", label = "14 cm" }, { segment = "ac", label = "8 cm" }, { segment = "bc" }, { angle = "bac", label = "30°" }] }
+check = 'triangle_area(given.b, given.a * sin(given.angle))'
+cross_check = 'given.a * given.b * sin(given.angle) / 2'
+trap = 'given.a * given.b / 2'
+text = { en = 'A triangle has sides {given.a} cm and {given.b} cm with an included angle of {given.angle}°. Find its area in square centimeters.' }
+work = { en = 'Use the two sides and the sine of the angle between them.' }
+hints = { en = ['The area is \(\frac{1}{2}ab\sin C\), where C is the angle between sides a and b.', 'sin 30° is 1/2.', 'Find half of 8 × 14 × 1/2.'] }
+solution = { en = ['The height to the 14 cm side is 8 × sin 30° = 4 cm.', 'The area is half of 14 × 4, or {} square centimeters.'] }
+
+# Find an area with an obtuse included angle.
+[[problem]]
+id = "area-obtuse-missing"
+level = "stretch"
+form = "missing"
+answer = "27"
+unit = { en = "m²" }
+given = { a = 9, b = 12, angle = 150 }
+figure = { geometry = [{ point = "a", at = [0, 0] }, { point = "b", at = [12, 0] }, { point = "c", from = "a", turn = 150, far = 9 }, { segment = "ab", label = "12 m" }, { segment = "ac", label = "9 m" }, { segment = "bc" }, { angle = "bac" }, { text = "150°", at = [2.9, 0.8] }] }
+check = 'triangle_area(given.b, given.a * sin(given.angle))'
+cross_check = 'given.a * given.b * sin(given.angle) / 2'
+trap = 'given.a * given.b / 2'
+text = { en = 'A triangle has sides {given.a} m and {given.b} m with an included angle of {given.angle}°. Fill in the blank: its area is \(\square\) square meters.' }
+work = { en = 'Find the height to the longer given side, then the area.' }
+hints = { en = ['The height falls outside the triangle, but it is still 9 × sin 150°.', 'sin 150° = sin 30° = 1/2, so the height is 4.5 m.', 'Take half of 12 × 4.5.'] }
+solution = { en = ['The height to the 12 m side is 9 × sin 150° = 4.5 m, and it falls outside the triangle.', 'The area is half of 12 × 4.5, or {} square meters.'] }
+
+# Correct a right triangle area.
+[[problem]]
+id = "area-mistake"
+level = "stretch"
+form = "mistake"
+answer = "30"
+unit = { en = "cm²" }
+given = { a = 5, b = 12 }
+check = 'triangle_area(given.a, given.b)'
+cross_check = 'given.a * given.b / 2'
+trap = 'given.a * given.b'
+text = { en = 'A right triangle has legs {given.a} cm and {given.b} cm, so the included angle is 90°. A student multiplies 5 and 12 and gets 60 for the area. Find the correct area in square centimeters.' }
+work = { en = 'Sketch the triangle inside a rectangle, then find its area.' }
+hints = { en = ['The formula for the area of a triangle is one half base times height.', 'The base and height are 5 and 12.', 'Divide 60 by 2.'] }
+solution = { en = ['The area is one half of 5 × 12.', 'The correct area is {} square centimeters.'] }
+
+# A reader judges why the included angle is used.
+[[problem]]
+id = "area-included-angle"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = 8, b = 10, angle = 45 }
+check = '''
+keep("area", given.a * given.b * sin(given.angle) / 2)
+keep("about", rounded(given.a * given.b * sin(given.angle) / 2, 0.1), "decimal")
+'''
+text = { en = 'A triangle has sides {given.a} m and {given.b} m with an included angle of {given.angle}°. Find its area and explain why the included angle is the angle used in the formula.' }
+work = { en = 'Use the area formula with the two given sides and the sine of the included angle.' }
+hints = { en = ['The area formula is \(K = \frac{1}{2}ab\sin C\) for sides a and b and included angle C.', 'Substitute the given sides and the sine of the given angle.', 'Use the angle mode that matches degrees.'] }
+look_for = { en = ['Uses the formula with the two given sides and the sine of the included angle.', 'Computes the area as {kept.area} square meters, or about {kept.about} square meters.', 'Explains that the included angle determines the height relative to one of the given sides.'] }
+
+# A reader judges the height outside the triangle.
+[[problem]]
+id = "area-obtuse"
+level = "stretch"
+form = "cases"
+open = true
+given = { a = 7, b = 9, angle = 120 }
+check = '''
+keep("area", given.a * given.b * sin(given.angle) / 2)
+keep("about", rounded(given.a * given.b * sin(given.angle) / 2, 0.1), "decimal")
+'''
+text = { en = 'A triangle has sides {given.a} cm and {given.b} cm with an included obtuse angle of {given.angle}°. Explain where the height falls, why the area is still positive, and how to find the area.' }
+work = { en = 'Describe the height for an obtuse included angle and apply the sine area formula.' }
+hints = { en = ['For an obtuse included angle, the height falls outside the triangle.', 'The sine of an obtuse angle is positive, so the area formula still gives a positive area.', 'Use the two sides and the sine of the included angle.'] }
+look_for = { en = ['Explains that the height relative to a side falls outside the triangle for the obtuse included angle.', 'Notes that sin(120°) is positive, so the area formula still gives a positive area.', 'Applies the sine area formula and finds {kept.area} square centimeters, or about {kept.about} square centimeters.'] }
+
+# A reader judges a plan for a plot of land.
+[[problem]]
+id = "model-area"
+level = "challenge"
+form = "cases"
+open = true
+given = { a = 12, b = 15, angle = 40 }
+check = 'keep("area", rounded(given.a * given.b * sin(given.angle) / 2, 0.1), "decimal")'
+text = { en = 'A triangular plot of land has two sides of {given.a} m and {given.b} m meeting at an angle of {given.angle}°. Explain how to find the area of the plot, including which angle you use and how you would handle measurement rounding.' }
+work = { en = 'Model the plot with the two sides and included angle, apply the area formula, and explain rounding.' }
+hints = { en = ['Use the two measured sides and the angle between them.', 'Apply the sine area formula with the angle in degrees.', 'Round only at the end and state the units as square meters.'] }
+look_for = { en = ['Uses the two given sides and the included angle in the triangle area formula.', 'Applies the sine of the given angle in degrees. The area is about {kept.area} square meters.', 'States the area in square meters and explains that rounding is done only at the end.'] }

@@ -16,7 +16,7 @@ id = "five-numbers"
 level = "practice"
 form = "direct"
 open = true
-figure = { box_plot = [10, 20, 25, 35, 50], scale = [0, 60], step = 5, title = "Minutes of reading" }
+figure = { box_plot = [10, 20, 25, 35, 50], scale = [0, 60], step = 5, title = "Minutes of reading", alt = { en = "A box plot of minutes of reading, over a scale from 0 to 60 marked at every 5. The left whisker starts at 10. The box goes from 20 to 35, with a line inside it at 25. The right whisker ends at 50." } }
 check = '''
 keep("min", figure.box_plot[0])
 keep("q1", figure.box_plot[1])
@@ -27,7 +27,7 @@ keep("max", figure.box_plot[4])
 text = { en = 'The box plot shows the minutes that students read last night. List the minimum, the lower quartile, the median, the upper quartile and the maximum, in that order.' }
 work = { en = "Read each value off the scale under the box plot." }
 hints = { en = ["The ends of the whiskers are the minimum and the maximum.", "The left and right edges of the box are the lower and upper quartiles.", "The line inside the box is the median."] }
-look_for = { en = ["Reads the minimum as {kept.min} and the maximum as {kept.max}, the ends of the whiskers.", "Reads the lower quartile as {kept.q1} and the upper quartile as {kept.q3}, the edges of the box, and the median as {kept.median}, the line inside it.", "Gives the five values in order, and reads the scale correctly: values off the tick marks by a small amount are accepted."] }
+look_for = { en = ["Gives the minimum as {kept.min} and the maximum as {kept.max}, the ends of the whiskers and not the ends of the scale.", "Gives the lower quartile as {kept.q1}, the median as {kept.median} and the upper quartile as {kept.q3}.", "Lists the five values in the order asked for. Every value sits on a mark of the scale, so a value between two marks was misread."] }
 
 # Interquartile range: the middle half of the data.
 [[problem]]
@@ -35,12 +35,12 @@ id = "iqr"
 level = "practice"
 form = "cases"
 open = true
-figure = { box_plot = [10, 20, 25, 35, 50], scale = [0, 60], step = 5, title = "Minutes of reading" }
+figure = { box_plot = [10, 20, 25, 35, 50], scale = [0, 60], step = 5, title = "Minutes of reading", alt = { en = "A box plot of minutes of reading, over a scale from 0 to 60 marked at every 5. The left whisker starts at 10. The box goes from 20 to 35, with a line inside it at 25. The right whisker ends at 50." } }
 check = 'keep("iqr", figure.box_plot[3] - figure.box_plot[1])'
 text = { en = 'The box plot shows the minutes that students read last night. Find the interquartile range, and say what part of the students read for a time inside the box.' }
 work = { en = "Find the lower and upper quartiles on the scale and subtract." }
 hints = { en = ["The middle 50% of the data lies in the box.", "The box runs from the lower quartile to the upper quartile.", "Subtract the lower quartile from the upper quartile."] }
-look_for = { en = ["Finds an interquartile range of {kept.iqr} minutes by subtracting the lower quartile from the upper quartile.", "Says that the box holds the middle half of the students, so half of the students read for a time inside the box.", "Does not use the whiskers for the interquartile range."] }
+look_for = { en = ["Finds an interquartile range of {kept.iqr} minutes, the upper quartile minus the lower quartile and not the distance between the whiskers.", "Says that about half of the students read for a time inside the box."] }
 
 # Range against interquartile range.
 [[problem]]
@@ -48,7 +48,7 @@ id = "range-mistake"
 level = "practice"
 form = "mistake"
 open = true
-figure = { box_plot = [10, 20, 25, 35, 50], scale = [0, 60], step = 5, title = "Minutes of reading" }
+figure = { box_plot = [10, 20, 25, 35, 50], scale = [0, 60], step = 5, title = "Minutes of reading", alt = { en = "A box plot of minutes of reading, over a scale from 0 to 60 marked at every 5. The left whisker starts at 10. The box goes from 20 to 35, with a line inside it at 25. The right whisker ends at 50." } }
 check = '''
 keep("range", figure.box_plot[4] - figure.box_plot[0])
 keep("iqr", figure.box_plot[3] - figure.box_plot[1])
@@ -56,7 +56,7 @@ keep("iqr", figure.box_plot[3] - figure.box_plot[1])
 text = { en = 'The box plot shows the minutes that students read last night. Cam says the range is the width of the box. Is Cam right? Find the range and explain.' }
 work = { en = "The range uses the least and the greatest value, not the box." }
 hints = { en = ["The range is how far apart the least and greatest values are.", "The least and the greatest values are the ends of the whiskers.", "Subtract the minimum from the maximum."] }
-look_for = { en = ["Says that Cam is not right, because the width of the box is the interquartile range of {kept.iqr} minutes.", "Finds a range of {kept.range} minutes, the greatest value minus the least value, from the ends of the whiskers.", "Says that the range covers all of the data and the box only the middle half."] }
+look_for = { en = ["Says that Cam is not right, and explains that the range runs from the least value to the greatest while the box covers only the middle part (its width, {kept.iqr} minutes, is the interquartile range).", "Finds a range of {kept.range} minutes."] }
 
 # Which quarter of the data is the most spread out.
 [[problem]]
@@ -64,17 +64,17 @@ id = "widest-quarter"
 level = "stretch"
 form = "compare"
 open = true
-figure = { box_plot = [10, 20, 25, 35, 50], scale = [0, 60], step = 5, title = "Minutes of reading" }
+figure = { box_plot = [10, 20, 25, 35, 50], scale = [0, 60], step = 5, title = "Minutes of reading", alt = { en = "A box plot of minutes of reading, over a scale from 0 to 60 marked at every 5. The left whisker starts at 10. The box goes from 20 to 35, with a line inside it at 25. The right whisker ends at 50." } }
 check = '''
 keep("bottom", figure.box_plot[1] - figure.box_plot[0])
 keep("second", figure.box_plot[2] - figure.box_plot[1])
 keep("third", figure.box_plot[3] - figure.box_plot[2])
 keep("top", figure.box_plot[4] - figure.box_plot[3])
 '''
-text = { en = 'Each quarter of the data lies between two neighboring values of the five-number summary. In which quarter, bottom, second, third or top, are the reading times the most spread out? How do you know?' }
+text = { en = "Each quarter of the data in the box plot lies between two neighboring values of the five-number summary. In which quarter, bottom, second, third or top, are the reading times the most spread out? How do you know?" }
 work = { en = "Find the length of each of the four sections of the plot." }
 hints = { en = ["The four sections run from the minimum to the lower quartile, to the median, to the upper quartile and to the maximum.", "A longer section means the same number of students are spread over more minutes.", "Subtract to find the length of each section."] }
-look_for = { en = ["Finds the four section lengths as {kept.bottom}, {kept.second}, {kept.third} and {kept.top} minutes.", "Names the top quarter as the most spread out, because its section is the longest.", "Says that every quarter holds about the same share of the students, so a longer section means the values are more spread out."] }
+look_for = { en = ["Names the top quarter.", "Tells how it is known: the top section is the longest, {kept.top} minutes, and the others are {kept.bottom}, {kept.second} and {kept.third} minutes. The longest length with a clear comparison is enough."] }
 
 # The reader describes the spread and distribution.
 [[problem]]
@@ -82,7 +82,7 @@ id = "describe"
 level = "stretch"
 form = "always"
 open = true
-figure = { box_plot = [10, 20, 25, 35, 50], scale = [0, 60], step = 5, title = "Minutes of reading" }
+figure = { box_plot = [10, 20, 25, 35, 50], scale = [0, 60], step = 5, title = "Minutes of reading", alt = { en = "A box plot of minutes of reading, over a scale from 0 to 60 marked at every 5. The left whisker starts at 10. The box goes from 20 to 35, with a line inside it at 25. The right whisker ends at 50." } }
 check = '''
 keep("range", figure.box_plot[4] - figure.box_plot[0])
 keep("iqr", figure.box_plot[3] - figure.box_plot[1])
@@ -90,4 +90,4 @@ keep("iqr", figure.box_plot[3] - figure.box_plot[1])
 text = { en = 'The box plot shows how many minutes students read last night. Use the five-number summary to describe the spread and distribution of the data. Say what the range and the interquartile range tell you, what fraction of the students are in each quarter, and whether the data are more bunched in the lower or the upper part.' }
 work = { en = "Write a few sentences that use the numbers from the box plot." }
 hints = { en = ["Each section of the plot holds about the same fraction of the students.", "The box holds the middle half of the students.", "Compare the lengths of the sections on the left of the median and on the right."] }
-look_for = { en = ["Gives the range as {kept.range} minutes and the interquartile range as {kept.iqr} minutes, and says what each means: the span of all the data and the span of the middle half.", "Says that each quarter of the students lies between neighboring values of the summary, so about half the students are on each side of the median.", "Describes the shape, for example that the upper quarter is more spread out than the lower ones, using the lengths of the sections.", "Does not claim to know how many students there are, since a box plot does not show that."] }
+look_for = { en = ["Gives the range as {kept.range} minutes and the interquartile range as {kept.iqr} minutes, and says what each tells: the spread of all the data and the spread of the middle half.", "Says that each quarter holds about one fourth of the students.", "Says that the data are more bunched in the lower part, where the sections of the plot are shorter."] }

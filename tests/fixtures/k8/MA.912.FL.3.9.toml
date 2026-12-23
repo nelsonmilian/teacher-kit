@@ -1,0 +1,60 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.9"]
+
+[title]
+en = "Mortgage loan fees and total cost"
+
+[[problem]]
+id = "mortgage-fees"
+level = "practice"
+form = "direct"
+open = true
+given = { loan = 200000, origination = 1, points = 2 }
+check = '''
+keep("origination", given.loan * given.origination / 100, "money")
+keep("points", given.loan * given.points / 100, "money")
+keep("fees", given.loan * given.origination / 100 + given.loan * given.points / 100, "money")
+'''
+text = { en = 'A borrower takes a ${given.loan} mortgage with a {given.origination}% origination fee and {given.points} discount points. One point is 1% of the loan. Calculate the origination fee, the cost of the points, and the total fees paid up front. Explain what each fee is based on.' }
+work = { en = 'Apply each percent to its stated base, the loan amount, and add the fees.' }
+hints = { en = ['The origination fee is {kept.origination}.', 'The points cost {kept.points}.', 'The total fees are {kept.fees}.'] }
+look_for = { en = ['Computes the origination fee as {kept.origination} and the points as {kept.points}.', 'Adds the fees to get {kept.fees} paid up front.', 'Explains that each fee is a percent of the stated loan base and that points are paid up front.'] }
+
+[[problem]]
+id = "fee-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+given = { loan = 150000, origination = 1, points = 2 }
+check = '''
+keep("origination", given.loan * given.origination / 100, "money")
+keep("points", given.loan * given.points / 100, "money")
+keep("fees", given.loan * given.origination / 100 + given.loan * given.points / 100, "money")
+'''
+text = { en = 'A student says a ${given.loan} mortgage with a {given.origination}% origination fee and {given.points} discount points has total up-front fees of $300 because 1% plus 2% is 3 dollars per hundred on the first $10,000 only. One point is 1% of the loan. Explain the error and find the correct total fees.' }
+work = { en = 'Check the base of each fee and compute each percent of the full loan amount.' }
+hints = { en = ['Each percent applies to the full ${given.loan} loan, not part of it.', 'The origination fee is {kept.origination} and the points cost {kept.points}.', 'Add them to get {kept.fees}.'] }
+look_for = { en = ['Explains that the student applied the percent to the wrong base instead of the full loan amount.', 'Computes the origination fee {kept.origination} and the points cost {kept.points}.', 'Finds the correct total fees {kept.fees}.'] }
+
+[[problem]]
+id = "mortgage-compare"
+level = "stretch"
+form = "cases"
+open = true
+given = { loan = 200000, rate30 = 6, rate15 = "5.5", pay30 = "$1,199.10", pay15 = "$1,634.17", points = 2 }
+check = '''
+keep("fees", given.loan * given.points / 100, "money")
+keep("total30", given.pay30 * 12 * 30, "money")
+keep("total15", given.pay15 * 12 * 15, "money")
+keep("saved", given.pay30 * 12 * 30 - given.pay15 * 12 * 15, "money")
+'''
+text = { en = 'A borrower takes a ${given.loan} mortgage and compares a 30-year loan at {given.rate30}% (monthly payment {given.pay30}) with a 15-year loan at {given.rate15}% (monthly payment {given.pay15}). The borrower also considers paying {given.points} discount points, each 1% of the loan, to lower the rate. Find the total of the payments for each loan. Compare the advantages and disadvantages of the two terms and the points, and explain why the comparison is a judgment about total cost, monthly payment, and risk.' }
+work = { en = 'Multiply each payment by the number of months. Then compare monthly payment, total interest, up-front points, and risk for both terms.' }
+hints = { en = ['The 30-year loan has 360 payments, and the 15-year loan has 180.', 'A 15-year loan usually costs more each month but less interest overall.', 'The points cost {kept.fees} up front and lower the rate. They save money only if the borrower keeps the loan long enough.'] }
+look_for = { en = ['Finds payments of {kept.total30} in all for the 30-year loan and {kept.total15} for the 15-year loan, a difference of {kept.saved}, and weighs this against the higher monthly payment of the 15-year loan.', 'Explains that points cost {kept.fees} up front and are worthwhile only if the lower rate is kept long enough.', 'Recognizes that the comparison is a judgment about total cost, cash flow, and risk, not a single computed answer.'] }

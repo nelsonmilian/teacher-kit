@@ -72,11 +72,12 @@ id = "write"
 level = "practice"
 form = "direct"
 open = true
+check = 'keep("up", -12 - (-35))'
 figure = { line = [-40, 20], step = 10, labels = "all" }
 text = { en = 'A diver is at \(-35\) meters. She swims up some meters and is then at \(-12\) meters. Write an equation with \(x\) for how many meters she swam up, show the jump on the number line, and solve it.' }
 work = { en = "Write the equation, draw the jump from the start to the end, and solve." }
 hints = { en = ["Where does she start and where does she end?", "Start + change = end.", "Count the distance between the two points on the line."] }
-look_for = { en = ["Writes an equation that matches the story, such as -35 + x = -12 (or -12 = -35 + x), with x as the distance swum up.", "Draws or describes a jump from -35 to -12 on the number line and finds how far it is.", "Checks the answer by substituting it back into the equation or by adding on the number line."] }
+look_for = { en = ["Writes an equation that matches the story, such as -35 + x = -12 (or -12 = -35 + x), with x as the distance swum up.", "Draws or describes a jump from -35 to -12 on the number line and finds how far it is.", "Solves the equation and says she swam up {kept.up} meters. A check, such as putting the answer back into the equation, is good, not needed."] }
 
 [[problem]]
 id = "write-sub"

@@ -39,6 +39,12 @@ pub fn binary(op: BinOp, a: &Value, b: &Value) -> Result<Value> {
         Mul => "*",
         Div => "/",
         Eq | Ne => {
+            if !lhs.excluded.is_empty() || !rhs.excluded.is_empty() {
+                return Err(bad(
+                    "A quotient with an excluded value cannot be compared with == or !=. \
+                     Use .quotient(d) for polynomial division, or f.eq(g) to compare rational functions with their excluded points.",
+                ));
+            }
             return Ok(Value::Bool(
                 (lhs.same_value(&rhs)? && lhs.same_domain(&rhs)) == (op == Eq),
             ))

@@ -1,0 +1,44 @@
+code	problem	also	avoid
+6.SP.5.c	mean-laps	13/2¦6 1/2	26¦6
+6.SP.5.c	mad-scores	3/2¦1 1/2	7¦2
+6.SP.5.c	iqr-odd	8.0	12¦4¦6
+7.SP.2	pop-estimate	180.0	750¦150
+7.SP.2	seeded-sample-prop	0.25¦5/20	3/4¦1/5
+7.SP.2	interval-upper	7/20	0.25¦0.3
+7.G.4	circle-circ-exact	14*pi¦14\pi	49π¦7π
+7.G.4	diameter-area-trap	25*pi¦25\pi	100π¦10π
+7.G.4	circle-compare	15.71 sq m¦15.71 m^2	3.14¦28.27
+7.G.6	trapezoid-garden	28 sq m¦28 m^2	56¦28 m¦28 cu m
+7.G.6	prism-tank	120 cu cm¦120 cm^3	29¦120 sq cm
+7.G.6	box-wrap	94 sq in¦94 in^2	47¦60¦94 cu in
+8.G.9	cyl-vol	45*pi¦45\pi	48π¦15π
+8.G.9	cone-vol	15*pi¦15\pi	45π¦9π
+8.G.9	sphere-vol	36*pi¦36\pi	12π¦27π
+8.SP.4	joint-freq	0.12¦12/100	2/5¦3/10
+8.SP.4	row-cond	0.4¦12/30	3/10¦3/25
+8.SP.4	col-cond	0.3¦12/40	2/5¦3/25
+7.SP.8.a	two-coins	0.25	1¦1/2
+7.SP.8.a	coin-die-cases	0.25¦3/12	1¦1/2
+7.SP.8.a	compound-add-mistake	1/6¦2/12	5/6¦1/5
+4.MD.3	garden-area	48 sq ft¦48 ft^2	28¦48 cu ft
+4.MD.3	rug-perimeter	22 ft	28¦22 sq ft
+4.MD.3	tile-mistake	60 sq ft¦60 ft^2	32¦60 ft
+5.MD.5.b	layers	36 cu units¦36 units^3	12¦36 sq units
+5.MD.5.b	crate-mistake	120 cu units¦120 units^3	30¦120 sq units
+5.MD.5.b	fill	40 cu units¦40 units^3	30¦40 sq units
+A-REI.4.b	quad-factor	4, 3	-3, -4¦3¦4
+A-REI.4.b	quad-roots-mistake	7, -7	7¦-7
+A-REI.4.b	quad-complete	1, -9	9, -1¦1¦-9
+A-REI.4.b	quad-formula	3, 1/2	-1/2, -3¦1/2¦3
+S-ID.2	median-scores	20.0	18.8¦25
+S-ID.2	iqr-spread	8.0	12¦6
+S-ID.2	compare-spread	2.0	6¦14
+S-ID.2	compare-centers	2.0	-2¦-2.0
+G-GMD.3	cyl-volume	96*pi¦96\pi	32π¦288π
+G-GMD.3	cone-volume	75*pi¦75\pi	225π¦25π
+G-GMD.3	sphere-volume	288*pi¦288\pi	216π¦72π
+G-GMD.3	pyramid-volume	70.0	210¦140
+G-GMD.3	compare-volume	12*pi¦12\pi	84π¦24π
+A-REI.6	cafe-order	(5,4)	(4, 5)¦(5, 3)
+A-REI.6	membership-compare	(6,26)	(26, 6)¦(6, 8)
+A-REI.6	mistake-substitute	(3,2)	(9/5, 14/5)¦(2, 3)

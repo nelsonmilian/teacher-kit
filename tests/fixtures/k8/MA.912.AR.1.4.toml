@@ -1,0 +1,87 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.1.4"]
+
+[title]
+en = "Dividing a polynomial by a monomial"
+
+# Divide a three-term polynomial by a monomial.
+[[problem]]
+id = "monomial-divide"
+level = "practice"
+form = "direct"
+answer = "2x^2 - 3x + 1"
+show_as = "math"
+response = { kind = "expanded" }
+given = { a = 6, b = 9, c = 3, d = 3 }
+check = '''
+let dividend = P(given.a, 0 - given.b, given.c, 0)
+let divisor = given.d * P("x")
+let q = (given.a / given.d) * P("x")^2 - (given.b / given.d) * P("x") + given.c / given.d
+if poly_eval(dividend, 0) == poly_eval(divisor * q, 0) && poly_eval(dividend, 1) == poly_eval(divisor * q, 1) && poly_eval(dividend, -1) == poly_eval(divisor * q, -1) && poly_eval(dividend, 2) == poly_eval(divisor * q, 2) { q } else { "no" }
+'''
+cross_check = 'P(given.a, 0 - given.b, given.c, 0) / (given.d * P("x"))'
+trap = 'P(given.a / given.d, given.b / given.d, given.c / given.d)'
+text = { en = 'Divide \(({given.a}x^3 - {given.b}x^2 + {given.c}x) \div ({given.d}x)\). Write the quotient in expanded form.' }
+work = { en = 'Divide each term of the polynomial by the monomial and subtract the exponent of x.' }
+hints = { en = ['Divide 6x³ by 3x.', 'Divide -9x² by 3x.', 'Divide 3x by 3x.'] }
+solution = { en = ['Each term is divided by \({given.d}x\): \(({given.a}/{given.d})x^2 - ({given.b}/{given.d})x + ({given.c}/{given.d})\).', 'The quotient is {}.'] }
+
+# Diagnose dividing coefficients without subtracting exponents.
+[[problem]]
+id = "exponent-mistake"
+level = "practice"
+form = "mistake"
+answer = "2x^2 + x - 3"
+show_as = "math"
+response = { kind = "expanded" }
+given = { a = 8, b = 4, c = 12, d = 4, e = 2 }
+check = '''
+let dividend = P(given.a, given.b, 0 - given.c, 0, 0)
+let divisor = given.d * P("x")^given.e
+let q = (given.a / given.d) * P("x")^2 + (given.b / given.d) * P("x") - given.c / given.d
+if poly_eval(dividend, 0) == poly_eval(divisor * q, 0) && poly_eval(dividend, 1) == poly_eval(divisor * q, 1) && poly_eval(dividend, -1) == poly_eval(divisor * q, -1) && poly_eval(dividend, 2) == poly_eval(divisor * q, 2) && poly_eval(dividend, -2) == poly_eval(divisor * q, -2) { q } else { "no" }
+'''
+cross_check = 'P(given.a, given.b, 0 - given.c, 0, 0) / (given.d * P("x")^given.e)'
+trap = '(given.a / given.d) * P("x")^4 + (given.b / given.d) * P("x")^3 - (given.c / given.d) * P("x")^2'
+text = { en = 'A student divides \(({given.a}x^4 + {given.b}x^3 - {given.c}x^2) \div ({given.d}x^{given.e})\) and writes \(2x^4 + x^3 - 3x^2\) by dividing the coefficients and leaving the exponents unchanged. Find the correct quotient in expanded form.' }
+work = { en = 'Divide the coefficients and subtract the divisor exponent from each exponent of x.' }
+hints = { en = ['8x⁴ divided by 4x² gives 2x².', '4x³ divided by 4x² gives x.', '-12x² divided by 4x² gives -3.'] }
+solution = { en = ['Divide each term by \({given.d}x^2\): \(({given.a}/{given.d})x^2 + ({given.b}/{given.d})x - ({given.c}/{given.d})\).', 'The correct quotient is {}.'] }
+
+# Work backwards to recover a missing monomial divisor.
+[[problem]]
+id = "missing-divisor"
+level = "stretch"
+form = "backwards"
+answer = "3/4 x"
+show_as = "math"
+given = { a = "3/2", b = "9/4", c = 3, q2 = 2, q1 = 3, q0 = 4 }
+check = '''
+let dividend = P(given.a, 0 - given.b, given.c, 0)
+let quotient = P(given.q2, 0 - given.q1, given.q0)
+let m = (given.a / given.q2) * P("x")
+if poly_eval(dividend, 0) == poly_eval(m * quotient, 0) && poly_eval(dividend, 1) == poly_eval(m * quotient, 1) && poly_eval(dividend, -1) == poly_eval(m * quotient, -1) && poly_eval(dividend, 2) == poly_eval(m * quotient, 2) { m } else { "no" }
+'''
+cross_check = 'P(given.a, 0 - given.b, given.c, 0) / P(given.q2, 0 - given.q1, given.q0)'
+trap = '(given.a / given.q2) * P("x")^2'
+text = { en = 'When \({given.a}x^3 - {given.b}x^2 + {given.c}x\) is divided by a monomial \(M(x)\), the quotient is \({given.q2}x^2 - {given.q1}x + {given.q0}\) with no remainder. Find the missing monomial \(M(x)\).' }
+work = { en = 'Divide the leading term of the dividend by the leading term of the quotient.' }
+hints = { en = ['Divide the leading coefficients: 3/2 divided by 2.', 'Subtract the exponents: x³ divided by x².', 'Multiply your monomial by the quotient to check it gives the dividend.'] }
+solution = { en = ['The leading term of the dividend divided by the leading term of the quotient is \(({given.a}/{given.q2})x\).', 'The missing monomial is {}.'] }
+
+# Explain the monomial division rule and its nonzero condition.
+[[problem]]
+id = "divide-explain"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'Explain why dividing every term of a polynomial by the same monomial divides the whole polynomial by that monomial. State why the monomial divisor cannot be zero, and describe what happens when a term is not divisible evenly by the monomial.' }
+work = { en = 'Write a short explanation of the distributive rule, the nonzero condition, and an uneven term.' }
+hints = { en = ['Division distributes over addition and subtraction.', 'A divisor of zero makes the quotient undefined.', 'An uneven term leaves a fraction or a negative exponent depending on how it is written.'] }
+look_for = { en = ['Explains that dividing a sum or difference by a monomial divides each term by that monomial by the distributive property.', 'States that the monomial divisor must be nonzero, so every variable factor in it must be nonzero and its coefficient must not be zero.', 'Explains that a term that does not divide evenly leaves a fraction or a negative exponent, so the quotient may not be a polynomial.'] }

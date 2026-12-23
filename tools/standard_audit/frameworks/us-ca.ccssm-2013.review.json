@@ -1,0 +1,503 @@
+{
+  "6.SP.5.c": {
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "compute center",
+      "compute spread",
+      "interpret spread"
+    ],
+    "action_specs": {
+      "compute center": {"action": ["stats.mean", "stats.median"], "assessment": "auto_checked"},
+      "compute spread": {"action": ["stats.mad", "stats.iqr"], "convention": "exclusive", "assessment": "auto_checked"},
+      "interpret spread": {"action": "stats.interpret_distribution", "assessment": "rubric"}
+    },
+    "scope": "Numerical data sets summarized by mean, median, mean absolute deviation (MAD), and interquartile range (IQR) with explicit quartile convention.",
+    "remaining": "These checks certify exact mean, MAD (check_mad), and exclusive-half IQR (check_quartiles) with a rendered box plot; inclusive-convention exercises are tested separately and contextual spread interpretations stay teacher-reviewed.",
+    "bound": ["summary"],
+    "examples": {
+      "compute center": ["mean-laps"],
+      "compute spread": ["mad-scores", "iqr-odd"]
+    },
+    "rubric": {
+      "interpret spread": ["spread-choice"]
+    }
+  },
+  "7.SP.2": {
+    "evidence_kind": "quarantined",
+    "coverage": "quarantined",
+    "quarantine_reason": "Deferred sampling worksheet (tests/fixtures/frameworks/ca/7.SP.2.toml) includes seeded-sample-prop, which asks students for an exact SplitMix64 simulation proportion from a seed without showing the realized draws; quarantined until redesigned so zero unsupported credit is claimed.",
+    "requires": [
+      "estimate population",
+      "simulate repeated sampling",
+      "bound plausible interval",
+      "evaluate sampling bias"
+    ],
+    "scope": "Using data from random samples and deterministic seeded simulations to draw inferences about populations.",
+    "remaining": "Quarantined: ca/7.SP.2.toml stays deferred and earns zero demonstrated, executed, graded, or proof-linked coverage credit until seeded-sample-prop exposes visible realized draws.",
+    "bound": [],
+    "examples": {},
+    "rubric": {}
+  },
+  "7.G.4": {
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find circumference",
+      "find circle area",
+      "compare circle areas",
+      "derive circumference area relationship"
+    ],
+    "action_specs": {
+      "find circumference": {"action": "circle.circumference", "unit_dim": "1d", "assessment": "auto_checked"},
+      "find circle area": {"action": "circle.area", "unit_dim": "2d", "assessment": "auto_checked"},
+      "compare circle areas": {"action": "circle.compare_area", "unit_dim": "2d", "assessment": "auto_checked"},
+      "derive circumference area relationship": {"action": "circle.derive_area_circumference", "assessment": "rubric"}
+    },
+    "scope": "Formulas for exact circumference and area of circles (radius and diameter inputs), area comparisons, and informal geometric derivation of the circumference-area relationship.",
+    "remaining": "These checks certify exact circle π-coefficients via check_circle_measure and trap radius-vs-diameter confusion; informal wedge-rearrangement derivations connecting circumference and area stay teacher-reviewed.",
+    "bound": ["circle"],
+    "examples": {
+      "find circumference": ["circle-circ-exact"],
+      "find circle area": ["diameter-area-trap"],
+      "compare circle areas": ["circle-compare"]
+    },
+    "rubric": {
+      "derive circumference area relationship": ["circle-derivation"]
+    }
+  },
+  "7.G.6": {
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find polygon area",
+      "find prism volume",
+      "find surface area",
+      "check units"
+    ],
+    "action_specs": {
+      "find polygon area": {"action": "polygon.area", "unit_dim": "2d", "assessment": "auto_checked"},
+      "find prism volume": {"action": "solid.prism_volume", "unit_dim": "3d", "assessment": "auto_checked"},
+      "find surface area": {"action": "solid.box_surface_area", "unit_dim": "2d", "assessment": "auto_checked"},
+      "check units": {"action": "geometry.units_reasoning", "assessment": "rubric"}
+    },
+    "scope": "Real-world and mathematical problems involving area, volume, and surface area of two- and three-dimensional objects composed of triangles, quadrilaterals, polygons, cubes, and right prisms.",
+    "remaining": "These checks certify exact trapezoid area, prism volume, and rectangular prism surface area with unit-checked answers; open unit justifications stay teacher-reviewed; composite decompositions beyond simple figures are not covered (no task; not teacher-reviewed).",
+    "bound": ["area", "solid"],
+    "examples": {
+      "find polygon area": ["trapezoid-garden"],
+      "find prism volume": ["prism-tank"],
+      "find surface area": ["box-wrap"]
+    },
+    "rubric": {
+      "check units": ["unit-explain"]
+    }
+  },
+  "8.G.9": {
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find cylinder volume",
+      "find cone volume",
+      "find sphere volume",
+      "compare curved volumes"
+    ],
+    "action_specs": {
+      "find cylinder volume": {"action": "solid.cylinder_volume", "unit_dim": "3d", "assessment": "auto_checked"},
+      "find cone volume": {"action": "solid.cone_volume", "unit_dim": "3d", "assessment": "auto_checked"},
+      "find sphere volume": {"action": "solid.sphere_volume", "unit_dim": "3d", "assessment": "auto_checked"},
+      "compare curved volumes": {"action": "solid.compare_curved_volumes", "assessment": "rubric"}
+    },
+    "scope": "Exact π volumes of right cylinders, cones, and spheres from rendered solid figures with labeled radius and height.",
+    "remaining": "These checks certify exact cylinder, cone, and sphere π-coefficients via check_cylinder_measure, check_cone_volume_pi, and check_sphere_measure; cone-and-cylinder comparison and the one-third derivation stay teacher-reviewed; composite curved solids are not covered (no task; not teacher-reviewed).",
+    "bound": ["solid"],
+    "examples": {
+      "find cylinder volume": ["cyl-vol"],
+      "find cone volume": ["cone-vol"],
+      "find sphere volume": ["sphere-vol"]
+    },
+    "rubric": {
+      "compare curved volumes": ["solid-compare"]
+    }
+  },
+  "8.SP.4": {
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find joint frequency",
+      "find conditional frequency",
+      "assess categorical association",
+      "construct two-way table"
+    ],
+    "action_specs": {
+      "find joint frequency": {"action": "twoway.joint", "assessment": "auto_checked"},
+      "find conditional frequency": {"action": ["twoway.row_cond", "twoway.col_cond"], "assessment": "auto_checked"},
+      "assess categorical association": {"action": "twoway.assess_association", "assessment": "rubric"},
+      "construct two-way table": {"action": "twoway.construct", "assessment": "rubric"}
+    },
+    "scope": "Bivariate categorical data displayed in two-way tables with joint, row-conditional, and column-conditional relative frequencies, plus constructing and interpreting two-way tables.",
+    "remaining": "These checks certify exact joint, row-conditional, and column-conditional frequencies via check_two_way_cell and check_count_sum on a rendered table; constructing two-way tables from survey descriptions and contextual association arguments stay teacher-reviewed.",
+    "bound": ["frequency"],
+    "examples": {
+      "find joint frequency": ["joint-freq"],
+      "find conditional frequency": ["row-cond", "col-cond"]
+    },
+    "rubric": {
+      "assess categorical association": ["assoc-check"],
+      "construct two-way table": ["construct-two-way"]
+    }
+  },
+  "7.SP.8.a": {
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "disallow_actions": ["probability.conditional"],
+    "requires": [
+      "find compound probability",
+      "count favorable compound outcomes",
+      "avoid additive compound-event trap",
+      "compare compound events with tree diagram"
+    ],
+    "action_specs": {
+      "find compound probability": {"action": "probability.compound", "assessment": "auto_checked"},
+      "count favorable compound outcomes": {"action": "probability.compound", "assessment": "auto_checked"},
+      "avoid additive compound-event trap": {"action": "probability.compound", "assessment": "auto_checked"},
+      "compare compound events with tree diagram": {"action": "probability.tree_compare", "assessment": "rubric"}
+    },
+    "scope": "Grade 7 probabilities of compound events as the fraction of favorable outcomes in the compound sample space, using organized lists, tables, and tree diagrams.",
+    "remaining": "These checks certify exact compound probabilities via proved check_prob_event; drawing full tree diagrams and comparing compound-event likelihoods stay teacher-reviewed.",
+    "bound": ["probability"],
+    "examples": {
+      "find compound probability": ["two-coins"],
+      "count favorable compound outcomes": ["coin-die-cases"],
+      "avoid additive compound-event trap": ["compound-add-mistake"]
+    },
+    "rubric": {
+      "compare compound events with tree diagram": ["tree-compare"]
+    }
+  },
+  "MP.1": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "plan a solution path",
+      "check reasonableness",
+      "compare approaches"
+    ],
+    "action_specs": {
+      "plan a solution path": {"action": "rubric.practice", "assessment": "rubric"},
+      "check reasonableness": {"action": "rubric.practice", "assessment": "rubric"},
+      "compare approaches": {"action": "rubric.practice", "assessment": "rubric"}
+    },
+    "scope": "Practice standard across grades: making sense of problems, choosing entry points, monitoring progress, and checking whether results make sense.",
+    "remaining": "Practice standards describe student reasoning and perseverance rather than a single computed value; every problem is teacher-reviewed rubric evidence with zero automatic grading claims.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "plan a solution path": ["plan-entry"],
+      "check reasonableness": ["reasonableness-check"],
+      "compare approaches": ["two-methods"]
+    }
+  },
+  "4.MD.3": {
+    "pack": "4.MD.3.toml",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find rectangle area",
+      "find rectangle perimeter",
+      "find missing side",
+      "explain area perimeter relationship"
+    ],
+    "action_specs": {
+      "find rectangle area": {
+        "action": "polygon.area",
+        "unit_dim": "2d",
+        "assessment": "auto_checked"
+      },
+      "find rectangle perimeter": {
+        "action": "geometry.perimeter",
+        "unit_dim": "1d",
+        "assessment": "auto_checked"
+      },
+      "explain area perimeter relationship": {
+        "action": "geometry.units_reasoning",
+        "assessment": "rubric"
+      },
+      "find missing side": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Grade 4 area and perimeter formulas applied to rectangles in real-world and mathematical problems, including recovering an unknown side from a known area and explaining why area uses square units while perimeter uses linear units.",
+    "remaining": "Checks certify exact rectangle area and perimeter via proved check_rect_area and check_perimeter. Recovering a missing side from area with an unknown-factor equation and multiplying-back justification is a rubric-judged open task (no generic multiplication/division proof credit is claimed). Comparing linear versus square units is also rubric-judged; composite rectilinear figures and perimeter-recovery problems are not covered.",
+    "bound": [
+      "area",
+      "perimeter"
+    ],
+    "examples": {
+      "find rectangle area": [
+        "garden-area",
+        "tile-mistake"
+      ],
+      "find rectangle perimeter": [
+        "rug-perimeter"
+      ]
+    },
+    "rubric": {
+      "find missing side": [
+        "missing-width"
+      ],
+      "explain area perimeter relationship": [
+        "area-explain"
+      ]
+    }
+  },
+  "5.MD.5.b": {
+    "pack": "5.MD.5.b.toml",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find prism volume",
+      "explain base area volume relationship"
+    ],
+    "action_specs": {
+      "find prism volume": {
+        "action": "solid.prism_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "explain base area volume relationship": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Grade 5 volume of right rectangular prisms with whole-number edge lengths using V = l × w × h and V = B × h in real-world and mathematical problems, relating volume to multiplication and addition of layers.",
+    "remaining": "Checks certify exact whole-number prism volumes via proved check_prism_volume and check_rect_area; explaining why the base-area and edge-length formulas agree and how layers relate to repeated addition is rubric-judged. Composite solids and other explanations are not covered (no task; not teacher-reviewed).",
+    "bound": [
+      "solid"
+    ],
+    "examples": {
+      "find prism volume": [
+        "layers",
+        "crate-mistake",
+        "fill"
+      ]
+    },
+    "rubric": {
+      "explain base area volume relationship": [
+        "volume-explain"
+      ]
+    }
+  },
+  "A-REI.4.b": {
+    "pack": "A-REI.4.b.toml",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "solve quadratic equation",
+      "choose solution method",
+      "show method steps"
+    ],
+    "action_specs": {
+      "solve quadratic equation": {
+        "action": "algebra.quadratic_solve",
+        "assessment": "auto_checked"
+      },
+      "choose solution method": {
+        "action": "algebra.quadratic_compare_methods",
+        "assessment": "rubric"
+      },
+      "show method steps": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "High school Algebra I solving quadratic equations with real solutions and comparing or showing solution methods (taking square roots, factoring, completing the square, and the quadratic formula).",
+    "remaining": "Checks certify exact real root sets via proved check_quadratic_root, check_quadratic_disc, and check_quadratic_vieta (plus arithmetic) for the one solve action; completing the square and selecting methods are rubric tasks; carrying out the other methods is not covered (no task). Solving by inspection and complex solutions (a ± bi) are not covered (no task; not teacher-reviewed).",
+    "bound": [
+      "quadratic"
+    ],
+    "examples": {
+      "solve quadratic equation": [
+        "quad-factor",
+        "quad-roots-mistake",
+        "quad-complete",
+        "quad-formula"
+      ]
+    },
+    "rubric": {
+      "choose solution method": [
+        "quad-method-explain"
+      ],
+      "show method steps": [
+        "quad-method-work"
+      ]
+    }
+  },
+  "S-ID.2": {
+    "pack": "S-ID.2.toml",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find median",
+      "find spread",
+      "compare center",
+      "compare spread of two data sets",
+      "interpret center and spread"
+    ],
+    "action_specs": {
+      "find median": {
+        "action": "stats.median",
+        "assessment": "auto_checked"
+      },
+      "find spread": {
+        "action": "stats.iqr",
+        "convention": "exclusive",
+        "assessment": "auto_checked"
+      },
+      "compare center": {
+        "action": "stats.compare_measures",
+        "assessment": "auto_checked"
+      },
+      "compare spread of two data sets": {
+        "action": "stats.compare_measures",
+        "convention": "exclusive",
+        "assessment": "auto_checked"
+      },
+      "interpret center and spread": {
+        "action": "stats.interpret_distribution",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "High school statistics comparing center (median and mean) and spread (interquartile range) across two or more data sets using an explicit exclusive quartile convention, and interpreting the effect of outliers.",
+    "remaining": "Checks certify exact median, exclusive-half IQR, median comparison, and IQR comparison via proved check_sorted_median and check_quartiles; contextual interpretation using median, IQR, mean, and range is rubric-judged (summary-interpret uses a single data set with an outlier). Comparing shape/skew across two or more data sets, standard deviation, and comparing means as a checked action are not covered (no task; not teacher-reviewed).",
+    "bound": [
+      "summary"
+    ],
+    "examples": {
+      "find median": [
+        "median-scores"
+      ],
+      "find spread": [
+        "iqr-spread"
+      ],
+      "compare center": [
+        "compare-centers"
+      ],
+      "compare spread of two data sets": [
+        "compare-spread"
+      ]
+    },
+    "rubric": {
+      "interpret center and spread": [
+        "summary-interpret"
+      ]
+    }
+  },
+  "G-GMD.3": {
+    "pack": "G-GMD.3.toml",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find cylinder volume",
+      "find cone volume",
+      "find sphere volume",
+      "find pyramid volume",
+      "compare solid volumes"
+    ],
+    "action_specs": {
+      "find cylinder volume": {
+        "action": "solid.cylinder_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "find cone volume": {
+        "action": "solid.cone_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "find sphere volume": {
+        "action": "solid.sphere_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "find pyramid volume": {
+        "action": "solid.pyramid_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "compare solid volumes": {
+        "action": "solid.compare_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      }
+    },
+    "scope": "High school Geometry using exact volume formulas for cylinders, cones, spheres, and pyramids to solve mathematical problems and compare volumes.",
+    "remaining": "Checks certify exact π volumes of cylinders, cones, and spheres and exact pyramid volumes via proved check_cylinder_measure, check_cone_volume_pi, check_sphere_measure, and check_pyramid_volume; composite solids and formula derivations are not covered (no task; not teacher-reviewed).",
+    "bound": [
+      "solid"
+    ],
+    "examples": {
+      "find cylinder volume": [
+        "cyl-volume"
+      ],
+      "find cone volume": [
+        "cone-volume"
+      ],
+      "find sphere volume": [
+        "sphere-volume"
+      ],
+      "find pyramid volume": [
+        "pyramid-volume"
+      ],
+      "compare solid volumes": [
+        "compare-volume"
+      ]
+    },
+    "rubric": {}
+  },
+  "A-REI.6": {
+    "pack": "A-REI.6.toml",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "solve linear system",
+      "estimate solution by graphing",
+      "classify system solution cases"
+    ],
+    "action_specs": {
+      "solve linear system": {
+        "action": "algebra.system_solve",
+        "assessment": "auto_checked"
+      },
+      "estimate solution by graphing": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      },
+      "classify system solution cases": {
+        "action": "algebra.system_cases",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "High school Algebra I solving pairs of linear equations in two variables exactly and estimating solutions approximately from graphs, including real-world and model-comparison contexts.",
+    "remaining": "Checks certify exact ordered-pair solutions of 2x2 linear systems; the check certificate includes check_mat2_inv and check_dot_eq (plus arithmetic), and the bound system proof claim is check_dot_eq. Estimating an intersection from a hand-drawn graph and explaining one, zero, and infinitely many solution cases are teacher-judged open rubric tasks, and other graphical accuracy conventions stay teacher-reviewed. Systems in more than two variables, inequalities, and nonlinear systems are not covered (no task; not teacher-reviewed).",
+    "bound": [
+      "system"
+    ],
+    "examples": {
+      "solve linear system": [
+        "cafe-order",
+        "membership-compare",
+        "mistake-substitute"
+      ]
+    },
+    "rubric": {
+      "estimate solution by graphing": [
+        "graph-estimate"
+      ],
+      "classify system solution cases": [
+        "check-both"
+      ]
+    }
+  }
+}

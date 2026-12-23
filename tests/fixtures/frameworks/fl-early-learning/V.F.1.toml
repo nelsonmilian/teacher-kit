@@ -1,0 +1,71 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.F.1"]
+
+[title]
+en = "Measuring with tools"
+
+[[problem]]
+id = "measure-crayon"
+level = "practice"
+form = "direct"
+open = true
+figure = { ruler = 6, unit = "in", life_size = "in", measure = [0, 4], as = "crayon" }
+[problem.text]
+en = "Use the ruler to measure the crayon. Tell how many inches long it is."
+[problem.work]
+en = "Ask the child to line up the crayon with the ruler and read how long it is in inches."
+[problem.hints]
+en = ["Line up one end of the crayon with zero.", "Read the number at the other end.", "Say how many inches long the crayon is."]
+[problem.look_for]
+en = ["Says the crayon is four inches long.", "Starts at zero and reads the end of the crayon."]
+
+[[problem]]
+id = "measure-cubes"
+level = "practice"
+form = "cases"
+open = true
+figure = { scene = [{ thing = "crayon", at = [3.5, 2.2], long = 5 }, { thing = "yellow square", at = [1.5, 0.8], size = 1 }, { thing = "yellow square", at = [2.5, 0.8], size = 1 }, { thing = "yellow square", at = [3.5, 0.8], size = 1 }, { thing = "yellow square", at = [4.5, 0.8], size = 1 }, { thing = "yellow square", at = [5.5, 0.8], size = 1 }], room = [7, 3] }
+[problem.text]
+en = "Measure the crayon with the cubes. Tell how many cubes long it is."
+[problem.work]
+en = "Ask the child to count the cubes along the crayon from one end to the other."
+[problem.hints]
+en = ["Start at the left end of the crayon.", "Count each cube as you move along the crayon.", "Say how many cubes long the crayon is."]
+[problem.look_for]
+en = ["Says the crayon is five cubes long.", "Counts the cubes from one end to the other."]
+
+[[problem]]
+id = "measure-mistake"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { ruler = 6, measure = [1, 5], as = "crayon" }
+[problem.text]
+en = "A child says the crayon is 5 units long. Is that right? How long is it?"
+[problem.work]
+en = "Ask the child to look where the crayon starts and count the spaces to its end."
+[problem.hints]
+en = ["Look where the crayon starts.", "Count the spaces from 1 to 5.", "Count spaces, not numbers."]
+[problem.look_for]
+en = ["Says the crayon is four units long.", "Explains that the crayon starts at one, not zero."]
+
+[[problem]]
+id = "measure-compare"
+level = "challenge"
+form = "compare"
+open = true
+figure = { ruler = 8, measure = [[0, 5], [0, 3]], as = ["crayon", "paperclip"] }
+[problem.text]
+en = "Measure both things with the ruler. Which is longer?"
+[problem.work]
+en = "Ask the child to measure each thing with the ruler and compare their lengths."
+[problem.hints]
+en = ["Measure the crayon first.", "Measure the paperclip next.", "Compare the two lengths."]
+[problem.look_for]
+en = ["Says the crayon is longer than the paperclip.", "Reads five for the crayon and three for the paperclip."]

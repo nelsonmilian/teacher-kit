@@ -107,10 +107,14 @@ level = "stretch"
 form = "cases"
 open = true
 figure = { plane = [[-4, 4], [-1, 8]], curves = [{ fn = "x^2/2" }], step = [1, 1] }
-text = { en = 'The graph shows a function. Is it linear? Explain how you can tell from the shape of the graph, and name one point where you can see the rate of change is not the same as elsewhere.' }
-work = { en = "Decide if the graph is a straight line, then describe how its steepness changes." }
-hints = { en = ["What shape is the graph?", "Compare how steep it is on the left and on the right.", "A linear function has the same steepness everywhere."] }
-look_for = { en = ["Says the graph is not linear because it is a curve and not a straight line.", "Describes that the steepness changes, for example it falls on the left and rises on the right.", "Accepts a correct comparison of two intervals as the evidence."] }
+check = '''
+keep("first", 2 ^ 2 / 2 - 0 ^ 2 / 2)
+keep("second", 4 ^ 2 / 2 - 2 ^ 2 / 2)
+'''
+text = { en = "The graph shows a function. Is it linear? Explain how you can tell from the shape of the graph. Then choose two steps of the same width across, and tell how much the graph rises or falls in each one, to show that the rate of change is not the same everywhere." }
+work = { en = "Decide if the graph is a straight line, then read how much it rises or falls in two steps of the same width." }
+hints = { en = ["What shape is the graph?", "Read the height of the graph at x = 0, at x = 2 and at x = 4.", "A linear function rises or falls by the same amount in every step of the same width."] }
+look_for = { en = ["Says the graph is not linear because it is a curve and not a straight line.", "Compares two steps of the same width with numbers read from the graph, such as up {kept.first} from x = 0 to x = 2 and up {kept.second} in the next step of 2. Saying only that it gets steeper is not enough.", "Says that the rate of change is not the same in the two places."] }
 
 [[problem]]
 id = "table-limits"
@@ -120,4 +124,4 @@ open = true
 text = { en = 'A table of four columns of a function has the same rate of change between neighboring columns. Can you be sure the whole function is linear? Explain, and say what the table can and cannot tell you.' }
 work = { en = "Think about the inputs the table does not show." }
 hints = { en = ["The table shows only some inputs.", "Could a function match the table and still bend between columns?", "What would you say the table could represent?"] }
-look_for = { en = ["Says the table could represent a linear function but does not prove it, because it shows only some inputs.", "Notes that a table may not even determine one function, since other inputs are not listed.", "Accepts a clear example of a non-linear function that fits the table."] }
+look_for = { en = ["Says you cannot be sure, because the table shows only some of the inputs.", "Says what the table can tell: the rate of change is the same between the listed columns, so those points lie on one line.", "Says what it cannot tell: what the function does at inputs that are not listed. An example or a sketch of a function that bends between the columns shows this too."] }

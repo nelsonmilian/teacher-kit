@@ -1,0 +1,41 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.28(b)(12)(E)"]
+
+[title]
+en = "Comparing payment methods"
+
+[[problem]]
+id = "debit-vs-credit"
+level = "practice"
+form = "compare"
+open = true
+text = { en = "Compare paying for a $60 pair of shoes with a debit card versus a credit card. Name at least one advantage and one disadvantage of each payment method." }
+work = { en = "Contrast immediate account withdrawal with borrowing on credit and possible interest charges." }
+hints = { en = ["Where does the money come from immediately when you swipe a debit card?", "What happens if a credit card balance is not paid in full by the due date?", "Consider spending limits, fraud protection, and building credit history."] }
+look_for = { en = ["Names a true advantage and disadvantage of a debit card, such as avoiding debt and interest but needing the funds in the account now.", "Names a true advantage and disadvantage of a credit card, such as paying later or building credit history but owing interest on an unpaid balance."] }
+
+[[problem]]
+id = "pay-in-full-myth"
+level = "practice"
+form = "mistake"
+open = true
+text = { en = "A student says, \"Using a credit card is always worse than paying cash because you always pay extra interest.\" Critique this statement with a clear explanation of when credit cards do and do not cost extra interest." }
+work = { en = "Describe one situation with interest and one without." }
+hints = { en = ["What happens during the grace period if you pay the full statement balance on time?", "When does interest actually get added?", "Are there situations where carrying large cash is riskier than using a card?"] }
+look_for = { en = ["Explains that paying the full statement balance by the due date generally avoids interest charges, so credit cards do not automatically cost interest.", "Explains that carrying an unpaid balance or paying late triggers interest and fees, making disciplined repayment essential."] }
+
+[[problem]]
+id = "choose-method"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "Choose an appropriate payment method (cash, debit card, credit card, or electronic transfer) for two different scenarios: (a) buying a $4 snack at a school bake sale and (b) booking a $350 family airline ticket online. Justify each choice." }
+work = { en = "Match each scenario's practical constraints and protections to a sensible payment method." }
+hints = { en = ["Which payment methods work at an in-person bake sale with small bills?", "Which payment methods work online and offer purchase/dispute protection?", "Mention fees, convenience, and safety."] }
+look_for = { en = ["Recommends cash (or small-purchase debit where accepted) for the $4 bake sale with a practical reason such as immediate small-change payment.", "Recommends a credit card or secure electronic/debit payment for the $350 online ticket and cites online acceptance and buyer protection or fraud safeguards."] }

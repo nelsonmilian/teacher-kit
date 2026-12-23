@@ -37,6 +37,7 @@ fn fraction(a: Exact, b: Exact) -> Option<Exact> {
 struct Reader<'a> {
     text: &'a str,
     left: u16,
+    student: bool,
 }
 
 impl<'a> Reader<'a> {
@@ -353,8 +354,10 @@ impl<'a> Reader<'a> {
                 x = fraction(x, d)?;
                 break;
             }
-            let _ = self.take("·") || self.take(r"\cdot");
-            if self.text.trim_start().starts_with(|c: char| c.is_ascii_digit()) {
+            let had_mul = self.take("·")
+                || self.take(r"\cdot")
+                || (self.student && (self.take("*") || self.take("×") || self.take(r"\times")));
+            if !had_mul && self.text.trim_start().starts_with(|c: char| c.is_ascii_digit()) {
                 return None;
             }
             // Allow a rational factor times a simplified parenthesized sum,
@@ -402,6 +405,7 @@ impl<'a> Reader<'a> {
                 || y.is_zero()
                 || is_unit(&x.num)
                 || is_unit(&y.num)
+                || (x.as_scalar().is_some() && y.as_scalar().is_some())
             {
                 return None;
             }
@@ -457,7 +461,33 @@ impl<'a> Reader<'a> {
     }
 }
 
+pub fn parse_exact(stated: &str) -> Option<Exact> {
+    let text = stated.trim();
+    let text = text.strip_prefix(r"\(").and_then(|s| s.strip_suffix(r"\)")).unwrap_or(text);
+    if text.is_empty() || text.len() > 2048 {
+        return None;
+    }
+    let cleaned = text
+        .replace('−', "-")
+        .replace(r"\,", " ")
+        .replace(r"\left(", "(")
+        .replace(r"\right)", ")")
+        .replace(r"\dfrac", r"\frac")
+        .replace(r"\tfrac", r"\frac");
+    let mut reader = Reader { text: &cleaned, left: 96, student: false };
+    let got = reader.sum(0)?;
+    reader.text.trim().is_empty().then_some(got)
+}
+
+pub(crate) fn matches_student(value: &Value, stated: &str) -> bool {
+    matches_with(value, stated, true)
+}
+
 pub(crate) fn matches(value: &Value, stated: &str) -> bool {
+    matches_with(value, stated, false)
+}
+
+fn matches_with(value: &Value, stated: &str, student: bool) -> bool {
     let text = stated.trim();
     let text = text.strip_prefix(r"\(").and_then(|s| s.strip_suffix(r"\)")).unwrap_or(text);
     if text == value.to_string() || text == value.format_latex(None).unwrap_or_default() {
@@ -486,7 +516,7 @@ pub(crate) fn matches(value: &Value, stated: &str) -> bool {
         .replace(r"\right)", ")")
         .replace(r"\dfrac", r"\frac")
         .replace(r"\tfrac", r"\frac");
-    let mut reader = Reader { text: &cleaned, left: if expanded { 2304 } else { 96 } };
+    let mut reader = Reader { text: &cleaned, left: if expanded { 2304 } else { 96 }, student };
     let Some(got) = reader.sum(0) else {
         return false;
     };

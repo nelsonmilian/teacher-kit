@@ -96,4 +96,4 @@ figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Minutes", "Distan
 text = { en = 'Sketch a graph for this story: Ana walks away from home for 3 minutes, stops to chat for 2 minutes, then walks back home more slowly. Label the three parts as increasing, constant or decreasing.' }
 work = { en = "Draw one piece of the graph for each part of the story." }
 hints = { en = ["What does the graph do while Ana walks away?", "What does it do while she chats?", "Is the walk home steeper or flatter than the walk away?"] }
-look_for = { en = ["Draws a graph that rises, then is level, then falls, in that order.", "Makes the falling part less steep than the rising part to match walking back more slowly.", "Labels each part increasing, constant or decreasing correctly."] }
+look_for = { en = ["Draws a graph that rises, then is level, then falls back to 0 blocks, in that order, since Ana gets home.", "Makes the falling part less steep than the rising part to match walking back more slowly.", "Labels each part increasing, constant or decreasing correctly."] }

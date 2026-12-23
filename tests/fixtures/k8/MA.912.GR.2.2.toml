@@ -1,0 +1,135 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.2.2"]
+
+[title]
+en = "Classifying transformations and distance preservation"
+
+# Classify a translation and check distance.
+[[problem]]
+id = "classify-translation"
+level = "practice"
+form = "direct"
+answer = "translation preserves distance"
+show_as = "text"
+given = { x1 = 1, y1 = 2, x2 = 4, y2 = 6, u1 = 4, v1 = 0, u2 = 7, v2 = 4 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let maps = image(p1, known("translate 3, -2")) == q1 && image(p2, known("translate 3, -2")) == q2
+let same = dist(p1, p2) == dist(q1, q2)
+if maps && same { "translation preserves distance" } else { "other" }
+'''
+cross_check = '''
+let dx = given.u1 - given.x1
+let dy = given.v1 - given.y1
+let maps = given.u2 - given.x2 == dx && given.v2 - given.y2 == dy
+let same = (given.u2 - given.u1) * (given.u2 - given.u1) + (given.v2 - given.v1) * (given.v2 - given.v1) == (given.x2 - given.x1) * (given.x2 - given.x1) + (given.y2 - given.y1) * (given.y2 - given.y1)
+if maps && same { "translation preserves distance" } else { "other" }
+'''
+trap = 'if given.u1 > given.x1 { "reflection preserves distance" } else { "translation preserves distance" }'
+text = { en = 'A transformation maps P\(({given.x1}, {given.y1})\) to P’\(({given.u1}, {given.v1})\) and Q\(({given.x2}, {given.y2})\) to Q’\(({given.u2}, {given.v2})\). Classify the transformation as translation, reflection, rotation or dilation, and say whether it preserves distance. State the type first, then "preserves distance" or "does not preserve distance". For example: reflection preserves distance.' }
+work = { en = 'Check whether both points move by the same vector, then compare the lengths of PQ and P’Q’.' }
+hints = { en = ['Both points move 3 units right and 2 units down.', 'A translation preserves distance.', 'Compare the lengths of the two segments to confirm.'] }
+solution = { en = ['The same vector (3, -2) moves both points, so the transformation is a translation.', 'The answer is {}.'] }
+
+# A dilation with scale factor 1 preserves distance.
+[[problem]]
+id = "dilation-one"
+level = "practice"
+form = "mistake"
+answer = "yes"
+show_as = "text"
+given = { x1 = 1, y1 = 2, x2 = 4, y2 = 6, u1 = 1, v1 = 2, u2 = 4, v2 = 6 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let maps = image(p1, known("dilate 1")) == q1 && image(p2, known("dilate 1")) == q2
+let same = dist(p1, p2) == dist(q1, q2)
+if maps && same { "yes" } else { "no" }
+'''
+cross_check = 'if given.u1 == given.x1 && given.v1 == given.y1 && given.u2 == given.x2 && given.v2 == given.y2 { "yes" } else { "no" }'
+trap = 'if given.u1 == given.x1 { "no" } else { "yes" }'
+text = { en = 'A student says a dilation can never preserve distance because it changes size. A dilation centered at the origin maps P\(({given.x1}, {given.y1})\) to P’\(({given.u1}, {given.v1})\) and Q\(({given.x2}, {given.y2})\) to Q’\(({given.u2}, {given.v2})\). Does this dilation preserve distance? Answer yes or no.' }
+work = { en = 'Find the scale factor of the dilation and compare the lengths of the segments.' }
+hints = { en = ['Each point maps to itself, so the scale factor is 1.', 'A dilation with scale factor 1 is the identity transformation.', 'The distance between the points does not change.'] }
+solution = { en = ['The dilation has scale factor 1, so every point stays fixed and distances are preserved.', 'The answer is {}.'] }
+
+# Classify a 180-degree rotation and check distance.
+[[problem]]
+id = "classify-rotation"
+level = "practice"
+form = "missing"
+answer = "rotation preserves distance"
+show_as = "text"
+given = { x1 = 2, y1 = 3, x2 = 5, y2 = 7, u1 = -2, v1 = -3, u2 = -5, v2 = -7 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let maps = image(p1, known("rotate 180")) == q1 && image(p2, known("rotate 180")) == q2
+let same = dist(p1, p2) == dist(q1, q2)
+if maps && same { "rotation preserves distance" } else { "other" }
+'''
+cross_check = 'if given.u1 == 0 - given.x1 && given.v1 == 0 - given.y1 && given.u2 == 0 - given.x2 && given.v2 == 0 - given.y2 { "rotation preserves distance" } else { "other" }'
+trap = 'if given.u1 < given.x1 { "rotation does not preserve distance" } else { "rotation preserves distance" }'
+text = { en = 'A transformation maps P\(({given.x1}, {given.y1})\) to P’\(({given.u1}, {given.v1})\) and Q\(({given.x2}, {given.y2})\) to Q’\(({given.u2}, {given.v2})\). Classify it as a translation, reflection, rotation or dilation. State the type first, then "preserves distance" or "does not preserve distance". For example: reflection preserves distance. Fill in the blank: \(\square\).' }
+work = { en = 'Find the rule that maps both points, then compare the segment lengths.' }
+hints = { en = ['Both coordinates change sign.', 'A 180° rotation about the origin sends (x, y) to (-x, -y).', 'A rotation preserves distance.'] }
+solution = { en = ['The rule (x, y) → (-x, -y) is a 180° rotation about the origin, and rotations preserve distance.', 'The answer is {}.'] }
+
+# Classify a dilation with scale factor 2 and check distance.
+[[problem]]
+id = "classify-dilation-two"
+level = "stretch"
+form = "direct"
+answer = "dilation does not preserve distance"
+show_as = "text"
+given = { x1 = 1, y1 = 1, x2 = 3, y2 = 1, u1 = 2, v1 = 2, u2 = 6, v2 = 2 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let maps = image(p1, known("dilate 2")) == q1 && image(p2, known("dilate 2")) == q2
+let same = dist(p1, p2) == dist(q1, q2)
+if maps { if same { "other" } else { "dilation does not preserve distance" } } else { "other" }
+'''
+cross_check = 'if given.u1 == 2 * given.x1 && given.v1 == 2 * given.y1 && given.u2 == 2 * given.x2 && given.v2 == 2 * given.y2 && dist(Point(given.x1, given.y1), Point(given.x2, given.y2)) != dist(Point(given.u1, given.v1), Point(given.u2, given.v2)) { "dilation does not preserve distance" } else { "other" }'
+trap = 'if given.u1 > given.x1 { "dilation preserves distance" } else { "dilation does not preserve distance" }'
+text = { en = 'A transformation maps P\(({given.x1}, {given.y1})\) to P’\(({given.u1}, {given.v1})\) and Q\(({given.x2}, {given.y2})\) to Q’\(({given.u2}, {given.v2})\). Classify the transformation as a translation, reflection, rotation or dilation. State the type first, then "preserves distance" or "does not preserve distance". For example: reflection preserves distance.' }
+work = { en = 'Find the rule that maps both points, then compare the lengths of PQ and P’Q’.' }
+hints = { en = ['Each coordinate is multiplied by 2.', 'The transformation is a dilation about the origin with scale factor 2.', 'The segment length doubles, so distance is not preserved.'] }
+solution = { en = ['The rule (x, y) → (2x, 2y) is a dilation with scale factor 2, and the segment length doubles.', 'The answer is {}.'] }
+
+# A reader judges why angles and distances are preserved.
+[[problem]]
+id = "explain-angle"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain why translations, reflections, rotations and dilations all preserve angle measure. Then explain why a dilation with scale factor 1 preserves distance while a dilation with scale factor 2 does not.' }
+work = { en = 'Connect each transformation to how it moves points and sides, then compare scale factors.' }
+hints = { en = ['Rigid motions keep lengths and angles.', 'A dilation multiplies every length by the same scale factor and keeps angles.', 'A scale factor of 1 multiplies lengths by 1.'] }
+look_for = { en = ['Explains that translations, reflections and rotations are rigid motions that keep all lengths and angles.', 'Explains that a dilation multiplies every length by the scale factor while keeping angles the same.', 'States that scale factor 1 keeps every length unchanged, while scale factor 2 doubles lengths and does not preserve distance.'] }
+
+# A reader judges transformations described in words.
+[[problem]]
+id = "classify-words"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = 'Classify each transformation described in words and say whether it preserves distance: (a) reflect a figure over the y-axis, (b) translate a figure 4 units left and 2 units up, (c) rotate a figure 90° clockwise about the origin, (d) dilate a figure by a factor of 3 about the origin, and (e) dilate a figure by a factor of 1 about the origin.' }
+work = { en = 'Name each transformation type and decide whether lengths change.' }
+hints = { en = ['Reflections, translations and rotations are rigid motions.', 'A dilation preserves distance only when its scale factor is 1.', 'The direction of a rotation does not change whether it preserves distance.'] }
+look_for = { en = ['Classifies (a) as a reflection, (b) as a translation, and (c) as a rotation, and says all three preserve distance.', 'Classifies (d) as a dilation with scale factor 3 and says it does not preserve distance because lengths triple.', 'Classifies (e) as a dilation with scale factor 1 and says it does preserve distance because every length is multiplied by 1.'] }

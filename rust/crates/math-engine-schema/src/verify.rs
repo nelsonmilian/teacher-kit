@@ -27,6 +27,9 @@ pub struct ItemCheckResult {
     /// page writes it the way the stated answer is written, 15% beside 75%, in the marks of each language.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub trap_numbers: Vec<JsonValue>,
+    /// What polynomial division leaves, as [quotient, remainder, divisor] in LaTeX, for the grader.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub division: Option<Vec<String>>,
     /// The facts check and cross_check take as known, as the run says them: 60, or 180 (degrees in a triangle).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub known: Vec<String>,
@@ -35,6 +38,12 @@ pub struct ItemCheckResult {
     /// What check worked out, for the drawing engine to set the key's picture beside.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub worked: Option<Value>,
+    /// Number-line shading checked against the original answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) number_line: Option<crate::number_line::Shading>,
+    /// Box-plot five-number summaries and outliers checked against problem data lists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) box_plot: Option<crate::box_plot::BoxPlotCheck>,
     /// The proved checkers that check passed on its way to the answer, as the Rust source names them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub certified: Vec<String>,
@@ -67,8 +76,786 @@ pub struct PackCheckReport {
     pub results: Vec<ItemCheckResult>,
 }
 
+#[derive(Deserialize)]
+pub(crate) struct SharedPackRules {
+    #[cfg(test)]
+    pub(crate) levels: Vec<String>,
+    #[cfg(test)]
+    pub(crate) forms: Vec<String>,
+    #[cfg(test)]
+    pub(crate) show_as: Vec<String>,
+    #[cfg(test)]
+    pub(crate) response_kinds: Vec<String>,
+    pub(crate) quartiles: Vec<String>,
+    #[cfg(test)]
+    pub(crate) papers: Vec<String>,
+    #[cfg(test)]
+    pub(crate) checkers: Vec<String>,
+    #[cfg(test)]
+    pub(crate) letter_kinds: Vec<String>,
+    pub(crate) version_fields: Vec<String>,
+    pub(crate) version_part_fields: Vec<String>,
+    #[cfg(test)]
+    pub(crate) strips: Vec<String>,
+    pub(crate) layout: SharedLayoutRules,
+    pub(crate) plan: SharedPlanRules,
+    pub(crate) figures: SharedFigureRules,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct SharedLayoutRules {
+    #[cfg(test)]
+    pub(crate) orientations: Vec<String>,
+    #[cfg(test)]
+    pub(crate) work_spaces: Vec<String>,
+    #[cfg(test)]
+    pub(crate) book_styles: Vec<String>,
+    #[cfg(test)]
+    pub(crate) book_frames: Vec<String>,
+    #[cfg(test)]
+    pub(crate) art_positions: Vec<String>,
+    #[cfg(test)]
+    pub(crate) book_only_fields: Vec<String>,
+    pub(crate) answers_per_page: Vec<u8>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct SharedPlanRules {
+    pub(crate) layouts: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct CountRangeRule {
+    min: i64,
+    max: i64,
+    max_count: usize,
+    #[serde(default)]
+    max_total: Option<i64>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct SharedFigureRules {
+    dice: CountRangeRule,
+    domino: CountRangeRule,
+    beads: CountRangeRule,
+    cube_train: CountRangeRule,
+    whole_bounds: BTreeMap<String, [i64; 2]>,
+}
+
+pub(crate) fn shared_pack_rules() -> &'static SharedPackRules {
+    static RULES: std::sync::OnceLock<SharedPackRules> = std::sync::OnceLock::new();
+    RULES.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../../src/pack_rules.json"))
+            .expect("valid src/pack_rules.json")
+    })
+}
+
+pub(crate) fn is_plan_layout(name: &str) -> bool {
+    shared_pack_rules().plan.layouts.iter().any(|s| s == name)
+}
+
+pub(crate) const EXACT_MOST: u64 = (1u64 << 53) - 1;
+
+fn validate_response_rules(
+    rule: &Response,
+    show_as: Option<ShowAs>,
+    has_within: bool,
+    has_fixed_answer: bool,
+    who: &str,
+    errs: &mut Vec<String>,
+) {
+    if !has_fixed_answer {
+        errs.push(format!("{who}: response goes with a fixed written answer."));
+    }
+    match rule {
+        Response::Scientific { figures } => {
+            if let Some(n) = figures {
+                if !(1..=20).contains(n) {
+                    errs.push(format!("{who}: response.figures must be an integer from 1 to 20, got {n}."));
+                }
+            }
+            if !matches!(show_as, None | Some(ShowAs::Scientific)) {
+                errs.push(format!("{who}: show_as and the requested response form must agree."));
+            }
+        }
+        Response::Fraction { denominator, simplified } => {
+            if let Some(d) = denominator {
+                if *d == 0 || *d > EXACT_MOST || *simplified == Some(true) {
+                    errs.push(format!("{who}: response can require a positive whole denominator or simplified = true."));
+                }
+            }
+            if !matches!(show_as, None | Some(ShowAs::Fraction)) {
+                errs.push(format!("{who}: show_as and the requested response form must agree."));
+            }
+        }
+        Response::Integer {} => {
+            if !matches!(show_as, None | Some(ShowAs::Integer)) {
+                errs.push(format!("{who}: show_as and the requested response form must agree."));
+            }
+        }
+        Response::Decimal {} => {
+            if !matches!(show_as, None | Some(ShowAs::Decimal)) {
+                errs.push(format!("{who}: show_as and the requested response form must agree."));
+            }
+        }
+        Response::Money {} => {
+            if !matches!(show_as, None | Some(ShowAs::Money)) {
+                errs.push(format!("{who}: show_as and the requested response form must agree."));
+            }
+        }
+        Response::Mixed {} => {
+            if !matches!(show_as, None | Some(ShowAs::Mixed)) {
+                errs.push(format!("{who}: show_as and the requested response form must agree."));
+            }
+        }
+        Response::Isolated { variable } => {
+            if !variable.is_ascii_alphabetic() {
+                errs.push(format!("{who}: response.variable names the single letter to isolate."));
+            }
+            if show_as != Some(ShowAs::Math) || has_within {
+                errs.push(format!("{who}: use show_as = \"math\" without within for an isolated response."));
+            }
+        }
+        Response::Equation { variable, .. } => {
+            if let Some(v) = variable {
+                if !v.is_ascii_alphabetic() {
+                    errs.push(format!("{who}: response.variable names the single letter in the equation."));
+                }
+            }
+            if show_as != Some(ShowAs::Math) || has_within {
+                errs.push(format!("{who}: use show_as = \"math\" without within for an equation response."));
+            }
+        }
+        Response::Expanded {} | Response::Factored {} => {
+            let kind = if matches!(rule, Response::Expanded {}) { "expanded" } else { "factored" };
+            if show_as != Some(ShowAs::Math) || has_within {
+                errs.push(format!("{who}: use show_as = \"math\" without within for a {kind} response."));
+            }
+        }
+        Response::Set {} => {
+            if has_within {
+                errs.push(format!("{who}: within gives a tolerance for each number in order. Use it with a list or a number."));
+            }
+        }
+        Response::List {} => {}
+    }
+}
+
+macro_rules! regex {
+    ($p:expr) => {{
+        static R: std::sync::OnceLock<regex_lite::Regex> = std::sync::OnceLock::new();
+        R.get_or_init(|| regex_lite::Regex::new($p).expect("valid regex"))
+    }};
+}
+
+fn answer_place_re() -> &'static regex_lite::Regex { regex!(r"\{answer\.([a-h]|[1-9]\d*)\}") }
+fn malformed_answer_re() -> &'static regex_lite::Regex { regex!(r"\{\s*answer\b") }
+fn whole_int_str_re() -> &'static regex_lite::Regex { regex!(r"^-?(?:\d{1,3}(?:,\d{3})+|\d+)$") }
+
+fn parse_whole_answer(text: &str) -> Option<i64> {
+    let trimmed = text.trim();
+    if !whole_int_str_re().is_match(trimmed) {
+        return None;
+    }
+    trimmed.replace(',', "").parse::<i64>().ok()
+}
+
+fn json_answer_strs_for_langs(value: &JsonValue, langs: &[String]) -> Vec<String> {
+    match value {
+        JsonValue::String(s) => vec![s.clone()],
+        JsonValue::Number(n) => vec![n.to_string()],
+        JsonValue::Object(by) => {
+            let found: Vec<String> = langs
+                .iter()
+                .filter_map(|lang| by.get(lang).and_then(JsonValue::as_str).map(str::to_string))
+                .collect();
+            if found.is_empty() {
+                by.values().filter_map(JsonValue::as_str).map(str::to_string).collect()
+            } else {
+                found
+            }
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn answer_value_strs_for_langs(value: &AnswerValue, langs: &[String]) -> Vec<String> {
+    match value {
+        AnswerValue::String(s) => vec![s.clone()],
+        AnswerValue::Int(n) => vec![n.to_string()],
+        AnswerValue::Float(x) => vec![x.to_string()],
+        AnswerValue::PerLang(map) => {
+            let found: Vec<String> = langs
+                .iter()
+                .filter_map(|lang| map.get(lang).cloned())
+                .collect();
+            if found.is_empty() {
+                map.values().cloned().collect()
+            } else {
+                found
+            }
+        }
+    }
+}
+
+struct AnswerSlots {
+    open_or_proof: bool,
+    is_multipart: bool,
+    part_answers: BTreeMap<char, Vec<String>>,
+    single_answers: Vec<String>,
+    list_items_by_lang: Vec<Vec<String>>,
+    min_list_count: usize,
+}
+
+impl AnswerSlots {
+    fn for_problem(prob: &ProblemSpec, langs: &[String]) -> Self {
+        let open_or_proof = prob.open == Some(true) || prob.proof.is_some();
+        if let Some(parts) = &prob.part {
+            let mut part_answers = BTreeMap::new();
+            if !open_or_proof {
+                for (i, part) in parts.iter().enumerate() {
+                    let Some(letter) = crate::words::PART_LETTERS.chars().nth(i) else { break };
+                    if part.get("open").and_then(JsonValue::as_bool) == Some(true) {
+                        continue;
+                    }
+                    let answers = part
+                        .get("answer")
+                        .map(|v| json_answer_strs_for_langs(v, langs))
+                        .unwrap_or_default();
+                    part_answers.insert(letter, answers);
+                }
+            }
+            return Self {
+                open_or_proof,
+                is_multipart: true,
+                part_answers,
+                single_answers: Vec::new(),
+                list_items_by_lang: Vec::new(),
+                min_list_count: 0,
+            };
+        }
+        let single_answers = prob
+            .answer
+            .as_ref()
+            .map(|a| answer_value_strs_for_langs(a, langs))
+            .unwrap_or_default();
+        Self::single(open_or_proof, single_answers)
+    }
+
+    fn for_part(part: &JsonValue, langs: &[String]) -> Self {
+        let open_or_proof = part.get("open").and_then(JsonValue::as_bool) == Some(true)
+            || part.get("proof").is_some();
+        let single_answers = part
+            .get("answer")
+            .map(|v| json_answer_strs_for_langs(v, langs))
+            .unwrap_or_default();
+        Self::single(open_or_proof, single_answers)
+    }
+
+    fn single(open_or_proof: bool, single_answers: Vec<String>) -> Self {
+        if open_or_proof {
+            return Self {
+                open_or_proof: true,
+                is_multipart: false,
+                part_answers: BTreeMap::new(),
+                single_answers: Vec::new(),
+                list_items_by_lang: Vec::new(),
+                min_list_count: 0,
+            };
+        }
+        let list_items_by_lang: Vec<Vec<String>> = single_answers
+            .iter()
+            .map(|text| answer_items(text))
+            .collect();
+        let min_list_count = list_items_by_lang
+            .iter()
+            .map(Vec::len)
+            .min()
+            .unwrap_or(0);
+        Self {
+            open_or_proof: false,
+            is_multipart: false,
+            part_answers: BTreeMap::new(),
+            single_answers,
+            list_items_by_lang,
+            min_list_count,
+        }
+    }
+
+    fn list_count(&self) -> usize {
+        if self.min_list_count >= 2 {
+            self.min_list_count
+        } else {
+            0
+        }
+    }
+
+    fn lookup(&self, key: &str) -> Result<Vec<&str>, String> {
+        if self.open_or_proof {
+            return Err(format!("'{{answer.{key}}}' is not allowed on an open or proof problem."));
+        }
+        if key.chars().all(|c| c.is_ascii_digit()) {
+            if self.is_multipart {
+                return Err(format!(
+                    "writes '{{answer.{key}}}', and this problem has an answer for each part: write '{{answer.a}}' for part (a), and so on."
+                ));
+            }
+            let idx: usize = key.parse().unwrap_or(0);
+            if idx == 0 || self.min_list_count < 2 || idx > self.min_list_count {
+                let count = self.list_count();
+                return Err(format!(
+                    "writes '{{answer.{key}}}', the thing numbered {key} of a list answer, and the answer states {}. '{{}}' is the whole answer.",
+                    if count == 0 { "none".to_string() } else { count.to_string() }
+                ));
+            }
+            return Ok(self.list_items_by_lang.iter().map(|items| items[idx - 1].as_str()).collect());
+        }
+        if !self.is_multipart {
+            return Err(format!(
+                "writes '{{answer.{key}}}', the answer of part ({key}), and this problem has no parts."
+            ));
+        }
+        let mut chars = key.chars();
+        let ch = chars.next().filter(|_| chars.next().is_none());
+        match ch.and_then(|c| self.part_answers.get(&c)) {
+            Some(answers) => Ok(answers.iter().map(String::as_str).collect()),
+            None => Err(format!(
+                "writes '{{answer.{key}}}', the answer of part ({key}), and it has no part ({key}) with an answer."
+            )),
+        }
+    }
+
+    fn bare_slot(&self) -> Result<Vec<&str>, String> {
+        if self.open_or_proof {
+            return Err("'{}' is not allowed on an open or proof problem.".to_string());
+        }
+        if self.is_multipart {
+            return Err(
+                "'{}' is the one answer of a problem, and this one has an answer for each part: write '{answer.a}' etc., not '{}'.".to_string(),
+            );
+        }
+        Ok(self.single_answers.iter().map(String::as_str).collect())
+    }
+
+    fn resolve_placeholder(&self, trimmed: &str) -> Option<Result<Vec<&str>, String>> {
+        if trimmed == "{}" {
+            return Some(self.bare_slot().map_err(|msg| format!(": {msg}")));
+        }
+        let caps = answer_place_re().captures(trimmed)?;
+        if caps.get(0).is_some_and(|m| m.as_str() == trimmed) {
+            Some(self.lookup(&caps[1]).map_err(|msg| format!(" {msg}")))
+        } else {
+            None
+        }
+    }
+}
+
+fn validate_answer_placeholders_in_text(
+    text: &str,
+    slots: &AnswerSlots,
+    who: &str,
+    field: &str,
+    errs: &mut Vec<String>,
+) {
+    let valid = answer_place_re();
+    let stripped = valid.replace_all(text, "");
+    if malformed_answer_re().is_match(&stripped) {
+        crate::words::push_once(
+            errs,
+            format!(
+                "{who}: its {field} has a place for an answer that is not written as one. Write '{{answer.1}}' for the first thing a list answer states, or '{{answer.a}}' for the answer of part (a)."
+            ),
+        );
+    }
+    if text.contains("{}") {
+        if let Err(msg) = slots.bare_slot() {
+            crate::words::push_once(errs, format!("{who}: its {field}: {msg}"));
+        }
+    }
+    for caps in valid.captures_iter(text) {
+        let key = &caps[1];
+        if let Err(msg) = slots.lookup(key) {
+            crate::words::push_once(errs, format!("{who}: its {field} {msg}"));
+        }
+    }
+}
+
+fn validate_answer_placeholders_in_json(
+    value: &JsonValue,
+    slots: &AnswerSlots,
+    who: &str,
+    field: &str,
+    errs: &mut Vec<String>,
+) {
+    match value {
+        JsonValue::String(s) => validate_answer_placeholders_in_text(s, slots, who, field, errs),
+        JsonValue::Array(items) => {
+            for item in items {
+                validate_answer_placeholders_in_json(item, slots, who, field, errs);
+            }
+        }
+        JsonValue::Object(map) => {
+            for inner in map.values() {
+                validate_answer_placeholders_in_json(inner, slots, who, field, errs);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn collect_kept_names(prob: &ProblemSpec) -> BTreeSet<String> {
+    let mut kept = BTreeSet::new();
+    let mut scan = |code: &str| {
+        let all = math_engine_dsl::pieces(code);
+        for i in 0..all.len() {
+            if all[i].word() == Some("keep")
+                && (i == 0 || all[i - 1].mark() != Some("."))
+                && all.get(i + 1).and_then(math_engine_dsl::Piece::mark) == Some("(")
+            {
+                if let Some(math_engine_dsl::Piece::Text(name)) = all.get(i + 2) {
+                    kept.insert(name.clone());
+                }
+            }
+        }
+    };
+    if let Some(code) = &prob.check {
+        scan(code);
+    }
+    if let Some(code) = &prob.cross_check {
+        scan(code);
+    }
+    if let Some(parts) = &prob.part {
+        for part in parts {
+            if let Some(code) = part.get("check").and_then(JsonValue::as_str) {
+                scan(code);
+            }
+            if let Some(code) = part.get("cross_check").and_then(JsonValue::as_str) {
+                scan(code);
+            }
+        }
+    }
+    kept
+}
+
+fn validate_problem_pictures(
+    fig: Option<&JsonValue>,
+    kfig: Option<&JsonValue>,
+    choices: Option<&JsonValue>,
+    given: Option<&JsonValue>,
+    slots: &AnswerSlots,
+    kept_names: Option<&BTreeSet<String>>,
+    who: &str,
+    errs: &mut Vec<String>,
+) {
+    let check_kept = |name: &str| {
+        let kept = kept_names?;
+        if kept.contains(name) {
+            None
+        } else {
+            Some(format!(
+                "{{kept.{name}}} is written in the problem's key_figure, and check keeps no value by that name. In check, write keep(\"{name}\", value)."
+            ))
+        }
+    };
+    if let Some(fig) = fig {
+        validate_figure_constraints(fig, given, who, None, errs);
+        crate::words::picture_place_notes(Some(fig), given, false, |_| None, errs);
+    }
+    if let Some(kfig) = kfig {
+        validate_figure_constraints(kfig, given, &format!("{who} key_figure"), Some(slots), errs);
+        crate::words::picture_place_notes(Some(kfig), given, true, check_kept, errs);
+        validate_answer_placeholders_in_json(kfig, slots, who, "key_figure", errs);
+    }
+    if let Some(JsonValue::Array(items)) = choices {
+        for choice in items {
+            if choice.is_object() {
+                validate_figure_constraints(choice, given, &format!("{who} choices"), None, errs);
+            }
+        }
+    }
+}
+
+fn resolve_figure_given<'a>(
+    value: &'a JsonValue,
+    given: Option<&'a JsonValue>,
+    who: &str,
+    field: &str,
+    errs: &mut Vec<String>,
+) -> Option<&'a JsonValue> {
+    if let Some(text) = value.as_str() {
+        if let Some(name) = text.strip_prefix("{given.").and_then(|s| s.strip_suffix('}')) {
+            if let Some(found) = given.and_then(|g| g.get(name)) {
+                return Some(found);
+            }
+            crate::words::push_once(
+                errs,
+                format!("{who}: figure.{field} writes '{{given.{name}}}', and the problem's given has no {name}."),
+            );
+            return None;
+        }
+    }
+    Some(value)
+}
+
+fn exact_int_in(
+    value: &JsonValue,
+    given: Option<&JsonValue>,
+    low: i64,
+    high: i64,
+    slots: Option<&AnswerSlots>,
+    who: &str,
+    field: &str,
+    errs: &mut Vec<String>,
+) -> Result<Vec<i64>, bool> {
+    let Some(resolved) = resolve_figure_given(value, given, who, field, errs) else {
+        return Err(true);
+    };
+    if let Some(text) = resolved.as_str() {
+        let Some(slots) = slots else { return Err(false) };
+        let Some(res) = slots.resolve_placeholder(text.trim()) else { return Err(false) };
+        let values = match res {
+            Ok(vals) => vals,
+            Err(suffix) => {
+                crate::words::push_once(errs, format!("{who}: figure.{field}{suffix}"));
+                return Err(true);
+            }
+        };
+        if values.is_empty() {
+            return Err(false);
+        }
+        let mut parsed = Vec::with_capacity(values.len());
+        for ans in values {
+            let Some(n) = parse_whole_answer(ans) else { return Err(false) };
+            if !(low..=high).contains(&n) {
+                return Err(false);
+            }
+            parsed.push(n);
+        }
+        return Ok(parsed);
+    }
+    let Some(n) = resolved.as_i64() else { return Err(false) };
+    // Reject float tokens (e.g. 6.0) where serde_json represents them as f64 rather than i64.
+    if (low..=high).contains(&n) { Ok(vec![n]) } else { Err(false) }
+}
+
+fn check_count_list(
+    raw: &JsonValue,
+    given: Option<&JsonValue>,
+    rule: &CountRangeRule,
+    who: &str,
+    field: &str,
+    slots: Option<&AnswerSlots>,
+    errs: &mut Vec<String>,
+) {
+    let Some(resolved) = resolve_figure_given(raw, given, who, field, errs) else {
+        return;
+    };
+    let items: &[JsonValue] = match resolved {
+        JsonValue::Array(list) => list.as_slice(),
+        single => std::slice::from_ref(single),
+    };
+    if items.is_empty() || items.len() > rule.max_count {
+        errs.push(format!(
+            "{who}: figure.{field} must have 1 to {} values, each a whole number from {} to {}.",
+            rule.max_count, rule.min, rule.max
+        ));
+        return;
+    }
+    let mut totals: Vec<i64> = Vec::new();
+    for item in items {
+        match exact_int_in(item, given, rule.min, rule.max, slots, who, field, errs) {
+            Ok(vals) => {
+                if totals.is_empty() {
+                    totals = vals;
+                } else if vals.len() == 1 {
+                    for t in &mut totals {
+                        *t = t.saturating_add(vals[0]);
+                    }
+                } else if totals.len() == 1 {
+                    let base = totals[0];
+                    totals = vals.into_iter().map(|v| base.saturating_add(v)).collect();
+                } else if totals.len() == vals.len() {
+                    for (t, v) in totals.iter_mut().zip(vals) {
+                        *t = t.saturating_add(v);
+                    }
+                } else {
+                    let base = totals.iter().copied().max().unwrap_or(0);
+                    let add = vals.iter().copied().max().unwrap_or(0);
+                    totals = vec![base.saturating_add(add)];
+                }
+            }
+            Err(true) => return,
+            Err(false) => {
+                errs.push(format!(
+                    "{who}: figure.{field} values must be whole numbers from {} to {} (up to {} items).",
+                    rule.min, rule.max, rule.max_count
+                ));
+                return;
+            }
+        }
+    }
+    if let Some(max_total) = rule.max_total {
+        if let Some(total) = totals.iter().copied().max().filter(|&t| t > max_total) {
+            errs.push(format!(
+                "{who}: figure.{field} total must be at most {max_total}, got {total}."
+            ));
+        }
+    }
+}
+
+fn check_domino(
+    raw: &JsonValue,
+    given: Option<&JsonValue>,
+    rule: &CountRangeRule,
+    who: &str,
+    slots: Option<&AnswerSlots>,
+    errs: &mut Vec<String>,
+) {
+    let Some(resolved) = resolve_figure_given(raw, given, who, "domino", errs) else {
+        return;
+    };
+    let tiles: Vec<&JsonValue> = match resolved {
+        JsonValue::Array(list) if !list.is_empty() && list[0].is_array() => list.iter().collect(),
+        other => vec![other],
+    };
+    if tiles.is_empty() || tiles.len() > rule.max_count {
+        errs.push(format!(
+            "{who}: figure.domino must have 1 to {} tiles of two whole numbers from {} to {}.",
+            rule.max_count, rule.min, rule.max
+        ));
+        return;
+    }
+    for tile in tiles {
+        let Some(tile_resolved) = resolve_figure_given(tile, given, who, "domino", errs) else {
+            return;
+        };
+        let Some(halves) = tile_resolved.as_array() else {
+            errs.push(format!(
+                "{who}: figure.domino tiles must be pairs of whole numbers from {} to {}.",
+                rule.min, rule.max
+            ));
+            return;
+        };
+        if halves.len() != 2 {
+            errs.push(format!(
+                "{who}: figure.domino tiles must be pairs of whole numbers from {} to {} (up to {} tiles).",
+                rule.min, rule.max, rule.max_count
+            ));
+            return;
+        }
+        for h in halves {
+            match exact_int_in(h, given, rule.min, rule.max, slots, who, "domino", errs) {
+                Ok(_) => {}
+                Err(true) => return,
+                Err(false) => {
+                    errs.push(format!(
+                        "{who}: figure.domino tiles must be pairs of whole numbers from {} to {} (up to {} tiles).",
+                        rule.min, rule.max, rule.max_count
+                    ));
+                    return;
+                }
+            }
+        }
+    }
+}
+
+fn validate_figure_constraints(
+    figure: &JsonValue,
+    given: Option<&JsonValue>,
+    who: &str,
+    slots: Option<&AnswerSlots>,
+    errs: &mut Vec<String>,
+) {
+    let Some(map) = figure.as_object() else { return };
+    let rules = &shared_pack_rules().figures;
+    if let Some(v) = map.get("dice") {
+        check_count_list(v, given, &rules.dice, who, "dice", slots, errs);
+    }
+    if let Some(v) = map.get("domino") {
+        check_domino(v, given, &rules.domino, who, slots, errs);
+    }
+    if let Some(v) = map.get("beads") {
+        check_count_list(v, given, &rules.beads, who, "beads", slots, errs);
+    }
+    if let Some(v) = map.get("cube_train") {
+        check_count_list(v, given, &rules.cube_train, who, "cube_train", slots, errs);
+    }
+    for (kind, [low, high]) in &rules.whole_bounds {
+        if let Some(v) = map.get(kind) {
+            if let Err(false) = exact_int_in(v, given, *low, *high, slots, who, kind, errs) {
+                errs.push(format!(
+                    "{who}: figure.{kind} must be a whole number from {low} to {high}."
+                ));
+            }
+        }
+    }
+    // Check nested picture entries inside pick/match/pattern/scene if present.
+    for list_key in ["pick", "pattern", "scene"] {
+        if let Some(JsonValue::Array(items)) = map.get(list_key) {
+            for item in items {
+                if item.is_object() {
+                    validate_figure_constraints(item, given, who, slots, errs);
+                }
+            }
+        }
+    }
+    if let Some(JsonValue::Array(sides)) = map.get("match") {
+        for side in sides {
+            if let Some(items) = side.as_array() {
+                for item in items {
+                    if item.is_object() {
+                        validate_figure_constraints(item, given, who, slots, errs);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn join_or_u8(values: &[u8]) -> String {
+    match values {
+        [] => String::new(),
+        [only] => only.to_string(),
+        [a, b] => format!("{a} or {b}"),
+        [head @ .., last] => format!(
+            "{}, or {last}",
+            head.iter().map(u8::to_string).collect::<Vec<_>>().join(", ")
+        ),
+    }
+}
+
+fn version_count(pack: &Pack) -> usize {
+    pack.problem.iter().filter_map(|p| p.version.as_ref().map(Vec::len)).max().unwrap_or(0)
+}
+
 /// Validate pack structural schema (works on every pack, regardless of JS vs DSL checks).
+/// Expands every version via the same `with_version` helper used by `check_pack_with`.
 pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
+    let count = version_count(pack);
+    if count == 0 {
+        return validate_single_pack_schema(pack);
+    }
+    let mut errs = match with_version(pack, 0) {
+        Ok(first) => validate_single_pack_schema(&first),
+        Err(e) => return vec![e],
+    };
+    for at in 1..=count {
+        let letter = VERSION_LETTERS.chars().nth(at).unwrap_or('?');
+        match with_version(pack, at) {
+            Ok(other) => {
+                errs.extend(
+                    validate_single_pack_schema(&other)
+                        .into_iter()
+                        .map(|e| format!("Version {letter}: {e}")),
+                );
+            }
+            Err(e) => errs.push(format!("Version {letter}: {e}")),
+        }
+    }
+    errs
+}
+
+fn validate_single_pack_schema(pack: &Pack) -> Vec<String> {
     let mut errs = Vec::new();
     let langs = pack.languages();
 
@@ -90,15 +877,112 @@ pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
             }
         }
         if let Some(n) = layout.answers_per_page {
-            if !matches!(n, 4 | 6 | 9) {
-                errs.push(format!("[layout].answers_per_page must be 4, 6, or 9, got {n}."));
+            let allowed = &shared_pack_rules().layout.answers_per_page;
+            if !allowed.contains(&n) {
+                errs.push(format!(
+                    "[layout].answers_per_page must be {}, got {n}.",
+                    join_or_u8(allowed)
+                ));
+            }
+        }
+    }
+
+    if let Some(q) = &pack.quartiles {
+        let allowed = &shared_pack_rules().quartiles;
+        if !allowed.iter().any(|m| m == q) {
+            let quoted = allowed.iter().map(|m| format!("{m:?}")).collect::<Vec<_>>().join(" or ");
+            errs.push(format!("quartiles must be {quoted}, got {q:?}."));
+        }
+    }
+
+    if let Some(cover) = &pack.cover {
+        if let Some(fig) = cover.get("figure") {
+            validate_figure_constraints(fig, None, "cover", None, &mut errs);
+        }
+    }
+    if let Some(example) = &pack.example {
+        for (i, ex) in example.items().iter().enumerate() {
+            if let Some(fig) = &ex.figure {
+                let who = if i == 0 { "example".to_string() } else { format!("example {}", i + 1) };
+                validate_figure_constraints(fig, ex.given.as_ref(), &who, None, &mut errs);
             }
         }
     }
 
     let mut seen_ids = HashSet::new();
+    let mut dup_problem_ids = HashSet::new();
     for prob in &pack.problem {
+        let who = format!("problem '{}'", prob.id);
+        if let Some(versions) = &prob.version {
+            if versions.is_empty() {
+                errs.push(format!("{who}: its versions list must not be empty."));
+            }
+        }
+        let slots = AnswerSlots::for_problem(prob, &langs);
+        let kept_names = if prob.math.is_none() {
+            Some(collect_kept_names(prob))
+        } else {
+            None
+        };
+        validate_problem_pictures(
+            prob.figure.as_ref(),
+            prob.key_figure.as_ref(),
+            prob.choices.as_ref(),
+            prob.given.as_ref(),
+            &slots,
+            kept_names.as_ref(),
+            &who,
+            &mut errs,
+        );
+        if let Some(rule) = &prob.response {
+            let fixed = prob.open != Some(true)
+                && prob.proof.is_none()
+                && prob.choices.is_none()
+                && prob.varies != Some(true)
+                && prob.show_as != Some(ShowAs::Text)
+                && !matches!(prob.answer, Some(AnswerValue::PerLang(_)));
+            validate_response_rules(rule, prob.show_as, prob.within.is_some(), fixed, &who, &mut errs);
+        }
+        if let Some(parts) = &prob.part {
+            for (i, part) in parts.iter().enumerate() {
+                let pwho = format!("{who} part {}", i + 1);
+                let pgiven = part.get("given").or(prob.given.as_ref());
+                let pslots = AnswerSlots::for_part(part, &langs);
+                validate_problem_pictures(
+                    part.get("figure"),
+                    part.get("key_figure"),
+                    part.get("choices"),
+                    pgiven,
+                    &pslots,
+                    kept_names.as_ref(),
+                    &pwho,
+                    &mut errs,
+                );
+                if let Some(raw_resp) = part.get("response") {
+                    match serde_json::from_value::<Response>(raw_resp.clone()) {
+                        Ok(rule) => {
+                            let part_show_as = part.get("show_as").and_then(|v| serde_json::from_value::<ShowAs>(v.clone()).ok());
+                            let fixed = part.get("open").and_then(JsonValue::as_bool) != Some(true)
+                                && part.get("choices").is_none()
+                                && part.get("varies").and_then(JsonValue::as_bool) != Some(true)
+                                && part_show_as != Some(ShowAs::Text)
+                                && !part.get("answer").is_some_and(JsonValue::is_object);
+                            validate_response_rules(&rule, part_show_as, part.get("within").is_some(), fixed, &pwho, &mut errs);
+                        }
+                        Err(e) => errs.push(format!("{pwho}: invalid response: {e}")),
+                    }
+                }
+            }
+        }
+        if let Some(sol) = &prob.solution {
+            for lines in sol.values() {
+                for line in lines {
+                    validate_answer_placeholders_in_text(line, &slots, &who, "solution", &mut errs);
+                }
+            }
+        }
         if !seen_ids.insert(prob.id.clone()) {
+            dup_problem_ids.insert(prob.id.clone());
             errs.push(format!("duplicate problem id '{}'", prob.id));
         }
         let generated = prob.math.is_some();
@@ -133,15 +1017,27 @@ pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
                     }
                 }
             }
-            if prob.open != Some(true) && prob.proof.is_none() && prob.part.is_none() {
-                if let Some(sol) = &prob.solution {
+            if !slots.open_or_proof {
+                if slots.is_multipart {
+                    if let Some(sol) = &prob.solution {
+                        if !slots.part_answers.is_empty() {
+                            for lang in &langs {
+                                let said = sol.get(lang).map(|s| s.join(" ")).unwrap_or_default();
+                                for letter in slots.part_answers.keys() {
+                                    let token = format!("{{answer.{letter}}}");
+                                    if !said.contains(&token) {
+                                        errs.push(format!(
+                                            "problem '{}' multipart solution in '{lang}' is missing '{token}'",
+                                            prob.id
+                                        ));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if let Some(sol) = &prob.solution {
                     // An answer that states several things may state each in its place instead: {answer.1}, {answer.2}.
-                    let things = langs
-                        .iter()
-                        .filter_map(|lang| prob.answer.as_ref().and_then(|a| a.as_str_for(lang)))
-                        .map(|text| math_engine_core::value::answer_items(&text).len())
-                        .min()
-                        .unwrap_or(0);
+                    let things = slots.list_count();
                     for lang in &langs {
                         let steps = sol.get(lang);
                         let last_has_slot = steps
@@ -164,7 +1060,60 @@ pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
         }
     }
 
+    validate_unique_result_ids(pack, &dup_problem_ids, &mut errs);
     errs
+}
+
+fn example_result_ids(pack: &Pack) -> Vec<String> {
+    let Some(ex_field) = &pack.example else {
+        return Vec::new();
+    };
+    (0..ex_field.items().len())
+        .map(|idx| {
+            if idx == 0 {
+                "example".to_string()
+            } else {
+                format!("example{}", idx + 1)
+            }
+        })
+        .collect()
+}
+
+fn validate_unique_result_ids(
+    pack: &Pack,
+    dup_problem_ids: &HashSet<String>,
+    errs: &mut Vec<String>,
+) {
+    let ex_ids: HashSet<String> = example_result_ids(pack).into_iter().collect();
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for id in expected_result_ids(pack) {
+        *counts.entry(id).or_default() += 1;
+    }
+    let mut dup_expected = BTreeSet::new();
+    for (id, count) in counts {
+        if count > 1 {
+            dup_expected.insert(id.clone());
+            if ex_ids.contains(&id) {
+                errs.push(format!(
+                    "result id '{id}' collides with a worked example slot; give the problem a different id."
+                ));
+            } else if !dup_problem_ids.contains(&id) {
+                errs.push(format!("duplicate generated result id '{id}'."));
+            }
+        }
+    }
+    let mut seen_ex_collision = HashSet::new();
+    for prob in &pack.problem {
+        if ex_ids.contains(&prob.id)
+            && !dup_expected.contains(&prob.id)
+            && seen_ex_collision.insert(prob.id.as_str())
+        {
+            errs.push(format!(
+                "problem id '{}' collides with a worked example slot; give the problem a different id.",
+                prob.id
+            ));
+        }
+    }
 }
 
 /// What every problem of a pack shares: its languages and how each writes its numbers.
@@ -176,6 +1125,8 @@ struct Ctx<'a> {
     young: bool,
     /// The letters the pack says are above zero.
     letters: BTreeSet<char>,
+    /// Whether quartile helpers default to inclusive halves (false = exclusive, the standard K-12 default).
+    quartiles_inclusive: bool,
     /// The one language a run is held to, where a problem's answer is worked out in each language.
     only: Option<String>,
     /// Where a run is held to one language: the letter of the choice it takes as the answer there, for the run over
@@ -186,8 +1137,15 @@ struct Ctx<'a> {
 impl<'a> Ctx<'a> {
     /// What every check of a pack, or of a plan, reads: its languages, how they write numbers and number words,
     /// whether the sheet is for young children, and its letters above zero. A run starts held to no one language.
-    fn new(langs: Vec<String>, numbers: Option<&'a JsonValue>, number_words: Option<&'a JsonValue>, young: bool, letters: BTreeSet<char>) -> Self {
-        Self { langs, numbers, number_words, young, letters, only: None, chose: None }
+    fn new(
+        langs: Vec<String>,
+        numbers: Option<&'a JsonValue>,
+        number_words: Option<&'a JsonValue>,
+        young: bool,
+        letters: BTreeSet<char>,
+        quartiles_inclusive: bool,
+    ) -> Self {
+        Self { langs, numbers, number_words, young, letters, quartiles_inclusive, only: None, chose: None }
     }
 
     /// This, held to one language, with the letters chosen in each language kept in `chose`.
@@ -294,36 +1252,116 @@ pub fn check_pack(pack: &Pack) -> PackCheckReport {
     check_pack_with(pack, None)
 }
 
+pub(crate) fn expected_result_ids(pack: &Pack) -> Vec<String> {
+    let mut ids = example_result_ids(pack);
+    for prob in &pack.problem {
+        if prob.math.is_none() && prob.open != Some(true) {
+            if let Some(parts) = prob.part.as_ref().filter(|p| !p.is_empty()) {
+                for at in 0..parts.len() {
+                    let letter = crate::words::PART_LETTERS.chars().nth(at).unwrap_or('?');
+                    ids.push(format!("{}.{letter}", prob.id));
+                }
+                continue;
+            }
+        }
+        ids.push(prob.id.clone());
+    }
+    ids
+}
+
+pub(crate) fn check_result_identities(
+    expected: &[String],
+    results: &[ItemCheckResult],
+    version_letter: Option<char>,
+    schema_errors: &mut Vec<String>,
+) {
+    let mut exp_counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for id in expected {
+        *exp_counts.entry(id.as_str()).or_default() += 1;
+    }
+    let mut obs_counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for r in results {
+        if !r.words {
+            *obs_counts.entry(r.id.as_str()).or_default() += 1;
+        }
+    }
+    let has_dup_expected = exp_counts.values().any(|&want| want > 1);
+    if exp_counts != obs_counts || has_dup_expected {
+        let prefix = version_letter
+            .map(|l| format!("Version {l}: "))
+            .unwrap_or_default();
+        let mut diffs = Vec::new();
+        for (&id, &want) in &exp_counts {
+            let got = obs_counts.get(id).copied().unwrap_or(0);
+            if want > 1 && !schema_errors.iter().any(|e| e.contains(&format!("'{id}'"))) {
+                diffs.push(format!("duplicate expected '{id}' (expected {want}, must be unique)"));
+            }
+            if got < want {
+                diffs.push(format!("missing '{id}' (expected {want}, got {got})"));
+            } else if got > want {
+                diffs.push(format!("duplicate '{id}' (expected {want}, got {got})"));
+            }
+        }
+        for (&id, &got) in &obs_counts {
+            if !exp_counts.contains_key(id) {
+                diffs.push(format!("unexpected '{id}' ({got})"));
+            }
+        }
+        if !diffs.is_empty() {
+            schema_errors.push(format!("{prefix}result identity mismatch: {}.", diffs.join(", ")));
+        }
+    }
+}
+
 /// A pack's checks, with the lines of a lesson plan it carries (pack.lines, each { where, text, shown }). A pack with
 /// versions is checked in each: the first as it is, and each other one with its results named for it.
 pub fn check_pack_with(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
-    let count = pack.problem.iter().filter_map(|p| p.version.as_ref().map(Vec::len)).max().unwrap_or(0);
+    let count = version_count(pack);
     if count == 0 {
-        return check_one(pack, lines);
+        let mut report = check_one(pack, lines);
+        let expected = expected_result_ids(pack);
+        check_result_identities(&expected, &report.results, None, &mut report.schema_errors);
+        report.ok = report.schema_errors.is_empty() && report.results.iter().all(|r| r.ok && r.doubts.is_empty());
+        return report;
     }
-    let mut report = match with_version(pack, 0) {
-        Ok(first) => check_one(&first, lines),
+    let first = match with_version(pack, 0) {
+        Ok(first) => first,
         Err(e) => return PackCheckReport { ok: false, schema_errors: vec![e], results: Vec::new() },
     };
+    let expected = expected_result_ids(&first);
+    let mut report = check_one(&first, lines);
+    check_result_identities(&expected, &report.results, None, &mut report.schema_errors);
     for at in 1..=count {
         let letter = VERSION_LETTERS.chars().nth(at).unwrap_or('?');
-        let other = match with_version(pack, at) {
-            Ok(other) => check_one(&other, None),
+        let expanded = match with_version(pack, at) {
+            Ok(other) => other,
             Err(e) => {
                 report.schema_errors.push(format!("Version {letter}: {e}"));
                 continue;
             }
         };
+        let other = check_one(&expanded, None);
+        let other_expected = expected_result_ids(&expanded);
+        check_result_identities(&other_expected, &other.results, Some(letter), &mut report.schema_errors);
         report.schema_errors.extend(other.schema_errors.into_iter().map(|e| format!("Version {letter}: {e}")));
-        let problems: HashSet<&str> = pack.problem.iter().map(|p| p.id.as_str()).collect();
         for mut result in other.results {
-            // The words outside the problems are the same in every version.
-            let own = result.id.split('.').next().unwrap_or("");
-            if problems.contains(own) || result.id.starts_with("example") {
-                result.id = format!("{} (version {letter})", result.id);
-                report.results.push(result);
+            // Skip only clean pack-level prose entries shared across versions.
+            if result.words && result.ok && result.doubts.is_empty() {
+                continue;
             }
+            result.id = format!("{} (version {letter})", result.id);
+            report.results.push(result);
         }
+    }
+    let mut seen_out = HashSet::new();
+    let mut dup_out = BTreeSet::new();
+    for r in &report.results {
+        if !r.words && !seen_out.insert(r.id.as_str()) {
+            dup_out.insert(r.id.clone());
+        }
+    }
+    for id in dup_out {
+        report.schema_errors.push(format!("duplicate versioned result id '{id}'."));
     }
     report.ok = report.schema_errors.is_empty() && report.results.iter().all(|r| r.ok && r.doubts.is_empty());
     report
@@ -333,7 +1371,37 @@ const VERSION_LETTERS: &str = "ABCD";
 
 /// The pack as one of its versions, from 0: each problem with versions takes that version's givens, answer, pictures
 /// and choices, and the [[problem.version]] tables are gone from it.
-fn with_version(pack: &Pack, at: usize) -> Result<Pack, String> {
+pub(crate) fn with_version(pack: &Pack, at: usize) -> Result<Pack, String> {
+    let count = version_count(pack);
+    let max_versions = VERSION_LETTERS.len() - 1;
+    if count > max_versions {
+        return Err(format!("A pack may have at most {max_versions} extra versions, got {count}."));
+    }
+    for problem in &pack.problem {
+        let Some(versions) = &problem.version else { continue };
+        if versions.is_empty() || versions.len() != count {
+            return Err(format!(
+                "Problem {} has {} versions; expected {count}. Every problem with versions must give the same number of them.",
+                problem.id,
+                versions.len()
+            ));
+        }
+        for (idx, entry) in versions.iter().enumerate() {
+            if !entry.is_object() {
+                let letter = VERSION_LETTERS.chars().nth(idx + 1).unwrap_or('?');
+                return Err(format!("Problem {}, version {letter}: each version must be a table.", problem.id));
+            }
+        }
+    }
+    if at > count {
+        return Err(format!(
+            "No version {} (pack has {count} extra versions).",
+            VERSION_LETTERS.chars().nth(at).unwrap_or('?')
+        ));
+    }
+    let rules = shared_pack_rules();
+    let allowed = &rules.version_fields;
+    let allowed_part = &rules.version_part_fields;
     let mut out = pack.clone();
     for problem in &mut out.problem {
         let Some(versions) = problem.version.take() else { continue };
@@ -343,23 +1411,90 @@ fn with_version(pack: &Pack, at: usize) -> Result<Pack, String> {
         let Some(JsonValue::Object(changes)) = versions.get(at - 1) else {
             return Err(format!("Problem {} has no version {}.", problem.id, VERSION_LETTERS.chars().nth(at).unwrap_or('?')));
         };
+        let prev_template = problem.figure_template.take();
         let mut raw = serde_json::to_value(&*problem).map_err(|e| e.to_string())?;
+        let mut next_template = prev_template.clone();
+        let mut given_changed = false;
+        let mut figure_changed = false;
         for (key, value) in changes {
+            if !allowed.iter().any(|f| f == key) {
+                return Err(format!(
+                    "Problem {}: a version changes {}, not {key}.",
+                    problem.id,
+                    allowed.join(", ")
+                ));
+            }
             if key == "part" {
-                if let (Some(JsonValue::Array(parts)), JsonValue::Array(changed)) = (raw.get_mut("part"), value) {
-                    for (part, change) in parts.iter_mut().zip(changed) {
-                        if let (JsonValue::Object(part), JsonValue::Object(change)) = (part, change) {
-                            for (k, v) in change {
-                                part.insert(k.clone(), v.clone());
-                            }
+                let Some(JsonValue::Array(parts)) = raw.get_mut("part") else {
+                    return Err(format!(
+                        "Problem {}: a version changes part, and this problem has no parts.",
+                        problem.id
+                    ));
+                };
+                let Some(changed) = value.as_array() else {
+                    return Err(format!(
+                        "Problem {}: a version's part override must be an array of {} tables.",
+                        problem.id,
+                        parts.len()
+                    ));
+                };
+                if parts.is_empty() || changed.len() != parts.len() {
+                    return Err(format!(
+                        "Problem {}: a version's part override has {} entries, expected {}.",
+                        problem.id,
+                        changed.len(),
+                        parts.len()
+                    ));
+                }
+                for (idx, (part, change)) in parts.iter_mut().zip(changed).enumerate() {
+                    let Some(part_obj) = part.as_object_mut() else {
+                        return Err(format!("Problem {}: part {} is not a table.", problem.id, idx + 1));
+                    };
+                    let Some(change_obj) = change.as_object() else {
+                        return Err(format!(
+                            "Problem {}: a version's override for part {} must be a table.",
+                            problem.id,
+                            idx + 1
+                        ));
+                    };
+                    for (k, v) in change_obj {
+                        if !allowed_part.iter().any(|f| f == k) {
+                            return Err(format!(
+                                "Problem {}: a version's override for part {} changes {}, not {k}.",
+                                problem.id,
+                                idx + 1,
+                                allowed_part.join(", ")
+                            ));
                         }
+                        part_obj.insert(k.clone(), v.clone());
                     }
                 }
             } else {
-                raw[key] = value.clone();
+                if key == "given" {
+                    given_changed = true;
+                } else if key == "figure" {
+                    figure_changed = true;
+                }
+                if let Some(obj) = raw.as_object_mut() {
+                    obj.insert(key.clone(), value.clone());
+                }
+            }
+        }
+        if figure_changed {
+            next_template = None;
+        } else if given_changed {
+            if let Some(ref tmpl) = prev_template {
+                if let Some(obj) = raw.as_object_mut() {
+                    obj.insert(
+                        "figure".to_string(),
+                        math_engine_dsl::given_in_picture(tmpl, obj.get("given")),
+                    );
+                }
+                next_template = Some(tmpl.clone());
             }
         }
         *problem = serde_json::from_value(strip_nulls(raw)).map_err(|e| format!("Problem {}: {e}", problem.id))?;
+        problem.figure_template = next_template;
     }
     Ok(out)
 }
@@ -374,13 +1509,14 @@ fn strip_nulls(v: JsonValue) -> JsonValue {
 }
 
 fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
-    let schema_errors = validate_pack_schema(pack);
+    let schema_errors = validate_single_pack_schema(pack);
     let ctx = Ctx::new(
         pack.languages(),
         pack.numbers.as_ref(),
         pack.number_words.as_ref(),
         pack.is_young(),
         positive_letters(pack.letters.as_ref()),
+        pack.quartiles.as_deref() == Some("inclusive"),
     );
     let mut results = Vec::new();
 
@@ -423,9 +1559,11 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
         let worked = math_engine_core::certify::scope(|| {
             let generated = match &prob.math {
                 Some(Statement::Isolate(task)) => Some(crate::linear::check(
-                    &prob.id, task, &raw, &ctx.langs, &ctx.letters)),
+                    &prob.id, task, &raw, &ctx.langs, &ctx.letters, ctx.numbers)),
                 Some(Statement::PowerRoots(task)) => Some(crate::power::check(
                     &prob.id, task, &raw, &ctx.langs, &ctx.letters)),
+                Some(Statement::AddLikeFractions(task)) => Some(crate::fractions::check(
+                    &prob.id, task, prob.given.as_ref(), &raw, &ctx.langs)),
                 _ => None,
             };
             if let Some(result) = generated {
@@ -462,7 +1600,28 @@ fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, sib
         return failed(&prob.id, "needs a fixed written answer to use response.");
     }
     if let Some(proof) = &prob.proof {
-        let (mut errors, mut doubts) = crate::proof::proof_check(proof, prob.prove.as_ref());
+        let mut text_lines = Vec::new();
+        if let Some(JsonValue::Object(by_lang)) = raw.get("text") {
+            for val in by_lang.values() {
+                match val {
+                    JsonValue::String(s) => text_lines.push(s.clone()),
+                    JsonValue::Array(items) => {
+                        for item in items {
+                            if let Some(s) = item.as_str() {
+                                text_lines.push(s.to_string());
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let (mut errors, mut doubts) = crate::proof::proof_check_with_context(
+            proof,
+            prob.prove.as_ref(),
+            (!text_lines.is_empty()).then_some(text_lines.as_slice()),
+            prob.figure.as_ref(),
+        );
         let said = words_alone(raw, ctx, None, part);
         errors.extend(said.notes);
         doubts.extend(said.doubts);
@@ -810,6 +1969,14 @@ fn shown_like(v: &Value, show_as: Option<ShowAs>, stated: &str) -> String {
 /// answer is written, which the page writes again from `trap_numbers`, and math in LaTeX, which it typesets:
 /// \\frac{\\sqrt{7}}{7}, a rule in cases, a point with a root in it.
 fn key_text(v: &Value, show_as: Option<ShowAs>, stated: &str) -> String {
+    key_text_inner(v, show_as, stated, None, false)
+}
+
+fn key_text_with_marks(v: &Value, show_as: Option<ShowAs>, stated: &str, marks: Option<&NumberMarks>) -> String {
+    key_text_inner(v, show_as, stated, marks, true)
+}
+
+fn key_text_inner(v: &Value, show_as: Option<ShowAs>, stated: &str, marks: Option<&NumberMarks>, trap_style: bool) -> String {
     let typeset = v.is_math()
         || show_as == Some(ShowAs::Math)
         || matches!(v, Value::Point(_) | Value::Coordinates(_) | Value::Vector(_) | Value::Interval(_) | Value::Set(_)) && !plain_number(v).is_null();
@@ -840,7 +2007,504 @@ fn key_text(v: &Value, show_as: Option<ShowAs>, stated: &str) -> String {
             return tex;
         }
     }
-    shown_like(v, show_as, stated)
+    if trap_style {
+        format_like_answer(v, show_as, stated, marks)
+    } else {
+        shown_like(v, show_as, stated)
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+struct AnswerStyle {
+    places: Option<usize>,
+    grouped: Option<bool>,
+    money_sign: Option<String>,
+    money_after: bool,
+    money_gap: bool,
+    degree: bool,
+}
+
+fn is_currency_char(c: char) -> bool {
+    matches!(
+        c,
+        '$' | '¢' | '£' | '¤' | '¥' | '֏' | '؋' | '৳' | '฿' | '₡' | '₦' | '₩' | '₪' | '₫' | '€' | '₭'
+            | '₮' | '₱' | '₲' | '₴' | '₵' | '₸' | '₹' | '₺' | '₼' | '₽' | '₾' | '₿'
+    )
+}
+
+fn parse_currency_prefix(s: &str) -> Option<(&str, bool, &str)> {
+    let caps = s.bytes().take_while(u8::is_ascii_uppercase).count();
+    let len = if (1..=3).contains(&caps) && s[caps..].starts_with('$') {
+        caps + 1
+    } else {
+        let c = s.chars().next()?;
+        if !is_currency_char(c) {
+            return None;
+        }
+        c.len_utf8()
+    };
+    let sign = &s[..len];
+    let rest = &s[len..];
+    if let Some(after_gap) = rest.strip_prefix(|c: char| c.is_whitespace()) {
+        Some((sign, true, after_gap))
+    } else {
+        Some((sign, false, rest))
+    }
+}
+
+fn parse_currency_suffix(s: &str) -> Option<(&str, bool, &str)> {
+    let c = s.chars().last()?;
+    if !is_currency_char(c) {
+        return None;
+    }
+    let before_char = &s[..s.len() - c.len_utf8()];
+    let caps = before_char.bytes().rev().take_while(u8::is_ascii_uppercase).count();
+    let len = c.len_utf8() + if c == '$' && (1..=3).contains(&caps) { caps } else { 0 };
+    let sign_start = s.len() - len;
+    let sign = &s[sign_start..];
+    let before = &s[..sign_start];
+    if let Some(stripped) = before.strip_suffix(|ch: char| ch.is_whitespace()) {
+        Some((sign, true, stripped))
+    } else {
+        Some((sign, false, before))
+    }
+}
+
+fn strip_degree_suffix(s: &str) -> Option<&str> {
+    if let Some(rest) = s.strip_suffix('°') {
+        return Some(rest);
+    }
+    let rest = s.strip_suffix("\\circ")?.trim_end();
+    let rest = rest.strip_suffix('}').map(str::trim_end).unwrap_or(rest);
+    let rest = rest.strip_suffix('^')?.trim_end();
+    Some(rest)
+}
+
+fn expand_vulgar_fraction(body: &str) -> String {
+    let map = [
+        ('½', "1/2"), ('⅓', "1/3"), ('⅔', "2/3"), ('¼', "1/4"), ('¾', "3/4"),
+        ('⅕', "1/5"), ('⅖', "2/5"), ('⅗', "3/5"), ('⅘', "4/5"), ('⅙', "1/6"),
+        ('⅚', "5/6"), ('⅐', "1/7"), ('⅛', "1/8"), ('⅜', "3/8"), ('⅝', "5/8"),
+        ('⅞', "7/8"), ('⅑', "1/9"), ('⅒', "1/10"),
+    ];
+    let Some(last) = body.chars().last() else { return body.to_string() };
+    let Some((_, frac)) = map.iter().find(|(ch, _)| *ch == last) else { return body.to_string() };
+    let prefix = &body[..body.len() - last.len_utf8()];
+    if prefix.is_empty() {
+        (*frac).to_string()
+    } else if prefix.bytes().all(|b| b.is_ascii_digit()) {
+        format!("{prefix} {frac}")
+    } else if let Some(whole) = prefix.strip_suffix(' ') {
+        if whole.bytes().all(|b| b.is_ascii_digit()) {
+            return format!("{whole} {frac}");
+        }
+        body.to_string()
+    } else {
+        body.to_string()
+    }
+}
+
+fn is_grouped_spaces(s: &str) -> bool {
+    let is_sep = |c: char| matches!(c, ' ' | '\u{00a0}' | '\u{2009}' | '\u{202f}');
+    let core = s.split('.').next().unwrap_or(s);
+    if !core.chars().any(is_sep) {
+        return false;
+    }
+    let parts: Vec<&str> = core.split(is_sep).collect();
+    if parts.len() < 2 {
+        return false;
+    }
+    if !(1..=3).contains(&parts[0].len()) || !parts[0].bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    if !parts[1..].iter().all(|p| p.len() == 3 && p.bytes().all(|b| b.is_ascii_digit())) {
+        return false;
+    }
+    s.split_once('.').is_none_or(|(_, frac)| !frac.is_empty() && frac.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn is_decimal_body(s: &str) -> Option<(bool, usize)> {
+    if s.is_empty() || s == "." {
+        return None;
+    }
+    let (whole, after) = match s.split_once('.') {
+        Some((w, a)) => {
+            if a.is_empty() || !a.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            (w, a)
+        }
+        None => (s, ""),
+    };
+    let has_comma = whole.contains(',');
+    if !whole.is_empty() {
+        if has_comma {
+            let parts: Vec<&str> = whole.split(',').collect();
+            if parts.len() < 2
+                || !(1..=3).contains(&parts[0].len())
+                || !parts[0].bytes().all(|b| b.is_ascii_digit())
+                || !parts[1..].iter().all(|p| p.len() == 3 && p.bytes().all(|b| b.is_ascii_digit()))
+            {
+                return None;
+            }
+        } else if !whole.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+    }
+    Some((has_comma, after.len()))
+}
+
+fn read_answer_style(text: &str) -> Option<(Option<ShowAs>, AnswerStyle)> {
+    let s = text.trim();
+    if s.is_empty() {
+        return None;
+    }
+    let s = s.strip_prefix('-').or_else(|| s.strip_prefix('−')).unwrap_or(s);
+    let (money_before, gap_before, s) = match parse_currency_prefix(s) {
+        Some((sign, gap, rest)) => (Some(sign), gap, rest),
+        None => (None, false, s),
+    };
+    let mut percent = false;
+    let mut money_after = None;
+    let mut gap_after = false;
+    let mut degree = false;
+    let s = if let Some(rest) = s.strip_suffix("\\%").or_else(|| s.strip_suffix('%')) {
+        percent = true;
+        rest.trim_end()
+    } else if let Some(rest) = strip_degree_suffix(s) {
+        degree = true;
+        rest
+    } else if let Some((sign, gap, rest)) = parse_currency_suffix(s) {
+        money_after = Some(sign);
+        gap_after = gap;
+        rest
+    } else {
+        s
+    };
+    if money_before.is_some() && (percent || money_after.is_some() || degree) {
+        return None;
+    }
+    let money_sign = money_before.or(money_after);
+    let is_money = money_sign.is_some();
+    let marked = is_money || percent;
+
+    let expanded = expand_vulgar_fraction(s);
+    let spaced = is_grouped_spaces(&expanded);
+    let body = if spaced {
+        expanded
+            .chars()
+            .filter(|c| !matches!(c, ' ' | '\u{00a0}' | '\u{2009}' | '\u{202f}'))
+            .collect::<String>()
+    } else {
+        expanded
+    };
+
+    let mut form: Option<ShowAs>;
+    let mut style = AnswerStyle::default();
+    let mut places: Option<usize> = None;
+
+    let is_mixed = !is_money && {
+        let mut parts = body.split(' ');
+        matches!(
+            (parts.next(), parts.next(), parts.next()),
+            (Some(w), Some(frac), None)
+                if !w.is_empty()
+                    && w.bytes().all(|b| b.is_ascii_digit())
+                    && frac.split_once('/').is_some_and(|(t, d)| {
+                        !t.is_empty()
+                            && !d.is_empty()
+                            && t.bytes().all(|b| b.is_ascii_digit())
+                            && d.bytes().all(|b| b.is_ascii_digit())
+                            && d.bytes().any(|b| b != b'0')
+                    })
+        )
+    };
+    let is_fraction = !is_money
+        && body.split_once('/').is_some_and(|(t, d)| {
+            !t.is_empty()
+                && !d.is_empty()
+                && t.bytes().all(|b| b.is_ascii_digit())
+                && d.bytes().all(|b| b.is_ascii_digit())
+                && d.bytes().any(|b| b != b'0')
+        });
+
+    if is_mixed {
+        form = Some(ShowAs::Mixed);
+    } else if is_fraction {
+        form = Some(ShowAs::Fraction);
+    } else if !marked && !degree && regex!(r"^(?:\d+(?:\.\d+)?|\.\d+)\s*(?:×|x|X|\*|·|\\times|\\cdot)\s*10\s*\^\s*\{?\s*[-−+]?\d{1,4}\s*\}?$").is_match(&body) {
+        form = Some(ShowAs::Scientific);
+    } else if !marked && !degree && regex!(r"^\d*\.\d*(?:\\(?:overline|bar)\s*\{\d+\}|\(\d+\)|(?:\d\u{0305})+)$").is_match(&body) {
+        form = Some(ShowAs::Repeating);
+    } else if let Some((has_comma, frac_len)) = is_decimal_body(&body) {
+        form = if frac_len > 0 { Some(ShowAs::Decimal) } else { None };
+        if frac_len > 0 {
+            places = Some(frac_len);
+        }
+        if has_comma || spaced {
+            style.grouped = Some(true);
+        }
+    } else {
+        return None;
+    }
+
+    if let Some(sign) = money_sign {
+        form = Some(ShowAs::Money);
+        style.money_sign = Some(sign.to_string());
+        style.places = Some(places.unwrap_or(0));
+        if money_after.is_some() {
+            style.money_after = true;
+            style.money_gap = gap_after;
+        } else {
+            style.money_gap = gap_before;
+        }
+    }
+    if percent {
+        form = Some(ShowAs::Percent);
+    }
+    if degree {
+        style.degree = true;
+    }
+    Some((form, style))
+}
+
+fn with_commas(digits: &str) -> String {
+    let n = digits.len();
+    if n <= 3 {
+        return digits.to_string();
+    }
+    let mut out = String::with_capacity(n + (n - 1) / 3);
+    for (i, ch) in digits.bytes().enumerate() {
+        if i > 0 && (n - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(ch as char);
+    }
+    out
+}
+
+fn whole_text(digits: &str, style: &AnswerStyle) -> String {
+    match style.grouped {
+        Some(true) => with_commas(digits),
+        Some(false) => digits.to_string(),
+        None if digits.len() > 4 => with_commas(digits),
+        None => digits.to_string(),
+    }
+}
+
+fn format_decimal_styled(q: &Rational, least: usize, style: &AnswerStyle) -> Option<String> {
+    let raw = q.format_decimal().ok()?;
+    let (neg, body) = match raw.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, raw.as_str()),
+    };
+    let (whole, frac) = match body.split_once('.') {
+        Some((w, f)) => (w, f),
+        None => (body, ""),
+    };
+    if frac.len() > 40 {
+        return None;
+    }
+    let grouped_whole = whole_text(whole, style);
+    let sign = if neg { "-" } else { "" };
+    if frac.is_empty() && least == 0 {
+        Some(format!("{sign}{grouped_whole}"))
+    } else if frac.len() >= least {
+        Some(format!("{sign}{grouped_whole}.{frac}"))
+    } else {
+        let zeros = "0".repeat(least - frac.len());
+        Some(format!("{sign}{grouped_whole}.{frac}{zeros}"))
+    }
+}
+
+pub(crate) fn local_marks_in(text: &str, marks: Option<&NumberMarks>, in_tex: bool) -> String {
+    let Some(marks) = marks else { return text.to_string() };
+    if marks.is_plain() {
+        return text.to_string();
+    }
+    let gap = marks.thousands.chars().count() == 1 && marks.thousands.trim().is_empty();
+    let thousands = if in_tex {
+        if gap {
+            "\\,".to_string()
+        } else if marks.thousands == "," {
+            "{,}".to_string()
+        } else {
+            marks.thousands.clone()
+        }
+    } else if gap {
+        "\u{00a0}".to_string()
+    } else {
+        marks.thousands.clone()
+    };
+    let decimal = if in_tex && marks.decimal == "," {
+        "{,}"
+    } else if marks.decimal.is_empty() {
+        "."
+    } else {
+        marks.decimal.as_str()
+    };
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    for (i, &c) in chars.iter().enumerate() {
+        if c == ','
+            && i > 0
+            && chars[i - 1].is_ascii_digit()
+            && i + 3 < chars.len()
+            && chars[i + 1..i + 4].iter().all(char::is_ascii_digit)
+            && !chars.get(i + 4).is_some_and(char::is_ascii_digit)
+        {
+            out.push('\u{0001}');
+        } else if c == '.'
+            && i > 0
+            && chars[i - 1].is_ascii_digit()
+            && chars.get(i + 1).is_some_and(char::is_ascii_digit)
+        {
+            out.push('\u{0002}');
+        } else {
+            out.push(c);
+        }
+    }
+    let mut out = out.replace('\u{0001}', &thousands).replace('\u{0002}', decimal);
+    if let Some(digits) = &marks.digits {
+        if digits.len() == 10 {
+            out = out
+                .chars()
+                .map(|c| {
+                    if c.is_ascii_digit() {
+                        digits[(c as u8 - b'0') as usize].clone()
+                    } else {
+                        c.to_string()
+                    }
+                })
+                .collect();
+        }
+    }
+    out
+}
+
+fn local_marks(text: &str, marks: Option<&NumberMarks>) -> String {
+    local_marks_in(text, marks, false)
+}
+
+fn format_rational_styled(
+    q: &Rational,
+    form: Option<ShowAs>,
+    style: &AnswerStyle,
+    marks: Option<&NumberMarks>,
+) -> String {
+    let body = match form {
+        Some(ShowAs::Decimal) => format_decimal_styled(q, 0, style),
+        Some(ShowAs::Scientific) => q.format_scientific(false).ok(),
+        Some(ShowAs::Repeating) => q.format_repeating(false).ok(),
+        Some(ShowAs::Percent) => {
+            let hundredths = q.clone() * Rational::from_i64(100);
+            let inner = format_decimal_styled(&hundredths, 0, style)
+                .unwrap_or_else(|| hundredths.format_mixed());
+            Some(format!("{inner}%"))
+        }
+        Some(ShowAs::Money) => {
+            let mark = style.money_sign.as_deref().unwrap_or("$");
+            let cents = mark == "¢";
+            let least = if cents {
+                style.places.unwrap_or(0)
+            } else if style.places == Some(0) && q.is_integer() {
+                0
+            } else {
+                2.max(style.places.unwrap_or(0))
+            };
+            let grouped_style = AnswerStyle { grouped: Some(true), ..Default::default() };
+            format_decimal_styled(&q.abs(), least, &grouped_style).map(|amount| {
+                let sign = if q.is_negative() { "-" } else { "" };
+                let gap = if style.money_gap { " " } else { "" };
+                if style.money_after {
+                    format!("{sign}{amount}{gap}{mark}")
+                } else {
+                    format!("{sign}{mark}{gap}{amount}")
+                }
+            })
+        }
+        Some(ShowAs::Integer) => q.is_integer().then(|| {
+            let sign = if q.is_negative() { "-" } else { "" };
+            let abs = q.abs();
+            format!("{sign}{}", whole_text(&abs.numer().to_string(), style))
+        }),
+        Some(ShowAs::Mixed) => {
+            if q.is_integer() {
+                let sign = if q.is_negative() { "-" } else { "" };
+                let abs = q.abs();
+                Some(format!("{sign}{}", whole_text(&abs.numer().to_string(), style)))
+            } else {
+                Some(q.format_mixed())
+            }
+        }
+        _ => {
+            if q.is_integer() {
+                let sign = if q.is_negative() { "-" } else { "" };
+                let abs = q.abs();
+                Some(format!("{sign}{}", whole_text(&abs.numer().to_string(), style)))
+            } else {
+                Some(q.format_fraction())
+            }
+        }
+    };
+    let text = match body {
+        Some(b) if style.degree => format!("{b}°"),
+        Some(b) => b,
+        // Match JS shownLike catch fallback: plain show(value) without style or degree sign.
+        None => q.format_fraction(),
+    };
+    local_marks(&text, marks)
+}
+
+fn format_like_answer(v: &Value, show_as: Option<ShowAs>, stated: &str, marks: Option<&NumberMarks>) -> String {
+    if let Value::Structured(s) = v {
+        if let math_engine_core::Structured::Sequence { items, .. } = &**s {
+            return format_like_answer(&Value::List(items.clone()), show_as, stated, marks);
+        }
+    }
+    if let Value::List(items) | Value::Tuple(items) = v {
+        if !matches!(show_as, Some(ShowAs::Text | ShowAs::Math)) && !items.is_empty() {
+            let stated_items = answer_items(stated);
+            if stated_items.len() >= 2 {
+                let parsed: Option<Vec<(Option<ShowAs>, AnswerStyle)>> = stated_items
+                    .iter()
+                    .map(|part| read_answer_style(part))
+                    .collect();
+                if let Some(styles) = parsed {
+                    let rendered: Vec<String> = items
+                        .iter()
+                        .enumerate()
+                        .map(|(i, item)| {
+                            let (like_form, mut like_style) = styles.get(i).unwrap_or(&styles[0]).clone();
+                            like_style.grouped = Some(like_style.grouped == Some(true));
+                            let form = match show_as {
+                                Some(ShowAs::Math) if matches!(like_form, Some(ShowAs::Scientific | ShowAs::Repeating)) => like_form,
+                                Some(s) => Some(s),
+                                None => like_form,
+                            };
+                            match item {
+                                Value::Rational(q) => format_rational_styled(q, form, &like_style, marks),
+                                other => other.to_string(),
+                            }
+                        })
+                        .collect();
+                    return rendered.join(", ");
+                }
+            }
+        }
+    }
+    if let Value::Rational(q) = v {
+        if show_as != Some(ShowAs::Text) {
+            let (read_form, style) = read_answer_style(stated).unwrap_or((None, AnswerStyle::default()));
+            let form = match show_as {
+                Some(ShowAs::Math) if matches!(read_form, Some(ShowAs::Scientific | ShowAs::Repeating)) => read_form,
+                Some(s) => Some(s),
+                None => read_form,
+            };
+            return format_rational_styled(q, form, &style, marks);
+        }
+    }
+    shown(v, show_as)
 }
 
 /// Whether a stated answer writes its numbers as decimals, 2.5x + 10, and no fraction among them.
@@ -1378,6 +3042,72 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
             }
         } else if matches!(item.response,Some(Response::Factored{})) && !matches!(worked,Value::Factored(_)){
             Ok(false)
+        } else if let Some(Response::Equation { form, variable, .. }) = item.response {
+            let flexible_form = matches!(
+                form,
+                Some(
+                    crate::types::EquationForm::SlopeIntercept
+                        | crate::types::EquationForm::Proportional
+                        | crate::types::EquationForm::PointSlope
+                        | crate::types::EquationForm::CenterRadius
+                )
+            );
+            match worked {
+                Value::Comparison(c) if c.op == "=" => {
+                    if flexible_form {
+                        Ok(c.matches(local))
+                    } else {
+                        let worked_lhs = c.left.format(true);
+                        let worked_rhs = c.right.format(true);
+                        let form_str = form.map(crate::types::EquationForm::as_str);
+                        let matched = local
+                            .split_once('=')
+                            .filter(|(_, r)| !r.contains('='))
+                            .is_some_and(|(kl, kr)| {
+                                c.matches(local)
+                                    && math_engine_core::expression::equation_form_matches(
+                                        kl.trim(),
+                                        kr.trim(),
+                                        worked_lhs.trim(),
+                                        worked_rhs.trim(),
+                                        form_str,
+                                        *variable,
+                                        None,
+                                    )
+                            });
+                        Ok(matched)
+                    }
+                }
+                Value::Structured(s) if matches!(s.as_ref(), math_engine_core::Structured::Equation { .. }) => {
+                    if flexible_form {
+                        Ok(s.matches(local))
+                    } else {
+                        let math_engine_core::Structured::Equation { left, right } = s.as_ref() else {
+                            unreachable!()
+                        };
+                        let worked_lhs = left.format_latex(None).unwrap_or_else(|_| left.to_string());
+                        let worked_rhs = right.format_latex(None).unwrap_or_else(|_| right.to_string());
+                        let form_str = form.map(crate::types::EquationForm::as_str);
+                        let matched = local
+                            .split_once('=')
+                            .filter(|(_, r)| !r.contains('='))
+                            .is_some_and(|(kl, kr)| {
+                                s.matches(local)
+                                    && math_engine_core::expression::equation_form_matches(
+                                        kl.trim(),
+                                        kr.trim(),
+                                        worked_lhs.trim(),
+                                        worked_rhs.trim(),
+                                        form_str,
+                                        *variable,
+                                        None,
+                                    )
+                            });
+                        Ok(matched)
+                    }
+                }
+                _ => Ok(false),
+            }
         } else if matches!(item.response, Some(Response::Set {})) && matches!(worked, Value::List(_) | Value::Tuple(_)) {
             // The problem says the answers come in no order: they are stated in any order, each once.
             worked.matches_answer(local, Some(ShowAs::Set), unit)
@@ -1757,6 +3487,24 @@ fn response_matches(item: &Item, answer: &str) -> bool {
     match rule {
         Response::Isolated { variable } => item.show_as == Some(ShowAs::Math) && item.within.is_none()
             && variable.is_ascii_alphabetic() && math_engine_core::linear::isolated(answer, *variable),
+        Response::Equation { form, variable, side } => {
+            if item.show_as != Some(ShowAs::Math) || item.within.is_some() {
+                return false;
+            }
+            let Some((kl, kr)) = answer.split_once('=') else { return false };
+            if kr.contains('=') {
+                return false;
+            }
+            let form_str = form.map(crate::types::EquationForm::as_str);
+            let side_str = side.map(crate::types::EquationSide::as_str);
+            math_engine_core::expression::key_matches_equation_form(
+                kl.trim(),
+                kr.trim(),
+                form_str,
+                *variable,
+                side_str,
+            )
+        }
         Response::Set {} => {
             // A bare number inherits the unit. Only two distinct explicit marks disambiguate equal magnitudes.
             let values = answer_items(answer);
@@ -1817,6 +3565,12 @@ fn response_matches(item: &Item, answer: &str) -> bool {
                 && Rational::parse(mixed_text).is_ok()
                 && Rational::parse(fraction).is_ok_and(|part| part < Rational::one())
         }
+        Response::Integer {} => {
+            matches!(item.show_as, None | Some(ShowAs::Integer))
+                && Rational::parse(answer).is_ok_and(|q| q.is_integer())
+                && whole_int_str_re().is_match(text)
+                && math_engine_core::rational::written_unit(answer).is_none()
+        }
         Response::Decimal {} => {
             matches!(item.show_as, None | Some(ShowAs::Decimal)) && Rational::parse(answer).is_ok()
                 && text.split_once('.').is_some_and(|(_, digits)| !digits.is_empty() && digits.bytes().all(|c| c.is_ascii_digit()))
@@ -1853,7 +3607,11 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let mut letters = ctx.letters.clone();
     letters.extend(positive_letters(item.letters));
     // A proved check that fails anywhere in the item refuses the item: nothing it worked out is reported.
-    match math_engine_core::certify::scope(|| math_engine_core::assume::with_positive(letters, || check_item_in(item, ctx))) {
+    match math_engine_core::certify::scope(|| {
+        math_engine_dsl::in_quartiles(ctx.quartiles_inclusive, || {
+            math_engine_core::assume::with_positive(letters, || check_item_in(item, ctx))
+        })
+    }) {
         Ok((result, _)) => result,
         Err(refused) => failed(&item.id, &refused.to_string()),
     }
@@ -1911,27 +3669,6 @@ fn each_language(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         }
     }
     out
-}
-
-/// A checked number line for a single real half-line. The diagram's
-/// endpoint is read as a rational even when it is a quoted fraction.
-fn check_ray(raw: &JsonValue, given: Option<&JsonValue>, value: &Value) -> bool {
-    let Some(figure) = raw.get("key_figure").filter(|f| f.get("line").is_some()) else { return true };
-    let figure = &math_engine_dsl::given_in_picture(figure, given);
-    let Some(shade) = figure.get("shade") else { return true };
-    let Value::Region(region) = value else { return true };
-    let Some((bound, direction, closed)) = region.rational_ray() else { return true };
-    let Some([piece]) = shade.as_array().map(Vec::as_slice) else { return false };
-    let Some(row) = piece.as_array() else { return false };
-    if !(2..=3).contains(&row.len()) || row[1] != direction { return false; }
-    let edge = if closed { "closed" } else { "open" };
-    if !row.get(2).map_or(closed, |v| v == edge) { return false; }
-    let endpoint = match &row[0] {
-        JsonValue::String(s) => s.clone(),
-        JsonValue::Number(n) => n.to_string(),
-        _ => return false,
-    };
-    endpoint.len() <= 512 && Rational::parse_written(&endpoint).as_ref() == Ok(bound)
 }
 
 fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
@@ -2048,9 +3785,6 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let mut kept = check.as_ref().map(|c| c.kept.clone()).unwrap_or_default();
     let mut check_ok = false;
     if let Some(Ran { value: Some(worked), kept: k, .. }) = &check {
-        if !check_ray(&item.raw, item.given, worked) {
-            errors.push("The number-line answer must match the exact bound, direction and open or closed endpoint.".into());
-        }
         computed = Some(shown(worked, item.show_as));
         kept = k.clone();
         check_ok = compare("check", worked, item, ctx, &keys, &mut errors);
@@ -2224,7 +3958,8 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                 continue;
             }
         }
-        trap_outputs.push(key_text(&wrong, item.show_as, answer));
+        let primary_marks = marks_in(ctx.numbers, primary);
+        trap_outputs.push(key_text_with_marks(&wrong, item.show_as, local, primary_marks.as_ref()));
         trap_numbers.push(plain_number(&wrong));
         trap_names.push(name);
     }
@@ -2314,7 +4049,19 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         }
     }
 
-    ItemCheckResult {
+    let division = worked.and_then(|v| match v {
+        Value::Structured(s) => match &**s {
+            math_engine_core::Structured::Divided { quotient, remainder, by } => Some(vec![
+                quotient.format_latex(),
+                remainder.format_latex(),
+                by.format_latex(),
+            ]),
+            _ => None,
+        },
+        _ => None,
+    });
+
+    let mut result = ItemCheckResult {
         id: item.id.clone(),
         ok: errors.is_empty(),
         computed,
@@ -2327,6 +4074,16 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         errors,
         worked: worked.cloned(),
         certified,
+        division,
         ..Default::default()
+    };
+    if let Err(note) = crate::number_line::check(&item.raw, item.given, &mut result) {
+        result.errors.push(note);
+        result.ok = false;
     }
+    if let Err(note) = crate::box_plot::check(&item.raw, item.given, &mut result) {
+        result.errors.push(note);
+        result.ok = false;
+    }
+    result
 }

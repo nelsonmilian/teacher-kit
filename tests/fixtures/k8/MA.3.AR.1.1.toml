@@ -44,7 +44,7 @@ solution = { en = ["\\(6 \\times 50 = 300\\) and \\(6 \\times 6 = 36\\), so \\(6
 [[problem]]
 id = "regroup"
 level = "practice"
-form = "compare"
+form = "direct"
 answer = "70"
 given = { a = 2, b = 5, c = 7 }
 check = "(given.a * given.b) * given.c"

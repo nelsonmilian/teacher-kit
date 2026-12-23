@@ -84,7 +84,7 @@ solution = { en = ["Half an hour is 30 minutes. 30 minutes after 4:00 p.m. is ha
 [[problem]]
 id = "quarter-after"
 level = "stretch"
-form = "compare"
+form = "direct"
 answer = "9:15 p.m."
 show_as = "text"
 check = '''

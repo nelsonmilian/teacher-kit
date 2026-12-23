@@ -17,6 +17,7 @@ level = "practice"
 form = "direct"
 answer = "y = 2x + 3"
 show_as = "math"
+response = { kind = "equation", form = "slope_intercept", variable = "y" }
 given = { x1 = 1, y1 = 5, x2 = 2, y2 = 7, x3 = 3, y3 = 9 }
 figure = { table = [["x", "{given.x1}", "{given.x2}", "{given.x3}"], ["y", "{given.y1}", "{given.y2}", "{given.y3}"]], headers = "left" }
 check = '''
@@ -40,6 +41,7 @@ level = "practice"
 form = "backwards"
 answer = "y = 15x + 20"
 show_as = "math"
+response = { kind = "equation", form = "slope_intercept", variable = "y" }
 given = { m1 = 2, c1 = 50, m2 = 5, c2 = 95 }
 check = '''
 let m = slope(Point(given.m1, given.c1), Point(given.m2, given.c2))
@@ -62,6 +64,7 @@ level = "practice"
 form = "mistake"
 answer = "y = -3x + 4"
 show_as = "math"
+response = { kind = "equation", form = "slope_intercept", variable = "y" }
 given = { x1 = 0, y1 = 4, x2 = 2, y2 = -2 }
 check = '''
 let m = slope(Point(given.x1, given.y1), Point(given.x2, given.y2))
@@ -84,6 +87,7 @@ level = "stretch"
 form = "missing"
 answer = "y = 3x - 2"
 show_as = "math"
+response = { kind = "equation", form = "slope_intercept", variable = "y", side = "left" }
 given = { x1 = 1, y1 = 1, x2 = 3, y2 = 7 }
 check = '''
 let m = slope(Point(given.x1, given.y1), Point(given.x2, given.y2))
@@ -94,7 +98,7 @@ let m = (given.y2 - given.y1) / (given.x2 - given.x1)
 Equation("y", m * P("x") + (given.y2 - m * given.x2))
 '''
 trap = 'Equation("y", (given.y2 - given.y1) / (given.x2 - given.x1) * P("x") + given.y1)'
-text = { en = 'A line passes through \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). Write its equation as \(y = \square\) in slope-intercept form.' }
+text = { en = 'A line passes through \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). Write its equation in slope-intercept form, with \(y\) on the left.' }
 work = { en = "Find the slope, then find the value of b." }
 hints = { en = ["Find the slope first.", "Put one of the points into y = mx + b.", "The y-intercept is below zero."] }
 solution = { en = ['The slope is 3, and 1 = 3(1) + b gives b = -2. The equation is {}.'] }
@@ -106,10 +110,14 @@ level = "stretch"
 form = "compare"
 open = true
 figure = { plane = [[-3, 5], [-3, 5]], lines = [[0, -1, 3, 5]], points = [[0, -1], [3, 5]], step = [1, 1] }
+check = '''
+keep("m", (5 - (-1)) / (3 - 0))
+keep("b", -1)
+'''
 text = { en = 'The graph shows a line through two marked points. Write its equation in slope-intercept form and say how you found m and b from the graph.' }
 work = { en = "Read the y-intercept and the rise over the run." }
 hints = { en = ["Where does the line cross the y-axis?", "Count the rise and the run between the two points.", "Write m and b into y = mx + b."] }
-look_for = { en = ["Reads the y-intercept from the graph and the slope as rise over run between the marked points.", "Writes the equation in the form y = mx + b, not another form.", "Checks by putting a marked point into the equation."] }
+look_for = { en = ["Reads the y-intercept, {kept.b}, from the graph and says so.", "Finds the slope, {kept.m}, as the rise over the run between the marked points, and says how.", "Writes the equation in the form \\(y = mx + b\\) with those two numbers."] }
 
 [[problem]]
 id = "form"

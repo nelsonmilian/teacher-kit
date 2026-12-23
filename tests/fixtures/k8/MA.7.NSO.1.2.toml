@@ -87,7 +87,7 @@ id = "repeat-both"
 level = "stretch"
 form = "backwards"
 open = true
-text = { en = 'Write 5/11 as a repeating decimal with a bar over the digits that repeat. Then start from 0.\\overline{45} and show how to get back to a fraction in lowest terms.' }
+text = { en = 'Write 5/11 as a repeating decimal with a bar over the digits that repeat. Then start from \(0.\overline{45}\) and show how to get back to a fraction in lowest terms.' }
 work = { en = "Divide, then use x and 100x to remove the repeating part." }
 hints = { en = ["Divide 5 by 11 until the remainders repeat.", "Let x = 0.4545… and look at 100x.", "Subtract x from 100x and divide."] }
 look_for = { en = ["Writes the repeating decimal with the bar over only the two repeating digits.", "Shows the subtraction of x from 100x so the repeating part drops out, or an equivalent argument.", "Ends with the fraction in lowest terms and says it equals the starting fraction."] }
@@ -98,9 +98,9 @@ level = "stretch"
 form = "cases"
 open = true
 text = { en = 'Write each number as a fraction, a decimal and a percent: 3/8, 2/9 and 7/20. For each decimal, say whether it stops or repeats, and write a repeating decimal with a bar over the digits that repeat.' }
-work = { en = "Divide to get each decimal, then write it as a percent." }
+work = { en = "Divide to get each decimal, then write it as a percent. Do not round." }
 hints = { en = ["Divide the top by the bottom.", "A decimal that repeats has a block of digits that comes round again.", "Multiply the decimal by 100 to get the percent."] }
-look_for = { en = ["Gives each fraction as a decimal and a percent that are equal to it, with the percent of a repeating decimal written exactly or as a mixed number.", "Writes the bar over only the repeating digits, not over digits that come before them.", "Says that a rounded decimal is not equal to the exact fraction, and tells which decimals stop and which repeat."] }
+look_for = { en = ["Gives each fraction as a decimal and a percent that are equal to it. The percent for 2/9 is exact, with a bar or as a mixed number, and not only a rounded value.", "Writes the bar over only the digits that repeat.", "Says for each decimal whether it stops or repeats: 3/8 and 7/20 stop, and 2/9 repeats."] }
 
 [[problem]]
 id = "is-justin-correct"
@@ -110,4 +110,4 @@ open = true
 text = { en = 'Justin says that \(17 \div 3 = 5.6666666667\) because that is what his calculator shows. Is he correct? Explain, and write the exact value of 17 ÷ 3 as a repeating decimal.' }
 work = { en = "Compare the display with the exact quotient and say what the calculator did." }
 hints = { en = ["Does the display show every digit of 17 ÷ 3?", "Multiply the display by 3 and compare with 17.", "Which digit repeats?"] }
-look_for = { en = ["Says Justin is not correct, because the display is rounded to the places the calculator can show and the quotient never ends.", "Writes the exact value as 5.\\overline{6}, 5 and two thirds, or 17/3, with the bar over only the repeating digit.", "Gives a check such as multiplying the display by 3, which does not give exactly 17."] }
+look_for = { en = ["Says Justin is not correct, because the display is rounded to the places the calculator can show and the quotient never ends. A check, such as multiplying the display by 3, is good, not needed.", 'Writes the exact value as \(5.\overline{6}\), with the bar over only the repeating digit.'] }

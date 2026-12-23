@@ -1,0 +1,63 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.4.3"]
+
+[title]
+en = "Graphing polar equations"
+
+[[problem]]
+id = "polar-circle"
+level = "practice"
+form = "direct"
+open = true
+figure = { polar = 3 }
+key_figure = { polar = 3, curves = [{ r = "2 cos(θ)" }], points = [[2, 0], [0, 0]] }
+check = '''
+keep("max", 2 * cos(0))
+keep("zero", 2 * cos(PI / 2))
+keep("half", rounded(2 * cos(PI / 4), 0.1), "decimal")
+keep("neg", 2 * cos(PI))
+'''
+text = { en = 'Graph r = 2 cos θ on the polar grid. Give r at θ = 0, π/4, π/2 and π. Then describe the shape and its center, and find an interval of θ that traces the curve exactly once.' }
+work = { en = 'Make a table of θ and r, plot the points, and join them in order.' }
+hints = { en = ['At θ = 0, r = 2. At θ = π/2, r = 0.', 'Plot a negative r on the opposite ray.', 'See where the point is at θ = π, and compare with θ = 0.'] }
+look_for = { en = ['Finds r = {kept.max} at θ = 0, √2 (about {kept.half}) at π/4, {kept.zero} at π/2 and {kept.neg} at π.', 'Draws a circle of radius 1 with center (1, 0) in rectangular coordinates.', 'Says that 0 ≤ θ < π traces the circle once. From π/2 to π, r is negative and draws the lower half. A full turn traces the circle twice.'] }
+
+[[problem]]
+id = "polar-negative-r"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { polar = 3 }
+key_figure = { polar = 3, curves = [{ r = "1 + 2 cos(θ)" }], points = [[-1, "π"]] }
+check = '''
+keep("at_pi", 1 + 2 * cos(PI))
+keep("max", 1 + 2 * cos(0))
+keep("from", 2 * PI / 3)
+keep("to", 4 * PI / 3)
+'''
+text = { en = 'A student graphs r = 1 + 2 cos θ using only the values where r ≥ 0, and gets one closed loop. Graph the whole curve for 0 ≤ θ ≤ 2π. Find r at θ = π, show where that point goes, and explain what the student missed.' }
+work = { en = 'Find where r is 0. Then plot points on both sides of those angles.' }
+hints = { en = ['r = 0 where cos θ = −1/2.', 'Between 2π/3 and 4π/3, r is negative.', 'A negative r at θ = π goes on the ray for θ = 0.'] }
+look_for = { en = ['Finds r = {kept.at_pi} at θ = π and plots it 1 unit to the right of the pole.', 'Draws a limacon with a small inner loop. The outer loop reaches r = {kept.max} at θ = 0.', 'Explains that the values of θ from {kept.from} to {kept.to} make r negative and draw the inner loop.'] }
+
+[[problem]]
+id = "polar-rose"
+level = "stretch"
+form = "cases"
+open = true
+figure = { polar = 4 }
+key_figure = { polar = 4, curves = [{ r = "3 sin(2θ)" }] }
+check = '''
+keep("a", 3 * sin(2 * PI / 4))
+keep("b", 3 * sin(3 * PI / 2))
+'''
+text = { en = 'Graph r = 3 sin(2θ) for 0 ≤ θ ≤ 2π. Find r at θ = π/4 and at θ = 3π/4, and show where both points go. State the number of petals and the interval of θ that traces the whole curve once.' }
+work = { en = 'Find the angles where r is 0 and where it is 3 or −3.' }
+hints = { en = ['r = 0 at θ = 0, π/2, π and 3π/2.', 'At θ = 3π/4, r is negative, so the point is on the opposite ray.', 'Each stretch of π/2 draws one petal.'] }
+look_for = { en = ['Finds r = {kept.a} at θ = π/4 and r = {kept.b} at θ = 3π/4, and plots the second point in Quadrant IV.', 'Draws a rose with 4 petals of length 3, one in each quadrant.', 'Says that the whole curve needs a full turn, 0 ≤ θ < 2π.'] }

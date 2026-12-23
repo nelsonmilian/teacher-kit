@@ -21,12 +21,12 @@ figure = { net = "cylinder", radius = 3, height = 8, around = "?", unit = "cm" }
 check = '''
 keep("around", 2 * PI * given.r, "math")
 keep("sa", 2 * PI * given.r ^ 2 + 2 * PI * given.r * given.h, "math")
-keep("approx", rounded(2 * PI * given.r ^ 2 + 2 * PI * given.r * given.h, 0.1))
+keep("approx", rounded(2 * PI * given.r ^ 2 + 2 * PI * given.r * given.h, 0.1), "decimal")
 '''
-text = { en = "The net of a closed cylinder has two circles and a rectangle. Each circle has a radius of {given.r} cm and the rectangle is {given.h} cm tall. Find the length of the rectangle's long side and the surface area of the cylinder. Give both in terms of \\(\\pi\\)." }
+text = { en = "The net of a closed cylinder has two circles and a rectangle. Each circle has a radius of {given.r} cm and the rectangle is {given.h} cm tall. Find the length of the rectangle's long side and the surface area of the cylinder. Give both in terms of \\(\\pi\\), with their units." }
 work = { en = "Say what the long side of the rectangle wraps around. Find the area of each part of the net, then add." }
 hints = { en = ["The long side of the rectangle is as long as the edge of one circle.", "Find the area of each circle and of the rectangle.", "Add the areas of all three parts."] }
-look_for = { en = ["Says the long side of the rectangle is the circumference of the base, \\({kept.around}\\) cm, found as \\(\\pi\\) times the diameter.", "Adds the areas of the two circles and of the rectangle, and does not leave out a circle.", "Gives a surface area of \\({kept.sa}\\) square centimeters, or about {kept.approx} when \\(\\pi\\) is approximated, with square units."] }
+look_for = { en = ["Gives the rectangle's long side as \\({kept.around}\\) cm, the circumference of a circle.", "Gives a surface area of \\({kept.sa}\\) square centimeters (about {kept.approx}), with the rectangle and both circles counted."] }
 
 # A three-dimensional figure with a diameter given: the radius has to be found.
 [[problem]]
@@ -41,10 +41,10 @@ keep("r", given.d / 2)
 keep("sa", 2 * PI * (given.d / 2) ^ 2 + PI * given.d * given.h, "math")
 keep("wrong", 2 * PI * given.d ^ 2 + 2 * PI * given.d * given.h, "math")
 '''
-text = { en = "A closed cylinder has a diameter of {given.d} cm and a height of {given.h} cm. Lena puts {given.d} in for the radius of each circle. Draw the cylinder's net, say what Lena did wrong and find the surface area in terms of \\(\\pi\\)." }
+text = { en = "A closed cylinder has a diameter of {given.d} cm and a height of {given.h} cm. Lena puts {given.d} in for the radius of each circle. Draw the cylinder's net, say what Lena did wrong and find the surface area in terms of \\(\\pi\\), with its unit." }
 work = { en = "Sketch the net with its two circles and its rectangle, and label the rectangle's long side." }
 hints = { en = ["Is {given.d} cm the radius or the distance across?", "What are the radius and the circumference of each circle?", "Add the two circles and the rectangle that wraps around."] }
-look_for = { en = ["Sketches a net of two circles and a rectangle, with the rectangle's long side equal to the circumference of a circle.", "Says Lena used the diameter where the radius belongs, which gives \\({kept.wrong}\\) instead of the right area, and that the radius is {kept.r} cm.", "Finds a surface area of \\({kept.sa}\\) square centimeters with square units."] }
+look_for = { en = ["Sketches a net of two circles and a rectangle.", "Says that Lena used the diameter where the radius belongs: the radius is {kept.r} cm. Her way gives \\({kept.wrong}\\) square centimeters.", "Finds a surface area of \\({kept.sa}\\) square centimeters."] }
 
 # An approximation, with a net the student draws.
 [[problem]]
@@ -55,11 +55,11 @@ open = true
 given = { r = 4, h = 10, pi = "3.14" }
 figure = { solid = "cylinder", radius = 4, height = 10, unit = "in" }
 check = '''
-keep("around", 2 * given.pi * given.r)
-keep("sa", 2 * given.pi * given.r ^ 2 + 2 * given.pi * given.r * given.h)
-keep("lateral", 2 * given.pi * given.r * given.h)
+keep("around", 2 * given.pi * given.r, "decimal")
+keep("sa", 2 * given.pi * given.r ^ 2 + 2 * given.pi * given.r * given.h, "decimal")
+keep("lateral", 2 * given.pi * given.r * given.h, "decimal")
 '''
-text = { en = "A closed cylinder has a radius of {given.r} in and a height of {given.h} in. Use {given.pi} for \\(\\pi\\). Draw its net, label the rectangle's sides, and find the surface area. Does the side of the cylinder or the two bases have more area?" }
+text = { en = "A closed cylinder has a radius of {given.r} in and a height of {given.h} in. Use {given.pi} for \\(\\pi\\). Draw its net, label the rectangle's sides, and find the surface area, with its unit. Does the side of the cylinder or the two bases have more area?" }
 work = { en = "Draw the net, find the area of each part and add." }
 hints = { en = ["What do the two bases and the side look like when the cylinder is opened up flat?", "One side of the rectangle is the height. What is the other?", "Find the area of the rectangle and of one base, then use two bases."] }
-look_for = { en = ["Draws a net with two circles and a rectangle and labels the rectangle's sides as the height and the circumference of about {kept.around} in.", "Finds the surface area of about {kept.sa} square inches by adding the rectangle and both circles.", "Says the side has more area, about {kept.lateral} square inches, than the two bases together, and uses square units."] }
+look_for = { en = ["Draws a net with two circles and a rectangle, and labels the rectangle's sides {given.h} in and about {kept.around} in.", "Finds a surface area of about {kept.sa} square inches.", "Says that the side has more area than the two bases together (the side is about {kept.lateral} square inches)."] }

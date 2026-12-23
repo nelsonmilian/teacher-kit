@@ -32,6 +32,7 @@ en = "Adds the number of rows and the number in each row (4 rows of 6 becomes 4 
 answer = "15"
 show_as = "integer"
 check = '3 * 5'
+figure = { objects = [5, 5, 5], as = "green circle" }
 [example.unit]
 en = "tomato plants"
 [example.text]
@@ -47,6 +48,7 @@ trap = '2 + 7'   # adds the rows and the number in each row
 answer = "14"
 show_as = "integer"
 check = '2 * 7'
+figure = { objects = [7, 7], as = "orange circle" }
 [problem.unit]
 en = "carrot plants"
 [problem.text]
@@ -59,7 +61,7 @@ en = [
   '\(2 \times 7 = {}\) carrot plants.',
 ]
 [problem.work]
-en = "Draw the rows of plants and write the multiplication."
+en = "Circle each row, write how many are in it, then write the multiplication."
 
 [[problem]]
 id = "p2"

@@ -105,7 +105,7 @@ check = 'keep("sum", expanded(given.n), "math")'
 text = { en = 'Show \({given.n}\) with base-ten blocks, where the large cube is 1, the flat is a tenth, the rod is a hundredth and the small cube is a thousandth. Then say how many of each you used.' }
 work = { en = "Place the blocks, then count each kind." }
 hints = { en = ["How many ones are in the number?", "Which block is a tenth?", "What block makes the hundredths?"] }
-look_for = { en = ["Shows the blocks for the ones, tenths and hundredths of the number, with no block for a place that holds zero.", "Says how many of each block: the counts agree with {kept.sum}.", "Accepts a way that trades one block for ten smaller ones if the total is the same."] }
+look_for = { en = ["Shows blocks for the ones, tenths and hundredths that make {kept.sum}. Trading a block for ten smaller ones is fine if the total is the same.", "Says how many of each kind of block were used, and the counts match the blocks shown."] }
 
 [[problem]]
 id = "draw-and-write"

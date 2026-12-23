@@ -6,31 +6,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
+import { K, wasm, evalValue as value, runDrawnProblem as run, svgAttrs as attrs, svgAll as all, svgTexts as texts } from "./helpers.mjs";
 const require = createRequire(import.meta.url);
-const K = require("../core.js");
 const Figures = require("../figures.js");
 const Pages = require("../pages.js");
 
 const draw = (figure, answer) => Figures.draw(figure, null, ["en"], answer).html;
-const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-const all = (html, name, css) => [...html.matchAll(new RegExp("<" + name + "\\b[^>]*>", "g"))].map((m) => attrs(m[0]))
-  .filter((a) => css.split(" ").every((word) => (a.class || "").split(" ").includes(word)));
-const texts = (html) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 const checked = (html) => [...html.matchAll(/<text class="[^"]*\bchecked\b[^"]*"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 const SVG = /^<svg class="figure figure-\w+( life)?" viewBox="[-\d. ]+" width="[\d.]+in" role="img" aria-label="[^"]*">[\s\S]*<\/svg>$/;
 const inches = (html) => Number(/ width="([\d.]+)in"/.exec(html)[1]);
 const notes = (figure) => K.plot.notes(figure, "The picture");
-const wasm = await loadMathEngineWasm();
-// One line of the language, reading a picture's values: the value as the key prints it, or why it is refused.
-const value = (code, figure, given) => { const out = wasm.evalDsl(code, { ...(figure ? { figure } : {}), ...(given ? { given } : {}) }); return out.ok ? out.formatted : "ERROR " + out.error; };
-function said(result) { return !result.ok ? result.notes.join(" ") : result.doubts.length ? "look: " + result.doubts.join(" ") : "ok"; }
-// A problem checked as a pack is: its answer by the math engine, and what its pictures draw beside it.
-function run(problem) {
-  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  return said(K.withDrawn(results, K.drawnChecks(pack, results))[0]);
-}
 
 /* ---------- number lines ---------- */
 
@@ -114,12 +99,15 @@ test("a time is written on the other clock with as", () => {
 
 /* ---------- money ---------- */
 
-test("coins are drawn to scale in their metal, with no value on them when values = false", () => {
+test("coins are drawn to scale in their metal, without labels when values = false", () => {
   const valued = draw({ money: ["penny", "nickel", "dime", "quarter", "half dollar", "dollar coin"] });
   assert.ok(["1¢", "5¢", "10¢", "25¢", "50¢", "$1"].every((label) => texts(valued).includes(label)), texts(valued).join(" "));
   const bare = draw({ money: ["quarter", "dime", "nickel", "penny"], values: false });
   assert.deepEqual(texts(bare), []);
-  const radius = (html, n) => Number(all(html, "circle", "coin")[n].r);
+  assert.match(bare, /aria-label="quarter, dime, nickel, penny"/, "nor does the picture's description say what a coin is worth");
+  const circles = all(bare, "circle", "coin");
+  assert.deepEqual(texts(draw({ money: ["£1", "50p"], currency: "pound", values: false })), []);
+  const radius = (html, n) => Number(circles[n].r);
   assert.ok(radius(bare, 1) < radius(bare, 3) && radius(bare, 3) < radius(bare, 2) && radius(bare, 2) < radius(bare, 0), "a dime is the smallest and a quarter the largest");
   assert.equal(all(bare, "circle", "copper").length, 1, "the penny is copper");
   assert.equal(all(bare, "circle", "reeded").length, 2, "the dime and the quarter have milled edges");
@@ -319,4 +307,12 @@ test("a key's picture of these kinds is confirmed, and its tool reads what the p
   assert.equal(run({ text: "What does the scale show?", answer: "3.5", figure: { dial: "3.5", scale: [0, 10] }, check: "figure.dial" }), "ok");
   assert.match(run({ text: "What does the scale show?", answer: "4", figure: { dial: "3.5", scale: [0, 10] }, check: "figure.dial" }), /states 4/);
   assert.equal(run({ text: "What day is the 12th?", answer: "Friday", figure: { calendar: "2027-03" }, check: "weekday(figure.calendar, 12)" }), "ok");
+});
+
+test("tenths of a square are ten strips across it", () => {
+  const html = Figures.draw({ shaded: "4/10", as: "strips" }, null, ["en"]).html;
+  const strips = [...html.matchAll(/<rect class="(part[^"]*)" x="([\d.]+)" y="0" width="([\d.]+)" height="([\d.]+)"/g)];
+  assert.equal(strips.length, 10);
+  assert.equal(strips.filter((one) => one[1] === "part on").length, 4);
+  assert.ok(strips.every((one) => Math.abs(Number(one[3]) * 10 - Number(one[4])) < 0.1), "together a square");
 });

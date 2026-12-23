@@ -50,7 +50,7 @@ solution = { en = ['\(1250 \div 6\) is 208 with a remainder of 2.', 'The bakery 
 [[problem]]
 id = "full-trays"
 level = "stretch"
-form = "cases"
+form = "direct"
 answer = "163"
 unit = { en = "trays" }
 given = { n = 1475, k = 9 }
@@ -66,7 +66,7 @@ solution = { en = ['\(1475 \div 9\) is 163 with a remainder of 8, and 8 muffins 
 [[problem]]
 id = "times-as-long"
 level = "practice"
-form = "compare"
+form = "direct"
 answer = "432"
 unit = { en = "meters" }
 given = { a = 36, b = 12 }
@@ -85,10 +85,11 @@ level = "stretch"
 form = "mistake"
 open = true
 given = { n = 243, k = 8, q = 30 }
+check = 'keep("vans", given.q + 1)'
 text = { en = 'Mia says \({given.n} \div {given.k}\) is {given.q} with a remainder of 3, so the group needs only {given.q} vans. Explain what is wrong with her answer.' }
 work = { en = "Say what happens to the 3 students left over." }
 hints = { en = ["Picture the vans filling up.", "What about the students who do not fit in the full vans?", "Can they walk instead?"] }
-look_for = { en = ["Says the 3 students left over still need a ride, so one more van is needed.", "Gives the number of vans as {given.q} full vans plus one more, and the reason in the context rather than a rule about rounding.", "Accepts a drawing, a sentence or a number sentence that shows the same reasoning."] }
+look_for = { en = ["Says the 3 students left over still need a ride, so {given.q} vans are not enough.", "Says one more van is needed, {kept.vans} vans in all. A drawing or a number sentence that shows this is fine."] }
 
 # The reader judges a made-up story whose answer is the remainder.
 [[problem]]

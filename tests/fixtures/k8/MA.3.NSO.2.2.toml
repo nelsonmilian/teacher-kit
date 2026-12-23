@@ -57,18 +57,15 @@ solution = { en = ['The array shows 6 equal groups with 4 in each.', 'One produc
 [[problem]]
 id = 'split-array'
 level = 'practice'
-form = 'compare'
+form = 'mistake'
 answer = '6 × 2 + 6 × 2'
 show_as = 'math'
 given = { rows = 6, cols = 4 }
 check = 'Sum(Product(given.rows, 2), Product(given.rows, given.cols - 2))'
-cross_check = '''
-let half = given.cols / 2
-Sum(Product(half, given.rows), Product(half, given.rows))
-'''
-trap = 'Sum(Product(given.rows, given.cols), Product(given.rows, 2))'
-text = { en = 'Use the same tray of {given.rows} rows and {given.cols} columns. Split it into two equal parts after column 2. Write the sum of the two products for those parts.' }
+cross_check = 'Sum(Product(2, given.rows), Product(given.cols - 2, given.rows))'
+trap = 'Sum(Product(given.rows, 2), Product(given.rows, 1))'
+text = { en = 'Ari splits the tray of {given.rows} rows and {given.cols} columns (shown as \(6 \times 4\)) into 2 columns and 2 columns, and writes \(6 \times 2 + 6 \times 1\). Write the correct sum of two products for the same tray, keeping the factors and plus sign visible.' }
 figure = { shape = [[0, 0], ['{given.cols}', 0], ['{given.cols}', '{given.rows}'], [0, '{given.rows}']], grid = true }
-work = { en = 'Draw the split and show how the two parts make one array.' }
-hints = { en = ['Both parts still have 6 rows.', 'Each row has 2 seeds on either side of the split.', 'Write a product for each part and add the products.'] }
-solution = { en = ['Two smaller arrays each have 6 rows of 2.', 'The same tray is represented by {}.'] }
+work = { en = 'Split the 4 columns into 2 and 2, and write a product for each part.' }
+hints = { en = ['The tray has 6 rows and 4 columns.', 'Split 4 columns into 2 and 2.', 'Write 6 times 2 plus 6 times 2.'] }
+solution = { en = ['Splitting 4 columns into 2 and 2 keeps all 6 rows of the same 6 × 4 tray.', 'Write {}.'] }

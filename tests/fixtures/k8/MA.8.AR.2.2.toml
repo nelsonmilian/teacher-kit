@@ -1,0 +1,65 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.8.AR.2.2"]
+
+[title]
+en = "Two-step inequalities"
+
+[[problem]]
+id = "shift-scale"
+level = "practice"
+form = "direct"
+answer = "x < 4"
+show_as = "math"
+check = 'isolate("3x-4<8")'
+cross_check = 'P(3, -4).where("<", 8)'
+trap = 'P(3, -4).where(">", 8)'
+text = { en = "Solve \\(3x-4 < 8\\). Write the solution as an inequality for \\(x\\)." }
+work = { en = "Show each operation on both sides, and say whether the sign changes." }
+hints = { en = ["Which operation was done last to \\(x\\)?", "Add 4 to both sides.", "Then divide by 3. Is 3 positive or negative?"] }
+solution = { en = ["Add 4 to both sides: \\(3x < 12\\). Then divide by 3, which is positive, so the sign stays the same.", "The solution is {}."] }
+
+[[problem]]
+id = "grouped"
+level = "stretch"
+form = "backwards"
+answer = "x >= 1/4"
+show_as = "math"
+check = 'isolate("1/2>=-2/3(x-1)")'
+cross_check = 'P(-2/3, 2/3).where("<=", 1/2)'
+trap = 'P(-2/3, 2/3).where(">=", 1/2)'
+text = { en = "Solve \\(\\frac{1}{2} \\ge -\\frac{2}{3}(x-1)\\). Write the solution as an inequality for \\(x\\)." }
+work = { en = "Say what each step does to the sign." }
+hints = { en = ["Divide both sides by \\(-\\frac{2}{3}\\) first.", "What happens to the sign when you divide by a negative number?", "Then add 1 to both sides."] }
+solution = { en = ["Divide both sides by \\(-\\frac{2}{3}\\), which reverses the sign: \\(-\\frac{3}{4} \\le x - 1\\). Then add 1 to both sides.", "The solution is {}."] }
+
+[[problem]]
+id = "sign-mistake"
+level = "practice"
+form = "mistake"
+answer = "x < -3"
+show_as = "math"
+check = 'isolate("5-2x>11")'
+cross_check = 'P(-2, 5).where(">", 11)'
+trap = 'P(-2, 5).where("<", 11)'
+text = { en = "Ana solves \\(5-2x > 11\\) and writes \\(x > -3\\). Test \\(x = 0\\) to see that this is wrong. Then write the correct solution." }
+work = { en = "Put the test number into the original inequality, and say what Ana missed." }
+hints = { en = ["What is \\(5 - 2x\\) when \\(x\\) is 0?", "Is that number greater than 11?", "Ana divided both sides by a negative number. What should happen to the sign?"] }
+solution = { en = ["0 is greater than \\(-3\\), but putting 0 in for \\(x\\) gives 5, which is not greater than 11. Dividing by \\(-2\\) reverses the sign.", "The solution is {}."] }
+
+[[problem]]
+id = "graph-ray"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [-6, 6], step = 1, labels = "all" }
+check = 'keep("x", (7 - 1) / -2)'
+text = { en = "Solve \\(-2x+1 \\le 7\\). Write the solution in symbols, then graph it on the number line." }
+work = { en = "Solve first, then decide between an open and a closed point." }
+hints = { en = ["Subtract 1 from both sides.", "Divide by \\(-2\\). What happens to the sign?", "Is the endpoint itself a solution?"] }
+look_for = { en = ["Solves the inequality and writes it in symbols: \\(x \\ge {kept.x}\\).", "Draws a closed point at {kept.x}.", "Shades the number line to the right of {kept.x}, with the arrow at that end included."] }

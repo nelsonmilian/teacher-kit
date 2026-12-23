@@ -1,0 +1,110 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.6"]
+
+[title]
+en = "Credit finance charges and total amount due"
+
+# Find the monthly finance charge.
+[[problem]]
+id = "monthly-charge"
+level = "practice"
+form = "direct"
+answer = "$18.00"
+show_as = "money"
+response = { kind = "money" }
+given = { balance = 1200, apr = 18 }
+check = '''
+let monthly = given.apr / known(12) / 100
+keep("rate", monthly, "percent")
+money(simple_interest(given.balance, monthly, 1).interest)
+'''
+cross_check = 'money(given.balance * given.apr / (known(12) * 100))'
+trap = 'money(simple_interest(given.balance, given.apr / 100, 1).interest)'
+text = { en = 'A credit card has a balance of ${given.balance} and an annual percentage rate of {given.apr}%. Find the finance charge for one month, using the monthly periodic rate.' }
+work = { en = 'Divide the annual rate by 12 to get the monthly rate, then multiply the balance by that rate.' }
+hints = { en = ['The monthly rate is {kept.rate}, or 18% divided by 12.', 'Multiply $1,200 by 0.015.', 'Use the monthly rate, not the annual rate.'] }
+solution = { en = ['The monthly rate is 18% ÷ 12 = {kept.rate}, and $1,200 × 0.015 = $18.00.', 'The finance charge for one month is {}.'] }
+
+# Find the total amount due.
+[[problem]]
+id = "total-due"
+level = "stretch"
+form = "direct"
+answer = "$816.00"
+show_as = "money"
+response = { kind = "money" }
+given = { balance = 800, apr = 24 }
+check = '''
+let monthly = given.apr / known(12) / 100
+keep("rate", monthly, "percent")
+money(given.balance + simple_interest(given.balance, monthly, 1).interest)
+'''
+cross_check = 'money(given.balance * (1 + given.apr / (known(12) * 100)))'
+trap = 'money(given.balance)'
+text = { en = 'A credit card has a balance of ${given.balance} and an annual percentage rate of {given.apr}%. Find the total amount due for this month, including the finance charge.' }
+work = { en = 'Find the monthly periodic rate, compute the finance charge, and add it to the balance.' }
+hints = { en = ['The monthly rate is {kept.rate}, or 24% divided by 12.', 'The finance charge is $16.00.', 'Add the charge to the balance.'] }
+solution = { en = ['The monthly rate is 24% ÷ 12 = {kept.rate}, so the finance charge is $16.00.', 'The total amount due is {}.'] }
+
+# Correct a charge computed with the annual rate.
+[[problem]]
+id = "charge-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$15.00"
+show_as = "money"
+response = { kind = "money" }
+given = { balance = 1000, apr = 18 }
+check = '''
+let monthly = given.apr / known(12) / 100
+keep("rate", monthly, "percent")
+money(simple_interest(given.balance, monthly, 1).interest)
+'''
+cross_check = 'money(given.balance * given.apr / (known(12) * 100))'
+trap = 'money(simple_interest(given.balance, given.apr / 100, 1).interest)'
+text = { en = 'A credit card has a balance of ${given.balance} and an annual percentage rate of {given.apr}%. A student applies the {given.apr}% annual rate directly and gets a monthly finance charge of $180.00. Find the correct monthly finance charge using the monthly periodic rate.' }
+work = { en = 'Convert the annual percentage rate to a monthly rate before computing the charge.' }
+hints = { en = ['The monthly periodic rate is the annual rate divided by 12.', 'The monthly rate is {kept.rate}.', 'Multiply $1,000 by that monthly rate.'] }
+solution = { en = ['The monthly rate is 18% ÷ 12 = {kept.rate}, and $1,000 × 0.015 = $15.00.', 'The correct monthly finance charge is {}.'] }
+
+# A reader judges estimation and multi-month charges.
+[[problem]]
+id = "estimate-charge"
+level = "stretch"
+form = "direct"
+open = true
+given = { balance = 1480, apr = 18 }
+check = '''
+let monthly = given.apr / known(12) / 100
+keep("rate", monthly, "percent")
+keep("round", rounded(given.balance, 100), "money")
+keep("estimate", rounded(given.balance, 100) * monthly, "money")
+keep("charge", simple_interest(given.balance, monthly, 1).interest, "money")
+keep("off", rounded(given.balance, 100) * monthly - given.balance * monthly, "money")
+'''
+text = { en = 'A credit card has a balance of ${given.balance} and an annual percentage rate of {given.apr}%. Estimate the monthly finance charge by rounding the balance to the nearest hundred dollars. Say how close the estimate is to the exact charge, and explain how the charge changes if the balance is not paid in full and the next month is computed on the remaining balance.' }
+work = { en = 'Find the monthly rate, estimate the charge, compare it with the exact charge, and describe the next month on the remaining balance.' }
+hints = { en = ['The monthly rate is {kept.rate}.', 'The exact monthly charge is {kept.charge}.', 'If the balance is not paid in full, next month the charge is computed on the new remaining balance, not the original balance.'] }
+look_for = { en = ['Finds the monthly periodic rate {kept.rate} and estimates the charge from a balance of {kept.round} as {kept.estimate}.', 'Compares the estimate with the exact charge {kept.charge} and says that it is {kept.off} too high.', 'Explains that an unpaid balance carries to the next month and the next finance charge is computed on the remaining balance.'] }
+
+[[problem]]
+id = "model-credit"
+level = "challenge"
+form = "cases"
+open = true
+given = { balance = 2000, apr = 24 }
+check = '''
+let monthly = given.apr / known(12) / 100
+keep("rate", monthly, "percent")
+keep("charge", simple_interest(given.balance, monthly, 1).interest, "money")
+'''
+text = { en = 'A credit card has a balance of ${given.balance} and an annual percentage rate of {given.apr}%. Describe how the monthly periodic rate relates to the annual percentage rate, compute the first month finance charge, and explain how a spreadsheet could track the balance and charges over several months.' }
+work = { en = 'Relate the monthly and annual rates, compute the first charge, and describe a month-by-month spreadsheet.' }
+hints = { en = ['The monthly rate is {kept.rate}.', 'The first month finance charge is {kept.charge}.', 'Each row of a spreadsheet can apply the monthly rate to the previous balance and subtract the payment.'] }
+look_for = { en = ['Explains that the monthly periodic rate is the annual percentage rate divided by the number of months in a year, here {kept.rate}.', 'Computes the first month finance charge as {kept.charge}.', 'Describes a spreadsheet that applies the monthly rate to the remaining balance each month and records the new balance.'] }

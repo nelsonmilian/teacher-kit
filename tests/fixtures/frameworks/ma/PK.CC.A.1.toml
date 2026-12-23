@@ -1,0 +1,44 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-ma.frameworks-math-2017" = ["PK.CC.A.1"]
+
+[title]
+en = "Saying number names aloud in context"
+
+[[problem]]
+id = "shells-aloud"
+level = "practice"
+form = "direct"
+open = true
+figure = { objects = 5, as = "star", row = 5, alt = { en = "Five stars lined up in a row." } }
+text = { en = "Point to each star and say the number names aloud in order from 1 to 5." }
+work = { en = "Listen as the child says each number name while touching one star at a time." }
+hints = { en = ["Start at the left star and say one.", "Say the next number name as your finger moves to each star.", "Stop when you reach the last star."] }
+look_for = { en = ["Says the number sequence one, two, three, four, five clearly in the standard order.", "Matches one spoken number name to each pointed star without skipping or repeating."] }
+
+[[problem]]
+id = "snacks-table"
+level = "practice"
+form = "cases"
+open = true
+figure = { objects = 4, as = "apple", row = 4, alt = { en = "Four apples in a row for snack time." } }
+text = { en = "Four friends are sitting at the snack table. Count the apples aloud to check if there is one apple for each friend, then say which number name comes next if one more friend joins the table." }
+work = { en = "Ask the child to count aloud from 1 to 4 and then say the next number name for the second case." }
+hints = { en = ["Touch each apple as you count aloud: one, two, three, four.", "Compare your final number to four friends.", "If one more friend joins, what number comes right after four?"] }
+look_for = { en = ["Counts aloud from one to four in order while pointing to the apples, matching the four friends.", "Says five as the next spoken number name in the case where one more friend joins."] }
+
+[[problem]]
+id = "skipped-four"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { objects = 5, as = "duck", row = 5, alt = { en = "Five ducks in a row." } }
+text = { en = "Bear counted the ducks aloud and said: \"one, two, three, five!\" Help Bear count the ducks again and say which number name Bear skipped." }
+work = { en = "Invite the child to repeat the count aloud and notice the missing number name." }
+hints = { en = ["Count slowly after three.", "What number comes right after three?", "Count all five ducks from one to five."] }
+look_for = { en = ["Identifies that Bear skipped the number name four between three and five.", "Counts all five ducks aloud in the correct order: one, two, three, four, five."] }

@@ -1,0 +1,74 @@
+format_version = 2
+checker = "dsl"
+quartiles = "exclusive"
+example = false
+grade = 6
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["6.SP.5.c"]
+
+[title]
+en = "Summarizing numerical data sets: center, MAD, and IQR"
+
+[[problem]]
+id = "mean-laps"
+level = "practice"
+form = "direct"
+answer = "6.5"
+show_as = "decimal"
+given = { laps = [4, 6, 7, 9] }
+check = 'mean(given.laps)'
+cross_check = 'sum(given.laps) / len(given.laps)'
+trap = 'sum(given.laps)'
+text = { en = "Four runners completed {given.laps} laps around the track. What is the mean number of laps?" }
+work = { en = "Add the lap counts and divide by the number of runners." }
+hints = { en = ["Find the total number of laps first.", "Divide the total by 4.", "26 divided by 4 is 6.5."] }
+solution = { en = ["The total is 26 laps across 4 runners.", "The mean is {} laps."] }
+
+[[problem]]
+id = "mad-scores"
+level = "practice"
+form = "direct"
+answer = "1.5"
+show_as = "decimal"
+given = { scores = [2, 4, 4, 4, 5, 5, 7, 9] }
+check = 'mad(given.scores)'
+cross_check = 'Data(given.scores).mad()'
+trap = 'Data(given.scores).range()'
+text = { en = "Eight quiz scores are {given.scores}. Find the mean absolute deviation (MAD) of the scores." }
+work = { en = "Find the mean first, then average the absolute distance of each score from the mean." }
+hints = { en = ["The mean of the eight scores is 5.", "Distances from 5 are 3, 1, 1, 1, 0, 0, 2, 4.", "Divide the sum of distances (12) by 8."] }
+solution = { en = ["The absolute deviations from mean 5 sum to 12; 12 ÷ 8 = 1.5.", "The MAD is {}."] }
+
+[[problem]]
+id = "iqr-odd"
+level = "practice"
+form = "mistake"
+answer = "8"
+given = { vals = [2, 4, 6, 8, 10, 12, 14] }
+figure = { box_plot = [2, 4, 8, 12, 14], scale = [0, 16], step = 2, title = "Data spread", alt = { en = "Box plot from 2 to 14 with median 8 and quartiles 4 and 12." } }
+check = 'Data(given.vals).iqr()'
+cross_check = 'figure.box_plot[3] - figure.box_plot[1]'
+trap = 'median([8, 10, 12, 14]) - median([2, 4, 6, 8])'
+text = { en = "For the ordered data {given.vals} shown in the box plot, Sam included the overall median 8 in both halves and reported an exclusive IQR of 6. Find the true interquartile range (IQR) using the exclusive quartile method (excluding the overall median from the lower and upper halves)." }
+work = { en = "Find Q1 as the median of the lower half and Q3 as the median of the upper half, then subtract Q3 − Q1." }
+hints = { en = ["The overall median is 8; exclude it from both halves.", "Lower half is [2, 4, 6] so Q1 = 4; upper half is [10, 12, 14] so Q3 = 12.", "Subtract Q3 − Q1 (do not subtract max − min)."] }
+solution = { en = ["Using exclusive halves, Q1 = 4 and Q3 = 12, so IQR = 12 − 4 = 8.", "The interquartile range is {}."] }
+
+[[problem]]
+id = "spread-choice"
+level = "stretch"
+form = "compare"
+open = true
+given = { mins = [5, 6, 6, 7, 7, 8, 31] }
+check = '''
+keep("mean", Data(given.mins).mean())
+keep("median", Data(given.mins).median())
+keep("iqr", Data(given.mins).iqr())
+keep("range", Data(given.mins).range())
+'''
+text = { en = "For the bus wait times {given.mins}, explain whether the median and IQR or the mean and range better represent typical waits and spread." }
+work = { en = "Compare the typical values with the outlier and state which center and spread pair resists extreme values." }
+hints = { en = ["Six of the seven wait times are between 5 and 8 minutes.", "Does 10 minutes sound close to most riders?", "Compare the IQR to the full range."] }
+look_for = { en = ["Identifies the median ({kept.median} minutes) and IQR ({kept.iqr} minutes) as better summaries for typical riders than the mean ({kept.mean} minutes).", "Explains that the outlier 31 pulls the mean upward and widens the range to {kept.range} minutes."] }

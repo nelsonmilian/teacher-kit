@@ -199,8 +199,12 @@ def framework(book, mapping=None):
         "source": {"document": source["document"], "url": source["url"], "pdf": source.get("pdf", "")},
         "grades": list(bands), "gradeNames": bands, "strands": domains,
         # A card's title is its cluster's name, or its domain's where the framework's wording stays off the page.
-        "standards": {code: one["name"] if text else domains.get(one["domain"], "") or bands[one["band"]] for code, one in clusters.items()},
-        "details": {code: {"grade": one["band"], "strand": one["domain"], "code": shown[code], "description": one["text"] if text else "",
+        "standards": {code: (one["name"] if text else domains.get(one["domain"], "") or bands[one["band"]]) or shown[code]
+                      for code, one in clusters.items()},
+        "details": {code: {"grade": one["band"], "strand": one["domain"], "code": shown[code],
+                           "key": code if code in book.clusters_by_code else min(members[code]),
+                           "authored": code in book.clusters_by_code,
+                           "description": one["text"] if text else "",
                            **({"link": link(one["url"])} if one["url"] else {})} for code, one in clusters.items()},
         "benchmarks": benchmarks, "topics": used, "access": access,
         # Every practice, each once: one the catalog gives a level or a course belongs to that level's map (grade).
@@ -217,10 +221,10 @@ def framework(book, mapping=None):
     return out
 
 
-def data(mapping=None, frameworks=None):
+def data(mapping=None, frameworks=None, standards_dir=None):
     """The map's data: each framework's map, in the order the kit lists them. mapping: Florida's benchmark-to-topic
     mapping in place of the one on disk."""
-    books = [lookup.catalog(one) for one in (frameworks or lookup.installed())]
+    books = [lookup.catalog(one, standards_dir) for one in (frameworks or lookup.installed(standards_dir))]
     return {"frameworks": [framework(book, mapping if book.id == lookup.FLORIDA else None) for book in books]}
 
 
@@ -258,9 +262,9 @@ BODY = """<div class="map-wrap">
 </aside>"""
 
 
-def build(mapping=None, fragment=False, frameworks=None):
+def build(mapping=None, fragment=False, frameworks=None, standards_dir=None):
     """Return the map page as text."""
-    payload = data(mapping, frameworks)
+    payload = data(mapping, frameworks, standards_dir=standards_dir)
     css = (WEB / "map.css").read_text(encoding="utf-8")
     script = code_safe((WEB / "map.js").read_text(encoding="utf-8"))
     head = "\n".join([

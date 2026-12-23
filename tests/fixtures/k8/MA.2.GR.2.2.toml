@@ -26,21 +26,24 @@ work = { en = 'Write the sides you added.' }
 hints = { en = ['Perimeter is the distance all the way around.', 'Add all three sides.', '8 and 6 make 14. Add 11 more.'] }
 solution = { en = ['\({given.a} + {given.b} + {given.c}\).', 'The perimeter is {} cm.'] }
 
-# A rectangle: the two sides with no label count too.
+# A rectangle: find the missing side length from the perimeter and one side.
 [[problem]]
 id = 'rectangle'
 level = 'practice'
 form = 'missing'
-answer = '26'
-given = { long = 9, short = 4 }
-check = 'polygon_perimeter([given.long, given.short, given.long, given.short])'
-cross_check = '2 * given.long + 2 * given.short'
-trap = 'given.long + given.short'
-text = { en = 'A rectangle is {given.long} cm long and {given.short} cm wide. Only two of its sides are labeled. Find its perimeter.' }
+answer = '4'
+given = { perimeter = 26, long = 9 }
+check = '''
+let s = (given.perimeter - 2 * given.long) / 2
+if polygon_perimeter([given.long, s, given.long, s]) == given.perimeter { s } else { -1 }
+'''
+cross_check = 'given.perimeter / 2 - given.long'
+trap = 'given.perimeter - 2 * given.long'
+text = { en = 'A rectangle has a perimeter of {given.perimeter} cm and is {given.long} cm long. Find its missing width.' }
 unit = { en = 'cm' }
-work = { en = 'Label the other two sides first.' }
-hints = { en = ['A rectangle has four sides.', 'Opposite sides are the same length.', 'Add 9, 4, 9 and 4.'] }
-solution = { en = ['The sides are {given.long}, {given.short}, {given.long} and {given.short}.', 'The perimeter is {} cm.'] }
+work = { en = 'Label the two long sides first, then find what is left for the two short sides.' }
+hints = { en = ['Opposite sides of a rectangle are equal, so the two long sides are each {given.long} cm.', 'Take both long sides away from {given.perimeter} cm.', 'Split what is left equally between the two short sides.'] }
+solution = { en = ['The two long sides add to \(2 \times {given.long} = 18\) cm, leaving \(26 - 18 = 8\) cm for the two short sides.', 'Half of 8 is 4, so the missing width is {} cm.'] }
 
 # A square: one label stands for four sides.
 [[problem]]

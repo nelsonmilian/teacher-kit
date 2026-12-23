@@ -20,9 +20,9 @@ given = { w = 60, a = 25 }
 check = 'keep("other", given.w - given.a)'
 figure = { geometry = [{ point = "O", at = [0, 0] }, { point = "A", at = [5, 0] }, { point = "C", from = "O", turn = 25, far = 4 }, { point = "B", from = "O", turn = 60, far = 5 }, { segment = "OA" }, { segment = "OC" }, { segment = "OB" }, { angle = "AOC", label = "25°", arcs = 1 }, { angle = "COB", label = "?", arcs = 2 }] }
 text = { en = 'A \({given.w}^\circ\) angle is cut into two angles. One of them is \({given.a}^\circ\). Write an equation with a letter for the other angle, then find its measure.' }
-work = { en = "Write the equation, then solve it, and say what the answer means for the picture." }
+work = { en = "Write the equation, then solve it." }
 hints = { en = ["The two small angles together make the whole angle.", "Write the small angle you know plus the unknown angle equal to the whole angle.", "What number added to 25 makes 60?"] }
-look_for = { en = ["Writes an equation with a letter that shows the parts adding to the whole, such as {given.a} + x = {given.w}.", "Finds the other angle to be {kept.other} degrees, a whole number, and checks that it fits the picture.", "Accepts an equivalent equation, such as {given.w} - {given.a} = x."] }
+look_for = { en = ["Writes an equation with a letter that shows the parts adding to the whole, such as {given.a} + x = {given.w}.", "Finds the other angle to be {kept.other} degrees.", "Accepts an equivalent equation, such as {given.w} - {given.a} = x."] }
 
 # A right angle cut in two.
 [[problem]]

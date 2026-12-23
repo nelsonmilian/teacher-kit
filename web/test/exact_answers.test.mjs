@@ -3,9 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const K = createRequire(import.meta.url)("../core.js");
-const wasm = await loadMathEngineWasm();
+import { K, wasm, reportToKitResults } from "./helpers.mjs";
+const G = createRequire(import.meta.url)("../grader.js");
 const checked = (problem) => reportToKitResults(wasm.checkPackJson({checker:"dsl", langs:["en"], problem:[problem]}))[0];
 
 const problems = [
@@ -57,7 +56,7 @@ test("a correct key does not hide a false numerical step", () => {
     const result = checked({id:"q", text:{en:"What is 2 + 2?"}, check:"2+2", answer:"4", solution:{en:[step, "{}"]}});
     assert.ok(result.ok, result.notes.join(" "));
     assert.equal(result.doubts.length, Number(wrong), "engine " + line);
-    assert.equal(K.typedWrong(step).length, Number(wrong), "page " + line);
+    assert.equal(wasm.typedWrong(step).length, Number(wrong), "page " + line);
   }
 });
 
@@ -211,11 +210,11 @@ test("a superscript in a checked π power has the same meaning on the key and at
   const stated = (answer) => checked({id:"q", text:{en:"Square π."}, check:"PI^2", answer, show_as:"math"}).ok;
   for (const answer of ["π²","π^2","\\pi^2","\\pi^{2}"]) {
     assert.equal(stated(answer),true,answer);
-    assert.equal(K.gradeTyped(item,answer),"right",answer);
+    assert.equal(G.gradeTyped(item,answer),"right",answer);
   }
   for (const answer of ["π³","π²³","π²0","π^20","π^3²","9.87","π ²"]) {
     assert.equal(stated(answer),false,answer);
-    assert.equal(K.gradeTyped(item,answer),"notYet",answer);
+    assert.equal(G.gradeTyped(item,answer),"notYet",answer);
   }
 });
 
@@ -238,7 +237,7 @@ test("a checked exact key accepts the same written numbers at the keyboard", () 
     const result = checked({...p, check});
     assert.ok(result.ok, result.notes.join(" "));
     for (const typed of [...right, ...wrong]) {
-      assert.equal(K.gradeTyped(p, typed, {result}), right.includes(typed) ? "right" : "notYet",
+      assert.equal(G.gradeTyped(p, typed, {result}), right.includes(typed) ? "right" : "notYet",
         answer + " graded " + typed);
     }
   }
@@ -335,7 +334,7 @@ test("intervals, claims, exact tuples, sets, logic, relations, mixed LaTeX and e
     const result = checked({ ...c.problem, check: c.check });
     assert.ok(result.ok, c.name + ": " + result.notes.join("; "));
     for (const [typed, expected] of c.grades) {
-      assert.equal(K.gradeTyped(c.problem, typed, { result }), expected, c.name + " graded " + typed);
+      assert.equal(G.gradeTyped(c.problem, typed, { result }), expected, c.name + " graded " + typed);
     }
   }
   // Non-polynomial rational quotient must still be rejected under response = expanded.

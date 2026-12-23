@@ -283,18 +283,70 @@ impl TrapField {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EquationForm {
+    Product,
+    SlopeIntercept,
+    Proportional,
+    PointSlope,
+    CenterRadius,
+}
+
+impl EquationForm {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Product => "product",
+            Self::SlopeIntercept => "slope_intercept",
+            Self::Proportional => "proportional",
+            Self::PointSlope => "point_slope",
+            Self::CenterRadius => "center_radius",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EquationSide {
+    Left,
+    Right,
+}
+
+impl EquationSide {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Left => "left",
+            Self::Right => "right",
+        }
+    }
+}
+
 /// The form a student must supply, independently of the key's display style.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Response {
+    Integer {},
     Mixed {},
     Scientific { figures: Option<u8> },
     Expanded {},
     Factored {},
     Isolated { variable: char },
+    Equation {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        form: Option<EquationForm>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        variable: Option<char>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        side: Option<EquationSide>,
+    },
     Decimal {},
     Money {},
-    Fraction { denominator: Option<u64>, simplified: Option<bool> },
+    Fraction {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        denominator: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        simplified: Option<bool>,
+    },
     List {},
     Set {},
 }
@@ -318,6 +370,7 @@ pub struct ProblemSpec {
     pub hints: Option<LangListMap>,
     pub solution: Option<LangListMap>,
     pub work: Option<LangMap>,
+    pub work_rows: Option<u32>,
     pub steps: Option<LangListMap>,
     pub key_steps: Option<LangListMap>,
     pub look_for: Option<LangListMap>,
@@ -348,6 +401,7 @@ pub struct ProblemSpec {
 pub struct Pack {
     pub checker: Option<CheckerKind>,
     pub letters: Option<Letters>,
+    pub quartiles: Option<String>,
     pub langs: Option<Vec<String>>,
     pub default_lang: Option<String>,
     pub grade: Option<Grade>,
@@ -376,7 +430,45 @@ pub struct Pack {
     pub chapter: Vec<JsonValue>,
 }
 
+/// The top-level keys `pack_file.py --json` and `lesson_plan.py --json` carry beside `Pack` for version checking and
+/// plan prose checks. Any other unknown key (including citations and free-text standards) is refused on the CLI boundary.
+pub const CLI_META: [&str; 3] = ["version", "versions", "lines"];
+
+/// Additional top-level keys attached only by `build_page.py` / `lesson_plan.py --plan-page` for page rendering.
+pub const PAGE_META: [&str; 8] = [
+    "citations", "standard", "dsl_verified", "written_in", "for", "on_screen", "sheets", "visuals",
+];
+
 impl Pack {
+    /// Read a pack or plan JSON emitted by `pack_file.py --json` or `lesson_plan.py --json`: strip only `CLI_META`,
+    /// returning a plan's `lines` alongside the strictly validated `Pack`.
+    pub fn from_cli_json(mut raw: JsonValue) -> Result<(Self, Option<JsonValue>), serde_json::Error> {
+        let lines = raw.get("lines").cloned();
+        if let Some(fields) = raw.as_object_mut() {
+            for key in CLI_META {
+                fields.remove(key);
+            }
+        }
+        Ok((Self::from_loaded_json(raw)?, lines))
+    }
+
+    /// Read a page or plan JSON handed to WASM `check_pack_json`: strip `CLI_META`, `PAGE_META`, known plan layout
+    /// names (`editorial`/`guide`/`edition`), and rendered `layout.css_text`, then validate strictly.
+    pub fn from_page_json(mut raw: JsonValue) -> Result<(Self, Option<JsonValue>), serde_json::Error> {
+        let lines = raw.get("lines").cloned();
+        if let Some(fields) = raw.as_object_mut() {
+            for key in CLI_META.into_iter().chain(PAGE_META) {
+                fields.remove(key);
+            }
+            if fields.get("layout").and_then(JsonValue::as_str).is_some_and(|s| crate::verify::is_plan_layout(s)) {
+                fields.remove("layout");
+            } else if let Some(layout) = fields.get_mut("layout").and_then(JsonValue::as_object_mut) {
+                layout.remove("css_text");
+            }
+        }
+        Ok((Self::from_loaded_json(raw)?, lines))
+    }
+
     /// Python has already filled and validated the pictures. Retain their sources only on
     /// this internal JSON path, leaving the authored TOML schema and serialized pack alone.
     pub fn from_loaded_json(mut raw: JsonValue) -> Result<Self, serde_json::Error> {

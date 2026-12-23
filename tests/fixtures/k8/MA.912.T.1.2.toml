@@ -1,0 +1,103 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.1.2"]
+
+[title]
+en = "Right triangles and the Pythagorean Theorem"
+
+# Find a hypotenuse from two legs.
+[[problem]]
+id = "hypotenuse-direct"
+level = "practice"
+form = "direct"
+answer = "10"
+unit = { en = "cm" }
+given = { a = 6, b = 8 }
+check = 'hypotenuse(given.a, given.b)'
+cross_check = 'root(given.a^2 + given.b^2, 2)'
+trap = 'given.a + given.b'
+text = { en = 'A right triangle has legs {given.a} cm and {given.b} cm. Find the length of the hypotenuse in centimeters.' }
+work = { en = 'Square each leg, add the squares, then take the positive square root.' }
+hints = { en = ['The Pythagorean Theorem says \(a^2 + b^2 = c^2\).', 'Square the legs: 6² + 8² = 36 + 64 = 100.', 'Take the positive square root of 100.'] }
+solution = { en = ['The squares of the legs add to 36 + 64 = 100.', 'The hypotenuse is {} cm.'] }
+
+# Correct a diagonal found by adding the sides.
+[[problem]]
+id = "diagonal-mistake"
+level = "stretch"
+form = "mistake"
+answer = "15"
+unit = { en = "in" }
+given = { width = 12, height = 9 }
+check = 'hypotenuse(given.width, given.height)'
+cross_check = 'dist(Point(0, 0), Point(given.width, given.height))'
+trap = 'given.width + given.height'
+text = { en = 'A rectangular screen is {given.width} inches wide and {given.height} inches tall. A student adds the two lengths and gets 21 inches for the diagonal. Find the correct length of the diagonal in inches.' }
+work = { en = 'Sketch the screen and its diagonal. What kind of triangle do you see?' }
+hints = { en = ['The width, the height and the diagonal form a right triangle.', 'The diagonal is the hypotenuse, so square 12 and 9 and add.', 'Take the positive square root of 225.'] }
+solution = { en = ['The diagonal is the hypotenuse of a right triangle with legs 12 and 9, and 144 + 81 = 225.', 'The diagonal is {} inches.'] }
+
+# Use a tangent ratio, then the Pythagorean Theorem.
+[[problem]]
+id = "ratio-missing"
+level = "stretch"
+form = "missing"
+answer = "26"
+unit = { en = "cm" }
+given = { adj = 24, t = "5/12" }
+figure = { geometry = [{ point = "A", at = [0, 0] }, { point = "C", at = [24, 0] }, { point = "B", at = [24, 10] }, { segment = "AC", label = "24 cm" }, { segment = "BC" }, { segment = "AB", label = "?" }, { right = "ACB" }] }
+check = 'hypotenuse(given.adj, given.adj * given.t)'
+cross_check = 'root(given.adj^2 * (1 + given.t^2), 2)'
+trap = 'given.adj * given.t'
+text = { en = 'Triangle ABC has a right angle at C. AC is {given.adj} cm and tan A = {given.t}. Fill in the blank: AB = \(\square\) cm.' }
+work = { en = 'Use the tangent of A to find BC, then find AB.' }
+hints = { en = ['Tangent is opposite over adjacent. For angle A, the opposite side is BC and the adjacent side is AC.', 'BC = 24 × 5/12 = 10.', 'Use the Pythagorean Theorem with legs 24 and 10.'] }
+solution = { en = ['tan A = BC/AC, so BC = 24 × 5/12 = 10.', 'AB is the hypotenuse, and 576 + 100 = 676, so AB is {} cm.'] }
+
+# A reader judges an explanation of the three ratios.
+[[problem]]
+id = "explain-ratio"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain how to choose sine, cosine, or tangent for a named acute angle in a right triangle. Explain why the opposite and adjacent sides depend on which acute angle is named.' }
+work = { en = 'Name each ratio and explain how the chosen angle determines opposite and adjacent.' }
+hints = { en = ['Sine uses opposite over hypotenuse.', 'Cosine uses adjacent over hypotenuse.', 'Tangent uses opposite over adjacent, and the named angle decides which leg is opposite.'] }
+look_for = { en = ['States sine = opposite/hypotenuse, cosine = adjacent/hypotenuse, and tangent = opposite/adjacent for the named acute angle.', 'Explains that opposite and adjacent swap when the other acute angle is named.', 'Connects the ratios to similar right triangles so the ratio does not depend on triangle size.'] }
+
+# A reader judges a height found with sine.
+[[problem]]
+id = "solve-trig-angle"
+level = "stretch"
+form = "cases"
+open = true
+given = { length = 10, angle = 60 }
+check = '''
+keep("height", given.length * sin(given.angle))
+keep("about", rounded(given.length * sin(given.angle), 0.1), "decimal")
+'''
+text = { en = 'A ladder of length {given.length} feet leans against a wall at an angle of {given.angle}° with the ground. Find the height the ladder reaches on the wall, explain which trigonometric ratio you use, and say which angle mode a calculator needs.' }
+work = { en = 'Choose the ratio that relates the given angle, the ladder length, and the height, then solve and explain the angle mode.' }
+hints = { en = ['The ladder is the hypotenuse and the wall height is opposite the given angle.', 'Use sine: opposite = hypotenuse × sin(angle).', 'Set the calculator to degrees before evaluating sin(60°).'] }
+look_for = { en = ['Identifies the ladder as the hypotenuse and the wall height as opposite the given angle.', 'Uses the sine ratio to find the height, {kept.height} feet, or about {kept.about} feet.', 'States that the calculator must be in degree mode.'] }
+
+# A reader judges a ramp model.
+[[problem]]
+id = "model-right-triangle"
+level = "challenge"
+form = "cases"
+open = true
+given = { run = 12, angle = 4 }
+check = '''
+keep("rise", rounded(given.run * tan(given.angle), 0.01), "decimal")
+keep("ramp", rounded(given.run / cos(given.angle), 0.01), "decimal")
+'''
+text = { en = 'A wheelchair ramp rises at an angle of {given.angle}° and has a horizontal run of {given.run} feet. Write and solve a right-triangle problem for the ramp length or height, and explain which trigonometric ratio and which angle mode you use.' }
+work = { en = 'Model the ramp as a right triangle, choose a trigonometric ratio, and solve with a stated angle mode.' }
+hints = { en = ['The horizontal run is adjacent to the given angle.', 'Use tangent for the rise or cosine for the ramp length.', 'State that the angle is in degrees and round only at the end if an approximation is asked.'] }
+look_for = { en = ['Models the ramp as a right triangle with the given run and angle.', 'Uses tangent for the height, about {kept.rise} feet, or cosine for the ramp length, about {kept.ramp} feet.', 'States the angle mode as degrees and rounds only at the end if needed.'] }

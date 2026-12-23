@@ -1,0 +1,75 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.B.1"]
+
+[title]
+en = "Joining and separating in stories"
+
+[[problem]]
+id = "join-apples"
+level = "practice"
+form = "direct"
+open = true
+figure = { objects = [3, 2], as = ["apple", "apple"] }
+[problem.text]
+en = "There are 3 apples and 2 more apples. How many apples are there in all?"
+[problem.work]
+en = "Act out the story with the child and ask how many apples there are in all."
+[problem.hints]
+en = ["Start with the 3 apples.", "Count on 2 more apples.", "Say the total number of apples."]
+[problem.look_for]
+en = ["Acts out joining the two groups of apples.", "Says there are five apples in all."]
+
+[[problem]]
+id = "separate-cookies"
+level = "practice"
+form = "missing"
+open = true
+figure = { objects = 6, as = "cookie" }
+[problem.key_figure]
+objects = 6
+as = "cookie"
+crossed = 2
+[problem.text]
+en = "There are 6 cookies. A child eats 2. How many cookies are left?"
+[problem.work]
+en = "Ask the child to cross out the cookies that were eaten and count the ones left."
+[problem.hints]
+en = ["Cross out the 2 cookies that were eaten.", "Count the cookies that are left.", "Say how many cookies are left."]
+[problem.look_for]
+en = ["Crosses out two cookies and counts the rest.", "Says there are four cookies left."]
+
+[[problem]]
+id = "story-mistake"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { objects = [4, 3], as = ["car", "car"] }
+[problem.text]
+en = "A child has 4 cars and gets 3 more. The child says there are 6. How many cars are there?"
+[problem.work]
+en = "Ask the child to act out the story with the cars and find the total."
+[problem.hints]
+en = ["Start with the 4 cars.", "Count on the 3 new cars.", "Check the total by counting all the cars."]
+[problem.look_for]
+en = ["Says there are seven cars, not six.", "Counts on from four to find seven."]
+
+[[problem]]
+id = "more-left"
+level = "challenge"
+form = "compare"
+open = true
+figure = { objects = [8, 4], as = ["cookie", "cookie"] }
+[problem.text]
+en = "The first plate has 8 cookies. The second plate has 4. A child eats 2 cookies from the first plate. Which plate has more now?"
+[problem.work]
+en = "Ask the child to act out eating 2 cookies from the first plate and compare the plates."
+[problem.hints]
+en = ["Take 2 cookies away from the first plate.", "Count the cookies left on each plate.", "Compare the two numbers."]
+[problem.look_for]
+en = ["Takes two away from eight to get six.", "Says the first plate still has more cookies."]

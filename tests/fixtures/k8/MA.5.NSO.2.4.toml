@@ -77,7 +77,7 @@ level = "practice"
 form = "direct"
 open = true
 given = { a = "6.1", b = "4.8" }
-text = { en = 'Without multiplying exactly, tell whether \({given.a} \times {given.b}\) is closer to 24, 30 or 36. Explain how rounding led you to your choice.' }
+text = { en = 'Without multiplying exactly, tell whether \({given.a} \times {given.b}\) is closer to 24, 30 or 36. Explain how rounding led you to your choice, and tell whether you rounded each number up or down.' }
 work = { en = "Round each factor and say what you multiplied." }
 hints = { en = ["Round each factor to a whole number.", "Multiply the two rounded numbers.", "Compare your estimate with the three choices."] }
-look_for = { en = ["Rounds {given.a} and {given.b} to whole numbers and multiplies them to get an estimate.", "Chooses 30 and says why: both factors are close to whole numbers, one a little over and one a little under.", "Accepts any reasonable rounding (for example to the nearest half) if the reasoning is clear and the choice matches it."] }
+look_for = { en = ["Rounds {given.a} and {given.b} and multiplies the rounded numbers. Whole numbers or another sensible rounding, such as to the nearest half, are both fine.", "Tells for each number whether it was rounded up or down.", "Chooses 30 and says that the estimate is 30 or is closer to it than to the other two."] }

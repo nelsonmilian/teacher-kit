@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1050" width="2400" height="1050">
+  <rect width="2400" height="1050" fill="#F1EDE5"/>
+  <g stroke="#9C5A3C" stroke-width="9" stroke-linejoin="round">
+    <path d="M380 860 H1233.3 V220 Z" fill="#9C5A3C" fill-opacity=".10"/>
+    <path d="M380 860 H948.9 V433.3 Z" fill="#9C5A3C" fill-opacity=".16"/>
+    <path d="M380 860 H664.4 V646.7 Z" fill="#9C5A3C" fill-opacity=".26"/>
+  </g>
+  <path d="M520 860 A140 140 0 0 0 492 776" fill="none" stroke="#161614" stroke-width="8"/>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#161614">
+    <text x="560" y="830" font-size="84" font-style="italic">θ</text>
+    <g text-anchor="middle">
+      <text x="1800" y="410" font-size="104" font-style="italic" fill="#6B665D">same angle,</text>
+      <text x="1800" y="525" font-size="104" font-style="italic" fill="#6B665D">same ratio</text>
+    </g>
+    <line x1="1685" y1="595" x2="1915" y2="595" stroke="#9C5A3C" stroke-width="5"/>
+    <text x="1800" y="705" font-size="92" text-anchor="middle" fill="#9C5A3C">3/5 = 6/10 = 9/15</text>
+  </g>
+</svg>

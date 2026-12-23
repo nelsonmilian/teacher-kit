@@ -25,7 +25,7 @@ if third == given.c && fourth == given.d { arith_seq(given.a, step, given.x - gi
 '''
 cross_check = "given.a + (given.b - given.a) * (given.x - given.start)"
 trap = "given.a + (given.b - given.a) * given.x"
-text = { en = "A pattern starts {given.a}, {given.b}, {given.c}, {given.d}, ... Write a rule for the pattern as an expression in x, where x = {given.start}, 1, 2, 3, ... Write the rule in the work space. Then use your rule to find the term of the pattern when x = {given.x}." }
+text = { en = "A pattern starts {given.a}, {given.b}, {given.c}, {given.d}, ... Write a rule for the pattern as an expression in x, where x = {given.start}, 2, 3, 4, ... Write the rule in the work space. Then use your rule to find the term of the pattern when x = {given.x}." }
 work = { en = "Check your rule by putting in x = 1, 2, 3, 4 and comparing with the pattern." }
 hints = { en = ["How much does the pattern go up each time?", "Put x = 1 in a rule that adds that amount each time. What do you get?", "What must be added to make the first term come out right?"] }
 solution = { en = ["The pattern goes up by 2 each time. The first term goes with x = 1, so the rule is 2 times x plus 4.", "The term when x = 20 is {}."] }
@@ -103,7 +103,7 @@ open = true
 text = { en = "The pattern 6, 8, 10, 12, ... can be written as \\(4 + 2x\\), where x = 1, 2, 3, 4, ... Write a different expression for the same pattern, and say what x stands for and which numbers x takes." }
 work = { en = "Write your expression, the starting value of x, and the first four terms it gives." }
 hints = { en = ["The expression can start x at a different number.", "If x starts at 0, what number goes with 2x to give 6?", "Test your expression with each of the first four values of x."] }
-look_for = { en = ["The expression has one or two operations and gives each of 6, 8, 10 and 12 for the starting values the student states, for example \\(6 + 2x\\) with x starting at 0, or \\(2x\\) with x starting at 3.", "The student names the starting value of x, since the same expression needs a different starting value for a different rule.", "Accept any correct rule with its starting value, and ask the student to put each x in to show every term."] }
+look_for = { en = ['The expression has one or two operations and gives each of 6, 8, 10 and 12 for the starting values the student states, for example \(6 + 2x\) with x starting at 0, or \(2x\) with x starting at 3.', "Says what x stands for, such as the place of a number in the pattern, or how many 2s are added to the first number.", "Says which numbers x takes, starting value included, since the same expression needs a different starting value for a different rule.", "Accept any correct rule with its starting value, and ask the student to put each x in to show every term."] }
 
 [[problem]]
 id = "test-rule"
@@ -113,4 +113,4 @@ open = true
 text = { en = "Kim writes \\(2x + 6\\), where x = 1, 2, 3, ..., for the pattern 6, 8, 10, 12, ... Test her rule with the first four values of x. Does it fit, and what would fix it?" }
 work = { en = "Put in each value of x and write what you get next to the pattern." }
 hints = { en = ["Put x = 1 in her rule.", "Compare that with the first term, 6.", "Change the rule, or the starting value, so that the first term comes out right."] }
-look_for = { en = ["The student puts x = 1, 2, 3 and 4 into the rule, finds that every term it gives is 2 more than the pattern's, and sees that it does not fit.", "The student fixes the rule by changing the constant, to 4 + 2x, or by starting x at 0, to give 6 + 2x.", "The fix is checked against every term, and any correct rule with its starting value is accepted."] }
+look_for = { en = ["The student puts x = 1, 2, 3 and 4 into the rule, finds that every term it gives is 2 more than the pattern's, and sees that it does not fit.", "The student fixes the rule by changing the constant, to 4 + 2x, or by starting x at 0, to give 6 + 2x.", "Any correct rule with its starting value is accepted. Checking the fixed rule against the pattern is good, not needed."] }

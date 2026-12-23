@@ -68,13 +68,15 @@ level = "challenge"
 form = "always"
 open = true
 given = { l = "3/4", w = "1/2", u = "1/4" }
-check = """
+check = '''
+keep("long", given.l / given.u, "integer")
+keep("wide", given.w / given.u, "integer")
 keep("squares", (given.l / given.u) * (given.w / given.u), "integer")
 keep("each", given.u * given.u, "fraction")
 keep("area", given.l * given.w, "fraction")
-"""
+'''
 figure = { shape = [[0, 0], [6, 0], [6, 4], [0, 4]], sides = ["{given.l} ft", "{given.w} ft", "", ""] }
 text = { en = "A rectangle is {given.l} foot long and {given.w} foot wide. Tile it with squares that are {given.u} foot on a side. Count the squares, find what part of a square foot each one covers, and show that the area is the same as {given.l} times {given.w}." }
 work = { en = "Draw the rectangle, mark the squares, and write the area in square feet." }
 hints = { en = ["How many squares of this size fit along the length?", "How many fit along the width?", "Each square is a fourth of a foot on each side."] }
-look_for = { en = ["Draws a rectangle tiled with squares {given.u} foot on a side, with no gaps or overlaps.", "Counts {kept.squares} squares and says each one is {kept.each} of a square foot.", "Connects the count to the product {given.l} times {given.w} and gets the same area, {kept.area} square foot, with the unit in words."] }
+look_for = { en = ["Tiles the rectangle with squares {given.u} foot on a side: {kept.long} along the length and {kept.wide} along the width, with no gaps or overlaps. A drawing or a clear description is fine.", "Counts {kept.squares} squares and says each one is {kept.each} of a square foot.", "Shows that the squares together and the product {given.l} times {given.w} give the same area, {kept.area} square foot."] }

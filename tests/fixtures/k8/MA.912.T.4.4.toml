@@ -1,0 +1,48 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.4.4"]
+
+[title]
+en = "Identifying special polar curves"
+
+[[problem]]
+id = "identify-rose"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 3 }
+text = { en = "Identify the curve r = 4 cos({given.n}θ), state how many petals it has, explain how the coefficient {given.n} determines the petal count, and say where the petals point." }
+work = { en = "Match the equation to the rose family and use the odd/even petal rule." }
+hints = { en = ["The equation has the form r = a cos(nθ).", "For odd n, a rose has n petals.", "A petal points where cos(3θ) = 1."] }
+look_for = { en = ["Identifies the curve as a rose curve with 3 petals.", "Explains that for odd n the number of petals is n, not 2n.", "Says that the petals have length 4 and point along θ = 0, 2π/3 and 4π/3, evenly spaced."] }
+
+[[problem]]
+id = "limacon-loop"
+level = "stretch"
+form = "mistake"
+open = true
+given = { a = 2, b = 3 }
+text = { en = "A student says r = {given.a} + {given.b} cos θ is a circle because it is a polar equation with a constant term. Identify the curve, state whether it has an inner loop, and explain how the constants decide the shape." }
+work = { en = "Compare |a| and |b| for a limacon and decide whether an inner loop appears." }
+hints = { en = ["The equation has the form r = a + b cos θ.", "When |b| > |a|, the limacon has an inner loop.", "Here |3| > |2|."] }
+look_for = { en = ["Identifies the curve as a limacon with an inner loop.", "Explains that |b| > |a| produces the inner loop.", "Explains that r = 3 cos θ alone is a circle, and that adding 2 to every value of r changes its shape."] }
+
+[[problem]]
+id = "circle-polar-graph"
+level = "stretch"
+form = "cases"
+open = true
+figure = { polar = 5 }
+key_figure = { polar = 5, curves = [{ r = "4 sin(θ)" }] }
+check = '''
+keep("radius", 4 / 2)
+'''
+text = { en = 'Identify and graph r = 4 sin θ. Use a rectangular equation to find the center and the radius. Then say what the graph does for θ from π to 2π.' }
+work = { en = 'Multiply both sides by r, then replace r² and r sin θ.' }
+hints = { en = ['r² = 4r sin θ becomes x² + y² = 4y.', 'Complete the square in y.', 'From π to 2π, sin θ is negative.'] }
+look_for = { en = ['Gets x² + (y − 2)² = 4.', 'Identifies and draws a circle with center (0, 2) in rectangular coordinates and radius {kept.radius}.', 'Says that θ from 0 to π draws the whole circle. From π to 2π, r is negative and the same circle is traced again.'] }

@@ -180,7 +180,14 @@ impl Value {
             Value::Poly(p) => Some(p.format_latex()),
             Value::Multi(p)=>Some(p.format(true)),
             Value::Algebraic(f)=>Some(f.format()),
-            Value::Fraction(f)=>Some(f.format()),
+            Value::Fraction(f) => {
+                if f.bottom.degree() == 0 && f.top.degree() == 0 {
+                    let p = f.as_polynomial().ok()?;
+                    Some(p.coefficient("").format_latex(show_as == Some(ShowAs::Mixed)))
+                } else {
+                    Some(f.format())
+                }
+            }
             Value::Comparison(c)=>Some(c.format(true)),
             Value::Factored(p)=>Some(p.format(true)),
             Value::Formula(s) => Some(s.clone()),
@@ -401,7 +408,14 @@ impl Value {
             Value::Poly(p) => Ok(p.to_string()),
             Value::Multi(p)=>Ok(p.format(false)),
             Value::Algebraic(f)=>Ok(f.format()),
-            Value::Fraction(f)=>Ok(f.format()),
+            Value::Fraction(f) => {
+                if f.bottom.degree() == 0 && f.top.degree() == 0 {
+                    let p = f.as_polynomial()?;
+                    Value::Rational(p.coefficient("")).format_as(show_as)
+                } else {
+                    Ok(f.format())
+                }
+            }
             Value::Comparison(c)=>Ok(c.format(false)),
             Value::Factored(p)=>Ok(p.format(false)),
             Value::Matrix(m) => Ok(m.to_string()),
@@ -446,6 +460,9 @@ impl Value {
         match self {
             Value::Poly(p) => Some(crate::Sparse::from_poly(p).format_decimal(tex)),
             Value::Multi(p) => Some(p.format_decimal(tex)),
+            Value::Fraction(f) if f.bottom.degree() == 0 && f.top.degree() > 0 => {
+                f.as_polynomial().ok().map(|p| p.format_decimal(tex))
+            }
             Value::Comparison(c) => Some(c.format_decimal(tex)),
             _ => None,
         }
@@ -500,7 +517,14 @@ impl Value {
             Value::Region(s)=>Ok(s.format(true)),
             Value::Multi(p)=>Ok(p.format(true)),
             Value::Algebraic(f)=>Ok(f.format()),
-            Value::Fraction(f)=>Ok(f.format()),
+            Value::Fraction(f) => {
+                if f.bottom.degree() == 0 && f.top.degree() == 0 {
+                    let p = f.as_polynomial()?;
+                    Value::Rational(p.coefficient("")).format_latex(show_as)
+                } else {
+                    Ok(f.format())
+                }
+            }
             Value::Comparison(c)=>Ok(c.format(true)),
             Value::Factored(p)=>Ok(p.format(true)),
             Value::Interval(iv) => Ok(iv.format_latex()),
@@ -566,7 +590,7 @@ impl Value {
     }
 }
 
-fn fraction_str_to_latex(s: &str) -> String {
+pub(crate) fn fraction_str_to_latex(s: &str) -> String {
     let trimmed = s.trim();
     let (neg, rest) = if let Some(r) = trimmed.strip_prefix('-') {
         ("-", r)
@@ -601,7 +625,14 @@ impl fmt::Display for Value {
             Value::Poly(p) => write!(f, "{p}"),
             Value::Multi(p)=>write!(f,"{p}"),
             Value::Algebraic(v)=>f.write_str(&v.format()),
-            Value::Fraction(v)=>f.write_str(&v.format()),
+            Value::Fraction(v) => {
+                if v.bottom.degree() == 0 && v.top.degree() == 0 {
+                    if let Ok(p) = v.as_polynomial() {
+                        return write!(f, "{}", p.coefficient(""));
+                    }
+                }
+                f.write_str(&v.format())
+            }
             Value::Comparison(c)=>f.write_str(&c.format(false)),
             Value::Factored(p)=>f.write_str(&p.format(false)),
             Value::Matrix(m) => write!(f, "{m}"),

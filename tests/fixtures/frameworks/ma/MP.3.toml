@@ -1,0 +1,45 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 7
+langs = ["en"]
+
+[cite]
+"us-ma.frameworks-math-2017" = ["MP.3"]
+
+[title]
+en = "Constructing arguments and critiquing reasoning"
+
+[[problem]]
+id = "justify-even"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Make a mathematical argument explaining why the sum of any two odd whole numbers is always even. Use a diagram, pairs, or algebra to support your claim." }
+work = { en = "Show your argument with a drawing, words, or algebra." }
+hints = { en = ["How can you write any odd number as pairs plus one leftover?", "Put two odd groups together and pair the two single leftovers.", "In algebra, try adding two odd expressions such as (2a + 1) and (2b + 1)."] }
+look_for = { en = ["Represents two arbitrary odd numbers (using pairs plus one leftover or algebraic form), not just one numeric example.", "Demonstrates that combining the two leftovers creates an exact pair, yielding an even total."] }
+
+[[problem]]
+id = "flawed-fraction"
+level = "practice"
+form = "mistake"
+open = true
+given = { a = "2/3", b = "3/4", wrong = "5/7" }
+check = 'keep("sum", F(given.a) + F(given.b))'
+text = { en = "Lia claims that {given.a} + {given.b} = {given.wrong} because \"you add the tops and add the bottoms.\" Critique Lia's reasoning with a clear mathematical explanation and a size comparison." }
+work = { en = "Compare Lia's sum to one whole and compare the true sum to one whole, then explain the role of denominators." }
+hints = { en = ["Compare each addend to one half.", "So is the true sum greater than one whole or less than one whole?", "Why must fractions share a common denominator before adding?"] }
+look_for = { en = ["Shows {given.a} + {given.b} must exceed one whole (since both exceed half), whereas {given.wrong} is less than one whole, disproving Lia's sum.", "Explains that adding denominators changes the size of the parts instead of counting common parts to get {kept.sum}."] }
+
+[[problem]]
+id = "always-bigger"
+level = "stretch"
+form = "always"
+open = true
+given = { start = 8 }
+check = 'keep("prod", given.start * F("1/2"))'
+text = { en = "Devon says, \"Multiplying a positive number by another number always makes a larger product.\" Test the claim by multiplying {given.start} by different numbers. Decide whether Devon's claim is true or false, and support your decision with a specific example and reasoning." }
+work = { en = "Test different kinds of factors, and explain what you find." }
+hints = { en = ["Multiply {given.start} by a number between 0 and 1.", "Compare the product to {given.start}.", "State clearly when multiplying makes a positive number smaller."] }
+look_for = { en = ["States that Devon's claim is false and gives a concrete counterexample such as {given.start} × 1/2 = {kept.prod}, which is less than {given.start}.", "Explains that multiplying a positive number by a factor less than one produces a smaller result."] }

@@ -1,0 +1,91 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.41(c)(11)(D)"]
+
+[title]
+en = "Volume formulas for cones, spheres, and cylinders"
+
+[[problem]]
+id = "geom-cone-volume"
+level = "practice"
+form = "direct"
+answer = "15π"
+show_as = "math"
+unit = { en = "cu cm" }
+given = { r = 3, h = 5 }
+check = 'cone_volume(given.r, given.h)'
+cross_check = 'PI * given.r^2 * given.h / known(3)'
+trap = 'cylinder_volume(given.r, given.h)'
+text = { en = "Find the exact volume of a cone with radius {given.r} cm and height {given.h} cm." }
+work = { en = "Use the cone volume formula with the given radius and height." }
+hints = { en = ["A cone is one-third of a cylinder with the same base and height.", "Compute π(3²)(5) = 45π for the matching cylinder.", "Divide 45π by 3."] }
+solution = { en = ["V = (1/3)π(3²)(5) = (1/3)(45π) = 15π.", "The exact volume is {} cu cm."] }
+
+[[problem]]
+id = "geom-sphere-volume"
+level = "practice"
+form = "direct"
+answer = "288π"
+show_as = "math"
+unit = { en = "cu in" }
+given = { r = 6 }
+check = 'sphere_volume(given.r)'
+cross_check = 'known(4) / known(3) * PI * given.r^3'
+trap = 'cylinder_volume(given.r, given.r)'
+text = { en = "Find the exact volume of a sphere with radius {given.r} in." }
+work = { en = "Use the sphere volume formula with the given radius." }
+hints = { en = ["Cube the radius: 6³ = 216.", "Multiply by 4/3: (4/3)(216) = 288.", "Keep π exact and write cubic inches."] }
+solution = { en = ["V = (4/3)π(6³) = (4/3)(216)π = 288π.", "The exact volume is {} cu in."] }
+
+[[problem]]
+id = "geom-cone-mistake"
+level = "stretch"
+form = "mistake"
+answer = "8π"
+show_as = "math"
+unit = { en = "cu cm" }
+given = { r = 2, h = 6 }
+check = 'cone_volume(given.r, given.h)'
+cross_check = 'PI * given.r^2 * given.h / known(3)'
+trap = 'cylinder_volume(given.r, given.h)'
+text = { en = "Mia used the cylinder formula πr²h and got 24π cu cm for a cone of radius {given.r} cm and height {given.h} cm. Find the exact cone volume in terms of pi." }
+work = { en = "Use one-third of the cylinder volume with the same radius and height." }
+hints = { en = ["The cylinder volume is π(2²)(6) = 24π.", "A cone has one-third of that volume.", "Compute 24π ÷ 3."] }
+solution = { en = ["V = (1/3)π(2²)(6) = 8π.", "The exact cone volume is {} cu cm."] }
+
+[[problem]]
+id = "geom-compare-volume"
+level = "stretch"
+form = "compare"
+answer = "16π"
+show_as = "math"
+unit = { en = "cu cm" }
+given = { r = 2, h = 6 }
+check = 'cylinder_volume(given.r, given.h) - cone_volume(given.r, given.h)'
+cross_check = 'PI * given.r^2 * given.h - PI * given.r^2 * given.h / known(3)'
+trap = 'cylinder_volume(given.r, given.h) + cone_volume(given.r, given.h)'
+text = { en = "Compare a cylinder (radius {given.r} cm, height {given.h} cm) and a cone (radius {given.r} cm, height {given.h} cm): how much greater is the cylinder's exact volume?" }
+work = { en = "Find the exact cylinder volume and cone volume, then subtract." }
+hints = { en = ["Cylinder volume is π(2²)(6) = 24π.", "Cone volume is one-third of 24π = 8π.", "Subtract 24π − 8π."] }
+solution = { en = ["24π − 8π = 16π.", "The cylinder's volume is {} cu cm greater."] }
+
+[[problem]]
+id = "geom-volume-explain"
+level = "stretch"
+form = "cases"
+open = true
+given = { r = 3, h = 5 }
+check = '''
+keep("cyl", cylinder_volume(given.r, given.h))
+keep("cone", cone_volume(given.r, given.h))
+keep("sphere", sphere_volume(given.r))
+'''
+text = { en = "Show how the cone volume formula compares with the formula for a cylinder with the same base and height, and contrast both with the sphere volume formula. Use radius {given.r} and height {given.h} to support your explanation." }
+work = { en = "Find all three volumes, then compare the formulas." }
+hints = { en = ["Compare the cone and cylinder with the same base and height.", "For radius 3, the cylinder volume is {kept.cyl} and the cone volume is {kept.cone}.", "The sphere formula is V = (4/3)πr³, giving {kept.sphere} for radius 3."] }
+look_for = { en = ["Explains that a cone with the same base and height as a cylinder has one-third its volume, matching {kept.cone} vs {kept.cyl} cu units.", "Contrasts the sphere formula (4/3)πr³ with the cylinder and cone formulas, using the radius-3 sphere volume {kept.sphere} cu units."] }

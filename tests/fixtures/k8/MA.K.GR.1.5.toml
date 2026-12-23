@@ -16,12 +16,12 @@ id = "two-triangles"
 level = "practice"
 form = "direct"
 open = true
-figure = { shape = [[0, 0], [1, 0], [1, 2], [0, 2]] }
+figure = { shape = [[0, 0], [1, 0], [1, 2], [0, 2]], alt = { en = "A rectangle, taller than it is wide." } }
 key_figure = { shape = [[0, 0], [1, 0], [1, 2], [0, 2]], dashed = [[0, 0, 1, 2, ""]] }
 text = { en = "Two triangles can make this rectangle. Draw a line inside it to show where the two triangles fit." }
 work = { en = "Draw one straight line from corner to corner." }
 hints = { en = ["Look at the four corners of the rectangle.", "A triangle has three corners.", "Try a line from one corner to the corner across from it."] }
-look_for = { en = ["Draws one straight line from a corner to the opposite corner, leaving two triangles that cover the rectangle with no gap or overlap.", "Accepts either diagonal, and accepts a child who cuts out or lays two paper triangles on the rectangle instead of drawing."] }
+look_for = { en = ["Draws one straight line from a corner to the corner across from it, either way, so that two triangles cover the rectangle with no gap or overlap. Two paper triangles laid on the rectangle count too.", "The line goes all the way into both corners, so each part has three corners."] }
 
 # Pieces of different kinds: a rectangle and a triangle.
 [[problem]]
@@ -29,12 +29,12 @@ id = "house"
 level = "practice"
 form = "cases"
 open = true
-figure = { shape = [[0, 0], [2, 0], [2, 1], [1, 2], [0, 1]] }
+figure = { shape = [[0, 0], [2, 0], [2, 1], [1, 2], [0, 1]], alt = { en = "A house: a rectangle with a pointed roof on top, all in one outline." } }
 key_figure = { shape = [[0, 0], [2, 0], [2, 1], [1, 2], [0, 1]], dashed = [[0, 1, 2, 1, ""]] }
 text = { en = "This house is made of one rectangle and one triangle. Draw a line to show where the rectangle ends and the triangle begins." }
 work = { en = "Draw the line, then color the rectangle and the triangle two different colors." }
 hints = { en = ["Find the flat floor and the straight walls.", "Which part has four corners?", "Which part is the pointed roof?"] }
-look_for = { en = ["Draws a straight line across the house where the walls end, leaving a rectangle below and a triangle above.", "Names or colors the two parts as a rectangle and a triangle, or says how many corners each has.", "Pieces cover the house with no gap and no overlap."] }
+look_for = { en = ["Draws one straight line across the house, from the top of one wall to the top of the other, with the rectangle below it and the triangle above it.", "The line goes all the way across, so the two parts cover the house with no gap or overlap."] }
 
 # More than one arrangement can be correct.
 [[problem]]
@@ -42,12 +42,12 @@ id = "other-way"
 level = "stretch"
 form = "mistake"
 open = true
-figure = { shape = [[0, 0], [2, 0], [2, 2], [0, 2]], dashed = [[0, 0, 2, 2, ""]] }
+figure = { shape = [[0, 0], [2, 0], [2, 2], [0, 2]], dashed = [[0, 0, 2, 2, ""]], alt = { en = "A square with Leo's dashed line inside it, from the bottom left corner to the top right corner." } }
 key_figure = { shape = [[0, 0], [2, 0], [2, 2], [0, 2]], dashed = [[2, 0, 0, 2, ""]] }
 text = { en = "Leo says there is only one way to make this square from two triangles. Show him a different way." }
 work = { en = "Draw a different line inside a new square, or cut and place paper triangles." }
 hints = { en = ["Leo's line goes from the bottom left to the top right.", "Which other corners can a line join?", "Try the other pair of opposite corners."] }
-look_for = { en = ["Shows a different line, the diagonal between the other two corners, that also leaves two triangles covering the square.", "Says or shows that the square is covered the same way by either diagonal, so more than one arrangement works.", "Pieces cover the square with no gap and no overlap."] }
+look_for = { en = ["Shows the line that joins the other two corners, from the bottom right to the top left, or lays two paper triangles that way.", "The two triangles cover the whole square with no gap or overlap.", "Anything the child says about the two triangles is true, such as that they are the same size. Saying that one is bigger is not. Nothing has to be said."] }
 
 # Squares into a rectangle.
 [[problem]]
@@ -55,9 +55,9 @@ id = "squares"
 level = "stretch"
 form = "pattern"
 open = true
-figure = { shape = [[0, 0], [2, 0], [2, 1], [0, 1]] }
+figure = { shape = [[0, 0], [2, 0], [2, 1], [0, 1]], alt = { en = "A rectangle twice as wide as it is tall." } }
 key_figure = { shape = [[0, 0], [2, 0], [2, 1], [0, 1]], dashed = [[1, 0, 1, 1, ""]] }
 text = { en = "This rectangle can be made from two squares. Draw a line to show where the two squares fit." }
 work = { en = "Draw one straight line from top to bottom." }
 hints = { en = ["A square has four sides the same length.", "How tall is the rectangle?", "Make a square that is as wide as the rectangle is tall."] }
-look_for = { en = ["Draws a straight line from top to bottom, halfway across, leaving two squares that cover the rectangle with no gap or overlap.", "Says the two parts are squares because all their sides are the same length, or counts the grid squares in each."] }
+look_for = { en = ["Draws one straight line from top to bottom, halfway across.", "Each part is a square, as wide as it is tall, and the two cover the rectangle with no gap or overlap."] }

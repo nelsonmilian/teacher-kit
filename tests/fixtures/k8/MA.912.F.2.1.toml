@@ -1,0 +1,43 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.2.1"]
+
+[title]
+en = "Effects of single transformations on functions"
+
+[[problem]]
+id = "quadratic-shifts"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'Let \(f(x) = x^{ 2 }\). How does the graph of \(g(x) = f(x - 3)\) differ from the graph of f? How does the graph of \(h(x) = f(x) + 2\) differ from the graph of f? Give the vertex of each new graph, and explain how each equation shows the change.' }
+work = { en = 'Work on g and h one at a time. Test a few points if you are not sure.' }
+hints = { en = ['g(x) is 0 where x - 3 is 0.', 'h adds 2 to every output of f.', 'Follow the vertex (0, 0) in each case.'] }
+look_for = { en = ['Says that g is f shifted right 3 units, with vertex (3, 0).', 'Says that h is f shifted up 2 units, with vertex (0, 2).', 'Explains that x must be 3 greater to give the same output, so g moves right and not left, and that adding 2 to every output moves h up.'] }
+
+[[problem]]
+id = "reflect-stretch"
+level = "practice"
+form = "mistake"
+open = true
+text = { en = 'A student says the graph of \(g(x) = -2|x|\) is the graph of \(f(x) = |x|\) shifted down 2 because of the -2. Identify the correct effects on the graph, including any reflection, stretch, vertex and direction the graph opens, and explain the student’s error.' }
+work = { en = 'Make a short table of values for f and g, then compare the graphs.' }
+hints = { en = ['A negative multiplier outside the function reflects the graph over the x-axis.', 'A factor of 2 outside the function stretches the graph vertically.', 'A vertical shift would add or subtract a number after the absolute value.'] }
+look_for = { en = ['States that the negative sign reflects the graph over the x-axis and the factor 2 stretches it vertically by a factor of 2.', 'States that the vertex stays at the origin and the graph opens downward, with slopes of 2 and -2 on its two branches.', 'Explains that -2 multiplies the outputs and does not subtract 2 from them, so the graph is not shifted down 2.'] }
+
+[[problem]]
+id = "table-horizontal"
+level = "stretch"
+form = "cases"
+open = true
+given = { x1 = 0, x2 = 1, x3 = 2, x4 = 3, f1 = 1, f2 = 3, f3 = 5, f4 = 7, g1 = 1, g2 = 5, g3 = 9, g4 = 13 }
+figure = { table = [["x", "{given.x1}", "{given.x2}", "{given.x3}", "{given.x4}"], ["f(x)", "{given.f1}", "{given.f2}", "{given.f3}", "{given.f4}"], ["g(x)", "{given.g1}", "{given.g2}", "{given.g3}", "{given.g4}"]], headers = "left" }
+text = { en = 'The table gives values of \(f(x) = 2x + 1\) and of \(g(x) = f(2x)\). Describe the effect of replacing x with 2x on the table and on the graph, compare the output of g at x = 1 with the output of f at x = 2, and state whether this is a horizontal or vertical change.' }
+work = { en = 'Match each output of g to the input of f that produces it, then describe how the graph changes.' }
+hints = { en = ['For each column, g(x) equals f(2x).', 'The output 5 is at x = 1 in g and at x = 2 in f.', 'Multiplying the input by 2 compresses the graph horizontally toward the y-axis.'] }
+look_for = { en = ['Explains that each output of g at x equals the output of f at 2x, so the table compresses horizontally.', 'Compares g(1) = 5 with f(2) = 5 and states that the graph is compressed toward the y-axis by a factor of 1/2.', 'Identifies the change as horizontal, not a vertical stretch, and explains that the y-values keep the same heights while the x-values are halved.'] }

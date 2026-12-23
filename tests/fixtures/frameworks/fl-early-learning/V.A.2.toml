@@ -1,0 +1,67 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.A.2"]
+
+[title]
+en = "Counting aloud in order"
+
+[[problem]]
+id = "count-to-31"
+level = "practice"
+form = "direct"
+open = true
+[problem.text]
+en = "Count aloud from 1 to 31."
+[problem.work]
+en = "Ask the child to count aloud from one to thirty-one without help."
+[problem.hints]
+en = ["Say each number in order.", "After 19 comes 20.", "Keep going until you say 31."]
+[problem.look_for]
+en = ["Counts aloud from 1 to 31 in order.", "Says each number once with no skips."]
+
+[[problem]]
+id = "after-19"
+level = "practice"
+form = "missing"
+open = true
+[problem.text]
+en = "What number comes after 19? After 29?"
+[problem.work]
+en = "Ask the child to say the number that comes right after each number."
+[problem.hints]
+en = ["Count on from 19.", "After 19 comes 20.", "After 29 comes 30."]
+[problem.look_for]
+en = ["Says twenty comes after nineteen and thirty comes after twenty-nine.", "Counts on one from each starting number."]
+
+[[problem]]
+id = "count-from-18"
+level = "stretch"
+form = "direct"
+open = true
+[problem.text]
+en = "Start at 18 and count aloud to 31."
+[problem.work]
+en = "Ask the child to start at eighteen and count aloud to thirty-one without help."
+[problem.hints]
+en = ["Start at 18.", "After 19 comes 20.", "Keep going until you say 31."]
+[problem.look_for]
+en = ["Starts at 18 and counts aloud to 31 in order.", "Says each number once with no skips."]
+
+[[problem]]
+id = "count-mistake"
+level = "challenge"
+form = "mistake"
+open = true
+[problem.text]
+en = "A child counts 27, 28, 30, 31. Which number was skipped?"
+[problem.work]
+en = "Say the count aloud to the child and ask which number is missing."
+[problem.hints]
+en = ["Say the numbers in order together.", "Listen for the gap between 28 and 30.", "The missing number is one more than 28."]
+[problem.look_for]
+en = ["Says twenty-nine was skipped.", "Counts from twenty-seven to thirty-one to show the order."]

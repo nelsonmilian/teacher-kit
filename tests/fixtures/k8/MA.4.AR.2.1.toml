@@ -88,4 +88,4 @@ keep("right", given.a - given.b - given.b - given.b - given.b)
 text = { en = 'Explain why "\({given.a} \div {given.b} = {given.a} - {given.b} - {given.b} - {given.b} - {given.b}\)" is false.' }
 work = { en = "Write what each side equals and compare them." }
 hints = { en = ["What does the left side equal?", "What does the right side equal?", "What does the equal sign say about the two sides?"] }
-look_for = { en = ["Says the left side is {kept.left} and the right side is {kept.right}.", "Says the equation is false because the two sides are not the same amount.", "Accepts a correct reason in the child's own words, with the two values compared."] }
+look_for = { en = ["Finds that the left side is {kept.left} and the right side is {kept.right}.", "Says the equation is false because the two sides are not the same amount."] }

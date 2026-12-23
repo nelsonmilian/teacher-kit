@@ -14,13 +14,27 @@ en = "Opposite directions: elevations, temperatures and balances"
 id = "dive"
 level = "practice"
 form = "direct"
+answer = "10, -8"
+given = { up = 10, down = 8 }
+check = '[0 + given.up, 0 - given.down]'
+cross_check = '[given.up, given.down * (0 - 1)]'
+trap = '[max(given.up, given.down), min(given.up, given.down)]'
+text = { en = 'Jasmine is on a cruise. One elevation is {given.up} feet above sea level and another is {given.down} feet below sea level. Write each elevation as a signed number, with sea level as 0. Write the elevation above sea level first, then the elevation below sea level, separated by a comma. Write only the two numbers, without units.' }
+work = { en = "Above sea level is positive and below sea level is negative. Write both signed numbers in order." }
+hints = { en = ["Above sea level is positive and below is negative.", "The elevation above sea level is 10. What sign does the elevation below sea level need?", "Write the elevation above sea level first, then the elevation below sea level."] }
+solution = { en = ['Above sea level is \(+10\) and below sea level is \(-8\).', 'The elevations are {}.'] }
+
+[[problem]]
+id = "dive-lower"
+level = "practice"
+form = "direct"
 answer = "-8"
 unit = { en = "ft" }
 given = { up = 10, down = 8 }
 check = 'min(given.up, 0 - given.down)'
 cross_check = 'if given.up < 0 - given.down { given.up } else { 0 - given.down }'
 trap = 'min(given.up, given.down)'
-text = { en = 'Jasmine is on a cruise. One elevation is {given.up} feet above sea level and another is {given.down} feet below sea level. Write each elevation as a signed number, with sea level as 0. Which one is lower? Give that elevation as a signed number.' }
+text = { en = 'Jasmine is on a cruise. One elevation is {given.up} feet above sea level and another is {given.down} feet below sea level. Which one is lower? Give that elevation as a signed number.' }
 work = { en = "Write each elevation as a signed number, then decide which is farther down." }
 hints = { en = ["Above sea level is positive and below is negative.", "The first elevation is 10. What sign does the second one need?", "The lower elevation is the number farther down the number line."] }
 solution = { en = ['Above sea level is \(+10\) and below sea level is \(-8\).', 'The lower elevation is {} feet.'] }

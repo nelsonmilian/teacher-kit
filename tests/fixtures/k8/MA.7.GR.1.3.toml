@@ -36,11 +36,11 @@ given = { r = 6, pi = "3.14" }
 check = 'proportion(1, given.pi, 2 * given.r)'
 cross_check = '2 * given.pi * given.r'
 trap = 'proportion(1, given.pi, given.r)'
-text = { en = 'A circular rug has a radius of {given.r} ft. Kai multiplies {given.pi} by the radius and says the distance around the rug is 18.84 ft. Use {given.pi} for \\(\\pi\\) and find the circumference the correct way.' }
+text = { en = 'A circular rug has a radius of {given.r} ft. Kai multiplies {given.pi} by the radius and says the distance around the rug is 18.84 ft. Use {given.pi} for \(\pi\) and find the circumference the correct way.' }
 unit = { en = "ft" }
 work = { en = "Find the diameter first, then use the circumference formula." }
 hints = { en = ["The circumference formula uses the diameter, which is across the whole circle.", "How is the diameter related to the radius?", "Multiply the diameter by the constant you were given."] }
-solution = { en = ['The diameter is twice the radius, 12 ft, and the circumference is \\(\\pi\\) times the diameter.', "The circumference is {} ft."] }
+solution = { en = ['The diameter is twice the radius, 12 ft, and the circumference is \(\pi\) times the diameter.', "The circumference is {} ft."] }
 
 # Finding the constant of proportionality from measurements.
 [[problem]]
@@ -84,11 +84,11 @@ given = { d = 28, pi = "22/7" }
 check = 'proportion(1, given.pi, given.d)'
 cross_check = 'given.pi * given.d'
 trap = 'proportion(1, given.pi, given.d / 2)'
-text = { en = 'A bicycle wheel has a diameter of {given.d} inches. Use {given.pi} for \\(\\pi\\). How far does the bicycle move in one full turn of the wheel?' }
+text = { en = 'A bicycle wheel has a diameter of {given.d} inches. Use {given.pi} for \(\pi\). How far does the bicycle move in one full turn of the wheel?' }
 unit = { en = "inches" }
 work = { en = "One full turn rolls out one circumference." }
 hints = { en = ["The bike moves one circumference for each turn.", "Is the {given.d} a radius or a diameter?", "Multiply the diameter by the constant you were given."] }
-solution = { en = ['One turn rolls out one circumference, \\(\\pi\\) times the diameter.', "The bicycle moves {} inches in one turn."] }
+solution = { en = ['One turn rolls out one circumference, \(\pi\) times the diameter.', "The bicycle moves {} inches in one turn."] }
 
 # Exploration: measure and compare, which a reader judges.
 [[problem]]

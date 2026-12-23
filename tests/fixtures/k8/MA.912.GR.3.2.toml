@@ -1,0 +1,110 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.3.2"]
+
+[title]
+en = "Classifying and justifying figures on the coordinate plane"
+
+# Classify a quadrilateral with four equal sides.
+[[problem]]
+id = "classify-rhombus"
+level = "practice"
+form = "direct"
+answer = "rhombus"
+show_as = "text"
+given = { x1 = 0, y1 = 0, x2 = 5, y2 = 0, x3 = 8, y3 = 4, x4 = 3, y4 = 4 }
+check = '''
+let p = [Point(given.x1, given.y1), Point(given.x2, given.y2), Point(given.x3, given.y3), Point(given.x4, given.y4)]
+let s = Shape(p)
+if s.name == "rhombus" && dist(p[0], p[1]) == dist(p[1], p[2]) && dist(p[1], p[2]) == dist(p[2], p[3]) && dist(p[2], p[3]) == dist(p[3], p[0]) { "rhombus" } else { s.name }
+'''
+cross_check = '''
+let p = [Point(given.x1, given.y1), Point(given.x2, given.y2), Point(given.x3, given.y3), Point(given.x4, given.y4)]
+let equal = dist(p[0], p[1]) == dist(p[1], p[2]) && dist(p[1], p[2]) == dist(p[2], p[3]) && dist(p[2], p[3]) == dist(p[3], p[0])
+if equal && dist(p[0], p[2]) != dist(p[1], p[3]) { "rhombus" } else { "other" }
+'''
+trap = 'if Shape([Point(given.x1, given.y1), Point(given.x2, given.y2), Point(given.x3, given.y3), Point(given.x4, given.y4)]).name == "rhombus" { "square" } else { "rhombus" }'
+text = { en = 'The quadrilateral has vertices \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), \(({given.x3}, {given.y3})\) and \(({given.x4}, {given.y4})\). Classify it as specifically as possible. Answer square, rectangle, rhombus or parallelogram.' }
+work = { en = 'Find all four side lengths and check whether any angle is a right angle.' }
+hints = { en = ['Each side is 5 units long.', 'The sides are all congruent, so it is at least a rhombus.', 'Compare the slopes of two adjacent sides. Are the sides perpendicular?'] }
+solution = { en = ['All four sides are congruent, and the angles are not right angles.', 'The quadrilateral is a {}.'] }
+
+# Classify a triangle by its side lengths.
+[[problem]]
+id = "classify-triangle"
+level = "practice"
+form = "missing"
+answer = "isosceles"
+show_as = "text"
+given = { x1 = 0, y1 = 0, x2 = 6, y2 = 0, x3 = 3, y3 = 4 }
+check = '''
+let a = dist(Point(given.x1, given.y1), Point(given.x2, given.y2))
+let b = dist(Point(given.x2, given.y2), Point(given.x3, given.y3))
+let c = dist(Point(given.x3, given.y3), Point(given.x1, given.y1))
+triangle_class(a, b, c)
+'''
+cross_check = 'if dist(Point(given.x1, given.y1), Point(given.x3, given.y3)) == dist(Point(given.x2, given.y2), Point(given.x3, given.y3)) && dist(Point(given.x1, given.y1), Point(given.x2, given.y2)) != dist(Point(given.x1, given.y1), Point(given.x3, given.y3)) { "isosceles" } else { "other" }'
+trap = 'if dist(Point(given.x1, given.y1), Point(given.x2, given.y2)) > 0 { "equilateral" } else { "isosceles" }'
+text = { en = 'A triangle has vertices \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\) and \(({given.x3}, {given.y3})\). Fill in the blank with its most specific classification, equilateral, isosceles or scalene: \(\square\).' }
+work = { en = 'Find the three side lengths and compare them.' }
+hints = { en = ['The base from (0, 0) to (6, 0) is 6 units long.', 'The other two sides are each 5 units long.', 'Two sides are congruent and the third is different.'] }
+solution = { en = ['Two sides are each 5 units long and the base is 6 units long.', 'The triangle is {}.'] }
+
+# Classify a point as inside, on or outside a circle.
+[[problem]]
+id = "point-on-circle"
+level = "stretch"
+form = "mistake"
+answer = "on"
+show_as = "text"
+given = { cx = 1, cy = 2, r = 5, px = 4, py = 6 }
+check = '''
+let d = dist(Point(given.cx, given.cy), Point(given.px, given.py))
+if point_on_circle(Point(given.cx, given.cy), given.r, Point(given.px, given.py)) { "on" } else { if d < given.r { "inside" } else { "outside" } }
+'''
+cross_check = '''
+let s = (given.px - given.cx)^2 + (given.py - given.cy)^2
+if s == given.r^2 { "on" } else { if s < given.r^2 { "inside" } else { "outside" } }
+'''
+trap = 'if given.px - given.cx + given.py - given.cy > given.r { "outside" } else { "on" }'
+text = { en = 'A circle has its center at \(({given.cx}, {given.cy})\) and radius {given.r}. A student adds the changes in x and y from the center to the point \(({given.px}, {given.py})\), gets 7, and says the point is outside the circle. That is a mistake. Classify the point as inside, on or outside the circle.' }
+work = { en = 'Use the distance formula from the center to the point and compare with the radius.' }
+hints = { en = ['Find the horizontal and vertical changes from the center to the point.', 'The two changes are the legs of a right triangle. The distance is its hypotenuse.', 'Compare the squared distance with the squared radius.'] }
+solution = { en = ['The changes are 3 and 4, and \(3^{ 2 } + 4^{ 2 } = 25\). The distance is 5, equal to the radius.', 'The point is {} the circle.'] }
+
+# A reader judges a classification justified with distances and slopes.
+[[problem]]
+id = "justify-classify"
+level = "stretch"
+form = "direct"
+open = true
+given = { x1 = -1, y1 = 1, x2 = 3, y2 = 3, x3 = 2, y3 = 5, x4 = -2, y4 = 3 }
+figure = { plane = [[-4, 5], [-1, 6]], step = [1, 1], segments = [[-1, 1, 3, 3], [3, 3, 2, 5], [2, 5, -2, 3], [-2, 3, -1, 1]], points = [[-1, 1, "A"], [3, 3, "B"], [2, 5, "C"], [-2, 3, "D"]], axes = ["x", "y"] }
+check = '''
+let p = [Point(given.x1, given.y1), Point(given.x2, given.y2), Point(given.x3, given.y3), Point(given.x4, given.y4)]
+keep("ab", dist(p[0], p[1])^2)
+keep("bc", dist(p[1], p[2])^2)
+keep("m", slope(p[0], p[1]))
+keep("n", slope(p[1], p[2]))
+keep("kind", Shape(p).name)
+'''
+text = { en = 'Quadrilateral ABCD has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\), C\(({given.x3}, {given.y3})\) and D\(({given.x4}, {given.y4})\). Classify it as specifically as possible, and justify the classification using exact distances and slopes.' }
+work = { en = 'Compute all side lengths and slopes exactly, then justify the classification.' }
+hints = { en = ['Find the slope of each side.', 'What do the slopes tell you about parallel sides and about the angles?', 'Are two adjacent sides the same length?'] }
+look_for = { en = ['Finds slope {kept.m} for AB and CD and slope {kept.n} for BC and DA, so opposite sides are parallel and adjacent sides are perpendicular.', 'Finds squared side lengths {kept.ab} for AB and CD and {kept.bc} for BC and DA, so adjacent sides are not congruent.', 'Concludes that ABCD is a {kept.kind} and not a square, with each claim tied to an exact value.'] }
+
+# A reader judges the distance test for a point on a circle.
+[[problem]]
+id = "explain-circle"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Explain how to determine whether a point lies on a circle from its center and radius using the distance formula. Explain why exact squared distances are better than rounded lengths when classifying.' }
+work = { en = 'Describe the distance test and why exact values matter.' }
+hints = { en = ['A point is on the circle when its distance from the center equals the radius.', 'Squaring both sides avoids square roots.', 'A rounded length near the radius can misclassify a point.'] }
+look_for = { en = ['States that a point is on the circle when the distance from the center equals the radius.', 'Shows the squared-distance test \((x - h)^{ 2 } + (y - k)^{ 2 } = r^{ 2 }\).', 'Explains that exact squared distances avoid rounding errors that could put a point just inside or outside the circle.'] }

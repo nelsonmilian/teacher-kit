@@ -1,0 +1,52 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.3.2"]
+
+[title]
+en = "Combining two or more functions"
+
+[[problem]]
+id = "three-functions"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+keep("value", (3 + 2) + 3 ^ 2 - (2 * 3 - 1))
+'''
+text = { en = 'Let \(f(x) = x + 2\), \(g(x) = x^{ 2 }\), and \(h(x) = 2x - 1\). Write a simplified expression for (f + g - h)(x), evaluate it at x = 3, and state its domain.' }
+work = { en = 'Combine like terms after subtracting h, then substitute x = 3.' }
+hints = { en = ['Add f and g first, then subtract h from the sum.', 'The combined expression simplifies to \(x^{ 2 }\) - x + 3.', 'A polynomial has domain all real numbers.'] }
+look_for = { en = ['Writes the combined function \((f + g - h)(x) = x^{ 2 } - x + 3\).', 'Evaluates the combined function at x = 3 to get {kept.value}.', 'States that the domain is all real numbers because the combination is a polynomial.'] }
+
+[[problem]]
+id = "business-combo"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+let d = sqrt(16 ^ 2 - 4 * 0.5 * 30)
+keep("b1", (16 - d) / (2 * 0.5))
+keep("b2", (16 + d) / (2 * 0.5))
+'''
+text = { en = 'A shop’s revenue for x items is \(R(x) = 20x\) dollars and its cost is \(C(x) = 0.5x^{ 2 } + 4x + 30\) dollars. Write the profit function P(x) = R(x) - C(x), find the break-even values, and state a sensible domain for x. Explain how the domain limits the graph.' }
+work = { en = 'Subtract the cost from the revenue, solve P(x) = 0, and interpret the domain.' }
+hints = { en = ['P(x) = 20x - (\(0.5x^{ 2 }\) + 4x + 30).', 'Simplify to P(x) = \(-0.5x^{ 2 }\) + 16x - 30 and solve P(x) = 0.', 'The break-even values are the two zeros of the profit function.'] }
+look_for = { en = ['Writes the profit function \(P(x) = -0.5x^{ 2 } + 16x - 30\).', 'Finds the break-even values x = {kept.b1} and x = {kept.b2} by solving P(x) = 0.', 'States a sensible domain such as x ≥ 0 or whole items, and explains that the graph applies only to nonnegative item counts and that profit is nonnegative between the break-even values.'] }
+
+[[problem]]
+id = "exponential-quotient"
+level = "stretch"
+form = "mistake"
+open = true
+check = '''
+keep("q", 2 ^ 5 / (5 - 3))
+'''
+text = { en = 'Let \(f(x) = 2^{ x }\) and \(g(x) = x - 3\). A student says that the domain of (f/g)(x) is all real numbers, because \(2^{ x }\) is defined for every x. Explain the mistake, write (f/g)(x) with its correct domain, and find (f/g)(5).' }
+work = { en = 'Check where each function is defined, and where the quotient is not.' }
+hints = { en = ['Look at the denominator.', 'x - 3 is 0 at x = 3.', 'Substitute x = 5 in both functions, then divide.'] }
+look_for = { en = ['Explains that the quotient is undefined where g(x) = 0, at x = 3, even though f is defined there.', 'Writes \((f/g)(x) = \frac{2^{ x }}{x - 3}\) with domain x ≠ 3.', 'Finds (f/g)(5) = {kept.q}.'] }

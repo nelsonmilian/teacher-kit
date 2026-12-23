@@ -49,7 +49,7 @@ let down = poly_eval(r, -1)
 '''
 cross_check = '(given.k * given.a) * (P("x") ^ 2) + (given.k * given.b) * P("x")'
 trap = '(given.k * given.a) * (P("x") ^ 2) - (given.k * given.b) * P("x")'
-text = { en = 'Elena multiplied \(({given.k}x)({given.a}x {given.b})\) and got \(-\frac{1}{6}x^2 - \frac{5}{4}x\). Multiply the expressions correctly and write the result in expanded form.' }
+text = { en = 'Elena multiplied \(({given.k}x)({given.a}x + {given.b})\) and got \(-\frac{1}{6}x^2 - \frac{5}{4}x\). Multiply the expressions correctly and write the result in expanded form.' }
 work = { en = 'Watch the signs when multiplying two negative terms.' }
 hints = { en = ['Multiply -1/2 x by 1/3 x.', 'Multiply -1/2 x by -5/2.', 'The product of two negatives is positive.'] }
 solution = { en = ['(-1/2)x times (1/3)x is -1/6 x^2, and (-1/2)x times (-5/2) is +5/4 x.', 'The product is {}.'] }
@@ -71,7 +71,7 @@ c1 * P(1, 0) + c0
 '''
 cross_check = '(given.k * given.a) * P("x") + (given.k * given.b)'
 trap = '(given.k * given.a) * P("x") + given.b'
-text = { en = 'Complete the multiplication in expanded form: \({given.k}({given.a}x {given.b}) = \square\).' }
+text = { en = 'Complete the multiplication in expanded form: \({given.k}({given.a}x + {given.b}) = \square\).' }
 work = { en = 'Multiply both terms inside the parentheses by -0.6.' }
 hints = { en = ['Multiply -0.6 by 10x.', 'Multiply -0.6 by -4.', 'Keep track of the decimal point and the sign.'] }
 solution = { en = ['-0.6 times 10x is -6x, and -0.6 times -4 is +2.4.', 'The product is {}.'] }
@@ -93,7 +93,7 @@ c1 * P(1, 0) + c0
 '''
 cross_check = '(given.b * given.k) + (given.a * given.k) * P("x")'
 trap = '(given.b * given.k) + given.a * P("x")'
-text = { en = 'Write the product \(({given.b} {given.a}x)({given.k})\) in expanded form, then compare your coefficient on \(x\) with the original binomial.' }
+text = { en = 'Write the product \(({given.b} + {given.a}x)({given.k})\) in expanded form, then compare your coefficient on \(x\) with the original binomial.' }
 work = { en = 'Distribute -1/2 across both terms of the binomial.' }
 hints = { en = ['Multiply 5/4 by -1/2.', 'Multiply -3/2 x by -1/2.', 'You can write the terms in either order.'] }
 solution = { en = ['(5/4)(-1/2) is -5/8, and (-3/2 x)(-1/2) is +3/4 x.', 'The expanded product is {}.'] }

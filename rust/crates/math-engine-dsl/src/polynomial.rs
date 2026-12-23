@@ -6,9 +6,11 @@ use crate::{
     DslError,
 };
 use math_engine_core::{
-    approx::compare, solve_poly, Comparison, Function, Point, Poly, Quotient, Rational as Q,
+    approx::compare, solve_poly, Comparison, Exact, Function, Point, Poly, Quotient, Rational as Q,
     Sparse, Value,
 };
+use num_integer::Integer;
+use num_traits::ToPrimitive;
 type Result<T> = std::result::Result<T, DslError>;
 fn poly(v: &Value, letter: char) -> Result<Poly> {
     Ok(match v {
@@ -28,6 +30,21 @@ fn zero_at(p: &Poly, root: &Value) -> Result<bool> {
 }
 pub fn solve(f: &Value) -> Result<Value> {
     let letter = variable(f)?.ok_or_else(|| bad("An equation needs a variable."))?;
+    // Compose exact classroom primitives for log sums/differences, two-radical,
+    // multi-absolute-value, and rational-exponent equations, always verifying
+    // every surviving candidate against the original domain and equation.
+    if let Some(roots) = try_solve_logs(f, letter)? {
+        return Ok(Value::Set(roots));
+    }
+    if let Some(roots) = try_solve_radicals(f, letter)? {
+        return Ok(Value::Set(roots));
+    }
+    if let Some(roots) = try_solve_abs(f, letter)? {
+        return Ok(Value::Set(roots));
+    }
+    if let Some(roots) = try_solve_rational_exp(f, letter)? {
+        return Ok(Value::Set(roots));
+    }
     // Isolate an absolute value or square root before squaring. Its other
     // side must be nonnegative at every surviving candidate.
     if let Value::Function(t) = f {
@@ -78,6 +95,582 @@ pub fn solve(f: &Value) -> Result<Value> {
         roots.push(x)
     }
     Ok(Value::Set(roots))
+}
+
+fn sort_dedup_real(mut values: Vec<Value>) -> Result<Vec<Value>> {
+    for i in 1..values.len() {
+        let mut j = i;
+        while j > 0 && compare(&values[j - 1], &values[j])?.is_gt() {
+            values.swap(j - 1, j);
+            j -= 1;
+        }
+    }
+    let mut out: Vec<Value> = Vec::with_capacity(values.len());
+    for v in values {
+        let dup = match out.last() {
+            Some(prev) => compare(prev, &v)?.is_eq(),
+            None => false,
+        };
+        if !dup {
+            out.push(v);
+        }
+    }
+    Ok(out)
+}
+
+fn flatten_signed_terms<'a>(v: &'a Value, sign: i8, out: &mut Vec<(i8, &'a Value)>, depth: usize) {
+    if depth > 32 {
+        out.push((sign, v));
+        return;
+    }
+    if let Value::Function(f) = v {
+        match (f.op.as_str(), f.args.as_slice()) {
+            ("neg", [a]) => {
+                flatten_signed_terms(a, -sign, out, depth + 1);
+                return;
+            }
+            ("+", [a, b]) => {
+                flatten_signed_terms(a, sign, out, depth + 1);
+                flatten_signed_terms(b, sign, out, depth + 1);
+                return;
+            }
+            ("-", [a, b]) => {
+                flatten_signed_terms(a, sign, out, depth + 1);
+                flatten_signed_terms(b, -sign, out, depth + 1);
+                return;
+            }
+            _ => {}
+        }
+    }
+    out.push((sign, v));
+}
+
+fn split_rat_factor<'a>(term: &'a Value) -> (Q, &'a Value) {
+    if let Value::Function(f) = term {
+        if f.op == "neg" && f.args.len() == 1 {
+            let (c, inner) = split_rat_factor(&f.args[0]);
+            return (-c, inner);
+        }
+        if f.op == "*" && f.args.len() == 2 {
+            if let Some(q) = f.args[0].as_rational() {
+                let (c, inner) = split_rat_factor(&f.args[1]);
+                return (q.clone() * c, inner);
+            }
+            if let Some(q) = f.args[1].as_rational() {
+                let (c, inner) = split_rat_factor(&f.args[0]);
+                return (q.clone() * c, inner);
+            }
+        }
+    }
+    (Q::one(), term)
+}
+
+fn satisfies_domain(expr: &Value, x: &Value, depth: usize) -> Result<bool> {
+    if depth > 32 {
+        return Err(bad("Expression too deep."));
+    }
+    match expr {
+        v if v.is_real_number() => Ok(true),
+        Value::Poly(_) | Value::Multi(_) => Ok(true),
+        Value::Fraction(_) | Value::Algebraic(_) => match at(expr, x) {
+            Ok(v) => Ok(v.is_real_number()),
+            Err(DslError::Math(math_engine_core::MathError::DivisionByZero)) => Ok(false),
+            Err(e) => Err(e),
+        },
+        Value::Function(f) => match (f.op.as_str(), f.args.as_slice()) {
+            ("neg" | "abs" | "exp" | "sin" | "cos" | "atan", [u]) => {
+                satisfies_domain(u, x, depth + 1)
+            }
+            ("+" | "-" | "*", [u, v]) => {
+                Ok(satisfies_domain(u, x, depth + 1)? && satisfies_domain(v, x, depth + 1)?)
+            }
+            ("/", [u, v]) => {
+                if !satisfies_domain(u, x, depth + 1)? || !satisfies_domain(v, x, depth + 1)? {
+                    return Ok(false);
+                }
+                let dv = at(v, x)?;
+                Ok(!compare(&dv, &number(0))?.is_eq())
+            }
+            ("ln", [u]) => {
+                if !satisfies_domain(u, x, depth + 1)? {
+                    return Ok(false);
+                }
+                let uv = at(u, x)?;
+                Ok(compare(&uv, &number(0))?.is_gt())
+            }
+            ("log", [u, b]) => {
+                if !satisfies_domain(u, x, depth + 1)? || !satisfies_domain(b, x, depth + 1)? {
+                    return Ok(false);
+                }
+                let bv = at(b, x)?;
+                if !compare(&bv, &number(0))?.is_gt() || compare(&bv, &number(1))?.is_eq() {
+                    return Ok(false);
+                }
+                let uv = at(u, x)?;
+                Ok(compare(&uv, &number(0))?.is_gt())
+            }
+            ("sqrt", [u]) => {
+                if !satisfies_domain(u, x, depth + 1)? {
+                    return Ok(false);
+                }
+                let uv = at(u, x)?;
+                Ok(!compare(&uv, &number(0))?.is_lt())
+            }
+            ("^", [u, exp]) => {
+                if !satisfies_domain(u, x, depth + 1)? || !satisfies_domain(exp, x, depth + 1)? {
+                    return Ok(false);
+                }
+                if let Some(q) = exp.as_rational() {
+                    let uv = at(u, x)?;
+                    let ord = compare(&uv, &number(0))?;
+                    if q.is_zero() {
+                        return Ok(!ord.is_eq());
+                    }
+                    if q.is_integer() {
+                        return Ok(!q.is_negative() || !ord.is_eq());
+                    }
+                    let even = q.denom().is_even();
+                    return Ok(if q.is_negative() {
+                        if even {
+                            ord.is_gt()
+                        } else {
+                            !ord.is_eq()
+                        }
+                    } else if even {
+                        !ord.is_lt()
+                    } else {
+                        true
+                    });
+                }
+                let uv = at(u, x)?;
+                Ok(compare(&uv, &number(0))?.is_gt())
+            }
+            _ => Err(bad("Unsupported operation in domain check.")),
+        },
+        _ => Err(bad("Unsupported expression in domain check.")),
+    }
+}
+
+fn filter_verified_roots(f: &Value, candidates: Vec<Value>) -> Result<Option<Vec<Value>>> {
+    let candidates = sort_dedup_real(candidates)?;
+    let mut roots = Vec::new();
+    for x in candidates {
+        match satisfies_domain(f, &x, 0) {
+            Ok(false) => continue,
+            Ok(true) => {}
+            Err(_) => return Ok(None),
+        }
+        match at(f, &x) {
+            Ok(val) if val.is_real_number() => {
+                if compare(&val, &number(0))?.is_eq() {
+                    roots.push(x);
+                }
+            }
+            Ok(_) | Err(_) => return Ok(None),
+        }
+    }
+    Ok(Some(roots))
+}
+
+fn poly_within_limit(p: &Poly) -> bool {
+    p.degree().unwrap_or(0) <= 16 && p.coeffs.iter().all(|q| q.bits() <= 128)
+}
+
+fn try_solve_logs(f: &Value, letter: char) -> Result<Option<Vec<Value>>> {
+    let mut terms = Vec::new();
+    flatten_signed_terms(f, 1, &mut terms, 0);
+    let mut ln_base: Option<Exact> = None;
+    let mut log_terms: Vec<(i32, Quotient)> = Vec::new();
+    let mut const_sum = Exact::rational(Q::zero());
+
+    for (sign, raw_term) in terms {
+        if crate::formulas::variables(raw_term)?.is_empty() && raw_term.is_real_number() {
+            let mut c = Exact::from_value(raw_term)?;
+            if sign < 0 {
+                c = c.neg();
+            }
+            const_sum = const_sum.add(&c)?;
+            continue;
+        }
+        let (coeff, inner) = split_rat_factor(raw_term);
+        let scaled = coeff * Q::from_i64(sign as i64);
+        if scaled.is_zero() {
+            continue;
+        }
+        if !scaled.is_integer() {
+            return Ok(None);
+        }
+        let Some(k) = scaled.numer().to_i32().filter(|k| k.unsigned_abs() <= 6) else {
+            return Ok(None);
+        };
+        let Value::Function(g) = inner else {
+            return Ok(None);
+        };
+        let (arg, this_base) = match (g.op.as_str(), g.args.as_slice()) {
+            ("ln", [a]) => (a, Exact::rational(Q::one())),
+            ("log", [a, b]) if b.is_real_number() => {
+                let bv = Exact::from_value(b)?;
+                if !bv.sign()?.is_gt() {
+                    return Ok(None);
+                }
+                let lb = bv.ln()?;
+                if lb.is_zero() {
+                    return Err(bad("A logarithm requires a positive base other than one."));
+                }
+                (a, lb)
+            }
+            _ => return Ok(None),
+        };
+        match &ln_base {
+            None => ln_base = Some(this_base),
+            Some(prev) => {
+                if !prev.add(&this_base.clone().neg())?.is_zero() {
+                    return Ok(None);
+                }
+            }
+        }
+        let Ok(arg_q) = Quotient::from_value(arg, letter) else {
+            return Ok(None);
+        };
+        if arg_q.top.is_zero() || arg_q.bottom.is_zero() {
+            return Ok(None);
+        }
+        log_terms.push((k, arg_q));
+    }
+
+    if log_terms.is_empty() {
+        return Ok(None);
+    }
+    let Some(ln_base) = ln_base else {
+        return Ok(None);
+    };
+
+    let mut combined = Quotient::polynomial(Poly::constant(letter, Q::one()), letter)?;
+    for (k, arg_q) in log_terms {
+        let piece = match arg_q.pow(k.abs()) {
+            Ok(p) => p,
+            Err(_) => return Ok(None),
+        };
+        let op = if k > 0 { "*" } else { "/" };
+        combined = match combined.combine(op, piece) {
+            Ok(c) => c,
+            Err(_) => return Ok(None),
+        };
+    }
+
+    // Solve combined = exp(-const_sum * ln_base).
+    let rhs_log = const_sum.neg().mul(&ln_base)?;
+    let Ok(target_exact) = rhs_log.exp() else {
+        return Ok(None);
+    };
+    let target_val = target_exact.clone().into_value();
+
+    let candidates = if let Value::Rational(q) = &target_val {
+        let eq = combined.top.sub(&combined.bottom.scale(q))?;
+        if eq.is_zero() || !poly_within_limit(&eq) || !poly_within_limit(&combined.bottom) {
+            return Ok(None);
+        }
+        solve_poly(&eq, false)?
+    } else if combined.top.degree().unwrap_or(0) <= 2 && combined.bottom.degree().unwrap_or(0) <= 2
+    {
+        let diff = Value::Function(Function::new(
+            "-",
+            vec![
+                Value::Poly(combined.top.clone()),
+                Value::Function(Function::new(
+                    "*",
+                    vec![target_val, Value::Poly(combined.bottom.clone())],
+                )?),
+            ],
+        )?);
+        let Ok(xs) = crate::critical::solve_exact(&diff, letter) else {
+            return Ok(None);
+        };
+        xs
+    } else {
+        return Ok(None);
+    };
+
+    let candidates = sort_dedup_real(candidates)?;
+    let mut roots = Vec::new();
+    for x in candidates {
+        match satisfies_domain(f, &x, 0) {
+            Ok(false) => continue,
+            Ok(true) => {}
+            Err(_) => return Ok(None),
+        }
+        match at(f, &x) {
+            Ok(val) if val.is_real_number() => {
+                if let Ok(ord) = compare(&val, &number(0)) {
+                    if ord.is_eq() {
+                        roots.push(x);
+                    }
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        // When transcendental log evaluation lacks sign precision (e.g. ln(1+√5)+ln(√5-1)-ln(4)),
+        // certify the exact algebraic relation combined.top(x) == target * combined.bottom(x)
+        // after `satisfies_domain` has already verified every original log argument > 0.
+        let top_v = at(&Value::Poly(combined.top.clone()), &x)?;
+        let bot_v = at(&Value::Poly(combined.bottom.clone()), &x)?;
+        if compare(&bot_v, &number(0))?.is_eq() {
+            continue;
+        }
+        let lhs_e = Exact::from_value(&top_v)?;
+        let rhs_e = target_exact.clone().mul(&Exact::from_value(&bot_v)?)?;
+        if lhs_e.add(&rhs_e.neg())?.is_zero() {
+            roots.push(x);
+        }
+    }
+    Ok(Some(roots))
+}
+
+fn try_solve_radicals(f: &Value, letter: char) -> Result<Option<Vec<Value>>> {
+    let mut terms = Vec::new();
+    flatten_signed_terms(f, 1, &mut terms, 0);
+    let mut poly_sum = Poly::zero(letter);
+    let mut rads: Vec<(Q, Poly)> = Vec::new();
+    let mut saw_sqrt = false;
+
+    for (sign, raw_term) in terms {
+        let (coeff, inner) = split_rat_factor(raw_term);
+        let scaled = coeff * Q::from_i64(sign as i64);
+        if scaled.is_zero() {
+            continue;
+        }
+        if let Value::Function(g) = inner {
+            if g.op == "sqrt" && g.args.len() == 1 {
+                let Ok(radicand) = poly(&g.args[0], letter) else {
+                    return Ok(None);
+                };
+                saw_sqrt = true;
+                if let Some((c, _)) = rads.iter_mut().find(|(_, p)| *p == radicand) {
+                    *c = c.clone() + scaled;
+                } else {
+                    rads.push((scaled, radicand));
+                }
+                continue;
+            }
+        }
+        let Ok(p) = poly(inner, letter) else {
+            return Ok(None);
+        };
+        poly_sum = poly_sum.add(&p.scale(&scaled))?;
+    }
+
+    if !saw_sqrt {
+        return Ok(None);
+    }
+    rads.retain(|(c, _)| !c.is_zero());
+    if rads.len() > 2 {
+        return Ok(None);
+    }
+
+    let eq = match rads.as_slice() {
+        [] => poly_sum,
+        [(c, u)] => {
+            let lhs = u.scale(&(c.clone() * c.clone()));
+            lhs.sub(&poly_sum.mul(&poly_sum)?)?
+        }
+        [(c1, u), (c2, v)] => {
+            if poly_sum.is_zero() {
+                u.scale(&(c1.clone() * c1.clone()))
+                    .sub(&v.scale(&(c2.clone() * c2.clone())))?
+            } else {
+                // c1 * sqrt(u) = -c2 * sqrt(v) - p
+                // => c1^2 * u - c2^2 * v - p^2 = 2 * c2 * p * sqrt(v)
+                // => (2 * c2 * p)^2 * v - (c1^2 * u - c2^2 * v - p^2)^2 = 0
+                let rem = u
+                    .scale(&(c1.clone() * c1.clone()))
+                    .sub(&v.scale(&(c2.clone() * c2.clone())))?
+                    .sub(&poly_sum.mul(&poly_sum)?)?;
+                let coeff = poly_sum.scale(&(Q::from_i64(2) * c2.clone()));
+                coeff.mul(&coeff)?.mul(v)?.sub(&rem.mul(&rem)?)?
+            }
+        }
+        _ => return Ok(None),
+    };
+
+    if eq.is_zero() || !poly_within_limit(&eq) {
+        return Ok(None);
+    }
+    let candidates = solve_poly(&eq, false)?;
+    filter_verified_roots(f, candidates)
+}
+
+fn try_solve_abs(f: &Value, letter: char) -> Result<Option<Vec<Value>>> {
+    let mut terms = Vec::new();
+    flatten_signed_terms(f, 1, &mut terms, 0);
+    let mut poly_sum = Poly::zero(letter);
+    let mut abs_terms: Vec<(Q, Poly)> = Vec::new();
+    let mut saw_abs = false;
+
+    for (sign, raw_term) in terms {
+        let (coeff, inner) = split_rat_factor(raw_term);
+        let scaled = coeff * Q::from_i64(sign as i64);
+        if scaled.is_zero() {
+            continue;
+        }
+        if let Value::Function(g) = inner {
+            if g.op == "abs" && g.args.len() == 1 {
+                let Ok(arg) = poly(&g.args[0], letter) else {
+                    return Ok(None);
+                };
+                saw_abs = true;
+                if let Some((c, _)) = abs_terms.iter_mut().find(|(_, p)| *p == arg) {
+                    *c = c.clone() + scaled;
+                } else {
+                    abs_terms.push((scaled, arg));
+                }
+                continue;
+            }
+        }
+        let Ok(p) = poly(inner, letter) else {
+            return Ok(None);
+        };
+        poly_sum = poly_sum.add(&p.scale(&scaled))?;
+    }
+
+    if !saw_abs {
+        return Ok(None);
+    }
+    abs_terms.retain(|(c, _)| !c.is_zero());
+    if abs_terms.len() > 4 {
+        return Ok(None);
+    }
+
+    let mut candidates = Vec::new();
+    let cases = 1usize << abs_terms.len();
+    for mask in 0..cases {
+        let mut eq = poly_sum.clone();
+        for (i, (c, u)) in abs_terms.iter().enumerate() {
+            let s = if (mask >> i) & 1 == 0 {
+                c.clone()
+            } else {
+                -c.clone()
+            };
+            eq = eq.add(&u.scale(&s))?;
+        }
+        if eq.is_zero() || !poly_within_limit(&eq) {
+            return Ok(None);
+        }
+        if eq.degree().unwrap_or(0) > 0 {
+            candidates.extend(solve_poly(&eq, false)?);
+        }
+    }
+
+    filter_verified_roots(f, candidates)
+}
+
+fn try_solve_rational_exp(f: &Value, letter: char) -> Result<Option<Vec<Value>>> {
+    let mut terms = Vec::new();
+    flatten_signed_terms(f, 1, &mut terms, 0);
+    let mut pow_term: Option<(Q, Poly, i32, u32)> = None;
+    let mut const_sum = Exact::rational(Q::zero());
+
+    for (sign, raw_term) in terms {
+        if crate::formulas::variables(raw_term)?.is_empty() && raw_term.is_real_number() {
+            let mut c = Exact::from_value(raw_term)?;
+            if sign < 0 {
+                c = c.neg();
+            }
+            const_sum = const_sum.add(&c)?;
+            continue;
+        }
+        if pow_term.is_some() {
+            return Ok(None);
+        }
+        let (coeff, inner) = split_rat_factor(raw_term);
+        let scaled = coeff * Q::from_i64(sign as i64);
+        if scaled.is_zero() {
+            continue;
+        }
+        let Value::Function(g) = inner else {
+            return Ok(None);
+        };
+        if g.op != "^" || g.args.len() != 2 {
+            return Ok(None);
+        }
+        let Ok(base) = poly(&g.args[0], letter) else {
+            return Ok(None);
+        };
+        if base.degree().unwrap_or(0) == 0 {
+            return Ok(None);
+        }
+        let Some(exp) = g.args[1].as_rational() else {
+            return Ok(None);
+        };
+        if exp.is_integer() || exp.is_zero() {
+            return Ok(None);
+        }
+        let Some(m) = exp.numer().to_i32().filter(|m| *m != 0 && m.unsigned_abs() <= 12) else {
+            return Ok(None);
+        };
+        let Some(n) = exp.denom().to_u32().filter(|n| (2..=12).contains(n)) else {
+            return Ok(None);
+        };
+        pow_term = Some((scaled, base, m, n));
+    }
+
+    let Some((coeff, base, m, n)) = pow_term else {
+        return Ok(None);
+    };
+    let mut rhs = const_sum.neg().div(&Exact::rational(coeff))?;
+    let rhs_sign = rhs.sign()?;
+    let m_abs = if m < 0 {
+        if rhs_sign.is_eq() {
+            return Ok(Some(Vec::new()));
+        }
+        rhs = Exact::rational(Q::one()).div(&rhs)?;
+        m.unsigned_abs()
+    } else {
+        m as u32
+    };
+
+    let targets: Vec<Value> = match rhs.sign()? {
+        std::cmp::Ordering::Equal => vec![number(0)],
+        std::cmp::Ordering::Less => {
+            if m_abs.is_even() || n.is_even() {
+                return Ok(Some(Vec::new()));
+            }
+            let pos = rhs.neg().root(m_abs)?.pow(n as i32)?;
+            vec![pos.neg().into_value()]
+        }
+        std::cmp::Ordering::Greater => {
+            let pos = rhs.root(m_abs)?.pow(n as i32)?;
+            if m_abs.is_even() && n.is_odd() {
+                vec![pos.clone().neg().into_value(), pos.into_value()]
+            } else {
+                vec![pos.into_value()]
+            }
+        }
+    };
+
+    let mut candidates = Vec::new();
+    for t in targets {
+        if let Value::Rational(q) = &t {
+            let eq = base.sub(&Poly::constant(letter, q.clone()))?;
+            if !poly_within_limit(&eq) {
+                return Ok(None);
+            }
+            candidates.extend(solve_poly(&eq, false)?);
+        } else if base.degree() == Some(1) {
+            let a = Exact::rational(base.coeffs[1].clone());
+            let b = Exact::rational(base.coeffs[0].clone());
+            let x = Exact::from_value(&t)?.add(&b.neg())?.div(&a)?;
+            candidates.push(x.into_value());
+        } else {
+            let diff = Value::Function(Function::new("-", vec![Value::Poly(base.clone()), t])?);
+            let Ok(xs) = crate::critical::solve_exact(&diff, letter) else {
+                return Ok(None);
+            };
+            candidates.extend(xs);
+        }
+    }
+
+    filter_verified_roots(f, candidates)
 }
 fn multiplicity(p: &Poly, x: &Value) -> Result<(usize, Value)> {
     if p.is_zero() || !x.is_number() {
@@ -487,11 +1080,19 @@ pub fn solutions(args: &[Value]) -> Result<Value> {
             if b.is_zero() {
                 return Err(bad("The denominator cannot be zero."));
             }
+            let den: Vec<_> = b.coeffs.iter().map(Q::to_ratio).collect();
             let mut roots = Vec::new();
             for root in solve_poly(&a.sub(&b.mul(&c)?)?, false)? {
-                if !zero_at(&b, &root)? {
-                    roots.push(root)
+                if zero_at(&b, &root)? {
+                    if let Value::Rational(ref r) = root {
+                        math_engine_core::certified!(
+                            math_engine_core::school::poly::check_domain_excluded(&den, &r.to_ratio()),
+                            "ratio excluded root failed proved domain exclusion check"
+                        );
+                    }
+                    continue;
                 }
+                roots.push(root)
             }
             Ok(Value::Set(roots))
         }
@@ -634,4 +1235,68 @@ pub fn name(degree: usize, count: usize, args: &[Value]) -> Result<Value> {
         Some(d) if es => format!("{label} {d}"),
         Some(d) => format!("{d} {label}"),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::run;
+    use math_engine_core::{Rational as Q, Value};
+
+    fn solved(src: &str) -> Vec<Value> {
+        match run(src, None, None)
+            .unwrap_or_else(|e| panic!("{src}: {e}"))
+            .value
+        {
+            Value::Set(xs) => xs,
+            other => panic!("{src}: expected set, got {other}"),
+        }
+    }
+
+    fn ints(xs: &[i64]) -> Vec<Value> {
+        xs.iter().map(|&n| Value::Rational(Q::from_i64(n))).collect()
+    }
+
+    #[test]
+    fn solves_same_base_log_equations_without_extraneous_roots() {
+        assert_eq!(solved(r#"solve(log(P("x"),2)+log(P("x-2"),2)-3)"#), ints(&[4]));
+        assert_eq!(solved(r#"solve(ln(P("x"))+ln(P("x-2"))-ln(3))"#), ints(&[3]));
+        assert_eq!(solved(r#"solve(ln(P("2x+1"))-ln(P("x+4")))"#), ints(&[3]));
+        assert_eq!(solved(r#"solve(log(P("x-1"),3)+log(P("x+1"),3)-1)"#), ints(&[2]));
+        assert_eq!(solved(r#"solve(ln(P("x-3"))-ln(P("2x-1")))"#), ints(&[]));
+        assert_eq!(solved(r#"solve(ln(P("x")*P("x-2"))-ln(3))"#), ints(&[-1, 3]));
+        assert_eq!(solved(r#"solve(2*ln(P("x"))-ln(P("x+2")))"#), ints(&[2]));
+    }
+
+    #[test]
+    fn solves_one_and_two_radical_equations_without_extraneous_roots() {
+        assert_eq!(solved(r#"solve(sqrt(P("x+5"))-sqrt(P("x"))-1)"#), ints(&[4]));
+        assert_eq!(solved(r#"solve(sqrt(P("x-1"))-sqrt(P("2x-9")))"#), ints(&[8]));
+        assert_eq!(solved(r#"solve(sqrt(P("3x+1"))-sqrt(P("x+4"))-1)"#), ints(&[5]));
+        assert_eq!(solved(r#"solve(sqrt(P("x+7"))-P("x")-1)"#), ints(&[2]));
+        assert_eq!(solved(r#"solve(sqrt(P("x"))+2)"#), ints(&[]));
+        assert_eq!(solved(r#"solve(sqrt(P("x+1"))-sqrt(P("x+2")))"#), ints(&[]));
+    }
+
+    #[test]
+    fn solves_abs_equations_by_case_splitting() {
+        assert_eq!(
+            solved(r#"solve(abs(P("2x-5"))-abs(P("x+1")))"#),
+            vec![
+                Value::Rational(Q::from_ratio(4, 3).unwrap()),
+                Value::Rational(Q::from_i64(6)),
+            ]
+        );
+        assert_eq!(solved(r#"solve(abs(P("x-3"))-P("2x"))"#), ints(&[1]));
+        assert_eq!(solved(r#"solve(abs(P("x"))+3)"#), ints(&[]));
+    }
+
+    #[test]
+    fn solves_rational_exponent_equations() {
+        assert_eq!(solved(r#"solve(P("x")^F(2,3)-4)"#), ints(&[-8, 8]));
+        assert_eq!(solved(r#"solve(P("x")^F(2,3)+4)"#), ints(&[]));
+        assert_eq!(solved(r#"solve(root(P("x-1"),3)-2)"#), ints(&[9]));
+        assert_eq!(solved(r#"solve(P("x")^F(3,2)-8)"#), ints(&[4]));
+        assert_eq!(solved(r#"solve(P("x")^F(3,2)+8)"#), ints(&[]));
+        assert_eq!(solved(r#"solve(P("x")^F(-2,3)-F(1,4))"#), ints(&[-8, 8]));
+    }
 }

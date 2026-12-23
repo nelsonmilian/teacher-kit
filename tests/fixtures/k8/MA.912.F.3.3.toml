@@ -1,0 +1,57 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.3.3"]
+
+[title]
+en = "Solving problems with combined functions"
+
+[[problem]]
+id = "ticket-revenue"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+let x = 40 / (2 * 2)
+keep("x", x)
+keep("price", 10 + x)
+keep("sold", 60 - 2 * x)
+keep("revenue", (10 + x) * (60 - 2 * x))
+keep("top", 60 / 2)
+'''
+text = { en = 'A school play sells 60 tickets at 10 dollars each. For each 1 dollar added to the price, 2 fewer tickets are sold. After x increases of 1 dollar, the price is \(p(x) = 10 + x\) dollars and the number of tickets sold is \(n(x) = 60 - 2x\). Write the revenue function R(x) = p(x) · n(x). Find the price that gives the greatest revenue, and find that revenue. State a sensible domain for x.' }
+work = { en = 'Multiply the two functions, find the vertex, and interpret it.' }
+hints = { en = ['Multiply 10 + x by 60 - 2x.', '\(R(x) = -2x^{ 2 } + 40x + 600\)', 'The vertex is at x = -b/(2a). Then find the price, 10 + x.'] }
+look_for = { en = ['Writes the revenue function \(R(x) = (10 + x)(60 - 2x) = -2x^{ 2 } + 40x + 600\).', 'Finds the vertex at x = {kept.x}, so the best price is {kept.price} dollars, not {kept.x} dollars.', 'Finds the greatest revenue, {kept.revenue} dollars, from {kept.sold} tickets.', 'States a sensible domain such as whole numbers from 0 to {kept.top}, because the number of tickets sold cannot be negative.'] }
+
+[[problem]]
+id = "break-even"
+level = "practice"
+form = "missing"
+open = true
+check = '''
+let d = sqrt(14 ^ 2 - 4 * 40)
+keep("b1", (14 - d) / 2)
+keep("b2", (14 + d) / 2)
+'''
+text = { en = 'A fundraiser models revenue by \(R(x) = 20x\) dollars and cost by \(C(x) = x^{ 2 } + 6x + 40\) dollars for x items. Write the profit function P(x) = R(x) - C(x). Then fill in the blanks: the profit is positive when \(\square\) < x < \(\square\). Explain how you know.' }
+work = { en = 'Subtract cost from revenue, solve the quadratic equation, and test the sign of the profit between the zeros.' }
+hints = { en = ['P(x) = 20x - (\(x^{ 2 }\) + 6x + 40).', 'Simplify to P(x) = \(-x^{ 2 }\) + 14x - 40 and solve P(x) = 0.', 'The profit is positive between the two break-even values.'] }
+look_for = { en = ['Writes the profit function \(P(x) = -x^{ 2 } + 14x - 40\).', 'Finds the break-even values x = {kept.b1} and x = {kept.b2}.', 'States that the profit is positive for {kept.b1} < x < {kept.b2}, or for whole items between the two break-even values, and explains the domain x ≥ 0.'] }
+
+[[problem]]
+id = "model-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+check = '''
+keep("break", 60/12)
+'''
+text = { en = 'A student combines revenue \(R(x) = 15x\) dollars and cost \(C(x) = 3x + 60\) dollars by adding them and writes P(x) = 18x + 60, then says the break-even point is negative. Find the correct profit function, the break-even number of items, and a sensible domain, and explain the student’s error.' }
+work = { en = 'Decide which operation gives the profit, then find where the profit is 0.' }
+hints = { en = ['Profit is revenue minus cost.', 'P(x) = 15x - (3x + 60) = 12x - 60.', 'Set 12x - 60 = 0 to find the break-even point.'] }
+look_for = { en = ['Explains that the student added cost to revenue instead of subtracting cost from revenue.', 'Writes the correct profit function \(P(x) = 12x - 60\).', 'Finds the break-even point x = {kept.break} and states a sensible domain such as whole numbers x ≥ 0.'] }

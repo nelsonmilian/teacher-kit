@@ -6,9 +6,9 @@
 
 | Part | Files | What it does |
 |---|---|---|
-| The map | [standards.py](standards.py), [reviewed.py](reviewed.py), [capabilities.py](capabilities.py), [capabilities.tsv](capabilities.tsv), [capability_routes.tsv](capability_routes.tsv) | Says what each of the 635 benchmarks requires, which of 84 capabilities it needs, and which theorems about the Rust code it rests on |
+| The map | [standards.py](standards.py), [us-fl.best-math-2025.review.json](frameworks/us-fl.best-math-2025.review.json), [capabilities.py](capabilities.py), [capabilities.tsv](capabilities.tsv), [capability_routes.tsv](capability_routes.tsv) | Says what each of the 635 benchmarks requires, which of 84 capabilities it needs, and which theorems about the Rust code it rests on |
 | The evidence | [examples.py](examples.py), [example_report.mjs](example_report.mjs), [the packs](../../tests/fixtures/k8) | Holds a benchmark’s worksheet pack to the contract below before a review may bind a proved capability to it |
-| The proofs | [rust_proof](rust_proof/README.md) | Translates the Rust source into Lean on every run, checks 376 theorems about it, and has Lean’s judge accept [the 145 claims](rust_proof/Claims.lean) the map cites |
+| The proofs | [rust_proof](rust_proof/README.md) | Translates the Rust source into Lean on every run, checks 360 named results about the Rust code plus 16 results of the specification, and has Lean’s judge accept [the 152 claims](rust_proof/Claims.lean) the map cites |
 | The drafts | [dispatch.py](dispatch.py) | Has Pi draft what a standard requires, for a reviewer to correct |
 
 Run from the repository root with Python 3.11+ and Node 20+. Generated files go under the ignored `dist/` folder.
@@ -25,13 +25,13 @@ python3 tools/standard_audit/standards.py --export dist/proof-map
 
 The first command checks the index and writes `dist/standard-audit/standards.json`. To keep the implementation proof metadata in that file, add `--rust-report dist/standard-audit/rust-proof.json`. Without a report, the command writes an index with no implementation proof metadata. For a check that leaves the saved map alone, use `--plan`, `--impact` or `--order`. `--plan` gives the union of the work for the codes named. `--impact` lists every benchmark that uses one capability. `--order` ranks the unproved capabilities by how many benchmarks each next proof would complete. `--export` writes `capabilities.html`, `standards.json`, `benchmark-plan.csv` and `capabilities.csv`, a map that opens without the repository.
 
-A benchmark has a proof link only when [reviewed.py](reviewed.py) binds it to a capability and [capabilities.py](capabilities.py) binds that capability to named theorems. Of 635 benchmarks, **278 have links**. Five use lessons the engine generates and 273 use their own worksheet packs (90 checked in full and 183 with a rubric). Twenty more have a pack [a reader judges in full](#a-reader-judges-what-code-cannot), which links no claim. Across these 293 packs, code works out 1,059 answers and a reader judges 422 open problems. All 298 K–8 benchmarks have reviewed examples, and the [K–8 review](../../docs/math-delegation/k8-pack-gaps.md) gives the evidence by grade band and why each of the 20 rests on a reader. A proposed route in [capability_routes.tsv](capability_routes.tsv) earns no credit on its own.
+A benchmark has a proof link only when [us-fl.best-math-2025.review.json](frameworks/us-fl.best-math-2025.review.json) binds it to a capability and [capabilities.py](capabilities.py) binds that capability to named theorems. Of 635 benchmarks, **278 have links**. Five use lessons the engine generates and 273 use their own worksheet packs (88 checked in full and 185 with a rubric). Twenty more have a pack [a reader judges in full](#a-reader-judges-what-code-cannot), which links no claim. Across these 293 packs, code works out 1,064 answers and a reader judges 425 open problems. All 298 K–8 benchmarks have reviewed examples, and the [K–8 review](../../docs/math-delegation/k8-pack-gaps.md) gives the evidence by grade band and why each of the 20 rests on a reader. A proposed route in [capability_routes.tsv](capability_routes.tsv) earns no credit on its own.
 
 ## Bind a benchmark through a worksheet pack
 
 A link says this much and no more: for the problems the review names, the answer the key prints was worked out by Rust code that passed a Lean-proved checker of the bound capability. With the answer box on, it also says the answer box’s grader takes or refuses the listed responses as the review expects. It does not say the benchmark is covered. Each entry’s `remaining` says what the examples leave open.
 
-The evidence is one pack for one benchmark, `tests/fixtures/k8/<code>.toml`, with `checker = "dsl"`, and a line for each checked problem in [responses.tsv](../../tests/fixtures/k8/responses.tsv) for the answer box. In `reviewed.py` the entry names the pack’s problems under the actions Florida requires:
+The evidence is one pack for one benchmark, `tests/fixtures/k8/<code>.toml`, with `checker = "dsl"`, and a line for each checked problem in [responses.tsv](../../tests/fixtures/k8/responses.tsv) for the answer box. Name the file under `pack_files` in `frameworks/us-fl.best-math-2025.manifest.json`. In `frameworks/us-fl.best-math-2025.review.json` the entry names the pack’s problems under the actions Florida requires:
 
 ```python
 bound=["add"], examples={"add": ["sum", "mixed-sum"], "subtract": ["difference", "regroup"]}
@@ -69,18 +69,17 @@ bound=["add"], examples={"solve": ["sum", "difference"]}, rubric={"explain": ["w
 
 An open problem has no answer to type and no line in `responses.tsv`. In the pack's language it gives the `work` a student does, the `hints` and a `look_for` list of what a reader checks the answer against. `standards.py` copies those lines into the entry's `criteria`, and the key prints them under **What to look for**. An open problem may ask for a graph. Binding a required graph as a checked example needs a derivation. A checked problem may also be named in the rubric when a reader judges its working and it gives substantive criteria.
 
-Each benchmark's evidence takes one of four forms, and the [capability map](capability_map.html) keeps them apart:
+Each benchmark's evidence takes one of three forms, and the [capability map](capability_map.html) keeps them apart:
 
 | Evidence | `bound` | `examples` | `rubric` | What it shows |
 |---|---|---|---|---|
-| A generated lesson | the lesson's capability | the lesson's steps | none | A proved derivation, as below |
 | A pack | one or more capabilities | every problem | none | Code worked every answer |
 | A pack and a rubric | one or more capabilities | the checked problems | the open problems | Code worked the checked answers, and a reader judges the rest |
 | A rubric alone | `[]` | `{}` | every problem | A reader judges every answer, and no proof claim is linked |
 
 The contract holds the line between them. A checked problem must be named in `examples`, where its check is held to the rules above, and an open problem only in `rubric`. A `review` tag such as `explain` or `graph` needs a rubric. A pack with no checked problem binds nothing, so a rubric alone never earns a proof link.
 
-A capability whose proved code is a whole lesson, such as `linear.solve`, has no checker a free check could pass. A pack cannot bind it. Those five benchmarks keep their own contract: the derivation names the benchmark, and `standards.py` checks the graph and the reader.
+For `linear.solve`, `linear.balance`, `linear.ray` and `roots.solve`, `example_report.mjs` asks the shipped WebAssembly solver for the certificate of an `isolate(...)` or `power_roots(...)` statement called in `check`. It names a path from `actions.SOLVER_PATHS` only when the solver accepts the statement, the problem text prints the same statement in math delimiters, and the answer rests on the live solver call (a call in a comment or discarded binding counts for nothing). Reader-only capabilities such as `linear.read` and `roots.read` have no checker a pack check can pass.
 
 ## Prove the Rust engine
 
@@ -97,7 +96,7 @@ python3 tools/check.py --proof
 python3 tools/check.py --release
 ```
 
-`--release` is the gate before a release. It runs every check with the browser gate and the full browser sweep, then the full proof with its 44 controls, written to `dist/standard-audit/rust-proof.json`, then builds the maps from that record. The record names every file it was proved from, the runtime that calls the checkers included, so a record that is still fresh is not proved again and takes under a second. A changed file makes it stale, and the gate proves again, about half an hour on a 16 GiB Mac. The maps refuse a record that does not match the checkout. Edit no proved or runtime file while a proof runs.
+`--release` is the gate before a release. It runs every check with the browser gate and the full browser sweep, then the full proof with its 48 controls, written to `dist/standard-audit/rust-proof.json`, then builds the maps from that record. The record names every file it was proved from, the runtime that calls the checkers included, so a record that is still fresh is not proved again and takes under a second. A changed file makes it stale, and the gate proves again, about half an hour on a 16 GiB Mac. The maps refuse a record that does not match the checkout. Edit no proved or runtime file while a proof runs.
 
 To save a record of a run and show it in the map:
 
@@ -124,9 +123,9 @@ python3 tools/standard_audit/dispatch.py --entries MA.4.FR.2
 
 The first command downloads the pinned July 2025 edition and counts the saved replies. It needs `pdftotext` from Poppler. The second sends the standards that have no reply yet, four at a time. It starts no new round once the reported spending reaches the limit, and it stops when a whole round gets no reply. The third sends again the ones with no well-formed reply. The fourth asks once more for each standard that has one draft, so there are two readings to compare. The configured Pi provider receives Florida’s text and the fixed instructions. It receives nothing from the checkout.
 
-`--review` writes `dist/math-work/review.html`. The page sets each draft beside Florida’s text, clarification by clarification. It marks a benchmark when the two readings count the required actions or choices differently. Start with the marked benchmarks: Pi read the same text two ways. A reply to an earlier wording of the instructions is kept as history and never compared. `--sheet` prints the same review as plain text, for a reviewer that is a model. `--entries` prints a standard’s drafts in the form [reviewed.py](reviewed.py) keeps. `--review` and `--sheet` show only standards that wait for a review unless you add `--include-reviewed`.
+`--review` writes `dist/math-work/review.html`. The page sets each draft beside Florida’s text, clarification by clarification. It marks a benchmark when the two readings count the required actions or choices differently. Start with the marked benchmarks: Pi read the same text two ways. A reply to an earlier wording of the instructions is kept as history and never compared. `--sheet` prints the same review as plain text, for a reviewer that is a model. `--entries` prints a standard’s drafts as JSON records for [us-fl.best-math-2025.review.json](frameworks/us-fl.best-math-2025.review.json). `--review` and `--sheet` show only standards that wait for a review unless you add `--include-reviewed`.
 
-To move a standard into the index, paste its entries into `REVIEW` in [reviewed.py](reviewed.py) and correct each one against Florida’s text. Rewrite the line marked `DRAFT` as what a check must still establish. The index refuses an entry that still carries the mark, so a pasted draft never counts as a review. A standard is in the index when all of its benchmarks are.
+To move a standard into the index, paste its JSON entries into [us-fl.best-math-2025.review.json](frameworks/us-fl.best-math-2025.review.json) and correct each one against Florida’s text. Rewrite the line marked `DRAFT` as what a check must still establish. The index refuses an entry that still carries the mark, so a pasted draft never counts as a review. A standard is in the index when all of its benchmarks are.
 
 ### How the reviewer decides
 

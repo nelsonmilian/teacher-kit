@@ -1,0 +1,133 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.4.2"]
+
+[title]
+en = "Solving one-variable absolute value inequalities"
+
+# Solve a less-than absolute value inequality.
+[[problem]]
+id = "inside-interval"
+level = "practice"
+form = "direct"
+answer = "-1 <= x <= 5"
+show_as = "math"
+given = { a = 2, k = 3 }
+check = '''
+let lo = given.a - given.k
+let hi = given.a + given.k
+if abs(lo - given.a) == given.k && abs(hi - given.a) == given.k { abs(P("x") - given.a).where("<=", given.k) } else { P("x").where("<", 0) }
+'''
+cross_check = 'P("x").where(">=", given.a - given.k).and(P("x").where("<=", given.a + given.k))'
+trap = 'P("x").where(">", given.a - given.k).and(P("x").where("<", given.a + given.k))'
+text = { en = 'Solve \(|x - {given.a}| \le {given.k}\) over the real numbers. Write the solution as an inequality.' }
+work = { en = 'Rewrite the inequality as -3 ≤ x - 2 ≤ 3, then add 2 to all three parts.' }
+hints = { en = ['The distance from x to 2 is at most 3.', 'Write -3 ≤ x - 2 ≤ 3.', 'Add 2 to each part and keep both endpoints included.'] }
+solution = { en = ['Adding 2 gives -1 ≤ x ≤ 5.', 'The solution is {}.'] }
+
+# Diagnose using an and-compound inside interval for a greater-than inequality.
+[[problem]]
+id = "outside-rays"
+level = "practice"
+form = "mistake"
+answer = "x < -3 or x > 5"
+show_as = "math"
+given = { a = 1, k = 4 }
+check = '''
+let lo = given.a - given.k
+let hi = given.a + given.k
+if abs(lo - given.a) == given.k && abs(hi - given.a) == given.k { abs(P("x") - given.a).where(">", given.k) } else { P("x").where("<", 0) }
+'''
+cross_check = 'P("x").where("<", given.a - given.k).or(P("x").where(">", given.a + given.k))'
+trap = 'P("x").where(">", given.a - given.k).and(P("x").where("<", given.a + given.k))'
+text = { en = 'A student solves \(|x - {given.a}| > {given.k}\) and incorrectly writes \(-3 < x < 5\). Find the correct solution.' }
+work = { en = 'Think of the distance from x to 1, then write and solve two inequalities.' }
+hints = { en = ['Split into x - 1 > 4 or x - 1 < -4.', 'Solve each inequality separately.', 'The two rays are joined by or, and the endpoints are not included.'] }
+solution = { en = ['Solving the two cases gives x > 5 or x < -3.', 'The correct solution is {}.'] }
+
+# Solve a less-than inequality with a sum inside the bars.
+[[problem]]
+id = "endpoint-missing"
+level = "stretch"
+form = "missing"
+answer = "-5 <= x <= -1"
+show_as = "math"
+given = { a = 3, k = 2 }
+check = '''
+let lo = 0 - given.a - given.k
+let hi = 0 - given.a + given.k
+if abs(lo + given.a) == given.k && abs(hi + given.a) == given.k { abs(P("x") + given.a).where("<=", given.k) } else { P("x").where("<", 0) }
+'''
+cross_check = 'P("x").where(">=", 0 - given.a - given.k).and(P("x").where("<=", 0 - given.a + given.k))'
+trap = 'P("x").where(">", 0 - given.a - given.k).and(P("x").where("<", 0 - given.a + given.k))'
+text = { en = 'Solve \(|x + {given.a}| \le {given.k}\) over the real numbers. Write the solution as an inequality: \(\square\).' }
+work = { en = 'Rewrite the inequality as -2 ≤ x + 3 ≤ 2, then subtract 3 from all three parts.' }
+hints = { en = ['The distance from x to -3 is at most 2.', 'Write -2 ≤ x + 3 ≤ 2.', 'Subtract 3 from each part and keep both endpoints included.'] }
+solution = { en = ['Subtracting 3 gives -5 ≤ x ≤ -1.', 'The solution is {}.'] }
+
+# Decide that a less-than inequality with a negative bound has no solution.
+[[problem]]
+id = "no-solution"
+level = "stretch"
+form = "cases"
+answer = "no solution"
+show_as = "text"
+given = { a = 2, rhs = -3 }
+check = 'if abs(given.rhs) == given.rhs { abs(P("x") - given.a).where("<", given.rhs) } else { "no solution" }'
+cross_check = 'if given.rhs < 0 { "no solution" } else { abs(P("x") - given.a).where("<", given.rhs) }'
+trap = 'if abs(given.rhs) > 0 { "all real numbers" } else { "no solution" }'
+text = { en = 'Does the inequality \(|x - {given.a}| < {given.rhs}\) have no solution or all real numbers as its solution? Answer no solution or all real numbers.' }
+work = { en = 'Compare the negative bound with the fact that an absolute value is always nonnegative.' }
+hints = { en = ['An absolute value is at least 0.', 'A nonnegative quantity cannot be less than -3.', 'No real number satisfies the inequality.'] }
+solution = { en = ['Because |x - 2| ≥ 0, it can never be less than -3.', 'The inequality has {}.'] }
+
+# Write an absolute value inequality from a real situation.
+[[problem]]
+id = "write-story"
+level = "stretch"
+form = "cases"
+open = true
+given = { target = 25, tol = 2 }
+check = '''
+keep("lo", given.target - given.tol)
+keep("hi", given.target + given.tol)
+if abs(given.tol) == given.tol { given.target } else { 0 }
+'''
+text = { en = 'A machined part must have a length within {given.tol} millimeters of {given.target} millimeters. Write an absolute value inequality for the acceptable lengths x, solve it, and explain what each endpoint means.' }
+work = { en = 'Translate the allowed distance from the target into an absolute value inequality, then solve it.' }
+hints = { en = ['The distance between x and 25 is |x - 25|.', 'The allowed distance is at most 2, so write |x - 25| ≤ 2.', 'Solve -2 ≤ x - 25 ≤ 2 and interpret the endpoints.'] }
+look_for = { en = ['Writes |x - {given.target}| ≤ {given.tol}, or an equivalent absolute value inequality with the same target and tolerance.', 'Solves the inequality to get {kept.lo} ≤ x ≤ {kept.hi}.', 'Explains that lengths from {kept.lo} mm to {kept.hi} mm, inclusive, are acceptable.'] }
+
+# Graph the solution of an absolute value inequality.
+[[problem]]
+id = "graph-solution"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 1, k = 2 }
+check = '''
+keep("lo", given.a - given.k)
+keep("hi", given.a + given.k)
+if abs(given.k) == given.k { given.a } else { 0 }
+'''
+figure = { line = [-6, 6], step = 1, labels = "all" }
+text = { en = 'Graph the solution of \(|x - {given.a}| \le {given.k}\) on the number line. Mark both endpoints correctly and shade the solution set.' }
+work = { en = 'Find the two boundary points and shade the part of the number line between them.' }
+hints = { en = ['Solve -2 ≤ x - 1 ≤ 2.', 'The endpoints are -1 and 3, and both are included.', 'Shade between the two endpoints with closed circles.'] }
+look_for = { en = ['Marks closed circles at {kept.lo} and {kept.hi} on the number line.', 'Shades the segment between {kept.lo} and {kept.hi}.', 'Shows the same solution set as {kept.lo} ≤ x ≤ {kept.hi}.'] }
+
+# Explain interval notation and the two rays.
+[[problem]]
+id = "notation-explain"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'The inequality \(|x - 2| > 4\) has solution \(x < -2\) or \(x > 6\). Explain how to write this solution in interval notation, why both endpoints are not included, and why the solution is two rays instead of the interval between them.' }
+work = { en = 'Translate the compound inequality into interval notation and explain the endpoints and direction.' }
+hints = { en = ['A solution less than -2 is a ray to the left.', 'A solution greater than 6 is a ray to the right.', 'The inequality is strict, so both endpoints use parentheses.'] }
+look_for = { en = ['Writes the solution in interval notation as \((-\infty, -2) \cup (6, \infty)\).', 'Explains that the endpoints are excluded because the inequality is strict.', 'Explains that the distance from x to 2 is more than 4, so x lies outside the interval between the boundary points.'] }

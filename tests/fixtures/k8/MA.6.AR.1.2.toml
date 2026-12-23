@@ -18,7 +18,7 @@ open = true
 text = { en = 'Mrs. Anna tells her class they will get a pizza if the class average on the semester exam is at least 83 out of 100. Let \(g\) be the class average. Write an inequality for "the class gets a pizza" and one for "the class does not get a pizza."' }
 work = { en = "Write both inequalities with g. Say in words what each symbol means." }
 hints = { en = ["Is 83 itself enough for a pizza?", "At least means 83 or more.", "If the class does not get a pizza, the average is below 83."] }
-look_for = { en = ["Writes g ≥ 83 (or 83 ≤ g) for the pizza, using the symbol that includes 83 for the words at least.", "Writes g < 83 (or 83 > g) for no pizza, with the symbol that leaves 83 out.", "Accepts the variable on either side, provided the symbol points the right way."] }
+look_for = { en = ["Writes g ≥ 83, or 83 ≤ g, for getting the pizza, with the symbol that includes 83.", "Writes g < 83, or 83 > g, for not getting the pizza, with the symbol that leaves 83 out."] }
 
 [[problem]]
 id = "words"
@@ -28,26 +28,26 @@ open = true
 text = { en = 'Write an inequality for each sentence, using \(x\) for the number. (a) A ride needs riders to be more than 48 inches tall. (b) The elevator holds at most 12 people. (c) A box has fewer than 30 pencils. (d) You need at least $15 to buy the book.' }
 work = { en = "Write one inequality for each sentence. Circle the words that told you the symbol." }
 hints = { en = ["Which words mean the number itself is allowed?", "At most means no more than.", "More than and fewer than do not include the number."] }
-look_for = { en = ["Writes x > 48 for more than and x < 30 for fewer than, with open symbols.", "Writes x ≤ 12 for at most and x ≥ 15 for at least, with symbols that include the endpoint.", "Accepts a reversed form such as 48 < x, provided the symbol still points the right way."] }
+look_for = { en = ["Writes x > 48 for (a) and x < 30 for (c), with symbols that leave the number out.", "Writes x ≤ 12 for (b) and x ≥ 15 for (d), with symbols that include the number. A reversed form such as 48 < x is fine in any of the four when the symbol points the right way."] }
 
 [[problem]]
 id = "graph"
 level = "practice"
 form = "direct"
 open = true
-figure = { line = [0, 100], step = 10, labels = "all" }
+figure = { line = [0, 100], step = 10, labels = "all", alt = { en = "An empty number line from 0 to 100, marked and labeled at every 10." } }
 key_figure = { line = [0, 100], step = 10, labels = "all", shade = [[83, "right", "closed"]] }
 text = { en = 'On the number line, graph the inequality \(g \ge 83\) from the pizza problem.' }
 work = { en = "Put a dot at 83 and draw the ray in the direction of the solutions." }
 hints = { en = ["Is 83 a solution of g ≥ 83?", "A filled dot means the number is included.", "Which way are the values greater than 83?"] }
-look_for = { en = ["Marks a closed (filled) dot at 83, because 83 itself is a solution.", "Draws the ray from 83 toward the larger numbers, with an arrow showing it continues.", "Does not shade the numbers below 83."] }
+look_for = { en = ["Marks a closed (filled) dot at 83, because 83 itself is a solution.", "Draws the ray from 83 toward the larger numbers only, with an arrow showing that it continues."] }
 
 [[problem]]
 id = "graph-open"
 level = "stretch"
 form = "mistake"
 open = true
-figure = { line = [-5, 10], step = 1, labels = "all" }
+figure = { line = [-5, 10], step = 1, labels = "all", alt = { en = "An empty number line from -5 to 10, marked and labeled at every whole number." } }
 text = { en = 'Lena graphs \(4 > t\) with a filled dot at 4 and a ray to the right. Explain what she got wrong and graph \(4 > t\) correctly.' }
 work = { en = "Read the inequality as t is less than 4, then graph it." }
 hints = { en = ["Read 4 > t aloud starting from t.", "Is 4 itself a solution of 4 > t?", "Is the ray toward the numbers less than 4 or more?"] }

@@ -1,0 +1,66 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.3.4"]
+
+[title]
+en = "Dot products and projections in two dimensions"
+
+[[problem]]
+id = "dot-work"
+level = "practice"
+form = "direct"
+answer = "11"
+check = 'Vector(3, 4).dot(Vector(1, 2))'
+cross_check = '3 * 1 + 4 * 2'
+trap = '3 * 2 + 4 * 1'
+text = { en = "A force \\(\\langle 3, 4 \\rangle\\) moves an object along a displacement \\(\\langle 1, 2 \\rangle\\). Find the dot product of the two vectors." }
+work = { en = "Multiply matching components and add the products." }
+hints = { en = ["Multiply the x-components: 3 times 1.", "Multiply the y-components: 4 times 2.", "Add the two products."] }
+solution = { en = ["\\(\\langle 3, 4 \\rangle \\cdot \\langle 1, 2 \\rangle = 3 \\cdot 1 + 4 \\cdot 2 = 11\\).", "The dot product is {}."] }
+
+[[problem]]
+id = "projection-diagonal"
+level = "practice"
+form = "missing"
+answer = "<4, 4>"
+show_as = "math"
+check = 'let u = Vector(6, 2); let v = Vector(1, 1); v.times(u.dot(v) / v.dot(v))'
+cross_check = 'let u = Vector(6, 2); let v = Vector(1, 1); let c = u.dot(v) / v.dot(v); Vector(v.x * c, v.y * c)'
+trap = 'let u = Vector(6, 2); let v = Vector(1, -1); v.times(u.dot(v) / v.dot(v))'
+text = { en = "Find the vector projection of \\(\\langle 6, 2 \\rangle\\) onto \\(\\langle 1, 1 \\rangle\\). Fill the blank: \\(\\square\\)." }
+work = { en = "Use the projection formula: the projection of u onto v is \\((u \\cdot v)/(v \\cdot v)\\) times v." }
+hints = { en = ["Find the dot product of the two vectors.", "Divide by the dot product of the second vector with itself.", "Multiply the second vector by that scalar."] }
+solution = { en = ["\\(\\langle 6, 2 \\rangle \\cdot \\langle 1, 1 \\rangle = 8\\) and \\(\\langle 1, 1 \\rangle \\cdot \\langle 1, 1 \\rangle = 2\\), so the projection is \\(4\\langle 1, 1 \\rangle = \\langle 4, 4 \\rangle\\).", "The projection is {}."] }
+
+[[problem]]
+id = "projection-mistake"
+level = "stretch"
+form = "mistake"
+answer = "<6, 0>"
+show_as = "math"
+check = 'let u = Vector(6, 2); let v = Vector(2, 0); v.times(u.dot(v) / v.dot(v))'
+cross_check = 'let u = Vector(6, 2); let v = Vector(2, 0); let c = u.dot(v) / v.dot(v); Vector(v.x * c, v.y * c)'
+trap = 'let u = Vector(6, 2); let v = Vector(0, 2); v.times(u.dot(v) / v.dot(v))'
+text = { en = "Find the vector projection of \\(\\langle 6, 2 \\rangle\\) onto \\(\\langle 2, 0 \\rangle\\). A student says the projection is \\(\\langle 0, 2 \\rangle\\). Find the correct projection." }
+work = { en = "Use the projection formula on the two vectors." }
+hints = { en = ["Find the dot product of the two vectors.", "Divide by the dot product of the second vector with itself.", "Multiply the second vector by that scalar."] }
+solution = { en = ["\\(\\langle 6, 2 \\rangle \\cdot \\langle 2, 0 \\rangle = 12\\) and \\(\\langle 2, 0 \\rangle \\cdot \\langle 2, 0 \\rangle = 4\\), so the projection is \\(3\\langle 2, 0 \\rangle = \\langle 6, 0 \\rangle\\).", "The projection is {}."] }
+
+[[problem]]
+id = "model-projection"
+level = "stretch"
+form = "cases"
+open = true
+[problem.text]
+en = "A wagon is pulled with force \\(\\langle 5, 3 \\rangle\\) along a path \\(\\langle 1, 0 \\rangle\\). Explain how the dot product and projection give the part of the force along the path."
+[problem.work]
+en = "Use the dot product and projection and explain what each tells about the force along the path."
+[problem.hints]
+en = ["The path vector has length 1, so here the dot product gives the size of the force along the path.", "The projection gives the component of the force along the path.", "Explain why only the component along the path does work."]
+[problem.look_for]
+en = ["Finds that the part of the force along the path is \\(\\langle 5, 0 \\rangle\\), or 5.", "Explains that the projection lies along the path.", "Explains why only the component along the path does work."]

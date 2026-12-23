@@ -59,7 +59,7 @@ solution = { en = ["Take the 4 loose cards from {given.total}, and 3 equal packs
 [[problem]]
 id = "pens"
 level = "stretch"
-form = "compare"
+form = "missing"
 answer = "11"
 given = { packs = 5, per = 10 }
 check = 'Machine("× 4").in(Machine("+ 6").in(given.packs * given.per))'
@@ -81,7 +81,7 @@ check = 'keep("each", (given.total - given.extra) / given.boxes);'
 text = { en = "A school orders {given.boxes} boxes of markers. Each box has m markers. It also gets {given.extra} loose markers, and it has {given.total} markers in all. Write an equation that uses m and shows the story. Do not solve it." }
 work = { en = "Say in words what each part of your equation stands for." }
 hints = { en = ["What do the boxes add to the loose markers?", "How many markers are in all the boxes together?", "Make the total of all the markers equal {given.total}."] }
-look_for = { en = ["The equation is a correct model of the story, with a letter for the unknown, for example \\({given.boxes} \\times m + {given.extra} = {given.total}\\) or an equivalent such as \\({given.total} = {given.extra} + {given.boxes} \\times m\\).", "The equal groups are written as a product of the number of boxes and m, and the loose markers are added.", "The unknown may be in any position, and the student says that m stands for the number of markers in a box, which is {kept.each}."] }
+look_for = { en = ['The equation is a correct model of the story, with a letter for the unknown, for example \({given.boxes} \times m + {given.extra} = {given.total}\) or an equivalent such as \({given.total} = {given.extra} + {given.boxes} \times m\).', "The equal groups are written as a product of the number of boxes and m, and the loose markers are added.", "The unknown may be in any position, and the student says that m stands for the number of markers in a box.", "Stops at the equation. Going on to solve it, which gives {kept.each}, goes against the directions."] }
 
 [[problem]]
 id = "write-florida"

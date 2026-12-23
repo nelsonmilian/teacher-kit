@@ -1,0 +1,72 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 7
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.27(b)(13)(E)"]
+
+[title]
+en = "Calculating and comparing simple and compound interest"
+
+[[problem]]
+id = "simple-earn"
+level = "practice"
+form = "direct"
+answer = "$150.00"
+show_as = "money"
+given = { p = 1000, rate = "0.05", years = 3 }
+check = 'simple_interest(given.p, given.rate, given.years).interest'
+cross_check = 'given.p * given.rate * given.years'
+trap = 'simple_interest(given.p, given.rate, given.years).amount'
+text = { en = "Maya deposits ${given.p} into a savings account paying simple interest at an annual rate of 5% ({given.rate}) for {given.years} years. How much simple interest does she earn?" }
+work = { en = "Use I = Prt with principal, rate as a decimal, and time in years." }
+hints = { en = ["Multiply $1,000 by 0.05 to find one year of interest.", "Multiply one year of interest by 3 years.", "Give the interest earned, not the final balance."] }
+solution = { en = ["I = 1000 × 0.05 × 3 = $150.00.", "She earns {} in simple interest."] }
+
+[[problem]]
+id = "compound-bal"
+level = "practice"
+form = "mistake"
+answer = "$210.00"
+show_as = "money"
+given = { p = 1000, rate = "0.10", years = 2 }
+check = 'compound_interest(given.p, given.rate, given.years).interest'
+cross_check = 'given.p * (1 + given.rate)^given.years - given.p'
+trap = 'simple_interest(given.p, given.rate, given.years).interest'
+text = { en = "Carlos invests ${given.p} at 10% ({given.rate}) interest compounded annually for {given.years} years. He used simple interest and wrote $200.00 for the interest earned. Find the exact compound interest earned." }
+work = { en = "Use A = P(1 + r)^t to find the ending balance, then subtract principal P to get compound interest earnings." }
+hints = { en = ["After year 1, the balance is $1,000 × 1.10 = $1,100.", "After year 2, the balance is $1,100 × 1.10 = $1,210.", "Subtract the original $1,000 principal from $1,210."] }
+solution = { en = ["A = 1000 × (1.10)² = $1,210.00, so compound interest earned is $1,210.00 − $1,000.00 = $210.00.", "The compound interest earned is {}."] }
+
+[[problem]]
+id = "interest-diff"
+level = "stretch"
+form = "compare"
+answer = "$7.63"
+show_as = "money"
+given = { p = 1000, rate = "0.05", years = 3 }
+check = 'rounded(compound_interest(given.p, given.rate, given.years).interest - simple_interest(given.p, given.rate, given.years).interest, 0.01)'
+cross_check = 'rounded(given.p * (1 + given.rate)^given.years - (given.p + given.p * given.rate * given.years), 0.01)'
+trap = 'rounded(simple_interest(given.p, given.rate, given.years).interest, 0.01)'
+text = { en = "Compare ${given.p} invested at 5% ({given.rate}) for {given.years} years earning compound interest annually versus simple interest. To the nearest cent, how much MORE interest does annual compounding earn?" }
+work = { en = "Find both exact interest totals, subtract simple from compound, and round to the nearest cent." }
+hints = { en = ["Simple interest is $150.00.", "Compound balance is $1,000 × 1.05³ = $1,157.625, giving $157.625 interest.", "Subtract $150.00 from $157.625 and round to the nearest cent."] }
+solution = { en = ["$157.625 − $150.00 = $7.625, which rounds half-away-from-zero to $7.63.", "Compound interest earns {} more."] }
+
+[[problem]]
+id = "compound-why"
+level = "stretch"
+form = "cases"
+open = true
+given = { p = 1000, rate = "0.10", years = 2 }
+check = '''
+keep("si", simple_interest(given.p, given.rate, given.years).interest)
+keep("ci", compound_interest(given.p, given.rate, given.years).interest)
+keep("diff", compound_interest(given.p, given.rate, given.years).interest - simple_interest(given.p, given.rate, given.years).interest)
+'''
+text = { en = "Explain why ${given.p} at 10% ({given.rate}) for {given.years} years earns more under annual compounding than under simple interest, and state what happens if the time is only 1 year." }
+work = { en = "Explain interest-on-interest after year 1 and check the 1-year boundary case." }
+hints = { en = ["Compare what balance earns interest in year 2 under each rule.", "Under annual compounding, how much interest is earned in year 1 alone?", "Compare the two methods when t = 1 year."] }
+look_for = { en = ["Explains that annual compounding earns ${kept.ci} vs ${kept.si} (a ${kept.diff} difference) because year 2 earns interest on both the original principal and year 1's interest.", "States that for t = 1 year with annual compounding, simple and compound interest give the exact same amount."] }

@@ -2,6 +2,7 @@
 //! independently of reducing both sides to their affine coefficients.
 use crate::{Comparison, MathError, Rational as Q, Region, Sparse, Value};
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 
 mod numbers;
 
@@ -326,6 +327,8 @@ fn read_side(text: &str, variable: &mut Option<char>) -> Result<Expression> {
     if text.len() > 512 {
         return Err(limit());
     }
+    let normalized = normalize_minus(text);
+    let text = normalized.as_ref();
     if !text.is_ascii() || text.chars().any(char::is_control) {
         return Err(invalid("unsupported notation"));
     }
@@ -382,30 +385,36 @@ struct Task {
     work: Work<Ratio>,
     reader: LinearReader,
 }
+/// Read the original sides and sign with the same normalization used in a derivation.
+pub fn statement_parts(raw: &str) -> Result<Line> {
+    if raw.len() > 512 {
+        return Err(limit());
+    }
+    let text = raw
+        .replace('≤', "<=")
+        .replace('≥', ">=")
+        .replace('−', "-")
+        .replace(['·', '×'], "*")
+        .replace('÷', "/");
+    let at = text
+        .find(['=', '<', '>'])
+        .ok_or_else(|| invalid("expected a relation"))?;
+    let len = if text[at..].starts_with("<=") || text[at..].starts_with(">=") {
+        2
+    } else {
+        1
+    };
+    let input: Line = [
+        text[..at].trim().into(),
+        text[at..at + len].into(),
+        text[at + len..].trim().into(),
+    ];
+    Ok(input)
+}
+
 impl Task {
     fn parse(raw: &str) -> Result<Self> {
-        if raw.len() > 512 {
-            return Err(limit());
-        }
-        let text = raw
-            .replace('≤', "<=")
-            .replace('≥', ">=")
-            .replace('−', "-")
-            .replace(['·', '×'], "*")
-            .replace('÷', "/");
-        let at = text
-            .find(['=', '<', '>'])
-            .ok_or_else(|| invalid("expected a relation"))?;
-        let len = if text[at..].starts_with("<=") || text[at..].starts_with(">=") {
-            2
-        } else {
-            1
-        };
-        let input: Line = [
-            text[..at].trim().into(),
-            text[at..at + len].into(),
-            text[at + len..].trim().into(),
-        ];
+        let input = statement_parts(raw)?;
         // Only a grammar miss can use the general reader. The typed solver
         // distinguishes that from a recognized problem with undefined arithmetic.
         if let Some(work) = assignment::solve_fractions(raw.as_bytes())? {
@@ -478,10 +487,9 @@ impl Task {
         let Some(route) = self.work.teach()? else {
             return Ok(steps);
         };
-        if let Some(balance) = route.balance {
+        if let Some(ref balance) = route.balance {
             let normalized = self.line(&self.work.left, &self.work.right)?;
-            let compact = |line: &Line| line.concat().replace(char::is_whitespace, "");
-            if compact(&normalized) != compact(&self.input) {
+            if compact_line(&normalized) != compact_line(&self.input) {
                 steps.push(Step {
                     rule: Rule::Simplify,
                     operand: None,
@@ -509,6 +517,16 @@ impl Task {
             });
         }
         let mut emit = |instruction: Instruction<Ratio>| -> Result<()> {
+            let identity = match instruction.rule {
+                Undo::Add | Undo::Subtract => instruction.operand.is_zero(),
+                Undo::Multiply | Undo::Divide => {
+                    instruction.operand.reduced().is_ok_and(|q| q.is_one())
+                }
+                Undo::SubtractFrom => false,
+            };
+            if identity {
+                return Ok(());
+            }
             steps.push(Step {
                 rule: instruction.rule.into(),
                 operand: Some(instruction.operand.reduced()?.to_string()),
@@ -520,22 +538,70 @@ impl Task {
             });
             Ok(())
         };
+        let (before_left, before_right) = if let Some(balance) = &route.balance {
+            (&balance.left, &balance.right)
+        } else {
+            (&self.work.left, &self.work.right)
+        };
+        let (before_left, before_right) = if tutorial.swap {
+            (before_right, before_left)
+        } else {
+            (before_left, before_right)
+        };
         match tutorial.steps {
             Instructions::Done => {}
             Instructions::One(op) => emit(op)?,
             Instructions::Two(first, last) => {
-                emit(first)?;
-                emit(last)?;
+                // Canonical uncompacted inverse pairs (e.g. ((x+1)+(-1))=-5/7)
+                // already have the unknown isolated in value; emitting both
+                // steps would form a redundant round trip rejected by replay.
+                let returns_to_start = *before_left == last.left
+                    && tutorial.facing == last.sign
+                    && before_right.a.is_zero()
+                    && before_right.b == last.right;
+                if !returns_to_start {
+                    emit(first)?;
+                    emit(last)?;
+                }
             }
         }
         Ok(steps)
     }
 }
 
-fn operand(raw: &str) -> Result<Ratio> {
+pub(crate) fn normalize_minus(s: &str) -> Cow<'_, str> {
+    if s.contains('−') {
+        Cow::Owned(s.replace('−', "-"))
+    } else {
+        Cow::Borrowed(s)
+    }
+}
+
+fn compact_line(line: &Line) -> String {
+    normalize_minus(&line.concat()).replace(char::is_whitespace, "")
+}
+
+fn normalize_step(step: &Step) -> Step {
+    Step {
+        rule: step.rule,
+        operand: step
+            .operand
+            .as_deref()
+            .map(|s| normalize_minus(s).into_owned()),
+        after: [
+            normalize_minus(&step.after[0]).into_owned(),
+            step.after[1].clone(),
+            normalize_minus(&step.after[2]).into_owned(),
+        ],
+    }
+}
+
+pub(crate) fn parse_strict_rational(raw: &str) -> Result<Q> {
     if raw.len() > 235 || raw.is_empty() {
         return Err(limit());
     }
+    let normalized = normalize_minus(raw);
+    let raw = normalized.as_ref();
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     let token = raw.strip_prefix('-').unwrap_or(raw);
     if !(digits(token)
@@ -548,19 +614,93 @@ fn operand(raw: &str) -> Result<Ratio> {
     {
         return Err(invalid("the operand must be one rational number"));
     }
-    let q = Q::parse(raw)?;
-    Ok(Ratio::from(&q))
+    Q::parse(raw)
+}
+
+fn operand(raw: &str) -> Result<Ratio> {
+    Ok(Ratio::from(&parse_strict_rational(raw)?))
+}
+
+/// Normalize common LaTeX relation/fraction spellings so `x \ge 3` and `x = \frac{7}{2}`
+/// check identically to `x >= 3` and `x = 7/2`.
+pub fn normalize_latex_relation(raw: &str) -> String {
+    let mut s = raw
+        .trim()
+        .replace("\\left", "")
+        .replace("\\right", "")
+        .replace("\\dfrac", "\\frac")
+        .replace("\\tfrac", "\\frac")
+        .replace("\\geq", ">=")
+        .replace("\\leq", "<=")
+        .replace("\\neq", "!=")
+        .replace("\\ge", ">=")
+        .replace("\\le", "<=")
+        .replace("\\ne", "!=")
+        .replace("\\lt", "<")
+        .replace("\\gt", ">")
+        .replace('≤', "<=")
+        .replace('≥', ">=")
+        .replace('≠', "!=")
+        .replace('−', "-");
+    while let Some(at) = s.find("\\frac") {
+        let rest = s[at + 5..].trim_start();
+        let Some(after_open1) = rest.strip_prefix('{') else { break };
+        let Some((num, tail)) = split_braced_group(after_open1) else { break };
+        let tail = tail.trim_start();
+        let Some(after_open2) = tail.strip_prefix('{') else { break };
+        let Some((den, after)) = split_braced_group(after_open2) else { break };
+        let nt = num.trim();
+        let dt = den.trim();
+        let simple = !nt.is_empty()
+            && !dt.is_empty()
+            && nt.bytes().all(|b| b.is_ascii_digit())
+            && dt.bytes().all(|b| b.is_ascii_digit());
+        let replacement = if simple {
+            format!("{nt}/{dt}")
+        } else {
+            format!("(({num})/({den}))")
+        };
+        s = format!("{}{replacement}{after}", &s[..at]);
+    }
+    s
+}
+
+fn split_braced_group(s: &str) -> Option<(&str, &str)> {
+    let mut depth = 1usize;
+    for (idx, ch) in s.char_indices() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some((&s[..idx], &s[idx + 1..]));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// A written isolated answer has a single bare letter at one end, with
-/// an exact number at the other. Keep this separate from equivalence.
+/// an exact number (or, for a literal formula equality, an expression free of
+/// that letter) at the other. Keep this separate from equivalence.
 pub fn isolated(raw: &str, variable: char) -> bool {
-    let Ok(t) = Task::parse(raw) else {
-        return false;
-    };
-    t.variable == variable
-        && ((t.input[0] == variable.to_string() && operand(&t.input[2]).is_ok())
-            || (t.input[2] == variable.to_string() && operand(&t.input[0]).is_ok()))
+    let norm = normalize_latex_relation(raw);
+    if let Ok(t) = Task::parse(&norm) {
+        if t.variable == variable
+            && ((t.input[0] == variable.to_string() && operand(&t.input[2]).is_ok())
+                || (t.input[2] == variable.to_string() && operand(&t.input[0]).is_ok()))
+        {
+            return true;
+        }
+    }
+    if let Some((lhs, rhs)) = norm.split_once('=') {
+        if !rhs.contains('=') {
+            return crate::expression::is_isolated_literal(lhs.trim(), rhs.trim(), variable);
+        }
+    }
+    false
 }
 
 impl Step {
@@ -603,12 +743,17 @@ fn replay_rows(t: &Task, steps: &[Step]) -> Result<(Affine, Sign, Affine)> {
     if steps.len() > 16 {
         return Err(limit());
     }
+    let value = |line: &school::replay::Line<Ratio>| {
+        (line.left.clone(), line.sign, line.right.clone())
+    };
     let mut var = Some(t.variable);
     let mut row = school::replay::Line {
         left: t.work.left.clone(),
         sign: t.work.sign,
         right: t.work.right.clone(),
     };
+    let mut seen_values = vec![value(&row)];
+    let mut seen_writings = vec![compact_line(&t.input)];
     for (i, step) in steps.iter().enumerate() {
         let action = step.action(&t.work.plan)?;
         let after = school::replay::Line {
@@ -616,11 +761,38 @@ fn replay_rows(t: &Task, steps: &[Step]) -> Result<(Affine, Sign, Affine)> {
             sign: Sign::read(&step.after[1])?,
             right: read_side(&step.after[2], &mut var)?.value,
         };
+        let prev_value = value(&row);
         if !row.checks(action, &after)? {
             return Err(invalid(&format!(
                 "step {} does not apply its stated operation to both sides",
                 i + 1
             )));
+        }
+        let cur_compact = compact_line(&step.after);
+        if step.rule == Rule::Simplify {
+            if seen_writings.contains(&cur_compact) {
+                return Err(invalid(&format!(
+                    "step {}: rewrite step does not change the equation; omit no-op rewrites",
+                    i + 1
+                )));
+            }
+            seen_writings.push(cur_compact);
+        } else {
+            let cur_value = value(&after);
+            if cur_value == prev_value {
+                return Err(invalid(&format!(
+                    "step {}: operation does not change the equation; omit identity steps",
+                    i + 1
+                )));
+            }
+            if seen_values.contains(&cur_value) {
+                return Err(invalid(&format!(
+                    "step {}: returns to an earlier equation; omit redundant round trips",
+                    i + 1
+                )));
+            }
+            seen_values.push(cur_value);
+            seen_writings.push(cur_compact);
         }
         row = after;
     }
@@ -628,12 +800,15 @@ fn replay_rows(t: &Task, steps: &[Step]) -> Result<(Affine, Sign, Affine)> {
 }
 
 fn replay(t: &Task, steps: &[Step], goal: Sign, bound: &Ratio) -> Result<()> {
-    let (_, sign, _) = replay_rows(t, steps)?;
+    let (left, sign, _) = replay_rows(t, steps)?;
     let final_line = steps.last().map(|s| &s.after).unwrap_or(&t.input);
     // An already isolated assignment may arrive with a grouped literal.
     // Only its original number can lose one pair of grouping parentheses.
     // Proposed operands and answers that require calculation stay strict.
     let mut last = final_line[2].as_str();
+    let already_isolated = (steps.is_empty() || matches!(steps, [s] if s.rule == Rule::Swap))
+        && left.a.reduced().is_ok_and(|q| q.is_one())
+        && left.b.is_zero();
     if (steps.is_empty() || matches!(steps, [s] if s.rule == Rule::Swap))
         && (last == t.input[0] || last == t.input[2])
     {
@@ -641,7 +816,7 @@ fn replay(t: &Task, steps: &[Step], goal: Sign, bound: &Ratio) -> Result<()> {
             last = group;
         }
     }
-    if final_line[0] != t.variable.to_string()
+    if (!already_isolated && final_line[0] != t.variable.to_string())
         || sign != goal
         || operand(last).as_ref() != Ok(bound)
     {
@@ -685,8 +860,8 @@ fn derive_task(t: Task, proposed: Option<&[Step]>) -> Result<Derivation> {
         Solution::Constant(all) => {
             let all = *all;
             let steps = if t.cancels_with_steps() {
-                let steps = match proposed {
-                    Some(s) if s.len() <= 16 => s.to_vec(),
+                let steps: Vec<Step> = match proposed {
+                    Some(s) if s.len() <= 16 => s.iter().map(normalize_step).collect(),
                     Some(_) => return Err(limit()),
                     None => t.propose()?,
                 };
@@ -728,8 +903,8 @@ fn derive_task(t: Task, proposed: Option<&[Step]>) -> Result<Derivation> {
             });
         }
     };
-    let steps = match proposed {
-        Some(s) if s.len() <= 16 => s.to_vec(),
+    let steps: Vec<Step> = match proposed {
+        Some(s) if s.len() <= 16 => s.iter().map(normalize_step).collect(),
         Some(_) => return Err(limit()),
         None => t.propose()?,
     };
@@ -822,6 +997,402 @@ mod tests {
         let d = derive("x+2=5", None).unwrap();
         assert_eq!(d.answer.to_string(), "x = 3");
         assert_eq!(d.steps.iter().map(|s| s.rule).collect::<Vec<_>>(), [Rule::Subtract]);
+    }
+
+    fn step(rule: Rule, operand: Option<&str>, left: &str, sign: &str, right: &str) -> Step {
+        Step {
+            rule,
+            operand: operand.map(str::to_owned),
+            after: [left.into(), sign.into(), right.into()],
+        }
+    }
+
+    #[test]
+    fn r1a_propose_skips_identity_steps_but_keeps_reflection_and_negation() {
+        for raw in ["x+0=5", "1x=5", "1/1x=4", "x/1=5", "x-0>1", "1*x<4", "(x)=3"] {
+            let d = derive(raw, None).unwrap();
+            assert!(d.steps.is_empty(), "{raw}: {:?}", d.steps);
+            assert_eq!(derive(raw, Some(&[])).unwrap(), d, "{raw}");
+        }
+        assert_eq!(
+            derive("3(x+0)=9", None)
+                .unwrap()
+                .steps
+                .iter()
+                .map(|s| s.rule)
+                .collect::<Vec<_>>(),
+            [Rule::Divide]
+        );
+        assert!(derive("3(x+0)=9", Some(&[])).is_err());
+        assert_eq!(
+            derive("2x+0=6", None)
+                .unwrap()
+                .steps
+                .iter()
+                .map(|s| s.rule)
+                .collect::<Vec<_>>(),
+            [Rule::Divide]
+        );
+        assert_eq!(
+            derive("0+3x=6", None)
+                .unwrap()
+                .steps
+                .iter()
+                .map(|s| s.rule)
+                .collect::<Vec<_>>(),
+            [Rule::Divide]
+        );
+        assert_eq!(
+            derive("1x+2=5", None)
+                .unwrap()
+                .steps
+                .iter()
+                .map(|s| s.rule)
+                .collect::<Vec<_>>(),
+            [Rule::Subtract]
+        );
+        assert_eq!(
+            derive("2(x+0)=6", None)
+                .unwrap()
+                .steps
+                .iter()
+                .map(|s| s.rule)
+                .collect::<Vec<_>>(),
+            [Rule::Divide]
+        );
+        // Never skip SubtractFrom (even 0 - x = 5) or -1.
+        assert_eq!(
+            derive("0-x=5", None).unwrap().steps[0].rule,
+            Rule::SubtractFrom
+        );
+        for raw in ["-x=3", "-1x=3", "x/(-1)=2"] {
+            let d = derive(raw, None).unwrap();
+            assert_eq!(d.steps.len(), 1, "{raw}: {:?}", d.steps);
+            assert_eq!(d.steps[0].operand.as_deref(), Some("-1"), "{raw}");
+        }
+    }
+
+    #[test]
+    fn r1_r2_reject_identities_noop_rewrites_and_round_trips() {
+        // Identity operations rejected (R1)
+        let err = derive("3x+2=5", Some(&[
+            step(Rule::Add, Some("0"), "3x+2", "=", "5"),
+            step(Rule::Subtract, Some("2"), "3x", "=", "3"),
+            step(Rule::Divide, Some("3"), "x", "=", "1"),
+        ]))
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("omit identity steps"), "{err}");
+
+        let err = derive("3x+2=5", Some(&[
+            step(Rule::Subtract, Some("2"), "3x", "=", "3"),
+            step(Rule::Multiply, Some("1"), "3x", "=", "3"),
+            step(Rule::Divide, Some("3"), "x", "=", "1"),
+        ]))
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("omit identity steps"), "{err}");
+
+        // Identity used to reduce answer rejected
+        let err = derive("4x=2", Some(&[
+            step(Rule::Divide, Some("4"), "x", "=", "2/4"),
+            step(Rule::Multiply, Some("1"), "x", "=", "1/2"),
+        ]))
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("omit identity steps"), "{err}");
+
+        // SubtractTerm(0) preserves existing diagnostic
+        let err = derive("2x+1=x+3", Some(&[
+            step(Rule::SubtractTerm, Some("0"), "2x+1", "=", "x+3"),
+            step(Rule::SubtractTerm, Some("1"), "x+1", "=", "3"),
+            step(Rule::Subtract, Some("1"), "x", "=", "2"),
+        ]))
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("nonzero coefficient"), "{err}");
+
+        // No-op simplify rewrite rejected (R1)
+        let err = derive("2(x+3)+x=12", Some(&[
+            step(Rule::Simplify, None, "3x+6", "=", "12"),
+            step(Rule::Simplify, None, "3x+6", "=", "12"),
+            step(Rule::Subtract, Some("6"), "3x", "=", "6"),
+            step(Rule::Divide, Some("3"), "x", "=", "2"),
+        ]))
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("omit no-op rewrites"), "{err}");
+
+        // Same-text simplify at step 1 rejected (whitespace ignored)
+        let err = derive("3x + 2 = 5x + 6", Some(&[
+            step(Rule::Simplify, None, "3x+2", "=", "5x+6"),
+            step(Rule::SubtractTerm, Some("3"), "2", "=", "2x+6"),
+            step(Rule::Swap, None, "2x+6", "=", "2"),
+            step(Rule::Subtract, Some("6"), "2x", "=", "-4"),
+            step(Rule::Divide, Some("2"), "x", "=", "-2"),
+        ]))
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("omit no-op rewrites"), "{err}");
+
+        // Loops / round trips rejected (R2)
+        for (raw, steps) in [
+            (
+                "3x+2=5",
+                vec![
+                    step(Rule::Add, Some("7"), "3x+9", "=", "12"),
+                    step(Rule::Subtract, Some("7"), "3x+2", "=", "5"),
+                    step(Rule::Subtract, Some("2"), "3x", "=", "3"),
+                    step(Rule::Divide, Some("3"), "x", "=", "1"),
+                ],
+            ),
+            (
+                "-2x<6",
+                vec![
+                    step(Rule::Multiply, Some("-1"), "2x", ">", "-6"),
+                    step(Rule::Multiply, Some("-1"), "-2x", "<", "6"),
+                    step(Rule::Divide, Some("-2"), "x", ">", "-3"),
+                ],
+            ),
+            (
+                "3x+2=5",
+                vec![
+                    step(Rule::Subtract, Some("2"), "3x", "=", "3"),
+                    step(Rule::Divide, Some("3"), "x", "=", "1"),
+                    step(Rule::Multiply, Some("2"), "2x", "=", "2"),
+                    step(Rule::Divide, Some("2"), "x", "=", "1"),
+                ],
+            ),
+        ] {
+            let err = derive(raw, Some(&steps)).unwrap_err().to_string();
+            assert!(err.contains("omit redundant round trips"), "{raw}: {err}");
+        }
+
+        // Legitimate routes stay accepted
+        // Distribute then combine (two value-equal Simplify steps with distinct writings)
+        assert!(derive("2(x+3)+x=12", Some(&[
+            step(Rule::Simplify, None, "2x+6+x", "=", "12"),
+            step(Rule::Simplify, None, "3x+6", "=", "12"),
+            step(Rule::Subtract, Some("6"), "3x", "=", "6"),
+            step(Rule::Divide, Some("3"), "x", "=", "2"),
+        ]))
+        .is_ok());
+        // Zero form
+        assert!(derive("3x+2=5", Some(&[
+            step(Rule::Subtract, Some("5"), "3x-3", "=", "0"),
+            step(Rule::Add, Some("3"), "3x", "=", "3"),
+            step(Rule::Divide, Some("3"), "x", "=", "1"),
+        ]))
+        .is_ok());
+        // Divide first
+        assert!(derive("3x+2=5", Some(&[
+            step(Rule::Divide, Some("3"), "x+2/3", "=", "5/3"),
+            step(Rule::Subtract, Some("2/3"), "x", "=", "1"),
+        ]))
+        .is_ok());
+        // Swap, divide by -2, swap
+        assert!(derive("6>-2x", Some(&[
+            step(Rule::Swap, None, "-2x", "<", "6"),
+            step(Rule::Divide, Some("-2"), "x", ">", "-3"),
+        ]))
+        .is_ok());
+        assert!(derive("6>-2x", Some(&[
+            step(Rule::Divide, Some("-2"), "-3", "<", "x"),
+            step(Rule::Swap, None, "x", ">", "-3"),
+        ]))
+        .is_ok());
+        // Right isolation then swap
+        assert!(derive("5=3x+2", Some(&[
+            step(Rule::Subtract, Some("2"), "3", "=", "3x"),
+            step(Rule::Divide, Some("3"), "1", "=", "x"),
+            step(Rule::Swap, None, "x", "=", "1"),
+        ]))
+        .is_ok());
+        // Non-minimal without repeated lines
+        assert!(derive("3x+2=5", Some(&[
+            step(Rule::Add, Some("7"), "3x+9", "=", "12"),
+            step(Rule::Subtract, Some("9"), "3x", "=", "3"),
+            step(Rule::Divide, Some("3"), "x", "=", "1"),
+        ]))
+        .is_ok());
+        // Sign reversal by -1
+        assert!(derive("-x<3", Some(&[
+            step(Rule::Multiply, Some("-1"), "x", ">", "-3"),
+        ]))
+        .is_ok());
+        // Constant-cancellation equations keep working
+        assert_eq!(derive("2(x+1)=2x+2", None).unwrap().outcome, Outcome::All);
+        assert_eq!(derive("2(x+1)=2x+3", None).unwrap().outcome, Outcome::Empty);
+    }
+
+    #[test]
+    fn unicode_minus_works_across_statements_steps_operands_and_checks() {
+        // Original statements (equations & inequalities) with U+2212
+        for (raw, want_answer, want_shade) in [
+            ("3x−2=5", "x = 7/3", None),
+            ("−2x+4=10", "x = -3", None),
+            ("−2/3*x≥5/6", "x ≤ -5/4", Some(["-5/4", "left", "closed"])),
+            ("14>15−x", "x > 1", Some(["1", "right", "open"])),
+            ("2(x−1)=2x−2", "all", None),
+        ] {
+            let d = derive(raw, None).unwrap();
+            if want_answer == "all" {
+                assert_eq!(d.outcome, Outcome::All, "{raw}");
+            } else {
+                assert_eq!(d.answer.to_string(), want_answer, "{raw}");
+            }
+            assert_eq!(d.shade, want_shade.map(|r| r.map(str::to_owned)), "{raw}");
+            for s in &d.steps {
+                assert!(
+                    !s.operand.as_deref().is_some_and(|o| o.contains('−')),
+                    "{raw}: operand has raw U+2212: {:?}",
+                    s.operand
+                );
+                assert!(
+                    !s.after.iter().any(|p| p.contains('−')),
+                    "{raw}: after has raw U+2212: {:?}",
+                    s.after
+                );
+            }
+            assert!(derive(raw, Some(&d.steps)).is_ok(), "{raw}");
+        }
+
+        // Proposed step lines (middle and final steps, exact fractions) and U+2212 operands
+        let valid_cases: &[(&str, Vec<Step>)] = &[
+            (
+                "3x+2=5",
+                vec![
+                    step(Rule::Add, Some("−2"), "3x", "=", "3"),
+                    step(Rule::Divide, Some("3"), "x", "=", "1"),
+                ],
+            ),
+            (
+                "3x−2=−5",
+                vec![
+                    step(Rule::Subtract, Some("−2"), "3x", "=", "−3"),
+                    step(Rule::Divide, Some("3"), "x", "=", "−1"),
+                ],
+            ),
+            (
+                "4x−3=−6",
+                vec![
+                    step(Rule::Add, Some("3"), "4x", "=", "−3"),
+                    step(Rule::Divide, Some("4"), "x", "=", "−3/4"),
+                ],
+            ),
+            (
+                "−2x<6",
+                vec![step(Rule::Divide, Some("−2"), "x", ">", "−3")],
+            ),
+            (
+                "−x/2≥3/5",
+                vec![step(Rule::Multiply, Some("−2"), "x", "≤", "−6/5")],
+            ),
+            (
+                "−3/5*x≤9/10",
+                vec![step(Rule::Divide, Some("−3/5"), "x", "≥", "−3/2")],
+            ),
+            // Valid alternative strategy using U+2212 (divide first, then add −2/3)
+            (
+                "3x+2=5",
+                vec![
+                    step(Rule::Divide, Some("3"), "x+2/3", "=", "5/3"),
+                    step(Rule::Add, Some("−2/3"), "x", "=", "1"),
+                ],
+            ),
+            // Constant cancellation with proposed U+2212 step lines
+            (
+                "2(x−1)=2x−2",
+                vec![
+                    step(Rule::Simplify, None, "2x−2", "=", "2x−2"),
+                    step(Rule::SubtractTerm, Some("2"), "−2", "=", "−2"),
+                ],
+            ),
+            (
+                "2(x−1)=2x−3",
+                vec![
+                    step(Rule::Simplify, None, "2x−2", "=", "2x−3"),
+                    step(Rule::SubtractTerm, Some("2"), "−2", "=", "−3"),
+                ],
+            ),
+        ];
+        for (raw, steps) in valid_cases {
+            let d = derive(raw, Some(steps)).unwrap_or_else(|e| panic!("{raw}: {e}"));
+            for s in &d.steps {
+                assert!(
+                    !s.operand.as_deref().is_some_and(|o| o.contains('−')),
+                    "{raw}: operand has raw U+2212: {:?}",
+                    s.operand
+                );
+                assert!(
+                    !s.after.iter().any(|p| p.contains('−')),
+                    "{raw}: after has raw U+2212: {:?}",
+                    s.after
+                );
+            }
+        }
+
+        // Wrong-step rejections still work with U+2212
+        for (raw, steps, note) in [
+            // Forgetting to flip inequality when dividing by −2
+            (
+                "−2x<6",
+                vec![step(Rule::Divide, Some("−2"), "x", "<", "−3")],
+                "missing flip on divide by −2",
+            ),
+            // Forgetting to flip inequality when multiplying by −2
+            (
+                "−x/2<3",
+                vec![step(Rule::Multiply, Some("−2"), "x", "<", "−6")],
+                "missing flip on multiply by −2",
+            ),
+            // Wrong arithmetic with U+2212
+            (
+                "3x+2=−4",
+                vec![
+                    step(Rule::Subtract, Some("2"), "3x", "=", "−2"),
+                    step(Rule::Divide, Some("3"), "x", "=", "−2/3"),
+                ],
+                "wrong arithmetic",
+            ),
+            // No-op rewrite with U+2212 matching ASCII original
+            (
+                "3x-2=5x-6",
+                vec![
+                    step(Rule::Simplify, None, "3x−2", "=", "5x−6"),
+                    step(Rule::SubtractTerm, Some("3"), "−2", "=", "2x−6"),
+                    step(Rule::Swap, None, "2x−6", "=", "−2"),
+                    step(Rule::Add, Some("6"), "2x", "=", "4"),
+                    step(Rule::Divide, Some("2"), "x", "=", "2"),
+                ],
+                "no-op rewrite U+2212 vs ASCII",
+            ),
+            // Round-trip rejection with U+2212
+            (
+                "−2x<6",
+                vec![
+                    step(Rule::Multiply, Some("−1"), "2x", ">", "−6"),
+                    step(Rule::Multiply, Some("−1"), "−2x", "<", "6"),
+                    step(Rule::Divide, Some("−2"), "x", ">", "−3"),
+                ],
+                "round-trip double flip with U+2212",
+            ),
+        ] {
+            assert!(derive(raw, Some(&steps)).is_err(), "{note}: {raw}");
+        }
+
+        // isolated() recognizes U+2212 exact numbers
+        assert!(isolated("x=−3", 'x'));
+        assert!(isolated("−3/4=x", 'x'));
+
+        // parse_strict_rational parity checks
+        for ok in ["−2", "-2", "−3/4", "−.5", "0.25", "0", "−0"] {
+            assert!(parse_strict_rational(ok).is_ok(), "expected ok for {ok:?}");
+        }
+        for bad in ["", "--2", "−−2", "-−2", "2/−3", "2 / 3", "1.2.3", "1/2/3", "+2", "2x", " 2"] {
+            assert!(parse_strict_rational(bad).is_err(), "expected err for {bad:?}");
+        }
+        assert!(parse_strict_rational(&"1".repeat(236)).is_err());
     }
 }
 

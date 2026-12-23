@@ -1,0 +1,85 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.B.2"]
+
+[title]
+en = "Building and taking apart groups"
+
+[[problem]]
+id = "build-eight"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 5, b = 3, n = 8 }
+figure = { objects = [5, 3], as = ["blue circle", "red circle"] }
+[problem.text]
+en = "Put the {given.a} counters and the {given.b} counters together to make {given.n}."
+[problem.work]
+en = "Ask the child to put the two groups of counters together and count them."
+[problem.hints]
+en = ["Start with the group of 5 counters.", "Count on the 3 more counters.", "Check that you made 8 counters."]
+[problem.key_figure]
+ten_frame = "{given.n}"
+[problem.look_for]
+en = ["Joins the two groups of counters.", "Counts the new group to show 8 counters."]
+
+[[problem]]
+id = "build-two-ways"
+level = "practice"
+form = "cases"
+open = true
+given = { n = 8, a = 5, b = 3 }
+figure = { ten_frame = 0, frames = 2 }
+[problem.text]
+en = "Make a group of {given.n} counters in two smaller groups. One way is {given.a} and {given.b}. Show another way."
+[problem.work]
+en = "Ask the child to make eight counters in two groups, then show a second way."
+[problem.hints]
+en = ["Make one group of counters.", "Make a second group so both groups make 8.", "Try a different pair of groups."]
+[problem.key_figure]
+ten_frame = ["{given.a}", "{given.b}"]
+[problem.look_for]
+en = ["Makes a group of 8 counters from two smaller groups.", "Shows another pair, such as four and four, six and two, or seven and one."]
+
+[[problem]]
+id = "take-apart"
+level = "practice"
+form = "missing"
+open = true
+given = { n = 7, part = 3 }
+check = 'keep("left", given.n - given.part)'
+figure = { ten_frame = "{given.n}" }
+[problem.text]
+en = "Break {given.n} counters into two groups. One group has {given.part}. How many are in the other?"
+[problem.work]
+en = "Ask the child to break the group of 7 counters into two groups and count the other group."
+[problem.hints]
+en = ["Start with 7 counters.", "Put 3 in one group.", "Count the counters in the other group."]
+[problem.key_figure]
+bond = ["{given.n}", "{given.part}", "{kept.left}"]
+[problem.look_for]
+en = ["Breaks the group of {given.n} counters into two groups.", "Says {kept.left} counters are in the other group."]
+
+[[problem]]
+id = "take-apart-mistake"
+level = "challenge"
+form = "mistake"
+open = true
+given = { n = 8, part = 5 }
+check = 'keep("left", given.n - given.part)'
+figure = { ten_frame = "{given.n}" }
+[problem.text]
+en = "A child takes {given.part} away from {given.n} and says 4 are left. How many are left?"
+[problem.work]
+en = "Ask the child to cross out 5 counters and count the ones that are left."
+[problem.hints]
+en = ["Cross out 5 counters first.", "Start at 8 and count back 5.", "After you cross out 5, check by counting the crossed counters and the rest together."]
+[problem.key_figure]
+bond = ["{given.n}", "{given.part}", "{kept.left}"]
+[problem.look_for]
+en = ["Says three are left, not four.", "Counts the counters that are not crossed after crossing out 5."]

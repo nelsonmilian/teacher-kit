@@ -1,0 +1,54 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.2.2"]
+
+[title]
+en = "Effects of two or more transformations"
+
+[[problem]]
+id = "order-effects"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+let v = 0
+keep("vx", v - 2)
+keep("vy", -v + 5)
+keep("wy", -(v + 5))
+'''
+text = { en = 'Starting with \(f(x) = |x|\), apply the transformations in this order: translate left 2 units, then reflect over the x-axis, then translate up 5 units. Describe the effect of each step, write the final equation, and give the vertex of the final graph. Would the final graph be the same if the reflection came last? Explain.' }
+work = { en = 'Apply one transformation at a time to the equation and track the vertex.' }
+hints = { en = ['Translating left 2 replaces x with x + 2.', 'Reflecting over the x-axis multiplies the whole function by -1.', 'Translating up 5 adds 5 outside the absolute value.'] }
+look_for = { en = ['Writes the steps in order: \(|x + 2|\), then \(-|x + 2|\), then \(-|x + 2| + 5\).', 'Gives the final equation \(g(x) = -|x + 2| + 5\) and states that the graph opens downward.', 'States that the vertex is ({kept.vx}, {kept.vy}). Explains that with the reflection last the graph would change: the shift up would be reflected too, and the vertex would be ({kept.vx}, {kept.wy}).'] }
+
+[[problem]]
+id = "graph-combined"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-3, 5], [0, 12]], step = [1, 2], axes = ["x", "y"] }
+key_figure = { plane = [[-3, 5], [0, 12]], step = [1, 2], axes = ["x", "y"], curves = [{ fn = "2(x - 1)^2 + 2" }], points = [[1, 2], [0, 4], [2, 4]] }
+check = '''
+keep("vx", 0 + 1)
+keep("vy", 2 * 0 ^ 2 + 2)
+keep("sym", 2 * (0 - 1) ^ 2 + 2)
+'''
+text = { en = 'The graph of \(f(x) = x^{ 2 }\) is transformed by a vertical stretch by a factor of 2, then a translation right 1 unit and up 2 units. Graph the final function on the coordinate plane, label its vertex and axis of symmetry, and write its equation.' }
+work = { en = 'Apply the stretch and translations to the parent parabola, then plot the vertex and points on both sides.' }
+hints = { en = ['A vertical stretch by 2 multiplies the outputs by 2.', 'Translating right 1 and up 2 moves the vertex from (0, 0) to (1, 2).', 'The final equation is \(2(x - 1)^{ 2 }\) + 2.'] }
+look_for = { en = ['Draws an upward-opening parabola with vertex ({kept.vx}, {kept.vy}) and labels the vertex.', 'Labels the axis of symmetry x = {kept.vx} and shows points symmetric about it, such as (0, {kept.sym}) and (2, {kept.sym}).', 'Writes the equation \(g(x) = 2(x - 1)^{ 2 } + 2\) and explains that the stretch makes the graph narrower than the parent parabola.'] }
+
+[[problem]]
+id = "mistake-order"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = 'A student graphs \(g(x) = -(x - 2)^{ 2 } + 3\) by shifting the graph of \(f(x) = x^{ 2 }\) left 2 units and down 3 units, and does not reflect it. Identify the student’s errors, state the correct transformations in order, and give the correct vertex and direction the graph opens.' }
+work = { en = 'Compare the equation with the parent function and correct each shift and sign.' }
+hints = { en = ['The expression x - 2 moves the graph right, not left.', 'The +3 outside moves the graph up, not down.', 'The negative sign in front reflects the graph over the x-axis.'] }
+look_for = { en = ['Identifies the errors: the graph shifts right 2 and up 3, and it must be reflected over the x-axis.', 'States the correct transformations: reflect over the x-axis, shift right 2, and shift up 3, with the reflection and shifts in a valid order.', 'Gives the vertex (2, 3) and states that the graph opens downward because of the negative leading coefficient.'] }

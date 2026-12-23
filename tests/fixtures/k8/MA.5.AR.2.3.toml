@@ -21,7 +21,7 @@ given = { a = "2.5", b = 6, c = 2, d = 16, e = "1.5" }
 check = "given.a + (given.b * given.c) == given.d - given.e"
 cross_check = "given.a + given.b * given.c - (given.d - given.e) == 0"
 trap = "(given.a + given.b) * given.c == given.d - given.e"
-text = { en = 'Is \\("{given.a} + ({given.b} \\times {given.c}) = {given.d} - {given.e}"\\) true or false?' }
+text = { en = 'Is "\({given.a} + ({given.b} \times {given.c}) = {given.d} - {given.e}\)" true or false?' }
 work = { en = "Work out the amount on each side of the equal sign and compare them." }
 hints = { en = ["Work out the parentheses on the left side first.", "Add that product to 2.5, then work out the right side.", "Are the two amounts the same?"] }
 solution = { en = ["The left side is worked out with the parentheses first, and the right side is a subtraction.", "The equation is {}."] }
@@ -37,7 +37,7 @@ given = { a = 3, b = 4, c = 2, d = 18, e = 20, f = 5, g = 7, i = 10 }
 check = "[given.a * (given.b + given.c) == given.d, given.e / given.b + 1 == given.e / given.f, given.g + given.a * given.c == given.e, given.i - given.c * given.a == given.b]"
 cross_check = "[given.a * given.b + given.a * given.c == given.d, given.e / given.f - given.e / given.b == 1, given.e - given.g == given.a * given.c, given.i - given.b == given.c * given.a]"
 trap = "[given.a * (given.b + given.c) == given.d, given.e / given.b + 1 == given.e / given.f, (given.g + given.a) * given.c == given.e, (given.i - given.c) * given.a == given.b]"
-text = { en = 'Is each equation true or false? Write true or false for each, in order: "\\({given.a} \\times ({given.b} + {given.c}) = {given.d}\\)", "\\({given.e} \\div {given.b} + 1 = {given.e} \\div {given.f}\\)", "\\({given.g} + {given.a} \\times {given.c} = {given.e}\\)", "\\({given.i} - {given.c} \\times {given.a} = {given.b}\\)".' }
+text = { en = 'Is each equation true or false? Write true or false for each, in order: "\({given.a} \times ({given.b} + {given.c}) = {given.d}\)", "\({given.e} \div {given.b} + 1 = {given.e} \div {given.f}\)", "\({given.g} + {given.a} \times {given.c} = {given.e}\)", "\({given.i} - {given.c} \times {given.a} = {given.b}\)".' }
 work = { en = "Use the order of operations to work out both sides of each equation." }
 hints = { en = ["Multiplication and division go before addition and subtraction, after parentheses.", "Do the first equation by working the parentheses first.", "In the third equation, which operation do you do before the addition?"] }
 solution = { en = ["Each side is worked out with parentheses first, then multiplication and division, then addition and subtraction.", "In order: {}."] }
@@ -53,7 +53,7 @@ given = { a = 18, b = 6, c = 3, d = 4 }
 check = "given.a - given.b / given.c == given.d"
 cross_check = "given.a - given.b / given.c - given.d == 0"
 trap = "(given.a - given.b) / given.c == given.d"
-text = { en = 'Nia says "\\({given.a} - {given.b} \\div {given.c} = {given.d}\\)" is true because 18 - 6 is 12 and 12 divided by 3 is 4. Is the equation true or false?' }
+text = { en = 'Nia says "\({given.a} - {given.b} \div {given.c} = {given.d}\)" is true because 18 - 6 is 12 and 12 divided by 3 is 4. Is the equation true or false?' }
 work = { en = "Work out the left side with division before subtraction." }
 hints = { en = ["Which operation is done first, the subtraction or the division?", "Find 6 divided by 3 first.", "Subtract that from 18 and compare with 4."] }
 solution = { en = ["Division goes before subtraction, so the left side is 18 minus the quotient 6 ÷ 3.", "The equation is {}."] }
@@ -77,7 +77,7 @@ form = "compare"
 open = true
 given = { a = 5, b = 3, c = 4, d = 32 }
 check = 'keep("left", given.a + given.b * given.c);'
-text = { en = 'Joe says "\\({given.a} + {given.b} \\times {given.c} = {given.d}\\)" is true. Explain whether he is right, and write a true equation that changes only the number on the right.' }
+text = { en = 'Joe says "\({given.a} + {given.b} \times {given.c} = {given.d}\)" is true. Explain whether he is right, and write a true equation that changes only the number on the right.' }
 work = { en = "Work out each side and compare. Then change the right side so that the sides match." }
 hints = { en = ["What does Joe do first on the left?", "Which operation goes before addition?", "What would the right side have to be to match?"] }
-look_for = { en = ["The student says Joe worked left to right, and that the multiplication goes before the addition, so the left side is {given.a} plus the product.", "The student compares the sides, saying the left side is {kept.left} and the right side is {given.d}, so the sides are not the same and the equation is false.", "The student writes a true equation by changing the right side to {kept.left}, and accepts any answer that matches the left side."] }
+look_for = { en = ["The student says that the multiplication goes before the addition, so the left side is {given.a} plus the product. Saying that Joe worked left to right is good, not needed.", "The student finds that the left side is {kept.left} and says that Joe is wrong. Writing that {kept.left} is not {given.d} is good, not needed.", "The student writes a true equation by changing the right side to {kept.left}, and accepts any answer that matches the left side."] }

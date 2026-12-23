@@ -23,6 +23,21 @@ def isSorted : List fraction.Ratio → Prop
   | [_] => True
   | a :: b :: rest => val a ≤ val b ∧ isSorted (b :: rest)
 
+/-- Pure sum of absolute deviations `|x - m|` over a list of fractions. -/
+def absDevSum (m : ℚ) : List fraction.Ratio → ℚ
+  | [] => 0
+  | x :: xs => |val x - m| + absDevSum m xs
+
+/-- Pure predicate asserting `m` is the median of the subslice `xs[start..start+len]`. -/
+def isSliceMedian (xs : List fraction.Ratio) (start len : Nat) (m : ℚ) : Prop :=
+  0 < len ∧ start + len ≤ xs.length ∧
+  if len % 2 = 1 then
+    ∃ (hi : start + len / 2 < xs.length),
+      m = val (xs[start + len / 2]'hi)
+  else
+    ∃ (lo : start + len / 2 - 1 < xs.length) (hi : start + len / 2 < xs.length),
+      2 * m = val (xs[start + len / 2 - 1]'lo) + val (xs[start + len / 2]'hi)
+
 private theorem getElem_idx_eq {α : Type} {xs : List α} {i j : Nat}
     (hi : i < xs.length) (hj : j < xs.length) (h : i = j) :
     xs[i]'hi = xs[j]'hj := by
@@ -884,6 +899,406 @@ theorem check_perm_comb_ok {n k : U32} {fact_n fact_nk fact_k perm comb : U128} 
             · have hbne : (prod1 != fact_n) = true := bne_iff_ne.mpr hp_eq
               simp [hbne] at h
 
+private theorem sum_abs_dev_ok (ds : List fraction.Ratio) (data : Slice fraction.Ratio)
+    (mean acc res : fraction.Ratio)
+    (hds : data.val = ds) (hv : ∀ x ∈ ds, valid x) (hmean : valid mean) (hacc : valid acc)
+    (h : stats.sum_abs_dev data mean acc = .ok (some res)) :
+    valid res ∧ val res = val acc + absDevSum (val mean) ds := by
+  induction ds generalizing data acc with
+  | nil =>
+    rw [stats.sum_abs_dev.eq_def] at h
+    obtain ⟨b, hb, h⟩ := bind_ok h
+    have hb_true : b = true := by
+      have : core.slice.Slice.is_empty data = .ok true := by
+        simp [core.slice.Slice.is_empty, hds]
+      rw [this, Result.ok.injEq] at hb
+      exact hb.symm
+    subst hb_true
+    simp only [ite_true, Result.ok.injEq, Option.some.injEq] at h
+    subst h
+    simp [absDevSum, hacc]
+  | cons x0 ds' ih =>
+    rw [stats.sum_abs_dev.eq_def] at h
+    obtain ⟨b, hb, h⟩ := bind_ok h
+    have hb_false : b = false := by
+      have : core.slice.Slice.is_empty data = .ok false := by
+        simp [core.slice.Slice.is_empty, hds]
+      rw [this, Result.ok.injEq] at hb
+      exact hb.symm
+    subst hb_false
+    simp only [Bool.false_eq_true, ite_false] at h
+    have hx0 : valid x0 := hv x0 (by simp)
+    obtain ⟨hd, hhd, h⟩ := bind_ok h
+    have hfirst : data.index_usize 0#usize = .ok x0 := by simp [Slice.index_usize, hds]
+    rw [hfirst, Result.ok.injEq] at hhd
+    subst hhd
+    obtain ⟨cx0, hcx0, h⟩ := bind_ok h
+    obtain ⟨vx0, ex0⟩ := clone_ok hx0 hcx0
+    obtain ⟨cmean, hcmean, h⟩ := bind_ok h
+    obtain ⟨vmean, emean⟩ := clone_ok hmean hcmean
+    obtain ⟨diff, hdiff, h⟩ := bind_ok h
+    obtain ⟨vdiff, ediff⟩ := sub_ok vx0 vmean hdiff
+    obtain ⟨ord, hord, h⟩ := bind_ok h
+    have eord := cmp_ok vdiff hord
+    obtain ⟨ad, had, h⟩ := bind_ok h
+    have had_ok : valid ad ∧ val ad = |val diff| := by
+      rcases lt_trichotomy (val diff) 0 with hlt | heq | hgt
+      · simp only [hlt, ↓reduceIte] at eord
+        subst eord
+        obtain ⟨vad, ead⟩ := neg_ok vdiff had
+        exact ⟨vad, by rw [ead, abs_of_neg hlt]⟩
+      · simp only [heq, lt_self_iff_false, ↓reduceIte] at eord
+        subst eord
+        rw [Result.ok.injEq] at had
+        subst had
+        exact ⟨vdiff, by rw [heq, abs_zero]⟩
+      · have hnot : ¬ (val diff < 0) := not_lt.mpr hgt.le
+        simp only [hnot, hgt.ne', ↓reduceIte] at eord
+        subst eord
+        rw [Result.ok.injEq] at had
+        subst had
+        exact ⟨vdiff, by rw [abs_of_pos hgt]⟩
+    obtain ⟨next, hnext, h⟩ := bind_ok h
+    obtain ⟨vnext, enext⟩ := add_ok hacc had_ok.1 hnext
+    obtain ⟨tail, htail, h⟩ := bind_ok h
+    have hdrop : core.slice.index.Slice.index
+        (core.slice.index.SliceIndexRangeFromUsizeSlice fraction.Ratio)
+        data { start := 1#usize } = .ok (data.drop 1#usize) := by
+      simp [core.slice.index.Slice.index,
+        core.slice.index.SliceIndexRangeFromUsizeSlice.index, hds]
+    rw [hdrop, Result.ok.injEq] at htail
+    subst htail
+    have hxs : (data.drop 1#usize).val = ds' := by simp [hds]
+    have hv' : ∀ x ∈ ds', valid x := fun x hx => hv x (by simp [hx])
+    obtain ⟨hvres, hval⟩ := ih (data.drop 1#usize) next hxs hv' vnext h
+    refine ⟨hvres, ?_⟩
+    rw [hval, enext, had_ok.2, ediff, ex0, emean]
+    simp only [absDevSum]
+    ring
+
+/-- Mean absolute deviation certificate: `data` is nonempty, `mean`, `mad`, and all entries are
+valid, `data.length * val mean = ratioSum data`, and
+`data.length * val mad = absDevSum (val mean) data`. -/
+theorem check_mad_ok {data : Slice fraction.Ratio} {mean mad : fraction.Ratio} {ok : Bool}
+    (h : stats.check_mad data mean mad = .ok ok) :
+    ok = true → data.val ≠ [] ∧ valid mean ∧ valid mad ∧ (∀ x ∈ data.val, valid x) ∧
+      (data.val.length : ℚ) * val mean = ratioSum data.val ∧
+      (data.val.length : ℚ) * val mad = absDevSum (val mean) data.val := by
+  intro hok
+  subst hok
+  unfold stats.check_mad at h
+  simp only at h
+  obtain ⟨zmad, hzmad, h⟩ := bind_ok h
+  have ezmad := is_zero_ok hzmad
+  simp only [deref_val] at ezmad
+  cases zmad with
+  | true => simp at h
+  | false =>
+    simp only [Bool.false_eq_true, ite_false] at h
+    have hmad : valid mad := fun zz => by simpa using ezmad.mpr zz
+    obtain ⟨bm, hbm, h⟩ := bind_ok h
+    cases bm with
+    | false => simp at h
+    | true =>
+      simp only [ite_true] at h
+      obtain ⟨hne, hmean, hv, hmean_eq⟩ := check_mean_ok hbm rfl
+      obtain ⟨z0, hz0, h⟩ := bind_ok h
+      obtain ⟨vz0, ez0⟩ := from_u128_pair_ok (by decide) hz0
+      have ez0' : val z0 = 0 := by rw [ez0]; norm_num
+      obtain ⟨opt, hopt, h⟩ := bind_ok h
+      cases opt with
+      | none => simp at h
+      | some acc =>
+        simp only at h
+        obtain ⟨vacc, eacc⟩ := sum_abs_dev_ok data.val data mean z0 acc rfl hv hmean vz0 hopt
+        obtain ⟨n_u128, hn_u128, h⟩ := bind_ok h
+        obtain rfl := lift_ok hn_u128
+        have hn_cast : (UScalar.cast .U128 (Slice.len data)).val = (Slice.len data).val := by
+          apply UScalar.cast_val_mod_pow_greater_numBits_eq
+          cases System.Platform.numBits_eq <;> simp [UScalarTy.numBits, *]
+        have hn_val : (UScalar.cast .U128 (Slice.len data)).val = data.val.length := by
+          rw [hn_cast]; simp [Slice.len]
+        obtain ⟨n_rat, hn_rat, h⟩ := bind_ok h
+        obtain ⟨vn_rat, en_rat⟩ := from_u128_pair_ok (by decide) hn_rat
+        have en_rat' : val n_rat = (data.val.length : ℚ) := by rw [en_rat, hn_val]; simp
+        obtain ⟨rm, hrm, h⟩ := bind_ok h
+        obtain ⟨vm, em⟩ := clone_ok hmad hrm
+        obtain ⟨lhs, hlhs, h⟩ := bind_ok h
+        obtain ⟨vlhs, elhs⟩ := mul_ok vn_rat vm hlhs
+        have eq := same_ok vlhs vacc h
+        have heq : val lhs = val acc := of_decide_eq_true eq.symm
+        rw [elhs, en_rat', em, eacc, ez0', zero_add] at heq
+        exact ⟨hne, hmean, hmad, hv, hmean_eq, heq⟩
+
+private theorem check_subslice_median_ok {sorted : Slice fraction.Ratio}
+    {start len : Usize} {median : fraction.Ratio}
+    (hv : ∀ x ∈ sorted.val, valid x)
+    (h : stats.check_subslice_median sorted start len median = .ok true) :
+    valid median ∧ isSliceMedian sorted.val start.val len.val (val median) := by
+  unfold stats.check_subslice_median at h
+  simp only at h
+  by_cases hlen0 : len = 0#usize
+  · simp [hlen0] at h
+  · simp only [hlen0, ite_false] at h
+    have hlen_pos : 0 < len.val := by
+      have : len.val ≠ 0 := fun hz => hlen0 (UScalar.eq_of_val_eq hz)
+      omega
+    by_cases hstart_gt : start > Slice.len sorted
+    · simp [hstart_gt] at h
+    · simp only [hstart_gt, ite_false] at h
+      have hstart_le : start.val ≤ sorted.val.length := by
+        have : start.val ≤ (Slice.len sorted).val := by scalar_tac
+        simpa [Slice.len] using this
+      obtain ⟨rem_len, hrem_len, h⟩ := bind_ok h
+      have erem_len := ok_of_spec (Usize.sub_spec (by scalar_tac)) hrem_len
+      have hrem_len_val : rem_len.val = sorted.val.length - start.val := by
+        have : rem_len.val = (Slice.len sorted).val - start.val := by scalar_tac
+        simpa [Slice.len] using this
+      by_cases hlen_gt : len > rem_len
+      · simp [hlen_gt] at h
+      · simp only [hlen_gt, ite_false] at h
+        have hbound : start.val + len.val ≤ sorted.val.length := by
+          have : len.val ≤ rem_len.val := by scalar_tac
+          omega
+        obtain ⟨zm, hzm, h⟩ := bind_ok h
+        have ezm := is_zero_ok hzm
+        simp only [deref_val] at ezm
+        cases zm with
+        | true => simp at h
+        | false =>
+          simp only [Bool.false_eq_true, ite_false] at h
+          have hmed : valid median := fun zz => by simpa using ezm.mpr zz
+          obtain ⟨mid, hmid, h⟩ := bind_ok h
+          have emid := ok_of_spec (Usize.div_spec len (by decide)) hmid
+          have hmid_val : mid.val = len.val / 2 := by scalar_tac
+          have hadd_ok : start.val + mid.val ≤ Usize.max := by
+            have hmax : sorted.val.length ≤ Usize.max := by
+              have := (Slice.len sorted).hBounds
+              simp
+            omega
+          obtain ⟨hi, hhi, h⟩ := bind_ok h
+          have ehi := ok_of_spec (Usize.add_spec hadd_ok) hhi
+          have hhi_val : hi.val = start.val + len.val / 2 := by
+            have : hi.val = start.val + mid.val := by scalar_tac
+            omega
+          obtain ⟨rem, hrem, h⟩ := bind_ok h
+          have erem := ok_of_spec (Usize.rem_spec len (by decide)) hrem
+          have hrem_val : rem.val = len.val % 2 := by scalar_tac
+          refine ⟨hmed, hlen_pos, hbound, ?_⟩
+          by_cases hodd : rem = 1#usize
+          · simp only [hodd, ite_true] at h
+            have hmod1 : len.val % 2 = 1 := by rw [← hrem_val, hodd]; rfl
+            simp only [hmod1, ite_true]
+            have hhi_b : hi.val < sorted.length := by simp [Slice.length]; omega
+            obtain ⟨shi, hshi, h⟩ := bind_ok h
+            have eshi := ok_of_spec (Slice.index_usize_spec sorted hi hhi_b) hshi
+            have hv_shi : valid shi := by
+              rw [eshi]
+              exact hv _ (List.getElem_mem hhi_b)
+            have eq := same_ok hv_shi hmed h
+            have heq : val shi = val median := of_decide_eq_true eq.symm
+            have hhi_len : start.val + len.val / 2 < sorted.val.length := by omega
+            have hget : shi = sorted.val[start.val + len.val / 2]'hhi_len := by
+              rw [eshi]
+              exact getElem_idx_eq hhi_b hhi_len hhi_val
+            rw [hget] at heq
+            exact ⟨hhi_len, heq.symm⟩
+          · simp only [hodd, ite_false] at h
+            have hmod0 : len.val % 2 ≠ 1 := by
+              intro h1
+              have : rem.val = 1 := by rw [hrem_val, h1]
+              exact hodd (UScalar.eq_of_val_eq (by simpa using this))
+            simp only [hmod0, ite_false]
+            have hhi_ge1 : 1 ≤ hi.val := by omega
+            have hhi_b : hi.val < sorted.length := by simp [Slice.length]; omega
+            obtain ⟨lo, hlo, h⟩ := bind_ok h
+            have elo := ok_of_spec (Usize.sub_spec (by scalar_tac)) hlo
+            have hlo_val : lo.val = start.val + len.val / 2 - 1 := by
+              have : lo.val = hi.val - 1 := by scalar_tac
+              omega
+            have hlo_b : lo.val < sorted.length := by simp [Slice.length]; omega
+            obtain ⟨two, htwo, h⟩ := bind_ok h
+            obtain ⟨vtwo, etwo⟩ := from_u128_pair_ok (by decide) htwo
+            obtain ⟨rm, hrm, h⟩ := bind_ok h
+            obtain ⟨vm, em⟩ := clone_ok hmed hrm
+            obtain ⟨lhs, hlhs, h⟩ := bind_ok h
+            obtain ⟨vlhs, elhs⟩ := mul_ok vtwo vm hlhs
+            obtain ⟨s1, hs1, h⟩ := bind_ok h
+            have es1 := ok_of_spec (Slice.index_usize_spec sorted lo hlo_b) hs1
+            have hvs1 : valid s1 := by
+              rw [es1]
+              exact hv _ (List.getElem_mem hlo_b)
+            obtain ⟨rs1, hrs1, h⟩ := bind_ok h
+            obtain ⟨vrs1, ers1⟩ := clone_ok hvs1 hrs1
+            obtain ⟨s2, hs2, h⟩ := bind_ok h
+            have es2 := ok_of_spec (Slice.index_usize_spec sorted hi hhi_b) hs2
+            have hvs2 : valid s2 := by
+              rw [es2]
+              exact hv _ (List.getElem_mem hhi_b)
+            obtain ⟨rs2, hrs2, h⟩ := bind_ok h
+            obtain ⟨vrs2, ers2⟩ := clone_ok hvs2 hrs2
+            obtain ⟨rhs, hrhs, h⟩ := bind_ok h
+            obtain ⟨vrhs, erhs⟩ := add_ok vrs1 vrs2 hrhs
+            have eq := same_ok vlhs vrhs h
+            have heq : val lhs = val rhs := of_decide_eq_true eq.symm
+            rw [elhs, erhs, etwo, em, ers1, ers2] at heq
+            have h2 : ((2#u128).val : ℚ) / ((1#u128).val : ℚ) = 2 := by simp
+            rw [h2] at heq
+            have hlo_len : start.val + len.val / 2 - 1 < sorted.val.length := by omega
+            have hhi_len : start.val + len.val / 2 < sorted.val.length := by omega
+            have hg1 : s1 = sorted.val[start.val + len.val / 2 - 1]'hlo_len := by
+              rw [es1]; exact getElem_idx_eq hlo_b hlo_len hlo_val
+            have hg2 : s2 = sorted.val[start.val + len.val / 2]'hhi_len := by
+              rw [es2]; exact getElem_idx_eq hhi_b hhi_len hhi_val
+            rw [hg1, hg2] at heq
+            exact ⟨hlo_len, hhi_len, heq⟩
+
+/-- Sorted-slice quartiles and IQR certificate (both exclusive and inclusive halves):
+`sorted.length ≥ 2`, all values valid and sorted, `q2` is the full median, `q1` and `q3` are
+the lower and upper half medians for `half = if inclusive then n - n / 2 else n / 2`, and
+`val iqr = val q3 - val q1`. -/
+theorem check_quartiles_ok {sorted : Slice fraction.Ratio} {inclusive : Bool}
+    {q1 q2 q3 iqr : fraction.Ratio} {ok : Bool}
+    (h : stats.check_quartiles sorted inclusive q1 q2 q3 iqr = .ok ok) :
+    ok = true → 2 ≤ sorted.val.length ∧ valid q1 ∧ valid q2 ∧ valid q3 ∧ valid iqr ∧
+      (∀ x ∈ sorted.val, valid x) ∧ isSorted sorted.val ∧
+      isSliceMedian sorted.val 0 sorted.val.length (val q2) ∧
+      (let half := if inclusive then sorted.val.length - sorted.val.length / 2
+                   else sorted.val.length / 2
+       isSliceMedian sorted.val 0 half (val q1) ∧
+       isSliceMedian sorted.val (sorted.val.length - half) half (val q3)) ∧
+      val iqr = val q3 - val q1 := by
+  intro hok
+  subst hok
+  unfold stats.check_quartiles at h
+  simp only at h
+  by_cases hlt2 : Slice.len sorted < 2#usize
+  · simp [hlt2] at h
+  · simp only [hlt2, ite_false] at h
+    have hn2 : 2 ≤ sorted.val.length := by
+      have : (2#usize).val ≤ (Slice.len sorted).val := by scalar_tac
+      simpa [Slice.len] using this
+    obtain ⟨zi, hzi, h⟩ := bind_ok h
+    have ezi := is_zero_ok hzi
+    simp only [deref_val] at ezi
+    cases zi with
+    | true => simp at h
+    | false =>
+      simp only [Bool.false_eq_true, ite_false] at h
+      have hiqr : valid iqr := fun zz => by simpa using ezi.mpr zz
+      obtain ⟨bm, hbm, h⟩ := bind_ok h
+      cases bm with
+      | false => simp at h
+      | true =>
+        simp only [ite_true] at h
+        obtain ⟨_, hq2, hv, hsort, hq2_med⟩ := check_sorted_median_ok hbm rfl
+        have hq2_slice : isSliceMedian sorted.val 0 sorted.val.length (val q2) := by
+          refine ⟨by omega, by omega, ?_⟩
+          simpa using hq2_med
+        obtain ⟨half, hhalf, h⟩ := bind_ok h
+        have hhalf_val : half.val =
+            if inclusive then sorted.val.length - sorted.val.length / 2
+            else sorted.val.length / 2 := by
+          cases inclusive with
+          | true =>
+            simp only [ite_true] at hhalf ⊢
+            obtain ⟨d, hd, hsub⟩ := bind_ok hhalf
+            have ed := ok_of_spec (Usize.div_spec (Slice.len sorted) (by decide)) hd
+            have hd_val : d.val = sorted.val.length / 2 := by
+              have : d.val = (Slice.len sorted).val / (2#usize).val := by scalar_tac
+              simpa [Slice.len] using this
+            have esub := ok_of_spec (Usize.sub_spec (by scalar_tac)) hsub
+            have : half.val = (Slice.len sorted).val - d.val := by scalar_tac
+            simp [Slice.len, hd_val] at this
+            exact this
+          | false =>
+            simp only [Bool.false_eq_true, ite_false] at hhalf ⊢
+            have ed := ok_of_spec (Usize.div_spec (Slice.len sorted) (by decide)) hhalf
+            have : half.val = (Slice.len sorted).val / (2#usize).val := by scalar_tac
+            simpa [Slice.len] using this
+        obtain ⟨b1, hb1, h⟩ := bind_ok h
+        cases b1 with
+        | false => simp at h
+        | true =>
+          simp only [ite_true] at h
+          obtain ⟨hq1, hq1_med⟩ := check_subslice_median_ok hv hb1
+          have hhalf_le : half.val ≤ (Slice.len sorted).val := by
+            simp only [Slice.len, hhalf_val]
+            cases inclusive with
+            | false => simp only [Bool.false_eq_true, ite_false]; exact Nat.div_le_self _ _
+            | true => simp only [ite_true]; exact Nat.sub_le _ _
+          obtain ⟨start3, hstart3, h⟩ := bind_ok h
+          have estart3 := ok_of_spec (Usize.sub_spec hhalf_le) hstart3
+          have hstart3_val : start3.val = sorted.val.length - half.val := by
+            have : start3.val = (Slice.len sorted).val - half.val := by scalar_tac
+            simpa [Slice.len] using this
+          obtain ⟨b3, hb3, h⟩ := bind_ok h
+          cases b3 with
+          | false => simp at h
+          | true =>
+            simp only [ite_true] at h
+            obtain ⟨hq3, hq3_med⟩ := check_subslice_median_ok hv hb3
+            obtain ⟨rq3, hrq3, h⟩ := bind_ok h
+            obtain ⟨vq3, eq3⟩ := clone_ok hq3 hrq3
+            obtain ⟨rq1, hrq1, h⟩ := bind_ok h
+            obtain ⟨vq1, eq1⟩ := clone_ok hq1 hrq1
+            obtain ⟨diff, hdiff, h⟩ := bind_ok h
+            obtain ⟨vdiff, ediff⟩ := sub_ok vq3 vq1 hdiff
+            have eq := same_ok vdiff hiqr h
+            have heq : val diff = val iqr := of_decide_eq_true eq.symm
+            rw [ediff, eq3, eq1] at heq
+            have hq1_med' : isSliceMedian sorted.val 0
+                (if inclusive then sorted.val.length - sorted.val.length / 2
+                 else sorted.val.length / 2) (val q1) := by
+              simpa [hhalf_val] using hq1_med
+            have hq3_med' : isSliceMedian sorted.val
+                (sorted.val.length -
+                  (if inclusive then sorted.val.length - sorted.val.length / 2
+                   else sorted.val.length / 2))
+                (if inclusive then sorted.val.length - sorted.val.length / 2
+                 else sorted.val.length / 2) (val q3) := by
+              simpa [hstart3_val, hhalf_val] using hq3_med
+            exact ⟨hn2, hq1, hq2, hq3, hiqr, hv, hsort, hq2_slice, ⟨hq1_med', hq3_med'⟩, heq.symm⟩
+
+/-- Two-way contingency table cell certificate: positive totals, valid counts bounded by row,
+column, and grand totals, and exact joint, row-conditional, and column-conditional frequencies. -/
+theorem check_two_way_cell_ok {cell row_total col_total grand_total : U128}
+    {joint row_cond col_cond : fraction.Ratio} {ok : Bool}
+    (h : stats.check_two_way_cell cell row_total col_total grand_total joint row_cond col_cond = .ok ok) :
+    ok = true → 0 < grand_total.val ∧ 0 < row_total.val ∧ 0 < col_total.val ∧
+      cell.val ≤ row_total.val ∧ row_total.val ≤ grand_total.val ∧
+      cell.val ≤ col_total.val ∧ col_total.val ≤ grand_total.val ∧
+      valid joint ∧ valid row_cond ∧ valid col_cond ∧
+      val joint = (cell.val : ℚ) / (grand_total.val : ℚ) ∧
+      val row_cond = (cell.val : ℚ) / (row_total.val : ℚ) ∧
+      val col_cond = (cell.val : ℚ) / (col_total.val : ℚ) := by
+  intro hok
+  subst hok
+  unfold stats.check_two_way_cell at h
+  by_cases hrg : row_total > grand_total
+  · simp [hrg] at h
+  · simp only [hrg, ite_false] at h
+    have hrow_le : row_total.val ≤ grand_total.val := by scalar_tac
+    by_cases hcg : col_total > grand_total
+    · simp [hcg] at h
+    · simp only [hcg, ite_false] at h
+      have hcol_le : col_total.val ≤ grand_total.val := by scalar_tac
+      obtain ⟨bj, hbj, h⟩ := bind_ok h
+      cases bj with
+      | false => simp at h
+      | true =>
+        simp only [ite_true] at h
+        obtain ⟨hgt_pos, _, hjoint, ejoint⟩ := check_relative_freq_ok hbj rfl
+        obtain ⟨br, hbr, h⟩ := bind_ok h
+        cases br with
+        | false => simp at h
+        | true =>
+          simp only [ite_true] at h
+          obtain ⟨hrow_pos, hcell_row, hrc, erc⟩ := check_relative_freq_ok hbr rfl
+          obtain ⟨hcol_pos, hcell_col, hcc, ecc⟩ := check_relative_freq_ok h rfl
+          exact ⟨hgt_pos, hrow_pos, hcol_pos, hcell_row, hrow_le, hcell_col, hcol_le,
+            hjoint, hrc, hcc, ejoint, erc, ecc⟩
+
 #print axioms check_relative_freq_ok
 #print axioms check_mean_ok
 #print axioms check_variance_ok
@@ -892,4 +1307,7 @@ theorem check_perm_comb_ok {n k : U32} {fact_n fact_nk fact_k perm comb : U128} 
 #print axioms check_cond_prob_ok
 #print axioms check_factorial_ok
 #print axioms check_perm_comb_ok
+#print axioms check_mad_ok
+#print axioms check_quartiles_ok
+#print axioms check_two_way_cell_ok
 end TeacherKit.Stats

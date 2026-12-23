@@ -1,0 +1,121 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.1.4"]
+
+[title]
+en = "Estimating population values and margins of error"
+
+# Estimate a population percentage from a sample.
+[[problem]]
+id = "percent-estimate"
+level = "practice"
+form = "direct"
+answer = "18%"
+show_as = "percent"
+given = { k = 45, n = 250, pop = 1200 }
+check = 'sample_inference(given.k, given.n, given.pop, 0).p_hat'
+cross_check = 'given.k / given.n'
+trap = 'given.k / given.pop'
+text = { en = 'A school has {given.pop} students. In a random sample of {given.n} of them, {given.k} chose the salad bar. Estimate the percentage of students in the whole school who would choose the salad bar.' }
+work = { en = 'Find the sample proportion, then express it as a percent.' }
+hints = { en = ['Write the number who chose the salad bar over the sample size.', '45 out of 250 simplifies to 9 out of 50.', 'Change 9/50 to a percent.'] }
+solution = { en = ['The sample proportion is 45/250 = 9/50.', 'The estimated percentage for the whole school is {}.'] }
+
+# Estimate a population total from a sample.
+[[problem]]
+id = "total-estimate"
+level = "practice"
+form = "missing"
+answer = "270"
+unit = { en = "visitors" }
+given = { k = 18, n = 60, pop = 900 }
+check = 'sample_inference(given.k, given.n, given.pop, 0).pop_est'
+cross_check = 'given.k * given.pop / given.n'
+trap = 'given.k * given.n / given.pop'
+text = { en = 'In a random sample of {given.n} library visitors, {given.k} checked out a mystery novel. The library expects {given.pop} visitors this month. Fill in the blank with the predicted number of visitors who will check out a mystery novel: \(\square\).' }
+work = { en = 'Find the sample share, then apply that share to the whole population.' }
+hints = { en = ['Write 18 out of 60 as a fraction and simplify.', 'The share is 3 out of 10.', 'Take 3/10 of 900 visitors.'] }
+solution = { en = ['The sample share is 18/60 = 3/10.', 'The predicted number of visitors is {}.'] }
+
+# Estimate a population mean from a sample.
+[[problem]]
+id = "mean-estimate"
+level = "practice"
+form = "direct"
+answer = "16"
+unit = { en = "kWh" }
+given = { sample = [12, 15, 18, 15, 20] }
+check = 'mean(given.sample)'
+cross_check = 'sum(given.sample) / len(given.sample)'
+trap = 'Data(given.sample).median()'
+text = { en = 'The households in a random sample used {given.sample} kWh of electricity yesterday. Estimate the mean daily electricity use for the population in kilowatt-hours.' }
+work = { en = 'Use the sample mean as the estimate of the population mean.' }
+hints = { en = ['Add the five sample values.', 'Divide the total by the number of households in the sample.', 'The mean is the balance point of the sample.'] }
+solution = { en = ['The sample total is 80 kWh shared among 5 households.', 'The estimated population mean is {} kWh.'] }
+
+# Scale the lower end of an interval to the population.
+[[problem]]
+id = "interval-total"
+level = "stretch"
+form = "mistake"
+answer = "720"
+unit = { en = "supporters" }
+given = { k = 120, n = 300, pop = 2000, margin = "0.04" }
+check = 'sample_inference(given.k, given.n, given.pop, given.margin).lo * given.pop'
+cross_check = '(given.k / given.n - given.margin) * given.pop'
+trap = 'sample_inference(given.k, given.n, given.pop, given.margin).lo'
+text = { en = 'A random sample of {given.n} residents found {given.k} support a new park. The margin of error is {given.margin}. The town has {given.pop} residents. A student reports the lower bound for the total number of supporters as 0.36, forgetting to scale by the population. Find the correct lower bound for the total number of supporters.' }
+work = { en = 'Find the lower bound proportion, then multiply by the population size.' }
+hints = { en = ['The sample proportion is 120 out of 300.', 'Subtract the margin of error from the sample proportion for the lower bound.', 'Multiply that lower bound proportion by the population of 2,000.'] }
+solution = { en = ['The lower bound proportion is 0.40 − 0.04 = 0.36.', 'Scaled to the population, the lower bound is {} supporters.'] }
+
+# A reader judges a plan to find a margin of error by simulation.
+[[problem]]
+id = "simulate-margin"
+level = "stretch"
+form = "cases"
+open = true
+given = { n = 50, p = "0.5" }
+check = 'keep("n", given.n)'
+text = { en = 'Describe how you would use a simulation to estimate the margin of error for a survey of {given.n} people when the true proportion is {given.p}. Explain what you would record and how you would use the simulated results.' }
+work = { en = 'Describe the simulated samples, the statistic recorded, and how the spread of the statistics gives the margin of error.' }
+hints = { en = ['Simulate many random samples of the same size from a population with the given true proportion.', 'For each sample, record the sample proportion.', 'How far from the true proportion do most of the simulated proportions fall?'] }
+look_for = { en = ['Describes simulating many random samples of {kept.n} people when the true proportion is {given.p}.', 'Records the sample proportion from each simulated sample.', 'Finds the interval around {given.p} that holds a stated large share of the simulated proportions, and takes half its width as the margin of error. One single run is not enough.'] }
+
+# A reader judges the meaning of a margin of error.
+[[problem]]
+id = "explain-interval"
+level = "stretch"
+form = "direct"
+open = true
+given = { n = 400, k = 240, margin = "0.05" }
+check = '''
+keep("estimate", given.k / given.n, "percent")
+keep("lo", given.k / given.n - given.margin, "percent")
+keep("hi", given.k / given.n + given.margin, "percent")
+'''
+text = { en = 'A random sample of {given.n} people found {given.k} support a proposal, with a margin of error of {given.margin}. Explain what the margin of error means about the estimate, and why a larger sample can give a smaller margin of error.' }
+work = { en = 'Find the sample estimate, then explain the interval around it and the effect of sample size.' }
+hints = { en = ['The sample estimate is 240 out of 400.', 'The margin of error gives a range of plausible values around the estimate.', 'A larger sample gives more stable sample proportions, so the margin of error tends to be smaller.'] }
+look_for = { en = ['Finds the sample estimate as {kept.estimate}.', 'Explains that the margin of error of {given.margin} gives an interval of plausible values for the whole population, from {kept.lo} to {kept.hi}.', 'Explains that a larger sample generally gives a smaller margin of error because sample results vary less.'] }
+
+# A reader judges a sampling plan and an estimate from a pilot.
+[[problem]]
+id = "model-survey"
+level = "challenge"
+form = "cases"
+open = true
+given = { pop = 2000, n = 80, k = 24 }
+check = '''
+keep("share", given.k / given.n, "percent")
+keep("total", given.k / given.n * given.pop)
+'''
+text = { en = 'Design a sample survey to estimate the percentage of students in a school of {given.pop} who walk to school. In a pilot sample of {given.n} students, {given.k} said they walk. State how you would choose a random sample, use the pilot result to estimate the population total, and explain why a random sample matters.' }
+work = { en = 'Describe the random sampling plan, compute the estimate and population total, and explain why randomness matters.' }
+hints = { en = ['Choose students by a chance method from the whole school list.', 'Use the pilot share 24 out of 80 for the population percentage.', 'Multiply that share by the population of 2,000 to estimate the total who walk.'] }
+look_for = { en = ['Describes a random way to choose the sample so that every student has the same chance to be selected.', 'Finds the pilot share as {kept.share} and estimates the population total as {kept.total} students who walk.', 'Explains that a random sample is needed so the sample share can reasonably represent the whole school.'] }

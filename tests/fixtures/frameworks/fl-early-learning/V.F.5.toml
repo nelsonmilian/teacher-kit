@@ -1,0 +1,69 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.F.5"]
+
+[title]
+en = "Predicting what data will show"
+
+[[problem]]
+id = "predict-fruit"
+level = "practice"
+form = "direct"
+open = true
+[problem.text]
+en = "Our class will ask everyone to name their favorite fruit. Which fruit do you think will be chosen most? Tell why."
+[problem.work]
+en = "Ask the child to predict the most popular fruit and give a reason for the guess."
+[problem.hints]
+en = ["Think about what your friends like.", "Pick one fruit and say why.", "Say how the class will check the guess."]
+[problem.look_for]
+en = ["Names a fruit and gives a reason for the guess.", "Says the class will count the choices to check."]
+
+[[problem]]
+id = "predict-weather"
+level = "practice"
+form = "cases"
+open = true
+figure = { tally = [["sunny", 3], ["rainy", 1]] }
+[problem.text]
+en = "This chart shows the weather for four days. Predict what tomorrow will be. Tell why."
+[problem.work]
+en = "Ask the child to look at the tally chart and predict tomorrow's weather."
+[problem.hints]
+en = ["Count the marks in each row.", "Find the weather that happened most.", "Say what tomorrow may be and why."]
+[problem.look_for]
+en = ["Makes a prediction and gives a reason, such as more sunny days so far.", "Says the class will check the next day's weather."]
+
+[[problem]]
+id = "predict-mistake"
+level = "challenge"
+form = "mistake"
+open = true
+[problem.text]
+en = "A child says everyone will pick apples. How can you find out what the class really likes?"
+[problem.work]
+en = "Ask the child how the class can collect answers to check the prediction."
+[problem.hints]
+en = ["Ask each child what they like.", "Count the answers.", "Show the answers in a chart."]
+[problem.look_for]
+en = ["Says to ask each child and count the answers.", "Says the chart will show which fruit has the most."]
+
+[[problem]]
+id = "predict-votes"
+level = "stretch"
+form = "compare"
+open = true
+figure = { table = [["dogs", 4], ["cats", 3]] }
+[problem.text]
+en = "A class voted for a pet. The chart shows the votes. Ten more children will vote. Which pet do you think will win? Tell why."
+[problem.work]
+en = "Ask the child to predict which pet may win after ten more children vote and give a reason."
+[problem.hints]
+en = ["Look at the votes so far.", "Think about how the new votes could change the totals.", "Say which pet may win and why."]
+[problem.look_for]
+en = ["Names a pet and gives a reason from the votes so far.", "Says the class will know after all the votes are counted."]

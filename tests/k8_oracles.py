@@ -93,7 +93,7 @@ def _expressions(source):
         # Python reserves 'in' and 'is' and spells exponentiation with two stars.
         # `class` is a Python keyword: given.class is read as given.class_.
         body = re.sub(r"\.class\b", ".class_", body)
-        body = body.replace(".in(", ".inverse(").replace(".is(", ".is_(").replace("^", "**")
+        body = body.replace(".in(", ".inverse(").replace(".is(", ".is_(").replace(".and(", ".and_(").replace(".or(", ".or_(").replace("^", "**")
         body = body.replace("&&", " and ").replace("||", " or ")
         yield name, ast.parse(body, mode="eval").body
 
@@ -163,25 +163,272 @@ def oracle():
 
     def algebra(text, as_is=False):
         """Parse a polynomial or rational monomial expression in x, y using exact rationals."""
-        s = text.strip().replace("−", "-").replace("·", "*").replace("×", "*")
+        s = text.strip().replace("−", "-").replace("·", "*").replace("×", "*").replace(r"\cdot", "*")
         s = s.replace(r"\dfrac", r"\frac").replace(r"\left", "").replace(r"\right", "")
+        s = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", s)
         while r"\frac" in s:
             nxt = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"((\1)/(\2))", s)
             if nxt == s:
                 raise ValueError(f"Unparsed fraction in {text}")
             s = nxt
-        s = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", s)
         s = re.sub(r"(\d(?:\.\d+)?)\s*([A-Za-z(])", r"\1*\2", s)
         s = re.sub(r"([A-Za-z)])\s*([A-Za-z(])", r"\1*\2", s)
         s = re.sub(r"\)\s*(\d)", r")*\1", s)
         val = evaluate(ast.parse(s.replace("^", "**"), mode="eval").body, Letters())
         return val if as_is else sp.simplify(sp.together(val))
 
+    def exact(value):
+        """One form for an exact number: a complex number as a + bi, a root with its square factors taken out."""
+        return sp.radsimp(sp.expand_complex(value) if value.has(sp.I) else sp.simplify(value))
+
+    def surd(text):
+        """A rational number, or a rational multiple of a root: 3\\sqrt{2}, 3√2, \\frac{1}{2}, 32\\sqrt[3]{2}."""
+        text = re.sub(r"\\[dt]?frac\{(\d+)\}\{(\d+)\}", r"\1/\2", text.strip())
+        if root := re.fullmatch(r"(-?)([\d./]*)\s*(?:\\sqrt(?:\[(\d+)\])?\{(\d+)\}|√(\d+))", text):
+            sign, count, index, inside, plain_inside = root.groups()
+            return (-1 if sign else 1) * R(count or 1) * sp.root(int(inside or plain_inside), int(index or 2))
+        return number(text)
+
+    class Solved:
+        """Every solution of an equation in one letter."""
+        def __init__(self, values):
+            self.values = values
+
+    class Region:
+        """A union of real intervals, for a linear or absolute-value inequality in one letter."""
+        def __init__(self, pieces):
+            self.pieces = normalize_region(pieces)
+        def __eq__(self, other):
+            return isinstance(other, Region) and self.pieces == other.pieces
+        def __repr__(self):
+            return f"Region({self.pieces!r})"
+        def and_(self, other):
+            out = []
+            for a in self.pieces:
+                for b in other.pieces:
+                    al, acl, ah, ach = a
+                    bl, bcl, bh, bch = b
+                    if al is None:
+                        low, low_closed = bl, bcl
+                    elif bl is None:
+                        low, low_closed = al, acl
+                    elif al > bl:
+                        low, low_closed = al, acl
+                    elif bl > al:
+                        low, low_closed = bl, bcl
+                    else:
+                        low, low_closed = al, acl and bcl
+                    if ah is None:
+                        high, high_closed = bh, bch
+                    elif bh is None:
+                        high, high_closed = ah, ach
+                    elif ah < bh:
+                        high, high_closed = ah, ach
+                    elif bh < ah:
+                        high, high_closed = bh, bch
+                    else:
+                        high, high_closed = ah, ach and bch
+                    if low is None or high is None or low < high or (low == high and low_closed and high_closed):
+                        out.append((low, low_closed, high, high_closed))
+            return Region(out)
+        def or_(self, other):
+            return Region(list(self.pieces) + list(other.pieces))
+
+    def _cmp_low(piece):
+        low = piece[0]
+        return (0, 0) if low is None else (1, low)
+
+    def normalize_region(pieces):
+        clean = []
+        for low, lc, high, hc in pieces:
+            if low is None:
+                lc = False
+            if high is None:
+                hc = False
+            if low is not None and high is not None:
+                if low > high or (low == high and not (lc and hc)):
+                    continue
+            clean.append((low, lc, high, hc))
+        clean.sort(key=_cmp_low)
+        out = []
+        for piece in clean:
+            if not out:
+                out.append(piece)
+                continue
+            pl, plc, ph, phc = out[-1]
+            nl, nlc, nh, nhc = piece
+            if ph is None:
+                continue
+            if nl is None or nl < ph or (nl == ph and (phc or nlc)):
+                if nh is None:
+                    out[-1] = (pl, plc, None, False)
+                elif nh > ph:
+                    out[-1] = (pl, plc, nh, nhc)
+                elif nh == ph:
+                    out[-1] = (pl, plc, ph, phc or nhc)
+            else:
+                out.append(piece)
+        return tuple(out)
+
+    def _endpoint(text):
+        text = text.strip().replace("−", "-")
+        if text in ("inf", "+inf", "∞", "+∞", "infinity", "-inf", "−inf", "-∞", "−∞", "-infinity"):
+            return None
+        return sp.Rational(text)
+
+    def _ineq_piece(part):
+        s = part.strip().replace("≤", "<=").replace("≥", ">=").replace("−", "-")
+        for a, b in ((r"\leqslant", "<="), (r"\geqslant", ">="), (r"\leq", "<="), (r"\geq", ">="),
+                     (r"\le", "<="), (r"\ge", ">="), (r"\lt", "<"), (r"\gt", ">"),
+                     (r"\left", ""), (r"\right", ""), (r"\(", ""), (r"\)", ""), (r"\ ", "")):
+            s = s.replace(a, b)
+        s = re.sub(r"\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}", r"\1/\2", s)
+        s = re.sub(r"\s+", "", s)
+        op = r"(<=|>=|<|>)"
+        if m := re.fullmatch(r"(.+?)" + op + r"([a-zA-Z])" + op + r"(.+)", s):
+            left, op1, letter, op2, right = m.groups()
+            a = sp.Rational(left)
+            b = sp.Rational(right)
+            rev = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}[op1]
+            p1 = _ineq_piece(f"{letter}{rev}{a}")
+            p2 = _ineq_piece(f"{letter}{op2}{b}")
+            return p1.and_(p2)
+        if m := re.fullmatch(r"([a-zA-Z])" + op + r"(.+)", s):
+            b = sp.Rational(m.group(3))
+            o = m.group(2)
+            if o == "<": return Region([(None, False, b, False)])
+            if o == "<=": return Region([(None, False, b, True)])
+            if o == ">": return Region([(b, False, None, False)])
+            return Region([(b, True, None, False)])
+        if m := re.fullmatch(r"(.+?)" + op + r"([a-zA-Z])", s):
+            a = sp.Rational(m.group(1))
+            letter = m.group(3)
+            o = m.group(2)
+            rev = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}[o]
+            return _ineq_piece(f"{letter}{rev}{a}")
+        raise ValueError(f"Unparsed inequality {part!r}")
+
+    def _region_part(part):
+        s = part.strip()
+        if s in ("∅", "empty", "no solution", "none"):
+            return Region([])
+        if (s.startswith("[") or s.startswith("(") or s.endswith("]") or s.endswith(")")
+                or "∞" in s or "inf" in s) and re.fullmatch(r"[\[(].*[\])]", s):
+            open_ch, close_ch = s[0], s[-1]
+            body = s[1:-1]
+            if "," not in body:
+                raise ValueError(f"Unparsed interval {part!r}")
+            lo_s, hi_s = [p.strip() for p in body.split(",", 1)]
+            lo = None if ("inf" in lo_s or "∞" in lo_s) else _endpoint(lo_s)
+            hi = None if ("inf" in hi_s or "∞" in hi_s) else _endpoint(hi_s)
+            return Region([(lo, open_ch == "[", hi, close_ch == "]")])
+        return _ineq_piece(s)
+
+    def parse_region(text):
+        s = str(text).strip().replace("∪", "|").replace(r"\cup", "|")
+        s = re.sub(r"\\text\{\s*or\s*\}", " or ", s, flags=re.I)
+        s = re.sub(r"\\text\{\s*and\s*\}", " and ", s, flags=re.I)
+        if "|" in s:
+            parts = [p.strip() for p in s.split("|") if p.strip()]
+        elif re.search(r"\bor\b", s, re.I):
+            parts = [p.strip() for p in re.split(r"\s+or\s+", s, flags=re.I) if p.strip()]
+        else:
+            parts = [s]
+        pieces = []
+        for part in parts:
+            r = _region_part(part)
+            pieces.extend(r.pieces)
+        return Region(pieces)
+
+    def solve_where(expr, op, value):
+        expr = sp.sympify(expr)
+        value = sp.sympify(value)
+        o = str(op).replace("≤", "<=").replace("≥", ">=")
+        if expr.has(sp.Abs):
+            if isinstance(expr, sp.Abs):
+                inner, bound = expr.args[0], value
+            else:
+                terms = [t for t in sp.Add.make_args(expr) if isinstance(t, sp.Abs)]
+                assert len(terms) == 1, f"absolute-value inequality needs one abs term: {expr}"
+                inner, bound = terms[0].args[0], sp.simplify(value - (expr - terms[0]))
+            syms = sorted(inner.free_symbols, key=str)
+            assert len(syms) == 1, f"absolute-value inequality needs one letter: {inner}"
+            x = syms[0]
+            inner = sp.expand(inner)
+            a = sp.expand(inner).coeff(x)
+            b = sp.expand(inner).subs(x, 0)
+            assert a != 0, f"absolute-value inequality has zero leading coefficient: {inner}"
+            center = sp.simplify(-b / a)
+            radius = sp.simplify(bound / abs(a))
+            if o in ("<", "<="):
+                if radius < 0:
+                    return Region([])
+                if radius == 0:
+                    return Region([]) if o == "<" else Region([(center, True, center, True)])
+                closed = o == "<="
+                return Region([(sp.simplify(center - radius), closed, sp.simplify(center + radius), closed)])
+            if o in (">", ">="):
+                if radius < 0:
+                    return Region([(None, False, None, False)])
+                if radius == 0:
+                    if o == ">":
+                        return Region([(None, False, center, False), (center, False, None, False)])
+                    return Region([(None, False, None, False)])
+                closed = o == ">="
+                return Region([(None, False, sp.simplify(center - radius), closed),
+                               (sp.simplify(center + radius), closed, None, False)])
+            raise ValueError(f"Unknown inequality operator {op!r}")
+        diff = sp.expand(expr - value)
+        syms = sorted(diff.free_symbols, key=str)
+        assert len(syms) == 1, f"linear inequality needs one letter: {diff}"
+        x = syms[0]
+        a = sp.expand(diff).coeff(x)
+        b = sp.expand(diff).subs(x, 0)
+        assert a != 0, f"linear inequality has zero leading coefficient: {diff}"
+        root = sp.simplify(-b / a)
+        if o in ("<", "<="):
+            if a > 0:
+                return Region([(None, False, root, o == "<=")])
+            return Region([(root, o == "<=", None, False)])
+        if o in (">", ">="):
+            if a > 0:
+                return Region([(root, o == ">=", None, False)])
+            return Region([(None, False, root, o == ">=")])
+        raise ValueError(f"Unknown inequality operator {op!r}")
+
     def read(text):
         """Read the key, computed result or trap independently of the program that produced it."""
         text = str(text).strip().replace("−", "-").replace(r"\times", "×").replace("{,}", "")
+        text = text.replace(r"\langle", "<").replace(r"\rangle", ">").replace("⟨", "<").replace("⟩", ">")
+        if re.fullmatch(r"-?[$€£]\d{1,3}(?:,\d{3})*(?:\.\d+)?", text):
+            sign = -1 if text.startswith("-") else 1
+            return sign * R(text.lstrip("-")[1:].replace(",", ""))
         if text in ("<", ">", "="):
             return text
+        if text.startswith("[["):
+            assert text.endswith("]]"), text
+            return sp.Matrix([[surd(v) for v in row.split(",")] for row in re.split(r"\]\s*,\s*\[", text[2:-2])])
+        if point := re.fullmatch(r"\(([^(),]+),([^(),]+)\)", text):
+            return sp.Point(*map(surd, point.groups()))
+        if parts := re.fullmatch(r"(?:(-?[\d./]+)\s*([+-])\s*|(-?))([\d./]*)i", text):
+            real, sign, minus, size = parts.groups()
+            return R(real or 0) + (-1 if "-" in (sign, minus) else 1) * R(size or 1) * sp.I
+        if re.fullmatch(r"-?[\d./]*\s*(?:\\sqrt(?:\[\d+\])?\{\d+\}|√\d+)", text):
+            return surd(text)
+        if vec_matches := re.findall(r"<\s*([^,<>]+)\s*,\s*([^,<>]+)\s*>", text):
+            remainder = re.sub(r"<\s*[^,<>]+\s*,\s*[^,<>]+\s*>", "", text).replace(",", "").strip()
+            if not remainder:
+                vecs = [Vec(surd(a), surd(b)) for a, b in vec_matches]
+                return vecs[0] if len(vecs) == 1 else vecs
+        t = text.strip()
+        if ("<" in t or ">" in t or "≤" in t or "≥" in t or "∪" in t or "∅" in t
+                or r"\le" in t or r"\ge" in t or r"\lt" in t or r"\gt" in t
+                or t.startswith("[") or t.startswith("(") or "∞" in t):
+            if not t.startswith("<"):
+                try:
+                    return parse_region(t)
+                except ValueError:
+                    pass
         if repeating := re.fullmatch(r"(-?)(\d*)\.(\d*)\\overline\{(\d+)\}", text):
             # 0.\overline{45} is 0.45 repeating: the repeat over as many nines as it has digits, behind the decimals.
             sign, whole, fixed, repeat = repeating.groups()
@@ -317,7 +564,7 @@ def oracle():
 
     def image(point, *moves):
         axes = {"reflect over the x-axis": (1, 0), "reflect over the y-axis": (0, 1),
-                "reflect over y = x": (1, 1)}
+                "reflect over y = x": (1, 1), "reflect over y = -x": (1, -1)}
         point = sp.Point(point)
         for move in moves:
             if move.startswith("translate "):
@@ -428,11 +675,110 @@ def oracle():
     class Ratio(tuple):
         """A ratio is its parts in order: 2:3 is not 4:6 until it is brought to simplest terms."""
 
+        def __eq__(self, other):
+            return isinstance(other, Ratio) and tuple(self) == tuple(other)
+
         def simplest(self):
             scale = sp.ilcm(*[part.q for part in self])
             whole = [int(part * scale) for part in self]
             common = sp.igcd(*whole)
             return Ratio(R(w // common) for w in whole)
+
+    class Vec:
+        """A 2D vector with exact components for independent SymPy verification."""
+
+        def __init__(self, x, y):
+            self.x, self.y = R(x), R(y)
+
+        def add(self, other):
+            return Vec(self.x + other.x, self.y + other.y)
+
+        def sub(self, other):
+            return Vec(self.x - other.x, self.y - other.y)
+
+        def times(self, scale):
+            return Vec(self.x * scale, self.y * scale)
+
+        def dot(self, other):
+            return self.x * other.x + self.y * other.y
+
+        def length(self):
+            return sp.sqrt(self.x**2 + self.y**2)
+
+        def __eq__(self, other):
+            return isinstance(other, Vec) and self.x == other.x and self.y == other.y
+
+        def __repr__(self):
+            return f"Vec({self.x}, {self.y})"
+
+    class TwoWay:
+        """A two-way frequency table supporting joint, marginal, and conditional relative frequencies."""
+
+        def __init__(self, rows):
+            self.rows = [[R(v) for v in row] for row in rows]
+
+        def total(self):
+            return sp.Add(*(v for row in self.rows for v in row))
+
+        def joint(self, i, j):
+            return self.rows[int(i)][int(j)] / self.total()
+
+        def rowMarginal(self, i):
+            return sp.Add(*self.rows[int(i)]) / self.total()
+
+        def colMarginal(self, j):
+            jj = int(j)
+            return sp.Add(*(row[jj] for row in self.rows)) / self.total()
+
+        def rowCond(self, i, j):
+            ii, jj = int(i), int(j)
+            return self.rows[ii][jj] / sp.Add(*self.rows[ii])
+
+        def colCond(self, i, j):
+            ii, jj = int(i), int(j)
+            return self.rows[ii][jj] / sp.Add(*(row[jj] for row in self.rows))
+
+    class Tree:
+        """A probability tree whose chance(path) multiplies branch probabilities and sums matching leaves."""
+
+        def __init__(self, branches):
+            self.branches = branches
+
+        def chance(self, *wanted):
+            prefix = list(wanted[0]) if len(wanted) == 1 and isinstance(wanted[0], list) else list(wanted)
+            total, found = R(0), False
+
+            def walk(branches, path, weight):
+                nonlocal total, found
+                for branch in branches:
+                    p = branch.get("p")
+                    w = weight if p is None else weight * R(p)
+                    steps = path + [branch.get("to")]
+                    if "then" in branch:
+                        walk(branch["then"], steps, w)
+                    elif steps[:len(prefix)] == prefix:
+                        found = True
+                        total += w
+
+            walk(self.branches, [], R(1))
+            assert found, prefix
+            return total
+
+        def paths(self):
+            out = []
+
+            def walk(branches, path, weight):
+                for branch in branches:
+                    p = branch.get("p")
+                    w = weight if p is None else weight * R(p)
+                    steps = path + [branch.get("to")]
+                    if "then" in branch:
+                        walk(branch["then"], steps, w)
+                    else:
+                        out.append({"path": steps, "chance": w})
+
+            walk(self.branches, [], R(1))
+            return out
 
     class Mixed(tuple):
         """A mixed number written whole, top, bottom: the form is kept only where it is not already in simplest terms."""
@@ -568,6 +914,16 @@ def oracle():
         def iqr(self):
             return self.q3() - self.q1()
 
+        def variance(self, kind="population"):
+            assert kind in ("population", "sample"), kind
+            denom = len(self.values) - 1 if kind == "sample" else len(self.values)
+            assert denom > 0
+            avg = self.mean()
+            return sp.Add(*[(v - avg) ** 2 for v in self.values]) / denom
+
+        def sd(self, kind="population"):
+            return sp.sqrt(self.variance(kind))
+
         def five(self):
             return [self.min(), self.q1(), self.median(), self.q3(), self.max()]
 
@@ -654,8 +1010,38 @@ def oracle():
         p_hat = k / n
         return {"p_hat": p_hat, "lo": p_hat - margin, "hi": p_hat + margin, "pop_est": p_hat * population}
 
+    def simple_interest(principal, rate, time):
+        p, r, t = R(principal), R(rate), R(time)
+        interest = p * r * t
+        return {"interest": interest, "amount": p + interest}
+
+    def compound_interest(principal, rate, *rest):
+        p, r = R(principal), R(rate)
+        if len(rest) == 1:
+            n, periods = 1, int(R(rest[0]))
+        else:
+            n, years = int(R(rest[0])), R(rest[1])
+            total = years * n
+            assert total.is_Integer, (n, years)
+            periods = int(total)
+        amount = p * (1 + r / n) ** periods
+        return {"interest": amount - p, "amount": amount}
+
     def real_root(x, n):
         return sp.real_root(x, int(n))
+
+    def nth_term(values):
+        ys = list(values)
+        x = sp.Symbol("x")
+        pts = [(i + 1, ys[i]) for i in range(len(ys))]
+        return sp.expand(sp.interpolate(pts, x))
+
+    def solve_poly(expr):
+        x = sp.Symbol("x")
+        poly = sp.Poly(sp.expand(expr), x)
+        found = sp.roots(poly, multiple=False)
+        real = [sp.simplify(r) for r in found if sp.im(sp.nsimplify(r)) == 0]
+        return sorted(real, key=lambda r: float(sp.N(r)))
 
     helpers = dict(
         F=lambda text: number(text) if isinstance(text, str) else text,
@@ -664,6 +1050,9 @@ def oracle():
         ordinal=lambda n: dict(enumerate("first second third fourth fifth".split(), 1))[n], Shape=shape, image=image,
         Difference=lambda a, b: ("difference", a, b), Power=lambda a, b: ("power", a, b),
         dist=lambda p, q: p.distance(q), polygon_perimeter=lambda sides: sp.Add(*sides),
+        section_point=lambda a, b, p, q: sp.Point((q * sp.Point(a).x + p * sp.Point(b).x) / (p + q), (q * sp.Point(a).y + p * sp.Point(b).y) / (p + q)),
+        point_on_circle=lambda center, radius, pt: (sp.Point(pt).x - sp.Point(center).x) ** 2 + (sp.Point(pt).y - sp.Point(center).y) ** 2 == radius ** 2,
+        polygon_area=lambda points: sp.Abs(sum(sp.Point(points[i]).x * sp.Point(points[(i + 1) % len(points)]).y - sp.Point(points[(i + 1) % len(points)]).x * sp.Point(points[i]).y for i in range(len(points)))) / 2,
         qty=lambda count, name: count * sizes[name], unit=unit,
         rect_area=lambda a, b: area((0, 0), (a, 0), (a, b), (0, b)),
         triangle_area=lambda b, h: area((0, 0), (b, 0), (0, h)),
@@ -671,7 +1060,7 @@ def oracle():
         prism_volume=operator.mul,
         angle_pair=lambda kind, a: {"complementary": 90, "supplementary": 180}[kind] - a,
         polygon_angle_sum=lambda n: R(int(n) - 2) * 180,
-        triangle_class=triangle_class, hypotenuse=lambda a, b: sp.sqrt(a**2 + b**2),
+        triangle_class=triangle_class, sin=lambda degrees: sp.sin(degrees * sp.pi / 180), hypotenuse=lambda a, b: sp.sqrt(a**2 + b**2),
         poly_eval=lambda p, x: sp.expand(p).subs(sp.Symbol("x"), x),
         rational=operator.truediv, unit_rate=lambda n, d: n / d,
         slope=lambda p, q: (q.y - p.y) / (q.x - p.x),
@@ -691,9 +1080,16 @@ def oracle():
         proportion=lambda a, b, c: b * c / a, factorial=sp.factorial,
         arrange=lambda n, k: sp.factorial(n) / sp.factorial(n - k), root=real_root, lcm=sp.ilcm,
         primePowers=prime_powers, similar_sss=similar_sss, sample_inference=sample_inference,
+        simple_interest=simple_interest, compound_interest=compound_interest,
         avg_rate=lambda x1, y1, x2, y2: (y2 - y1) / (x2 - x1), affine_model=lambda rate, x, base_amount: rate * x + base_amount,
         arc_sector=lambda angle, whole: angle / 360 * whole, round=lambda x, places=0: rounded(x, R(10) ** -places),
-        box_surface_area=lambda l, w, h: 2 * l * w + 2 * l * h + 2 * w * h)
+        box_surface_area=lambda l, w, h: 2 * l * w + 2 * l * h + 2 * w * h,
+        log=lambda n, b: sp.simplify(sp.log(n, b)),
+        line_relation=lambda m1, m2: "parallel" if sp.simplify(m1 - m2) == 0 else ("perpendicular" if sp.simplify(m1 * m2 + 1) == 0 else "intersecting"),
+        Vector=Vec, Complex=lambda a, b: a + b * sp.I, TwoWay=TwoWay, Tree=Tree, relative_freq=lambda part, total: part / total,
+        cond_prob=lambda p_ab, p_b: p_ab / p_b, is_independent=lambda p_a, p_b, p_ab: p_ab == p_a * p_b,
+        nthTerm=nth_term, solve=solve_poly,
+        re=lambda z: sp.re(z), im=lambda z: sp.im(z))
     ops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
            ast.Pow: operator.pow, ast.Eq: operator.eq, ast.NotEq: operator.ne,
            ast.Lt: operator.lt, ast.Gt: operator.gt, ast.LtE: operator.le, ast.GtE: operator.ge}
@@ -705,6 +1101,20 @@ def oracle():
         match node:
             case ast.Constant(value=str() as s):
                 return s
+            case ast.Call(func=ast.Name(id="isolate" | "power_roots" as solver), args=[statement]):
+                left, op, right = re.fullmatch(r"(.+?)(<=|>=|=|<|>)(.+)", get(statement)).groups()
+                gap, x = algebra(left) - algebra(right), sp.Symbol("x")
+                gap = gap.subs({s: x for s in sp.sympify(gap).free_symbols})
+                if op != "=":
+                    return solve_where(gap, op, 0)
+                if solver == "power_roots":
+                    found = sorted((z for z in sp.roots(sp.Poly(gap, x), multiple=False) if z.is_real), key=lambda z: float(sp.N(z)))
+                    return found[0] if len(found) == 1 else found
+                return Solved(sp.solveset(gap, x, sp.S.Reals))
+            case ast.Attribute(value=ast.Call(func=ast.Name(id="isolate")) as solved, attr="right"):
+                return next(iter(get(solved).values))
+            case ast.Call(func=ast.Attribute(value=ast.Call(func=ast.Name(id="isolate")) as solved, attr="has"), args=[item]):
+                return get(solved).values.contains(get(item)) == sp.true
             case ast.Constant(value=v):
                 return R(str(v))
             case ast.Name(id=name):
@@ -717,7 +1127,7 @@ def oracle():
                 value = get(obj)
                 if isinstance(value, datetime) and field in ("hour", "minute"):
                     return R(value.hour % 12 or 12) if field == "hour" else R(value.minute)
-                if isinstance(value, sp.Point) and field in ("x", "y"):
+                if isinstance(value, (sp.Point, Vec)) and field in ("x", "y"):
                     return value.x if field == "x" else value.y
                 if isinstance(value, Numbers):
                     return value.count
@@ -728,6 +1138,12 @@ def oracle():
                 return all(get(item) for item in items)
             case ast.BoolOp(op=ast.Or(), values=items):
                 return any(get(item) for item in items)
+            case ast.Compare(left=a, ops=[ast.Eq()], comparators=[b]):
+                la, lb = get(a), get(b)
+                return sp.simplify(la - lb) == 0 if isinstance(la, sp.Expr) and isinstance(lb, sp.Expr) else la == lb
+            case ast.Compare(left=a, ops=[ast.NotEq()], comparators=[b]):
+                la, lb = get(a), get(b)
+                return sp.simplify(la - lb) != 0 if isinstance(la, sp.Expr) and isinstance(lb, sp.Expr) else la != lb
             case ast.BinOp(left=a, op=op, right=b) | ast.Compare(left=a, ops=[op], comparators=[b]):
                 return ops[type(op)](get(a), get(b))
             case ast.IfExp(test=condition, body=yes, orelse=no):
@@ -760,7 +1176,55 @@ def oracle():
             case ast.Call(func=ast.Attribute(value=obj, attr="degree"), args=[]):
                 return R(sp.Poly(get(obj), sp.Symbol("x")).degree())
             case ast.Call(func=ast.Attribute(value=obj, attr=method), args=args) \
-                    if isinstance(get(obj), (Numbers, Relation, Ratio, Fraction)):
+                    if isinstance(get(obj), sp.MatrixBase) and method in ("entry", "solutionType"):
+                m = get(obj)
+                if method == "entry":
+                    r, c = map(int, map(get, args))
+                    assert 1 <= r <= m.rows and 1 <= c <= m.cols, (r, c, m.shape)
+                    return m[r - 1, c - 1]
+                assert m.cols >= 2, m.shape
+                coeff = m[:, :-1]
+                ra, rab = coeff.rank(), m.rank()
+                return "none" if ra < rab else ("one" if ra == coeff.cols else "infinitely many")
+            case ast.Call(func=ast.Attribute(value=obj, attr="where"), args=[op, value]):
+                return solve_where(get(obj), get(op), get(value))
+            case ast.Call(func=ast.Attribute(value=obj, attr="and_"), args=[other]) if isinstance(get(obj), Region):
+                return get(obj).and_(get(other))
+            case ast.Call(func=ast.Attribute(value=obj, attr="or_"), args=[other]) if isinstance(get(obj), Region):
+                return get(obj).or_(get(other))
+            case ast.Call(func=ast.Attribute(value=obj, attr="mul"), args=[other]):
+                return get(obj) * get(other)
+            case ast.Call(func=ast.Attribute(value=obj, attr=("det" | "inverse" | "transpose") as method), args=[]):
+                return getattr(get(obj), {"inverse": "inv"}.get(method, method))()
+            case ast.Call(func=ast.Attribute(value=obj, attr="midpoint"), args=[other]):
+                return get(obj).midpoint(get(other))
+            case ast.Call(func=ast.Attribute(value=obj, attr="conj"), args=[]):
+                return sp.conjugate(get(obj))
+            case ast.Call(func=ast.Attribute(value=obj, attr="derivative"), args=[]):
+                return sp.diff(get(obj), sp.Symbol("x"))
+            case ast.Call(func=ast.Attribute(value=obj, attr="multiplicity"), args=[zero]):
+                p = sp.Poly(get(obj), sp.Symbol("x"))
+                z = get(zero)
+                x = sp.Symbol("x")
+                m = 0
+                q = p
+                while q.degree() >= 1 and sp.simplify(q.eval(z)) == 0:
+                    q = sp.Poly(sp.quo(q, sp.Poly(x - z, x)), x)
+                    m += 1
+                return R(m)
+            case ast.Call(func=ast.Attribute(value=obj, attr="remainder"), args=[divisor]):
+                x = sp.Symbol("x")
+                return sp.rem(sp.Poly(get(obj), x), sp.Poly(get(divisor), x)).as_expr()
+            case ast.Call(func=ast.Attribute(value=obj, attr="roots"), args=[]):
+                found = sp.roots(sp.Poly(get(obj), sp.Symbol("x")), multiple=False)
+                real = [r for r in found if sp.im(r) == 0]
+                return sorted(real, key=lambda r: float(sp.N(r)))
+            case ast.Call(func=ast.Attribute(value=obj, attr="complexRoots"), args=[]):
+                # The roots in order, the one with the lesser imaginary part first.
+                found = sp.roots(sp.Poly(get(obj), sp.Symbol("x")), multiple=True)
+                return sorted(map(exact, found), key=lambda z: (sp.im(z) != 0, sp.re(z), sp.im(z)))
+            case ast.Call(func=ast.Attribute(value=obj, attr=method), args=args) \
+                    if isinstance(get(obj), (Numbers, Relation, Ratio, Fraction, Vec, TwoWay, Tree)):
                 return getattr(get(obj), method)(*map(get, args))
         raise ValueError(ast.dump(node))
 
@@ -789,9 +1253,11 @@ def oracle():
             value = sp.simplify(sp.together(value))
             if value.free_symbols:
                 assert value.free_symbols <= {sp.Symbol("x"), sp.Symbol("y")}, f"{source} gives {value}"
-            else:
-                # A whole number of π is exact too: 90π.
-                assert value.is_Rational or (value / sp.pi).is_Rational, f"{source} gives {value}"
+            elif not (value.is_Rational or (value / sp.pi).is_Rational):
+                # A whole number of π is exact too: 90π. So are a + bi and a rational multiple of a root.
+                value = exact(value)
+                real, imaginary = value.as_real_imag()
+                assert (real.is_Rational and imaginary.is_Rational) or value.as_coeff_Mul()[1].is_Pow, f"{source} gives {value}"
         return value
 
     return read, work

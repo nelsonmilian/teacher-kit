@@ -1,0 +1,98 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.6.5"]
+
+[title]
+en = "Sketching polynomial functions from zeros and end behavior"
+
+# Find the real zeros for a sketch.
+[[problem]]
+id = "zeros-sketch"
+level = "practice"
+form = "direct"
+answer = "-1, 0, 3"
+given = { r1 = 1, r3 = 3 }
+check = '''
+let p = P(1, given.r1 - given.r3, 0 - given.r1 * given.r3, 0)
+let rs = p.roots()
+if p.at(rs[0]) == 0 && p.at(rs[1]) == 0 && p.at(rs[2]) == 0 { rs } else { [] }
+'''
+cross_check = '[0 - given.r1, 0, given.r3]'
+trap = '[0, given.r3]'
+text = { en = 'For the polynomial \(f(x) = x(x + {given.r1})(x - {given.r3})\), find all real zeros. List them in increasing order, separated by a comma.' }
+work = { en = 'Set each linear factor equal to zero.' }
+hints = { en = ['Set x + 1 = 0, x = 0 and x - 3 = 0.', 'Each factor gives one real zero.', 'List the three zeros in increasing order.'] }
+solution = { en = ['The factors give x = -1, x = 0 and x = 3.', 'The zeros are {}.'] }
+
+# Decide whether the graph touches or crosses the axis.
+[[problem]]
+id = "touch-cross"
+level = "practice"
+form = "missing"
+answer = "touch"
+show_as = "text"
+given = { b = 3, c = 4, zero = 2 }
+check = '''
+let p = P(1, 0 - given.b, 0, given.c)
+if p.multiplicity(given.zero) == 2 { "touch" } else { "cross" }
+'''
+cross_check = '''
+let p = P(1, 0 - given.b, 0, given.c)
+if p.at(given.zero) == 0 && p.derivative().at(given.zero) == 0 { "touch" } else { "cross" }
+'''
+trap = 'if P(1, 0 - given.b, 0, given.c).at(given.zero) == 0 { "cross" } else { "touch" }'
+text = { en = 'For the polynomial \(f(x) = x^3 - {given.b}x^2 + {given.c}\), the point x = {given.zero} is a zero. Does the graph touch or cross the x-axis there? Fill in the blank: the graph will \(\square\) the x-axis.' }
+work = { en = 'Factor the polynomial, then use how many times the factor of this zero appears.' }
+hints = { en = ['Factor f(x) = \((x - 2)^{ 2 }\)(x + 1).', 'The factor x - 2 appears twice.', 'An even multiplicity means the graph touches the axis without crossing.'] }
+solution = { en = ['The factor \((x - 2)^{ 2 }\) has even multiplicity 2.', 'The graph will {}.'] }
+
+# Determine end behavior for a sketch.
+[[problem]]
+id = "end-behavior"
+level = "stretch"
+form = "cases"
+answer = "up on the left and down on the right"
+show_as = "text"
+given = { x = 10 }
+check = '''
+let p = P(-1, 2, 0, 1)
+if p.at(0 - given.x) > 0 && p.at(given.x) < 0 { "up on the left and down on the right" } else { "down on the left and up on the right" }
+'''
+cross_check = '''
+let p = P(-1, 2, 0, 1)
+if p.at(0 - 2 * given.x) > 0 && p.at(2 * given.x) < 0 { "up on the left and down on the right" } else { "down on the left and up on the right" }
+'''
+trap = 'if P(-1, 2, 0, 1).at(given.x) > 0 { "up on the left and down on the right" } else { "down on the left and up on the right" }'
+text = { en = 'For \(f(x) = -x^3 + 2x^2 + 1\), determine the end behavior needed for its sketch. Use x = {given.x} and x = -{given.x} to check. Answer up on the left and down on the right, or down on the left and up on the right.' }
+work = { en = 'Use the degree and the sign of the leading coefficient.' }
+hints = { en = ['The leading term is \(-x^{ 3 }\).', 'An odd power has opposite signs at the two far ends.', 'With a negative leading coefficient, the right end goes down.'] }
+solution = { en = ['The degree is odd and the leading coefficient is negative.', 'The end behavior is {}.'] }
+
+# Sketch the polynomial graph.
+[[problem]]
+id = "sketch-graph"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-4, 4], [-8, 12]], step = [1, 2], axes = ["x", "y"] }
+text = { en = 'Sketch the graph of \(f(x) = (x - 1)^2(x + 3)\). Mark the zeros and say whether the graph crosses or touches at each, mark the y-intercept, and show the end behavior.' }
+work = { en = 'Find the zeros and multiplicities, the y-intercept and the end behavior, then sketch a smooth cubic curve.' }
+hints = { en = ['The zeros are x = 1 with multiplicity 2 and x = -3 with multiplicity 1.', 'The y-intercept is f(0) = 3.', 'The positive leading coefficient means down on the left and up on the right.'] }
+look_for = { en = ['Marks x = -3 as a crossing point and x = 1 as a touching point on the x-axis.', 'Marks the y-intercept at (0, 3).', 'Draws a smooth cubic curve with end behavior down on the left and up on the right, touching at x = 1 and crossing at x = -3.'] }
+
+# Explain how the sketch is determined.
+[[problem]]
+id = "explain-sketch"
+level = "challenge"
+form = "direct"
+open = true
+figure = { plane = [[-4, 4], [-8, 20]], step = [1, 4], axes = ["x", "y"] }
+text = { en = 'A polynomial function of degree 4 has a negative leading coefficient. Its zeros are -2 and 3, each with multiplicity 1, and 1 with multiplicity 2. Its y-intercept is 6. Sketch a graph that fits, and explain how each fact shaped your sketch.' }
+work = { en = 'Mark the intercepts, decide what the graph does at each zero and at each end, then join the parts.' }
+hints = { en = ['An odd multiplicity crosses the axis, and an even multiplicity touches it.', 'An even degree with a negative leading coefficient goes down on both ends.', 'The y-intercept shows that the graph is above the axis between -2 and 1.'] }
+look_for = { en = ['Sketches a curve that crosses at x = -2 and x = 3, touches at x = 1, and passes through (0, 6).', 'Shows both ends going down and explains this from the even degree and negative leading coefficient.', 'Explains that even multiplicity makes the graph touch the axis at x = 1, so it stays above the axis on both sides.'] }

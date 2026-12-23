@@ -1,0 +1,121 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.2.6"]
+
+[title]
+en = "Showing figures are congruent with rigid transformations"
+
+# Finish a sequence of rigid motions that maps one triangle onto another.
+[[problem]]
+id = "congruent-sequence"
+level = "practice"
+form = "direct"
+answer = "6, -3"
+show_as = "text"
+given = { x1 = 1, y1 = 1, x2 = 4, y2 = 1, x3 = 1, y3 = 3, u1 = 5, v1 = -2, u2 = 2, v2 = -2, u3 = 5, v3 = 0 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let q3 = Point(given.u3, given.v3)
+let r = image(p1, "reflect over the y-axis")
+if image(p1, "reflect over the y-axis", known("translate 6, -3")) == q1 && image(p2, "reflect over the y-axis", known("translate 6, -3")) == q2 && image(p3, "reflect over the y-axis", known("translate 6, -3")) == q3 { [q1.x - r.x, q1.y - r.y] } else { "other" }
+'''
+cross_check = '[given.u2 + given.x2, given.v3 - given.y3]'
+trap = '[given.u1 - given.x1, given.v1 - given.y1]'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Its image A’B’C’ has vertices A’\(({given.u1}, {given.v1})\), B’\(({given.u2}, {given.v2})\) and C’\(({given.u3}, {given.v3})\). A reflection over the y-axis, then the translation \((x, y) \to (x + a, y + b)\), maps ABC onto A’B’C’. Find a and b. Write a, then b, with a comma between them.' }
+work = { en = 'Write the vertices after the reflection, then compare them with A’, B’ and C’.' }
+hints = { en = ['Reflect A, B and C over the y-axis first.', 'Compare the reflected point A with A’, not the first point A.', 'The same a and b must work for all three vertices.'] }
+solution = { en = ['The reflection gives (-1, 1), (-4, 1) and (-1, 3). Each point then moves 6 right and 3 down to its image.', 'The values of a and b are {}. Both steps are rigid motions, so the triangles are congruent.'] }
+
+# Name the rigid motion that maps one triangle onto another.
+[[problem]]
+id = "congruent-reflect"
+level = "practice"
+form = "mistake"
+answer = "reflection"
+show_as = "text"
+given = { x1 = 1, y1 = 1, x2 = 4, y2 = 1, x3 = 1, y3 = 5, u1 = -1, v1 = 1, u2 = -4, v2 = 1, u3 = -1, v3 = 5 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let q3 = Point(given.u3, given.v3)
+let maps = image(p1, "reflect over the y-axis") == q1 && image(p2, "reflect over the y-axis") == q2 && image(p3, "reflect over the y-axis") == q3
+let k = similar_sss([dist(p1, p2), dist(p2, p3), dist(p3, p1)], [dist(q1, q2), dist(q2, q3), dist(q3, q1)])
+if maps && k == 1 { "reflection" } else { "other" }
+'''
+cross_check = 'if given.u1 == 0 - given.x1 && given.v1 == given.y1 && given.u2 == 0 - given.x2 && given.v2 == given.y2 && given.u3 == 0 - given.x3 && given.v3 == given.y3 { "reflection" } else { "other" }'
+trap = 'if given.u1 < given.x1 { "translation" } else { "reflection" }'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Its image has vertices A’\(({given.u1}, {given.v1})\), B’\(({given.u2}, {given.v2})\) and C’\(({given.u3}, {given.v3})\). A student says the transformation is a translation 2 units left and predicts B’ at (2, 1). Identify the rigid transformation that actually maps ABC onto A’B’C’. Answer translation, reflection or rotation.' }
+work = { en = 'Compare each vertex with its image and test the rigid motions.' }
+hints = { en = ['A translation would move every vertex by the same vector.', 'Here A moves 2 left but B moves 8 left.', 'The y-axis is halfway between each point and its image.'] }
+solution = { en = ['Reflecting over the y-axis sends (x, y) to (-x, y), which matches all three image vertices.', 'The transformation is a {}.'] }
+
+# Name the rigid motion that shows two triangles are congruent.
+[[problem]]
+id = "congruent-rotate"
+level = "stretch"
+form = "missing"
+answer = "rotation"
+show_as = "text"
+given = { x1 = 1, y1 = 1, x2 = 4, y2 = 1, x3 = 1, y3 = 5, u1 = -1, v1 = 1, u2 = -1, v2 = 4, u3 = -5, v3 = 1 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let q3 = Point(given.u3, given.v3)
+let maps = image(p1, known("rotate 90")) == q1 && image(p2, known("rotate 90")) == q2 && image(p3, known("rotate 90")) == q3
+let k = similar_sss([dist(p1, p2), dist(p2, p3), dist(p3, p1)], [dist(q1, q2), dist(q2, q3), dist(q3, q1)])
+if maps && k == 1 { "rotation" } else { "other" }
+'''
+cross_check = 'if given.u1 == 0 - given.y1 && given.v1 == given.x1 && given.u2 == 0 - given.y2 && given.v2 == given.x2 && given.u3 == 0 - given.y3 && given.v3 == given.x3 { "rotation" } else { "other" }'
+trap = 'if given.u1 < given.x1 { "reflection" } else { "rotation" }'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Its image has vertices A’\(({given.u1}, {given.v1})\), B’\(({given.u2}, {given.v2})\) and C’\(({given.u3}, {given.v3})\). Fill in the blank with the rigid transformation that maps ABC onto A’B’C’. Choose translation, reflection or rotation: \(\square\).' }
+work = { en = 'Sketch both triangles, then test one rule on all three vertices.' }
+hints = { en = ['A 90° counterclockwise turn sends (x, y) to (-y, x).', 'Apply that rule to A, B and C.', 'The side lengths are unchanged, so the figures are congruent.'] }
+solution = { en = ['A 90° counterclockwise rotation about the origin sends (x, y) to (-y, x), matching all three vertices.', 'The transformation is a {}.'] }
+
+# A reader judges a justification that two triangles are congruent.
+[[problem]]
+id = "justify-congruent"
+level = "stretch"
+form = "cases"
+open = true
+given = { x1 = 1, y1 = 1, x2 = 5, y2 = 1, x3 = 1, y3 = 4, u1 = -1, v1 = -1, u2 = -5, v2 = -1, u3 = -1, v3 = -4 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let q3 = Point(given.u3, given.v3)
+let ok = image(p1, known("rotate 180")) == q1 && image(p2, known("rotate 180")) == q2 && image(p3, known("rotate 180")) == q3
+keep("turn", if ok { 2 * 90 } else { 0 })
+'''
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Triangle A’B’C’ has vertices A’\(({given.u1}, {given.v1})\), B’\(({given.u2}, {given.v2})\) and C’\(({given.u3}, {given.v3})\). Justify that the triangles are congruent. Name a rigid transformation, or a sequence of them, that maps ABC onto A’B’C’, and explain what this shows about the corresponding sides and the corresponding angles.' }
+work = { en = 'Test your transformation on all three vertices, then write your justification.' }
+hints = { en = ['Compare the signs of the coordinates of A and A’.', 'Test one rule on B and C too.', 'What does a rigid motion do to lengths and to angles?'] }
+look_for = { en = ['Names a rotation of {kept.turn}° about the origin, or another correct choice such as reflections over both axes, and shows that it maps A to A’, B to B’ and C to C’.', 'States that rigid motions preserve distance and angle measure, so corresponding sides and corresponding angles are congruent.', 'Concludes that the triangles are congruent because a rigid motion maps one onto the other.'] }
+
+# A reader judges why a rigid motion proves congruence.
+[[problem]]
+id = "explain-rigid"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Explain why a translation, a reflection and a rotation preserve distance and angle measure, and why a single rigid motion that maps one figure onto another proves the figures are congruent.' }
+work = { en = 'Connect each rigid motion to what it does to segments and angles.' }
+hints = { en = ['A rigid motion keeps every distance between two points unchanged.', 'Angles are formed by two segments, so preserving all distances preserves angle measures.', 'If one rigid motion maps the first figure onto the second, corresponding parts match exactly.'] }
+look_for = { en = ['Explains that translations, reflections and rotations preserve all distances between points.', 'Explains that preserving distances preserves angle measures because angles are determined by side lengths of triangles formed by their rays.', 'States that when one rigid motion maps a figure onto another, corresponding sides and angles are congruent, so the figures are congruent.'] }

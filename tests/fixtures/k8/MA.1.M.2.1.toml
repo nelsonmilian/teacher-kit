@@ -69,7 +69,7 @@ figure = { clock = "9:30" }
 text = { en = "Look at the clock. Tell the time out loud, in two ways. Then write it as a digital time." }
 work = { en = "Say the time, then write it." }
 hints = { en = ["Look at the long hand first.", "The long hand on the 6 means half past.", "The short hand is between the 9 and the 10."] }
-look_for = { en = ["Says the time as half past nine or nine thirty, and may say both.", "Writes the digital time as 9:30 with the colon and two digits for the minutes.", "Does not say half past ten because the short hand is close to the 10."] }
+look_for = { en = ["Says the time in two ways: half past nine and nine thirty. One way alone is not enough, and half past ten is a misreading of the short hand.", "Writes the digital time as 9:30, with the colon and two digits for the minutes."] }
 
 # Show a time on an empty face.
 [[problem]]

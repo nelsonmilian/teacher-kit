@@ -1,0 +1,672 @@
+{
+  "V.A.1": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "say how many up to five at a glance"
+    ],
+    "action_specs": {
+      "say how many up to five at a glance": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K subitizing: naming the cardinality of a group of up to five objects shown briefly, without counting one by one.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Groups larger than five and brief flash timing remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "say how many up to five at a glance": [
+        "glance-dots",
+        "which-five",
+        "more-than-four",
+        "child-says-five"
+      ]
+    }
+  },
+  "V.A.2": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "count aloud in order to 31"
+    ],
+    "action_specs": {
+      "count aloud in order to 31": {
+        "action": "rubric.oral_counting",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K oral counting: reciting number names in the standard order from 1 to 31.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Counting beyond 31 and skip-counting remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "count aloud in order to 31": [
+        "count-to-31",
+        "after-19",
+        "count-from-18",
+        "count-mistake"
+      ]
+    }
+  },
+  "V.A.3": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "count objects one-to-one to 15 and beyond"
+    ],
+    "action_specs": {
+      "count objects one-to-one to 15 and beyond": {
+        "action": "rubric.oral_counting",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K one-to-one counting: matching one number name to each object in a row through 15 and beyond.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Larger sets and objects in scattered arrangements remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "count objects one-to-one to 15 and beyond": [
+        "count-row",
+        "count-beyond",
+        "skip-mistake",
+        "most-group"
+      ]
+    }
+  },
+  "V.A.4": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "name the total from the last number counted"
+    ],
+    "action_specs": {
+      "name the total from the last number counted": {
+        "action": "rubric.oral_counting",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K cardinality: knowing that the last number counted in a group of up to ten tells how many there are.",
+    "remaining": "Rubric-only: all three tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Groups larger than ten and explaining cardinality in the child's own words remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "name the total from the last number counted": [
+        "count-and-say",
+        "count-groups",
+        "child-recounts"
+      ]
+    }
+  },
+  "V.A.5": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "make a group of a given number to 10 and beyond",
+      "count a group of a given number to 10 and beyond"
+    ],
+    "action_specs": {
+      "make a group of a given number to 10 and beyond": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      },
+      "count a group of a given number to 10 and beyond": {
+        "action": "rubric.oral_counting",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K cardinality: building a group of a requested size to 10 and beyond and counting it to check.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Making groups beyond twelve remains open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "make a group of a given number to 10 and beyond": [
+        "make-seven",
+        "make-ten",
+        "make-beyond",
+        "child-counts-wrong"
+      ],
+      "count a group of a given number to 10 and beyond": [
+        "make-seven",
+        "make-ten",
+        "make-beyond",
+        "child-counts-wrong"
+      ]
+    }
+  },
+  "V.A.6": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "compare two groups as more, fewer, or equal"
+    ],
+    "action_specs": {
+      "compare two groups as more, fewer, or equal": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K comparison: counting or matching two groups of up to ten objects to decide which has more, which has fewer, or whether they are equal.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Comparing groups larger than ten and comparing without counting remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "compare two groups as more, fewer, or equal": [
+        "which-more",
+        "more-fewer-equal",
+        "longer-looks-more",
+        "most-group"
+      ]
+    }
+  },
+  "V.A.7": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "read some numerals from 1 to 10",
+      "write some numerals from 1 to 10"
+    ],
+    "action_specs": {
+      "read some numerals from 1 to 10": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      },
+      "write some numerals from 1 to 10": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K numeral recognition and writing: reading and writing some numerals from 1 to 10.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Numerals beyond ten and writing every numeral from 1 to 10 remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "read some numerals from 1 to 10": [
+        "read-card",
+        "read-cards"
+      ],
+      "write some numerals from 1 to 10": [
+        "write-missing",
+        "backward-numeral"
+      ]
+    }
+  },
+  "V.B.1": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "join groups up to eight in everyday problems",
+      "separate groups up to eight in everyday problems"
+    ],
+    "action_specs": {
+      "join groups up to eight in everyday problems": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      },
+      "separate groups up to eight in everyday problems": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K number and operations: joining and separating groups of up to eight objects, fingers, or acted-out quantities in everyday problems.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Joining and separating with numbers beyond eight and written equations remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "join groups up to eight in everyday problems": [
+        "join-apples",
+        "story-mistake"
+      ],
+      "separate groups up to eight in everyday problems": [
+        "separate-cookies",
+        "more-left"
+      ]
+    }
+  },
+  "V.B.2": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "build a group of up to eight from smaller groups",
+      "take apart a group of up to eight into smaller groups"
+    ],
+    "action_specs": {
+      "build a group of up to eight from smaller groups": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      },
+      "take apart a group of up to eight into smaller groups": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K number and operations: building a group of up to eight from smaller groups and taking it apart with objects, fingers, or acting out.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Building and taking apart groups beyond eight and recording the parts with numerals remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "build a group of up to eight from smaller groups": [
+        "build-eight",
+        "build-two-ways"
+      ],
+      "take apart a group of up to eight into smaller groups": [
+        "take-apart",
+        "take-apart-mistake"
+      ]
+    }
+  },
+  "V.C.1": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "recognize an AB repeating pattern",
+      "continue an AB repeating pattern"
+    ],
+    "action_specs": {
+      "recognize an AB repeating pattern": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      },
+      "continue an AB repeating pattern": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K patterns: recognizing a simple AB repeating pattern and carrying it on.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Patterns with other objects and longer AB repeats remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "recognize an AB repeating pattern": [
+        "what-repeats",
+        "find-mistake"
+      ],
+      "continue an AB repeating pattern": [
+        "continue-ab",
+        "continue-two"
+      ]
+    }
+  },
+  "V.C.2": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "copy an AB pattern with different objects"
+    ],
+    "action_specs": {
+      "copy an AB pattern with different objects": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K patterns: copying a simple AB pattern using different objects.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Copying patterns with three or more elements and copying from memory remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "copy an AB pattern with different objects": [
+        "copy-with-shapes",
+        "copy-actions",
+        "copy-mistake",
+        "copy-compare"
+      ]
+    }
+  },
+  "V.C.3": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "identify the repeating unit in ABB or ABC",
+      "continue an ABB or ABC pattern"
+    ],
+    "action_specs": {
+      "identify the repeating unit in ABB or ABC": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      },
+      "continue an ABB or ABC pattern": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K patterns: finding the repeating part of a harder ABB or ABC pattern and carrying the pattern on.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Longer ABB and ABC patterns and naming the unit without seeing it remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "identify the repeating unit in ABB or ABC": [
+        "unit-abb",
+        "unit-abc"
+      ],
+      "continue an ABB or ABC pattern": [
+        "continue-abb",
+        "fix-abc"
+      ]
+    }
+  },
+  "V.D.1": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "recognize circles, squares, triangles, and rectangles",
+      "name circles, squares, triangles, and rectangles"
+    ],
+    "action_specs": {
+      "recognize circles, squares, triangles, and rectangles": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      },
+      "name circles, squares, triangles, and rectangles": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K geometry: recognizing and naming circles, squares, triangles, and rectangles of different sizes and orientations.",
+    "remaining": "Rubric-only: all three tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Shapes beyond circles, squares, triangles, and rectangles, and shapes in the room, remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "recognize circles, squares, triangles, and rectangles": [
+        "find-triangles",
+        "turned-shapes"
+      ],
+      "name circles, squares, triangles, and rectangles": [
+        "shape-talk"
+      ]
+    }
+  },
+  "V.D.2": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "describe flat and solid shapes by features",
+      "sort flat and solid shapes by features"
+    ],
+    "action_specs": {
+      "describe flat and solid shapes by features": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      },
+      "sort flat and solid shapes by features": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K geometry: describing and sorting flat and solid shapes by features such as size, sides, and corners.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Shapes with other features and sorting a larger collection remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "describe flat and solid shapes by features": [
+        "describe-flat",
+        "describe-solids"
+      ],
+      "sort flat and solid shapes by features": [
+        "sort-flat",
+        "sort-solids"
+      ]
+    }
+  },
+  "V.D.3": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "compose a flat shape from other shapes"
+    ],
+    "action_specs": {
+      "compose a flat shape from other shapes": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K geometry: making a flat shape from other shapes, such as a rectangle from two squares.",
+    "remaining": "Rubric-only: all three tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Compositions using more than two shapes and other shape combinations remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "compose a flat shape from other shapes": [
+        "two-squares",
+        "two-triangles",
+        "two-rectangles"
+      ]
+    }
+  },
+  "V.D.4": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "build with solid shapes in play"
+    ],
+    "action_specs": {
+      "build with solid shapes in play": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K geometry: building with solid shapes in play.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Building with measured dimensions and naming more solid shapes remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "build with solid shapes in play": [
+        "build-tower",
+        "build-bridge",
+        "build-mistake",
+        "compare-solids"
+      ]
+    }
+  },
+  "V.E.1": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "say where things are using position words",
+      "show where things are using position words"
+    ],
+    "action_specs": {
+      "say where things are using position words": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      },
+      "show where things are using position words": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K spatial relations: saying and showing where things are using beside, next to, between, below, over, and under.",
+    "remaining": "Rubric-only: all five tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Position words in three dimensions and describing positions in the room remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "say where things are using position words": [
+        "where-ball",
+        "where-things",
+        "between-say"
+      ],
+      "show where things are using position words": [
+        "place-ball",
+        "place-two"
+      ]
+    }
+  },
+  "V.E.2": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "use directions to move through a space",
+      "use directions to find a place in a space"
+    ],
+    "action_specs": {
+      "use directions to move through a space": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      },
+      "use directions to find a place in a space": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K spatial relations: using directions to move through a space and find a place in it.",
+    "remaining": "Rubric-only: all five tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Using left and right from another person's view and written maps remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "use directions to move through a space": [
+        "follow-path",
+        "show-path"
+      ],
+      "use directions to find a place in a space": [
+        "directions-mistake",
+        "find-flower",
+        "closer-place"
+      ]
+    }
+  },
+  "V.F.1": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "measure objects with standard and nonstandard tools"
+    ],
+    "action_specs": {
+      "measure objects with standard and nonstandard tools": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K measurement: measuring objects with standard and nonstandard tools.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Measuring in centimetres and measuring weight remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "measure objects with standard and nonstandard tools": [
+        "measure-crayon",
+        "measure-cubes",
+        "measure-mistake",
+        "measure-compare"
+      ]
+    }
+  },
+  "V.F.2": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "name measurable attributes such as length and weight",
+      "compare two objects directly by a measurable attribute"
+    ],
+    "action_specs": {
+      "name measurable attributes such as length and weight": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      },
+      "compare two objects directly by a measurable attribute": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K measurement: naming measurable attributes such as length and weight and comparing two objects directly.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Comparing weight with a balance and naming attributes of liquids remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "name measurable attributes such as length and weight": [
+        "measurable-attributes"
+      ],
+      "compare two objects directly by a measurable attribute": [
+        "compare-length",
+        "compare-height",
+        "bigger-heavier"
+      ]
+    }
+  },
+  "V.F.3": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "order up to six objects by height or length"
+    ],
+    "action_specs": {
+      "order up to six objects by height or length": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K measurement: putting up to six objects in order by height or by length.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Ordering more than five objects and ordering by weight remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "order up to six objects by height or length": [
+        "order-tall",
+        "order-long",
+        "order-mistake",
+        "longer-than-crayon"
+      ]
+    }
+  },
+  "V.F.4": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "show data in charts, graphs, and tallies",
+      "read data in charts, graphs, and tallies",
+      "talk about data in charts, graphs, and tallies"
+    ],
+    "action_specs": {
+      "show data in charts, graphs, and tallies": {
+        "action": "rubric.practice",
+        "assessment": "rubric"
+      },
+      "read data in charts, graphs, and tallies": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      },
+      "talk about data in charts, graphs, and tallies": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K data: showing, reading, and talking about data in charts, graphs, and tallies.",
+    "remaining": "Rubric-only: all five tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Reading line plots and circle graphs and collecting new data remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "show data in charts, graphs, and tallies": [
+        "make-tally",
+        "fill-tally",
+        "draw-bar"
+      ],
+      "read data in charts, graphs, and tallies": [
+        "read-bar"
+      ],
+      "talk about data in charts, graphs, and tallies": [
+        "talk-chart"
+      ]
+    }
+  },
+  "V.F.5": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "predict what collecting data will show"
+    ],
+    "action_specs": {
+      "predict what collecting data will show": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Pre-K data: beginning to predict what collecting data will show.",
+    "remaining": "Rubric-only: all four tasks are open and rubric-written, with human review pending, so no auto-graded or proof-linked claim is made. Checking a prediction after collecting data and predicting from larger data sets remain open.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "predict what collecting data will show": [
+        "predict-fruit",
+        "predict-weather",
+        "predict-mistake",
+        "predict-votes"
+      ]
+    }
+  }
+}

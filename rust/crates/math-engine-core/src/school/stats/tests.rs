@@ -1,6 +1,6 @@
 use super::{
-    check_cond_prob, check_factorial, check_mean, check_perm_comb, check_prob_event,
-    check_relative_freq, check_sorted_median, check_variance,
+    check_cond_prob, check_factorial, check_mad, check_mean, check_perm_comb, check_prob_event,
+    check_quartiles, check_relative_freq, check_sorted_median, check_two_way_cell, check_variance,
 };
 use crate::school::fraction::Ratio;
 
@@ -240,4 +240,51 @@ fn perm_comb_rejects_checked_mul_overflow() {
     // Both products overflow u128, so `checked_mul` returns None and the check fails.
     assert!(!check_perm_comb(5, 2, 120, 6, 2, u128::MAX, 10));
     assert!(!check_perm_comb(5, 2, 120, 6, 2, 20, u128::MAX));
+}
+
+#[test]
+fn mad_exact_and_rejections() {
+    // [2, 4, 4, 4, 5, 5, 7, 9]: mean = 5, |x-5| = [3,1,1,1,0,0,2,4], sum = 12, MAD = 12/8 = 3/2
+    let data = vec![q(2, 1), q(4, 1), q(4, 1), q(4, 1), q(5, 1), q(5, 1), q(7, 1), q(9, 1)];
+    assert!(check_mad(&data, &q(5, 1), &q(3, 2)));
+    assert!(check_mad(&data, &q(5, 1), &q(12, 8)));
+    assert!(!check_mad(&data, &q(5, 1), &q(1, 1)));
+    // Wrong mean must be rejected even if mad matched deviations from wrong mean.
+    assert!(!check_mad(&data, &q(4, 1), &q(13, 8)));
+    assert!(!check_mad(&[], &zero(), &zero()));
+    assert!(!check_mad(&data, &q(5, 1), &q(3, 0)));
+}
+
+#[test]
+fn quartiles_exclusive_and_inclusive() {
+    // Odd length [1, 2, 3, 4, 5]:
+    // exclusive: lower=[1,2] -> 3/2, med=3, upper=[4,5] -> 9/2, iqr=3
+    // inclusive: lower=[1,2,3] -> 2, med=3, upper=[3,4,5] -> 4, iqr=2
+    let odd = vec![q(1, 1), q(2, 1), q(3, 1), q(4, 1), q(5, 1)];
+    assert!(check_quartiles(&odd, false, &q(3, 2), &q(3, 1), &q(9, 2), &q(3, 1)));
+    assert!(check_quartiles(&odd, true, &q(2, 1), &q(3, 1), &q(4, 1), &q(2, 1)));
+    // Cross-convention rejection
+    assert!(!check_quartiles(&odd, false, &q(2, 1), &q(3, 1), &q(4, 1), &q(2, 1)));
+    assert!(!check_quartiles(&odd, true, &q(3, 2), &q(3, 1), &q(9, 2), &q(3, 1)));
+    // Even length [1, 2, 3, 4]: exclusive == inclusive (Q1=3/2, Q2=5/2, Q3=7/2, IQR=2)
+    let even = vec![q(1, 1), q(2, 1), q(3, 1), q(4, 1)];
+    assert!(check_quartiles(&even, false, &q(3, 2), &q(5, 2), &q(7, 2), &q(2, 1)));
+    assert!(check_quartiles(&even, true, &q(3, 2), &q(5, 2), &q(7, 2), &q(2, 1)));
+    // Rejections: length < 2, unsorted, wrong iqr, bad denominator
+    assert!(!check_quartiles(&[q(5, 1)], false, &q(5, 1), &q(5, 1), &q(5, 1), &zero()));
+    let unsorted = vec![q(3, 1), q(1, 1), q(2, 1), q(4, 1)];
+    assert!(!check_quartiles(&unsorted, false, &q(3, 2), &q(5, 2), &q(7, 2), &q(2, 1)));
+    assert!(!check_quartiles(&odd, false, &q(3, 2), &q(3, 1), &q(9, 2), &q(2, 1)));
+    assert!(!check_quartiles(&odd, false, &q(3, 2), &q(3, 1), &q(9, 2), &q(3, 0)));
+}
+
+#[test]
+fn two_way_cell_exact_and_rejections() {
+    // cell=12, row=30, col=40, grand=100 -> joint=3/25, row_cond=2/5, col_cond=3/10
+    assert!(check_two_way_cell(12, 30, 40, 100, &q(3, 25), &q(2, 5), &q(3, 10)));
+    assert!(!check_two_way_cell(12, 30, 40, 100, &q(2, 5), &q(2, 5), &q(3, 10)));
+    assert!(!check_two_way_cell(12, 110, 40, 100, &q(12, 100), &q(12, 110), &q(3, 10)));
+    assert!(!check_two_way_cell(12, 30, 110, 100, &q(12, 100), &q(2, 5), &q(12, 110)));
+    assert!(!check_two_way_cell(12, 0, 40, 100, &q(3, 25), &zero(), &q(3, 10)));
+    assert!(!check_two_way_cell(35, 30, 40, 100, &q(35, 100), &q(35, 30), &q(35, 40)));
 }

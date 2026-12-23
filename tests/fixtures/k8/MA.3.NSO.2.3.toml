@@ -55,7 +55,7 @@ solution = { en = ['Forty tens make 4 hundreds.', 'The product is {}.'] }
 [[problem]]
 id = 'nine-tens'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = '630'
 given = { a = 7, b = 90 }
 check = 'given.a * given.b'

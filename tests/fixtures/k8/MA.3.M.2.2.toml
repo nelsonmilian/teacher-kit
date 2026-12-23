@@ -47,7 +47,7 @@ solution = { en = ["From 10:50 to 11:00 is 10 minutes, and from 11:00 to 11:35 i
 [[problem]]
 id = "movie"
 level = "stretch"
-form = "cases"
+form = "direct"
 answer = "3:05 p.m."
 show_as = "text"
 given = { h = 1, m = 10, film = 95, treat = 20 }

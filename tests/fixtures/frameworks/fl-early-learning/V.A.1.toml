@@ -1,0 +1,71 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.A.1"]
+
+[title]
+en = "How many at a glance"
+
+[[problem]]
+id = "glance-dots"
+level = "practice"
+form = "direct"
+open = true
+figure = { objects = 4, as = "apple", scatter = true }
+[problem.text]
+en = "Say how many apples you see, without counting."
+[problem.work]
+en = "Show the group for a moment, then cover it and ask the child to say how many."
+[problem.hints]
+en = ["Look at the whole group at once.", "Four is one more than three.", "Say the number you see."]
+[problem.look_for]
+en = ["Says four without counting one by one.", "Names the number of apples in the whole group."]
+
+[[problem]]
+id = "which-five"
+level = "stretch"
+form = "cases"
+open = true
+figure = { scene = [{ five_frame = 3, at = [3, 5] }, { five_frame = 5, at = [3, 3] }, { five_frame = 4, at = [3, 1] }], room = [6, 6] }
+[problem.text]
+en = "Which group has five? Say how many are in each group."
+[problem.work]
+en = "Cover each group after a moment and ask the child to say how many without counting."
+[problem.hints]
+en = ["Look at each group as a whole.", "Find the group that matches five fingers.", "Say how many are in every group."]
+[problem.look_for]
+en = ["Says three, five, and four for the three groups without counting.", "Points to the group of five."]
+
+[[problem]]
+id = "more-than-four"
+level = "challenge"
+form = "compare"
+open = true
+figure = { scene = [{ five_frame = 4, at = [2.5, 2] }, { five_frame = 5, at = [7.5, 2] }], room = [10, 4] }
+[problem.text]
+en = "Say how many are in each group. Which group has more?"
+[problem.work]
+en = "Cover each group after a moment and ask the child to say how many, then say which group has more."
+[problem.hints]
+en = ["Look at both groups before you answer.", "Five is one more than four.", "Say the number for each group, then compare."]
+[problem.look_for]
+en = ["Says four and five for the two groups without counting.", "Says the group of five has more."]
+
+[[problem]]
+id = "child-says-five"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { five_frame = 4 }
+[problem.text]
+en = "A child says there are five counters. Say how many there are."
+[problem.work]
+en = "Ask the child to look at the frame and say how many counters there are, then explain the mistake."
+[problem.hints]
+en = ["Look at the empty space in the frame.", "A full five frame has five counters.", "See four counters and one empty space."]
+[problem.look_for]
+en = ["Says four, not five.", "Says the frame has one empty space, so there are four."]

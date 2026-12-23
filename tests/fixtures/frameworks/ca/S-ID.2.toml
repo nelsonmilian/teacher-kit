@@ -1,0 +1,85 @@
+format_version = 2
+checker = "dsl"
+example = false
+quartiles = "exclusive"
+grade = "HS"
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["S-ID.2"]
+
+[title]
+en = "Comparing center and spread of data sets"
+
+[[problem]]
+id = "median-scores"
+level = "practice"
+form = "direct"
+answer = "20"
+given = { data = [12, 15, 20, 22, 25] }
+check = 'median(given.data)'
+cross_check = 'Data(given.data).median()'
+trap = 'mean(given.data)'
+text = { en = "Five quiz scores were {given.data}. Find the median score." }
+work = { en = "Order the scores and take the middle value." }
+hints = { en = ["The scores are already in order.", "There are five values, so the middle one is third.", "The third score is 20."] }
+solution = { en = ["With five ordered scores, the median is the middle score, 20.", "The median is {}."] }
+
+[[problem]]
+id = "iqr-spread"
+level = "practice"
+form = "direct"
+answer = "8"
+given = { vals = [2, 4, 6, 8, 10, 12, 14] }
+check = 'Data(given.vals).iqr("exclusive")'
+cross_check = 'Data(given.vals).q3() - Data(given.vals).q1()'
+trap = 'Data(given.vals).range()'
+text = { en = "Seven daily practice times in minutes were {given.vals}. Find the interquartile range (IQR) using the exclusive quartile method." }
+work = { en = "Find Q1 and Q3 using the exclusive halves, then subtract Q3 − Q1." }
+hints = { en = ["Lower half is 2, 4, 6 so Q1 = 4.", "Upper half is 10, 12, 14 so Q3 = 12.", "Subtract Q3 − Q1 = 12 − 4."] }
+solution = { en = ["Q1 = 4 and Q3 = 12, so IQR = 12 − 4 = 8.", "The interquartile range is {} minutes."] }
+
+[[problem]]
+id = "compare-spread"
+level = "stretch"
+form = "compare"
+answer = "2"
+given = { a = [2, 4, 6, 8, 10, 12, 14], b = [1, 3, 5, 7, 9, 11] }
+check = 'Data(given.a).iqr("exclusive") - Data(given.b).iqr("exclusive")'
+cross_check = '(Data(given.a).q3() - Data(given.a).q1()) - (Data(given.b).q3() - Data(given.b).q1())'
+trap = 'Data(given.b).iqr("exclusive") - Data(given.a).iqr("exclusive")'
+text = { en = "Compare the exclusive-half interquartile ranges of Set A {given.a} and Set B {given.b}. How much larger is Set A's IQR?" }
+work = { en = "Find the exclusive IQR of each set, then subtract Set B's IQR from Set A's." }
+hints = { en = ["Set A has Q1 = 4 and Q3 = 12, so its IQR is 8.", "Set B has Q1 = 3 and Q3 = 9, so its IQR is 6.", "Subtract 8 − 6."] }
+solution = { en = ["Set A's IQR is 8 and Set B's IQR is 6, so the difference is 2.", "Set A's IQR is {} larger."] }
+
+[[problem]]
+id = "compare-centers"
+level = "stretch"
+form = "compare"
+answer = "2"
+given = { a = [3, 5, 8, 9, 12], b = [2, 4, 6, 7, 11] }
+check = 'median(given.a) - median(given.b)'
+cross_check = 'Data(given.a).median() - Data(given.b).median()'
+trap = 'median(given.b) - median(given.a)'
+text = { en = "Compare the medians of Set A {given.a} and Set B {given.b}. How much larger is Set A's median?" }
+work = { en = "Find the median of each data set, then subtract Set B's median from Set A's." }
+hints = { en = ["Order each set and find its middle value.", "Set A has median 8 and Set B has median 6.", "Subtract 8 − 6."] }
+solution = { en = ["Set A's median is 8 and Set B's median is 6, so the difference is 2.", "Set A's median is {} larger."] }
+
+[[problem]]
+id = "summary-interpret"
+level = "stretch"
+form = "cases"
+open = true
+given = { data = [5, 6, 6, 7, 7, 8, 32] }
+check = '''
+keep("mean", mean(given.data))
+keep("median", median(given.data))
+keep("iqr", Data(given.data).iqr("exclusive"))
+keep("range", Data(given.data).range())
+'''
+text = { en = "A class recorded wait times {given.data} minutes. Explain whether the median and IQR or the mean and range better summarize typical waits and spread, and why the outlier changes one pair more." }
+work = { en = "Compare both center measures and both spread measures, and connect the outlier to the mean and range." }
+hints = { en = ["Most wait times are between 5 and 8 minutes.", "Compute the mean and median and see which is pulled toward 32.", "Compare the IQR with the full range from 5 to 32."] }
+look_for = { en = ["Reports the median ({kept.median} minutes) and IQR ({kept.iqr} minutes) as better summaries for typical waits than the mean ({kept.mean} minutes).", "Explains that the outlier 32 pulls the mean upward and widens the range to {kept.range} minutes."] }

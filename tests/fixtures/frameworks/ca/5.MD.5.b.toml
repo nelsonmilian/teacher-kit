@@ -1,0 +1,70 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 5
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["5.MD.5.b"]
+
+[title]
+en = "Volume of right rectangular prisms"
+
+[[problem]]
+id = "layers"
+level = "practice"
+form = "direct"
+answer = "36"
+unit = { en = "cu units" }
+given = { l = 3, w = 4, h = 3 }
+check = 'prism_volume(rect_area(given.l, given.w), given.h)'
+cross_check = 'given.l * given.w * given.h'
+trap = 'rect_area(given.l, given.w)'
+text = { en = "A right rectangular prism has edges of {given.l}, {given.w}, and {given.h} units. What is its volume in cubic units?" }
+work = { en = "Find the area of the base, then multiply by the height." }
+hints = { en = ["The base is 3 units by 4 units.", "The base area is 12 square units.", "Multiply the base area by the height of 3 units."] }
+solution = { en = ["Base area = 3 × 4 = 12, and 12 × 3 = 36.", "The prism has a volume of {} cu units."] }
+
+[[problem]]
+id = "crate-mistake"
+level = "practice"
+form = "mistake"
+answer = "120"
+unit = { en = "cu units" }
+given = { l = 6, w = 5, h = 4 }
+check = 'prism_volume(rect_area(given.l, given.w), given.h)'
+cross_check = 'given.l * given.w * given.h'
+trap = 'rect_area(given.l, given.w)'
+text = { en = "Ben multiplied only the length and width of a {given.l} by {given.w} by {given.h} prism and got 30 cubic units. Find the true volume in cubic units." }
+work = { en = "Find the volume of the prism in cubic units." }
+hints = { en = ["One layer of the prism has 6 × 5 = 30 cubes.", "The prism is 4 layers tall.", "Multiply 30 by 4."] }
+solution = { en = ["Ben found the base area, 30 square units. Four layers give 30 × 4 = 120.", "The true volume is {} cu units."] }
+
+[[problem]]
+id = "fill"
+level = "practice"
+form = "direct"
+answer = "40"
+unit = { en = "cu units" }
+given = { l = 5, w = 2, h = 4 }
+check = 'prism_volume(rect_area(given.l, given.w), given.h)'
+cross_check = 'given.l * given.w * given.h'
+trap = 'prism_volume(rect_area(given.l, given.w), given.h - 1)'
+text = { en = "Only the bottom layer is in place. How many unit cubes will the completed prism contain in all? Give its volume in cubic units. The edges measure {given.l}, {given.w}, and {given.h} units." }
+work = { en = "Find the number of cubes in one layer and multiply by the number of layers." }
+hints = { en = ["Each layer holds 5 × 2 = 10 cubes.", "The prism needs 4 layers.", "Multiply 10 by 4."] }
+solution = { en = ["One layer has 10 cubes and the prism has 4 layers.", "The completed prism contains {} cu units."] }
+
+[[problem]]
+id = "volume-explain"
+level = "stretch"
+form = "compare"
+open = true
+given = { b = 12, h = 5 }
+check = '''
+keep("volume", prism_volume(given.b, given.h))
+'''
+text = { en = "A right rectangular prism has base area {given.b} sq cm and height {given.h} cm. Find its volume, and explain why V = B × h and V = l × w × h give the same result and how the layers relate to repeated addition." }
+work = { en = "Find the volume and explain how the base area, height, edge lengths, and layers are related." }
+hints = { en = ["Base area B is the area of the bottom rectangle, l × w.", "Multiplying B by h multiplies l × w by h.", "Each layer has B cubes, so h layers add B repeatedly; compute 12 × 5."] }
+look_for = { en = ["Finds the volume as {kept.volume} cu cm.", "Explains that the base area B equals l × w, so B × h and l × w × h are the same product, and that h layers of B cubes are repeated addition of B."] }

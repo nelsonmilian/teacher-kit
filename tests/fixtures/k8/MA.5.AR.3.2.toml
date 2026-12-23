@@ -10,57 +10,6 @@ langs = ["en"]
 [title]
 en = "Two-column tables for a rule"
 
-# The same input in two rows, with the same output.
-[[problem]]
-id = "repeat-input"
-level = "practice"
-form = "direct"
-answer = "yes"
-show_as = "text"
-given = { x0 = 2, y0 = 10, x1 = 5, y1 = 16, x2 = 2, y2 = 10, x3 = 0, y3 = 6 }
-check = 'if Relation([[given.x0, given.y0], [given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3]]).function() { "yes" } else { "no" }'
-cross_check = 'if given.x0 == given.x2 && given.y0 != given.y2 { "no" } else { "yes" }'
-trap = 'if given.x0 == given.x2 { "no" } else { "yes" }'
-figure = { table = [["input", "{given.x0}", "{given.x1}", "{given.x2}", "{given.x3}"], ["output", "{given.y0}", "{given.y1}", "{given.y2}", "{given.y3}"]] }
-text = { en = "Lia makes a two-column table of the outputs of one rule, and writes the input {given.x0} in two rows. Could this table come from one rule that gives one output for each input? Write yes or no." }
-work = { en = "Look at the rows that have the same input and compare their outputs." }
-hints = { en = ["A rule gives one output for each input.", "Which rows have the same input?", "Do those rows have the same output?"] }
-solution = { en = ["The two rows with the input {given.x0} have the same output, and no other input is written twice.", "One rule can give this table, so the answer is {}."] }
-
-# The same input with two different outputs.
-[[problem]]
-id = "two-outputs"
-level = "practice"
-form = "mistake"
-answer = "no"
-show_as = "text"
-given = { x0 = 1, y0 = 5, x1 = 2, y1 = 7, x2 = 2, y2 = 8, x3 = 3, y3 = 9 }
-check = 'if Relation([[given.x0, given.y0], [given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3]]).function() { "yes" } else { "no" }'
-cross_check = 'if given.x1 == given.x2 && given.y1 != given.y2 { "no" } else { "yes" }'
-trap = 'if given.y0 == given.y1 { "no" } else { "yes" }'
-figure = { table = [["input", "{given.x0}", "{given.x1}", "{given.x2}", "{given.x3}"], ["output", "{given.y0}", "{given.y1}", "{given.y2}", "{given.y3}"]] }
-text = { en = "Sam says his table can come from one rule because every output is different. Could this table come from one rule that gives one output for each input? Write yes or no." }
-work = { en = "Look for an input that is written twice, and compare its outputs." }
-hints = { en = ["Sam looked at the outputs. Which column tells whether a rule is being followed?", "Which input is written in two rows?", "Does that input have the same output in both rows?"] }
-solution = { en = ["The input {given.x1} is written twice and has two different outputs, but a rule gives only one output for each input.", "One rule cannot give this table, so the answer is {}."] }
-
-# The same output in every row.
-[[problem]]
-id = "same-output"
-level = "stretch"
-form = "cases"
-answer = "yes"
-show_as = "text"
-given = { x0 = 1, y0 = 7, x1 = 2, y1 = 7, x2 = 3, y2 = 7, x3 = 4, y3 = 7 }
-check = 'if Relation([[given.x0, given.y0], [given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3]]).function() { "yes" } else { "no" }'
-cross_check = 'if given.y0 == given.y1 && given.y1 == given.y2 && given.y2 == given.y3 { "yes" } else { "no" }'
-trap = 'if given.y0 == given.y1 { "no" } else { "yes" }'
-figure = { table = [["input", "{given.x0}", "{given.x1}", "{given.x2}", "{given.x3}"], ["output", "{given.y0}", "{given.y1}", "{given.y2}", "{given.y3}"]] }
-text = { en = "Dee says a table cannot come from a rule if two rows have the same output. Could this table come from one rule that gives one output for each input? Write yes or no." }
-work = { en = "Look at the inputs first. Does any input appear twice?" }
-hints = { en = ["Which column has to be different from row to row for a rule to give one output for each input?", "Are all the inputs different?", "Does a repeated output break the rule?"] }
-solution = { en = ["Every input is different, so each input has one output, and a rule may give the same output for different inputs.", "One rule can give this table, so the answer is {}."] }
-
 # The reader judges the table a student makes.
 [[problem]]
 id = "make-table"
@@ -70,7 +19,7 @@ open = true
 text = { en = "The rule is \\(6 + 2x\\), where x is any whole number. Make a two-column table with Input (x) in one column and Output in the other. Choose four whole numbers for x and fill in the outputs." }
 work = { en = "Draw the table, write your four inputs, and work out each output." }
 hints = { en = ["Choose inputs that are easy to work with, like 0, 1 or 5.", "Put one input in the rule and work out the output.", "Write it in the same row as the input."] }
-look_for = { en = ["The table has two columns labelled for the input and the output, with one row for each chosen input.", "Each output is the value of the rule for the input in its row, so a table that follows the rule is right for any whole-number inputs the student chooses.", "Accept inputs in any order and any whole numbers, and accept a number or a short note that shows how an output was found."] }
+look_for = { en = ["The table has two columns, labeled Input (x) and Output, with four whole-number inputs of the student's choice, in any order.", "Every output is 6 plus 2 times the input in its row. One wrong output means the table does not follow the rule yet."] }
 
 [[problem]]
 id = "make-table-two"
@@ -80,4 +29,22 @@ open = true
 text = { en = "The rule is \\(3x - 2\\), where x is any whole number from 1 up. Make a two-column table for the rule with five inputs. Then say what happens to the output each time the input goes up by 1." }
 work = { en = "Draw the table, fill in the outputs, and look down the output column." }
 hints = { en = ["Start with x = 1.", "Work out the output for each input you choose.", "Look at how much each output differs from the one for the input one smaller."] }
-look_for = { en = ["The table has two labelled columns, and each output follows the rule for its input.", "The student says that when the input goes up by 1 the output goes up by the number that multiplies x, which is 3 here.", "Accept any five whole-number inputs, and accept inputs that are not in order if the outputs are right."] }
+look_for = { en = ["The table has an input column and an output column, with five whole-number inputs from 1 up, in any order.", "Every output is 3 times the input in its row, minus 2.", "Says that the output goes up by 3 each time the input goes up by 1."] }
+
+# Spot and fix a mistake in a two-column table for a two-operation rule.
+[[problem]]
+id = "fix-table"
+level = "practice"
+form = "mistake"
+open = true
+given = { m = 4, b = 1, x1 = 1, x2 = 2, x3 = 3, x4 = 4 }
+check = '''
+keep("y1", given.m * given.x1 + given.b)
+keep("y2", given.m * given.x2 + given.b)
+keep("y3", given.m * given.x3 + given.b)
+keep("y4", given.m * given.x4 + given.b)
+'''
+text = { en = "The rule is \\({given.m}x + {given.b}\\), where x is a whole number. Sam makes a two-column table for x = {given.x1}, {given.x2}, {given.x3}, {given.x4} and writes 16 as the output for x = {given.x3} because he added {given.b} before multiplying by {given.m}. Make a corrected two-column table for all four inputs, with the columns labeled Input (x) and Output, and explain Sam's mistake." }
+work = { en = "Draw the corrected two-column table and show how you found each output." }
+hints = { en = ["Which operation does the rule do first: multiply by 4 or add 1?", "Put x = 3 into 4x + 1 and work out the output.", "Check all four rows of your two-column table."] }
+look_for = { en = ["Makes a two-column table labeled Input (x) and Output for x = 1, 2, 3, 4 with outputs {kept.y1}, {kept.y2}, {kept.y3}, {kept.y4}.", "Explains that Sam added {given.b} before multiplying by {given.m}, and that the rule multiplies x by {given.m} first."] }

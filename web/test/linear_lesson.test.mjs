@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-import Core from "../core.js";
-
-const kit = await loadMathEngineWasm();
+import { wasm as kit, reportToKitResults } from "./helpers.mjs";
+import Grader from "../grader.js";
 
 test("a single DSL call isolates a variable, preserving the original relation", () => {
   for (const [problem, answer] of [["3x+2=5","x = 1"],["7/2=(-3/4)*(u-2/3)","u = -4"],["-2/3*x>=5/6","x ≤ -5/4"],["14 > 15-y","y > 1"]]) {
@@ -73,9 +71,13 @@ test("a specified subtraction is checked by both proof entry points", () => {
     const proof = [given, ["3x=3",reason], final];
     const valid = reason === "Subtraction by 2";
     assert.equal(kit.verifyProof(proof.map(([statement,reason])=>({statement,reason}))).ok,valid,reason);
-    const p = {id:"p",text:{en:"Solve."},prove:"x=1",proof};
+    const p = {id:"p",text:{en:"Solve 3x+2=5."},prove:"x=1",proof};
     assert.equal(kit.checkPackJson({langs:["en"],checker:"dsl",problem:[p]}).ok,valid,reason);
   }
+  const unstated = {id:"p",text:{en:"Solve."},prove:"x=1",proof:[given,["3x=3","Subtraction by 2"],final]};
+  const unstatedReport = kit.checkPackJson({langs:["en"],checker:"dsl",problem:[unstated]});
+  assert.equal(unstatedReport.ok, false);
+  assert.match(unstatedReport.results[0].doubts.join(" "), /Given premise not found/);
 });
 
 test("zero slopes, malformed input and unsupported tasks are different outcomes", () => {
@@ -108,7 +110,7 @@ test("isolated is a written response form, checked by the math engine and graded
     response:{kind:"isolated",variable:"x"}};
   const {result}=packResults(p);
   assert.equal(result.ok,true,JSON.stringify(result));
-  const grade=text=>Core.gradeTyped(p,text,{result});
+  const grade=text=>Grader.gradeTyped(p,text,{result});
   for(const text of ["x=1","1.0=x","x=2/2","x=\\frac{3}{3}"]) assert.equal(grade(text),"right",text);
   for(const text of ["3x+2=5","2x=2","x+0=1"]) assert.equal(grade(text),"isolated",text);
   for(const text of ["x=3","x=1%","x=$1","y=1","x=1/0","1","x<1","x=x+1","x=1=1"]) assert.notEqual(grade(text),"right",text);
@@ -116,7 +118,7 @@ test("isolated is a written response form, checked by the math engine and graded
     assert.equal(packResults({...p,answer}).result.ok,false,answer);
   }
   const {response: _,...equivalence}=p;
-  assert.equal(Core.gradeTyped(equivalence,"2x=2",{result:packResults(equivalence).result}),"right");
+  assert.equal(Grader.gradeTyped(equivalence,"2x=2",{result:packResults(equivalence).result}),"right");
 });
 
 test("the Rust pack checker itself verifies the exact key ray against a solved region",()=>{
@@ -239,7 +241,7 @@ function exercise(statement,fields){
   const results=reportToKitResults(kit.checkPackJson(pack),pack);
   const result=JSON.parse(JSON.stringify(results[0]));
   assert.deepEqual(result.derivation,r.derivation);
-  return (answer,options={})=>Core.gradeTyped(problem,answer,{result,...options});
+  return (answer,options={})=>Grader.gradeTyped(problem,answer,{result,...options});
 }
 
 test("the model, the meaning of the answer and its isolated form each matter",()=>{
@@ -276,13 +278,140 @@ test("student inequality requires the assigned model and the complete ray",()=>{
   assert.equal(grade("x < -1.25",valid),"notYet");
 });
 
-test("identity operations still require writing the model, but a completed shorter route is valid",()=>{
-  const grade=exercise("1*x<4",{prompt:"words"});
-  assert.equal(grade("x<4",{model:"x<4"}),"model");
-  assert.equal(grade("x<4",{model:"x*1<4"}),"right");
+test("identity operations are omitted from auto routes, but grouping still requires writing the model",()=>{
+  // 1*x<4 leaves no step to teach once identity operations are skipped.
+  const idOnly = lesson("1*x<4", {prompt:"words"});
+  assert.equal(idOnly.report.ok, false);
+  assert.match(idOnly.report.results[0].errors.join(" "), /no step to teach/i);
+  // 3(x+0)=9 emits [divide 3] without subtracting 0, still requires its model, and rejects empty steps.
+  const grade=exercise("3(x+0)=9",{prompt:"words"});
+  assert.equal(grade("x=3",{model:"x=3"}),"model");
+  assert.equal(grade("x=3",{model:"3(x+0)=9"}),"right");
   const statement="3(x+0)=9", d=kit.solveLinear(statement).derivation;
-  assert.equal(kit.verifyLinear(statement,{...d,steps:d.steps.slice(0,1)}).ok,true);
+  assert.deepEqual(d.steps.map(s => [s.rule, s.operand]), [["divide", "3"]]);
+  assert.equal(kit.verifyLinear(statement, d).ok, true);
   assert.equal(kit.verifyLinear(statement,{...d,steps:[]}).ok,false);
+});
+
+test("teaching verification pairs: progress, loops, circular proofs, and checked substitution (WASM)",()=>{
+  // 1. Identity op refused vs dividing/multiplying by -1 accepted.
+  assert.equal(kit.linearLesson("3x+2=5", {steps:[
+    {rule:"add",operand:"0",after:["3x+2","=","5"]},
+    {rule:"subtract",operand:"2",after:["3x","=","3"]},
+    {rule:"divide",operand:"3",after:["x","=","1"]},
+  ]}).ok, false);
+  assert.equal(kit.linearLesson("-x=3", {steps:[{rule:"divide",operand:"-1",after:["x","=","-3"]}]}).ok, true);
+  assert.equal(kit.linearLesson("-x<3", {steps:[{rule:"multiply",operand:"-1",after:["x",">","-3"]}]}).ok, true);
+
+  // 2. Restated rewrite refused vs distribute-then-combine accepted (linear, pack proof, verifyProof).
+  assert.equal(kit.linearLesson("2(x+3)+x=12", {steps:[
+    {rule:"simplify",operand:null,after:["3x+6","=","12"]},
+    {rule:"simplify",operand:null,after:["3x+6","=","12"]},
+    {rule:"subtract",operand:"6",after:["3x","=","6"]},
+    {rule:"divide",operand:"3",after:["x","=","2"]},
+  ]}).ok, false);
+  assert.equal(kit.linearLesson("2(x+3)+x=12", {steps:[
+    {rule:"simplify",operand:null,after:["2x+6+x","=","12"]},
+    {rule:"simplify",operand:null,after:["3x+6","=","12"]},
+    {rule:"subtract",operand:"6",after:["3x","=","6"]},
+    {rule:"divide",operand:"3",after:["x","=","2"]},
+  ]}).ok, true);
+  const badProofRewrite = [
+    ["2(x + 3) + x = 12", "Given"],
+    ["3x + 6 = 12", "Simplify"],
+    ["3x + 6 = 12", "Combine like terms"],
+    ["3x = 6", "Subtraction by 6"],
+    ["x = 2", "Division by 3"],
+  ];
+  const goodProofRewrite = [
+    ["2(x + 3) + x = 12", "Given"],
+    ["2x + 6 + x = 12", "Distributive Property"],
+    ["3x + 6 = 12", "Combine like terms"],
+    ["3x = 6", "Subtraction by 6"],
+    ["x = 2", "Division by 3"],
+  ];
+  assert.equal(kit.verifyProof(badProofRewrite.map(([statement, reason]) => ({statement, reason}))).ok, false);
+  assert.equal(kit.verifyProof(goodProofRewrite.map(([statement, reason]) => ({statement, reason}))).ok, true);
+  assert.equal(packResults({text:{en:"Prove."},prove:"x = 2",proof:badProofRewrite}).result.ok, false);
+  assert.equal(packResults({text:{en:"Prove."},prove:"x = 2",proof:goodProofRewrite}).result.ok, true);
+
+  // 3. Round-trip loop refused vs zero form accepted.
+  assert.equal(kit.linearLesson("3x+2=5", {steps:[
+    {rule:"add",operand:"7",after:["3x+9","=","12"]},
+    {rule:"subtract",operand:"7",after:["3x+2","=","5"]},
+    {rule:"subtract",operand:"2",after:["3x","=","3"]},
+    {rule:"divide",operand:"3",after:["x","=","1"]},
+  ]}).ok, false);
+  assert.equal(kit.linearLesson("3x+2=5", {steps:[
+    {rule:"subtract",operand:"5",after:["3x-3","=","0"]},
+    {rule:"add",operand:"3",after:["3x","=","3"]},
+    {rule:"divide",operand:"3",after:["x","=","1"]},
+  ]}).ok, true);
+
+  // 4. Double flip refused vs swap-divide-swap accepted.
+  assert.equal(kit.linearLesson("-2x<6", {steps:[
+    {rule:"multiply",operand:"-1",after:["2x",">","-6"]},
+    {rule:"multiply",operand:"-1",after:["-2x","<","6"]},
+    {rule:"divide",operand:"-2",after:["x",">","-3"]},
+  ]}).ok, false);
+  assert.equal(kit.linearLesson("6>-2x", {steps:[
+    {rule:"swap",operand:null,after:["-2x","<","6"]},
+    {rule:"divide",operand:"-2",after:["x",">","-3"]},
+  ]}).ok, true);
+
+  // 5. Extra work after isolation refused vs right-isolation swap accepted.
+  assert.equal(kit.linearLesson("3x+2=5", {steps:[
+    {rule:"subtract",operand:"2",after:["3x","=","3"]},
+    {rule:"divide",operand:"3",after:["x","=","1"]},
+    {rule:"multiply",operand:"2",after:["2x","=","2"]},
+    {rule:"divide",operand:"2",after:["x","=","1"]},
+  ]}).ok, false);
+  assert.equal(kit.linearLesson("5=3x+2", {steps:[
+    {rule:"subtract",operand:"2",after:["3","=","3x"]},
+    {rule:"divide",operand:"3",after:["1","=","x"]},
+    {rule:"swap",operand:null,after:["x","=","1"]},
+  ]}).ok, true);
+
+  // 6. Auto routes contain no identity steps; already-isolated inputs are refused with "no step to teach".
+  for (const s of ["2x+0=6", "0+3x=6", "1x+2=5", "2(x+0)=6"]) {
+    const r = kit.linearLesson(s);
+    assert.equal(r.ok, true, s);
+    for (const st of r.derivation.steps) {
+      if (st.rule === "add" || st.rule === "subtract") assert.notEqual(st.operand, "0", s);
+      if (st.rule === "multiply" || st.rule === "divide") assert.notEqual(st.operand, "1", s);
+    }
+  }
+  for (const s of ["x+0=5", "1x=5", "1/1x=4", "x/1=5", "x-0>1", "1*x<4", "(x)=3"]) {
+    const r = kit.linearLesson(s);
+    assert.equal(r.ok, false, s);
+    assert.match(r.error, /no step to teach/i, s);
+  }
+  assert.deepEqual(kit.linearLesson("-x=3").derivation.steps.map(s => [s.rule, s.operand]), [["divide", "-1"]]);
+
+  // 7. Pack proof rejects goal-as-Given while goal-free verifyProof and backward proofs stay valid.
+  assert.equal(packResults({text:{en:"Prove."},prove:"x = 4",proof:[["x = 4","Given"]]}).result.ok, false);
+  assert.equal(packResults({text:{en:"Prove."},prove:"x = 4",proof:[["2x + 3 = 11","Given"],["x = 4","Given"]]}).result.ok, false);
+  assert.equal(packResults({text:{en:"Prove."},prove:"x = 4",proof:[["x = 8/2","Given"]]}).result.ok, false);
+  assert.equal(packResults({text:{en:"Prove."},prove:"x = 4",proof:[["2x + 3 = 11","Given"],["2x = 8","Subtraction by 3"],["x = 4","Division by 2"]]}).result.ok, true);
+  assert.equal(packResults({text:{en:"Prove."},prove:"2x + 3 = 11",proof:[["x = 4","Given"],["2x = 8","Multiplication by 2"],["2x + 3 = 11","Addition by 3"]]}).result.ok, true);
+  assert.equal(packResults({text:{en:"Prove."},prove:"CD = AB",proof:[["AB = CD","Given"],["CD = AB","Symmetric Property of Equality"]]}).result.ok, true);
+  assert.equal(packResults({text:{en:"Prove."},prove:"3x + 6 = 12",proof:[["2(x + 3) + x = 12","Given"],["2x + 6 + x = 12","Distributive Property"],["3x + 6 = 12","Combine like terms"]]}).result.ok, true);
+  assert.equal(packResults({text:{en:"Prove."},prove:"x = 4",proof:[["(x) = (4)","Given"],["x = 4","Simplify"]]}).result.ok, false);
+  assert.equal(packResults({text:{en:"Prove."},prove:"x = 4",proof:[["1x = 4","Given"],["x = 4","Simplify"]]}).result.ok, false);
+  assert.equal(packResults({text:{en:"Prove."},prove:"CD = AB",proof:[["AB = CD","Given"],["CD = AB","Algebra"]]}).result.ok, false);
+  assert.equal(kit.verifyProof([{statement:"x = 4",reason:"Given"}]).ok, true);
+
+  // 8. Bilingual substitution prints checked bound (4x=2 -> 1/2, 2x=5 -> 5/2) even when step writes 2/4 or 2.5.
+  for (const [stmt, step, expected] of [
+    ["4x=2", {rule:"divide",operand:"4",after:["x","=","2/4"]}, "4(1/2) = 2"],
+    ["2x=5", {rule:"divide",operand:"2",after:["x","=","2.5"]}, "2(5/2) = 5"],
+  ]) {
+    for (const lang of ["en", "es"]) {
+      const r = kit.linearLesson(stmt, {lang, steps:[step]});
+      assert.equal(r.ok, true, `${stmt} ${lang}: ${r.error}`);
+      assert.ok(r.lesson.solution[lang][0].includes(expected), `${stmt} ${lang}: ${r.lesson.solution[lang][0]}`);
+    }
+  }
 });
 
 test("ordinary fractional coefficients work on either side without losing grouping",()=>{
@@ -463,8 +592,8 @@ test("letter choice and classroom notation survive the complete student grading 
       Object.assign(problem,r.lesson);
       const result=JSON.parse(JSON.stringify(reportToKitResults(kit.checkPackJson(pack),pack)[0]));
       const args={result,model:statement,shade:r.derivation.shade};
-      assert.equal(Core.gradeTyped(problem,problem.answer,args),"right",statement);
-      assert.notEqual(Core.gradeTyped(problem,statement,args),"right",statement);
+      assert.equal(Grader.gradeTyped(problem,problem.answer,args),"right",statement);
+      assert.notEqual(Grader.gradeTyped(problem,statement,args),"right",statement);
     }
   }
 });
@@ -490,5 +619,149 @@ test("the pack report identifies the reader that produced each exact linear less
       assert.equal(Object.hasOwn(d, "benchmark"), false);
       assert.equal(kit.verifyLinear(statement, d).ok, true, statement);
     }
+  }
+});
+
+test("generated linear lessons follow pack decimal marks in Spanish worksheet and key", async () => {
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  const P = require("../pages.js");
+  const { lessonText } = await import("../../src/math_engine_wasm.mjs");
+  const base = {
+    checker: "dsl", langs: ["en", "es"], default_lang: "en", grade: 7,
+    title: { en: "Linear", es: "Lineal" }, focus: { en: "Solve", es: "Resolver" },
+    example: {
+      text: { en: "Solve \\(0.5x = 1\\).", es: "Resuelve \\(0,5x = 1\\)." },
+      steps: { en: ["Divide by 0.5.", "x = 2."], es: ["Divide entre 0,5.", "x = 2."] },
+      answer: "2", check: "1 / 0.5",
+    },
+    problem: [{ id: "p1", level: "practice", form: "direct", math: { operation: "isolate", statement: "0.5x + 1.5 = 4" } }],
+  };
+  const localized = { ...base, numbers: { es: { decimal: "," } } };
+  const rep = kit.checkPackJson(localized);
+  assert.equal(rep.ok, true, JSON.stringify(rep));
+  const p1 = rep.results.find((r) => r.id === "p1");
+  assert.ok(p1.lesson.text.en.includes("0.5x + 1.5 = 4"));
+  assert.ok(p1.lesson.text.es.includes("0{,}5x + 1{,}5 = 4"), p1.lesson.text.es);
+  assert.ok(p1.lesson.solution.es.some((s) => s.includes("0{,}5(5) + 1{,}5 = 4")), JSON.stringify(p1.lesson.solution.es));
+  assert.ok(lessonText(p1.lesson, "es").prompt.includes("0,5x + 1,5 = 4"));
+  const filled = structuredClone(localized);
+  Object.assign(filled.problem[0], p1.lesson);
+  const ws = P.worksheet(filled, "both");
+  const key = P.answerKey(filled, "both");
+  assert.ok(ws.includes("0.5x + 1.5 = 4") && ws.includes("0{,}5x + 1{,}5 = 4"));
+  assert.ok(key.includes("0.5(5) + 1.5 = 4") && key.includes("0{,}5(5) + 1{,}5 = 4"));
+
+  // Positive control: without [numbers.es], Spanish keeps the kit's decimal point.
+  const plainRep = kit.checkPackJson(base);
+  const plainP1 = plainRep.results.find((r) => r.id === "p1");
+  assert.ok(plainP1.lesson.text.es.includes("0.5x + 1.5 = 4"));
+  assert.ok(!plainP1.lesson.text.es.includes("0{,}5"));
+
+  // Helper option forwarding: linearLesson passes optional numbers.
+  const direct = kit.linearLesson("0.5x + 1.5 = 4", { lang: "es", numbers: { es: { decimal: "," } } });
+  assert.equal(direct.ok, true, JSON.stringify(direct));
+  assert.ok(direct.lesson.text.es.includes("0{,}5x + 1{,}5 = 4"));
+});
+
+test("Unicode minus (U+2212) works across statements, proposed steps, operands, reversals, and EN/ES explanations", () => {
+  // 1. Original statements (equations & inequalities) with U+2212
+  for (const [statement, answer, shade] of [
+    ["3x−2=5", "x = 7/3", null],
+    ["−2x+4=10", "x = -3", null],
+    ["−2/3*x≥5/6", "x ≤ -5/4", ["-5/4", "left", "closed"]],
+    ["14>15−x", "x > 1", ["1", "right", "open"]],
+  ]) {
+    const r = kit.solveLinear(statement);
+    assert.equal(r.ok, true, `${statement}: ${r.error}`);
+    assert.equal(r.formatted, answer, statement);
+    assert.deepEqual(r.derivation.shade, shade, statement);
+    assert.equal(kit.verifyLinear(statement, r.derivation).ok, true, statement);
+  }
+
+  // 2. Proposed steps with U+2212 in operands and middle/final lines (incl. exact fractions)
+  for (const [statement, steps, expectedAnswer] of [
+    [
+      "3x+2=5",
+      [
+        { rule: "add", operand: "−2", after: ["3x", "=", "3"] },
+        { rule: "divide", operand: "3", after: ["x", "=", "1"] },
+      ],
+      "x = 1",
+    ],
+    [
+      "4x−3=−6",
+      [
+        { rule: "add", operand: "3", after: ["4x", "=", "−3"] },
+        { rule: "divide", operand: "4", after: ["x", "=", "−3/4"] },
+      ],
+      "x = -3/4",
+    ],
+    [
+      "−2x<6",
+      [{ rule: "divide", operand: "−2", after: ["x", ">", "−3"] }],
+      "x > -3",
+    ],
+    [
+      "−3/5*x≤9/10",
+      [{ rule: "divide", operand: "−3/5", after: ["x", "≥", "−3/2"] }],
+      "x ≥ -3/2",
+    ],
+    [
+      "3x+2=5",
+      [
+        { rule: "divide", operand: "3", after: ["x+2/3", "=", "5/3"] },
+        { rule: "add", operand: "−2/3", after: ["x", "=", "1"] },
+      ],
+      "x = 1",
+    ],
+  ]) {
+    const r = kit.linearLesson(statement, { lang: "en", steps });
+    assert.equal(r.ok, true, `${statement}: ${r.error}`);
+    assert.equal(r.lesson.answer, expectedAnswer, statement);
+    for (const s of r.derivation.steps) {
+      assert.equal(s.operand?.includes("−") ?? false, false, `${statement}: ${s.operand}`);
+      assert.equal(s.after.some((p) => p.includes("−")), false, `${statement}: ${JSON.stringify(s.after)}`);
+    }
+  }
+
+  // 3. Bilingual EN/ES reversal explanation emitted for negative U+2212 operand
+  for (const [statement, steps] of [
+    ["−2x<6", [{ rule: "divide", operand: "−2", after: ["x", ">", "−3"] }]],
+    ["−x/2≥3/5", [{ rule: "multiply", operand: "−2", after: ["x", "≤", "−6/5"] }]],
+  ]) {
+    for (const [lang, pattern] of [
+      ["en", /factor is negative.*reverse/i],
+      ["es", /factor es negativo.*invierte/i],
+    ]) {
+      const r = kit.linearLesson(statement, { lang, steps });
+      assert.equal(r.ok, true, `${statement} ${lang}: ${r.error}`);
+      assert.match(r.lesson.solution[lang].join(" "), pattern, `${statement} ${lang}`);
+    }
+  }
+
+  // 4. Wrong-step and no-op rejections still hold with U+2212
+  for (const [statement, steps] of [
+    ["−2x<6", [{ rule: "divide", operand: "−2", after: ["x", "<", "−3"] }]],
+    ["−x/2<3", [{ rule: "multiply", operand: "−2", after: ["x", "<", "−6"] }]],
+    [
+      "3x+2=−4",
+      [
+        { rule: "subtract", operand: "2", after: ["3x", "=", "−2"] },
+        { rule: "divide", operand: "3", after: ["x", "=", "−2/3"] },
+      ],
+    ],
+    [
+      "3x-2=5x-6",
+      [
+        { rule: "simplify", operand: null, after: ["3x−2", "=", "5x−6"] },
+        { rule: "subtract_term", operand: "3", after: ["−2", "=", "2x−6"] },
+        { rule: "swap", operand: null, after: ["2x−6", "=", "−2"] },
+        { rule: "add", operand: "6", after: ["2x", "=", "4"] },
+        { rule: "divide", operand: "2", after: ["x", "=", "2"] },
+      ],
+    ],
+  ]) {
+    assert.equal(kit.linearLesson(statement, { steps }).ok, false, statement);
   }
 });

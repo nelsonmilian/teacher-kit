@@ -1,0 +1,92 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.E.1"]
+
+[title]
+en = "Where things are"
+
+[[problem]]
+id = "where-ball"
+level = "practice"
+form = "direct"
+open = true
+figure = { scene = [{ thing = "house", at = [5, 3], size = 3 }, { thing = "ball", at = [2, 2], size = 1 }, { thing = "tree", at = [8, 3], size = 2.5 }, { thing = "flower", at = [5, 6], size = 1.2 }], room = [10, 7] }
+[problem.text]
+en = "Look at the picture. Say where the ball is, where the tree is, and where the flower is."
+[problem.work]
+en = "Ask the child to say where each thing is in the picture."
+[problem.hints]
+en = ["Find the house first.", "Look beside, next to, over, and under.", "Say where each thing is."]
+[problem.look_for]
+en = ["Says the ball is next to or beside the house.", "Says the tree is next to or beside the house.", "Says the flower is over the house."]
+
+[[problem]]
+id = "where-things"
+level = "practice"
+form = "cases"
+open = true
+figure = { scene = [{ thing = "apple", at = [2, 2], size = 1 }, { thing = "cookie", at = [5, 2], size = 1 }, { thing = "banana", at = [8, 2], size = 1 }, { thing = "cup", at = [5, 5], size = 1.2 }], room = [10, 7] }
+[problem.text]
+en = "Look at the picture. Say where the apple is, where the cup is, and where the cookie is. Is the cookie over or under the cup?"
+[problem.work]
+en = "Ask the child to say where each thing is in the picture."
+[problem.hints]
+en = ["Find the cookie in the middle.", "Look at the things beside it.", "Look at the cup above it and the cookie below it."]
+[problem.look_for]
+en = ["Says the cookie is between the apple and the banana.", "Says the apple is next to the cookie.", "Says the cup is over the cookie.", "Says the cookie is under, or below, the cup."]
+
+[[problem]]
+id = "place-ball"
+level = "practice"
+form = "missing"
+open = true
+figure = { scene = [{ thing = "tree", at = [3, 2.5], size = 2.5 }, { thing = "house", at = [8, 2.5], size = 3 }], room = [10, 6] }
+[problem.text]
+en = "Draw a ball next to the tree."
+[problem.work]
+en = "Ask the child to draw the ball next to the tree and say where it is."
+[problem.hints]
+en = ["Find the tree.", "Put the ball beside the tree.", "Say where the ball is."]
+[problem.key_figure]
+scene = [{ thing = "tree", at = [3, 2.5], size = 2.5 }, { thing = "ball", at = [5.2, 1.5], size = 1 }, { thing = "house", at = [8, 2.5], size = 3 }]
+room = [10, 6]
+[problem.look_for]
+en = ["Draws the ball next to the tree.", "Says the ball is beside the tree."]
+
+[[problem]]
+id = "between-say"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { scene = [{ thing = "house", at = [2, 2.5], size = 2.5 }, { thing = "ball", at = [5, 1.5], size = 1 }, { thing = "tree", at = [8, 2.5], size = 2.5 }], room = [10, 6] }
+[problem.text]
+en = "A child says the ball is under the house. Look at the picture and say where the ball is."
+[problem.work]
+en = "Ask the child to look at the picture and say where the ball is."
+[problem.hints]
+en = ["Find the house and the tree.", "Look at where the ball sits between them.", "Say where the ball is."]
+[problem.look_for]
+en = ["Says the ball is next to the house, or between the house and the tree.", "Points to the ball between the two things."]
+
+[[problem]]
+id = "place-two"
+level = "challenge"
+form = "compare"
+open = true
+figure = { scene = [{ thing = "house", at = [2, 2.5], size = 2.5 }, { thing = "tree", at = [8, 2.5], size = 2.5 }], room = [10, 6] }
+[problem.text]
+en = "Draw the ball beside the house and the cup beside the tree. Which one is on the left?"
+[problem.work]
+en = "Ask the child to draw both things beside the house and the tree, then say which is on the left."
+[problem.hints]
+en = ["Put the ball beside the house.", "Put the cup beside the tree.", "Look at which one is on the left."]
+[problem.key_figure]
+scene = [{ thing = "house", at = [2, 2.5], size = 2.5 }, { thing = "ball", at = [4.2, 1.5], size = 1 }, { thing = "cup", at = [6, 1.5], size = 1 }, { thing = "tree", at = [8, 2.5], size = 2.5 }]
+room = [10, 6]
+[problem.look_for]
+en = ["Draws the ball beside the house and the cup beside the tree.", "Says the ball is on the left."]

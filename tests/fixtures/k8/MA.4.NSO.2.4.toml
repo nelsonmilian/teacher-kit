@@ -79,10 +79,10 @@ form = "always"
 open = true
 given = { a = 2736, b = 6 }
 check = 'keep("q", floor(given.a / given.b))'
-text = { en = 'Divide \({given.a}\) by \({given.b}\). Choose the method that works best for you (place-value blocks, partial quotients, the relationship between multiplication and division, or the standard algorithm). Show your work and say why you chose it.' }
+text = { en = 'Divide \({given.a}\) by \({given.b}\). Choose the method that works best for you (place-value blocks, partial quotients, the relationship between multiplication and division, or the standard algorithm). Show your work, check your answer with multiplication, and say why you chose the method.' }
 work = { en = "Show the method and check it with multiplication." }
 hints = { en = ["Break 2,736 into parts that are easy to divide by 6.", "How many groups of 6 fit in 2,400?", "Check by multiplying the quotient by 6."] }
-look_for = { en = ['Shows a method that is carried out correctly and reaches a quotient of {kept.q}.', 'Checks the result by multiplying the quotient by \({given.b}\) or by another way.', 'Says in their own words why that method is reliable. Accepts blocks, partial quotients, an area model or the standard algorithm.'] }
+look_for = { en = ["Shows a method that is carried out correctly and reaches a quotient of {kept.q}.", 'Checks the result by multiplying the quotient by \({given.b}\) or by another way.', "Says in their own words why they chose that method, such as numbers that are easy to work with, or steps they can trust. Blocks, partial quotients, multiplication facts, an area model and the standard algorithm are all fine."] }
 
 # Notation: a reader judges why the divisor is the denominator.
 [[problem]]
@@ -95,4 +95,4 @@ check = 'keep("r", mod(given.a, given.b))'
 text = { en = 'Share {given.a} apples equally among {given.b} people, and cut the apples that are left over. Write the share of each person as a mixed number. Explain why the fraction part has {given.b} on the bottom.' }
 work = { en = "Write the mixed number and explain the denominator." }
 hints = { en = ["Give each person as many whole apples as you can.", "How many apples are left over?", "Each person gets the same share of the apples left over."] }
-look_for = { en = ['Writes the mixed number for the share, with the whole apples first and the leftover {kept.r} apples cut among the people.', 'Explains that the denominator {given.b} is the number of people sharing, so each person gets \(\frac{{kept.r}}{{given.b}}\) of an apple.', 'Accepts a drawing or objects that cut each leftover apple into equal parts.'] }
+look_for = { en = ['Writes the mixed number for the share, with the whole apples first and the leftover {kept.r} apples cut among the people.', 'Explains that the denominator {given.b} is the number of people sharing, so each person gets \(\frac{{kept.r}}{{given.b}}\) of an apple. The reason is told in words, aloud or in writing. A drawing or objects can help show it, but do not take the place of the reason.'] }

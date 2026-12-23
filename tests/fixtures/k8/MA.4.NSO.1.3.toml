@@ -30,7 +30,7 @@ solution = { en = ["Compare the ten thousands, then the thousands, then the hund
 [[problem]]
 id = "descending"
 level = "stretch"
-form = "backwards"
+form = "direct"
 answer = "1000000, 999999, 99999"
 show_as = "text"
 given = { a = 99999, b = 1000000, c = 999999 }
@@ -87,8 +87,8 @@ figure = { line = [74000, 76000], step = 500, labels = [74000, 75000, 76000] }
 key_figure = { line = [74000, 76000], step = 500, labels = [74000, 75000, 76000], points = [[74241, "74,241"], [74521, "74,521"], [75421, "75,421"]] }
 text = { en = "The number line counts by 500s from 74,000 to 76,000. Plot 74,241; 74,521 and 75,421 on it." }
 work = { en = "Mark each point and write its number above it." }
-hints = { en = ["Each small step on the line is 500.", "74,241 is between 74,000 and 74,500, closer to 74,000.", "75,421 is just below the halfway mark between 75,000 and 76,000."] }
-look_for = { en = ["Puts 74,241 between the 74,000 mark and the next mark, closer to the 74,000 mark.", "Puts 74,521 just past the second mark after 74,000 and 75,421 between the 75,000 mark and the next mark.", "Marks the three points in the same order as the numbers, with each labeled."] }
+hints = { en = ["Each small step on the line is 500.", "74,241 is between 74,000 and 74,500. Is it close to the middle?", "75,421 is just below the halfway mark between 75,000 and 76,000."] }
+look_for = { en = ["Puts 74,241 almost halfway from 74,000 to the next mark, a little before the middle.", "Puts 74,521 just past the first mark after 74,000.", "Puts 75,421 much closer to the mark after 75,000 than to 75,000 itself. A point just past 75,000 is not accepted.", "Labels each of the three points with its number."] }
 
 # Explain with place value: a reader judges the reasoning.
 [[problem]]
@@ -99,4 +99,4 @@ open = true
 text = { en = "Explain how you know that 74,521 is less than 75,421. Use place value in your explanation, or use the number line." }
 work = { en = "Tell which places you compared and what you found." }
 hints = { en = ["Which places are the same in both numbers?", "Where is the first place where the digits differ?", "The number line puts the lesser number to the left."] }
-look_for = { en = ["Compares the numbers place by place from the left and names the thousands place as the first place where they differ.", "States that the thousands digit of 74,521 is less than the thousands digit of 75,421, so 74,521 is less.", "Accepts a number line explanation that places 74,521 to the left of 75,421."] }
+look_for = { en = ["Gives one full reason. By place value: compares from the left and finds that the thousands place is the first that differs, with fewer thousands in 74,521. Or by the number line: 74,521 is to the left of 75,421.", "Says from that reason that 74,521 is less.", "A slip in an extra remark that the reason does not use, such as how far apart the numbers are, does not count against the student. Point it out."] }

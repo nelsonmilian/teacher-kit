@@ -1,0 +1,96 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "HS"
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["A-REI.4.b"]
+
+[title]
+en = "Solving quadratic equations with real solutions"
+
+[[problem]]
+id = "quad-factor"
+level = "practice"
+form = "direct"
+answer = "3, 4"
+show_as = "math"
+check = 'SetOf(P("x^2 - 7x + 12").roots())'
+cross_check = 'solve(P("x^2 - 7x + 12"))'
+trap = 'SetOf(map(P("x^2 - 7x + 12").roots(), "r", -r))'
+text = { en = "Solve x² − 7x + 12 = 0. Give the set of real solutions." }
+work = { en = "Solve the quadratic equation and give the set of real solutions." }
+hints = { en = ["Find two numbers that multiply to 12 and add to −7.", "Write (x − 3)(x − 4) = 0.", "Set each factor equal to 0."] }
+solution = { en = ["(x − 3)(x − 4) = 0 gives x = 3 or x = 4.", "The solutions are {}."] }
+
+[[problem]]
+id = "quad-roots-mistake"
+level = "practice"
+form = "mistake"
+answer = "-7, 7"
+show_as = "math"
+check = 'SetOf(P("x^2 - 49").roots())'
+cross_check = 'solve(P("x^2 - 49"))'
+trap = 'SetOf([sqrt(49)])'
+text = { en = "To solve x² − 49 = 0 by taking square roots, Owen wrote only x = 7. Give the complete set of real solutions." }
+work = { en = "Solve the equation by taking square roots and give the complete set of real solutions." }
+hints = { en = ["Rewrite the equation as x² = 49.", "Check (−7)² as well as 7².", "Include both roots in the solution set."] }
+solution = { en = ["Both 7 and −7 square to 49.", "The complete solution set is {}."] }
+
+[[problem]]
+id = "quad-complete"
+level = "practice"
+form = "direct"
+answer = "-9, 1"
+show_as = "math"
+check = 'SetOf(P("x^2 + 8x - 9").roots())'
+cross_check = 'solve(P("x^2 + 8x - 9"))'
+trap = 'SetOf(map(P("x^2 + 8x - 9").roots(), "r", -r))'
+text = { en = "Solve x² + 8x − 9 = 0 by completing the square. Give both real solutions." }
+work = { en = "Complete the square, then take both square roots." }
+hints = { en = ["Add 16 to both sides of x² + 8x = 9 to get (x + 4)² = 25.", "Take square roots: x + 4 = 5 or x + 4 = −5.", "Subtract 4 from both values."] }
+solution = { en = ["(x + 4)² = 25 gives x = −4 + 5 = 1 and x = −4 − 5 = −9.", "The solutions are {}."] }
+
+[[problem]]
+id = "quad-formula"
+level = "stretch"
+form = "direct"
+answer = "1/2, 3"
+show_as = "math"
+check = 'SetOf(P("2x^2 - 7x + 3").roots())'
+cross_check = 'solve(P("2x^2 - 7x + 3"))'
+trap = 'SetOf(map(P("2x^2 - 7x + 3").roots(), "r", -r))'
+text = { en = "Solve 2x² − 7x + 3 = 0 by applying the quadratic formula. Give both real solutions." }
+work = { en = "Substitute a, b, and c into the quadratic formula and simplify." }
+hints = { en = ["Here a = 2, b = −7, c = 3.", "The discriminant is (−7)² − 4(2)(3) = 25, whose square root is 5.", "Compute (7 ± 5) / 4."] }
+solution = { en = ["x = (7 + 5)/4 = 3 and x = (7 − 5)/4 = 1/2.", "The solutions are {}."] }
+
+[[problem]]
+id = "quad-method-explain"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = "Compare how a student should choose between taking square roots, factoring, completing the square, and using the quadratic formula when solving a quadratic equation with real solutions." }
+work = { en = "Match each equation structure to its most efficient method and explain your reasoning." }
+hints = { en = ["When is there no linear x term?", "When are integer factors easy to spot, and when is completing the square convenient?", "Which method works on every quadratic equation regardless of coefficients?"] }
+look_for = { en = ["Matches taking square roots to ax² + c = 0, factoring to clean rational factors, and completing the square to monic quadratics with even linear coefficient (or to derive vertex form).", "Explains that the quadratic formula works universally on any quadratic equation with real roots."] }
+
+[[problem]]
+id = "quad-method-work"
+level = "stretch"
+form = "direct"
+open = true
+given = { b = 6, c = 5 }
+check = '''
+keep("half", given.b / 2)
+keep("square", (given.b / 2) ^ 2)
+keep("rhs", (given.b / 2) ^ 2 - given.c)
+keep("root", sqrt((given.b / 2) ^ 2 - given.c))
+keep("x1", -given.b / 2 + sqrt((given.b / 2) ^ 2 - given.c))
+keep("x2", -given.b / 2 - sqrt((given.b / 2) ^ 2 - given.c))
+'''
+text = { en = "Solve x² + {given.b}x + {given.c} = 0 by completing the square. Show each step of your method and state both solutions." }
+work = { en = "Show the steps of completing the square and both roots." }
+hints = { en = ["Move the constant to the right side.", "Add (6/2)² = 9 to both sides to get (x + 3)² = 4.", "Take both square roots and solve for x."] }
+look_for = { en = ["Rewrites the equation as (x + {kept.half})² = {kept.rhs} and takes both square roots x + {kept.half} = ±{kept.root}.", "Finds both solutions x = {kept.x1} and x = {kept.x2} and shows the completing-the-square steps."] }

@@ -1,0 +1,64 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.2.3"]
+
+[title]
+en = "Distance and midpoint on the complex plane"
+
+[[problem]]
+id = "distance-complex"
+level = "practice"
+form = "direct"
+answer = "5"
+check = 'abs(Complex(5, 2) - Complex(1, -1))'
+cross_check = 'sqrt((5 - 1)^2 + (2 - -1)^2)'
+trap = 'sqrt((5 - 1)^2 + (2 - 1)^2)'
+text = { en = "Find the distance between \\(5 + 2i\\) and \\(1 - i\\) on the complex plane." }
+work = { en = "Subtract the complex numbers and find the modulus of the difference." }
+hints = { en = ["Subtract the two complex numbers.", "Square the real and imaginary parts of the difference.", "Take the square root of the sum."] }
+solution = { en = ["The difference is \\(4 + 3i\\), and \\(\\sqrt{4^2 + 3^2} = 5\\).", "The distance is {}."] }
+
+[[problem]]
+id = "midpoint-complex"
+level = "practice"
+form = "missing"
+answer = "3 + 4i"
+show_as = "math"
+check = '(Complex(1, 2) + Complex(5, 6)) / 2'
+cross_check = 'Complex((1 + 5) / 2, (2 + 6) / 2)'
+trap = 'Complex((5 - 1) / 2, (6 - 2) / 2)'
+text = { en = "Find the midpoint between \\(1 + 2i\\) and \\(5 + 6i\\) on the complex plane. Fill the blank: \\(\\square\\)." }
+work = { en = "Add the complex numbers and divide each part by 2." }
+hints = { en = ["Add the real parts and divide by 2.", "Add the imaginary parts and divide by 2.", "Write the midpoint as a + bi."] }
+solution = { en = ["The midpoint is \\(\\frac{1 + 5}{2} + \\frac{2 + 6}{2}i = 3 + 4i\\).", "The midpoint is {}."] }
+
+[[problem]]
+id = "distance-points"
+level = "stretch"
+form = "mistake"
+answer = "5"
+check = 'dist(Point(1, 2), Point(4, 6))'
+cross_check = 'sqrt((4 - 1)^2 + (6 - 2)^2)'
+trap = 'sqrt((4 - 1) + (6 - 2))'
+text = { en = "A student adds the differences instead of squaring them to find the distance between \\((1, 2)\\) and \\((4, 6)\\) and gets \\(\\sqrt{7}\\). Find the correct distance." }
+work = { en = "Use the distance formula on the two points." }
+hints = { en = ["Subtract the x-coordinates and the y-coordinates.", "Square each difference.", "Add the squares and take the square root."] }
+solution = { en = ["The differences are 3 and 4, so the distance is \\(\\sqrt{3^2 + 4^2} = 5\\).", "The distance is {}."] }
+
+[[problem]]
+id = "midpoint-points"
+level = "practice"
+form = "direct"
+answer = "(3, 4)"
+check = 'Point(1, 2).midpoint(Point(5, 6))'
+cross_check = 'Point((1 + 5) / 2, (2 + 6) / 2)'
+trap = 'Point((5 - 1) / 2, (6 - 2) / 2)'
+text = { en = "Find the midpoint of the points \\((1, 2)\\) and \\((5, 6)\\) on the complex plane." }
+work = { en = "Average the x-coordinates and the y-coordinates." }
+hints = { en = ["Average 1 and 5.", "Average 2 and 6.", "Write the midpoint as a point."] }
+solution = { en = ["The midpoint is \\(\\left(\\frac{1 + 5}{2}, \\frac{2 + 6}{2}\\right) = (3, 4)\\).", "The midpoint is {}."] }

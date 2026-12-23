@@ -1,0 +1,116 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.1.2"]
+
+[title]
+en = "Rearranging equations and formulas"
+
+# Isolate x in a linear equation with variables on both sides.
+[[problem]]
+id = "linear-both-sides"
+level = "practice"
+form = "direct"
+answer = "x = 8"
+show_as = "math"
+response = { kind = "isolated", variable = "x" }
+given = { a = 5, b = 7, c = 3, d = 9 }
+check = '''
+let moved = (given.a * P("x") - given.b) - (given.c * P("x") + given.d)
+if moved == (given.a - given.c) * P("x") - (given.b + given.d) { Equation(P("x"), (given.d + given.b) / (given.a - given.c)) } else { "no" }
+'''
+cross_check = '''
+let moved = (given.a * P("x") - given.b) - (given.c * P("x") + given.d)
+let c0 = poly_eval(moved, 0)
+let c1 = poly_eval(moved, 1) - c0
+Equation(P("x"), 0 - c0 / c1)
+'''
+trap = 'Equation(P("x"), (given.d - given.b) / (given.a - given.c))'
+text = { en = 'Solve \({given.a}x - {given.b} = {given.c}x + {given.d}\) for x. Write the equation with x alone on one side.' }
+work = { en = 'Move the x-terms to one side and the constants to the other, then divide by the coefficient of x.' }
+hints = { en = ['Subtract 3x from both sides and add 7 to both sides.', 'The x-terms combine to (5 - 3)x and the constants combine to 9 + 7.', 'Divide both sides by 2.'] }
+solution = { en = ['Subtract \({given.c}x\) and add \({given.b}\) on both sides: \(({given.a} - {given.c})x = {given.d} + {given.b}\).', 'Divide by the coefficient of x to isolate x: {}.'] }
+
+# Rearrange the temperature formula to isolate Celsius, with both temperatures as letters.
+[[problem]]
+id = "temperature-formula"
+level = "practice"
+form = "missing"
+answer = "5/9 y - 160/9"
+show_as = "math"
+given = { k = "9/5", c = 32 }
+check = '''
+let alone = (P("y") - given.c) / given.k
+if given.k * alone + given.c == P("y") { alone } else { "no" }
+'''
+cross_check = 'P("y") / given.k - given.c / given.k'
+trap = 'P("y") / given.k - given.c'
+text = { en = 'A temperature of x degrees Celsius is y degrees Fahrenheit, where \(y = {given.k}x + {given.c}\). Rearrange the formula to isolate x, and fill in the other side using y: \(x = \square\).' }
+work = { en = 'Undo each operation on x, one step at a time.' }
+hints = { en = ['Subtract 32 from both sides.', 'Divide the whole of the other side by 9/5, which is the same as multiplying it by 5/9.', 'Check your formula: 212 degrees Fahrenheit is 100 degrees Celsius.'] }
+solution = { en = ['Subtract 32 from both sides: \(y - {given.c} = {given.k}x\).', 'Multiply both sides by \(\frac{5}{9}\): \(x = \frac{5}{9}(y - {given.c})\), which is the same as {}.'] }
+
+# Rearrange a trapezoid area formula to isolate a base.
+[[problem]]
+id = "area-formula"
+level = "stretch"
+form = "direct"
+answer = "x = 7"
+show_as = "math"
+response = { kind = "isolated", variable = "x" }
+given = { area = 36, h = 6, b = 5 }
+check = '''
+let model = (P("x") + given.b) * given.h / 2
+if model == given.h / 2 * P("x") + given.h / 2 * given.b { Equation(P("x"), 2 * given.area / given.h - given.b) } else { "no" }
+'''
+cross_check = '''
+let model = (P("x") + given.b) * given.h / 2
+let c0 = poly_eval(model, 0)
+let c1 = poly_eval(model, 1) - c0
+Equation(P("x"), (given.area - c0) / c1)
+'''
+trap = 'Equation(P("x"), 2 * given.area / given.h + given.b)'
+text = { en = 'The area of a trapezoid is \(A = \frac{1}{2}(x + b)h\). A trapezoid has area {given.area} cm², height {given.h} cm, and base b = {given.b} cm. Rearrange the formula to isolate base x, then find x. Write your answer as an equation with x alone on one side.' }
+work = { en = 'Multiply by 2 and divide by the height, then subtract the known base.' }
+hints = { en = ['Multiply the area by 2 and divide by the height to get x + b.', 'Subtract the known base b from that result.', 'Write x alone on one side.'] }
+solution = { en = ['Multiply by 2 and divide by the height: \({given.area} \times 2 \div {given.h} = x + {given.b}\).', 'Subtract the known base: the isolated equation is {}.'] }
+
+# Diagnose a sign error while isolating x from a factored equation.
+[[problem]]
+id = "distribute-mistake"
+level = "practice"
+form = "mistake"
+answer = "x = 4"
+show_as = "math"
+response = { kind = "isolated", variable = "x" }
+given = { a = 2, b = 3, c = 14 }
+check = '''
+let spread = given.a * (P("x") + given.b)
+if spread == given.a * P("x") + given.a * given.b { Equation(P("x"), given.c / given.a - given.b) } else { "no" }
+'''
+cross_check = '''
+let spread = given.a * (P("x") + given.b)
+let c0 = poly_eval(spread, 0)
+let c1 = poly_eval(spread, 1) - c0
+Equation(P("x"), (given.c - c0) / c1)
+'''
+trap = 'Equation(P("x"), given.c / given.a + given.b)'
+text = { en = 'A student solves \({given.a}(x + {given.b}) = {given.c}\) and writes \(x = 10\) by dividing 14 by 2 and then adding 3. Find the correct isolated equation for x.' }
+work = { en = 'Divide both sides by 2 first, then subtract 3 from both sides.' }
+hints = { en = ['Dividing by 2 gives x + 3 = 7.', 'Subtract 3 from 7 instead of adding 3.', 'Write x alone on one side.'] }
+solution = { en = ['Divide both sides by \({given.a}\): \(x + {given.b} = {given.c} \div {given.a}\).', 'Subtract \({given.b}\) from both sides: the correct equation is {}.'] }
+
+# Explain why only one root is kept when rearranging an area formula.
+[[problem]]
+id = "circle-radius"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'A circular garden has area \(A = \pi r^2\). Rearrange the formula to isolate the radius r. Explain why only one of the two square roots is kept and what the formula requires of A.' }
+work = { en = 'Solve for r, then explain the choice of root and the restriction on A.' }
+hints = { en = ['Divide by pi before taking a square root.', 'A radius is a length, so it cannot be negative.', 'Area cannot be negative, so the radicand must be nonnegative.'] }
+look_for = { en = ['Rearranges the formula to \(r = \sqrt{A/\pi}\).', 'Explains that a radius is a length and cannot be negative, so the negative square root is rejected.', 'States that the area A cannot be negative (for a real garden, A is greater than 0).'] }

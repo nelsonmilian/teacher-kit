@@ -4,16 +4,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
-require("../core.js");
-const Figures = require("../figures.js");
+import { svgAttrs as attrs, svgAll as all, svgTexts as texts } from "./helpers.mjs";
+const Figures = createRequire(import.meta.url)("../figures.js");
 
 const draw = (figure) => Figures.draw(figure).html;
-const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-// Every <name> in a drawing whose class has the word css, as its attributes.
-const all = (html, name, css) => [...html.matchAll(new RegExp("<" + name + "\\b[^>]*>", "g"))].map((m) => attrs(m[0]))
-  .filter((a) => (a.class || "").split(" ").includes(css));
-const texts = (html) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 const textAt = (html, label) => attrs([...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].find((m) => m[1] === label)[0]);
 const points = (polygon) => polygon.points.split(" ").map((p) => p.split(",").map(Number));
 const near = (a, b) => Math.abs(a - b) < 0.02;
@@ -166,6 +160,10 @@ test("the parts of a strip are as long as their sizes, and every row is drawn to
   assert.equal(all(page, "path", "total").length, 1, "a bracket over the row that has a total");
   assert.ok(Number(textAt(page, "4").y) < Number(parts[0].y), "with the total above it");
   assert.ok(Number(textAt(page, "flour").x) <= Number(parts[0].x), "a row's name is at its left");
+  const paint = draw({ strip: [{ name: "Lila", parts: [[3, "3 blue"], [7, "7 white"]] }, { name: "Omar", parts: [[4, "4 azul"], [9, "9 blanco"]] }] });
+  const paintParts = all(paint, "rect", "part");
+  assert.deepEqual(paintParts.map((p) => p.class), ["part", "part bare", "part", "part bare"]);
+  assert.ok(Figures.CSS.some((rule) => /\.figure-strip \.part\.bare\b/.test(rule) && /#FFFFFF/i.test(rule)));
 });
 
 test("a shaded bar is cut into equal parts with the fraction's share of them shaded", () => {

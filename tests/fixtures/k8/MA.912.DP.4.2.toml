@@ -1,0 +1,98 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.4.2"]
+
+[title]
+en = "Testing whether two events are independent"
+
+# Test two events for independence.
+[[problem]]
+id = "independent-yes"
+level = "practice"
+form = "direct"
+answer = "yes"
+show_as = "text"
+given = { a = "0.3", b = "0.4", ab = "0.12" }
+check = 'if is_independent(given.a, given.b, given.ab) { "yes" } else { "no" }'
+cross_check = 'if given.a * given.b == given.ab { "yes" } else { "no" }'
+trap = 'if given.a + given.b == given.ab { "yes" } else { "no" }'
+text = { en = 'Events A and B have probabilities P(A) = {given.a} and P(B) = {given.b}, and P(A and B) = {given.ab}. Are the events independent? Answer yes or no.' }
+work = { en = 'Compare P(A and B) with P(A) times P(B).' }
+hints = { en = ['Multiply P(A) by P(B).', 'The product is 0.12.', 'Compare the product with the given joint probability 0.12.'] }
+solution = { en = ['P(A) times P(B) is 0.3 × 0.4 = 0.12, which equals P(A and B).', 'Are the events independent? {}.'] }
+
+# Correct a test that looks for a larger joint probability.
+[[problem]]
+id = "independent-mistake"
+level = "stretch"
+form = "mistake"
+answer = "no"
+show_as = "text"
+given = { a = "0.5", b = "0.4", ab = "0.27" }
+check = 'if is_independent(given.a, given.b, given.ab) { "yes" } else { "no" }'
+cross_check = 'if given.a * given.b == given.ab { "yes" } else { "no" }'
+trap = 'if given.ab > given.a * given.b { "yes" } else { "no" }'
+text = { en = 'Events A and B have P(A) = {given.a}, P(B) = {given.b}, and P(A and B) = {given.ab}. A student sees that 0.27 is greater than 0.20 and says the events are independent. Are the events independent? Answer yes or no.' }
+work = { en = 'Say what independence requires, then test it.' }
+hints = { en = ['Find P(A) times P(B).', 'The product is 0.20.', 'Compare 0.20 with 0.27; equality is required for independence.'] }
+solution = { en = ['P(A) times P(B) = 0.20, which is not equal to P(A and B) = 0.27.', 'Are the events independent? {}.'] }
+
+# Compare a joint probability with the product.
+[[problem]]
+id = "product-gap"
+level = "stretch"
+form = "compare"
+answer = "0.06"
+show_as = "decimal"
+given = { a = "0.6", b = "0.35", ab = "0.27" }
+check = 'if is_independent(given.a, given.b, given.ab) { 0 } else { given.ab - given.a * given.b }'
+cross_check = '(given.ab / given.b - given.a) * given.b'
+trap = 'given.a * given.b'
+text = { en = 'In a streaming-app log, M is the event that a session is on a phone and L is the event that it shows a live game. P(M) = {given.a}, P(L) = {given.b}, and P(M and L) = {given.ab}. How much greater is P(M and L) than the independence product P(M) times P(L)?' }
+work = { en = 'Multiply the two marginal probabilities and subtract the product from the joint probability.' }
+hints = { en = ['Find P(M) times P(L).', 'The product is 0.21.', 'Subtract the product from the joint probability.'] }
+solution = { en = ['P(M) times P(L) = 0.21, and the joint probability is 0.27.', 'The joint probability is {} greater than the product, so the events are not independent.'] }
+
+# A reader judges an explanation of the product rule.
+[[problem]]
+id = "explain-product"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = "0.3", b = "0.5" }
+check = 'keep("product", given.a * given.b)'
+text = { en = 'Explain why two events A and B are independent exactly when P(A and B) equals P(A) times P(B). Use P(A) = {given.a} and P(B) = {given.b} to show the product you would compare with P(A and B).' }
+work = { en = 'Explain the multiplication rule for independent events and compute the product.' }
+hints = { en = ['Independence means knowing one event happened does not change the probability of the other.', 'For independent events, P(A and B) = P(A) times P(B).', 'Multiply 0.3 by 0.5.'] }
+look_for = { en = ['Explains that independence means the occurrence of one event does not change the probability of the other.', 'States that independence is tested by checking whether P(A and B) equals P(A) times P(B).', 'Computes the product as {kept.product} for the given probabilities.'] }
+
+# A reader judges the difference between independent and mutually exclusive.
+[[problem]]
+id = "compare-mutually-exclusive"
+level = "stretch"
+form = "cases"
+open = true
+given = { a = "0.3", b = "0.4" }
+check = 'keep("product", given.a * given.b)'
+text = { en = 'Two events A and B have P(A) = {given.a} and P(B) = {given.b}. Explain the difference between independent events and mutually exclusive events, and explain why mutually exclusive events with nonzero probabilities cannot be independent.' }
+work = { en = 'Define both terms and compare what each says about P(A and B).' }
+hints = { en = ['Mutually exclusive means the events cannot happen together, so P(A and B) = 0.', 'Independent means P(A and B) = P(A) times P(B).', 'For nonzero probabilities, the product is positive, so it cannot equal 0.'] }
+look_for = { en = ['Defines mutually exclusive events as events that cannot both occur, so P(A and B) = 0.', 'Defines independent events by P(A and B) = P(A) times P(B), whose product is {kept.product} here.', 'Explains that with nonzero probabilities the product is positive while the joint probability for mutually exclusive events is 0, so they cannot be independent.'] }
+
+# A reader judges a plan to test independence with survey data.
+[[problem]]
+id = "model-independence"
+level = "challenge"
+form = "cases"
+open = true
+given = { n = 100 }
+check = 'keep("n", given.n)'
+text = { en = 'A survey of {given.n} students records whether each student plays a sport and whether they play an instrument. Describe how you would use the survey probabilities to test whether the two events are independent, and explain what result would support independence.' }
+work = { en = 'Describe the three probabilities needed and the equality test for independence.' }
+hints = { en = ['Find P(sport), P(instrument), and P(sport and instrument).', 'Compare the joint probability with the product of the two marginal probabilities.', 'Independence is supported when the two values are equal, or close with survey data.'] }
+look_for = { en = ['Names the three probabilities to estimate from the {kept.n} students: P(sport), P(instrument), and P(sport and instrument).', 'Compares P(sport and instrument) with P(sport) times P(instrument).', 'Explains that equality supports independence, while a clear difference suggests the events are not independent.'] }

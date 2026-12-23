@@ -1,0 +1,52 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.3.5"]
+
+[title]
+en = "Solving problems with composite functions"
+
+[[problem]]
+id = "story-compose"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+keep("total", 0.1 * (3 * 10 + 20) + 5)
+'''
+text = { en = 'A factory’s cost for x items is \(C(x) = 3x + 20\) dollars, and the shipping charge for an order that costs c dollars to make is \(S(c) = 0.1c + 5\) dollars. Write the composite function S(C(x)), find the shipping charge for 10 items, and explain what the inner function and outer function represent, including units.' }
+work = { en = 'Substitute C(x) into S, simplify, evaluate at x = 10, and explain each function with its units.' }
+hints = { en = ['S(C(x)) = 0.1(3x + 20) + 5.', 'Simplify the composite function before substituting x = 10.', 'The inner function gives the item cost in dollars, and the outer function gives the shipping cost in dollars.'] }
+look_for = { en = ['Writes the composite function \(S(C(x)) = 0.3x + 7\).', 'Finds that the shipping charge for 10 items is {kept.total} dollars.', 'Explains that C(x) converts items to dollars and S(c) converts that cost in dollars to the shipping charge in dollars, so the output of C has the unit that S needs.'] }
+
+[[problem]]
+id = "solve-composite"
+level = "practice"
+form = "missing"
+open = true
+check = '''
+let r = sqrt((13 - 5) / 2)
+keep("x1", -r)
+keep("x2", r)
+'''
+text = { en = 'Let \(f(x) = 2x + 5\) and \(g(x) = x^{ 2 }\). Solve (f∘g)(x) = 13 and fill in the blanks: x = \(\square\) or x = \(\square\). Then state the domain and range of f∘g.' }
+work = { en = 'Write the composite function, set it equal to 13, solve the resulting equation, and describe the domain and range.' }
+hints = { en = ['(f∘g)(x) = \(2x^{ 2 }\) + 5.', 'Set \(2x^{ 2 }\) + 5 = 13 and solve for x.', 'A square equals 4 for two real values of x.'] }
+look_for = { en = ['Writes (f∘g)(x) = \(2x^{ 2 }\) + 5 and solves \(2x^{ 2 }\) + 5 = 13 to get x = {kept.x1} or x = {kept.x2}.', 'States that the domain of f∘g is all real numbers because \(x^{ 2 }\) and 2x + 5 are defined for every real x.', 'States that the range is y ≥ 5, since \(x^{ 2 }\) ≥ 0 makes \(2x^{ 2 }\) + 5 at least 5.'] }
+
+[[problem]]
+id = "compose-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+check = '''
+keep("val", 2 * 2 - 1 + 3)
+'''
+text = { en = 'For \(f(x) = x + 3\) and \(g(x) = 2x - 1\), a student says that (f∘g)(2) = 9. Find the student’s mistake and the correct value of (f∘g)(2). Then explain why the order matters.' }
+work = { en = 'Write what (f∘g)(2) means, then evaluate one function at a time.' }
+hints = { en = ['(f∘g)(2) means f(g(2)).', 'g(2) = 3, so substitute 3 into f.', 'The student computed f(2) = 5 and then g(5) = 9, which is the reverse order.'] }
+look_for = { en = ['Evaluates g(2) = 3 and then f(3) = {kept.val}.', 'Explains that the student computed g(f(2)) = 9, which is the composition in the opposite order.', 'States that f(g(x)) and g(f(x)) are generally different functions, so composition is not commutative.'] }

@@ -1,0 +1,65 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.3.7"]
+
+[title]
+en = "Length and direction of a scaled vector"
+
+[[problem]]
+id = "scaled-length"
+level = "practice"
+form = "direct"
+answer = "10"
+check = 'let v = Vector(3, 4).times(-2); sqrt(v.dot(v))'
+cross_check = 'Vector(3, 4).length() * 2'
+trap = 'sqrt(Vector(3, 4).dot(Vector(3, 4)))'
+text = { en = "The vector \\(\\langle 3, 4 \\rangle\\) is multiplied by -2. Find the length of the new vector." }
+work = { en = "Scale the vector, then find the length of the new vector." }
+hints = { en = ["Multiply each component by -2.", "Square the components of the new vector and add them.", "Take the square root of the sum."] }
+solution = { en = ["The new vector is \\(\\langle -6, -8 \\rangle\\), whose length is \\(\\sqrt{36 + 64} = 10\\).", "The new length is {}."] }
+
+[[problem]]
+id = "scaled-direction"
+level = "practice"
+form = "missing"
+answer = "<-3/5, -4/5>"
+show_as = "math"
+check = 'let v = Vector(3, 4).times(-2); v.times(1 / sqrt(v.dot(v)))'
+cross_check = 'let v = Vector(3, 4).times(-2); let n = sqrt(v.dot(v)); Vector(v.x / n, v.y / n)'
+trap = 'let v = Vector(3, 4); v.times(1 / sqrt(v.dot(v)))'
+text = { en = "The vector \\(\\langle 3, 4 \\rangle\\) is multiplied by -2. Find the unit vector in the direction of the new vector. Fill the blank: \\(\\square\\)." }
+work = { en = "Scale the vector, then divide each component by the new length." }
+hints = { en = ["Multiply each component by -2 to get the new vector.", "Find the length of the new vector.", "Divide each component of the new vector by its length."] }
+solution = { en = ["The new vector is \\(\\langle -6, -8 \\rangle\\) with length 10, so its unit vector is \\(\\langle -\\frac{3}{5}, -\\frac{4}{5} \\rangle\\).", "The unit vector is {}."] }
+
+[[problem]]
+id = "scaled-mistake"
+level = "practice"
+form = "mistake"
+answer = "39"
+check = 'let v = Vector(5, 12).times(-3); sqrt(v.dot(v))'
+cross_check = 'Vector(5, 12).length() * 3'
+trap = '0 - Vector(5, 12).length() * 3'
+text = { en = "The vector \\(\\langle 5, 12 \\rangle\\) is multiplied by -3. A student says the new length is -39 because the scalar is negative. Find the correct length." }
+work = { en = "Scale the vector, then find its length, which is nonnegative." }
+hints = { en = ["A length is never negative.", "Find the length of the original vector.", "Multiply that length by the absolute value of the scalar."] }
+solution = { en = ["The length is \\(|-3| \\cdot 13 = 39\\).", "The new length is {}."] }
+
+[[problem]]
+id = "direction-change"
+level = "stretch"
+form = "cases"
+open = true
+[problem.text]
+en = "The vector \\(\\langle 3, 4 \\rangle\\) is multiplied by -2. Describe how the length and direction of the new vector compare with the original."
+[problem.work]
+en = "Compare the lengths and directions of the original vector and the scaled vector."
+[problem.hints]
+en = ["The magnitude scales by the absolute value of the scalar.", "A negative scalar reverses the direction.", "State both the length comparison and the direction comparison."]
+[problem.look_for]
+en = ["Says the length is multiplied by two.", "Says the direction reverses, turning the vector to point the opposite way."]

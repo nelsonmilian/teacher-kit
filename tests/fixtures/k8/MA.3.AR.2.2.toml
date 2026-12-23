@@ -83,14 +83,14 @@ open = true
 text = { en = 'Explain why \(27 \div 3 = 3 \times 3\) is true. Show your work for each side of the equal sign.' }
 work = { en = "Write what each side comes to and why that makes the equation true." }
 hints = { en = ["What does the left side come to?", "What does the right side come to?", "What does the equal sign say about the two sides?"] }
-look_for = { en = ["Works out each side, dividing on the left and multiplying on the right, and finds that both sides have the same value.", "Says the equation is true because the two sides are the same amount, not because the answer is on one particular side.", "Accepts a drawing or equal groups as well as numbers if they show that both sides are the same amount."] }
+look_for = { en = ["Works out both sides, dividing on the left and multiplying on the right, and shows how with numbers, a drawing or equal groups.", "Says the equation is true because the two sides are the same amount."] }
 
 [[problem]]
 id = "why-false"
 level = "stretch"
 form = "compare"
 open = true
-text = { en = 'Explain why "\(5 \times 6 = 4 \times 8\)" is false. Then change one number on one side so the equation becomes true.' }
+text = { en = 'Explain why "\(4 \times 6 = 3 \times 10\)" is false. Then change one number on one side so the equation becomes true.' }
 work = { en = "Say what each side comes to, then show your fix." }
-hints = { en = ["Find 5 × 6 and 4 × 8.", "Are the two amounts the same?", "Change one factor so both sides come to the same amount."] }
+hints = { en = ["Find 4 × 6 and 3 × 10.", "Are the two amounts the same?", "Change one factor so both sides come to the same amount."] }
 look_for = { en = ["Finds that the two sides are different amounts, and gives each amount.", "Makes a true equation by changing one number, by changing a factor, and shows that both sides are then equal.", "Explains using the amounts of the two sides, not only by saying that the answer is wrong."] }

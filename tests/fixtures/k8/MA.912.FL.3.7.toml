@@ -1,0 +1,96 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.7"]
+
+[title]
+en = "Student loan total cost and loan comparison"
+
+# Find the total cost of a student loan.
+[[problem]]
+id = "loan-total"
+level = "practice"
+form = "direct"
+answer = "$15,000.00"
+show_as = "money"
+response = { kind = "money" }
+given = { principal = 10000, rate = 5, years = 10 }
+check = 'money(given.principal + simple_interest(given.principal, given.rate / 100, given.years).interest)'
+cross_check = 'money(given.principal * (1 + given.rate / 100 * given.years))'
+trap = 'money(simple_interest(given.principal, given.rate / 100, given.years).interest)'
+text = { en = 'A student borrows ${given.principal} at {given.rate}% annual simple interest for {given.years} years. The interest is figured on the full amount borrowed for the whole time. What is the total cost of the loan, principal plus interest?' }
+work = { en = 'Find the simple interest, then add it to the principal.' }
+hints = { en = ['The interest is $10,000 × 0.05 × 10 = $5,000.', 'Total cost is principal plus interest.', 'Add $10,000 and $5,000.'] }
+solution = { en = ['The simple interest is $5,000.00.', 'The total cost of the loan is {}.'] }
+
+# Correct a total cost that leaves out interest.
+[[problem]]
+id = "loan-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$7,200.00"
+show_as = "money"
+response = { kind = "money" }
+given = { principal = 6000, rate = 4, years = 5 }
+check = 'money(given.principal + simple_interest(given.principal, given.rate / 100, given.years).interest)'
+cross_check = 'money(given.principal * (1 + given.rate / 100 * given.years))'
+trap = 'money(given.principal)'
+text = { en = 'A student borrows ${given.principal} at {given.rate}% annual simple interest for {given.years} years. The interest is figured on the full amount borrowed for the whole time. The student says the total cost of the loan is $6,000.00 because the interest is paid along the way. Find the correct total cost, principal plus interest.' }
+work = { en = 'Compute the interest over the whole term and add it to the principal.' }
+hints = { en = ['The interest is $6,000 × 0.04 × 5 = $1,200.', 'The total cost includes both principal and interest.', 'Add $6,000 and $1,200.'] }
+solution = { en = ['The simple interest is $1,200.00.', 'The correct total cost of the loan is {}.'] }
+
+# Compare two loan totals.
+[[problem]]
+id = "loan-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { p1 = 5000, r1 = 6, y1 = 4, p2 = 5000, r2 = 5, y2 = 5 }
+check = '''
+let a = money(given.p1 + simple_interest(given.p1, given.r1 / 100, given.y1).interest)
+let b = money(given.p2 + simple_interest(given.p2, given.r2 / 100, given.y2).interest)
+if a < b { "A" } else { "B" }
+'''
+cross_check = 'if given.p1 * (1 + given.r1 / 100 * given.y1) < given.p2 * (1 + given.r2 / 100 * given.y2) { "A" } else { "B" }'
+trap = 'if given.r1 < given.r2 { "A" } else { "B" }'
+text = { en = 'Loan A is ${given.p1} at {given.r1}% annual simple interest for {given.y1} years. Loan B is ${given.p2} at {given.r2}% annual simple interest for {given.y2} years. For each loan, the interest is figured on the full amount borrowed for the whole time. Which loan has the lower total cost, principal plus interest? Answer A or B.' }
+work = { en = 'Compute the total cost of each loan and compare.' }
+hints = { en = ['Loan A interest is $5,000 × 0.06 × 4 = $1,200.', 'Loan B interest is $5,000 × 0.05 × 5 = $1,250.', 'Compare $6,200 with $6,250.'] }
+solution = { en = ['Loan A costs $6,200.00 and Loan B costs $6,250.00.', 'Loan {} has the lower total cost.'] }
+
+# A reader compares loan types and models total cost.
+[[problem]]
+id = "compare-loan-types"
+level = "stretch"
+form = "direct"
+open = true
+given = { p = 8000, rate = 5, years = 10 }
+check = '''
+keep("interest", simple_interest(given.p, given.rate / 100, given.years).interest, "money")
+keep("total", given.p + simple_interest(given.p, given.rate / 100, given.years).interest, "money")
+'''
+text = { en = 'Compare subsidized and unsubsidized student loans for a ${given.p} loan at {given.rate}% annual simple interest over {given.years} years. Describe one advantage and one disadvantage of each, explain how deferred interest changes the total cost, and compute the total cost if no interest is deferred and the interest is figured on the full amount borrowed for the whole time.' }
+work = { en = 'Compare who pays interest while in school, explain deferred interest, and compute the stated total cost.' }
+hints = { en = ['The government pays the interest on a subsidized loan while the student is in school. Interest on an unsubsidized loan builds from the start and can be added to the balance.', 'Without deferment the interest is {kept.interest}.', 'The total cost is {kept.total}.'] }
+look_for = { en = ['Describes an advantage and a disadvantage of each. Examples: a subsidized loan has no interest building up while the student is in school, but it is only for students with financial need; an unsubsidized loan does not require financial need, but interest builds from the start.', 'Explains that deferred unsubsidized interest can increase the principal and total cost.', 'Computes the interest {kept.interest} and total cost {kept.total} when interest is not deferred.'] }
+
+[[problem]]
+id = "model-loan-total"
+level = "challenge"
+form = "cases"
+open = true
+given = { p = 12000, rate = 4, years = 8 }
+check = '''
+keep("interest", simple_interest(given.p, given.rate / 100, given.years).interest, "money")
+keep("total", given.p + simple_interest(given.p, given.rate / 100, given.years).interest, "money")
+'''
+text = { en = 'Model the total cost of a ${given.p} student loan at {given.rate}% annual simple interest over {given.years} years. Figure the interest on the full amount borrowed for the whole time. State the loan type and your other assumptions, compute the total cost, and explain how a different repayment plan could change the total.' }
+work = { en = 'State the loan type and assumptions, compute the interest and total, and explain how repayment terms affect total cost.' }
+hints = { en = ['The interest is {kept.interest}.', 'The total cost is {kept.total}.', 'A longer repayment term usually increases total interest even if the monthly payment is lower.'] }
+look_for = { en = ['States a loan type and assumptions such as the interest rate and repayment term.', 'Computes the interest {kept.interest} and total cost {kept.total}.', 'Explains how a different repayment plan or term could change the total cost.'] }

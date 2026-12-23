@@ -56,7 +56,7 @@ rows[1][1] / sum(map(rows, "row", row[1] + row[2])) * known(100)
 '''   # of both grades together
 figure = { bar_graph = [["Grade 9", 18, 42], ["Grade 10", 27, 33]], step = 10, legend = ["Walk", "Bus"], stacked = true, axes = ["Grade", "Students"] }
 [problem.text]
-en = 'Each bar shows the students of one grade, split into those who walk and those who ride the bus. What percent of the grade 10 students walk? Write the number.'
+en = 'Each bar shows the students of one grade, split into those who walk and those who ride the bus. The table in problem 1 gives the exact numbers. What percent of the grade 10 students walk? Write the number.'
 [problem.hints]
 en = ["How tall is the whole bar for grade 10?", "How tall is its part for walking?", "Write the part over the whole and turn it into a percent."]
 [problem.solution]

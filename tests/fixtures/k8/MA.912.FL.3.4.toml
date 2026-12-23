@@ -1,0 +1,58 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.4"]
+
+[title]
+en = "Explaining simple, compound, and continuous growth"
+
+[[problem]]
+id = "patterns-direct"
+level = "practice"
+form = "direct"
+open = true
+given = { p = 1000, rate = 10, years = 3 }
+check = '''
+keep("simple1", given.p + given.p * given.rate / 100, "money")
+keep("simple2", given.p + 2 * given.p * given.rate / 100, "money")
+keep("compound1", given.p * (1 + given.rate / 100), "money")
+keep("compound2", given.p * (1 + given.rate / 100) ^ 2, "money")
+'''
+text = { en = 'A ${given.p} deposit earns {given.rate}% annual interest. Explain how simple interest and annual compound interest grow over {given.years} years. Use a table of values for the first years, and tie simple interest to a constant difference and compound interest to a constant ratio.' }
+work = { en = 'Compute a few values for each method and describe the difference or ratio between successive values.' }
+hints = { en = ['After one year simple interest gives {kept.simple1} and compound interest gives {kept.compound1}.', 'After two years simple interest gives {kept.simple2} and compound interest gives {kept.compound2}.', 'Simple interest adds the same dollar amount each year; compound interest multiplies by the same factor each year.'] }
+look_for = { en = ['Shows a table or values such as {kept.simple1}, {kept.simple2} for simple interest and {kept.compound1}, {kept.compound2} for compound interest.', 'Explains that simple interest has a constant difference each period, so it is linear growth.', 'Explains that annual compound interest has a constant ratio each period, so it is exponential growth.'] }
+
+[[problem]]
+id = "growth-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+given = { p = 1000, rate = 5, years = 2 }
+check = '''
+keep("simple", given.p * (1 + given.rate / 100 * given.years), "money")
+keep("compound", given.p * (1 + given.rate / 100) ^ given.years, "money")
+'''
+text = { en = 'A student says simple interest and compound interest both grow exponentially because both use a percent rate. Explain the error, using a ${given.p} deposit at {given.rate}% for {given.years} years to compare the two patterns.' }
+work = { en = 'Compare the change in successive values for each method and correct the student’s classification.' }
+hints = { en = ['Simple interest gives {kept.simple} after 2 years and adds the same amount each year.', 'Compound interest gives {kept.compound} after 2 years and multiplies by the same factor each year.', 'Exponential growth needs a constant ratio, not just a percent rate.'] }
+look_for = { en = ['Explains that simple interest adds a constant difference each period, so it is linear, not exponential.', 'Uses the values {kept.simple} and {kept.compound} to compare the two methods over the stated time.', 'Explains that only compound interest has a constant ratio between successive amounts, which makes it exponential growth.'] }
+
+[[problem]]
+id = "continuous-cases"
+level = "stretch"
+form = "cases"
+open = true
+given = { p = 1000, rate = 4, years = 2 }
+check = '''
+keep("annual", given.p * (1 + given.rate / 100) ^ given.years, "money")
+keep("continuous", rounded(given.p * exp(given.rate / 100 * given.years), 0.01), "money")
+'''
+text = { en = 'Compare annual compound interest and continuously compounded interest for a ${given.p} deposit at {given.rate}% for {given.years} years. Explain which grows faster and why, and describe how each pattern relates to exponential growth.' }
+work = { en = 'Compute or estimate both amounts and explain how the compounding frequency changes the growth.' }
+hints = { en = ['Annual compounding gives {kept.annual}.', 'Continuous compounding, \(A = Pe^{rt}\), gives about {kept.continuous}.', 'Both are exponential growth, but continuous compounding compounds over infinitely many periods.'] }
+look_for = { en = ['Computes or estimates the annual amount {kept.annual} and the continuous amount, about {kept.continuous}.', 'Explains that continuous compounding grows slightly faster because it compounds over infinitely many periods.', 'Identifies both annual and continuous compounding as exponential growth with a constant ratio over equal time intervals.'] }

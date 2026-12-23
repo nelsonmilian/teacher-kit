@@ -79,7 +79,7 @@ figure = { tally = [["red", 0], ["blue", 0], ["green", 0]], title = "Favourite c
 text = { en = "Use the counts from your list. Make tally marks in each row of the chart. Group the marks in fives." }
 work = { en = "Draw one mark for each answer." }
 hints = { en = ["Draw one mark for each answer.", "Cross four marks with a fifth.", "Count by 5s, then by 1s."] }
-look_for = { en = ["Draws one mark for each answer in the right row, so each row matches its count.", "Draws every fifth mark across the first four, so the bundles can be counted by 5s.", "Counts the marks by 5s and then by 1s."] }
+look_for = { en = ["Draws one mark for each answer in the right row, so each row matches its count.", "Draws every fifth mark across the first four, so the bundles can be counted by 5s. Counting them out loud is good, not needed."] }
 
 # Make a pictograph.
 [[problem]]
@@ -88,7 +88,7 @@ level = "stretch"
 form = "mistake"
 open = true
 figure = { pictograph = [["red", 0], ["blue", 0], ["green", 0]], as = "star", title = "Favourite colour" }
-text = { en = "Make a pictograph of your list. Draw one picture for each answer. Mark the key: one picture is one child. A student drew 2 pictures for one child. Tell why that is wrong." }
+text = { en = "Make a pictograph of your list. Draw one picture for each answer. Make the pictures the same size and line them up. Mark the key: one picture is one child. A student drew 2 pictures for one child. Tell why that is wrong." }
 work = { en = "Draw one picture for each answer in each row." }
 hints = { en = ["One picture is one child.", "Line the pictures up in a row.", "Count the pictures in each row and match them to your list."] }
-look_for = { en = ["Draws one picture in a row for each answer in that group, so the pictures in each row equal that group's count.", "Draws the pictures the same size and lined up in each row.", "Says that two pictures for one child would count that child twice."] }
+look_for = { en = ["Draws one picture in a row for each answer in that group, so the pictures in each row equal that group's count, and marks the key.", "Draws the pictures the same size and lined up in each row.", "Says that two pictures for one child would count that child twice."] }

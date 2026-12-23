@@ -1,0 +1,122 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.3.8"]
+
+[title]
+en = "Modeling and solving problems with quadratic functions"
+
+# Find the maximum height of a projectile launched from a platform.
+[[problem]]
+id = "projectile-max"
+level = "practice"
+form = "direct"
+answer = "45"
+unit = { en = "meters" }
+given = { a = 5, b = 20, c = 25 }
+check = '''
+let p = P(0 - given.a, given.b, given.c)
+let roots = p.roots()
+let vt = (roots[0] + roots[1]) / 2
+p.at(vt)
+'''
+cross_check = 'given.c + given.b * given.b / (2 * 2 * given.a)'
+trap = 'given.b * given.b / (2 * 2 * given.a)'
+text = { en = 'The height in meters of a ball after t seconds is \(h(t) = -{given.a}t^2 + {given.b}t + {given.c}\), for \(0 \le t \le 5\). Find its maximum height.' }
+work = { en = 'Find the vertex time halfway between the zeros, then evaluate the height there.' }
+hints = { en = ['Find the zeros of -5t² + 20t + 25.', 'The vertex time is halfway between the zeros.', 'Substitute the vertex time into the height function.'] }
+solution = { en = ['The zeros are t = -1 and t = 5, so the vertex time is t = 2.', 'The maximum height is {} meters.'] }
+
+# Diagnose solving for the wrong height.
+[[problem]]
+id = "drone-return"
+level = "stretch"
+form = "mistake"
+answer = "6"
+unit = { en = "seconds" }
+given = { a = 5, b = 30, c = 35 }
+check = '''
+let p = P(0 - given.a, given.b, given.c)
+let roots = p.roots()
+let axis = (roots[0] + roots[1]) / 2
+2 * axis
+'''
+cross_check = 'given.b / given.a'
+trap = 'P(0 - given.a, given.b, given.c).roots()[1]'
+text = { en = 'A drone’s altitude in meters is \(h(t) = -{given.a}t^2 + {given.b}t + {given.c}\) for \(t \ge 0\). A student solves h(t) = 0 instead of h(t) = {given.c} and gets 7 seconds. Find the positive time when the drone returns to its launch altitude of {given.c} meters.' }
+work = { en = 'Use the zeros of the height function and symmetry, or set the height equal to the launch altitude and solve.' }
+hints = { en = ['The zeros of the height function are -1 and 7.', 'The axis of symmetry is halfway between the zeros.', 'The return time is symmetric to t = 0 about that axis.'] }
+solution = { en = ['The zeros are t = -1 and t = 7, so the axis of symmetry is t = 3.', 'The return to the launch altitude is symmetric to t = 0 about t = 3, giving {} seconds.'] }
+
+# Find the maximum profit under a quadratic model.
+[[problem]]
+id = "profit-max"
+level = "practice"
+form = "missing"
+answer = "8"
+unit = { en = "dollars" }
+given = { a = 2, b = 16, c = 24 }
+check = '''
+let p = P(0 - given.a, given.b, 0 - given.c)
+let roots = p.roots()
+let vx = (roots[0] + roots[1]) / 2
+p.at(vx)
+'''
+cross_check = '0 - given.c - given.b * given.b / (2 * 2 * (0 - given.a))'
+trap = '0 - given.c'
+text = { en = 'A shop models its daily profit in dollars by \(P(x) = -{given.a}x^2 + {given.b}x - {given.c}\), where x is a price increase in dollars. Find the maximum daily profit. Fill in the blank: \(\square\) dollars.' }
+work = { en = 'Find the zeros of the profit function, take the midpoint for the vertex x-value, and evaluate the profit there.' }
+hints = { en = ['Set the profit equal to zero to find the break-even x-values.', 'The zeros are 2 and 6, so the vertex is at x = 4.', 'Substitute x = 4 into the profit function.'] }
+solution = { en = ['The vertex is at x = 4, and the profit there is \(-2(16) + 16(4) - 24 = 8\).', 'The maximum daily profit is {} dollars.'] }
+
+# Find the break-even points of a profit model.
+[[problem]]
+id = "break-even"
+level = "practice"
+form = "direct"
+answer = "1, 5"
+given = { a = 3, b = 18, c = 15 }
+check = 'P(0 - given.a, given.b, 0 - given.c).roots()'
+cross_check = '''
+let d = given.b * given.b - 2 * 2 * given.a * given.c
+[(given.b - sqrt(d)) / (2 * given.a), (given.b + sqrt(d)) / (2 * given.a)]
+'''
+trap = '''
+let r = P(0 - given.a, given.b, 0 - given.c).roots()
+[0 - r[1], 0 - r[0]]
+'''
+text = { en = 'A shop models its daily profit in dollars by \(P(x) = -{given.a}x^2 + {given.b}x - {given.c}\), where x is a price increase in dollars. Find the break-even values of x, where the profit is zero. Separate them with a comma.' }
+work = { en = 'Set the profit equal to zero and solve the quadratic.' }
+hints = { en = ['Set -3x² + 18x - 15 = 0.', 'Divide by -3 to get x² - 6x + 5 = 0.', 'Factor and solve for x.'] }
+solution = { en = ['Dividing by -3 gives \(x^2 - 6x + 5 = 0\), which factors as \((x - 1)(x - 5) = 0\).', 'The break-even values are {}.'] }
+
+# Graph the model and state sensible limits.
+[[problem]]
+id = "graph-model"
+level = "stretch"
+form = "cases"
+open = true
+check = 'keep("top", P(0 - given.a, given.b, given.c).at(2))'
+given = { a = 5, b = 20, c = 25, tend = 5 }
+figure = { plane = [[0, 6], [0, 50]], step = [1, 10], axes = ["Seconds", "Meters"] }
+text = { en = 'A ball’s height in meters after t seconds is \(h(t) = -{given.a}t^2 + {given.b}t + {given.c}\) for \(0 \le t \le {given.tend}\). Graph h(t), label the vertex and intercepts, and state the sensible domain and range for the situation.' }
+work = { en = 'Graph the parabola on the given time interval, label its key points, and state domain and range.' }
+hints = { en = ['Find the vertex time and maximum height.', 'The graph starts at the positive vertical intercept and lands at the positive zero.', 'Restrict the graph to the stated time interval and nonnegative heights.'] }
+look_for = { en = ['Draws a downward parabola on the stated time interval with its vertex at (2, {kept.top}).', 'Labels the vertex, the vertical intercept (0, 25) and the landing point (5, 0).', 'States the domain from 0 to {given.tend} seconds and the range from 0 to {kept.top} meters.'] }
+
+# Interpret the model and its constraints.
+[[problem]]
+id = "interpret-model"
+level = "stretch"
+form = "direct"
+open = true
+check = 'keep("top", P(0 - given.a, given.b, given.c).at(2))'
+given = { a = 5, b = 20, c = 25, tend = 5 }
+text = { en = 'A ball’s height in meters after t seconds is \(h(t) = -{given.a}t^2 + {given.b}t + {given.c}\) for \(0 \le t \le {given.tend}\). Explain what the vertex, the zeros, the domain and the range mean for the ball, including units, and why times outside the stated interval or negative heights are not sensible.' }
+work = { en = 'Explain each feature in context and justify the domain and range limits.' }
+hints = { en = ['The vertex gives the time of maximum height and the maximum height itself.', 'The positive zero is when the ball lands.', 'Time cannot be negative and the ball is not below the ground in this model.'] }
+look_for = { en = ['Explains that the vertex (2, {kept.top}) means the ball is highest, at {kept.top} meters, after 2 seconds.', 'Explains that the positive zero is the landing time and the negative zero is outside the sensible time domain.', 'States the domain from 0 to {given.tend} seconds and the range from 0 to {kept.top} meters, and explains why negative time and negative height do not make sense.'] }

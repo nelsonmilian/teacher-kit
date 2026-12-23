@@ -1,5 +1,7 @@
 # ![Teacher Kit](docs/teacher-kit-banner.svg)
 
+> **Experimental.** Teacher Kit is an experimental preview. Its math content is reviewed by AI and automated checks, not yet by a teacher, and its formats and standards coverage may change. Read the answer key as a check, not the last word.
+
 Teacher Kit helps you make lessons to teach and printable worksheets with worked-out answers. You choose what to teach next and how to show it, starting from what your students already understand. The kit brings that idea into the classroom as an explanation, a diagram, an animation, a worked example, or a set of practice problems with a key.
 
 [Make a lesson](#make-a-lesson) · [Make a worksheet](#make-a-printable-worksheet) · [Plans, activities and more](#plans-activities-standards-and-challenge-sets) · [Install](#install) · [Student privacy](#student-privacy) · [Contribute](CONTRIBUTING.md)
@@ -90,7 +92,7 @@ Young children often meet an idea with things in their hands before they meet it
 
 ### Any standard
 
-Florida’s B.E.S.T. benchmarks from kindergarten to high school and Florida’s standards for four-year-olds come with the kit. For any other standard, give the assistant its wording or its document. The page prints the standard as you gave it. The kit holds no list to check it against, so confirm the code and the wording yourself. [From a standard to what to make](reference/from-a-standard.md)
+Florida’s B.E.S.T. benchmarks from kindergarten to high school, Florida’s standards for four-year-olds, and the California, Massachusetts and Texas mathematics frameworks come with the kit. For any other standard, give the assistant its wording or its document. A standard from a framework the kit does not have is printed as you gave it; confirm the code and the wording yourself. [From a standard to what to make](reference/from-a-standard.md)
 
 ## Install
 

@@ -1,0 +1,93 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.4.1"]
+
+[title]
+en = "Insurance costs under a stated claim"
+
+# Find the yearly cost with a claim above the deductible.
+[[problem]]
+id = "cost-direct"
+level = "practice"
+form = "direct"
+answer = "$1,100.00"
+show_as = "money"
+response = { kind = "money" }
+given = { premium = 600, deductible = 500, claim = 800 }
+check = 'money(given.premium + min(given.claim, given.deductible))'
+cross_check = 'money(given.premium + given.deductible)'
+trap = 'money(given.premium)'
+text = { en = 'A car insurance policy has an annual premium of ${given.premium} and a deductible of ${given.deductible}. A claim of ${given.claim} is filed. What is the yearly cost to the holder, the premium plus the part of the claim the holder pays?' }
+work = { en = 'The holder pays the smaller of the claim and the deductible, then adds the premium.' }
+hints = { en = ['The claim is $800 and the deductible is $500.', 'The holder pays the deductible of $500.', 'Add the premium $600 and the deductible $500.'] }
+solution = { en = ['The holder pays the $500 deductible, and the premium is $600.', 'The yearly cost is {}.'] }
+
+# Correct a cost that uses the deductible when the claim is smaller.
+[[problem]]
+id = "cost-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$750.00"
+show_as = "money"
+response = { kind = "money" }
+given = { premium = 450, deductible = 1000, claim = 300 }
+check = 'money(given.premium + min(given.claim, given.deductible))'
+cross_check = 'money(given.premium + given.claim)'
+trap = 'money(given.premium + given.deductible)'
+text = { en = 'A homeowner policy has an annual premium of ${given.premium} and a deductible of ${given.deductible}. A claim of ${given.claim} is filed. A student adds the full deductible and gets $1,450.00. Find the correct yearly cost to the holder.' }
+work = { en = 'The holder pays only the smaller of the claim and the deductible.' }
+hints = { en = ['The claim of $300 is less than the $1,000 deductible.', 'The holder pays the full $300 claim, not the deductible.', 'Add the premium $450 and $300.'] }
+solution = { en = ['Because the claim is below the deductible, the holder pays $300.', 'The correct yearly cost is {}.'] }
+
+# Compare two policies under a stated claim.
+[[problem]]
+id = "policy-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { pa = 700, da = 400, pb = 500, db = 900, claim = 800 }
+check = '''
+let a = money(given.pa + min(given.claim, given.da))
+let b = money(given.pb + min(given.claim, given.db))
+if a < b { "A" } else { "B" }
+'''
+cross_check = 'if given.pa + min(given.claim, given.da) < given.pb + min(given.claim, given.db) { "A" } else { "B" }'
+trap = 'if given.pa < given.pb { "A" } else { "B" }'
+text = { en = 'Policy A has an annual premium of ${given.pa} and a deductible of ${given.da}. Policy B has an annual premium of ${given.pb} and a deductible of ${given.db}. A claim of ${given.claim} is filed. Which policy has the lower yearly cost under this claim? Answer A or B.' }
+work = { en = 'Compute the yearly cost of each policy under the claim and compare.' }
+hints = { en = ['Policy A costs $700 + $400 = $1,100 under the claim.', 'Policy B costs $500 + $800 = $1,300 because the claim is below its deductible.', 'Compare $1,100 with $1,300.'] }
+solution = { en = ['Policy A costs $1,100.00 and policy B costs $1,300.00 under this claim.', 'Policy {} has the lower yearly cost.'] }
+
+# A reader judges risk and models an insurance choice.
+[[problem]]
+id = "risk-compare"
+level = "challenge"
+form = "cases"
+open = true
+given = { pa = 700, da = 400, pb = 500, db = 900 }
+check = '''
+keep("a", given.pa + given.da, "money")
+keep("b", given.pb + given.db, "money")
+'''
+text = { en = 'Policy A has premium ${given.pa} and deductible ${given.da}. Policy B has premium ${given.pb} and deductible ${given.db}. Explain which policy is better for a person who expects no claims, which is better after a large claim, and why the choice depends on the risk the person is willing to take.' }
+work = { en = 'Compare the costs at zero claims and at a large claim, then explain the role of risk.' }
+hints = { en = ['With no claim, the cost is just the premium.', 'With a large claim, the cost is premium plus deductible: {kept.a} for A and {kept.b} for B.', 'A lower premium with a higher deductible saves money if no claim occurs but costs more after a large claim.'] }
+look_for = { en = ['Explains that with no claim Policy B costs less because its premium is lower.', 'Compares the large-claim costs {kept.a} and {kept.b} and explains that Policy A costs less after a large claim.', 'Explains that the better policy depends on the risk of claims the person is willing to accept.'] }
+
+[[problem]]
+id = "model-insurance"
+level = "stretch"
+form = "direct"
+open = true
+given = { premium = 800, deductible = 500, claim = 1200 }
+check = 'keep("cost", given.premium + min(given.claim, given.deductible), "money")'
+text = { en = 'A business has an insurance policy with annual premium ${given.premium} and deductible ${given.deductible}. A claim of ${given.claim} occurs. Compute the yearly cost to the business and explain how a different claim amount would change the cost.' }
+work = { en = 'Compute the premium plus the deductible share, then explain how the claim amount changes the holder’s share.' }
+hints = { en = ['The holder pays the smaller of the claim and the deductible.', 'Here the holder pays $500, so the yearly cost is {kept.cost}.', 'A claim below the deductible would make the holder pay the full claim instead.'] }
+look_for = { en = ['Computes the yearly cost {kept.cost}.', 'Explains that the holder pays the smaller of the claim and the deductible.', 'Explains how a smaller claim below the deductible would change the holder’s share and the yearly cost.'] }

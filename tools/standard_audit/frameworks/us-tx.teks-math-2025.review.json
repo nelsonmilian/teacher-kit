@@ -1,0 +1,630 @@
+{
+  "§111.26(b)(12)(C)": {
+    "pack": "tx_111_26_b_12_C",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "compute center",
+      "compute spread",
+      "compare center measures",
+      "describe center spread and shape"
+    ],
+    "action_specs": {
+      "compute center": {"action": ["stats.mean", "stats.median"], "assessment": "auto_checked"},
+      "compute spread": {"action": ["stats.iqr", "stats.range"], "convention": "exclusive", "assessment": "auto_checked"},
+      "compare center measures": {"action": "stats.compare_measures", "assessment": "auto_checked"},
+      "describe center spread and shape": {"action": "stats.interpret_distribution", "assessment": "rubric"}
+    },
+    "scope": "Grade 6 numeric data summarized with mean and median (center) and range and interquartile range (spread), describing center, spread, and shape.",
+    "remaining": "These checks certify exact mean, median, and exclusive-half IQR via proved summary checkers; distribution shape descriptions and contextual summary choices stay teacher-reviewed.",
+    "bound": ["summary"],
+    "examples": {
+      "compute center": ["rainfall-mean", "books-median"],
+      "compute spread": ["iqr-spread"],
+      "compare center measures": ["skew-compare"]
+    },
+    "rubric": {
+      "describe center spread and shape": ["summary-choice"]
+    }
+  },
+  "§111.26(b)(14)(C)": {
+    "pack": "tx_111_26_b_14_C",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "compute register balance",
+      "fix sign mistake",
+      "find missing entry"
+    ],
+    "action_specs": {
+      "compute register balance": {"action": "finance.register_balance", "assessment": "auto_checked"},
+      "fix sign mistake": {"action": "finance.register_balance", "assessment": "auto_checked"},
+      "find missing entry": {"action": "finance.register_balance", "assessment": "auto_checked"}
+    },
+    "scope": "Grade 6 personal financial literacy: balancing a check register that includes deposits, withdrawals, and transfers.",
+    "remaining": "These checks certify exact cent-level running balances across deposits, withdrawals, and outgoing transfers via check_money_cents and Rational arithmetic; categorizing real bank statements is not covered (no task; not teacher-reviewed).",
+    "bound": ["money", "add"],
+    "examples": {
+      "compute register balance": ["reg-end"],
+      "fix sign mistake": ["reg-mistake"],
+      "find missing entry": ["reg-missing"]
+    }
+  },
+  "§111.27(b)(13)(E)": {
+    "pack": "tx_111_27_b_13_E",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "compute simple interest",
+      "compute compound interest",
+      "compare interest earnings",
+      "explain compounding"
+    ],
+    "action_specs": {
+      "compute simple interest": {"action": "finance.simple_interest", "assessment": "auto_checked"},
+      "compute compound interest": {"action": "finance.compound_interest", "assessment": "auto_checked"},
+      "compare interest earnings": {"action": "finance.compare_interest", "assessment": "auto_checked"},
+      "explain compounding": {"action": "finance.explain_compounding", "assessment": "rubric"}
+    },
+    "scope": "Grade 7 personal financial literacy: calculating and comparing simple interest and compound interest earnings.",
+    "remaining": "These checks certify exact simple and compound interest earnings via proved check_simple_interest and check_compound_interest; contextual explanations stay teacher-reviewed.",
+    "bound": ["finance"],
+    "examples": {
+      "compute simple interest": ["simple-earn"],
+      "compute compound interest": ["compound-bal"],
+      "compare interest earnings": ["interest-diff"]
+    },
+    "rubric": {
+      "explain compounding": ["compound-why"]
+    }
+  },
+  "§111.28(b)(5)(D)": {
+    "pack": "tx_111_28_b_5_D",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find trend line",
+      "predict from trend line",
+      "solve backwards from trend line",
+      "interpret linear trend"
+    ],
+    "action_specs": {
+      "find trend line": {"action": "bivariate.trend_line", "assessment": "auto_checked"},
+      "predict from trend line": {"action": "bivariate.predict", "assessment": "auto_checked"},
+      "solve backwards from trend line": {"action": "bivariate.inverse_predict", "assessment": "auto_checked"},
+      "interpret linear trend": {"action": "bivariate.interpret_trend", "assessment": "rubric"}
+    },
+    "scope": "Grade 8 trend line approximating a linear relationship between bivariate data sets used to make predictions.",
+    "remaining": "These checks certify exact least-squares slope, intercept, forward prediction, and missing-input recovery on bivariate data; extrapolation limits stay teacher-reviewed; visual fitting of hand-drawn trend lines is not covered (no task; not teacher-reviewed).",
+    "bound": ["association"],
+    "examples": {
+      "find trend line": ["slope-fit"],
+      "predict from trend line": ["predict-temp"],
+      "solve backwards from trend line": ["missing-day"]
+    },
+    "rubric": {
+      "interpret linear trend": ["extrapolation-note"]
+    }
+  },
+  "§111.28(b)(7)(B)": {
+    "pack": "tx_111_28_b_7_B",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find total cylinder surface area",
+      "distinguish lateral vs total",
+      "compare prism and cylinder surface area",
+      "connect cylinder net"
+    ],
+    "action_specs": {
+      "find total cylinder surface area": {"action": "solid.cylinder_surface_area", "unit_dim": "2d", "assessment": "auto_checked"},
+      "distinguish lateral vs total": {"action": "solid.cylinder_surface_area", "unit_dim": "2d", "assessment": "auto_checked"},
+      "compare prism and cylinder surface area": {"action": "solid.compare_surface_area", "unit_dim": "2d", "assessment": "auto_checked"},
+      "connect cylinder net": {"action": "solid.net_explanation", "assessment": "rubric"}
+    },
+    "scope": "Total surface area of cylinders and rectangular prisms, and lateral area of cylinders (rubric); lateral area of prisms and triangular prisms are not covered.",
+    "remaining": "Partial coverage: these checks certify exact cylinder total surface area (check_cylinder_measure) and rectangular prism total surface area (check_box_surface_area) with lateral-vs-total contrast; triangular prism surface area has no dedicated proved checker yet, and net unfolding stays teacher-reviewed.",
+    "bound": ["solid"],
+    "examples": {
+      "find total cylinder surface area": ["cyl-total-sa"],
+      "distinguish lateral vs total": ["cyl-lateral-trap"],
+      "compare prism and cylinder surface area": ["prism-vs-cyl-compare"]
+    },
+    "rubric": {
+      "connect cylinder net": ["cyl-net-explain"]
+    }
+  },
+  "§111.28(b)(11)(B)": {
+    "pack": "tx_111_28_b_11_B",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "compute MAD",
+      "compare MAD",
+      "interpret MAD"
+    ],
+    "action_specs": {
+      "compute MAD": {"action": "stats.mad", "assessment": "auto_checked"},
+      "compare MAD": {"action": "stats.compare_measures", "assessment": "auto_checked"},
+      "interpret MAD": {"action": "stats.interpret_distribution", "assessment": "rubric"}
+    },
+    "scope": "Grade 8 mean absolute deviation (MAD) as a measure of average distance from the mean for data sets of at most 10 points.",
+    "remaining": "These checks certify exact MAD via proved check_mad and trap signed-deviation cancellation; plain-language spread interpretations stay teacher-reviewed.",
+    "bound": ["summary"],
+    "examples": {
+      "compute MAD": ["mad-even", "mad-sign-mistake"],
+      "compare MAD": ["mad-compare"]
+    },
+    "rubric": {
+      "interpret MAD": ["mad-meaning"]
+    }
+  },
+  "§111.28(b)(12)(E)": {
+    "pack": "tx_111_28_b_12_E",
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "compare payment methods",
+      "critique credit misconception",
+      "select payment method"
+    ],
+    "action_specs": {
+      "compare payment methods": {"action": "finance.qualitative_payment", "assessment": "rubric"},
+      "critique credit misconception": {"action": "finance.qualitative_payment", "assessment": "rubric"},
+      "select payment method": {"action": "finance.qualitative_payment", "assessment": "rubric"}
+    },
+    "scope": "Grade 8 personal financial literacy: identifying and explaining advantages and disadvantages of different payment methods.",
+    "remaining": "Qualitative personal financial literacy expectations are teacher-reviewed rubric evidence with contrasting criteria and zero fabricated automatic grades.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "compare payment methods": ["debit-vs-credit"],
+      "critique credit misconception": ["pay-in-full-myth"],
+      "select payment method": ["choose-method"]
+    }
+  },
+  "§111.31(d)(4)(A)": {
+    "pack": "tx_111_31_d_4_A",
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "disallow_actions": ["bivariate.correlation", "bivariate.trend_line"],
+    "requires": [
+      "construct scatterplot from raw data",
+      "describe linear association",
+      "identify nonlinear association",
+      "identify no association"
+    ],
+    "action_specs": {
+      "construct scatterplot from raw data": {"action": "bivariate.construct_scatterplot", "assessment": "rubric"},
+      "describe linear association": {"action": "bivariate.describe_linear", "assessment": "rubric"},
+      "identify nonlinear association": {"action": "bivariate.describe_nonlinear", "assessment": "rubric"},
+      "identify no association": {"action": "bivariate.describe_no_association", "assessment": "rubric"}
+    },
+    "scope": "Texas 2025 Middle School Advanced Mathematics (Grade 8): constructing scatterplots and describing linear, non-linear, and no association.",
+    "remaining": "Downgraded to rubric-only: constructing a scatterplot on labeled/scaled axes and classifying linear, non-linear, and no-association visual patterns require human review. Proved LSRL slope/residual helpers (association) do not certify graph construction or qualitative shape classification.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "construct scatterplot from raw data": ["construct-scatter"],
+      "describe linear association": ["linear-vs-none"],
+      "identify nonlinear association": ["nonlinear-mistake"],
+      "identify no association": ["no-assoc-cases"]
+    }
+  },
+  "§111.31(d)(5)(C)": {
+    "pack": "tx_111_31_d_5_C",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "solve real-world linear system",
+      "compare linear models via system",
+      "fix elimination mistake",
+      "classify system solution cases"
+    ],
+    "action_specs": {
+      "solve real-world linear system": {"action": "algebra.system_solve", "assessment": "auto_checked"},
+      "compare linear models via system": {"action": "algebra.system_solve", "assessment": "auto_checked"},
+      "fix elimination mistake": {"action": "algebra.system_solve", "assessment": "auto_checked"},
+      "classify system solution cases": {"action": "algebra.system_cases", "assessment": "rubric"}
+    },
+    "scope": "Texas 2025 Middle School Advanced Mathematics (Grade 8 Algebra I): solving systems of two linear equations in two variables for mathematical and real-world problems.",
+    "remaining": "These checks certify exact 2x2 unique linear system solutions with Matrix.inverse/Equation.meets across real-world and mathematical tasks; verifying solutions and classifying 1/0/infinitely-many intersection cases stay teacher-reviewed.",
+    "bound": ["system"],
+    "examples": {
+      "solve real-world linear system": ["tickets-system"],
+      "compare linear models via system": ["plan-compare"],
+      "fix elimination mistake": ["mistake-sign"]
+    },
+    "rubric": {
+      "classify system solution cases": ["check-both"]
+    }
+  },
+  "§111.31(d)(8)(A)": {
+    "pack": "tx_111_31_d_8_A",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "solve quadratic equations",
+      "compare solution methods"
+    ],
+    "action_specs": {
+      "solve quadratic equations": {"action": "algebra.quadratic_solve", "assessment": "auto_checked"},
+      "compare solution methods": {"action": "algebra.quadratic_compare_methods", "assessment": "rubric"}
+    },
+    "scope": "Texas 2025 Middle School Advanced Mathematics (Grade 8 Algebra I): solving quadratic equations with real solutions by factoring, square roots, completing the square, and the quadratic formula.",
+    "remaining": "These checks certify exact real root sets; the answer box grades only the final set. Carrying out a named method is not covered (no task); comparing methods is teacher-reviewed.",
+    "bound": ["quadratic"],
+    "examples": {
+      "solve quadratic equations": ["quad-factor", "quad-sqrt-trap", "quad-complete", "quad-formula"]
+    },
+    "rubric": {
+      "compare solution methods": ["quad-method-explain"]
+    }
+  },
+  "§111.31(d)(12)(E)": {
+    "pack": "tx_111_31_d_12_E",
+    "evidence_kind": "checked_unproved",
+    "coverage": "partial",
+    "disallow_actions": ["sequence.term_eval"],
+    "requires": [
+      "write arithmetic nth-term formula",
+      "write geometric nth-term formula",
+      "compare arithmetic and geometric formulas"
+    ],
+    "action_specs": {
+      "write arithmetic nth-term formula": {"action": "sequence.derive_nth_term_arithmetic", "assessment": "auto_checked"},
+      "write geometric nth-term formula": {"action": "sequence.derive_nth_term_geometric", "assessment": "auto_checked"},
+      "compare arithmetic and geometric formulas": {"action": "sequence.compare_growth", "assessment": "rubric"}
+    },
+    "scope": "Texas 2025 Middle School Advanced Mathematics (Grade 8 Algebra I): writing explicit nth-term formulas for arithmetic and geometric sequences from several given terms.",
+    "remaining": "Downgraded from proof-linked to engine-checked/graded unproved (bound=[]): math_engine.wasm (nthTerm) and math_grader.wasm execute and grade symbolic arithmetic and geometric nth-term formulas with algebraic equivalence, while Lean's check_arith_seq/check_geom_seq only prove numeric term evaluation and do not certify symbolic formula derivation. Comparing arithmetic vs geometric growth stays teacher-reviewed.",
+    "bound": [],
+    "examples": {
+      "write arithmetic nth-term formula": ["arith-formula"],
+      "write geometric nth-term formula": ["geom-formula", "geom-mistake"]
+    },
+    "rubric": {
+      "compare arithmetic and geometric formulas": ["seq-compare"]
+    }
+  },
+  "§111.26(b)(1)(A)": {
+    "pack": "tx_111_26_b_1_A",
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "model an everyday situation",
+      "evaluate assumptions",
+      "explain math in context"
+    ],
+    "action_specs": {
+      "model an everyday situation": {"action": "rubric.practice", "assessment": "rubric"},
+      "evaluate assumptions": {"action": "rubric.practice", "assessment": "rubric"},
+      "explain math in context": {"action": "rubric.practice", "assessment": "rubric"}
+    },
+    "scope": "Texas grade 6 mathematical process standard: applying mathematics to problems arising in everyday life, society, and the workplace.",
+    "remaining": "Texas mathematical process standards are catalog practices describing problem-solving habits; every task is teacher-reviewed rubric evidence with zero fabricated automatic grades.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "model an everyday situation": ["garden-budget"],
+      "evaluate assumptions": ["bus-estimate"],
+      "explain math in context": ["schedule-tradeoff"]
+    }
+  },
+  "§111.5(b)(6)(C)": {
+    "pack": "tx_111_5_b_6_C",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find rectangle area",
+      "compare rectangle areas",
+      "explain area as rows of unit squares"
+    ],
+    "action_specs": {
+      "find rectangle area": {
+        "action": "polygon.area",
+        "unit_dim": "2d",
+        "assessment": "auto_checked"
+      },
+      "compare rectangle areas": {
+        "action": "polygon.area",
+        "unit_dim": "2d",
+        "assessment": "auto_checked"
+      },
+      "explain area as rows of unit squares": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Texas 2025 Grade 3 TEKS §111.5(b)(6)(C): determining the area of rectangles with whole-number side lengths by relating multiplication to rows of unit squares.",
+    "remaining": "These checks certify exact whole-number rectangle areas and area comparisons via check_rect_area and Rational arithmetic; explaining the rows-of-unit-squares model stays teacher-reviewed, and composite figures or non-rectangular shapes are not covered.",
+    "bound": [
+      "area"
+    ],
+    "examples": {
+      "find rectangle area": [
+        "rect-area-direct",
+        "rect-area-mistake"
+      ],
+      "compare rectangle areas": [
+        "rect-area-compare"
+      ]
+    },
+    "rubric": {
+      "explain area as rows of unit squares": [
+        "area-rows-explain"
+      ]
+    }
+  },
+  "§111.39(c)(8)(A)": {
+    "pack": "tx_111_39_c_8_A",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "solve quadratic equations",
+      "execute factoring method",
+      "execute square root method",
+      "execute completing the square method",
+      "execute quadratic formula method",
+      "compare quadratic methods"
+    ],
+    "action_specs": {
+      "solve quadratic equations": {
+        "action": "algebra.quadratic_solve",
+        "assessment": "auto_checked"
+      },
+      "execute factoring method": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      },
+      "execute square root method": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      },
+      "execute completing the square method": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      },
+      "execute quadratic formula method": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      },
+      "compare quadratic methods": {
+        "action": "algebra.quadratic_compare_methods",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Texas 2025 Algebra I TEKS §111.39(c)(8)(A): solving quadratic equations having real solutions by factoring, taking square roots, completing the square, and applying the quadratic formula.",
+    "remaining": "Partial coverage: one auto-checked solve action certifies exact full real root sets via proved quadratic root checkers; the answer box grades only the final root set. Four separate open show-your-steps tasks provide teacher rubrics for executing factoring, square roots, completing the square, and the quadratic formula on concrete equations where the method is named, and a fifth open task compares when each method is most efficient. Selecting an unprompted method on an unlabeled equation, automated verification of method steps, and complex or nonreal roots are not covered.",
+    "bound": [
+      "quadratic"
+    ],
+    "examples": {
+      "solve quadratic equations": [
+        "a1-quad-factor",
+        "a1-quad-sqrt-trap",
+        "a1-quad-complete",
+        "a1-quad-formula"
+      ]
+    },
+    "rubric": {
+      "execute factoring method": [
+        "a1-quad-method-factor"
+      ],
+      "execute square root method": [
+        "a1-quad-method-sqrt"
+      ],
+      "execute completing the square method": [
+        "a1-quad-method-complete"
+      ],
+      "execute quadratic formula method": [
+        "a1-quad-method-formula"
+      ],
+      "compare quadratic methods": [
+        "a1-quad-method-explain"
+      ]
+    }
+  },
+  "§111.6(b)(5)(D)": {
+    "pack": "tx_111_6_b_5_D",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find rectangle area",
+      "find rectangle perimeter",
+      "compare rectangle areas",
+      "explain area and perimeter relationship"
+    ],
+    "action_specs": {
+      "find rectangle area": {
+        "action": "polygon.area",
+        "unit_dim": "2d",
+        "assessment": "auto_checked"
+      },
+      "find rectangle perimeter": {
+        "action": "geometry.perimeter",
+        "unit_dim": "1d",
+        "assessment": "auto_checked"
+      },
+      "compare rectangle areas": {
+        "action": "polygon.area",
+        "unit_dim": "2d",
+        "assessment": "auto_checked"
+      },
+      "explain area and perimeter relationship": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Texas 2025 Grade 4 TEKS §111.6(b)(5)(D): solving problems about perimeter and area of rectangles with whole-number dimensions.",
+    "remaining": "These checks certify exact whole-number rectangle areas (check_rect_area) and perimeters (check_perimeter); explaining why area uses square units and perimeter uses linear units stays teacher-reviewed, and missing-side or composite-shape problems are not covered.",
+    "bound": [
+      "area",
+      "perimeter"
+    ],
+    "examples": {
+      "find rectangle area": [
+        "g4-rect-area"
+      ],
+      "find rectangle perimeter": [
+        "g4-rect-perimeter"
+      ],
+      "compare rectangle areas": [
+        "g4-rect-compare"
+      ]
+    },
+    "rubric": {
+      "explain area and perimeter relationship": [
+        "g4-area-perimeter-explain"
+      ]
+    }
+  },
+  "§111.41(c)(11)(D)": {
+    "pack": "tx_111_41_c_11_D",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find cone volume",
+      "find sphere volume",
+      "compare solid volumes",
+      "explain volume formulas"
+    ],
+    "action_specs": {
+      "find cone volume": {
+        "action": "solid.cone_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "find sphere volume": {
+        "action": "solid.sphere_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "compare solid volumes": {
+        "action": "solid.compare_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "explain volume formulas": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Texas 2025 Geometry TEKS §111.41(c)(11)(D): applying exact volume formulas for cones, spheres, and cylinder-cone comparisons using appropriate units of measure.",
+    "remaining": "These checks certify exact cone and sphere volumes and cylinder-cone volume comparisons via check_cone_volume_pi, check_sphere_measure, and check_cylinder_measure; explaining formula relationships stays teacher-reviewed, and prisms, pyramids, composite figures, and standalone cylinder volume tasks are not covered.",
+    "bound": [
+      "solid"
+    ],
+    "examples": {
+      "find cone volume": [
+        "geom-cone-volume",
+        "geom-cone-mistake"
+      ],
+      "find sphere volume": [
+        "geom-sphere-volume"
+      ],
+      "compare solid volumes": [
+        "geom-compare-volume"
+      ]
+    },
+    "rubric": {
+      "explain volume formulas": [
+        "geom-volume-explain"
+      ]
+    }
+  },
+  "§111.47(c)(4)(E)": {
+    "pack": "tx_111_47_c_4_E",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "compute mean",
+      "compute median",
+      "compute exclusive IQR",
+      "compare summary measures",
+      "interpret summary statistics"
+    ],
+    "action_specs": {
+      "compute mean": {
+        "action": "stats.mean",
+        "assessment": "auto_checked"
+      },
+      "compute median": {
+        "action": "stats.median",
+        "assessment": "auto_checked"
+      },
+      "compute exclusive IQR": {
+        "action": "stats.iqr",
+        "convention": "exclusive",
+        "assessment": "auto_checked"
+      },
+      "compare summary measures": {
+        "action": "stats.compare_measures",
+        "convention": "exclusive",
+        "assessment": "auto_checked"
+      },
+      "interpret summary statistics": {
+        "action": "stats.interpret_distribution",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Texas 2025 Statistics TEKS §111.47(c)(4)(E): drawing meaning from summary statistics (mean, median, exclusive IQR, and their comparison) for a data set.",
+    "remaining": "Partial match: the standard's own action is comparing and contrasting meaningful information from summary statistics; the rubric tasks address that directly for center (outlier mean vs median) and spread (IQR/range contrast), while checked mean, median, exclusive IQR, and numeric IQR-difference problems certify the arithmetic beneath them via check_mean, check_sorted_median, check_quartiles, and check_difference. Standard deviation, box plots, other summary statistics, and graphical comparisons are not covered.",
+    "bound": [
+      "summary"
+    ],
+    "examples": {
+      "compute mean": [
+        "stats-mean"
+      ],
+      "compute median": [
+        "stats-median"
+      ],
+      "compute exclusive IQR": [
+        "stats-iqr"
+      ],
+      "compare summary measures": [
+        "stats-compare"
+      ]
+    },
+    "rubric": {
+      "interpret summary statistics": [
+        "stats-interpret",
+        "stats-spread-compare"
+      ]
+    }
+  },
+  "§111.39(c)(5)(A)": {
+    "pack": "tx_111_39_c_5_A",
+    "evidence_kind": "checked_unproved",
+    "coverage": "partial",
+    "requires": [
+      "solve multi-step linear equation",
+      "explain solving steps"
+    ],
+    "action_specs": {
+      "solve multi-step linear equation": {
+        "action": "algebra.linear_solve",
+        "assessment": "auto_checked"
+      },
+      "explain solving steps": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Texas 2025 Algebra I TEKS §111.39(c)(5)(A): solving linear equations in one variable, including distributive property and variables on both sides.",
+    "remaining": "Engine-checked and graded unproved (bound=[]): math_engine.wasm isolate executes and grades the final solution with algebraic equivalence, while linear.solve is a generated-lesson capability with no standalone free-check carrier in Lean; explaining the solution steps stays teacher-reviewed.",
+    "bound": [],
+    "examples": {
+      "solve multi-step linear equation": [
+        "lin-solve-direct",
+        "lin-solve-mistake"
+      ]
+    },
+    "rubric": {
+      "explain solving steps": [
+        "lin-solve-steps-explain"
+      ]
+    }
+  }
+}

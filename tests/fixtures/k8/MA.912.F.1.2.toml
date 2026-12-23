@@ -1,0 +1,87 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.1.2"]
+
+[title]
+en = "Evaluating functions and interpreting their outputs"
+
+# Evaluate a linear function in function notation.
+[[problem]]
+id = "evaluate-linear"
+level = "practice"
+form = "direct"
+answer = "23"
+given = { a = 4, b = 3, x = 5 }
+check = 'given.a * given.x + given.b'
+cross_check = 'given.a * (given.x + 1) - given.a + given.b'
+trap = 'given.a + given.x + given.b'
+text = { en = 'The function is \(f(x) = {given.a}x + {given.b}\). Find f({given.x}).' }
+work = { en = 'Substitute the input for x, multiply, then add.' }
+hints = { en = ['Replace x with 5.', 'Multiply 4 by 5.', 'Add 3 to the product.'] }
+solution = { en = ['Substituting gives 4(5) + 3 = 20 + 3.', 'The value is {}.'] }
+
+# Convert the input to the unit the function expects.
+[[problem]]
+id = "evaluate-unit"
+level = "practice"
+form = "missing"
+answer = "364"
+given = { a = 3, b = 4, h = 2, per = 60 }
+check = 'given.a * given.h * given.per + given.b'
+cross_check = 'given.a * (given.h * given.per) + given.b'
+trap = 'given.a * given.h + given.b'
+text = { en = 'The function \(f(m) = {given.a}m + {given.b}\) gives the cost in dollars for m minutes. There are {given.per} minutes in each hour. Find the cost for {given.h} hours. Fill in the blank: \(\square\) dollars.' }
+work = { en = 'Check which unit the function uses for its input, then evaluate.' }
+hints = { en = ['Each hour is 60 minutes.', '2 hours is 120 minutes.', 'Substitute 120 for m in 3m + 4.'] }
+solution = { en = ['2 hours is 120 minutes, and f(120) = 3(120) + 4 = 360 + 4.', 'The cost is {} dollars.'] }
+
+# Read a value from a table that defines a function.
+[[problem]]
+id = "table-value"
+level = "stretch"
+form = "mistake"
+answer = "11"
+given = { x1 = 1, y1 = 5, x2 = 2, y2 = 8, x3 = 3, y3 = 11 }
+figure = { table = [["x", "{given.x1}", "{given.x2}", "{given.x3}"], ["y", "{given.y1}", "{given.y2}", "{given.y3}"]], headers = "left" }
+check = '''
+let r = Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3]])
+if r.function() { r.outputs(given.x3)[0] } else { "not a function" }
+'''
+cross_check = 'if given.x3 == given.x1 { given.y1 } else { if given.x3 == given.x2 { given.y2 } else { given.y3 } }'
+trap = 'given.x3'
+text = { en = 'The table gives values of a function f. A student says f({given.x3}) = 3 because 3 is the input in the table. Find the correct value of f({given.x3}).' }
+work = { en = 'Find the input in the x-row and read the output below it in the y-row.' }
+hints = { en = ['Locate x = 3 in the first row.', 'Read the y-value directly below it.', 'The output is 11, not the input 3.'] }
+solution = { en = ['The input 3 appears in the x-row and the matching y-value is 11.', 'So f(3) = {}.'] }
+
+# Interpret an output in context.
+[[problem]]
+id = "interpret-output"
+level = "stretch"
+form = "direct"
+open = true
+check = 'keep("cost", 12 * 3 + 5)'
+text = { en = 'The function \(C(t) = 12t + 5\) gives the cost in dollars for renting a kayak for t hours. Find C(3) and explain what the output means in the context of the rental, including the units of both the input and the output.' }
+work = { en = 'Evaluate the function, then explain the input and output with their units.' }
+hints = { en = ['Substitute t = 3.', '12 times 3 is 36, and adding 5 gives 41.', 'The input is hours and the output is dollars.'] }
+look_for = { en = ['Computes C(3) = 12(3) + 5 = {kept.cost}.', 'Explains that {kept.cost} dollars is the total cost for 3 hours of rental.', 'Identifies 3 as the number of hours (input) and {kept.cost} as the cost in dollars (output).'] }
+
+# Interpret the sign of an output.
+[[problem]]
+id = "interpret-sign"
+level = "challenge"
+form = "cases"
+open = true
+check = '''
+keep("profit", 3 * 2 - 12)
+keep("loss", 12 - 3 * 2)
+'''
+text = { en = 'A function \(P(x) = 3x - 12\) models the profit in dollars after x items are sold. Evaluate P(2) and explain what the output and its sign mean for the business.' }
+work = { en = 'Evaluate the function, then interpret the sign with the context.' }
+hints = { en = ['Substitute x = 2 into 3x - 12.', '3(2) - 12 is negative.', 'A negative profit means the business has lost money so far.'] }
+look_for = { en = ['Computes P(2) = 3(2) - 12 = {kept.profit}.', 'Explains that {kept.profit} dollars means a loss of {kept.loss} dollars when 2 items are sold.', 'Says the negative output is meaningful because it shows the business has not yet covered its fixed cost, and interprets the sign in context.'] }

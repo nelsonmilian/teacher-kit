@@ -25,20 +25,20 @@ work = { en = 'Name the two tens it is between.' }
 hints = { en = ['65 is between 60 and 70.', '65 is halfway between them.', 'A number halfway rounds up.'] }
 solution = { en = ['{given.n} is halfway between 60 and 70.', 'Halfway rounds up, so it rounds to {}.'] }
 
-# A number below 5 rounds to 0.
+# Compare two rounded numbers, including one below 5 that rounds to 0.
 [[problem]]
 id = 'to-zero'
 level = 'practice'
 form = 'compare'
-answer = '0'
-given = { n = 3 }
-check = 'rounded(given.n, 10)'
-cross_check = 'floor(given.n / 10 + 1 / 2) * 10'
-trap = 'ceil(given.n / 10) * 10'
-text = { en = 'Which ten is {given.n} nearest: 0 or 10?' }
-work = { en = 'Show both tens on a number line.' }
-hints = { en = ['3 is between 0 and 10.', '3 is 3 away from 0.', '3 is 7 away from 10.'] }
-solution = { en = ['{given.n} is 3 away from 0 and 7 away from 10.', 'It is nearest {}.'] }
+answer = '10'
+given = { a = 3, b = 14 }
+check = 'rounded(given.b, 10) - rounded(given.a, 10)'
+cross_check = 'floor(given.b / 10 + 1 / 2) * 10 - floor(given.a / 10 + 1 / 2) * 10'
+trap = 'given.b - given.a'
+text = { en = 'Round {given.a} and {given.b} to the nearest ten. How much greater is the rounded value of {given.b} than the rounded value of {given.a}?' }
+work = { en = 'Round each number to the nearest ten on a number line, then compare them.' }
+hints = { en = ['{given.a} is between 0 and 10, and is closer to 0.', '{given.b} is between 10 and 20, and is closer to 10.', 'Subtract the smaller rounded ten from the larger rounded ten.'] }
+solution = { en = ['{given.a} rounds to 0 and {given.b} rounds to 10.', 'Comparing them gives \(10 - 0 = {}\).'] }
 
 # A number from 95 rounds to 100.
 [[problem]]

@@ -30,7 +30,7 @@ solution = { en = ["The first pick has 4 choices and the second has 3, so each o
 [[problem]]
 id = "together"
 level = "practice"
-form = "compare"
+form = "cases"
 answer = "10"
 given = { n = 5, k = 2 }
 check = "choose(given.n, given.k)"
@@ -46,7 +46,7 @@ solution = { en = ["With order there are 5 · 4 = 20 outcomes, and each pair is 
 [[problem]]
 id = "cards"
 level = "stretch"
-form = "backwards"
+form = "direct"
 answer = "6"
 given = { n = 3 }
 check = "factorial(given.n)"

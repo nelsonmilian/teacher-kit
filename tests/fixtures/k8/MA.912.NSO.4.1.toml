@@ -1,0 +1,78 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.4.1"]
+
+[title]
+en = "Organizing and working with data in matrices"
+
+[[problem]]
+id = "matrix-product"
+level = "practice"
+form = "direct"
+answer = "[[19, 22], [43, 50]]"
+check = 'Matrix([[1, 2], [3, 4]]).mul(Matrix([[5, 6], [7, 8]]))'
+cross_check = 'Matrix([[1 * 5 + 2 * 7, 1 * 6 + 2 * 8], [3 * 5 + 4 * 7, 3 * 6 + 4 * 8]])'
+trap = 'Matrix([[1 * 5 + 2 * 6, 1 * 7 + 2 * 8], [3 * 5 + 4 * 6, 3 * 7 + 4 * 8]])'
+text = { en = "Matrix A shows what two customers bought. Each row is a customer and each column is an item. Matrix B shows prices in dollars. Each row is an item and each column is a store. \\(A = \\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}\\) and \\(B = \\begin{bmatrix} 5 & 6 \\\\ 7 & 8 \\end{bmatrix}\\). Find AB, the total cost for each customer at each store." }
+work = { en = "Multiply each row of the first matrix by each column of the second." }
+hints = { en = ["Multiply row 1 of the first matrix by column 1 of the second.", "Multiply row 1 by column 2, then row 2 by each column.", "Write the product as a 2 by 2 matrix."] }
+solution = { en = ["Row 1 times column 1 is 1(5) + 2(7) = 19, and the other entries follow the same pattern.", "The product is {}."] }
+
+[[problem]]
+id = "row-totals"
+level = "practice"
+form = "missing"
+answer = "[[10], [8], [9]]"
+check = 'Matrix([[4, 6], [3, 5], [2, 7]]).mul(Matrix([[1], [1]]))'
+cross_check = 'Matrix([[4 + 6], [3 + 5], [2 + 7]])'
+trap = 'Matrix([[4 * 6], [3 * 5], [2 * 7]])'
+text = { en = "Each row is one student and each column is one month of books read. Multiply by the column of ones to find each student's total. Fill the blank: \\(\\begin{bmatrix} 4 & 6 \\\\ 3 & 5 \\\\ 2 & 7 \\end{bmatrix} \\begin{bmatrix} 1 \\\\ 1 \\end{bmatrix} = \\square\\)." }
+work = { en = "Multiply each row by the column of ones." }
+hints = { en = ["The product has 3 rows and 1 column.", "Row 1 gives 4(1) + 6(1).", "Do the same for rows 2 and 3."] }
+solution = { en = ["The totals are \\(4 + 6 = 10\\), \\(3 + 5 = 8\\) and \\(2 + 7 = 9\\).", "The product is {}."] }
+
+[[problem]]
+id = "sales-mistake"
+level = "stretch"
+form = "mistake"
+answer = "[[28], [26]]"
+check = 'Matrix([[2, 3], [4, 1]]).mul(Matrix([[5], [6]]))'
+cross_check = 'Matrix([[2 * 5 + 3 * 6], [4 * 5 + 1 * 6]])'
+trap = 'Matrix([[2 * 5 + 4 * 6], [3 * 5 + 1 * 6]])'
+text = { en = "Each row of \\(\\begin{bmatrix} 2 & 3 \\\\ 4 & 1 \\end{bmatrix}\\) is a day and each column is a kind of box sold. The boxes cost 5 and 6 dollars. A student multiplies each column by the prices by mistake and says the daily sales are \\(\\begin{bmatrix} 34 \\\\ 21 \\end{bmatrix}\\). Find the correct matrix of daily sales." }
+work = { en = "Multiply each day's row by the column of prices." }
+hints = { en = ["A row holds the boxes sold on one day.", "Day 1 is 2(5) + 3(6).", "Day 2 is 4(5) + 1(6)."] }
+solution = { en = ["Day 1 is \\(2(5) + 3(6) = 28\\) and day 2 is \\(4(5) + 1(6) = 26\\).", "The matrix is {}."] }
+
+[[problem]]
+id = "represent-table"
+level = "practice"
+form = "cases"
+open = true
+[problem.text]
+en = "A school records the number of books read by three students in two months: Ada 4 and 6, Ben 3 and 5, Cy 2 and 7. Organize the data in a matrix. Explain what each row and each column means."
+[problem.work]
+en = "Write a matrix for the data and explain the meaning of its rows and columns."
+[problem.hints]
+en = ["Put one student in each row.", "Put one month in each column.", "Write the entries in the order given and label the rows and columns."]
+[problem.look_for]
+en = ["Writes a 3 by 2 matrix with students as rows, or a 2 by 3 matrix with months as rows. Either is right.", "Says correctly what the rows and the columns of that matrix mean."]
+
+[[problem]]
+id = "data-manipulation"
+level = "stretch"
+form = "compare"
+open = true
+[problem.text]
+en = "Explain how to add two matrices of data and how to multiply a matrix of data by a scalar. State when the addition is allowed."
+[problem.work]
+en = "Explain the two operations and the dimension condition for matrix addition."
+[problem.hints]
+en = ["Addition combines matching entries.", "A scalar multiplies every entry.", "The two matrices must have the same dimensions to add them."]
+[problem.look_for]
+en = ["Explains that matrices can be added only when they have the same dimensions.", "Explains that a scalar multiplies every entry."]

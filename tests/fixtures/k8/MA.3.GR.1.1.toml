@@ -87,7 +87,7 @@ id = "draw-lines"
 level = "challenge"
 form = "direct"
 open = true
-text = { en = "Use a ruler or straight edge to draw a line segment, a ray and a line. Then draw two parallel lines and two perpendicular lines. Label each one." }
+text = { en = "Use a ruler or straight edge to draw a line segment, a ray and a line. Then draw two parallel lines and two perpendicular lines. Label each one with its name." }
 work = { en = "Draw them, then label each with its name." }
 hints = { en = ["A line segment has two end points.", "A ray has one end point and an arrowhead.", "Use the corner of a paper to make a square corner."] }
-look_for = { en = ["The segment has two end points, the ray has one end point and an arrowhead, and the line has arrowheads at both ends.", "The two parallel lines are straight and run the same way without meeting.", "The two perpendicular lines meet at a square corner, which the child may mark with a small square."] }
+look_for = { en = ["The segment has two end points, the ray has one end point and an arrowhead, and the line has arrowheads at both ends.", "The two parallel lines are straight and run the same way without meeting.", "The two perpendicular lines meet at a square corner, which the child may mark with a small square.", "Labels every drawing with its name: line segment, ray, line, parallel lines and perpendicular lines. A short name such as segment is fine."] }

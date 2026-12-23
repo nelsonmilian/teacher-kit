@@ -1031,6 +1031,34 @@ def _root_.Claims.checked_pyramid_volume : Prop :=
     ok = true → valid base_area ∧ valid height ∧ valid volume ∧
     0 < val base_area ∧ 0 < val height ∧ 3 * val volume = val base_area * val height
 
+/-- Circle π-coefficient certificate: `radius > 0`, all fractions valid, `circ_pi = 2 * radius`, and `area_pi = radius * radius`. From Mensuration.lean. -/
+def _root_.Claims.checked_circle_measure : Prop :=
+  ∀ {radius circ_pi area_pi : fraction.Ratio} {ok : Bool} (_ : mensuration.check_circle_measure radius circ_pi area_pi = .ok ok),
+    ok = true → valid radius ∧ valid circ_pi ∧ valid area_pi ∧ 0 < val radius ∧
+    val circ_pi = 2 * val radius ∧ val area_pi = val radius * val radius
+
+/-- Right-cylinder π-coefficient certificate: `radius > 0`, `height > 0`, all fractions valid, `vol_pi = radius^2 * height`, and `sa_pi = 2 * (radius^2 + radius * height)`. From Mensuration.lean. -/
+def _root_.Claims.checked_cylinder_measure : Prop :=
+  ∀ {radius height vol_pi sa_pi : fraction.Ratio} {ok : Bool} (_ : mensuration.check_cylinder_measure radius height vol_pi sa_pi = .ok ok),
+    ok = true → valid radius ∧ valid height ∧ valid vol_pi ∧ valid sa_pi ∧
+    0 < val radius ∧ 0 < val height ∧
+    val vol_pi = val radius * val radius * val height ∧
+    val sa_pi = 2 * (val radius * val radius + val radius * val height)
+
+/-- Right-cone volume π-coefficient certificate: `radius > 0`, `height > 0`, all fractions valid, and `3 * vol_pi = radius^2 * height`. From Mensuration.lean. -/
+def _root_.Claims.checked_cone_volume_pi : Prop :=
+  ∀ {radius height vol_pi : fraction.Ratio} {ok : Bool} (_ : mensuration.check_cone_volume_pi radius height vol_pi = .ok ok),
+    ok = true → valid radius ∧ valid height ∧ valid vol_pi ∧
+    0 < val radius ∧ 0 < val height ∧
+    3 * val vol_pi = val radius * val radius * val height
+
+/-- Sphere π-coefficient certificate: `radius > 0`, all fractions valid, `3 * vol_pi = 4 * radius^3`, and `sa_pi = 4 * radius^2`. From Mensuration.lean. -/
+def _root_.Claims.checked_sphere_measure : Prop :=
+  ∀ {radius vol_pi sa_pi : fraction.Ratio} {ok : Bool} (_ : mensuration.check_sphere_measure radius vol_pi sa_pi = .ok ok),
+    ok = true → valid radius ∧ valid vol_pi ∧ valid sa_pi ∧ 0 < val radius ∧
+    3 * val vol_pi = 4 * val radius * val radius * val radius ∧
+    val sa_pi = 4 * val radius * val radius
+
 end TeacherKit.Mensuration
 
 namespace TeacherKit.Shapes
@@ -1205,6 +1233,36 @@ def _root_.Claims.checked_perm_comb : Prop :=
     ok = true → k.val ≤ n.val ∧
     perm.val * Nat.factorial (n.val - k.val) = Nat.factorial n.val ∧
     comb.val * Nat.factorial k.val = perm.val
+
+/-- Mean absolute deviation certificate: `data` is nonempty, `mean`, `mad`, and all entries are valid, `data.length * val mean = ratioSum data`, and `data.length * val mad = absDevSum (val mean) data`. From Stats.lean. -/
+def _root_.Claims.checked_mad : Prop :=
+  ∀ {data : Slice fraction.Ratio} {mean mad : fraction.Ratio} {ok : Bool} (_ : stats.check_mad data mean mad = .ok ok),
+    ok = true → data.val ≠ [] ∧ valid mean ∧ valid mad ∧ (∀ x ∈ data.val, valid x) ∧
+    (data.val.length : ℚ) * val mean = ratioSum data.val ∧
+    (data.val.length : ℚ) * val mad = absDevSum (val mean) data.val
+
+/-- Sorted-slice quartiles and IQR certificate (both exclusive and inclusive halves): `sorted.length ≥ 2`, all values valid and sorted, `q2` is the full median, `q1` and `q3` are the lower and upper half medians, and `val iqr = val q3 - val q1`. From Stats.lean. -/
+def _root_.Claims.checked_quartiles : Prop :=
+  ∀ {sorted : Slice fraction.Ratio} {inclusive : Bool} {q1 q2 q3 iqr : fraction.Ratio} {ok : Bool} (_ : stats.check_quartiles sorted inclusive q1 q2 q3 iqr = .ok ok),
+    ok = true → 2 ≤ sorted.val.length ∧ valid q1 ∧ valid q2 ∧ valid q3 ∧ valid iqr ∧
+    (∀ x ∈ sorted.val, valid x) ∧ isSorted sorted.val ∧
+    isSliceMedian sorted.val 0 sorted.val.length (val q2) ∧
+    (let half := if inclusive then sorted.val.length - sorted.val.length / 2
+                 else sorted.val.length / 2
+     isSliceMedian sorted.val 0 half (val q1) ∧
+     isSliceMedian sorted.val (sorted.val.length - half) half (val q3)) ∧
+    val iqr = val q3 - val q1
+
+/-- Two-way contingency table cell certificate: positive totals, valid counts bounded by row, column, and grand totals, and exact joint, row-conditional, and column-conditional frequencies. From Stats.lean. -/
+def _root_.Claims.checked_two_way_cell : Prop :=
+  ∀ {cell row_total col_total grand_total : U128} {joint row_cond col_cond : fraction.Ratio} {ok : Bool} (_ : stats.check_two_way_cell cell row_total col_total grand_total joint row_cond col_cond = .ok ok),
+    ok = true → 0 < grand_total.val ∧ 0 < row_total.val ∧ 0 < col_total.val ∧
+    cell.val ≤ row_total.val ∧ row_total.val ≤ grand_total.val ∧
+    cell.val ≤ col_total.val ∧ col_total.val ≤ grand_total.val ∧
+    valid joint ∧ valid row_cond ∧ valid col_cond ∧
+    val joint = (cell.val : ℚ) / (grand_total.val : ℚ) ∧
+    val row_cond = (cell.val : ℚ) / (row_total.val : ℚ) ∧
+    val col_cond = (cell.val : ℚ) / (col_total.val : ℚ)
 
 end TeacherKit.Stats
 

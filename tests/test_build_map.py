@@ -225,3 +225,53 @@ def test_every_script_a_page_carries_parses():
     for script in sorted((ROOT / "web").glob("*.js")):
         done = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True)
         assert done.returncode == 0, f"{script.name}: {done.stderr.strip()}"
+
+
+def test_outline_reserves_authored_codes_keeps_hyphenated_courses_and_handles_minimal_entries():
+    assert lookup.band_name("Pre-Calculus") == "Pre-Calculus"
+    assert lookup.band_name("Pre-Calculus: 11-12") == "Pre-Calculus, grades 11 to 12"
+    assert lookup.band_name("9-12") == "high school"
+    assert lookup.band_name("K-2") == "grades K to 2"
+
+    partial = {
+        "schema_version": 1, "id": "test.partial-2026", "name": "Partial", "short_name": "Part",
+        "jurisdiction": "US-XX", "edition": "2026", "headings": {"standards": {"en": "Standards"}},
+        "source": {"document": "Doc", "url": "https://example.org/doc", "retrieved": "2026-12-19"},
+        "domains": [{"code": "D2", "name": "Geometry"}],
+        "clusters": [{"code": "C1", "name": "Lines", "domain": "Geometry", "levels": ["3"]}],
+        "entries": [
+            {"kind": "standard", "code": "A.1", "levels": ["3"], "domain": "Algebra", "text": "Solve equations."},
+            {"kind": "standard", "code": "G.1", "levels": ["3"], "domain": "Geometry", "cluster": "Lines", "text": "Name lines."},
+        ],
+    }
+    assert not lookup.catalog_problems(partial)
+    _, domains, clusters, rows = lookup.outline(lookup.Catalog(partial))
+    assert domains["D2"] == "Geometry" and "Algebra" in domains.values() and len(domains) == 2
+    assert clusters["C1"]["name"] == "Lines" and len(clusters) == 2
+    by_code = {r["code"]: r for r in rows}
+    assert by_code["G.1"]["domain"] == "D2" and by_code["G.1"]["cluster"] == "C1"
+    assert by_code["A.1"]["domain"] != "D2" and by_code["A.1"]["cluster"] != "C1"
+
+    # A valid entry with only code, kind and text gets a non-empty band/title so its card renders and opens.
+    minimal = {
+        "schema_version": 1, "id": "test.minimal-2026", "name": "Minimal", "short_name": "Min",
+        "jurisdiction": "US-XX", "edition": "2026", "headings": {"standards": {"en": "Standards"}},
+        "source": {"document": "Doc", "url": "https://example.org/doc", "retrieved": "2026-12-19"},
+        "entries": [{"kind": "standard", "code": "M-1/2%a", "text": "Minimal standard."}],
+    }
+    assert not lookup.catalog_problems(minimal)
+    for allow_text in (True, False):
+        minimal["text_on_pages"] = allow_text
+        found = build_map.framework(lookup.Catalog(minimal), {})
+        cid = found["benchmarks"][0]["standard"]
+        assert found["standards"][cid], (allow_text, found["standards"])
+        assert found["details"][cid]["key"] == "M-1/2%a"
+
+    # Stable card keys stay identical when a catalog's entry order changes.
+    ca_data = json.loads((lookup.STANDARDS / "us-ca.ccssm-2013.json").read_text(encoding="utf-8"))
+    normal = build_map.framework(lookup.Catalog(ca_data), {})
+    reversed_data = {**ca_data, "entries": list(reversed(ca_data["entries"]))}
+    reordered = build_map.framework(lookup.Catalog(reversed_data), {})
+    key_for = lambda fw, code: fw["details"][next(b["standard"] for b in fw["benchmarks"] if b["code"] == code)]["key"]
+    for code in ("K.CC.1", "A-APR.1", "4.NF.3.a"):
+        assert key_for(normal, code) == key_for(reordered, code), code

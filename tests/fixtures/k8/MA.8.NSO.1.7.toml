@@ -79,7 +79,7 @@ open = true
 text = { en = 'Show every step in evaluating \(\left(-\frac{1}{2}\right)^{2} + \sqrt{2^{3} + 8}\), naming the operation done at each step. Say how many steps you used and how you counted them.' }
 work = { en = "Write one line for each operation, in the order you do them." }
 hints = { en = ["Which parts have exponents?", "What is under the square root sign?", "When does the addition happen?"] }
-look_for = { en = ["Shows the power, the radicand, the root and the final sum in a sensible order, with the result of each step.", "States how steps were counted and keeps the expression within six steps.", "Reaches the correct value and accepts a different order of steps if the order is still valid."] }
+look_for = { en = ["Shows the power, the radicand, the root and the final sum in a sensible order, with the result of each step, and names the operation done at each one.", "Says how many steps there are and how they were counted. Any sensible way of counting is fine.", "Reaches the correct value and accepts a different order of steps if the order is still valid."] }
 
 [[problem]]
 id = "story"

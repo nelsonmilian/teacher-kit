@@ -133,7 +133,7 @@ level = "stretch"
 form = "backwards"
 open = true
 figure = { plane = [[-6, 6], [-6, 6]], points = [[4, 2, "P"]] }
-text = { en = 'Point P is at \((4, 2)\). Plot the point Q that is the reflection of P across the y-axis, and write the coordinates of Q. Then plot R, the reflection of P across the x-axis. How do the coordinates of each reflection compare with those of P?' }
+text = { en = 'Point P is at \((4, 2)\). Plot the point Q that is the reflection of P across the y-axis, and write the coordinates of Q. Then plot R, the reflection of P across the x-axis. For each reflection, which coordinate changes and which stays the same?' }
 work = { en = "Plot Q and R, then write each pair of coordinates." }
 hints = { en = ["The reflection is the same distance from the axis as P, on the other side.", "P is 4 to the right of the y-axis, so Q is 4 to the left of it.", "P is 2 above the x-axis, so R is 2 below it."] }
-look_for = { en = ["Q is plotted at (-4, 2) and R at (4, -2), each the same distance from the axis as P.", "Says that reflecting across the y-axis changes the sign of the x-coordinate only, and across the x-axis changes the sign of the y-coordinate only.", "Accepts a drawing, a table or a sentence that makes the same comparison."] }
+look_for = { en = ["Plots Q at (-4, 2) and R at (4, -2) and writes both pairs.", "Says what changes and what stays the same for each one: across the y-axis the x-coordinate changes sign and the y-coordinate stays, and across the x-axis it is the other way around."] }

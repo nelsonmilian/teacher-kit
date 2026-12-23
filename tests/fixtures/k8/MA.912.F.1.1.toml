@@ -1,0 +1,119 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.1.1"]
+
+[title]
+en = "Determining a function type from a table, graph or equation"
+
+# A table whose outputs change by the same amount for equal x-steps.
+[[problem]]
+id = "linear-table"
+level = "practice"
+form = "direct"
+answer = "linear"
+show_as = "text"
+given = { x1 = 1, y1 = 5, x2 = 3, y2 = 11, x3 = 5, y3 = 17, x4 = 7, y4 = 23 }
+figure = { table = [["x", "{given.x1}", "{given.x2}", "{given.x3}", "{given.x4}"], ["y", "{given.y1}", "{given.y2}", "{given.y3}", "{given.y4}"]], headers = "left" }
+check = '''
+let r = Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3], [given.x4, given.y4]])
+let a = avg_rate(given.x1, given.y1, given.x2, given.y2)
+let b = avg_rate(given.x2, given.y2, given.x3, given.y3)
+let c = avg_rate(given.x3, given.y3, given.x4, given.y4)
+if r.function() && a == b && b == c { "linear" } else { "other" }
+'''
+cross_check = 'if given.y2 - given.y1 == given.y3 - given.y2 && given.y3 - given.y2 == given.y4 - given.y3 && given.x2 - given.x1 == given.x3 - given.x2 { "linear" } else { "other" }'
+trap = 'if given.y1 < given.y2 && given.y2 < given.y3 && given.y3 < given.y4 { "exponential" } else { "linear" }'
+text = { en = 'The table shows values of a function. Could the table represent a linear, quadratic or exponential function? Answer linear, quadratic or exponential.' }
+work = { en = 'Check whether the outputs change by the same amount for each equal step in x.' }
+hints = { en = ['Find the change in y from one column to the next.', 'Compare those changes with the change in x.', 'Do the rates of change stay the same?'] }
+solution = { en = ['Each step of 2 in x changes y by 6, so the rate of change is 3 every time.', 'The table could represent a {} function.'] }
+
+# A table with constant second differences.
+[[problem]]
+id = "quadratic-table"
+level = "practice"
+form = "mistake"
+answer = "quadratic"
+show_as = "text"
+given = { x1 = 0, y1 = 1, x2 = 1, y2 = 4, x3 = 2, y3 = 9, x4 = 3, y4 = 16 }
+figure = { table = [["x", "{given.x1}", "{given.x2}", "{given.x3}", "{given.x4}"], ["y", "{given.y1}", "{given.y2}", "{given.y3}", "{given.y4}"]], headers = "left" }
+check = '''
+let r = Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3], [given.x4, given.y4]])
+let r1 = avg_rate(given.x1, given.y1, given.x2, given.y2)
+let r2 = avg_rate(given.x2, given.y2, given.x3, given.y3)
+let r3 = avg_rate(given.x3, given.y3, given.x4, given.y4)
+if r.function() && r1 != r2 && r2 - r1 == r3 - r2 { "quadratic" } else { "other" }
+'''
+cross_check = 'if given.y3 - 2 * given.y2 + given.y1 == given.y4 - 2 * given.y3 + given.y2 && given.y2 - given.y1 != given.y3 - given.y2 { "quadratic" } else { "other" }'
+trap = 'if given.y1 < given.y2 && given.y2 < given.y3 && given.y3 < given.y4 { "exponential" } else { "linear" }'
+text = { en = 'A student claims the table is exponential because the outputs keep increasing. What type of function could the table represent? Answer linear, quadratic or exponential.' }
+work = { en = 'Compare the first differences and the second differences of the outputs.' }
+hints = { en = ['Find how much y changes from column to column.', 'The first differences are 3, 5 and 7.', 'Those differences increase by 2 each time, so the second differences are constant.'] }
+solution = { en = ['The first differences are not constant, but the second differences are both 2.', 'The table could represent a {} function.'] }
+
+# A table with a constant ratio between outputs.
+[[problem]]
+id = "exponential-table"
+level = "stretch"
+form = "missing"
+answer = "exponential"
+show_as = "text"
+given = { x1 = 0, y1 = 2, x2 = 1, y2 = 6, x3 = 2, y3 = 18, x4 = 3, y4 = 54 }
+figure = { table = [["x", "{given.x1}", "{given.x2}", "{given.x3}", "{given.x4}"], ["y", "{given.y1}", "{given.y2}", "{given.y3}", "{given.y4}"]], headers = "left" }
+check = '''
+let r1 = avg_rate(given.x1, given.y1, given.x2, given.y2)
+let r2 = avg_rate(given.x2, given.y2, given.x3, given.y3)
+let r3 = avg_rate(given.x3, given.y3, given.x4, given.y4)
+if r1 != r2 && r2 != r3 && given.y2 * given.y2 == given.y1 * given.y3 && given.y3 * given.y3 == given.y2 * given.y4 { "exponential" } else { "other" }
+'''
+cross_check = 'if given.y2 / given.y1 == given.y3 / given.y2 && given.y3 / given.y2 == given.y4 / given.y3 { "exponential" } else { "other" }'
+trap = 'if given.y1 < given.y2 { "linear" } else { "exponential" }'
+text = { en = 'The table shows values of a function. Fill in the blank with the type of function the table could represent, linear, quadratic or exponential: \(\square\).' }
+work = { en = 'Check whether the outputs change by a constant factor or by a constant difference.' }
+hints = { en = ['Divide each output by the one before it.', '6 divided by 2 is 3, 18 divided by 6 is 3, and 54 divided by 18 is 3.', 'A constant ratio between outputs is the mark of an exponential function.'] }
+solution = { en = ['Each output is 3 times the one before, so the ratios are constant while the differences are not.', 'The table could represent an {} function.'] }
+
+# A reader judges a graph's shape.
+[[problem]]
+id = "graph-type"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-3, 3], [-1, 9]], curves = [{ fn = "x^2" }], step = [1, 1], axes = ["x", "y"] }
+text = { en = 'The graph shows a function. Name the type of function it could represent, linear, quadratic or exponential, and explain how the shape of the graph tells you. State one feature you can read from the graph that supports your answer.' }
+work = { en = 'Describe the shape of the graph, then connect it to a function family and one feature.' }
+hints = { en = ['Is the graph a straight line, a U-shaped curve or a curve with a horizontal asymptote?', 'The graph has a lowest point and is symmetric about the vertical axis.', 'A U-shaped graph with a vertex is quadratic.'] }
+look_for = { en = ['Names the function as quadratic because the graph is a U-shaped curve, not a straight line or a smooth exponential curve.', 'Points to a feature such as the vertex at (0, 0) or the symmetry about the y-axis.', 'Explains that the graph is not linear because it is not a straight line and not exponential because it does not approach a horizontal asymptote with a constant ratio.'] }
+
+# A reader judges a finite table's limits.
+[[problem]]
+id = "table-limits"
+level = "challenge"
+form = "most"
+open = true
+given = { y0 = 1, y1 = 2, y2 = 4 }
+figure = { table = [["x", "0", "1", "2"], ["y", "{given.y0}", "{given.y1}", "{given.y2}"]], headers = "left" }
+check = '''
+keep("exp", 2 ^ 3)
+keep("quad", (3 ^ 2 + 3 + 2) / 2)
+'''
+text = { en = 'Show that both \(y = 2^x\) and \(y = \frac{1}{2}x^2 + \frac{1}{2}x + 1\) fit this table. Find the value of each function at x = 3. What do your results say about the types of function this table could represent? Which type can it not represent?' }
+work = { en = 'Test each rule at every input in the table, then at x = 3.' }
+hints = { en = ['Substitute x = 0, 1 and 2 in each rule.', 'At x = 3 the two rules give different values.', 'Compare the changes in y to test for a linear function.'] }
+look_for = { en = ['Shows that both rules give {given.y0}, {given.y1} and {given.y2} at x = 0, 1 and 2.', 'Finds {kept.exp} for the exponential function and {kept.quad} for the quadratic function at x = 3.', 'Concludes that the table could represent either type, because three points do not settle it, but not a linear function, because the changes in y are not equal.'] }
+
+# A reader judges equations of parent functions.
+[[problem]]
+id = "equation-family"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = 'The equations \(y = -|x - 2| + 3\), \(y = 2^x\) and \(y = x^3 - 1\) each define a function. Identify the parent function type of each and explain how its equation shows the translations or reflections from the parent function.' }
+work = { en = 'Match each equation to a parent function, then describe the shifts and reflections.' }
+hints = { en = ['The absolute value bars show a V-shaped parent function.', 'A constant base raised to x is an exponential function.', 'The cube on x shows a cubic parent function.'] }
+look_for = { en = ['Identifies the first equation as an absolute value function reflected over the x-axis, shifted right 2 and up 3.', 'Identifies the second equation as an exponential growth function with base 2.', 'Identifies the third equation as a cubic function shifted down 1.'] }

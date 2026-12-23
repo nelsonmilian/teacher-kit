@@ -331,6 +331,10 @@ struct Proof {
     // A sine or a cosine of twice an angle stays as it is written, for counting terms: cos 2x is one term there, and
     // 1 − 2 sin²x is two.
     whole_angles: bool,
+    // Allow redundant + 0 or 1 * x terms in pure-algebra student grading so form checkers can report form feedback.
+    allow_trivial_terms: bool,
+    // Settle constant trig signs inside |...| and ln(...) via certified interval bounds (student grading).
+    settle_const_abs: bool,
 }
 
 impl Proof {
@@ -347,6 +351,56 @@ impl Proof {
             .checked_sub(FIRST)
             .and_then(|i| self.atoms.get(i as usize))
             .map(|(op, arg)| (op.as_str(), arg))
+    }
+
+    /// Certified sign (+1 or -1) of a constant trig atom `sin(c)` or `cos(c)` using exact pi bounds.
+    fn const_atom_sign(&self, ch: char) -> Option<i8> {
+        if !self.settle_const_abs {
+            return None;
+        }
+        let (op, arg) = self.atom_of(ch)?;
+        if !matches!(op, "sin" | "cos") {
+            return None;
+        }
+        let c = scalar(arg)?;
+        let (lo, hi) = c.bounds(30)?;
+        let (pi_lo, pi_hi) = crate::approx::pi_bounds(30);
+        let two = Q::from_i64(2);
+        let h_lo = pi_lo.checked_div(&two).ok()?;
+        let h_hi = pi_hi.checked_div(&two).ok()?;
+        let (q_lo, q_hi) = if !lo.is_negative() {
+            (
+                floor_i64(&lo.checked_div(&h_hi).ok()?)?,
+                floor_i64(&hi.checked_div(&h_lo).ok()?)?,
+            )
+        } else if hi <= Q::zero() {
+            (
+                floor_i64(&lo.checked_div(&h_lo).ok()?)?,
+                floor_i64(&hi.checked_div(&h_hi).ok()?)?,
+            )
+        } else {
+            return None;
+        };
+        if q_lo != q_hi {
+            return None;
+        }
+        let q = q_lo;
+        let q_rat = Q::from_i64(q);
+        let q1_rat = Q::from_i64(q + 1);
+        let strictly_inside = if q >= 0 {
+            lo > q_rat * h_hi && hi < q1_rat * h_lo
+        } else {
+            lo > q_rat * h_lo && hi < q1_rat * h_hi
+        };
+        if !strictly_inside {
+            return None;
+        }
+        let quad = q.rem_euclid(4);
+        match op {
+            "sin" => Some(if quad == 0 || quad == 1 { 1 } else { -1 }),
+            "cos" => Some(if quad == 0 || quad == 3 { 1 } else { -1 }),
+            _ => None,
+        }
     }
 
     fn atom_single_char(&self, a: &A) -> Option<char> {
@@ -480,7 +534,7 @@ impl Proof {
         let (Some((top, above)), Some((bottom, below))) = (unit.top.terms().next(), unit.bottom.terms().next()) else {
             return Ok(None);
         };
-        let negative = above.sign()?.is_lt() != below.sign()?.is_lt();
+        let mut negative = above.sign()?.is_lt() != below.sign()?.is_lt();
         let mut powers: std::collections::BTreeMap<char, i64> = std::collections::BTreeMap::new();
         for c in top.chars() {
             *powers.entry(c).or_default() += 1;
@@ -490,23 +544,33 @@ impl Proof {
         }
         self.record_hole_terms(unit.top.clone(), 0)?;
         self.record_hole_terms(unit.bottom.clone(), 0)?;
-        let mut sign = Terms::number(Exact::rational(if negative { -Q::one() } else { Q::one() }));
+        let mut sign_poly = Terms::number(Exact::rational(Q::one()));
         let mut out = number(0);
         for (c, e) in powers {
             if e == 0 {
+                continue;
+            }
+            if let Some(atom_sign) = self.const_atom_sign(c) {
+                if atom_sign < 0 && e % 2 != 0 {
+                    negative = !negative;
+                }
+                let size = if atom_sign > 0 { name(c) } else { name(c).neg() };
+                let log = self.symbol("ln", &size)?;
+                out = out.combine("+", name(log).combine("*", number(e))?)?;
                 continue;
             }
             let size = if self.never_negative(c) {
                 name(c)
             } else {
                 if e % 2 != 0 {
-                    sign = sign.mul(&Terms::variable(c))?;
+                    sign_poly = sign_poly.mul(&Terms::variable(c))?;
                 }
                 self.abs(name(c))?
             };
             let log = self.symbol("ln", &size)?;
             out = out.combine("+", name(log).combine("*", number(e))?)?;
         }
+        let sign = if negative { sign_poly.neg() } else { sign_poly };
         if sign.degree() > 0 {
             let guard = self.symbol("positive", &A::polynomial(sign))?;
             self.domain.guards.insert(guard);
@@ -609,11 +673,20 @@ impl Proof {
             let bot = self.abs(A::polynomial(arg.bottom.clone()))?;
             return top.combine("/", bot);
         }
-        // Already nonnegative atom?
+        // Already nonnegative atom, odd root (|root_n(u)| == root_n(|u|)), or constant trig atom with certified sign?
         if let Some(ch) = self.atom_single_char(&arg) {
-            if let Some((op, _)) = self.atom_of(ch) {
-                if op == "abs" || op == "exp" || is_even_root_op(op) {
+            if let Some(atom_sign) = self.const_atom_sign(ch) {
+                return Ok(if atom_sign > 0 { arg } else { arg.neg() });
+            }
+            if let Some((op, inner)) = self.atom_of(ch).map(|(o, a)| (o.to_string(), a.clone())) {
+                if op == "abs" || op == "exp" || is_even_root_op(&op) {
                     return Ok(arg);
+                }
+                if let Some(n) = parse_root_op(&op) {
+                    if n % 2 == 1 {
+                        let inner_abs = self.abs(inner)?;
+                        return self.root(inner_abs, n);
+                    }
                 }
             }
         }
@@ -668,7 +741,7 @@ impl Proof {
                 return Ok(outside);
             }
         }
-        // Check if unit is always nonnegative (e.g. x^2 + 1) or an exact power u^k.
+        // Check if unit is always nonnegative (e.g. x^2 + 1), an exact power u^k, or factorable over Q (|x^2-1| = |x-1||x+1|).
         if unit.bottom.degree() == 0 {
             if is_always_nonneg_univariate(&unit.top) {
                 return constant(abs_scale).combine("*", unit);
@@ -681,6 +754,27 @@ impl Proof {
                     self.abs(base_a)?.pow(k as i32)?
                 };
                 return constant(abs_scale).combine("*", out);
+            }
+            if self.settle_const_abs && unit.top.degree() >= 2 && unit.top.degree() <= 8 {
+                if let Some(sp) = unit.top.rational() {
+                    if let Ok(f) = crate::Factored::of(sp, false) {
+                        let (front, factors) = f.parts();
+                        if factors.len() > 1 || factors.iter().any(|(_, k)| *k > 1) {
+                            let front_abs = if front.is_negative() { -front.clone() } else { front.clone() };
+                            let mut out = constant(abs_scale).combine("*", constant(Exact::rational(front_abs)))?;
+                            for (fac, k) in factors {
+                                let fac_a = A::polynomial(Terms::from_sparse(fac));
+                                let piece = if *k % 2 == 0 {
+                                    fac_a.pow(*k as i32)?
+                                } else {
+                                    self.abs(fac_a)?.pow(*k as i32)?
+                                };
+                                out = out.combine("*", piece)?;
+                            }
+                            return Ok(out);
+                        }
+                    }
+                }
             }
         }
         let symbol = self.symbol("abs", &unit)?;
@@ -737,18 +831,31 @@ impl Proof {
                 return Ok(out);
             }
         }
-        // An even root of a fraction is the root above over the root below where one of them is never below zero:
-        // √(2E/m) is √(2E)/√m where m is said to be above zero. Elsewhere it stays one root, which has a value where
-        // both are below zero.
-        if even
-            && unit.bottom.degree() > 0
-            && (declared_monomial(&unit.bottom).is_some()
+        // An even root of a fraction is the root above over the root below where one of them has a known sign:
+        // √(2E/m) is √(2E)/√m where m is said to be above zero, √(c/B) is √c/√B (c > 0) or √(-c)/√(-B) (c < 0).
+        if even && unit.bottom.degree() > 0 {
+            if unit.top.degree() == 0 && unit.top.count() == 1 {
+                let c = unit.top.leading();
+                if let Ok(ord) = c.sign() {
+                    if ord.is_gt() {
+                        let above = self.root(constant(c), n)?;
+                        let below = self.root(A::polynomial(unit.bottom.clone()), n)?;
+                        return constant(scale_root).combine("*", above)?.combine("/", below);
+                    } else if ord.is_lt() {
+                        let above = self.root(constant(c.neg()), n)?;
+                        let below = self.root(A::polynomial(unit.bottom.clone().neg()), n)?;
+                        return constant(scale_root).combine("*", above)?.combine("/", below);
+                    }
+                }
+            }
+            if declared_monomial(&unit.bottom).is_some()
                 || is_always_nonneg_univariate(&unit.bottom)
-                || declared_monomial(&unit.top).is_some())
-        {
-            let above = self.root(A::polynomial(unit.top.clone()), n)?;
-            let below = self.root(A::polynomial(unit.bottom.clone()), n)?;
-            return constant(scale_root).combine("*", above)?.combine("/", below);
+                || declared_monomial(&unit.top).is_some()
+            {
+                let above = self.root(A::polynomial(unit.top.clone()), n)?;
+                let below = self.root(A::polynomial(unit.bottom.clone()), n)?;
+                return constant(scale_root).combine("*", above)?.combine("/", below);
+            }
         }
         // An odd root of a product is the product of the roots for every real number, so each factor has one root
         // however the product was written: the cube root of 2x(x + 2)^2 is ∛2 · ∛x · (∛(x + 2))^2. An even root of a
@@ -1013,8 +1120,19 @@ impl Proof {
                         return Err(bad());
                     }
                 }
+                if op == "acos" {
+                    // Canonicalize arccos(u) = π/2 - arcsin(u) on [-1, 1] so antiderivatives
+                    // like -arccos(x) + C and arcsin(x) + C differ by a constant.
+                    let symbol = self.symbol("asin", &arg)?;
+                    self.domain.guards.insert(symbol);
+                    let half_pi = constant(Exact::from_value(&Value::Pi(crate::trig::PiExpr {
+                        rational: Q::zero(),
+                        pi_coeff: Q::from_ratio(1, 2)?,
+                    }))?);
+                    return half_pi.combine("-", name(symbol));
+                }
                 let symbol = self.symbol(op, &arg)?;
-                if matches!(op, "asin" | "acos") {
+                if op == "asin" {
                     self.domain.guards.insert(symbol);
                 }
                 Ok(name(symbol))
@@ -1064,6 +1182,13 @@ impl Proof {
                             }
                             std::cmp::Ordering::Equal => {}
                         }
+                    }
+                    // Variable base with non-rational exponent: in student grading, rewrite a^b = exp(b * ln(a))
+                    // so x^x == e^{x ln x} while keeping the exact positivity domain guard ln(a) (so x^{2x} != (x^2)^x).
+                    if self.settle_const_abs && (a.top.degree() > 0 || a.bottom.degree() > 0) {
+                        let ln_a = self.ln(a)?;
+                        let prod = b.combine("*", ln_a)?;
+                        return self.exp(prod);
                     }
                     // Variable or zero base: keep the entire power opaque with its guard.
                     let base = self.symbol("base", &a)?;
@@ -1156,7 +1281,9 @@ impl Proof {
                 let sum = matches!(v, Shape::Sum(_));
                 let mut out = number(if sum { 0 } else { 1 });
                 for part in xs {
-                    if matches!(part,Shape::Number(q) if q.is_zero() || (!sum && *q==Q::one())) {
+                    if !self.allow_trivial_terms
+                        && matches!(part, Shape::Number(q) if q.is_zero() || (!sum && *q == Q::one()))
+                    {
                         return Err(bad());
                     }
                     let rhs = self.read(part)?;
@@ -1404,6 +1531,97 @@ impl Proof {
         Ok(sums.iter().all(|(_, _, n)| n.is_zero()))
     }
 
+    fn compare_shapes(mut self, left: &Shape, right: &Shape, euler_e: bool) -> Result<bool> {
+        let mut left_vars = BTreeSet::new();
+        let mut right_vars = BTreeSet::new();
+        left.collect_letters(&mut left_vars, euler_e);
+        right.collect_letters(&mut right_vars, euler_e);
+        if !right_vars.is_subset(&left_vars) {
+            return Ok(false);
+        }
+        self.names = left_vars;
+        let a = self.read(left)?;
+        self.record_domain(&a)?;
+        let domain = std::mem::take(&mut self.domain);
+        let b = self.read(right)?;
+        self.record_domain(&b)?;
+        if !domain.agrees(&self.domain) {
+            return Ok(false);
+        }
+        let guards = domain.guards;
+        if self.primitive {
+            let delta = a.combine("-", b)?;
+            self.primitive = delta.bottom.degree() == 0;
+            return self.vanishes(delta.top, &guards);
+        }
+        let p = a.top.mul(&b.bottom)?.add(&b.top.mul(&a.bottom)?.neg())?;
+        self.vanishes(p, &guards)
+    }
+
+    fn proportional_terms(&mut self, l: &Terms, r: &Terms, guards: &BTreeSet<char>) -> Result<Option<Exact>> {
+        if l.count() == 0 || r.count() == 0 {
+            return Ok(None);
+        }
+        let c = l.leading().div(&r.leading())?;
+        if c.is_zero() {
+            return Ok(None);
+        }
+        let diff = l.add(&r.mul(&Terms::number(c.clone()))?.neg())?;
+        if self.vanishes(diff, guards)? {
+            Ok(Some(c))
+        } else {
+            Ok(None)
+        }
+    }
+
+    fn compare_relations(
+        mut self,
+        al: &Shape,
+        ar: &Shape,
+        bl: &Shape,
+        br: &Shape,
+        op: &str,
+        euler_e: bool,
+    ) -> Result<bool> {
+        let mut left_vars = BTreeSet::new();
+        let mut right_vars = BTreeSet::new();
+        al.collect_letters(&mut left_vars, euler_e);
+        ar.collect_letters(&mut left_vars, euler_e);
+        bl.collect_letters(&mut right_vars, euler_e);
+        br.collect_letters(&mut right_vars, euler_e);
+        if !right_vars.is_subset(&left_vars) {
+            return Ok(false);
+        }
+        self.names = left_vars.clone();
+        let a = self.read(al)?.combine("-", self.read(ar)?)?;
+        self.record_domain(&a)?;
+        let domain = std::mem::take(&mut self.domain);
+        let b = self.read(bl)?.combine("-", self.read(br)?)?;
+        self.record_domain(&b)?;
+        if !domain.agrees(&self.domain) {
+            return Ok(false);
+        }
+        let guards = domain.guards;
+        let l = a.top.mul(&b.bottom)?;
+        let r = b.top.mul(&a.bottom)?;
+        if l.count() == 0 {
+            return Ok(r.count() == 0 && left_vars == right_vars);
+        }
+        if r.count() == 0 {
+            return Ok(false);
+        }
+        if op == "=" {
+            if self.proportional_terms(&a.top, &b.top, &guards)?.is_some() {
+                return Ok(true);
+            }
+            return Ok(self.proportional_terms(&l, &r, &guards)?.is_some());
+        }
+        let Some(scale) = self.proportional_terms(&l, &r, &guards)? else {
+            return Ok(false);
+        };
+        Ok(scale.sign()?.is_gt())
+    }
+
     fn compare(mut self, left: &Value, right: Either<'_>) -> Result<bool> {
         let a = self.value(left)?;
         if self
@@ -1451,6 +1669,89 @@ pub fn same_functions(a: &Value, b: &Value) -> bool {
     Proof::default()
         .compare(a, Either::Value(b))
         .unwrap_or(false)
+}
+/// Exact domain-aware comparison of two written symbolic expressions without requiring simplified key form.
+/// Returns None if either expression cannot be parsed into the symbolic grammar.
+pub fn same_symbolic_texts(a: &str, b: &str, up_to_constant: bool) -> Option<bool> {
+    same_symbolic_texts_opts(a, b, up_to_constant, true, false)
+}
+/// Configurable exact domain-aware symbolic comparison between key `a` and student expression `b`.
+pub fn same_symbolic_texts_opts(
+    a: &str,
+    b: &str,
+    up_to_constant: bool,
+    euler_e: bool,
+    allow_trivial_terms: bool,
+) -> Option<bool> {
+    let sa = parse_with(a, true, true)?;
+    let sb = parse_with(b, true, true)?;
+    Some(
+        Proof {
+            primitive: up_to_constant,
+            allow_trivial_terms,
+            settle_const_abs: true,
+            ..Proof::default()
+        }
+        .compare_shapes(&sa, &sb, euler_e)
+        .unwrap_or(false),
+    )
+}
+/// Exact domain-aware comparison of two equations or inequalities (`=`, `<`, `>`, `<=`, `>=`, `≤`, `≥`).
+pub fn same_symbolic_relation(
+    a_left: &str,
+    a_op: &str,
+    a_right: &str,
+    b_left: &str,
+    b_op: &str,
+    b_right: &str,
+    euler_e: bool,
+) -> Option<bool> {
+    fn norm<'a>(l: &'a str, op: &'a str, r: &'a str) -> Option<(&'a str, &'static str, &'a str)> {
+        match op {
+            "=" => Some((l, "=", r)),
+            "<" => Some((l, "<", r)),
+            ">" => Some((r, "<", l)),
+            "≤" | "<=" => Some((l, "≤", r)),
+            "≥" | ">=" => Some((r, "≤", l)),
+            _ => None,
+        }
+    }
+    let (al_s, op_a, ar_s) = norm(a_left, a_op, a_right)?;
+    let (bl_s, op_b, br_s) = norm(b_left, b_op, b_right)?;
+    if op_a != op_b {
+        return Some(false);
+    }
+    let al = parse_with(al_s, true, true)?;
+    let ar = parse_with(ar_s, true, true)?;
+    let bl = parse_with(bl_s, true, true)?;
+    let br = parse_with(br_s, true, true)?;
+    Some(
+        Proof {
+            allow_trivial_terms: !euler_e,
+            settle_const_abs: true,
+            ..Proof::default()
+        }
+        .compare_relations(&al, &ar, &bl, &br, op_a, euler_e)
+        .unwrap_or(false),
+    )
+}
+/// Exact domain-aware comparison of a computed Value against a written student expression without requiring
+/// simplified key form.
+pub fn same_symbolic_value(v: &Value, text: &str, up_to_constant: bool) -> Option<bool> {
+    let shape = parse_with(text, true, true)?;
+    Some(
+        Proof {
+            primitive: up_to_constant,
+            allow_trivial_terms: matches!(
+                v,
+                Value::Poly(_) | Value::Multi(_) | Value::Fraction(_) | Value::Algebraic(_)
+            ),
+            settle_const_abs: true,
+            ..Proof::default()
+        }
+        .compare(v, Either::Shape(&shape))
+        .unwrap_or(false),
+    )
 }
 pub(crate) fn matches_function(v: &Value, text: &str) -> bool {
     let Some(shape) = parse_with(text, true, true) else {

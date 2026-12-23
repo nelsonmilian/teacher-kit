@@ -42,7 +42,7 @@ solution = { en = ['Take 3 green frogs away from 8.', 'The {} blue frogs stay.']
 [[problem]]
 id = 'join'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = '3 + 5'
 show_as = 'math'
 check = 'Sum(figure.objects[0], figure.objects[1])'

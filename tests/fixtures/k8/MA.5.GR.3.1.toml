@@ -58,7 +58,7 @@ solution = { en = ['The first layer holds 10 cubes and each new layer holds 10 m
 [[problem]]
 id = 'one-high'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = '18'
 given = { l = 6, w = 3, h = 1 }
 check = 'prism_volume(rect_area(given.l, given.w), given.h)'

@@ -1,0 +1,113 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.3.5"]
+
+[title]
+en = "Solving problems with categorical data"
+
+# Find a total from a share.
+[[problem]]
+id = "race-total"
+level = "practice"
+form = "backwards"
+answer = "300"
+given = { percent5k = 64, part = 108 }
+check = '''
+let share10 = 1 - relative_freq(given.percent5k, 100)
+given.part / share10
+'''
+cross_check = 'given.part / (1 - given.percent5k / 100)'
+trap = 'given.part / relative_freq(given.percent5k, 100)'
+text = { en = 'At a community race, {given.percent5k}% of participants chose the 5K course and the remaining {given.part} participants chose the 10K course. How many total participants entered the race?' }
+work = { en = 'Find the share that chose the 10K, then divide the 10K count by that share.' }
+hints = { en = ['The 10K share is 100% − 64% = 36%.', 'Write 36% as a fraction or decimal.', 'Divide 108 by 0.36.'] }
+solution = { en = ['The 10K share is 36%, or 0.36.', 'The race had {} participants in all.'] }
+
+# Find the greatest of three rates.
+[[problem]]
+id = "completion-greatest"
+level = "practice"
+form = "direct"
+answer = "75%"
+show_as = "percent"
+given = { n_complete = 54, n_miss = 26, s_complete = 63, s_miss = 27, w_complete = 42, w_miss = 14 }
+check = '''
+let north = relative_freq(given.n_complete, given.n_complete + given.n_miss)
+let south = relative_freq(given.s_complete, given.s_complete + given.s_miss)
+let west = relative_freq(given.w_complete, given.w_complete + given.w_miss)
+max([north, south, west])
+'''
+cross_check = 'max([given.n_complete / (given.n_complete + given.n_miss), given.s_complete / (given.s_complete + given.s_miss), given.w_complete / (given.w_complete + given.w_miss)])'
+trap = 'relative_freq(given.s_complete, given.s_complete + given.s_miss)'
+text = { en = 'A clinic tracks follow-up completion at three branches. North recorded {given.n_complete} completions and {given.n_miss} no-shows, South recorded {given.s_complete} completions and {given.s_miss} no-shows, and West recorded {given.w_complete} completions and {given.w_miss} no-shows. What is the greatest completion percentage among the three branches?' }
+work = { en = 'Compute each branch completion rate using its own total visits, then compare.' }
+hints = { en = ['Each branch rate is completions divided by that branch total visits.', 'North is 54/80, South is 63/90, and West is 42/56.', 'Compare the three rates, not the raw completion counts.'] }
+solution = { en = ['North is 67.5%, South is 70%, and West is 75%.', 'The greatest completion percentage is {}.'] }
+
+# Compare two shares in percentage points.
+[[problem]]
+id = "rail-compare"
+level = "stretch"
+form = "compare"
+answer = "30"
+unit = { en = "percentage points" }
+given = { a_rail = 18, a_total = 30, b_rail = 15, b_total = 50 }
+check = '(relative_freq(given.a_rail, given.a_total) - relative_freq(given.b_rail, given.b_total)) * 100'
+cross_check = '(given.a_rail / given.a_total - given.b_rail / given.b_total) * 100'
+trap = 'relative_freq(given.a_rail, given.a_total) - relative_freq(given.b_rail, given.b_total)'
+text = { en = 'Town A reports {given.a_rail} of {given.a_total} commuters using rail, and Town B reports {given.b_rail} of {given.b_total} commuters using rail. By how many percentage points is Town A higher?' }
+work = { en = 'Find each town rail share as a percent, then subtract.' }
+hints = { en = ['Town A uses rail 18 out of 30.', 'Town B uses rail 15 out of 50.', 'Subtract the two percentages.'] }
+solution = { en = ['Town A has 60% and Town B has 30% using rail.', 'Town A is {} percentage points higher.'] }
+
+# A reader judges the meaning of a circle graph.
+[[problem]]
+id = "circle-categorical"
+level = "stretch"
+form = "cases"
+open = true
+given = { walk = 40, total = 600 }
+figure = { circle_graph = [["Walk", 40], ["Bus", 35], ["Car", 25]], unit = "%", title = "How students get to school" }
+check = '''
+keep("walk", given.walk / 100)
+keep("walkers", given.walk / 100 * given.total)
+'''
+text = { en = 'The circle graph shows how students get to school: {given.walk}% walk, 35% take the bus and 25% ride in a car. Explain how each sector is a categorical relative frequency, and describe how you would use these shares to predict the number of walkers in a school of {given.total} students.' }
+work = { en = 'Treat each sector as a marginal relative frequency of one categorical variable, then scale to the population.' }
+hints = { en = ['The whole circle is 100% of the students.', 'Walking is 40% of the whole, which is {kept.walk} as a fraction.', 'Multiply the walking share by the given number of students.'] }
+look_for = { en = ['Explains that each sector gives the marginal relative frequency of one category of transportation.', 'States that walking is {kept.walk} of the students and predicts {kept.walkers} walkers in the school.', 'Connects the categorical share to a proportion of the population.'] }
+
+# A reader judges a segmented bar graph and a tree diagram.
+[[problem]]
+id = "segmented-problem"
+level = "stretch"
+form = "cases"
+open = true
+figure = { bar_graph = [["Grade 9", 40, 40, 20], ["Grade 10", 20, 50, 30]], stacked = true, share = true, legend = ["Hot meal", "Sandwich", "Salad"], step = 10, axes = ["Grade", "Percent"] }
+check = '''
+keep("g9_salad", figure.bar_graph[0][3] / 100, "percent")
+keep("g10_salad", figure.bar_graph[1][3] / 100, "percent")
+keep("path", figure.bar_graph[0][3] / 100 / 2, "percent")
+'''
+text = { en = 'The segmented bar graph compares lunch choices for Grade 9 and Grade 10. Read the salad segments, explain what the graph shows about the two grades, and use a tree diagram to find the probability that a randomly chosen student is in Grade 9 and chose salad if each grade has the same number of students.' }
+work = { en = 'Read the salad segments, compare the bars, and connect the bar segments to a tree diagram.' }
+hints = { en = ['Each bar totals 100% of its grade.', 'The salad segment is {kept.g9_salad} for Grade 9 and {kept.g10_salad} for Grade 10.', 'A tree diagram multiplies the grade share by the conditional salad share.'] }
+look_for = { en = ['Reads the salad segments as {kept.g9_salad} for Grade 9 and {kept.g10_salad} for Grade 10.', 'Explains that Grade 9 has a larger hot-meal segment while Grade 10 has larger sandwich and salad segments, so grade and lunch choice appear associated.', 'Describes a tree diagram that branches by grade and then by lunch choice and multiplies along the Grade 9 salad path to get {kept.path}.'] }
+
+# A reader judges a choice of representation.
+[[problem]]
+id = "model-real"
+level = "challenge"
+form = "cases"
+open = true
+given = { n = 120 }
+check = 'keep("n", given.n)'
+text = { en = 'A school surveys {given.n} students about whether they play a sport and whether they play a musical instrument. Describe a representation you could use for the two categorical variables, state one joint, one marginal and one conditional relative frequency you would report, and explain how a reader should interpret each.' }
+work = { en = 'Choose a two-way frequency table or segmented bar graph and explain the three kinds of relative frequency.' }
+hints = { en = ['A two-way table or segmented bar graph can show two categorical variables.', 'Joint uses the grand total, marginal uses one variable total, and conditional uses a group total.', 'Name the denominator for each relative frequency you report.'] }
+look_for = { en = ['Chooses a two-way frequency table or segmented bar graph for the two categorical variables and {kept.n} students.', 'States one joint, one marginal and one conditional relative frequency with the correct denominator for each.', 'Explains how to interpret each relative frequency in the context of sport and instrument participation.'] }

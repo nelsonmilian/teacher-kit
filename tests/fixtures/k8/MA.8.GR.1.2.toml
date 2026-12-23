@@ -92,7 +92,8 @@ level = "stretch"
 form = "direct"
 open = true
 figure = { plane = [[-3, 2], [4, 9]], step = [1, 1], points = [[-2, 7, "A"], [0, 6, "B"]] }
-text = { en = "Point A is at \\((-2, 7)\\) and point B is at \\((0, 6)\\). Draw a right triangle that has AB as its hypotenuse, name its right-angle vertex, and use the Pythagorean Theorem to find the distance between A and B. Leave the answer as a square root." }
+check = 'keep("sum", (0 - (-2)) ^ 2 + (6 - 7) ^ 2)'
+text = { en = "Point A is at \\((-2, 7)\\) and point B is at \\((0, 6)\\). Draw a right triangle that has AB as its hypotenuse, write the coordinates of its right-angle vertex, and use the Pythagorean Theorem to find the distance between A and B. Leave the answer as a square root." }
 work = { en = "Write the vertex, the two legs and the equation." }
 hints = { en = ["Which point shares an \\(x\\)-coordinate with A and a \\(y\\)-coordinate with B?", "Count the legs on the grid.", "Add the squares of the legs and leave the root."] }
-look_for = { en = ["Draws a right triangle with the right angle at the point that has A's x-coordinate and B's y-coordinate, or the other corner.", "Finds the two legs from the coordinates and writes the Pythagorean equation with the hypotenuse alone on one side.", "Leaves the distance as the square root of the sum of the squares, which is not a whole number."] }
+look_for = { en = ["Draws a right triangle with AB as the hypotenuse and names its right-angle vertex by its coordinates, (-2, 6) or (0, 7). Describing the turn without naming the point is not enough.", "Finds the two legs from the coordinates, 1 and 2, and writes the Pythagorean equation with them.", "Leaves the distance as a square root, \\(\\sqrt{{kept.sum}}\\)."] }

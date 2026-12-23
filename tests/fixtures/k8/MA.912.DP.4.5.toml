@@ -1,0 +1,104 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.4.5"]
+
+[title]
+en = "Empirical probabilities and independence from two-way tables"
+
+# Read a joint relative frequency as an empirical probability.
+[[problem]]
+id = "empirical-joint"
+level = "practice"
+form = "direct"
+answer = "1/5"
+show_as = "fraction"
+figure = { table = [["", "Reads weekly", "Does not"], ["Library card", 40, 60], ["No card", 20, 80]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).joint(0, 0)'
+cross_check = 'relative_freq(figure.table[1][1], figure.table[1][1] + figure.table[1][2] + figure.table[2][1] + figure.table[2][2])'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0)'
+text = { en = 'A school surveys 200 students. The two-way table shows whether each student has a library card and whether they read weekly. What is the empirical probability that a surveyed student has a library card and reads weekly?' }
+work = { en = 'Divide the joint cell count by the total number of students surveyed.' }
+hints = { en = ['The grand total is 40 + 60 + 20 + 80 = 200 students.', 'The students with a library card who read weekly are 40 out of 200.', 'Write 40/200 in lowest terms.'] }
+solution = { en = ['The joint cell has 40 students out of 200 students in all.', 'The empirical probability that a student has a library card and reads weekly is {}.'] }
+
+# Correct a joint relative frequency given as a conditional one.
+[[problem]]
+id = "conditional-mistake"
+level = "stretch"
+form = "mistake"
+answer = "2/5"
+show_as = "fraction"
+figure = { table = [["", "Has a job", "No job"], ["Athlete", 60, 90], ["Not an athlete", 20, 80]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0)'
+cross_check = 'relative_freq(figure.table[1][1], figure.table[1][1] + figure.table[1][2])'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).joint(0, 0)'
+text = { en = 'The two-way table shows 250 students. To find the empirical probability that a student has a job, given that the student is an athlete, a student divides 60 by 250 and gets 6/25. Find the correct conditional probability.' }
+work = { en = 'Decide which students the condition leaves, then divide.' }
+hints = { en = ['The condition is athlete. Are all 250 students still in the group?', 'The athlete row has 60 + 90 = 150 students.', 'Divide the 60 athletes who have a job by 150 and simplify.'] }
+solution = { en = ['Among the 150 athletes, 60 have a job.', 'The empirical conditional probability P(job | athlete) is {}.'] }
+
+# Test two characteristics for independence.
+[[problem]]
+id = "independence-compare"
+level = "stretch"
+form = "direct"
+answer = "yes"
+show_as = "text"
+figure = { table = [["", "Exercises weekly", "Does not"], ["Gym member", 30, 20], ["Not a member", 60, 40]], headers = "both" }
+check = '''
+let tw = TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]])
+if is_independent(tw.rowMarginal(0), tw.colMarginal(0), tw.joint(0, 0)) { "yes" } else { "no" }
+'''
+cross_check = '''
+let tw = TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]])
+if tw.rowCond(0, 0) == tw.colMarginal(0) { "yes" } else { "no" }
+'''
+trap = 'if figure.table[1][1] == figure.table[2][1] { "yes" } else { "no" }'
+text = { en = 'The two-way table shows 150 adults. Using the empirical probabilities from the table, are being a gym member and exercising weekly independent? Answer yes or no.' }
+work = { en = 'Compare the joint empirical probability with the product of the two marginal empirical probabilities.' }
+hints = { en = ['Find P(member), P(exercises weekly), and P(member and exercises weekly).', 'The marginal probabilities are 50/150 and 90/150, and their product is 30/150.', 'Compare the product with the joint probability from the table.'] }
+solution = { en = ['P(member) times P(exercises weekly) is 50/150 × 90/150 = 30/150, which equals P(member and exercises weekly).', 'Are the two characteristics independent? {}.'] }
+
+# A reader judges an explanation of the denominators.
+[[problem]]
+id = "explain-empirical"
+level = "stretch"
+form = "compare"
+open = true
+given = { total = 200 }
+check = 'keep("n", given.total)'
+text = { en = 'Explain how a two-way table of {given.total} survey responses turns joint, marginal, and conditional relative frequencies into empirical probabilities. Compare what the denominator is for a joint frequency and for a conditional frequency.' }
+work = { en = 'Describe the denominator for each kind of relative frequency and what each empirical probability estimates.' }
+hints = { en = ['A joint relative frequency divides a cell by the grand total.', 'A marginal relative frequency divides a row or column total by the grand total.', 'A conditional relative frequency divides a cell by the row or column total for the condition.'] }
+look_for = { en = ['Explains that joint and marginal relative frequencies use all {kept.n} responses as the denominator, while a conditional relative frequency uses the total for the given condition.', 'Says each relative frequency estimates the corresponding probability for the population, with the condition restricting the group.', 'Distinguishes the empirical probabilities computed from the table from theoretical probabilities.'] }
+
+# A reader judges a stated tolerance.
+[[problem]]
+id = "explain-independence-tolerance"
+level = "stretch"
+form = "cases"
+open = true
+given = { total = 200 }
+check = 'keep("n", given.total)'
+text = { en = 'A two-way table summarizes data from a survey of {given.total} people. Explain why independence of two characteristics is approximate with data, and state how close the conditional and marginal relative frequencies should be before you call the characteristics independent.' }
+work = { en = 'Explain why sample data rarely match independence exactly and give a stated tolerance for comparing relative frequencies.' }
+hints = { en = ['Independence means P(A | B) equals P(A).', 'With data, compare the conditional relative frequency with the marginal relative frequency.', 'State a specific tolerance, such as a difference of 0.05, and say the comparison is an approximation.'] }
+look_for = { en = ['Explains that with data the conditional and marginal relative frequencies are estimates, so exact equality is not expected.', 'States a specific tolerance for how close the conditional and marginal relative frequencies must be before calling the characteristics independent.', 'Does not confuse independence with mutual exclusivity or claim causation from the {kept.n} responses.'] }
+
+# A reader judges a survey design.
+[[problem]]
+id = "model-survey"
+level = "challenge"
+form = "cases"
+open = true
+given = { n = 120 }
+check = 'keep("n", given.n)'
+text = { en = 'Design a survey of {given.n} students that records two categorical characteristics. Describe how you would turn the counts into empirical probabilities and decide whether the characteristics are approximately independent.' }
+work = { en = 'Name two categorical questions, describe the two-way table, and state the empirical probability and independence comparisons.' }
+hints = { en = ['Choose two yes-or-no or category questions for each of the 120 students.', 'Compute joint, marginal, and conditional relative frequencies from the table.', 'Compare a conditional relative frequency with the matching marginal relative frequency and state a tolerance.'] }
+look_for = { en = ['Names two categorical characteristics for the {kept.n} students and describes the two-way table.', 'Describes computing joint, marginal, and conditional relative frequencies as empirical probabilities.', 'Compares a conditional relative frequency with the matching marginal relative frequency within a stated tolerance to judge approximate independence.'] }

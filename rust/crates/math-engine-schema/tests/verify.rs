@@ -209,7 +209,18 @@ fn what_this_path_once_refused_is_worked_out() {
     passes(pack(json!({"answer": "42.5", "within": "1"})));
     fails(json!({"answer": "44", "within": "1"}), "The pack states about 44, and takes 43 to 45, but check gives 42");
     // A proof, read line by line, and an open problem's check, which keeps what its key shows.
-    passes(pack(json!({"check": null, "answer": null, "proof": [["m∠1 + m∠2 = 180", "Linear pair"], ["m∠2 + m∠3 = 180", "Linear pair"], ["m∠1 = m∠3", "Substitution"]], "prove": "∠1 ≅ ∠3"})));
+    let lp_proof = json!({"check": null, "answer": null, "proof": [["m∠1 + m∠2 = 180", "Linear pair"], ["m∠2 + m∠3 = 180", "Linear pair"], ["m∠1 = m∠3", "Substitution"]], "prove": "∠1 ≅ ∠3"});
+    let lp_unverified = result(&pack(lp_proof.clone()));
+    assert!(lp_unverified.ok && lp_unverified.errors.is_empty() && !lp_unverified.doubts.is_empty(), "{lp_unverified:?}");
+    let mut lp_with_fig = lp_proof;
+    lp_with_fig["figure"] = json!({"geometry": [
+        {"point": "A", "at": [0, 0]}, {"point": "B", "at": [6, 4]},
+        {"point": "C", "at": [0, 4]}, {"point": "D", "at": [6, 0]},
+        {"point": "O", "at": [3, 2]},
+        {"line": "AB"}, {"line": "CD"},
+        {"angle": "AOC", "name": "1"}, {"angle": "COB", "name": "2"}, {"angle": "BOD", "name": "3"}
+    ]});
+    passes(pack(lp_with_fig));
     fails(json!({"check": null, "answer": null, "proof": [["m∠1 + m∠2 = 90", "Linear pair"]]}), "does not have the form that reason gives");
     passes(pack(json!({"open": true, "answer": null, "check": "keep(\"chairs\", given.rows * given.per_row)", "look_for": {"en": ["{kept.chairs} chairs."]}})));
     fails(json!({"open": true, "answer": null}), "This one keeps nothing");

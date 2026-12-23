@@ -81,7 +81,7 @@ check = 'sum(map(figure.money, "piece", coin(piece)))'   # what each coin is wor
 trap = "len(figure.money)"
 figure = { money = ["quarter", "dime", "nickel", "penny"], values = false }
 [problem.text]
-en = "How many cents are these four coins worth together?"
+en = "The picture shows a quarter, a dime, a nickel and a penny, in that order. How many cents are they worth together?"
 [problem.hints]
 en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
 [problem.solution]

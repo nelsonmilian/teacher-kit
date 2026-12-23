@@ -1,0 +1,70 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.F.2"]
+
+[title]
+en = "Measuring attributes"
+
+[[problem]]
+id = "measurable-attributes"
+level = "practice"
+form = "direct"
+open = true
+figure = { pick = ["crayon", "cup", "ball"] }
+[problem.text]
+en = "Name something you can measure about each thing: how long, how tall, or how heavy. What could you use to measure it?"
+[problem.work]
+en = "Ask the child to name a measurable attribute for each thing."
+[problem.hints]
+en = ["Think about how long or how tall a thing is.", "Think about how heavy a thing is.", "Say one way to measure each thing."]
+[problem.look_for]
+en = ["Names length, height, or weight for the things.", "Says what tool could measure it, such as a ruler or a scale."]
+
+[[problem]]
+id = "compare-length"
+level = "practice"
+form = "compare"
+open = true
+figure = { pick = ["crayon", "paperclip"], long = [2, 1] }
+[problem.text]
+en = "Which is longer, the crayon or the paperclip? How do you know?"
+[problem.work]
+en = "Ask the child to compare the two things by length and say how they know."
+[problem.hints]
+en = ["Line up one end of each thing.", "Look at which one goes farther.", "Say which is longer and how you know."]
+[problem.look_for]
+en = ["Says the crayon is longer than the paperclip.", "Lines up the ends to compare the lengths."]
+
+[[problem]]
+id = "compare-height"
+level = "stretch"
+form = "cases"
+open = true
+figure = { pick = ["tree", "flower", "house"], tall = [2, 1, 1.5] }
+[problem.text]
+en = "Compare the three things by height. Tell which is tallest and which is shortest."
+[problem.work]
+en = "Ask the child to compare the three things by height."
+[problem.hints]
+en = ["Look at how tall each thing is.", "Put them in order from shortest to tallest.", "Say which is tallest and which is shortest."]
+[problem.look_for]
+en = ["Says the tree is tallest and the flower is shortest.", "Compares the things by their height."]
+
+[[problem]]
+id = "bigger-heavier"
+level = "challenge"
+form = "mistake"
+open = true
+[problem.text]
+en = "A child says the bigger ball is always heavier. How can you check?"
+[problem.work]
+en = "Give the child a small heavy ball and a big light ball. Ask how to compare their weight to check the claim."
+[problem.hints]
+en = ["Hold one ball in each hand.", "Feel which ball is heavier.", "Use a scale to check the weights."]
+[problem.look_for]
+en = ["Says to feel both balls or use a scale.", "Says the bigger ball is not always heavier."]

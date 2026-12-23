@@ -1,0 +1,114 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.2.5"]
+
+[title]
+en = "Residuals and assessing a linear fit"
+
+# Find a residual above the line.
+[[problem]]
+id = "residual-direct"
+level = "practice"
+form = "direct"
+answer = "1"
+given = { xs = [1, 2, 3, 4], ys = [6, 6, 8, 12], m = 2, b = 3, x = 1 }
+check = '''
+let r = Data(given.xs).line(given.ys)
+if r.slope == given.m && r.intercept == given.b { given.ys[0] - (given.m * given.x + given.b) } else { 0 }
+'''
+cross_check = 'given.ys[0] - (given.m * given.x + given.b)'
+trap = 'given.m * given.x + given.b - given.ys[0]'
+text = { en = 'The data pairs are x {given.xs} and y {given.ys}. The least-squares line for these data is y = {given.m}x + {given.b}. Find the residual for x = {given.x}.' }
+work = { en = 'Find the predicted y-value on the line, then subtract it from the observed y-value.' }
+hints = { en = ['The residual is observed y minus predicted y.', 'At x = 1, the line predicts 5.', 'Subtract 5 from the observed value 6.'] }
+solution = { en = ['The predicted value is 5 and the observed value is 6.', 'The residual is {}.'] }
+
+# Find a residual below the line.
+[[problem]]
+id = "residual-missing"
+level = "practice"
+form = "missing"
+answer = "-1"
+given = { xs = [1, 2, 3, 4], ys = [6, 6, 8, 12], m = 2, b = 3, x = 2 }
+check = '''
+let r = Data(given.xs).line(given.ys)
+if r.slope == given.m && r.intercept == given.b { given.ys[1] - (given.m * given.x + given.b) } else { 0 }
+'''
+cross_check = 'given.ys[1] - (given.m * given.x + given.b)'
+trap = 'given.m * given.x + given.b - given.ys[1]'
+text = { en = 'The data pairs are x {given.xs} and y {given.ys}. The least-squares line for these data is y = {given.m}x + {given.b}. Fill in the blank with the residual for x = {given.x}: \(\square\).' }
+work = { en = 'Find the predicted value on the line, then subtract it from the observed value.' }
+hints = { en = ['The residual is observed minus predicted.', 'At x = 2, the line predicts 7.', 'Subtract 7 from the observed value 6.'] }
+solution = { en = ['The predicted value is 7 and the observed value is 6.', 'The residual is {}.'] }
+
+# Correct a predicted value reported as a residual.
+[[problem]]
+id = "residual-mistake"
+level = "stretch"
+form = "mistake"
+answer = "27/10"
+show_as = "fraction"
+given = { xs = [1, 2, 3, 4], ys = [5, 7, 9, 20], x = 4 }
+check = 'given.ys[3] - (Data(given.xs).line(given.ys).slope * given.x + Data(given.xs).line(given.ys).intercept)'
+cross_check = 'given.ys[3] - (Data(given.xs).line(given.ys).slope * given.xs[3] + Data(given.xs).line(given.ys).intercept)'
+trap = 'Data(given.xs).line(given.ys).slope * given.x + Data(given.xs).line(given.ys).intercept'
+text = { en = 'The data pairs are x {given.xs} and y {given.ys}. A student finds the residual for x = {given.x} and gets 17.3, which is the value the least-squares line predicts there. Find the correct residual.' }
+work = { en = 'Say what a residual compares, then find it.' }
+hints = { en = ['The student stopped one step early.', 'The residual is observed y minus predicted y.', 'The observed value at x = 4 is 20.'] }
+solution = { en = ['The observed value is 20 and the predicted value is 17.3.', 'The correct residual is {}.'] }
+
+# A reader judges a residual plot and its pattern.
+[[problem]]
+id = "plot-residuals"
+level = "stretch"
+form = "cases"
+open = true
+given = { xs = [1, 2, 3, 4, 5, 6], ys = [6, 5, 10, 12, 11, 16] }
+check = '''
+let r = Data(given.xs).line(given.ys)
+keep("r1", given.ys[0] - (r.slope * given.xs[0] + r.intercept))
+keep("r2", given.ys[1] - (r.slope * given.xs[1] + r.intercept))
+keep("r3", given.ys[2] - (r.slope * given.xs[2] + r.intercept))
+keep("r4", given.ys[3] - (r.slope * given.xs[3] + r.intercept))
+keep("r5", given.ys[4] - (r.slope * given.xs[4] + r.intercept))
+keep("r6", given.ys[5] - (r.slope * given.xs[5] + r.intercept))
+'''
+figure = { plane = [[0, 7], [-3, 3]], step = [1, 1], axes = ["x", "residual"] }
+text = { en = 'The data pairs are x {given.xs} and y {given.ys}. Plot the residuals from the least-squares line against x on the grid. Describe what you see, and say whether it supports a linear model.' }
+work = { en = 'Find the least-squares line, compute each residual, and plot the residuals.' }
+hints = { en = ['Each residual is observed y minus predicted y.', 'The least-squares line is y = 2x + 3.', 'Plot each residual at its x-value and look for a pattern.'] }
+look_for = { en = ['Plots the residuals {kept.r1}, {kept.r2}, {kept.r3}, {kept.r4}, {kept.r5} and {kept.r6} at the six x-values.', 'Says that the residuals change sign back and forth, with no curve and no trend.', 'Concludes that this supports a linear model, and notes that six points are few to judge from.'] }
+
+# A reader judges a curved residual pattern.
+[[problem]]
+id = "assess-fit"
+level = "stretch"
+form = "direct"
+open = true
+given = { residuals = [5, 1, -3, -4, -2, 1, 5] }
+check = 'keep("n", len(given.residuals))'
+text = { en = 'A residual plot in input order reads {given.residuals}. Does the pattern support a linear model? Explain your reasoning.' }
+work = { en = 'Look for a pattern in the residuals and decide whether a line fits.' }
+hints = { en = ['A good linear fit has residuals scattered about zero with no pattern.', 'These residuals fall, then rise, making a curve.', 'A curved residual pattern suggests a nonlinear model.'] }
+look_for = { en = ['Describes the residual plot as curved, falling and then rising, not randomly scattered.', 'Explains that a pattern in the residuals means the linear model does not fit well.', 'Concludes that a nonlinear model should be considered for these {kept.n} residuals.'] }
+
+# A reader judges the residual of an outlier.
+[[problem]]
+id = "outlier-residual"
+level = "challenge"
+form = "cases"
+open = true
+given = { xs = [1, 2, 3, 4, 5], ys = [4, 6, 8, 10, 22] }
+check = '''
+let r = Data(given.xs).line(given.ys)
+keep("res", given.ys[4] - (r.slope * given.xs[4] + r.intercept))
+'''
+text = { en = 'The data pairs are x {given.xs} and y {given.ys}. Find the residual of the point with the largest y-value from the least-squares line, and explain how an outlier affects its residual.' }
+work = { en = 'Fit the least-squares line, compute the residual for the outlier, and explain what it shows.' }
+hints = { en = ['Find the least-squares line first.', 'The largest y-value is 22 at x = 5.', 'Compare the observed value with the predicted value on the line.'] }
+look_for = { en = ['Finds the residual of the outlier as {kept.res}.', 'Explains that the outlier lies far above the least-squares line, giving a large positive residual.', 'Notes that the outlier pulls the line toward itself and changes the residuals of the other points.'] }

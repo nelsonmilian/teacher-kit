@@ -1,0 +1,98 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.4.4"]
+
+[title]
+en = "Using conditional probability to interpret independence"
+
+# Test independence with a conditional probability.
+[[problem]]
+id = "interpret-independence"
+level = "practice"
+form = "direct"
+answer = "no"
+show_as = "text"
+given = { a = "0.4", b = "0.6", ab = "0.18" }
+check = 'if cond_prob(given.ab, given.b) == given.a { "yes" } else { "no" }'
+cross_check = 'if is_independent(given.a, given.b, given.ab) { "yes" } else { "no" }'
+trap = 'if given.ab > 0 { "yes" } else { "no" }'
+text = { en = 'Events A and B have P(A) = {given.a}, P(B) = {given.b}, and P(A and B) = {given.ab}. Find P(A | B), compare it with P(A), and decide whether A and B are independent. Answer yes or no.' }
+work = { en = 'Compute P(A | B) and compare it with P(A).' }
+hints = { en = ['P(A | B) equals P(A and B) divided by P(B).', 'P(A | B) is 0.18 divided by 0.6, which is 0.3.', 'Compare 0.3 with P(A) = 0.4; equality is needed for independence.'] }
+solution = { en = ['P(A | B) = 0.3 while P(A) = 0.4, so the conditional probability changed.', 'Are A and B independent? {}.'] }
+
+# Use independence when the condition does not happen.
+[[problem]]
+id = "independent-complement"
+level = "stretch"
+form = "missing"
+answer = "0.7"
+show_as = "decimal"
+given = { p = "0.7", b = "0.2" }
+check = 'cond_prob(given.p - given.p * given.b, 1 - given.b)'
+cross_check = 'given.p'
+trap = '1 - given.p'
+text = { en = 'Events A and B are independent, with P(A | B) = {given.p} and P(B) = {given.b}. Fill in the blank with the probability of A when B does not happen: P(A | not B) = \(\square\).' }
+work = { en = 'Say what independence tells you about P(A), then find P(A | not B).' }
+hints = { en = ['Independence means P(A) equals P(A | B).', 'P(A and not B) is P(A) minus P(A and B), which is 0.7 - 0.14 = 0.56.', 'Divide by P(not B), which is 0.8.'] }
+solution = { en = ['P(A) = 0.7, so P(A and not B) = 0.7 - 0.14 = 0.56, and P(not B) = 0.8.', 'P(A | not B) is {}. For independent events, knowing whether B happened does not change the probability of A.'] }
+
+# Correct a joint probability given as a conditional one.
+[[problem]]
+id = "independent-conditional"
+level = "stretch"
+form = "mistake"
+answer = "0.4"
+show_as = "decimal"
+given = { a = "0.4", b = "0.25" }
+check = 'cond_prob(given.a * given.b, given.b)'
+cross_check = 'given.a'
+trap = 'given.a * given.b'
+text = { en = 'Events A and B are independent with P(A) = {given.a} and P(B) = {given.b}. A student says P(A | B) = 0.1 because P(A) times P(B) = 0.1. Find the correct value of P(A | B).' }
+work = { en = 'Decide what independence says about P(A | B).' }
+hints = { en = ['Independence means P(A | B) = P(A).', 'P(A) is 0.4.', 'Check that P(A and B) / P(B) = (0.4 × 0.25) / 0.25 = 0.4.'] }
+solution = { en = ['For independent events, P(A | B) equals P(A).', 'The correct value of P(A | B) is {}.'] }
+
+# A reader judges an explanation of the conditional test.
+[[problem]]
+id = "explain-independence"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = "0.4", b = "0.5" }
+check = 'keep("product", given.a * given.b)'
+text = { en = 'Explain how to use conditional probability to decide whether two events A and B are independent. Use P(A) = {given.a} and P(B) = {given.b}, and explain why P(B) must be nonzero.' }
+work = { en = 'State the conditional-probability test for independence and explain the nonzero condition.' }
+hints = { en = ['Events are independent when P(A | B) equals P(A).', 'Equivalently, P(A and B) equals P(A) times P(B).', 'P(A | B) is undefined when P(B) = 0, so the conditioning event must have nonzero probability.'] }
+look_for = { en = ['States that A and B are independent when P(A | B) equals P(A), equivalently when P(A and B) equals P(A) times P(B).', 'Computes the product of P(A) and P(B) as {kept.product}.', 'Explains that P(B) must be nonzero because conditional probability divides by P(B).'] }
+
+# A reader judges the difference between independent and mutually exclusive.
+[[problem]]
+id = "compare-mutually-exclusive"
+level = "stretch"
+form = "cases"
+open = true
+given = { a = "0.3", b = "0.4" }
+check = 'keep("product", given.a * given.b)'
+text = { en = 'Two events A and B have P(A) = {given.a} and P(B) = {given.b}. Explain why independent events must not be confused with mutually exclusive events, using conditional probability and the value P(A and B) for each case.' }
+work = { en = 'Compare the conditional probability and joint probability for independent events and for mutually exclusive events.' }
+hints = { en = ['For mutually exclusive events, P(A and B) = 0 and P(A | B) = 0.', 'For independent events, P(A | B) = P(A) and P(A and B) = P(A) times P(B).', 'Here the independence product is {kept.product}, which is not 0.'] }
+look_for = { en = ['Explains that mutually exclusive events have P(A and B) = 0, so P(A | B) = 0 when P(B) > 0.', 'Explains that independent events have P(A | B) = P(A) and P(A and B) = P(A) times P(B), here {kept.product}.', 'Concludes that mutually exclusive events with nonzero probabilities are not independent, so the two ideas must not be confused.'] }
+
+# A reader judges a plan to judge independence from survey data.
+[[problem]]
+id = "model-independence"
+level = "challenge"
+form = "cases"
+open = true
+given = { n = 120 }
+check = 'keep("n", given.n)'
+text = { en = 'A survey of {given.n} students records whether each student walks to school and whether they eat breakfast. Explain how you would use conditional probabilities from the survey to judge whether walking and eating breakfast are independent, and what wording you would use in your conclusion.' }
+work = { en = 'Describe the conditional probabilities to compare and how to phrase an evidence-based conclusion.' }
+hints = { en = ['Compare P(breakfast | walk) with P(breakfast).', 'Also compare P(walk | breakfast) with P(walk).', 'A conclusion should say the data are consistent with independence or suggest dependence, not claim causation.'] }
+look_for = { en = ['Describes comparing P(breakfast | walk) with P(breakfast) or P(walk | breakfast) with P(walk) from the {kept.n} students.', 'Explains that similar conditional and marginal probabilities support independence, while a clear difference suggests dependence.', 'Uses careful wording about evidence in the survey data and does not claim causation.'] }

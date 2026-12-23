@@ -4,8 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { K as Core, wasm } from "./helpers.mjs";
 const require = createRequire(import.meta.url);
-const Core = require("../core.js");
 const Figures = require("../figures.js");
 const Plot = Core.plot;
 
@@ -86,6 +86,27 @@ test("the point of the unit circle at an angle has its two numbers exact where r
   }
   const other = Plot.unit("40°");
   assert.deepEqual([other.exact, other.cos, other.sin], [false, "0.766", "0.643"], "three places where no root writes it");
+  const rad = Plot.unit("1");
+  assert.deepEqual([rad.exact, rad.cos, rad.sin], [false, "0.54", "0.841"], "non-pi radians stay approximate");
+  // Extra exact angles from Rust special_angle (15°, 18°, 45/2°).
+  for (const [angle, cos, sin] of [["15°", "√2/4 + √6/4", "√6/4 - √2/4"], ["18°", "(√(10 + 2√5))/4", "√5/4 - 1/4"],
+    ["45/2°", "(√(2 + √2))/2", "(√(2 - √2))/2"]]) {
+    const pt = Plot.unit(angle);
+    assert.deepEqual([pt.cos, pt.sin, pt.exact], [cos, sin, true], angle);
+  }
+  const svg = draw({ unit_circle: "150°", coordinates: true, triangle: true, name: "P" });
+  assert.ok(texts(svg).some((t) => t.includes("-√3/2") && t.includes("1/2")), svg);
+  // Missing KitPlot must throw explicitly rather than silently degrading to approximate coordinates.
+  const saved = globalThis.KitPlot;
+  delete globalThis.KitPlot;
+  try {
+    assert.throws(() => Plot.unit("150°"), /KitPlot/i);
+    assert.throws(() => Plot.number("3/4"), /KitPlot/i);
+    assert.throws(() => Plot.signs("x", [0]), /KitPlot/i);
+  } finally {
+    if (saved !== undefined) globalThis.KitPlot = saved;
+  }
+  assert.equal(typeof wasm.exactUnitTrig, "function");
 });
 
 test("the signs of an expression are worked out over each stretch its numbers cut the line into", () => {
@@ -425,6 +446,32 @@ test("the engine says which expression of a picture it cannot read, and which dr
   assert.match(notes({ polar: 3, curves: [{ r: "5 + cos(θ)" }] })[0], /none of it lies on the grid, which reaches 3/);
   assert.match(notes({ sign_chart: "x^2 - 4", at: [2] })[0], /charts the sign of "x\^2 - 4", and it changes sign near -?[\d.]+, before 2\. A sign chart is cut at every number/);
   assert.deepEqual(notes({ sign_chart: "x^2 - 4", at: [-2, 2] }), []);
+  // Exact sign-chart completeness checks: narrow roots, even zeros, zero polynomial, constants, holes, asymptotes, and unsupported expressions.
+  const signCases = [
+    { figure: { sign_chart: "(x-1)*(x-1001/1000)*(x+2)", at: ["-2", "1"] }, pattern: /1\.001/ },
+    { figure: { sign_chart: "(x-1)*(x-1001/1000)*(x+2)", at: ["-2", "1", "1001/1000"] }, empty: true },
+    { figure: { sign_chart: "(x-3)^2", at: [] }, pattern: /it is zero at 3/ },
+    { figure: { sign_chart: "0", at: [] }, pattern: /zero everywhere/ },
+    { figure: { sign_chart: "5", at: [] }, empty: true },
+    { figure: { sign_chart: "-3", at: [] }, empty: true },
+    { figure: { sign_chart: "(x^2 - 1)/(x - 1)", at: ["-1"] }, pattern: /it has no value at 1/ },
+    { figure: { sign_chart: "(x^2 - 1)/(x - 1)", at: ["-1", "1"] }, empty: true },
+    { figure: { sign_chart: "1/(x - 2)^2", at: [] }, pattern: /it has no value at 2/ },
+    { figure: { sign_chart: "1/(x - 2)^2", at: ["2"] }, empty: true },
+    { figure: { sign_chart: "sin(x)", at: [] }, pattern: /cannot be verified completely/ },
+    { figure: { sign_chart: "tan(x)", at: [], from: 0, to: "π" }, pattern: /cannot be verified completely/ },
+  ];
+  for (const c of signCases) {
+    const got = notes(c.figure);
+    if (c.empty) {
+      assert.deepEqual(got, [], JSON.stringify(c.figure));
+    } else {
+      assert.equal(got.length, 1, JSON.stringify(c.figure));
+      assert.match(got[0], c.pattern, JSON.stringify(c.figure));
+    }
+  }
+  assert.equal(Plot.signs("sin(x)", []).confirmed, false);
+  assert.equal(Plot.signs("(x-1)*(x-1001/1000)*(x+2)", ["-2", "1", "1001/1000"]).confirmed, true);
   // The pictures inside a pick or a match are read too.
   assert.match(notes({ pick: [{ plane: [[-4, 4], [-4, 4]], curves: [{ fn: "x^2" }] }, { plane: [[-4, 4], [-4, 4]], curves: [{ fn: "x^" }] }] })[0], /draws a curve from "x\^", and it cannot be read as math/);
   assert.deepEqual(notes({ objects: 7 }), []);
@@ -435,4 +482,23 @@ test("every new kind of picture is one a pack can ask for, in the order the pack
   for (const figure of [{ line_graph: [["a", 1], ["b", 2]] }, { polar: 3 }, { unit_circle: "30°" }, { normal_curve: [0, 1] }, { sign_chart: "x", at: [0] }, { space: [2, 2, 2] }]) {
     assert.match(draw(figure), /^<svg class="figure figure-\w+" viewBox="[-\d. ]+" width="[\d.]+in" role="img" aria-label="[^"]+">[\s\S]*<\/svg>$/);
   }
+});
+
+test("the numbers and the names on a plane keep off one another, the points and the curves", () => {
+  const words = (html) => [...html.matchAll(/<text class="small" x="([-\d.]+)" y="([-\d.]+)">([^<]*)</g)].map((m) => ({ x: +m[1], y: +m[2], text: m[3] }));
+  // Squares too narrow for every number: every second one, across and up, and the 0 by itself.
+  const narrow = words(draw({ plane: [[-8, 8], [-8, 8]] }));
+  assert.deepEqual([...new Set(narrow.map((one) => one.text))].sort((a, b) => a - b), ["-8", "-6", "-4", "-2", "0", "2", "4", "6", "8"]);
+  for (const a of narrow) { for (const b of narrow) { assert.ok(a === b || Math.abs(a.x - b.x) >= 9 || Math.abs(a.y - b.y) >= 9, a.text + " and " + b.text); } }
+  // A wide plane keeps every number, where it always was.
+  assert.equal(words(draw({ plane: [[0, 10], [0, 10]] })).length, 21);
+  // A circle through 5 and -5: neither number is on it.
+  const round = draw({ plane: [[-6, 6], [-6, 6]], curves: [{ relation: "x^2 + y^2 = 25" }] });
+  const five = words(round).filter((one) => one.text === "5" || one.text === "-5"), on = graphs(round)[0];
+  assert.equal(five.length, 4);
+  for (const one of five) { assert.ok(!onPath(on, [one.x, one.y - 4.5], 3), one.text + " is clear of the circle"); }
+  // The name of a point where two lines cross is off both of them.
+  const crossed = draw({ plane: [[-5, 5], [-5, 5]], lines: [[0, 2, 1, 3], [0, 0, 1, 3]], points: [[1, 3, "(1, 3)"]] });
+  const name = /<text x="([-\d.]+)" y="([-\d.]+)">\(1, 3\)/.exec(crossed).slice(1).map(Number), lines = all(crossed, "line", "graph");
+  for (const line of lines) { assert.ok(farFrom([name[0], name[1] - 5], [+line.x1, +line.y1], [+line.x2, +line.y2]) > 5); }
 });

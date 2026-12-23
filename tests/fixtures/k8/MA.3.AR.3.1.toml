@@ -82,7 +82,7 @@ open = true
 text = { en = 'Explain how you know that 350 is even and that 673 is odd. Use the ones digit, place value or pairing.' }
 work = { en = "Write or say how you know, in your own words." }
 hints = { en = ["Which place tells you if a number is even?", "Think about making pairs with nothing left over.", "Which digits can an even number end in?"] }
-look_for = { en = ["Rests the explanation on the ones digit, saying that an even number has an even ones digit and an odd number has an odd ones digit.", "Says the tens, hundreds or first digit do not decide, because those places hold groups of ten that split into pairs.", "Accepts an explanation with pairs or counting by twos if it shows nothing is left over for an even number and one left over for an odd number."] }
+look_for = { en = ["Tells how you know 350 is even: its ones digit is even, or it splits into pairs with none left over.", "Tells how you know 673 is odd: its ones digit is odd, or one is left over when it is split into pairs.", "The reason is about the ones digit, place value or pairs. A reason about the first digit is not accepted."] }
 
 [[problem]]
 id = "explain-pairs"
@@ -93,4 +93,4 @@ figure = { objects = 7, as = "star" }
 text = { en = 'Look at the seven stars. Draw a ring around pairs. Is seven even or odd? Explain how the pairs show it.' }
 work = { en = "Ring the pairs, then say what is left." }
 hints = { en = ["Pair the stars two at a time.", "Is there a star left without a partner?", "What does a leftover star tell you?"] }
-look_for = { en = ["Rings pairs of stars and shows one star without a partner.", "Says seven is odd because one star is left over when the stars are paired.", "Connects the leftover star to the idea that an even number has no star left over."] }
+look_for = { en = ["Rings pairs of stars and shows one star without a partner.", "Says seven is odd because one star is left over when the stars are paired. Saying that an even number has none left over is a good extra, not needed."] }

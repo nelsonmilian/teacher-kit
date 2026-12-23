@@ -6,14 +6,16 @@
 The page needs nothing installed. Its answers are checked, and its tabs drawn, here, by check_answers.mjs (so this
 needs Node, as the checks do): the page carries what was drawn and none of the engine that drew it. A lesson's or a
 story's math is worked out here too, and every text it shows read, so the page that plays it works nothing out. Only a
-page with a box to answer each problem on screen (--on-screen, kept as it is and offered to no one: tier 2 of
-docs/architecture-tiers.md) carries the engine (web/core.js) and the code that reads what is typed (web/onscreen.js).
+page with a box to answer each problem on screen (--on-screen, optional and offered to no one: tier 2 of
+docs/architecture-tiers.md) carries the minimal Rust/WASM grader (web/wasm/math_grader.wasm, web/grader.js) and the
+code that reads what is typed (web/onscreen.js).
 The page loads manim-web, its typesetter and fonts from the web when it opens. It works as a file opened in any browser
 (which can print it), and, with --fragment, as an artifact in claude.ai or Claude Code.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import re
@@ -39,13 +41,22 @@ _LESSON = re.compile(PLAY_RULES["lesson"]["head"], re.M)
 _STORY = re.compile(PLAY_RULES["story"]["head"], re.M)
 # manim-web classes/helpers verified broken or unsupported in the kit's player.
 BANNED_MANIM = tuple(PLAY_RULES["banned_manim"])
-_BANNED_MANIM_RE = re.compile(r"\b(" + "|".join(BANNED_MANIM) + r")\b")
+_IDENT = PLAY_RULES["ident"]["python"]
+
+
+def _compile_play(pattern, flags=0):
+    expanded = pattern.replace("{<}", f"(?<![{_IDENT}])").replace("{>}", f"(?![{_IDENT}])").replace("{ID}", _IDENT)
+    return re.compile(expanded, flags)
+
+
+_BANNED_MANIM_RE = _compile_play(r"{<}(" + "|".join(BANNED_MANIM) + r"){>}")
 _CHECKED = re.compile(PLAY_RULES["checked"], re.M)
 STORY_LOOKS = tuple(PLAY_RULES["story_looks"])
 STORY_EASES = tuple(PLAY_RULES["story_eases"])
 # Each rule's pattern, read the same by check_answers.mjs. engine: the math a lesson or a story used to work out as it
 # played; it is declared in checked now, and the build works it out.
-_PATTERNS = {name: re.compile(pattern) for name, pattern in PLAY_RULES["patterns"].items()}
+_PATTERNS = {name: _compile_play(pattern) for name, pattern in PLAY_RULES["patterns"].items()}
+_STORY_RETURNS = {key: _compile_play(r"{<}" + key + r"{>}") for key in PLAY_RULES["story"]["returns"]}
 
 
 def _says(rule, **fields):
@@ -199,7 +210,7 @@ def check_story_source(source):
         raise PackError(PLAY_RULES["story"]["needs"])
     code = _strip_js_comments(source)
     for key in PLAY_RULES["story"]["returns"]:
-        if not re.search(rf"\b{key}\b", code):
+        if not _STORY_RETURNS[key].search(code):
             raise PackError(_says("story_returns", key=key))
     for match in _PATTERNS["story_look"].finditer(code):
         if match.group(1) not in STORY_LOOKS:
@@ -229,7 +240,7 @@ def _inline_story_images(source, story_path):
 
         def replace_entry(entry_match):
             q, key, _, value = entry_match.group(1), entry_match.group(2), entry_match.group(3), entry_match.group(4)
-            uri = pack_file._resolve_image(value, base_dir, f"story.js image {key!r}", pack_file.IMAGE_BANNER_MAX_BYTES)
+            uri = pack_file.resolve_image(value, base_dir, f"story.js image {key!r}", pack_file.IMAGE_BANNER_MAX_BYTES)
             return f"{q}{key}{q}: {json.dumps(uri)}"
 
         return head + _STORY_IMAGE_ENTRY.sub(replace_entry, body) + tail
@@ -247,8 +258,9 @@ def _story_script(path):
 def _layout_script(path):
     source = Path(path).read_text(encoding="utf-8")
     pack_file.check_layout_script(source, Path(path).name)
-    return pack_file._LAYOUT_EXPORT.sub(
-        lambda m: f"window.KIT_LAYOUT = function layout({m.group(1)}" + (f", {m.group(2)}" if m.group(2) else "") + ")", source, count=1
+    return pack_file.wrap_layout_export(
+        source,
+        lambda m: f"window.KIT_LAYOUT = function layout({m.group(1)}" + (f", {m.group(2)}" if m.group(2) else "") + ")",
     )
 
 
@@ -323,7 +335,7 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     story = _story_script(story_path) if story_path else None
     plays = ["--lesson", str(Path(lesson_path).resolve())] if lesson else ["--story", str(Path(story_path).resolve())] if story else []
     found = drawn(pack, extra=plays + (["--layout", str(chosen_layout)] if compiled_layout else []))
-    pack_file._forget_figure_templates(pack)
+    pack_file.forget_figure_templates(pack)
     if found.get("plays"):
         kind = "lesson" if lesson else "story"
         raise PackError(f"The {kind} would show something untrue or that will not print, or its math could not be worked "
@@ -335,12 +347,11 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     opens = pack.get("default_lang") if pack.get("default_lang") in pack["langs"] else pack["langs"][0]
     titles = pack.get("title") or {}
     title = titles.get(opens) or titles.get("en") or Path(pack_path).parent.name.replace("-", " ").capitalize()
-    # The engine goes only where something reads math as the page runs: an answer typed on screen, read by
-    # web/onscreen.js, which no other page carries. A lesson's or a story's math was worked out above, and the page
-    # carries what came out.
+    # The Rust/WASM grader goes only where a student types an answer on screen (--on-screen, opt-in tier 2).
+    # Ordinary teacher pages carry no engine, no grader and no WebAssembly.
     scripts = []
     if on_screen:
-        scripts.append(f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>')
+        scripts.append(f'<script id="kit-grader">{_code_safe((WEB / "grader.js").read_text(encoding="utf-8"))}</script>')
     scripts.append(f"<script>{_code_safe((WEB / 'typeset.js').read_text(encoding='utf-8'))}</script>")
     if lesson:
         scripts.append(f"<script>{_code_safe((WEB / 'lesson.js').read_text(encoding='utf-8'))}</script>")
@@ -361,14 +372,21 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
         '<style id="kit-sheet-css"></style>',
     ])
     # The page carries what it cites as it was resolved, with the format version and the kit that read it, so it
-    # needs no catalog to show it.
+    # needs no catalog to show it. Record explicit quartile convention when declared by the pack.
     found["page"]["citations"] = citations
+    if pack.get("quartiles"):
+        found["page"]["quartiles"] = pack["quartiles"]
     text, images = shared_images(json.dumps(found["page"], ensure_ascii=False))
     data = [f'<script type="application/json" id="kit-page">{_json_safe(text)}</script>',
             f'<script type="application/json" id="kit-images">{_json_safe(json.dumps(images))}</script>']
     if on_screen:
-        # A box to answer on screen reads each answer against the pack, as the math engine reads a stated answer.
+        # A box to answer on screen carries the pack and the minimal self-contained Rust grader WASM offline.
+        grader_wasm = WEB / "wasm" / "math_grader.wasm"
+        if not grader_wasm.is_file():
+            raise PackError(f"Missing {grader_wasm}; run `python3 tools/build_wasm.py` before building an --on-screen page.")
+        wasm_b64 = base64.b64encode(grader_wasm.read_bytes()).decode("ascii")
         data.append(f'<script type="application/json" id="kit-pack">{_json_safe(json.dumps(pack_file.for_engine(pack), ensure_ascii=False))}</script>')
+        data.append(f'<script type="application/octet-stream" id="kit-grader-wasm">{wasm_b64}</script>')
     body = "\n".join([BODY, *data, *scripts])
     if fragment:
         return head + "\n" + body + "\n"

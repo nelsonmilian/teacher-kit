@@ -1,0 +1,128 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.4.3"]
+
+[title]
+en = "Graphing and describing absolute value functions"
+
+# Find the vertex from an absolute value function equation.
+[[problem]]
+id = "vertex-form"
+level = "practice"
+form = "direct"
+answer = "(3, -1)"
+given = { a = 2, h = 3, k = -1 }
+check = '''
+let low = given.a * abs(given.h - given.h) + given.k
+let left = given.a * abs(given.h - 1 - given.h) + given.k
+let right = given.a * abs(given.h + 1 - given.h) + given.k
+if left == right && low < left { Point(given.h, low) } else { "no" }
+'''
+cross_check = 'Point(given.h, given.k)'
+trap = 'Point(0 - given.h, given.k)'
+text = { en = 'The function is \(f(x) = {given.a}|x - {given.h}| {given.k}\). What is the vertex of its graph? Write it as an ordered pair.' }
+work = { en = 'The absolute value is zero at x = h, so the vertex is (h, k).' }
+hints = { en = ['Set the expression inside the absolute value equal to 0.', 'x - 3 = 0 gives x = 3.', 'Substitute x = 3 to get the y-coordinate -1.'] }
+solution = { en = ['The inside expression is zero at x = 3, and f(3) = -1.', 'The vertex is {}.'] }
+
+# Find the slope of the right branch with an average rate of change.
+[[problem]]
+id = "slope-right"
+level = "practice"
+form = "missing"
+answer = "2"
+given = { a = 2, h = 3, k = -1, x1 = 4, x2 = 6 }
+check = 'avg_rate(given.x1, given.a * abs(given.x1 - given.h) + given.k, given.x2, given.a * abs(given.x2 - given.h) + given.k)'
+cross_check = 'given.a'
+trap = '0 - given.a'
+text = { en = 'For \(f(x) = {given.a}|x - {given.h}| {given.k}\), find the average rate of change from x = {given.x1} to x = {given.x2}. Fill in the blank: \(\square\).' }
+work = { en = 'Evaluate the function at both inputs and use the average rate of change formula.' }
+hints = { en = ['Both x = 4 and x = 6 are to the right of the vertex at x = 3.', 'On the right branch the graph is the line y = 2(x - 3) - 1.', 'The slope of that branch is 2.'] }
+solution = { en = ['The average rate of change is (f(6) - f(4)) / (6 - 4) = (5 - 1) / 2.', 'The average rate of change is {}.'] }
+
+# Diagnose forgetting the absolute value when finding the y-intercept.
+[[problem]]
+id = "y-intercept-mistake"
+level = "stretch"
+form = "mistake"
+answer = "5"
+given = { a = 2, h = 3, k = -1, x = 0 }
+check = 'given.a * abs(given.x - given.h) + given.k'
+cross_check = 'if given.x < given.h { given.a * (given.h - given.x) + given.k } else { given.a * (given.x - given.h) + given.k }'
+trap = 'given.a * (given.x - given.h) + given.k'
+text = { en = 'A student finds the y-intercept of \(f(x) = {given.a}|x - {given.h}| {given.k}\) by using x = {given.x} and writes \(2(0 - 3) - 1 = -7\), forgetting the absolute value. What is the correct y-coordinate of the y-intercept?' }
+work = { en = 'Evaluate the inside expression first, take its absolute value, then multiply and subtract.' }
+hints = { en = ['Find 0 - 3 first.', 'Take the absolute value of -3.', 'Multiply 2 by 3 and subtract 1.'] }
+solution = { en = ['The inside value is -3, whose absolute value is 3.', 'So f(0) = 2(3) - 1, and the y-coordinate is {}.'] }
+
+# Determine the range from the vertex and leading coefficient.
+[[problem]]
+id = "range-form"
+level = "stretch"
+form = "cases"
+answer = "y >= -1"
+show_as = "math"
+given = { a = 2, h = 3, k = -1 }
+check = '''
+if abs(given.a) == given.a { P("y").where(">=", given.a * abs(given.h - given.h) + given.k) } else { P("y").where("<=", given.a * abs(given.h - given.h) + given.k) }
+'''
+cross_check = 'P("y").where(">=", given.k)'
+trap = 'P("y").where(">=", 0)'
+text = { en = 'The function is \(f(x) = {given.a}|x - {given.h}| {given.k}\). State the range of the function as an inequality in y.' }
+work = { en = 'Find the minimum value of the function from its vertex and its upward opening.' }
+hints = { en = ['The vertex is (3, -1).', 'Because a = 2 is positive, the graph opens upward from the vertex.', 'The y-values are all at least the y-coordinate of the vertex.'] }
+solution = { en = ['The minimum value is -1, so the range is y ≥ -1.', 'The range is {}.'] }
+
+# Find the x-intercepts from the vertex form.
+[[problem]]
+id = "intercepts-form"
+level = "practice"
+form = "direct"
+answer = "1, 5"
+given = { a = 2, h = 3, k = -4 }
+check = '''
+let d = (0 - given.k) / given.a
+let lo = given.h - d
+let hi = given.h + d
+if abs(lo - given.h) == d && abs(hi - given.h) == d { [lo, hi] } else { [] }
+'''
+cross_check = '[given.h - (0 - given.k) / given.a, given.h + (0 - given.k) / given.a]'
+trap = 'given.h + (0 - given.k) / given.a'
+text = { en = 'Find the x-intercepts of \(f(x) = {given.a}|x - {given.h}| {given.k}\). List their x-coordinates in increasing order, separated by a comma.' }
+work = { en = 'Set f(x) = 0, isolate the absolute value, then solve the two distance cases.' }
+hints = { en = ['Set 2|x - 3| - 4 = 0.', 'Then |x - 3| = 2.', 'Solve x - 3 = 2 and x - 3 = -2.'] }
+solution = { en = ['The equation becomes |x - 3| = 2, giving x = 5 or x = 1.', 'The x-intercepts are {}.'] }
+
+# Graph the absolute value function and label its features.
+[[problem]]
+id = "graph-features"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("yint", given.a * abs(0 - given.h) + given.k)
+keep("lo", given.h + given.k / given.a)
+keep("hi", given.h - given.k / given.a)
+'''
+given = { a = 2, h = 3, k = -1 }
+figure = { plane = [[-2, 8], [-4, 8]], step = [1, 2], axes = ["x", "y"] }
+text = { en = 'Graph \(f(x) = {given.a}|x - {given.h}| {given.k}\). Label the vertex, the y-intercept and any x-intercepts, and state the domain, range, intervals where the function increases and decreases, and the axis of symmetry.' }
+work = { en = 'Plot the vertex, use symmetry to place a point on each side, then state the features.' }
+hints = { en = ['The vertex is (3, -1) and the graph is V-shaped.', 'The right branch has slope 2 and the left branch has slope -2.', 'The graph is symmetric about the vertical line x = 3.'] }
+look_for = { en = ['Draws a V-shaped graph with vertex at (3, -1) and the two branches opening upward.', 'Marks the y-intercept (0, {kept.yint}) and the x-intercepts, at x = {kept.lo} and x = {kept.hi}, and labels the vertex.', 'States domain all real numbers, range y ≥ -1, decreasing for x < 3, increasing for x > 3, and axis of symmetry x = 3.'] }
+
+# Explain how the parameters change the parent absolute value graph.
+[[problem]]
+id = "features-explain"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Explain how the values a, h and k in f(x) = a|x - h| + k determine the vertex, the slope on each side of the vertex, the range when a is positive, and the symmetry of the graph. Use f(x) = 2|x - 3| - 1 as an example.' }
+work = { en = 'Describe the role of each parameter and connect it to the features of the example graph.' }
+hints = { en = ['h shifts the graph left or right and k shifts it up or down.', 'The sign of a decides whether the V opens upward or downward, and |a| sets the steepness.', 'The vertex splits the graph into two mirror-image rays.'] }
+look_for = { en = ['Explains that the vertex is (h, k), so (3, -1) for the example.', 'Explains that the slope is a on the right branch and -a on the left branch, giving 2 and -2 here.', 'Explains that a positive a makes the range y ≥ k, and that the graph is symmetric about x = h.'] }

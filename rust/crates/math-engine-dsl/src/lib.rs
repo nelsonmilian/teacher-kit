@@ -35,6 +35,7 @@ pub mod eval;
 pub mod parser;
 pub mod restate;
 pub mod steps;
+pub mod work;
 
 pub use analyze::{alpha_normalize, ast_equivalent, ensure_nontrivial, validate_static};
 pub use eval::{given_in_picture, Candidate, EvalOutcome, Evaluator, Kept, KeptEntry};
@@ -168,6 +169,7 @@ fn eval_given_rational(
 
 thread_local! {
     static LANGUAGE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+    static QUARTILE_INCLUSIVE: std::cell::RefCell<bool> = const { std::cell::RefCell::new(false) };
 }
 
 /// Run `f` with `language` naming the language a problem's answer is read in, "en" or "es": a problem whose answer
@@ -183,6 +185,19 @@ pub fn in_language<T>(language: &str, f: impl FnOnce() -> T) -> T {
 /// The language a check is being run in, where it is run in each.
 pub(crate) fn language() -> Option<String> {
     LANGUAGE.with(|l| l.borrow().clone())
+}
+
+/// Run `f` with the pack's default quartile convention (`false` = exclusive, `true` = inclusive).
+pub fn in_quartiles<T>(inclusive: bool, f: impl FnOnce() -> T) -> T {
+    let outer = QUARTILE_INCLUSIVE.with(|q| q.replace(inclusive));
+    let out = f();
+    QUARTILE_INCLUSIVE.with(|q| *q.borrow_mut() = outer);
+    out
+}
+
+/// Whether quartile helpers default to inclusive halves when no explicit mode argument is passed.
+pub(crate) fn quartiles_inclusive() -> bool {
+    QUARTILE_INCLUSIVE.with(|q| *q.borrow())
 }
 
 /// Parse, statically check, and evaluate a DSL program against optional `figure` and `given` JSON,
@@ -206,6 +221,7 @@ pub fn run_with_engine(
                 known: Vec::new(),
                 steps_used: 1,
                 figure_reads: Default::default(),
+                work: None,
             },
             ArithEngine::Proved,
         ));
@@ -232,6 +248,7 @@ pub fn run_with_engine(
                     known: Vec::new(),
                     steps_used: 1,
                     figure_reads: Default::default(),
+                    work: None,
                 },
                 ArithEngine::Proved,
             ));
@@ -250,6 +267,28 @@ pub fn run(
     given: Option<&serde_json::Value>,
 ) -> Result<EvalOutcome, DslError> {
     run_with_engine(src, figure, given).map(|(out, _)| out)
+}
+
+/// Parse, statically check, and evaluate a DSL program with typed work tracing enabled,
+/// bypassing proved arithmetic shortcuts so `outcome.work` is always populated.
+pub fn run_traced(
+    src: &str,
+    figure: Option<&serde_json::Value>,
+    given: Option<&serde_json::Value>,
+) -> Result<EvalOutcome, DslError> {
+    let program = parse(src)?;
+    let mut roots = Vec::new();
+    if figure.is_some() {
+        roots.push("figure");
+    }
+    if given.is_some() {
+        roots.push("given");
+    }
+    if language().is_some() {
+        roots.push("language");
+    }
+    validate_static(&program, &roots)?;
+    Evaluator::new(figure, given).with_trace().eval_program(&program)
 }
 
 /// Run a check that tests the answer it is handed, where answers vary: `answer` is that answer, and fits(value) says
@@ -381,5 +420,70 @@ mod tests {
         let (out, engine) = run_with_engine("2^3", None, None).unwrap();
         assert_eq!(engine, ArithEngine::General);
         assert!(out.value.matches_answer("8", None, None).unwrap());
+    }
+
+    #[test]
+    fn traced_fraction_addition_preserves_steps_and_aliases() {
+        let given = json!({ "a": 2, "b": 1, "d": 6 });
+        let src1 = "let a = Fraction(given.a, given.d)\nlet b = Fraction(given.b, given.d)\nlet total = a + b\ntotal.simplest()";
+        let src2 = "let x = Fraction(given.a, given.d)\nlet y = Fraction(given.b, given.d)\nlet s = x + y\nlet alias = s\nalias.simplest()";
+        let out1 = run_traced(src1, None, Some(&given)).unwrap();
+        let out2 = run_traced(src2, None, Some(&given)).unwrap();
+        assert_eq!(out1.value.to_string(), "1/2");
+        assert_eq!(out2.value.to_string(), "1/2");
+
+        let w1 = out1.work.as_ref().unwrap();
+        let w2 = out2.work.as_ref().unwrap();
+        assert!(!w1.used_keep);
+        assert_eq!(w1.nodes, w2.nodes);
+        assert_eq!(w1.root, w2.root);
+
+        let root = w1.root.unwrap();
+        let Some(work::WorkOp::Rewrite { input, kind: work::RewriteKind::Simplest, arg: None, result }) = w1.get(root) else {
+            panic!("expected simplest rewrite at root, got {:?}", w1.get(root));
+        };
+        assert_eq!(result.to_string(), "1/2");
+        let Some(work::WorkOp::AddLikeFractions { result: sum_res, .. }) = w1.get(*input) else {
+            panic!("expected AddLikeFractions input, got {:?}", w1.get(*input));
+        };
+        assert_eq!(sum_res.to_string(), "3/6");
+
+        // Normal numeric division stays completely untouched.
+        let numeric = run("2/6 + 1/6", None, None).unwrap();
+        assert_eq!(numeric.value.to_string(), "1/2");
+        assert!(numeric.work.is_none());
+
+        // keep(...) marks used_keep = true in traced mode.
+        let with_keep = run_traced(
+            "let a = Fraction(given.a, given.d)\nlet b = Fraction(given.b, given.d)\nkeep(\"sum\", a + b).simplest()",
+            None,
+            Some(&given),
+        )
+        .unwrap();
+        assert!(with_keep.work.unwrap().used_keep);
+
+        // WorkGraph limit is enforced.
+        let mut g = work::WorkGraph::default();
+        for i in 0..work::MAX_WORK_NODES {
+            g.push(work::WorkOp::Literal {
+                value: math_engine_core::Value::Rational(math_engine_core::Rational::from_i64(i as i64)),
+            })
+            .unwrap();
+        }
+        let err = g
+            .push(work::WorkOp::Literal {
+                value: math_engine_core::Value::Rational(math_engine_core::Rational::from_i64(999)),
+            })
+            .unwrap_err();
+        assert!(err.to_string().contains("typed work trace exceeded limit"), "{err}");
+
+        // Exceeding MAX_WORK_NODES during evaluation fails safely (flat SSA bindings avoid parser depth cap).
+        let mut big = String::from("let x0 = 0\n");
+        for i in 1..=work::MAX_WORK_NODES {
+            big.push_str(&format!("let x{i} = x{} + 1\n", i - 1));
+        }
+        big.push_str(&format!("x{}", work::MAX_WORK_NODES));
+        let err = run_traced(&big, None, None).unwrap_err();
+        assert!(err.to_string().contains("typed work trace exceeded limit"), "{err}");
     }
 }

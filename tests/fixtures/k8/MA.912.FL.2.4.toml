@@ -1,0 +1,100 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.2.4"]
+
+[title]
+en = "Converting between currencies"
+
+# Convert dollars to euros.
+[[problem]]
+id = "usd-to-eur"
+level = "practice"
+form = "direct"
+answer = "€160"
+given = { usd = 200, rate = "0.8" }
+check = 'money(proportion(1, given.rate, given.usd))'
+cross_check = 'money(given.usd * given.rate)'
+trap = 'money(given.usd / given.rate)'
+text = { en = 'The exchange rate is 1 dollar = {given.rate} euros. How many euros do you get for ${given.usd}?' }
+work = { en = 'Multiply the number of dollars by the number of euros per dollar.' }
+hints = { en = ['Each dollar is worth 0.8 euros.', 'Multiply 200 by 0.8.', 'Check that the answer is in euros, not dollars.'] }
+solution = { en = ['200 dollars times 0.8 euros per dollar is 160 euros.', 'You get {}.'] }
+
+# Convert with a percent fee.
+[[problem]]
+id = "fee-convert"
+level = "stretch"
+form = "direct"
+answer = "€388"
+given = { usd = 500, rate = "0.8", fee = 3 }
+check = '''
+let gross = proportion(1, given.rate, given.usd)
+let charge = gross * given.fee / 100
+money(gross - charge)
+'''
+cross_check = 'money(given.usd * given.rate * (1 - given.fee / 100))'
+trap = 'money(given.usd * given.rate)'
+text = { en = 'A bank converts dollars to euros at 1 dollar = {given.rate} euros and charges a {given.fee}% conversion fee on the converted amount. How many euros do you receive for ${given.usd} after the fee?' }
+work = { en = 'Convert the dollars first, then subtract the percent fee from the converted amount.' }
+hints = { en = ['$500 converts to 500 × 0.8 = 400 euros before the fee.', 'The fee is 3% of 400 euros, which is 12 euros.', 'Subtract 12 euros from 400 euros.'] }
+solution = { en = ['The conversion gives 400 euros, and the fee is 3% of 400 euros, or 12 euros.', 'After the fee you receive {}.'] }
+
+# Compare two quoted exchange rates.
+[[problem]]
+id = "rate-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { ra = "0.8", rb = "1.3" }
+check = '''
+let a = unit_rate(given.ra, 1)
+let b = unit_rate(1, given.rb)
+if a > b { "A" } else { "B" }
+'''
+cross_check = 'if given.ra > 1 / given.rb { "A" } else { "B" }'
+trap = 'if given.ra > given.rb { "A" } else { "B" }'
+text = { en = 'Bank A quotes 1 dollar = {given.ra} euros. Bank B quotes 1 euro = {given.rb} dollars. Which bank gives more euros per dollar? Answer A or B.' }
+work = { en = 'Put both quotes in euros per dollar before comparing.' }
+hints = { en = ['Bank A gives 0.8 euros per dollar.', 'Bank B gives 1 / 1.3 euros per dollar, about 0.77 euros per dollar.', 'Compare the two rates in the same direction.'] }
+solution = { en = ['Bank A gives 0.8 euros per dollar, while bank B gives about 0.77 euros per dollar.', 'Bank {} gives more euros per dollar.'] }
+
+# A reader judges rate direction and a fee model.
+[[problem]]
+id = "explain-direction"
+level = "stretch"
+form = "direct"
+open = true
+given = { ra = "0.8", rb = "1.3" }
+check = '''
+keep("a", given.ra, "decimal")
+keep("b", rounded(1 / given.rb, 0.01), "decimal")
+'''
+text = { en = 'A bank quotes 1 dollar = {given.ra} euros, and another quotes 1 euro = {given.rb} dollars. Explain how to decide whether to multiply or divide by an exchange rate, using both quotes.' }
+work = { en = 'State the direction of each rate and the units of the desired answer.' }
+hints = { en = ['The first quote is already in euros per dollar: {kept.a}.', 'The second quote gives dollars per euro, so its reciprocal, about {kept.b}, is euros per dollar.', 'Choose multiplication or division so the unwanted currency cancels.'] }
+look_for = { en = ['Explains that the rate direction determines the operation, so the unwanted currency cancels.', 'Uses the first quote as {kept.a} euros per dollar and converts the second quote to about {kept.b} euros per dollar.', 'Shows the multiplication or division with units for each quote and explains why multiplying where division is needed is an error.'] }
+
+[[problem]]
+id = "model-fees"
+level = "challenge"
+form = "cases"
+open = true
+given = { usd = 1000, rate = "0.8", fee = 2, buy = 200, foreign = 1 }
+check = '''
+let gross = given.usd * given.rate
+keep("gross", gross)
+keep("net", gross * (1 - given.fee / 100))
+keep("fee1", gross * given.fee / 100)
+keep("fee2", given.buy * given.foreign / 100)
+keep("total", gross * given.fee / 100 + given.buy * given.foreign / 100)
+'''
+text = { en = 'A traveler converts ${given.usd} at 1 dollar = {given.rate} euros. The bank takes a {given.fee}% conversion fee from the converted amount. The traveler also pays by card for purchases of {given.buy} euros, and the card adds a {given.foreign}% foreign transaction fee. Find the euros received from the bank and the total of the two fees. Show which amount each percent is taken from, and state a rounding rule.' }
+work = { en = 'Compute the converted amount, apply each percent fee to the correct base, and state a rounding rule.' }
+hints = { en = ['The conversion gives {kept.gross} euros before fees.', 'The conversion fee is 2% of that amount, and it leaves {kept.net} euros.', 'The foreign transaction fee is 1% of the purchases, not of the converted amount.'] }
+look_for = { en = ['Computes the converted amount as {kept.gross} euros before fees.', 'Finds a conversion fee of {kept.fee1} euros, so {kept.net} euros are received, and a foreign transaction fee of {kept.fee2} euros on the purchases. The total of the fees is {kept.total} euros.', 'States a rounding rule, such as to the nearest cent of a euro, and takes each percent from its own amount.'] }

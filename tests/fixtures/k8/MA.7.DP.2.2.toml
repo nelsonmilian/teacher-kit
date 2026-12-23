@@ -78,4 +78,4 @@ open = true
 text = { en = "The weather report says P(rain) = 0.8. Ravi says it will rain for 80 percent of the day, and Zoe says it must rain tomorrow. Tell whether each is right, and explain what P(rain) = 0.8 does tell you." }
 work = { en = "Say what is right or wrong in each claim, then write your own sentence." }
 hints = { en = ["A chance of 1 means certain. Is 0.8 equal to 1?", "Is the probability about time, or about whether it happens?", "Think of many days that look the same."] }
-look_for = { en = ["Says Zoe is wrong because a chance below one does not make the event certain.", "Says Ravi is wrong because the chance is about whether it rains and not about how long.", "Explains that rain is likely, and that on many days with this forecast it would rain on most of them."] }
+look_for = { en = ["Says Zoe is wrong because a chance below one does not make the event certain.", "Says Ravi is wrong because the chance is about whether it rains and not about how long.", "Explains that rain is likely but not certain, in any words, such as eight chances in ten, or rain on most of many days with this forecast."] }

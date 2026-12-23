@@ -1,0 +1,83 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.C.3"]
+
+[title]
+en = "ABB and ABC patterns"
+
+[[problem]]
+id = "unit-abb"
+level = "practice"
+form = "direct"
+open = true
+figure = { pattern = ["red circle", "blue square", "blue square", "red circle", "blue square", "blue square"], ask = "unit" }
+[problem.text]
+en = "Look at the pattern. Say the part that repeats."
+[problem.work]
+en = "Say the pattern aloud with the child and ask which part repeats."
+[problem.hints]
+en = ["Say the pattern aloud.", "Listen for the part that comes again.", "The repeating part starts with the red circle."]
+[problem.key_figure]
+pattern = ["red circle", "blue square", "blue square", "red circle", "blue square", "blue square"]
+ring = "unit"
+[problem.look_for]
+en = ["Says the red circle, blue square, blue square repeats.", "Names the whole unit of three things."]
+
+[[problem]]
+id = "continue-abb"
+level = "practice"
+form = "missing"
+open = true
+figure = { pattern = ["red circle", "blue square", "blue square", "red circle", "blue square", "?"] }
+[problem.text]
+en = "Continue the pattern. Draw what comes next."
+[problem.work]
+en = "Ask the child to say the pattern aloud and draw the next thing."
+[problem.hints]
+en = ["Say the pattern aloud.", "The unit is red circle, blue square, blue square.", "Draw the thing that comes next."]
+[problem.key_figure]
+pattern = ["red circle", "blue square", "blue square", "red circle", "blue square", "blue square"]
+ring = "unit"
+[problem.look_for]
+en = ["Draws a blue square in the empty space.", "Says the unit is red circle, blue square, blue square."]
+
+[[problem]]
+id = "unit-abc"
+level = "stretch"
+form = "cases"
+open = true
+figure = { pattern = ["red circle", "blue square", "green triangle", "red circle", "blue square", "green triangle"], ask = "unit" }
+[problem.text]
+en = "Look at the pattern. Say the part that repeats."
+[problem.work]
+en = "Say the pattern aloud and ask the child to name the repeating part."
+[problem.hints]
+en = ["Say the pattern aloud.", "Find the first thing and see where it comes again.", "The repeating part has three things."]
+[problem.key_figure]
+pattern = ["red circle", "blue square", "green triangle", "red circle", "blue square", "green triangle"]
+ring = "unit"
+[problem.look_for]
+en = ["Says the red circle, blue square, green triangle repeats.", "Names all three things in the unit."]
+
+[[problem]]
+id = "fix-abc"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { pattern = ["red circle", "blue square", "green triangle", "red circle", "blue square", "?"] }
+[problem.text]
+en = "A child says the next thing is a red circle. Draw what should come next."
+[problem.work]
+en = "Ask the child to say the pattern aloud and draw the thing that should come next."
+[problem.hints]
+en = ["Say the pattern aloud.", "The unit is red circle, blue square, green triangle.", "After the blue square comes the green triangle."]
+[problem.key_figure]
+pattern = ["red circle", "blue square", "green triangle", "red circle", "blue square", "green triangle"]
+ring = "unit"
+[problem.look_for]
+en = ["Draws a green triangle in the empty space.", "Says the child's red circle does not fit the pattern."]

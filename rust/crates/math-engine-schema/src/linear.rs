@@ -1,10 +1,10 @@
 //! Turn one fixed linear assignment into a lesson. An optional proposed
 //! route can change the explanation, never the task or its solution set.
-use crate::verify::ItemCheckResult;
+use crate::verify::{local_marks_in, ItemCheckResult};
 use math_engine_core::linear::{
     derive, derive_with_reader, Derivation, Derived, Family, Line, Outcome, Rule, Step,
 };
-use math_engine_core::Rational;
+use math_engine_core::{NumberMarks, Rational};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
 
@@ -28,20 +28,30 @@ pub struct Lesson {
     pub prompt: Prompt,
     #[serde(default)]
     pub graph: bool,
+    #[serde(default)]
+    pub require_steps: bool,
     pub steps: Option<Vec<Step>>,
 }
 
-fn math(s: &str) -> String {
+fn math(s: &str, marks: Option<&NumberMarks>) -> String {
+    let body = local_marks_in(s, marks, true);
     format!(
         "\\({}\\)",
-        s.replace('*', "\\cdot ")
+        body.replace('*', "\\cdot ")
             .replace("<=", "\\le ")
             .replace(">=", "\\ge ")
     )
 }
 
-fn line(row: &Line) -> String {
-    math(&row.join(" "))
+fn line(row: &Line, marks: Option<&NumberMarks>) -> String {
+    math(&row.join(" "), marks)
+}
+
+fn checked_bound(answer: &math_engine_core::Value) -> Option<String> {
+    match answer {
+        math_engine_core::Value::Comparison(c) => Some(c.right.format(false)),
+        _ => None,
+    }
 }
 
 fn say<'a>(es: bool, en: &'a str, spanish: &'a str) -> &'a str {
@@ -61,12 +71,12 @@ fn oriented(d: &Derivation) -> (&Line, &[Step]) {
     }
 }
 
-fn words(d: &Derivation, es: bool) -> String {
+fn words(d: &Derivation, es: bool, marks: Option<&NumberMarks>) -> String {
     let (row, steps) = oriented(d);
-    let mut value = math(&d.variable.to_string());
+    let mut value = math(&d.variable.to_string(), marks);
     let mut sentences = vec![];
     for step in steps.iter().rev() {
-        let n = math(step.operand.as_deref().unwrap_or(""));
+        let n = math(step.operand.as_deref().unwrap_or(""), marks);
         let sentence = match (step.rule, es) {
             (Rule::Divide, false) => format!("Multiply {value} by {n}."),
             (Rule::Divide, true) => format!("Multiplica {value} por {n}."),
@@ -105,7 +115,7 @@ fn words(d: &Derivation, es: bool) -> String {
             say(es, "equation", "ecuación"),
         ),
     };
-    let other = math(&row[2]);
+    let other = math(&row[2], marks);
     sentences.push(if es {
         format!("El resultado final es {rel} {other}. Escribe la {name} y resuélvela.")
     } else {
@@ -125,7 +135,7 @@ fn number(s: &str) -> Result<Rational, String> {
 
 // Time before noon has a negative sign. A change to the hourly rate
 // belongs inside the group, while the noon reading is a separate offset.
-fn temperature(d: &Derivation, es: bool) -> Result<(String, String), String> {
+fn temperature(d: &Derivation, es: bool, marks: Option<&NumberMarks>) -> Result<(String, String), String> {
     let (row, steps) = oriented(d);
     let error = "temperature needs elapsed hours times a rate and a nonzero shift";
     let (scale, shift, grouped) = scale_shift(steps).ok_or(error)?;
@@ -152,9 +162,12 @@ fn temperature(d: &Derivation, es: bool) -> Result<(String, String), String> {
         say(es, "lower", "menor")
     };
     let start = if add { offset.clone() } else { -offset.clone() };
-    let duration = math(&time.abs().to_string());
-    let x = math(&d.variable.to_string());
-    let value = math(&steps[1].after[2]);
+    let start = local_marks_in(&start.to_string(), marks, false);
+    let total = local_marks_in(&total.to_string(), marks, false);
+    let offset = local_marks_in(&offset.to_string(), marks, false);
+    let duration = math(&time.abs().to_string(), marks);
+    let x = math(&d.variable.to_string(), marks);
+    let value = math(&steps[1].after[2], marks);
     let subject = if grouped {
         say(es, "forecast rate", "tasa prevista")
     } else {
@@ -188,7 +201,7 @@ fn scale_shift(steps: &[Step]) -> Option<(&Step, &Step, bool)> {
     matches!(shift.rule, Rule::Add | Rule::Subtract).then_some((scale, shift, grouped))
 }
 
-fn tickets(d: &Derivation, es: bool) -> Result<(String, String), String> {
+fn tickets(d: &Derivation, es: bool, marks: Option<&NumberMarks>) -> Result<(String, String), String> {
     let (row, steps) = oriented(d);
     let error = "tickets needs a whole number of tickets (2 to 100), a fee or discount, a positive total and a positive ticket price, all exact to the cent";
     let (scale, shift, each) = scale_shift(steps).ok_or(error)?;
@@ -205,9 +218,13 @@ fn tickets(d: &Derivation, es: bool) -> Result<(String, String), String> {
     {
         return Err(error.into());
     }
-    let money = |n: Rational| n.format_money().map_err(|_| error.to_string());
+    let money = |n: Rational| {
+        n.format_money()
+            .map(|s| local_marks_in(&s, marks, false))
+            .map_err(|_| error.to_string())
+    };
     let (fee, total, price) = (money(fee)?, money(total)?, money(price)?);
-    let x = math(&d.variable.to_string());
+    let x = math(&d.variable.to_string(), marks);
     let extra = shift.rule == Rule::Subtract;
     if es {
         let change = if extra {
@@ -239,9 +256,9 @@ fn tickets(d: &Derivation, es: bool) -> Result<(String, String), String> {
     }
 }
 
-fn reason(step: &Step, variable: char, es: bool) -> String {
+fn reason(step: &Step, variable: char, es: bool, marks: Option<&NumberMarks>) -> String {
     let raw = step.operand.as_deref().unwrap_or("");
-    let n = math(raw);
+    let n = math(raw, marks);
     let mut action = match (step.rule, es) {
         (Rule::Simplify, _) => say(
             es,
@@ -256,7 +273,7 @@ fn reason(step: &Step, variable: char, es: bool) -> String {
                 _ if raw.contains('/') => format!("({raw}){variable}"),
                 _ => format!("{raw}{variable}"),
             };
-            let term = math(&term);
+            let term = math(&term, marks);
             if es {
                 format!("Resta {term} de ambos lados.")
             } else {
@@ -299,7 +316,7 @@ fn reason(step: &Step, variable: char, es: bool) -> String {
                 " This negates both sides before adding, so reverse the inequality.",
                 " Al cambiar el signo de ambos lados antes de sumar, invierte la desigualdad.",
             ),
-            Rule::Multiply | Rule::Divide if raw.starts_with('-') => say(
+            Rule::Multiply | Rule::Divide if number(raw).is_ok_and(|q| q.is_negative()) => say(
                 es,
                 " The factor is negative, so reverse the inequality.",
                 " El factor es negativo, así que invierte la desigualdad.",
@@ -326,8 +343,8 @@ fn reason(step: &Step, variable: char, es: bool) -> String {
     action
 }
 
-fn ray(shade: &Line, es: bool) -> String {
-    let at = math(&shade[0]);
+fn ray(shade: &Line, es: bool, marks: Option<&NumberMarks>) -> String {
+    let at = math(&shade[0], marks);
     let closed = shade[2] == "closed";
     let left = shade[1] == "left";
     if es {
@@ -354,14 +371,15 @@ fn teach(
     family: Family,
     d: &Derivation,
     lang: &str,
+    marks: Option<&NumberMarks>,
 ) -> Result<(), String> {
     let es = match lang {
         "en" => false,
         "es" => true,
         _ => return Err("isolate lessons support en and es".into()),
     };
-    let x = math(&d.variable.to_string());
-    let model = line(&d.input);
+    let x = math(&d.variable.to_string(), marks);
+    let model = line(&d.input, marks);
     // An equation with the unknown on both sides can hold for one number,
     // none or all of them. Its lesson asks which before it is solved.
     let balance = family.collects() && original.input[1] == "=";
@@ -384,9 +402,9 @@ fn teach(
             },
             String::new(),
         ),
-        Prompt::Words => (words(original, es), String::new()),
-        Prompt::Tickets => tickets(original, es)?,
-        Prompt::Temperature => temperature(original, es)?,
+        Prompt::Words => (words(original, es, marks), String::new()),
+        Prompt::Tickets => tickets(original, es, marks)?,
+        Prompt::Temperature => temperature(original, es, marks)?,
     };
     if task.graph {
         text.push_str(say(
@@ -407,9 +425,9 @@ fn teach(
         let value = if last && !constant {
             "{}".into()
         } else {
-            line(&step.after)
+            line(&step.after, marks)
         };
-        solution.push(format!("{} {value}.", reason(step, d.variable, es)));
+        solution.push(format!("{} {value}.", reason(step, d.variable, es, marks)));
     }
     if let Some(last) = solution.last_mut() {
         if !interpretation.is_empty() {
@@ -432,10 +450,11 @@ fn teach(
             last.push_str(&format!(" {why} {{}}."));
         } else if let Some(shade) = &d.shade {
             if task.graph {
-                last.push_str(&format!(" {}", ray(shade, es)));
+                last.push_str(&format!(" {}", ray(shade, es, marks)));
             }
         } else {
-            let answer = &d.steps.last().unwrap().after[2];
+            let answer = checked_bound(&d.answer)
+                .unwrap_or_else(|| d.steps.last().unwrap().after[2].clone());
             let substitution = d
                 .input
                 .join(" ")
@@ -443,7 +462,7 @@ fn teach(
             last.push_str(&format!(
                 " {} {}.",
                 say(es, "Check by substitution", "Comprueba sustituyendo"),
-                math(&substitution)
+                math(&substitution, marks)
             ));
         }
     }
@@ -509,7 +528,7 @@ fn teach(
         .find(|s| s.rule != Rule::Swap)
         .ok_or("the route must isolate the variable")?;
     f["text"][lang] = json!(text);
-    f["hints"][lang] = json!([first, reason(step, d.variable, es), third]);
+    f["hints"][lang] = json!([first, reason(step, d.variable, es, marks), third]);
     f["solution"][lang] = json!(solution);
     f["work"][lang] = json!(work);
     Ok(())
@@ -524,6 +543,7 @@ pub fn check(
     raw: &Json,
     langs: &[String],
     positive: &std::collections::BTreeSet<char>,
+    numbers: Option<&Json>,
 ) -> Result<ItemCheckResult, String> {
     let Derived {
         derivation: original,
@@ -549,6 +569,12 @@ pub fn check(
             "the original statement requires {} real",
             original.variable
         ));
+    }
+    if task.steps.as_deref().is_some_and(|s| s.is_empty()) {
+        return Err("proposed steps cannot be empty".into());
+    }
+    if task.require_steps && task.steps.is_none() {
+        return Err("explicit proposal mode requires non-empty steps".into());
     }
     let routed = task
         .steps
@@ -579,9 +605,132 @@ pub fn check(
         f["key_figure"] = json!({"line":limits,"shade":[shade]});
     }
     for lang in langs {
-        teach(&mut f, task, &original, family, d, lang)?;
+        let marks = crate::stated::marks_in(numbers, lang);
+        teach(&mut f, task, &original, family, d, lang, marks.as_ref())?;
     }
     let mut result = crate::generated::checked(id, raw, f, answer, json!(d))?;
+    crate::number_line::check(raw, None, &mut result)?;
     result.linear_reader = Some(linear_reader);
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    fn run_check(statement: &str, steps: Option<Vec<Step>>, langs: &[&str], numbers: Option<&Json>) -> Result<ItemCheckResult, String> {
+        let task = Lesson {
+            statement: statement.into(),
+            variable: None,
+            domain: None,
+            prompt: Prompt::Symbols,
+            graph: false,
+            require_steps: steps.is_some(),
+            steps,
+        };
+        let raw = json!({"id": "t1"});
+        let langs: Vec<String> = langs.iter().map(|s| s.to_string()).collect();
+        check("t1", &task, &raw, &langs, &BTreeSet::new(), numbers)
+    }
+
+    #[test]
+    fn r1a_already_isolated_statements_are_refused() {
+        for raw in ["x+0=5", "1x=5", "1/1x=4", "x/1=5", "x-0>1", "1*x<4", "(x)=3"] {
+            let err = run_check(raw, None, &["en"], None).unwrap_err();
+            assert!(
+                err.contains("there is no step to teach"),
+                "{raw}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn r3_substitution_uses_checked_bound_in_en_and_es() {
+        for (statement, claim, expected_sub) in [
+            ("4x=2", "2/4", "4(1/2) = 2"),
+            ("4x=2", "0.5", "4(1/2) = 2"),
+            ("2x=5", "2.5", "2(5/2) = 5"),
+        ] {
+            let step = Step {
+                rule: Rule::Divide,
+                operand: Some(if statement == "4x=2" { "4" } else { "2" }.into()),
+                after: ["x".into(), "=".into(), claim.into()],
+            };
+            let res = run_check(statement, Some(vec![step]), &["en", "es"], None).unwrap();
+            let lesson = res.lesson.unwrap();
+            for lang in ["en", "es"] {
+                let last = lesson["solution"][lang]
+                    .as_array()
+                    .unwrap()
+                    .last()
+                    .unwrap()
+                    .as_str()
+                    .unwrap();
+                assert!(
+                    last.contains(expected_sub),
+                    "{statement} {claim} [{lang}]: {last}"
+                );
+            }
+        }
+        // Spanish decimal marks remain localized in the original equation.
+        let numbers = json!({"es": {"decimal": ","}});
+        let res = run_check("0.5x + 1.5 = 4", None, &["es"], Some(&numbers)).unwrap();
+        let lesson = res.lesson.unwrap();
+        let last = lesson["solution"]["es"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()
+            .as_str()
+            .unwrap();
+        assert!(last.contains("0{,}5(5) + 1{,}5 = 4"), "{last}");
+    }
+
+    #[test]
+    fn unicode_minus_negative_factor_emits_reversal_explanation_en_and_es() {
+        // Direct reason() call with raw U+2212 operands (even without prior step normalization).
+        for (rule, operand) in [
+            (Rule::Divide, "−2"),
+            (Rule::Multiply, "−3/4"),
+        ] {
+            let s = Step {
+                rule,
+                operand: Some(operand.into()),
+                after: ["x".into(), ">".into(), "−3".into()],
+            };
+            let en = reason(&s, 'x', false, None);
+            let es = reason(&s, 'x', true, None);
+            assert!(
+                en.contains("The factor is negative, so reverse the inequality."),
+                "{rule:?} {operand} en: {en}"
+            );
+            assert!(
+                es.contains("El factor es negativo, así que invierte la desigualdad."),
+                "{rule:?} {operand} es: {es}"
+            );
+        }
+        // Positive factor and negative zero must NOT trigger the negative-factor message.
+        for (rule, operand) in [(Rule::Divide, "2"), (Rule::Multiply, "−0")] {
+            let s = Step {
+                rule,
+                operand: Some(operand.into()),
+                after: ["x".into(), ">".into(), "3".into()],
+            };
+            let en = reason(&s, 'x', false, None);
+            assert!(!en.contains("negative"), "{rule:?} {operand} en: {en}");
+        }
+        // Full check() path with U+2212 statement, operand, and after line.
+        let s = Step {
+            rule: Rule::Divide,
+            operand: Some("−2".into()),
+            after: ["x".into(), ">".into(), "−3".into()],
+        };
+        let res = run_check("−2x<6", Some(vec![s]), &["en", "es"], None).unwrap();
+        let lesson = res.lesson.unwrap();
+        let sol_en = lesson["solution"]["en"][0].as_str().unwrap();
+        let sol_es = lesson["solution"]["es"][0].as_str().unwrap();
+        assert!(sol_en.contains("The factor is negative, so reverse the inequality."), "{sol_en}");
+        assert!(sol_es.contains("El factor es negativo, así que invierte la desigualdad."), "{sol_es}");
+    }
 }

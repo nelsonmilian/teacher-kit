@@ -4,14 +4,16 @@ use math_engine_core::approx;
 use math_engine_core::rational::{subst_literal, CmpOp, RelOp};
 use math_engine_core::{
     affine_model, angle_pair, arc_sector, are_independent, arith_seq, avg_rate,
-    binomial_cdf, binomial_pmf, box_surface_area, cond_prob, count_groups, equal_share,
-    factorial, geom_seq, histogram, hypotenuse, is_prime, line_relation, linear_regression, mean,
-    median, modes, point_on_circle, polygon_angle_sum, polygon_area, polygon_perimeter,
-    prime_factors, prism_volume, proportion, pyramid_volume, quartiles, rect_area, relative_freq,
-    trig,
-    sample_inference, similar_sss, solve_linear_inequality, solve_poly, trapezoid_area,
-    triangle_area, triangle_class, unit_rate, variance, Complex, Exact, Interval, MathError, Matrix,
-    PiExpr, Point, Poly, RadicalSum, Rational, ShowAs, Unit, Value, Vector2,
+    binomial_cdf, binomial_pmf, box_surface_area, circle_area, circle_circumference,
+    compound_interest, cond_prob, cone_volume, count_groups, cylinder_surface_area,
+    cylinder_volume, equal_share, factorial, geom_seq, histogram, hypotenuse, is_prime,
+    line_relation, linear_regression, mad, mean, median, modes, point_on_circle,
+    polygon_angle_sum, polygon_area, polygon_perimeter, prime_factors, prism_volume, proportion,
+    pyramid_volume, quartiles_with_mode, rect_area, register_balance, relative_freq,
+    sample_indices, sample_inference, similar_sss, simple_interest, solve_linear_inequality,
+    solve_poly, sphere_surface_area, sphere_volume, trapezoid_area, triangle_area, triangle_class,
+    trig, unit_rate, variance, Complex, Exact, Interval, MathError, Matrix, PiExpr, Point, Poly,
+    RadicalSum, Rational, ShowAs, Unit, Value, Vector2,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
@@ -91,6 +93,9 @@ pub struct EvalOutcome {
     /// list was only counted starts with `#`.
     #[serde(skip)]
     pub figure_reads: BTreeSet<String>,
+    /// Bounded typed work trace captured when tracing is enabled via `Evaluator::with_trace`.
+    #[serde(skip)]
+    pub work: Option<crate::work::WorkGraph>,
 }
 
 /// Keep a picture field's location through aliases and indexing. Selecting a table or list
@@ -98,6 +103,7 @@ pub struct EvalOutcome {
 #[derive(Clone, Debug)]
 enum Source {
     Other,
+    GivenRoot,
     Picture(String),
     Rows(Vec<Source>),
 }
@@ -114,7 +120,7 @@ impl Source {
         match self {
             Self::Picture(path) => Self::Picture(format!("{path}/{i}")),
             Self::Rows(rows) => rows[i].clone(),
-            Self::Other => Self::Other,
+            Self::Other | Self::GivenRoot => Self::Other,
         }
     }
 
@@ -133,7 +139,7 @@ impl Source {
         match self {
             Self::Picture(path) => { reads.insert(path); }
             Self::Rows(rows) => rows.into_iter().for_each(|row| row.record(reads)),
-            Self::Other => {}
+            Self::Other | Self::GivenRoot => {}
         }
     }
 }
@@ -163,6 +169,9 @@ pub struct Evaluator {
     work: u64,
     rounding: bool,
     calculus: bool,
+    trace: Option<crate::work::WorkGraph>,
+    node_env: HashMap<String, usize>,
+    last_node: Option<crate::work::NodeId>,
 }
 
 impl Evaluator {
@@ -178,7 +187,7 @@ impl Evaluator {
             env.insert("figure".to_string(), EnvVal::Json(given_in_picture(f, given), Source::Picture(String::new())));
         }
         if let Some(g) = given {
-            env.insert("given".to_string(), EnvVal::Json(g.clone(), Source::Other));
+            env.insert("given".to_string(), EnvVal::Json(g.clone(), Source::GivenRoot));
         }
         if let Some(language) = crate::language() {
             env.insert("language".to_string(), EnvVal::Val(Value::Text(language)));
@@ -187,6 +196,9 @@ impl Evaluator {
             work: 0,
             rounding: false,
             calculus: false,
+            trace: None,
+            node_env: HashMap::new(),
+            last_node: None,
             candidate: None,
             env,
             figure_reads: BTreeSet::new(),
@@ -194,6 +206,29 @@ impl Evaluator {
             known: Vec::new(),
             steps: 0,
         }
+    }
+
+    /// Enable opt-in bounded typed work tracing for this evaluation.
+    pub fn with_trace(mut self) -> Self {
+        self.trace = Some(crate::work::WorkGraph::default());
+        self
+    }
+
+    fn record_op(&mut self, op: crate::work::WorkOp) -> Result<(), DslError> {
+        if let Some(trace) = &mut self.trace {
+            self.last_node = Some(trace.push(op)?);
+        }
+        Ok(())
+    }
+
+    fn record_opaque(&mut self, label: impl Into<String>, inputs: Vec<crate::work::NodeId>) -> Result<(), DslError> {
+        if self.trace.is_some() {
+            self.record_op(crate::work::WorkOp::Opaque {
+                label: label.into(),
+                inputs,
+            })?;
+        }
+        Ok(())
     }
 
     /// Hand the check an answer to test, as `answer`, and fits(value) to say whether a value it works out is it.
@@ -208,9 +243,20 @@ impl Evaluator {
             match stmt {
                 Stmt::Let { pattern, value } => {
                     let v = self.eval_expr(value)?;
+                    if self.trace.is_some() && self.last_node.is_none() {
+                        if matches!(&v, EnvVal::Json(_, Source::GivenRoot)) {
+                            self.record_op(crate::work::WorkOp::GivenRoot)?;
+                        } else {
+                            self.record_opaque("let", Vec::new())?;
+                        }
+                    }
+                    let node = self.last_node;
                     match pattern {
                         Pattern::Ident(name) => {
                             self.env.insert(name.clone(), v);
+                            if let (Some(trace), Some(id)) = (&mut self.trace, node) {
+                                self.node_env.insert(name.clone(), trace.bind(id));
+                            }
                         }
                         Pattern::Tuple(names) => {
                             let elems = self.to_list_items(v)?;
@@ -221,7 +267,28 @@ impl Evaluator {
                                     elems.len()
                                 )));
                             }
-                            for (name, elem) in names.iter().zip(elems) {
+                            for (i, (name, elem)) in names.iter().zip(elems).enumerate() {
+                                if self.trace.is_some() {
+                                    let elem_val = match &elem {
+                                        EnvVal::Val(val) => Some(val.clone()),
+                                        EnvVal::Json(j, _) => json_to_value(j).ok(),
+                                    };
+                                    if let Some(trace) = &mut self.trace {
+                                        let op = match elem_val {
+                                            Some(result) => crate::work::WorkOp::Other {
+                                                label: format!("tuple.{i}"),
+                                                inputs: node.into_iter().collect(),
+                                                result,
+                                            },
+                                            None => crate::work::WorkOp::Opaque {
+                                                label: format!("tuple.{i}"),
+                                                inputs: node.into_iter().collect(),
+                                            },
+                                        };
+                                        let id = trace.push(op)?;
+                                        self.node_env.insert(name.clone(), trace.bind(id));
+                                    }
+                                }
                                 self.env.insert(name.clone(), elem);
                             }
                         }
@@ -229,19 +296,31 @@ impl Evaluator {
                 }
                 Stmt::Expr(e) => {
                     let _ = self.eval_expr(e)?;
+                    // A discarded expression has no name through which it could be read.
+                    if self.trace.is_some() && self.last_node.is_none() {
+                        self.record_opaque("stmt", Vec::new())?;
+                    }
+                    if let (Some(trace), Some(id)) = (&mut self.trace, self.last_node) {
+                        trace.bind(id);
+                    }
                 }
             }
         }
         let raw = self.eval_expr(&program.result)?;
+        let root_node = self.last_node;
         let value = self.into_value(raw)?;
         let value=self.guard(value)?;
         finished(&value)?;
+        if let Some(trace) = &mut self.trace {
+            trace.root = root_node;
+        }
         Ok(EvalOutcome {
             value,
             kept: self.kept,
             known: self.known,
             steps_used: self.steps,
             figure_reads: self.figure_reads,
+            work: self.trace,
         })
     }
 
@@ -302,38 +381,124 @@ impl Evaluator {
     fn eval_expr(&mut self, expr: &Expr) -> Result<EnvVal, DslError> {
         self.tick()?;
         match expr {
-            Expr::Number(r) => Ok(EnvVal::Val(Value::Rational(r.clone()))),
-            Expr::Str(s) => Ok(EnvVal::Val(Value::Text(s.clone()))),
-            Expr::Bool(b) => Ok(EnvVal::Val(Value::Bool(*b))),
-            Expr::Ident(name) => self
-                .env
-                .get(name)
-                .cloned()
-                .ok_or_else(|| DslError::Runtime(format!("unbound variable '{name}'"))),
+            Expr::Number(r) => {
+                let value = Value::Rational(r.clone());
+                if self.trace.is_some() {
+                    self.record_op(crate::work::WorkOp::Literal { value: value.clone() })?;
+                }
+                Ok(EnvVal::Val(value))
+            }
+            Expr::Str(s) => {
+                let value = Value::Text(s.clone());
+                if self.trace.is_some() {
+                    self.record_op(crate::work::WorkOp::Literal { value: value.clone() })?;
+                }
+                Ok(EnvVal::Val(value))
+            }
+            Expr::Bool(b) => {
+                let value = Value::Bool(*b);
+                if self.trace.is_some() {
+                    self.record_op(crate::work::WorkOp::Literal { value: value.clone() })?;
+                }
+                Ok(EnvVal::Val(value))
+            }
+            Expr::Ident(name) => {
+                let out = self
+                    .env
+                    .get(name)
+                    .cloned()
+                    .ok_or_else(|| DslError::Runtime(format!("unbound variable '{name}'")))?;
+                if let Some(trace) = &mut self.trace {
+                    self.last_node = self.node_env.get(name).map(|&index| {
+                        let binding = &mut trace.bindings[index];
+                        binding.read = true;
+                        binding.node
+                    });
+                }
+                Ok(out)
+            }
             Expr::List(items) | Expr::Tuple(items) => {
                 let mut vals = Vec::with_capacity(items.len());
+                let mut inputs = if self.trace.is_some() {
+                    Vec::with_capacity(items.len())
+                } else {
+                    Vec::new()
+                };
                 let mut room=MAX_ENTRIES;
                 for item in items {
                     let ev = self.eval_expr(item)?;
+                    if self.trace.is_some() {
+                        if let Some(id) = self.last_node {
+                            inputs.push(id);
+                        }
+                    }
                     let value=self.into_value(ev)?;
                     charge(&value,&mut room,1)?;
                     vals.push(value);
                 }
-                let out=if matches!(expr,Expr::List(_)){Value::List(vals)}else{Value::Tuple(vals)};
-                Ok(EnvVal::Val(self.guard(out)?))
+                let is_list = matches!(expr, Expr::List(_));
+                let out = if is_list { Value::List(vals) } else { Value::Tuple(vals) };
+                let out = self.guard(out)?;
+                if self.trace.is_some() {
+                    self.record_op(crate::work::WorkOp::Other {
+                        label: if is_list { "list" } else { "tuple" }.into(),
+                        inputs,
+                        result: out.clone(),
+                    })?;
+                }
+                Ok(EnvVal::Val(out))
             }
             Expr::Field { target, name } => {
                 let obj = self.eval_expr(target)?;
+                let target_node = self.last_node;
                 let obj=match obj {
                     EnvVal::Val(Value::Model{name,args}) if name=="Shape" => EnvVal::Val(crate::shapes::shape(&args[0],None)?),
                     other=>other
                 };
-                match obj {
-                    EnvVal::Json(JsonValue::Object(map), source) => map
+                if let EnvVal::Json(JsonValue::Object(map), source) = obj {
+                    let is_given_root = matches!(source, Source::GivenRoot);
+                    let raw = map
                         .get(name)
                         .cloned()
-                        .map(|value| EnvVal::Json(value, source.field(name)))
-                        .ok_or_else(|| DslError::Runtime(format!("missing field '.{name}'"))),
+                        .ok_or_else(|| DslError::Runtime(format!("missing field '.{name}'")))?;
+                    if self.trace.is_some() {
+                        let op = match json_to_value(&raw) {
+                            Ok(val) => {
+                                if is_given_root {
+                                    match val {
+                                        Value::Rational(q) => crate::work::WorkOp::Given {
+                                            name: name.clone(),
+                                            value: q,
+                                            source: target_node,
+                                        },
+                                        other => crate::work::WorkOp::Other {
+                                            label: format!("given.{name}"),
+                                            inputs: target_node.into_iter().collect(),
+                                            result: other,
+                                        },
+                                    }
+                                } else {
+                                    crate::work::WorkOp::Other {
+                                        label: format!(".{name}"),
+                                        inputs: target_node.into_iter().collect(),
+                                        result: val,
+                                    }
+                                }
+                            }
+                            Err(_) => crate::work::WorkOp::Opaque {
+                                label: if is_given_root {
+                                    format!("given.{name}")
+                                } else {
+                                    format!(".{name}")
+                                },
+                                inputs: target_node.into_iter().collect(),
+                            },
+                        };
+                        self.record_op(op)?;
+                    }
+                    return Ok(EnvVal::Json(raw, source.field(name)));
+                }
+                let out = match obj {
                     EnvVal::Val(Value::Structured(s)) if matches!(name.as_str(),"left"|"right")=>{
                         let math_engine_core::Structured::Equation{left,right}=*s else{return Err(DslError::Runtime("Use an equation.".into()))};
                         Ok(EnvVal::Val(if name=="left"{left}else{right}))
@@ -391,15 +556,29 @@ impl Evaluator {
                     _ => Err(DslError::Runtime(format!(
                         "cannot read field '.{name}' on this value"
                     ))),
+                }?;
+                if self.trace.is_some() {
+                    if let EnvVal::Val(ref val) = out {
+                        self.record_op(crate::work::WorkOp::Other {
+                            label: format!(".{name}"),
+                            inputs: target_node.into_iter().collect(),
+                            result: val.clone(),
+                        })?;
+                    } else {
+                        self.record_opaque(format!(".{name}"), target_node.into_iter().collect())?;
+                    }
                 }
+                Ok(out)
             }
             Expr::Index { target, index } => {
                 let seq = self.eval_expr(target)?;
+                let seq_node = self.last_node;
                 let idx_ev = self.eval_expr(index)?;
+                let idx_node = self.last_node;
                 let idx_val = self.into_value(idx_ev)?;
                 // A table is read by the name of a field, which the check may work out: record(...)[language].
-                if let Value::Text(field) = &idx_val {
-                    return match seq {
+                let out = if let Value::Text(field) = &idx_val {
+                    match seq {
                         EnvVal::Json(JsonValue::Object(map), source) => map.get(field).cloned().map(|v| EnvVal::Json(v, source.field(field)))
                             .ok_or_else(|| DslError::Runtime(format!("this table has no field \"{field}\""))),
                         EnvVal::Val(Value::Record(map)) if map.contains_key(field) =>
@@ -407,41 +586,69 @@ impl Evaluator {
                         EnvVal::Val(Value::Record(_)) =>
                             Err(DslError::Runtime(format!("this record has no field \"{field}\""))),
                         _ => Err(DslError::Runtime(format!("a list is read by a place, list[0], and \"{field}\" is a word"))),
+                    }
+                } else {
+                    let idx = expect_nonneg_usize(&idx_val)?;
+                    match seq {
+                        EnvVal::Json(JsonValue::Array(arr), source) => arr
+                            .get(idx)
+                            .cloned()
+                            .map(|v| EnvVal::Json(v, source.index(idx)))
+                            .ok_or_else(|| DslError::Runtime(format!("index {idx} out of bounds"))),
+                        EnvVal::Val(Value::Matrix(m)) => m.data.get(idx)
+                            .map(|row|EnvVal::Val(Value::List(row.iter().cloned().map(Value::Rational).collect())))
+                            .ok_or_else(||DslError::Runtime(format!("matrix row {idx} out of bounds"))),
+                        EnvVal::Val(Value::Set(items)) if items.len()<=64 && items.iter().all(Value::is_real_number)=>{
+                            // Numerical solution sets are indexed in increasing order.
+                            sorted(items)?.get(idx).cloned().map(EnvVal::Val).ok_or_else(||DslError::Runtime(format!("index {idx} out of bounds")))
+                        }
+                        EnvVal::Val(Value::Model { name, mut args }) if name == "zeros" && args.len() == 3 => {
+                            args.push(Value::Rational(Rational::from_i64(idx as i64)));
+                            Ok(EnvVal::Val(Value::Model { name: "zeros_at".into(), args }))
+                        }
+                        EnvVal::Val(Value::List(items) | Value::Tuple(items)) => items
+                            .get(idx)
+                            .cloned()
+                            .map(EnvVal::Val)
+                            .ok_or_else(|| DslError::Runtime(format!("index {idx} out of bounds"))),
+                        _ => Err(DslError::Runtime("cannot index non-sequence value".into())),
+                    }
+                }?;
+                if self.trace.is_some() {
+                    let inputs: Vec<_> = seq_node.into_iter().chain(idx_node).collect();
+                    let traced_val = match &out {
+                        EnvVal::Val(val) => Some(val.clone()),
+                        EnvVal::Json(j, _) => json_to_value(j).ok(),
                     };
-                }
-                let idx = expect_nonneg_usize(&idx_val)?;
-                match seq {
-                    EnvVal::Json(JsonValue::Array(arr), source) => arr
-                        .get(idx)
-                        .cloned()
-                        .map(|v| EnvVal::Json(v, source.index(idx)))
-                        .ok_or_else(|| DslError::Runtime(format!("index {idx} out of bounds"))),
-                    EnvVal::Val(Value::Matrix(m)) => m.data.get(idx)
-                        .map(|row|EnvVal::Val(Value::List(row.iter().cloned().map(Value::Rational).collect())))
-                        .ok_or_else(||DslError::Runtime(format!("matrix row {idx} out of bounds"))),
-                    EnvVal::Val(Value::Set(items)) if items.len()<=64 && items.iter().all(Value::is_real_number)=>{
-                        // Numerical solution sets are indexed in increasing order.
-                        sorted(items)?.get(idx).cloned().map(EnvVal::Val).ok_or_else(||DslError::Runtime(format!("index {idx} out of bounds")))
+                    if let Some(result) = traced_val {
+                        self.record_op(crate::work::WorkOp::Other {
+                            label: "index".into(),
+                            inputs,
+                            result,
+                        })?;
+                    } else {
+                        self.record_opaque("index", inputs)?;
                     }
-                    EnvVal::Val(Value::Model { name, mut args }) if name == "zeros" && args.len() == 3 => {
-                        args.push(Value::Rational(Rational::from_i64(idx as i64)));
-                        Ok(EnvVal::Val(Value::Model { name: "zeros_at".into(), args }))
-                    }
-                    EnvVal::Val(Value::List(items) | Value::Tuple(items)) => items
-                        .get(idx)
-                        .cloned()
-                        .map(EnvVal::Val)
-                        .ok_or_else(|| DslError::Runtime(format!("index {idx} out of bounds"))),
-                    _ => Err(DslError::Runtime("cannot index non-sequence value".into())),
                 }
+                Ok(out)
             }
             Expr::Unary { op, expr } => {
                 let ev = self.eval_expr(expr)?;
+                let inner_node = self.last_node;
                 let v = self.into_value(ev)?;
-                Ok(EnvVal::Val(eval_unary(*op, v)?))
+                let out = eval_unary(*op, v)?;
+                if self.trace.is_some() {
+                    self.record_op(crate::work::WorkOp::Other {
+                        label: format!("{op:?}"),
+                        inputs: inner_node.into_iter().collect(),
+                        result: out.clone(),
+                    })?;
+                }
+                Ok(EnvVal::Val(out))
             }
             Expr::Binary { op, left, right } => {
                 let le = self.eval_expr(left)?;
+                let lhs_node = self.last_node;
                 let lv = self.into_value(le)?;
                 // && and || look at their right side only when the left does not decide: false && (1/0 == 1) is false.
                 if matches!(op, BinOp::And | BinOp::Or) {
@@ -452,11 +659,30 @@ impl Evaluator {
                         )));
                     };
                     if (*op == BinOp::And && !a) || (*op == BinOp::Or && a) {
-                        return Ok(EnvVal::Val(Value::Bool(a)));
+                        let out = Value::Bool(a);
+                        if self.trace.is_some() {
+                            self.record_op(crate::work::WorkOp::Other {
+                                label: format!("{op:?}"),
+                                inputs: lhs_node.into_iter().collect(),
+                                result: out.clone(),
+                            })?;
+                        }
+                        return Ok(EnvVal::Val(out));
                     }
                     let re = self.eval_expr(right)?;
+                    let rhs_node = self.last_node;
                     return match self.into_value(re)? {
-                        Value::Bool(b) => Ok(EnvVal::Val(Value::Bool(b))),
+                        Value::Bool(b) => {
+                            let out = Value::Bool(b);
+                            if self.trace.is_some() {
+                                self.record_op(crate::work::WorkOp::Other {
+                                    label: format!("{op:?}"),
+                                    inputs: lhs_node.into_iter().chain(rhs_node).collect(),
+                                    result: out.clone(),
+                                })?;
+                            }
+                            Ok(EnvVal::Val(out))
+                        }
                         other => Err(DslError::Runtime(format!(
                             "&& and || take true or false, not {}",
                             other.type_name()
@@ -464,11 +690,42 @@ impl Evaluator {
                     };
                 }
                 let re = self.eval_expr(right)?;
+                let rhs_node = self.last_node;
                 let rv = self.into_value(re)?;
+                let is_fraction_add = self.trace.is_some()
+                    && *op == BinOp::Add
+                    && matches!(
+                        (&lv, &rv),
+                        (
+                            Value::Written(math_engine_core::Writing::Fraction { .. }),
+                            Value::Written(math_engine_core::Writing::Fraction { .. }),
+                        )
+                    );
                 let value=if self.calculus && matches!(op,BinOp::Div) && crate::analysis::symbolic(&rv){
                     crate::analysis::combine(*op,lv,rv)?
                 }else{eval_binary(*op,lv,rv)?};
-                Ok(EnvVal::Val(self.guard(value)?))
+                let value = self.guard(value)?;
+                if self.trace.is_some() {
+                    let op_node = match (is_fraction_add, lhs_node, rhs_node, &value) {
+                        (
+                            true,
+                            Some(left_id),
+                            Some(right_id),
+                            Value::Written(w @ math_engine_core::Writing::Fraction { .. }),
+                        ) => crate::work::WorkOp::AddLikeFractions {
+                            left: left_id,
+                            right: right_id,
+                            result: w.clone(),
+                        },
+                        _ => crate::work::WorkOp::Other {
+                            label: format!("{op:?}"),
+                            inputs: lhs_node.into_iter().chain(rhs_node).collect(),
+                            result: value.clone(),
+                        },
+                    };
+                    self.record_op(op_node)?;
+                }
+                Ok(EnvVal::Val(value))
             }
             Expr::If {
                 cond,
@@ -476,14 +733,34 @@ impl Evaluator {
                 else_branch,
             } => {
                 let ce = self.eval_expr(cond)?;
-                match self.into_value(ce)? {
-                    Value::Bool(true) => self.eval_expr(then_branch),
-                    Value::Bool(false) => self.eval_expr(else_branch),
-                    other => Err(DslError::Runtime(format!(
-                        "if condition must be bool, got {}",
-                        other.type_name()
-                    ))),
+                let cond_node = self.last_node;
+                let out = match self.into_value(ce)? {
+                    Value::Bool(true) => self.eval_expr(then_branch)?,
+                    Value::Bool(false) => self.eval_expr(else_branch)?,
+                    other => {
+                        return Err(DslError::Runtime(format!(
+                            "if condition must be bool, got {}",
+                            other.type_name()
+                        )))
+                    }
+                };
+                if self.trace.is_some() {
+                    let branch_node = self.last_node;
+                    let traced_val = match &out {
+                        EnvVal::Val(val) => Some(val.clone()),
+                        EnvVal::Json(j, _) => json_to_value(j).ok(),
+                    };
+                    if let Some(result) = traced_val {
+                        self.record_op(crate::work::WorkOp::Other {
+                            label: "if".into(),
+                            inputs: cond_node.into_iter().chain(branch_node).collect(),
+                            result,
+                        })?;
+                    } else {
+                        self.record_opaque("if", cond_node.into_iter().chain(branch_node).collect())?;
+                    }
                 }
+                Ok(out)
             }
             Expr::Call { name, args } => self.eval_call(name, args),
         }
@@ -494,17 +771,48 @@ impl Evaluator {
     /// levels deep stays well inside the wasm module's stack.
     fn eval_call(&mut self, name: &str, args: &[Expr]) -> Result<EnvVal, DslError> {
         if matches!(name, "map" | "filter") && args.len() == 3 {
-            return self.each(name, args);
+            let out = self.each(name, args)?;
+            if self.trace.is_some() {
+                if let EnvVal::Val(ref val) = out {
+                    self.record_op(crate::work::WorkOp::Other {
+                        label: name.into(),
+                        inputs: Vec::new(),
+                        result: val.clone(),
+                    })?;
+                } else {
+                    self.record_opaque(name, Vec::new())?;
+                }
+            }
+            return Ok(out);
         }
         // A picture's list of things, each a table of its own, has a length though no thing in it is a number.
         if name == "len" && args.len() == 1 {
             let seq = self.eval_expr(&args[0])?;
+            let seq_node = self.last_node;
             if let EnvVal::Json(JsonValue::Array(things), source) = &seq {
                 source.record_count(&mut self.figure_reads);
-                return Ok(EnvVal::Val(Value::Rational(Rational::from_i64(things.len() as i64))));
+                let out = Value::Rational(Rational::from_i64(things.len() as i64));
+                if self.trace.is_some() {
+                    self.record_op(crate::work::WorkOp::Other {
+                        label: "len".into(),
+                        inputs: seq_node.into_iter().collect(),
+                        result: out.clone(),
+                    })?;
+                }
+                return Ok(EnvVal::Val(out));
             }
             let value = self.into_value(seq)?;
-            return self.apply(name, vec![value]);
+            let out = self.apply(name, vec![value])?;
+            if self.trace.is_some() {
+                if let EnvVal::Val(ref val) = out {
+                    self.record_op(crate::work::WorkOp::Other {
+                        label: "len".into(),
+                        inputs: seq_node.into_iter().collect(),
+                        result: val.clone(),
+                    })?;
+                }
+            }
+            return Ok(out);
         }
         let outer=self.rounding;
         let outer_calculus=self.calculus;
@@ -513,9 +821,17 @@ impl Evaluator {
         self.calculus |= does(crate::builtins::CALCULUS);
         self.rounding |= does(crate::builtins::ROUNDS);
         let mut vals = Vec::with_capacity(args.len());
+        let mut arg_nodes = if self.trace.is_some() {
+            Vec::with_capacity(args.len())
+        } else {
+            Vec::new()
+        };
         let mut room=MAX_ENTRIES;
         for arg in args {
             let ev = self.eval_expr(arg)?;
+            if self.trace.is_some() {
+                arg_nodes.push(self.last_node);
+            }
             let value=match ev {
                 // A diagram's labels, and the word a fact is about ("£1", a coin, not the amount 1), are read as written.
                 EnvVal::Json(j, source) if does(crate::builtins::AS_WRITTEN)=>{
@@ -535,7 +851,86 @@ impl Evaluator {
         }
         self.rounding=outer;
         self.calculus=outer_calculus;
-        self.apply(name, vals)
+        let receiver_is_fraction = self.trace.is_some()
+            && matches!(
+                vals.first(),
+                Some(Value::Written(math_engine_core::Writing::Fraction { .. }))
+            );
+        let out = self.apply(name, vals)?;
+        if self.trace.is_some() {
+            if let Some(trace) = &mut self.trace {
+                if name == "keep" {
+                    trace.used_keep = true;
+                }
+            }
+            if let EnvVal::Val(ref val) = out {
+                let op = match (name, arg_nodes.as_slice(), receiver_is_fraction, val) {
+                    (
+                        "Fraction",
+                        [Some(top), Some(bottom)],
+                        _,
+                        Value::Written(w @ math_engine_core::Writing::Fraction { .. }),
+                    ) => crate::work::WorkOp::MakeFraction {
+                        top: *top,
+                        bottom: *bottom,
+                        result: w.clone(),
+                    },
+                    (
+                        ".simplest",
+                        [Some(input)],
+                        true,
+                        Value::Written(w @ math_engine_core::Writing::Fraction { .. }),
+                    ) => crate::work::WorkOp::Rewrite {
+                        input: *input,
+                        kind: crate::work::RewriteKind::Simplest,
+                        arg: None,
+                        result: w.clone(),
+                    },
+                    (
+                        ".mixed",
+                        [Some(input)],
+                        true,
+                        Value::Written(w @ math_engine_core::Writing::Fraction { .. }),
+                    ) => crate::work::WorkOp::Rewrite {
+                        input: *input,
+                        kind: crate::work::RewriteKind::Mixed,
+                        arg: None,
+                        result: w.clone(),
+                    },
+                    (
+                        ".improper",
+                        [Some(input)],
+                        true,
+                        Value::Written(w @ math_engine_core::Writing::Fraction { .. }),
+                    ) => crate::work::WorkOp::Rewrite {
+                        input: *input,
+                        kind: crate::work::RewriteKind::Improper,
+                        arg: None,
+                        result: w.clone(),
+                    },
+                    (
+                        ".over",
+                        [Some(input), Some(arg)],
+                        true,
+                        Value::Written(w @ math_engine_core::Writing::Fraction { .. }),
+                    ) => crate::work::WorkOp::Rewrite {
+                        input: *input,
+                        kind: crate::work::RewriteKind::Over,
+                        arg: Some(*arg),
+                        result: w.clone(),
+                    },
+                    _ => crate::work::WorkOp::Other {
+                        label: name.into(),
+                        inputs: arg_nodes.into_iter().flatten().collect(),
+                        result: val.clone(),
+                    },
+                };
+                self.record_op(op)?;
+            } else {
+                self.record_opaque(name, arg_nodes.into_iter().flatten().collect())?;
+            }
+        }
+        Ok(out)
     }
 
     /// map(list, "x", body) works body out once for each item, with x naming the item, and lists what it gives;
@@ -560,10 +955,18 @@ impl Evaluator {
             return Err(DslError::Runtime(format!("{name} goes through at most {MAX_ENTRIES} items")));
         }
         let outer = self.env.remove(var);
+        let outer_node = if self.trace.is_some() {
+            self.node_env.remove(var)
+        } else {
+            None
+        };
         let mut out: Vec<EnvVal> = Vec::with_capacity(things.len());
         let mut failed = None;
         for thing in things {
             self.env.insert(var.clone(), thing.clone());
+            if self.trace.is_some() {
+                self.node_env.remove(var);
+            }
             match self.eval_expr(&args[2]) {
                 Err(e) => {
                     failed = Some(e);
@@ -593,6 +996,16 @@ impl Evaluator {
             }
             None => {
                 self.env.remove(var);
+            }
+        }
+        if self.trace.is_some() {
+            match outer_node {
+                Some(id) => {
+                    self.node_env.insert(var.clone(), id);
+                }
+                None => {
+                    self.node_env.remove(var);
+                }
             }
         }
         if let Some(e) = failed {
@@ -729,14 +1142,31 @@ impl Evaluator {
             ".integral" if vals.len()==4=>crate::analysis::integrate_in(&vals[0],&vals[1],&vals[2],crate::analysis::named(&vals[3])?)?,
             ".slope"|".distance"|".midpoint"|"slope"|"dist"|"midpoint" if vals.len()==2 && vals.iter().any(crate::coefficients::exact_point)=>
                 crate::coefficients::points(name,&vals[0],&vals[1])?,
+            ".add" | ".sub" | ".dot" | ".cross" | ".times"
+                if vals.len() == 2
+                    && matches!(vals[0], Value::Vector(_) | Value::Coordinates(_))
+                    && (matches!(&vals[1], Value::Structured(s) if matches!(s.as_ref(), math_engine_core::Structured::ExactVector { .. }))
+                        || (name == ".times" && crate::coefficients::exact(&vals[1]))) =>
+            {
+                let parts = match &vals[0] {
+                    Value::Vector(v) => vec![Value::Rational(v.dx.clone()), Value::Rational(v.dy.clone())],
+                    Value::Coordinates(c) if c.vector => c.parts.iter().cloned().map(Value::Rational).collect(),
+                    _ => return Err(DslError::Runtime("Use vectors of the same dimension.".into())),
+                };
+                crate::structure::apply(&math_engine_core::Structured::ExactVector { parts }, name, &vals[1..])?
+            }
             method if method.starts_with('.') && matches!(vals.first(),Some(Value::Structured(_)))=>{
                 let Value::Structured(item)=&vals[0] else{unreachable!()};
                 crate::structure::apply(item,method,&vals[1..])?
             }
             ".where"=>{
-                let Value::Poly(p)=&vals[0] else{return Err(DslError::Runtime("Use .where on a polynomial.".into()))};
-                let rhs=match &vals[2]{Value::Poly(q)=>q.clone(),v=>Poly::constant(p.var,expect_rational(v)?)};
-                Value::Region(math_engine_core::Region::solve(&p.sub(&rhs)?,crate::classroom::text(&vals[1])?)?)
+                if matches!(vals[0], Value::Poly(_) | Value::Fraction(_) | Value::Function(_))
+                    || matches!(vals[2], Value::Poly(_) | Value::Fraction(_) | Value::Function(_))
+                {
+                    solve_inequality(&vals[0], &vals[2], &vals[1])?
+                } else {
+                    return Err(DslError::Runtime("Use .where on a polynomial or rational expression.".into()));
+                }
             }
             ".in"|".out"=>{
                 let Value::Model{name:kind,args}=&vals[0] else{return Err(DslError::Runtime("Use a function machine.".into()))};
@@ -797,6 +1227,21 @@ impl Evaluator {
             ".coef"|".multiplicity"|".turningPoints"|".minima"|".maxima"|".inflections"|
             ".at"|".leading"|".constant"|".termCount"|".name"|".degree"|".quotient"|".remainder"|".roots"|".complexRoots"
                 if matches!(vals[0],Value::Poly(_)|Value::Multi(_)) =>crate::polynomial::method(name,&vals)?,
+            ".dividedBy"|".standard"|
+            ".coef"|".leading"|".constant"|".termCount"|".name"|".degree"|".quotient"|".remainder"
+                if matches!(&vals[0], Value::Fraction(f) if f.bottom.degree() == 0) => {
+                let Value::Fraction(f) = &vals[0] else { unreachable!() };
+                let p = f.as_polynomial()?;
+                let var = f.variables().into_iter().next().unwrap_or('x');
+                let receiver = if p.degree() == 0 {
+                    Value::Poly(Poly::constant(var, p.coefficient("")))
+                } else {
+                    p.into_value(var)
+                };
+                let mut next = vals.to_vec();
+                next[0] = receiver;
+                crate::polynomial::method(name, &next)?
+            }
             // These are worked out in whole numbers and fractions: with π or a root beside a letter, say so.
             ".dividedBy"|".vertexForm"|".multiplicity"|".turningPoints"|".minima"|".maxima"|".inflections"|
             ".quotient"|".remainder" if matches!(vals[0],Value::Algebraic(_))=>
@@ -1320,6 +1765,31 @@ impl Evaluator {
             },
             ".vertex"=>match &vals[0]{
                 Value::Poly(p)=>crate::polynomial::vertex(p)?,
+                Value::Fraction(f) if f.bottom.degree() == 0 => {
+                    let poly_sparse = f.as_polynomial()?;
+                    let vars = f.variables();
+                    if vars.len() != 1 {
+                        return Err(DslError::Runtime("A vertex requires a quadratic in one variable.".into()));
+                    }
+                    let var = *vars.first().unwrap();
+                    let p = poly_sparse.univariate(var)?;
+                    let Value::Point(pt) = crate::polynomial::vertex(&p)? else {
+                        return Err(DslError::Runtime("A vertex requires a quadratic.".into()));
+                    };
+                    let var_name = math_engine_core::symbols::show(var, false);
+                    let at_pt = f.at(&std::collections::BTreeMap::from([(
+                        var_name.clone(),
+                        Value::Rational(pt.x.clone()),
+                    )]));
+                    if matches!(at_pt, Err(math_engine_core::MathError::DivisionByZero)) {
+                        return Err(DslError::Runtime(format!(
+                            "The vertex at {var_name} = {} is an excluded point. Use .quotient(d) for polynomial division.",
+                            pt.x
+                        )));
+                    }
+                    at_pt?;
+                    Value::Point(pt)
+                }
                 // A quadratic with π or a root in it, πr² - 50, is one: its vertex is what is past the engine.
                 Value::Algebraic(_) => return Err(crate::polynomial::plain_only(".vertex",&vals[0])),
                 _=>return Err(DslError::Runtime("A vertex requires a quadratic.".into())),
@@ -1337,13 +1807,9 @@ impl Evaluator {
                     )))
                 }
             },
-            "solve_ineq" if matches!(vals[0], Value::Poly(_))=>{
-                let Value::Poly(p)=&vals[0] else{unreachable!()};
-                let rhs=match &vals[1]{
-                    Value::Poly(q)=>q.clone(),
-                    v=>Poly::constant(p.var,expect_rational(v)?)
-                };
-                Value::Region(math_engine_core::Region::solve(&p.sub(&rhs)?,crate::classroom::text(&vals[2])?)?)
+            "solve_ineq" if matches!(vals[0], Value::Poly(_) | Value::Fraction(_) | Value::Function(_))
+                || matches!(vals[1], Value::Poly(_) | Value::Fraction(_) | Value::Function(_)) => {
+                solve_inequality(&vals[0], &vals[1], &vals[2])?
             }
             "solve_ineq" => {
                 let a = expect_rational(&vals[0])?;
@@ -1583,6 +2049,97 @@ impl Evaluator {
                 &expect_rational(&vals[0])?,
                 &expect_rational(&vals[1])?,
             )?),
+            "circle_circumference" => Value::Pi(circle_circumference(&expect_rational(&vals[0])?)?),
+            "circle_area" => Value::Pi(circle_area(&expect_rational(&vals[0])?)?),
+            "cylinder_volume" => Value::Pi(cylinder_volume(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "cylinder_surface_area" => Value::Pi(cylinder_surface_area(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "cone_volume" => Value::Pi(cone_volume(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "sphere_volume" => Value::Pi(sphere_volume(&expect_rational(&vals[0])?)?),
+            "sphere_surface_area" => Value::Pi(sphere_surface_area(&expect_rational(&vals[0])?)?),
+            "simple_interest" => {
+                let (interest, amount) = simple_interest(
+                    &expect_rational(&vals[0])?,
+                    &expect_rational(&vals[1])?,
+                    &expect_rational(&vals[2])?,
+                )?;
+                Value::Record(std::collections::BTreeMap::from([
+                    ("interest".into(), Value::Rational(interest)),
+                    ("amount".into(), Value::Rational(amount)),
+                ]))
+            }
+            "compound_interest" => {
+                let principal = expect_rational(&vals[0])?;
+                let rate = expect_rational(&vals[1])?;
+                let (compounds_per_year, periods) = if vals.len() == 3 {
+                    let p = u32::try_from(expect_nonneg_u64(&vals[2])?)
+                        .map_err(|_| DslError::Runtime("compound_interest periods too large".into()))?;
+                    (1u32, p)
+                } else {
+                    let n = u32::try_from(expect_nonneg_u64(&vals[2])?)
+                        .map_err(|_| DslError::Runtime("compound_interest compounding frequency too large".into()))?;
+                    let years = expect_rational(&vals[3])?;
+                    if years.is_negative() {
+                        return Err(DslError::Runtime("compound_interest years must be non-negative".into()));
+                    }
+                    let total_p = years * Rational::from_i64(i64::from(n));
+                    if !total_p.is_integer() {
+                        return Err(DslError::Runtime(
+                            "compound_interest requires n * years to be a whole number of compounding periods".into(),
+                        ));
+                    }
+                    let p_u64 = num_traits::ToPrimitive::to_u64(total_p.numer())
+                        .ok_or_else(|| DslError::Runtime("compound_interest periods too large".into()))?;
+                    let p = u32::try_from(p_u64)
+                        .map_err(|_| DslError::Runtime("compound_interest periods too large".into()))?;
+                    (n, p)
+                };
+                let (interest, amount) = compound_interest(&principal, &rate, compounds_per_year, periods)?;
+                Value::Record(std::collections::BTreeMap::from([
+                    ("interest".into(), Value::Rational(interest)),
+                    ("amount".into(), Value::Rational(amount)),
+                ]))
+            }
+            "register_balance" => Value::Rational(register_balance(
+                &expect_rational(&vals[0])?,
+                &expect_rational_list(&vals[1])?,
+            )?),
+            "sample" | "simulate" => {
+                let items = match &vals[0] {
+                    Value::List(vs) => vs,
+                    _ => {
+                        return Err(DslError::Runtime(format!(
+                            "{name}() expects a nonempty list of items to sample from"
+                        )))
+                    }
+                };
+                let count = usize::try_from(expect_nonneg_u64(&vals[1])?)
+                    .map_err(|_| DslError::Runtime(format!("{name}() draw count too large")))?;
+                let seed = expect_nonneg_u64(&vals[2])?;
+                let replace = if name == "simulate" {
+                    true
+                } else {
+                    match vals.get(3).map(crate::classroom::text).transpose()? {
+                        None | Some("without_replacement") => false,
+                        Some("with_replacement") => true,
+                        _ => {
+                            return Err(DslError::Runtime(
+                                "sample() mode must be \"without_replacement\" or \"with_replacement\"".into(),
+                            ))
+                        }
+                    }
+                };
+                let indices = sample_indices(items.len(), count, seed, replace)?;
+                Value::List(indices.into_iter().map(|i| items[i].clone()).collect())
+            }
             "angle_pair" => Value::Rational(angle_pair(
                 crate::classroom::text(&vals[0])?,
                 &expect_rational(&vals[1])?,
@@ -1740,6 +2297,7 @@ impl Evaluator {
                 expect_nonneg_u64(&vals[1])?,
                 &expect_rational(&vals[2])?,
             )?),
+            "mad" => Value::Rational(mad(&expect_rational_list(&vals[0])?)?),
             "mean" => Value::Rational(mean(&expect_rational_list(&vals[0])?)?),
             "median" => Value::Rational(median(&expect_rational_list(&vals[0])?)?),
             "mode" => Value::List(
@@ -1749,7 +2307,17 @@ impl Evaluator {
                     .collect(),
             ),
             "quartiles" => {
-                let (q1, q2, q3, iqr) = quartiles(&expect_rational_list(&vals[0])?)?;
+                let inclusive = match vals.get(1).map(crate::classroom::text).transpose()? {
+                    None => crate::quartiles_inclusive(),
+                    Some("exclusive") => false,
+                    Some("inclusive") => true,
+                    _ => {
+                        return Err(DslError::Runtime(
+                            "quartiles() convention must be \"exclusive\" or \"inclusive\"".into(),
+                        ))
+                    }
+                };
+                let (q1, q2, q3, iqr) = quartiles_with_mode(&expect_rational_list(&vals[0])?, inclusive)?;
                 Value::Tuple(vec![
                     Value::Rational(q1),
                     Value::Rational(q2),
@@ -1764,6 +2332,41 @@ impl Evaluator {
                 let ys = expect_rational_list(&vals[1])?;
                 let (m, b) = linear_regression(&xs, &ys)?;
                 Value::Tuple(vec![Value::Rational(m), Value::Rational(b)])
+            }
+            "Inequality" if vals.len() == 3
+                && vals.iter().step_by(2).any(|v| {
+                    matches!(v, Value::Fraction(f) if f.bottom.degree() == 0)
+                        || matches!(v, Value::Function(f) if f.quotient().is_none_or(|q| q.bottom.degree().unwrap_or(0) == 0))
+                })
+                && (math_engine_core::Sparse::from_value(&vals[0]).is_err()
+                    || math_engine_core::Sparse::from_value(&vals[2]).is_err()) =>
+            {
+                let op = crate::classroom::text(&vals[1])?;
+                if op == "=" {
+                    return Err(DslError::Runtime("Use Equation for equality.".into()));
+                }
+                let norm_op = match op {
+                    "<" | ">" => op,
+                    "<=" | "≤" => "<=",
+                    ">=" | "≥" => ">=",
+                    "!=" | "≠" => "!=",
+                    _ => return Err(DslError::Runtime("Expected a comparison sign.".into())),
+                };
+                for side in [&vals[0], &vals[2]] {
+                    if !matches!(side, Value::Function(_) | Value::Poly(_) | Value::Multi(_) | Value::Fraction(_) | Value::Algebraic(_))
+                        && !side.is_real_number()
+                    {
+                        return Err(DslError::Runtime(
+                            "Use a real expression on each side of Inequality.".into(),
+                        ));
+                    }
+                }
+                math_engine_core::Structured::Inequality {
+                    left: vals[0].clone(),
+                    op: norm_op.into(),
+                    right: vals[2].clone(),
+                }
+                .value()
             }
             other => crate::classroom::apply(other, vals)?,
         };
@@ -2065,6 +2668,81 @@ pub(crate) fn eval_unary(op: UnaryOp, v: Value) -> Result<Value, DslError> {
 }
 
 #[inline(never)]
+fn solve_inequality(lhs: &Value, rhs: &Value, op_val: &Value) -> Result<Value, DslError> {
+    if let (Value::Poly(p), Value::Poly(_) | Value::Rational(_)) = (lhs, rhs) {
+        let r = match rhs {
+            Value::Poly(q) => q.clone(),
+            v => Poly::constant(p.var, expect_rational(v)?),
+        };
+        return Ok(Value::Region(math_engine_core::Region::solve(&p.sub(&r)?, crate::classroom::text(op_val)?)?));
+    }
+    let op = crate::classroom::text(op_val)?;
+    let flipped = match op {
+        "<" => ">",
+        "<=" | "≤" => ">=",
+        ">" => "<",
+        ">=" | "≥" => "<=",
+        other => other,
+    };
+    let var = crate::analysis::variable(lhs)?
+        .or(crate::analysis::variable(rhs)?)
+        .ok_or_else(|| DslError::Runtime("An inequality needs a variable.".into()))?;
+    let as_poly = |v: &Value| -> Option<Poly> {
+        match v {
+            Value::Rational(q) => Some(Poly::constant(var, q.clone())),
+            Value::Poly(p) if p.degree().unwrap_or(0) == 0 => {
+                Some(Poly::constant(var, p.leading().cloned().unwrap_or_else(Rational::zero)))
+            }
+            Value::Poly(p) if p.var == var => Some(p.clone()),
+            _ => None,
+        }
+    };
+    let region = match (lhs, rhs) {
+        (Value::Function(a), Value::Function(b))
+            if a.op == "abs" && b.op == "abs" && a.args.len() == 1 && b.args.len() == 1 =>
+        {
+            let (Some(u), Some(v)) = (as_poly(&a.args[0]), as_poly(&b.args[0])) else {
+                return Err(DslError::Runtime("Use polynomials inside abs() in solve_ineq.".into()));
+            };
+            math_engine_core::Region::solve(&u.mul(&u)?.sub(&v.mul(&v)?)?, op)?
+        }
+        (Value::Function(a), other) if a.op == "abs" && a.args.len() == 1 => {
+            let (Some(u), Some(b)) = (as_poly(&a.args[0]), as_poly(other)) else {
+                return Err(DslError::Runtime("Use polynomials in an absolute-value inequality.".into()));
+            };
+            math_engine_core::Region::solve_abs(&u, &b, op)?
+        }
+        (other, Value::Function(a)) if a.op == "abs" && a.args.len() == 1 => {
+            let (Some(u), Some(b)) = (as_poly(&a.args[0]), as_poly(other)) else {
+                return Err(DslError::Runtime("Use polynomials in an absolute-value inequality.".into()));
+            };
+            math_engine_core::Region::solve_abs(&u, &b, flipped)?
+        }
+        (Value::Function(a), other) if a.op == "sqrt" && a.args.len() == 1 => {
+            let (Some(u), Some(b)) = (as_poly(&a.args[0]), as_poly(other)) else {
+                return Err(DslError::Runtime("Use polynomials in a square-root inequality.".into()));
+            };
+            math_engine_core::Region::solve_sqrt(&u, &b, op)?
+        }
+        (other, Value::Function(a)) if a.op == "sqrt" && a.args.len() == 1 => {
+            let (Some(u), Some(b)) = (as_poly(&a.args[0]), as_poly(other)) else {
+                return Err(DslError::Runtime("Use polynomials in a square-root inequality.".into()));
+            };
+            math_engine_core::Region::solve_sqrt(&u, &b, flipped)?
+        }
+        (lhs, rhs) => {
+            let diff = crate::analysis::combine(BinOp::Sub, lhs.clone(), rhs.clone())?;
+            let q = math_engine_core::Quotient::from_value(&diff, var)?;
+            let mut r = math_engine_core::Region::solve_rational(&q.top, &q.bottom, op)?;
+            for ex in &q.excluded {
+                r = r.combine(&math_engine_core::Region::solve(ex, "!=")?, false)?;
+            }
+            r
+        }
+    };
+    Ok(Value::Region(region))
+}
+
 pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> {
     use BinOp::*;
     if op==Div && matches!(&left,Value::Model{name,..} if name=="factorial"){
@@ -2165,6 +2843,10 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
             }))
         }
         Add => match (left, right) {
+            (
+                Value::Written(a @ math_engine_core::Writing::Fraction { .. }),
+                Value::Written(b @ math_engine_core::Writing::Fraction { .. }),
+            ) => Ok(Value::Written(a.add_like(&b)?)),
             (Value::Rational(a), Value::Rational(b)) => Ok(Value::Rational(a + b)),
             (
                 Value::Quantity {
@@ -2362,6 +3044,14 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
                          whole; for the fraction write .div, as P(\"x\").div(P(\"x\") - 2) is x/(x - 2), and \
                          .dividedBy gives the quotient and the remainder"
                     ))));
+                }
+                if b.degree().unwrap_or(0) > 0 {
+                    let quot = math_engine_core::Quotient {
+                        top: q,
+                        bottom: Poly::constant(a.var, Rational::one()),
+                        excluded: vec![b],
+                    };
+                    return Ok(math_engine_core::Fraction::from_quotient(&quot)?.into_value()?);
                 }
                 Ok(Value::Poly(q))
             }
@@ -2823,5 +3513,57 @@ mod tests {
                 unit: Unit::parse("ft/s^2").unwrap(),
             }
         );
+    }
+
+    #[test]
+    fn solves_abs_rational_and_sqrt_inequalities() {
+        let abs_lt = eval(r#"solve_ineq(abs(P("x-3")), P("2x"), "<")"#);
+        assert!(abs_lt.matches_answer("x > 1", None, None).unwrap());
+        assert!(!abs_lt.matches_answer("x >= 1", None, None).unwrap());
+
+        let abs_le = eval(r#"solve_ineq(abs(P("x-3")), P("2x"), "<=")"#);
+        assert!(abs_le.matches_answer("x >= 1", None, None).unwrap());
+
+        let abs_gt = eval(r#"solve_ineq(abs(P("x-3")), P("2x"), ">")"#);
+        assert!(abs_gt.matches_answer("x < 1", None, None).unwrap());
+
+        let abs_ge = eval(r#"solve_ineq(abs(P("x-3")), P("2x"), ">=")"#);
+        assert!(abs_ge.matches_answer("x <= 1", None, None).unwrap());
+
+        let rat = eval(r#"solve_ineq(P("x-1").div(P("x+2")), 0, ">=")"#);
+        assert!(rat.matches_answer("x < -2 or x >= 1", None, None).unwrap());
+        assert!(!rat.matches_answer("x <= -2 or x >= 1", None, None).unwrap());
+
+        let sq = eval(r#"solve_ineq(sqrt(P("x+2")), 3, "<")"#);
+        assert!(sq.matches_answer("-2 <= x < 7", None, None).unwrap());
+        assert!(!sq.matches_answer("x < 7", None, None).unwrap());
+
+        let rev = eval(r#"solve_ineq(3, sqrt(P("x+2")), ">")"#);
+        assert!(rev.matches_answer("-2 <= x < 7", None, None).unwrap());
+    }
+
+    #[test]
+    fn formats_abs_inequality_as_answer_value() {
+        let given = serde_json::json!({ "t": "0.5", "c": 50 });
+        let val = run(r#"Inequality(abs(P("L") - given.c), "<=", given.t)"#, None, Some(&given))
+            .unwrap()
+            .value;
+        assert_eq!(val.to_string(), r"|L - 50| <= 0.5");
+        assert_eq!(val.format_latex(None).as_deref(), Ok(r"|L - 50| \le 0.5"));
+        assert!(val
+            .matches_answer(r"|50 - L| \le \frac{1}{2}", Some(math_engine_core::ShowAs::Math), None)
+            .unwrap());
+        assert!(!val
+            .matches_answer("L <= 50.5", Some(math_engine_core::ShowAs::Math), None)
+            .unwrap());
+        assert!(val
+            .matches_answer(r"|L - 50| \le 0.5", Some(math_engine_core::ShowAs::Math), None)
+            .unwrap());
+        assert!(val
+            .matches_answer("|L - 50| ≤ 0.5", Some(math_engine_core::ShowAs::Math), None)
+            .unwrap());
+        assert!(val
+            .matches_answer("|L - 50| <= 0.5", Some(math_engine_core::ShowAs::Math), None)
+            .unwrap());
     }
 }

@@ -1,0 +1,124 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.2.4"]
+
+[title]
+en = "Fitting a linear model and predicting from it"
+
+# Find the slope of a line of fit drawn by eye.
+[[problem]]
+id = "eye-slope"
+level = "practice"
+form = "direct"
+answer = "2"
+figure = { plane = [[0, 6], [0, 16]], step = [1, 2], points = [[1, 5], [2, 5], [3, 8], [4, 11], [5, 12]], lines = [[1, 4, 5, 12]], axes = ["Hours studied", "Quiz score"] }
+check = 'slope(Point(figure.lines[0][0], figure.lines[0][1]), Point(figure.lines[0][2], figure.lines[0][3]))'
+cross_check = '(figure.lines[0][3] - figure.lines[0][1]) / (figure.lines[0][2] - figure.lines[0][0])'
+trap = '(figure.lines[0][2] - figure.lines[0][0]) / (figure.lines[0][3] - figure.lines[0][1])'
+text = { en = 'The scatter plot shows hours studied and quiz scores for five students. A line of fit was drawn by eye. How many more points does the line predict for each extra hour studied?' }
+work = { en = 'Pick two points where the line crosses the grid exactly, then find rise over run.' }
+hints = { en = ['Use points on the line, not the plotted data points.', 'At 1 hour the line is at 4 points. At 5 hours it is at 12 points.', 'Divide the change in points by the change in hours.'] }
+solution = { en = ['From 1 hour to 5 hours, the line rises from 4 points to 12 points.', 'The line predicts {} more points for each extra hour.'] }
+
+# Find the y-intercept of a least-squares line.
+[[problem]]
+id = "fit-intercept"
+level = "practice"
+form = "missing"
+answer = "3"
+given = { xs = [1, 2, 3, 4, 5], ys = [4, 9, 8, 11, 13] }
+check = 'Data(given.xs).line(given.ys).intercept'
+cross_check = 'mean(given.ys) - Data(given.xs).line(given.ys).slope * mean(given.xs)'
+trap = 'Data(given.xs).line(given.ys).slope'
+text = { en = 'Five data points have x-values {given.xs} and, in the same order, y-values {given.ys}. Use technology or a formula to fit the least-squares line. Fill in the blank with its y-intercept: \(\square\).' }
+work = { en = 'Find the least-squares line, then read the value where the input is zero.' }
+hints = { en = ['The slope of the line is 2.', 'The least-squares line always passes through the point of means, here (3, 9).', 'Start at 9 when x is 3, and go back to x = 0.'] }
+solution = { en = ['The least-squares line has slope 2 and passes through (3, 9).', 'The y-intercept of the least-squares line is {}.'] }
+
+# Predict inside the range of the data.
+[[problem]]
+id = "predict-inside"
+level = "stretch"
+form = "direct"
+answer = "11"
+given = { xs = [1, 2, 3, 4, 5], ys = [5, 8, 13, 10, 14], x = "3.5" }
+check = 'Data(given.xs).line(given.ys).slope * given.x + Data(given.xs).line(given.ys).intercept'
+cross_check = 'mean(given.ys) + Data(given.xs).line(given.ys).slope * (given.x - mean(given.xs))'
+trap = '(given.ys[2] + given.ys[3]) / 2'
+text = { en = 'Five data points have x-values {given.xs} and, in the same order, y-values {given.ys}. Use the least-squares line to predict y when x = {given.x}.' }
+work = { en = 'Find the least-squares line, then substitute the given x-value.' }
+hints = { en = ['Do not average the two nearest y-values. Fit the line to all five points.', 'The least-squares line is y = 2x + 4.', 'Substitute 3.5 for x in the line.'] }
+solution = { en = ['The least-squares line is y = 2x + 4.', 'At x = {given.x}, the predicted value is {}.'] }
+
+# Correct a prediction that leaves out the y-intercept.
+[[problem]]
+id = "extrapolate-mistake"
+level = "stretch"
+form = "mistake"
+answer = "31"
+given = { xs = [1, 2, 3, 4, 5], ys = [11, 12, 16, 18, 23], x = 8 }
+check = 'Data(given.xs).line(given.ys).slope * given.x + Data(given.xs).line(given.ys).intercept'
+cross_check = 'mean(given.ys) + Data(given.xs).line(given.ys).slope * (given.x - mean(given.xs))'
+trap = 'Data(given.xs).line(given.ys).slope * given.x'
+text = { en = 'Five data points have x-values {given.xs} and, in the same order, y-values {given.ys}. A student uses the least-squares line to predict y when x = {given.x} and gets 24, forgetting the y-intercept. Find the correct prediction.' }
+work = { en = 'Find the least-squares line, then substitute the given x-value.' }
+hints = { en = ['The slope is 3.', 'The least-squares line passes through the point of means, here (3, 16).', 'The line is y = 3x + 7. Evaluate it at x = 8.'] }
+solution = { en = ['The least-squares line is y = 3x + 7.', 'The correct prediction at x = {given.x} is {}.'] }
+
+# A reader judges the meaning of the slope and the y-intercept.
+[[problem]]
+id = "interpret-context"
+level = "stretch"
+form = "direct"
+open = true
+given = { xs = [1, 2, 3, 4], ys = [56, 64, 74, 86] }
+check = '''
+let r = Data(given.xs).line(given.ys)
+keep("slope", r.slope)
+keep("intercept", r.intercept)
+'''
+text = { en = 'Four students studied {given.xs} hours. In the same order, their test scores were {given.ys}. Interpret the slope and y-intercept of the least-squares line in context, and explain why predicting far outside the data range may be unreliable.' }
+work = { en = 'Find the least-squares line, then explain what its slope and intercept mean with units.' }
+hints = { en = ['The slope tells how many score points go with each extra hour of study.', 'The y-intercept tells the predicted score for zero hours of study.', 'A prediction far outside the observed hours may not follow the same linear pattern.'] }
+look_for = { en = ['Interprets the slope as a predicted {kept.slope} more score points for each additional hour studied.', 'Interprets the y-intercept as {kept.intercept} points, the predicted score for zero hours studied, noting whether that is meaningful in context.', 'Explains that extrapolating far outside the observed hours is unreliable because the linear pattern may not continue.'] }
+
+# A reader judges a line of fit drawn by the student.
+[[problem]]
+id = "fit-graph"
+level = "stretch"
+form = "cases"
+open = true
+given = { xs = [1, 2, 3, 4, 5], ys = [2, 5, 4, 7, 6] }
+figure = { plane = [[0, 6], [0, 9]], step = [1, 1], points = [[1, 2], [2, 5], [3, 4], [4, 7], [5, 6]], axes = ["x", "y"] }
+check = '''
+let r = Data(given.xs).line(given.ys)
+keep("slope", r.slope)
+keep("intercept", r.intercept)
+'''
+text = { en = 'The scatter plot shows x-values {given.xs} and y-values {given.ys}. Draw a line of best fit for the data and write its equation.' }
+work = { en = 'Draw a line that follows the upward pattern of the points, then estimate its slope and y-intercept.' }
+hints = { en = ['The points rise from left to right.', 'A reasonable line passes near the middle of the points.', 'The least-squares line has slope 1 and y-intercept 1.8.'] }
+look_for = { en = ['Draws a line that follows the upward pattern of the plotted points.', 'Writes an equation with a slope near {kept.slope} and a y-intercept near {kept.intercept}.', 'For the reader: a line drawn by eye can differ a little from the least-squares line and still be right.'] }
+
+# A reader judges a prediction far outside the data.
+[[problem]]
+id = "model-extrapolate"
+level = "challenge"
+form = "cases"
+open = true
+given = { xs = [1, 2, 3, 4, 5], ys = [21, 25, 32, 37, 45], x_far = 12 }
+check = '''
+let r = Data(given.xs).line(given.ys)
+keep("slope", r.slope)
+keep("intercept", r.intercept)
+keep("pred", r.slope * given.x_far + r.intercept)
+'''
+text = { en = 'A gym tracks members at weeks {given.xs} with counts {given.ys}. Fit a linear model, predict the number of members at week {given.x_far}, and explain whether extrapolating that far is reasonable.' }
+work = { en = 'Fit the least-squares line, use it to predict at the given week, and discuss the limits of extrapolation.' }
+hints = { en = ['Find the slope and y-intercept of the least-squares line.', 'The line is y = 6x + 14.', 'Predicting at week 12 goes beyond the observed weeks 1 through 5.'] }
+look_for = { en = ['Fits the least-squares line with slope {kept.slope} and y-intercept {kept.intercept}.', 'Predicts {kept.pred} members at week {given.x_far}.', 'Explains that week {given.x_far} is far beyond the observed weeks, so the linear pattern may not continue and the extrapolation is uncertain.'] }

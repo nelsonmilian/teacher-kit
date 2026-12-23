@@ -9,6 +9,18 @@ mod display;
 mod read;
 pub(crate) use read::matches;
 
+impl Exact {
+    pub fn matches_value(value: &Value, stated: &str) -> bool {
+        read::matches(value, stated)
+    }
+    pub fn matches_student(value: &Value, stated: &str) -> bool {
+        read::matches_student(value, stated)
+    }
+    pub fn parse_written(stated: &str) -> Option<Self> {
+        read::parse_exact(stated)
+    }
+}
+
 use std::collections::BTreeMap;
 
 use num_bigint::BigInt;
@@ -537,7 +549,7 @@ impl Exact {
         Some(((c.clone() / d.clone()).ok()?, whole))
     }
 
-    pub(crate) fn as_scalar(&self) -> Option<Rational> {
+    pub fn as_scalar(&self) -> Option<Rational> {
         if self.is_zero(){return Some(Rational::zero())}
         match self.num.as_slice(){
             [(key,q)] if !key.imag && key.powers.is_empty() && is_unit(&self.den) => Some(q.clone()),

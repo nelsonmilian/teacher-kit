@@ -41,13 +41,13 @@ solution = { en = ['The cube of negative two is negative eight.', 'The reciproca
 [[problem]]
 id = 'unit'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = '1'
 given = { b = '1/5', n = -2 }
 check = 'given.b ^ (given.n - given.n)'
 cross_check = '(given.b ^ given.n) / (given.b ^ given.n)'
 trap = 'given.b ^ (given.n + given.n)'
-text = { en = 'Compare the two identical powers in \(({given.b})^{{given.n}} \div ({given.b})^{{given.n}}\). Evaluate the quotient after combining exponents.' }
+text = { en = 'Evaluate the quotient \(({given.b})^{{given.n}} \div ({given.b})^{{given.n}}\) by combining exponents.' }
 work = { en = 'Use the difference of the exponents.' }
 hints = { en = ['Subtract the same integer from itself.', 'The new exponent is zero.', 'The original base is nonzero.'] }
 solution = { en = ['Identical nonzero powers divide to one.', 'The quotient is {}.'] }

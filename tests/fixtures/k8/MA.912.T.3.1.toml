@@ -1,0 +1,53 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.3.1"]
+
+[title]
+en = "Modeling periodic phenomena with trigonometric functions"
+
+[[problem]]
+id = "sinusoid-model"
+level = "practice"
+form = "direct"
+open = true
+given = { amp = 3, mid = 20, period = 24, shift = 15 }
+check = '''
+keep("b", 2 * PI / given.period)
+keep("max", given.mid + given.amp)
+'''
+text = { en = 'The temperature in a greenhouse rises and falls in a repeating daily pattern. Its midline is {given.mid} °C, its amplitude is {given.amp} °C and its period is {given.period} hours. The highest temperature comes at hour {given.shift}. Choose sine or cosine and write a model T(t), with t in hours. Say what each number in your model means.' }
+work = { en = 'Choose the function whose starting point is easiest to match. Then find the coefficient of t and the horizontal shift.' }
+hints = { en = ['Cosine starts at its maximum, so shift it to hour {given.shift}.', 'The coefficient b satisfies 24 = 2π/b.', 'The model has the form T(t) = a cos(b(t − h)) + k.'] }
+look_for = { en = ['Writes a model such as T(t) = {given.amp} cos({kept.b}(t − {given.shift})) + {given.mid}, or an equivalent sine model.', 'Finds the coefficient {kept.b} from the period of {given.period} hours.', 'Explains the numbers: the temperature is {given.mid} °C at the midline, goes {given.amp} °C above and below it, and reaches {kept.max} °C at hour {given.shift}.'] }
+
+[[problem]]
+id = "tide-model"
+level = "stretch"
+form = "mistake"
+open = true
+given = { max = 5, min = 1, period = 12 }
+check = '''
+keep("amp", (given.max - given.min) / 2)
+keep("mid", (given.max + given.min) / 2)
+keep("b", 2 * PI / given.period)
+'''
+text = { en = "The depth of the water at a dock goes from a maximum of {given.max} m to a minimum of {given.min} m and back to the maximum every {given.period} hours. The depth is at its maximum at t = 0. A student gets an amplitude of 4 because the maximum is 4 more than the minimum. Find the correct amplitude, midline and period, and write a cosine model for the depth after t hours." }
+work = { en = "Use the maximum and minimum to find the amplitude and midline, then use the period." }
+hints = { en = ["Amplitude is half the difference between maximum and minimum.", "Midline is the average of maximum and minimum.", "The period is the time for one full cycle."] }
+look_for = { en = ["Finds the amplitude {kept.amp} and the midline {kept.mid}.", "Uses period {given.period} and coefficient {kept.b} to write a cosine model such as y = {kept.amp} cos(({kept.b})t) + {kept.mid}.", "Explains that the student used the full difference instead of half of it."] }
+
+[[problem]]
+id = "frequency-model"
+level = "stretch"
+form = "cases"
+open = true
+given = { freq = "1/4", amp = 6, mid = 10 }
+text = { en = "A wave oscillates with frequency {given.freq} hertz, amplitude {given.amp} cm and midline {given.mid} cm, starting at its midline and rising at t = 0. Write a sinusoidal model in terms of t seconds, and explain how frequency sets the coefficient." }
+work = { en = "Convert frequency to period, then to the coefficient of t, and choose the phase for a rising start at the midline." }
+hints = { en = ["Period = 1/frequency.", "The coefficient b is 2π divided by the period, or 2π times the frequency.", "A sine model starts at the midline and rises at t = 0."] }
+look_for = { en = ["Uses period 4 seconds and coefficient b = π/2 from the frequency.", "Writes a model such as y = 6 sin(πt/2) + 10 with the given amplitude and midline.", "Explains that the frequency determines the coefficient b = 2πf and that the sine model starts at the midline rising."] }

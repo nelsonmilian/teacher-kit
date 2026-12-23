@@ -1,0 +1,110 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.2.5"]
+
+[title]
+en = "Solving and graphing linear-function models"
+
+# Find when a draining tank is empty.
+[[problem]]
+id = "drain-time"
+level = "practice"
+form = "backwards"
+answer = "22"
+unit = { en = "minutes" }
+given = { t1 = 5, v1 = 102, t2 = 9, v2 = 78 }
+check = '''
+let rate = avg_rate(given.t1, given.v1, given.t2, given.v2)
+let start = given.v1 - rate * given.t1
+(0 - start) / rate
+'''
+cross_check = '''
+let m = slope(Point(given.t1, given.v1), Point(given.t2, given.v2))
+let start = given.v1 - m * given.t1
+(0 - start) / m
+'''
+trap = 'given.v2 / (0 - avg_rate(given.t1, given.v1, given.t2, given.v2))'
+text = { en = 'A tank drains at a steady rate. After {given.t1} minutes, {given.v1} gallons remain; after {given.t2} minutes, {given.v2} gallons remain. How many minutes from the start until the tank is empty?' }
+work = { en = 'Find the rate of change, use a reading to find the starting volume, then find when the volume is zero.' }
+hints = { en = ['The volume drops by 24 gallons in 4 minutes.', 'Use one reading to find the starting volume.', 'Divide the starting volume by the drain rate.'] }
+solution = { en = ['The rate is -6 gallons per minute, and the starting volume is 132 gallons.', 'The tank is empty after {} minutes.'] }
+
+# Find the hours for a given rental cost.
+[[problem]]
+id = "cost-solve"
+level = "practice"
+form = "direct"
+answer = "5"
+unit = { en = "hours" }
+given = { m = 12, b = 30, total = 90 }
+check = '''
+let m = slope(Point(0, given.b), Point(1, given.b + given.m))
+if m == given.m { (given.total - given.b) / m } else { "no" }
+'''
+cross_check = '''
+let m = avg_rate(0, given.b, 1, given.b + given.m)
+(given.total - given.b) / m
+'''
+trap = 'given.total / given.m'
+text = { en = 'A rental company charges ${given.b} plus ${given.m} per hour. Its cost function is \(C(h) = {given.m}h + {given.b}\) for h hours. How many hours give a total cost of ${given.total}?' }
+work = { en = 'Set the cost function equal to the total and solve for h.' }
+hints = { en = ['Subtract the starting fee from the total.', 'Divide the remaining cost by the hourly rate.', 'Check the answer in the cost function.'] }
+solution = { en = ['Subtract the ${given.b} fee: the hourly charge is ${given.total} - ${given.b} = $60.', 'Divide by ${given.m} per hour: the time is {} hours.'] }
+
+# Find the break-even number of loaves.
+[[problem]]
+id = "break-even"
+level = "stretch"
+form = "missing"
+answer = "30"
+unit = { en = "loaves" }
+given = { price = 4, fixed = 120 }
+check = '''
+let rate = avg_rate(0, 0 - given.fixed, 1, given.price - given.fixed)
+(0 - (0 - given.fixed)) / rate
+'''
+cross_check = '''
+let m = slope(Point(0, 0 - given.fixed), Point(1, given.price - given.fixed))
+(0 - (0 - given.fixed)) / m
+'''
+trap = 'given.fixed / given.price + 1'
+text = { en = 'A bakery has fixed costs of ${given.fixed} and earns ${given.price} for each loaf. Its profit is \(P(x) = {given.price}x - {given.fixed}\) dollars for x loaves. Find the least whole number of loaves for the profit to be at least $0. Fill in the blank: \(\square\) loaves.' }
+work = { en = 'Set the profit to 0 and solve for x, then check the least whole number.' }
+hints = { en = ['Set 4x - 120 = 0.', 'Add 120 to both sides.', 'Divide by 4.'] }
+solution = { en = ['Setting P(x) = 0 gives 4x = 120.', 'The break-even number of loaves is {}.'] }
+
+# Graph the model and state sensible limits.
+[[problem]]
+id = "graph-model"
+level = "stretch"
+form = "cases"
+open = true
+given = { t1 = 5, v1 = 102, t2 = 9, v2 = 78 }
+figure = { plane = [[0, 24], [0, 140]], step = [2, 10], axes = ["Minutes", "Gallons"] }
+key_figure = { plane = [[0, 24], [0, 140]], step = [2, 10], axes = ["Minutes", "Gallons"], segments = [[0, 132, 22, 0]], points = [[0, 132], [5, 102], [9, 78], [22, 0]] }
+check = """
+let rate = avg_rate(given.t1, given.v1, given.t2, given.v2)
+let full = given.v1 - rate * given.t1
+keep("start", full)
+keep("empty", (0 - full) / rate)
+"""
+text = { en = 'A tank drains at a steady rate. After {given.t1} minutes, {given.v1} gallons remain; after {given.t2} minutes, {given.v2} gallons remain. Graph the linear function for volume against time, label the intercepts, and state the domain and range that make sense for the situation.' }
+work = { en = 'Plot the two readings, draw the line, and restrict it to the sensible part.' }
+hints = { en = ['Find the rate of change and the starting volume.', 'Draw the line through the two readings and extend it to the vertical axis.', 'Stop the graph where the volume reaches zero.'] }
+look_for = { en = ['Draws a straight line with negative slope through the two given readings and extends it to the vertical axis.', 'Labels the vertical intercept (0, {kept.start}), the starting volume, and the horizontal intercept ({kept.empty}, 0), when the tank is empty.', 'States a domain from 0 to {kept.empty} minutes and a range from 0 to {kept.start} gallons.'] }
+
+# Interpret the model and its constraints.
+[[problem]]
+id = "interpret-model"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'A rental company models its cost with \(C(h) = 12h + 30\), where C is dollars and h is hours. Explain what the slope and vertical intercept mean in the situation, what the horizontal intercept means if it exists, and why a domain of h greater than or equal to 0 makes sense.' }
+work = { en = 'Explain each feature with units and state the sensible domain.' }
+hints = { en = ['The slope is the cost for each hour.', 'The vertical intercept is the cost before any hours.', 'Negative hours do not make sense for this rental.'] }
+look_for = { en = ['Explains that the slope 12 means 12 dollars for each hour and the intercept 30 means a 30-dollar starting fee.', 'Explains that the horizontal intercept is negative and has no meaning in this rental situation, or that cost is never zero for h greater than or equal to 0.', 'States that time must be nonnegative, so a sensible domain is h greater than or equal to 0.'] }

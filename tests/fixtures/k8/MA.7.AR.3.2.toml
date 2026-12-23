@@ -44,7 +44,7 @@ solution = { en = ["There are about 10 ÷ 6.2 kilometers in a mile, and 13.1 mil
 [[problem]]
 id = "typing"
 level = "practice"
-form = "compare"
+form = "direct"
 answer = "2400"
 given = { words = 120, minutes = 3, hours = 1 }
 check = 'proportion(given.minutes, given.words, given.hours * known(60))'

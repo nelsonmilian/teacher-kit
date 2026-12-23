@@ -514,7 +514,11 @@ fn a_shared_root_counts_once_even_when_the_two_factors_write_it_differently() {
 fn solve_products_with_no_rational_roots_and_check_the_remaining_factor() {
     check("P(2,1,-1)/2 == P(1,1/2,-1/2)");
     reject("P(1,2)/0");
-    check("P(1,0,-1)/P(1,-1) == P(1,1)");
+    reject("P(1,0,-1)/P(1,-1) == P(1,1)");
+    reject("P(1,0,-1)/P(1,-1) != P(1,1)");
+    check("P(1,0,-1).quotient(P(1,-1)) == P(1,1)");
+    check("(P(1,0,-1)/P(1,-1)).eq(P(1,1)) == false");
+    check("(P(1,0,-1)/P(1,-1)).eq(P(1,0,-1).div(P(1,-1)))");
     reject("P(1,0,1)/P(1,-1)");
     check("solve(P(1,-1,-1,-2,-6)) == set((1-sqrt(13))/2,(1+sqrt(13))/2)");
     check("solve_complex(P(1,-1,-1,-2,-6)) == set((1-sqrt(13))/2,(1+sqrt(13))/2,-I*sqrt(2),I*sqrt(2))");

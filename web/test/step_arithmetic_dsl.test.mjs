@@ -4,18 +4,12 @@
 // left as they are.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
-const wasm = await loadMathEngineWasm();
+import { checkDrawn } from "./helpers.mjs";
 
 // A pack checked as src/check_answers.mjs checks it: its answers by the Rust engine, and what its page draws by the
 // code that draws it.
 function checked(pack) {
-  pack = { checker: "dsl", ...pack };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  return K.withDrawn(results, K.drawnChecks(pack, results));
+  return checkDrawn({ checker: "dsl", ...pack });
 }
 // What the engine asks about in lines given without a page, each one named Line 1, Line 2 and on.
 function doubtsFor(lines) {

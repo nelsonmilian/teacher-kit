@@ -1,0 +1,102 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.2.2"]
+
+[title]
+en = "Fitting a normal distribution and judging the fit"
+
+# Find the center of a fitted normal curve.
+[[problem]]
+id = "normal-mean"
+level = "practice"
+form = "direct"
+answer = "10"
+given = { data = [5, 8, 9, 10, 10, 10, 11, 11, 12, 14] }
+check = 'mean(given.data)'
+cross_check = 'sum(given.data) / len(given.data)'
+trap = '(min(given.data) + max(given.data)) / 2'
+text = { en = 'Ten seedlings have heights {given.data} in centimeters. The heights bunch in the middle and thin out on both sides. A normal distribution is fitted to them. Find the mean to use for it, in centimeters.' }
+work = { en = 'Add all the values and divide by the number of values.' }
+hints = { en = ['How many heights are there?', 'The mean uses every height, not only the least and the greatest.', 'The total is 100, shared among 10 values.'] }
+solution = { en = ['The total is 100, shared among 10 values.', 'The mean, which is the center of the fitted normal distribution, is {}.'] }
+
+# Find the spread of a fitted normal curve.
+[[problem]]
+id = "normal-sd"
+level = "practice"
+form = "missing"
+answer = "2"
+given = { data = [16, 18, 18, 20, 20, 20, 20, 20, 20, 22, 22, 24] }
+check = 'Data(given.data).sd("population")'
+cross_check = 'root(Data(given.data).variance("population"), 2)'
+trap = 'Data(given.data).variance("population")'
+text = { en = 'A data set is {given.data}. It is symmetric with one peak, so a normal distribution is fitted to it. Fill in the blank with its population standard deviation: \(\square\).' }
+work = { en = 'Find the mean, find the mean of the squared deviations, then take the square root.' }
+hints = { en = ['The mean is 20.', 'The squared deviations are 16 twice, 4 four times, and 0 six times.', 'Their total is 48. Divide by 12, then take the square root.'] }
+solution = { en = ['The population variance is 4.', 'The population standard deviation of the fitted normal distribution is {}.'] }
+
+# Correct a variance used as a standard deviation.
+[[problem]]
+id = "normal-params"
+level = "stretch"
+form = "mistake"
+answer = "50, 3"
+show_as = "text"
+given = { data = [44, 47, 47, 47, 47, 50, 50, 50, 50, 50, 50, 53, 53, 53, 53, 56] }
+check = '[mean(given.data), Data(given.data).sd("population")]'
+cross_check = '[sum(given.data) / len(given.data), root(Data(given.data).variance("population"), 2)]'
+trap = '[mean(given.data), Data(given.data).variance("population")]'
+text = { en = 'Sixteen quiz scores are {given.data}. A student fits a normal distribution to them and gets 9 for the standard deviation, confusing the variance with the standard deviation. Find the mean and the population standard deviation. Write the mean, then the standard deviation, with a comma between them.' }
+work = { en = 'Find the mean and the population variance. Then decide what to do with the variance.' }
+hints = { en = ['The scores are symmetric, so the mean is in the middle.', 'The squared deviations are 36 twice, 9 eight times, and 0 six times.', 'The variance is 9. The standard deviation is its square root.'] }
+solution = { en = ['The mean is 50 and the population variance is 9.', 'The mean and the standard deviation are {}.'] }
+
+# A reader judges two percentages estimated from a normal model.
+[[problem]]
+id = "estimate-percent"
+level = "stretch"
+form = "cases"
+open = true
+given = { mean = 50, sd = 10, low = 40, high = 60 }
+check = '''
+keep("between", rounded(normal(given.mean, given.sd).between(given.low, given.high), 0.01), "percent")
+keep("above", rounded(normal(given.mean, given.sd).above(given.high), 0.01), "percent")
+'''
+text = { en = 'A normal model has mean {given.mean} and standard deviation {given.sd}. Estimate the percentage of values between {given.low} and {given.high}, and the percentage above {given.high}. Explain how the normal curve gives each estimate.' }
+work = { en = 'Locate each boundary in standard-deviation units from the mean, then use the normal curve or empirical rule.' }
+hints = { en = ['The interval from 40 to 60 is one standard deviation on each side of the mean.', 'About 68% of a normal distribution lies within one standard deviation of the mean.', 'The area above 60 is the upper tail beyond one standard deviation, about 16%.'] }
+look_for = { en = ['Estimates the percentage between {given.low} and {given.high} as about {kept.between}, using one standard deviation on each side of the mean.', 'Estimates the percentage above {given.high} as about {kept.above}, the upper tail beyond one standard deviation.', 'Explains that the normal curve area between or beyond those boundaries gives each percentage.'] }
+
+# A reader judges whether a normal fit is appropriate.
+[[problem]]
+id = "decide-fit"
+level = "stretch"
+form = "direct"
+open = true
+given = { data = [1, 2, 2, 3, 3, 4, 4, 5, 5, 30] }
+check = 'keep("n", len(given.data))'
+text = { en = 'The data set is {given.data}. Decide whether a normal distribution is an appropriate fit, and explain your criterion.' }
+work = { en = 'Check the shape of the data and decide whether a normal model describes it.' }
+hints = { en = ['A normal distribution is symmetric about its mean.', 'Look at the largest value compared with the rest of the data.', 'Strong skew, two clusters or extreme outliers make a normal fit inappropriate.'] }
+look_for = { en = ['Notes that the data are strongly right-skewed with one value far above the rest.', 'Concludes that a normal distribution is not an appropriate fit for these {kept.n} values.', 'States a criterion such as strong skew, two clusters or extreme outliers for judging the fit.'] }
+
+# A reader judges a normal curve and its shaded area.
+[[problem]]
+id = "sketch-normal"
+level = "challenge"
+form = "cases"
+open = true
+given = { mean = 70, sd = 5 }
+check = '''
+keep("x", given.mean + given.sd)
+keep("percent", rounded(normal(given.mean, given.sd).above(given.mean + given.sd), 0.01), "percent")
+'''
+text = { en = 'Sketch a normal curve with mean {given.mean} and standard deviation {given.sd}. Mark the mean and one standard deviation on each side of it, shade the area above one standard deviation above the mean, and state the estimated percentage in that shaded region.' }
+work = { en = 'Draw and label the normal curve, mark the mean and one standard deviation, then shade the upper tail.' }
+hints = { en = ['The peak is at the mean, 70.', 'One standard deviation above the mean is 75, and one below is 65.', 'The upper tail beyond one standard deviation is about 16% of the area.'] }
+look_for = { en = ['Draws a symmetric bell-shaped curve centered at {given.mean} and marks {given.mean} and one standard deviation of {given.sd} on each side.', 'Marks the boundary at {kept.x} and shades the upper tail to its right.', 'States that the shaded upper tail is about {kept.percent} of the area.'] }

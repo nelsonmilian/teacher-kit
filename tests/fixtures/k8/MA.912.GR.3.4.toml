@@ -1,0 +1,101 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.3.4"]
+
+[title]
+en = "Perimeter and area of polygons on the coordinate plane"
+
+# Find the area of a trapezoid from its vertices.
+[[problem]]
+id = "polygon-area"
+level = "practice"
+form = "direct"
+answer = "12"
+given = { x1 = 0, y1 = 0, x2 = 5, y2 = 0, x3 = 4, y3 = 3, x4 = 1, y4 = 3 }
+check = 'polygon_area([Point(given.x1, given.y1), Point(given.x2, given.y2), Point(given.x3, given.y3), Point(given.x4, given.y4)])'
+cross_check = 'trapezoid_area(given.x2 - given.x1, given.x3 - given.x4, given.y3 - given.y1)'
+trap = '(given.x2 - given.x1) * (given.y3 - given.y1)'
+text = { en = 'A trapezoid has vertices \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), \(({given.x3}, {given.y3})\) and \(({given.x4}, {given.y4})\). Find its area in square units.' }
+work = { en = 'Use the shoelace formula in the given vertex order, or find the bases and height.' }
+hints = { en = ['The bottom base is 5 units and the top base is 3 units.', 'The height is 3 units.', 'Use area = (1/2)(base1 + base2)(height).'] }
+solution = { en = ['The bases are 5 and 3 and the height is 3.', 'The area is {} square units.'] }
+
+# Find the perimeter of a parallelogram with slanted sides.
+[[problem]]
+id = "perimeter"
+level = "practice"
+form = "missing"
+answer = "22"
+given = { x1 = 0, y1 = 0, x2 = 6, y2 = 0, x3 = 9, y3 = 4, x4 = 3, y4 = 4 }
+figure = { plane = [[-1, 10], [-1, 5]], step = [1, 1], segments = [[0, 0, 6, 0], [6, 0, 9, 4], [9, 4, 3, 4], [3, 4, 0, 0]], points = [[0, 0, "A"], [6, 0, "B"], [9, 4, "C"], [3, 4, "D"]], axes = ["x", "y"] }
+check = '''
+let p = [Point(given.x1, given.y1), Point(given.x2, given.y2), Point(given.x3, given.y3), Point(given.x4, given.y4)]
+polygon_perimeter([dist(p[0], p[1]), dist(p[1], p[2]), dist(p[2], p[3]), dist(p[3], p[0])])
+'''
+cross_check = '''
+let p = [Point(given.x1, given.y1), Point(given.x2, given.y2), Point(given.x3, given.y3), Point(given.x4, given.y4)]
+2 * (dist(p[0], p[1]) + dist(p[0], p[3]))
+'''
+trap = '2 * (given.x2 - given.x1 + given.y4 - given.y1)'
+text = { en = 'Parallelogram ABCD has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\), C\(({given.x3}, {given.y3})\) and D\(({given.x4}, {given.y4})\). Fill in the blank with its perimeter in units: \(\square\).' }
+work = { en = 'Find the length of each side and add them.' }
+hints = { en = ['AB is horizontal. Count its length.', 'AD is slanted. Its length is not its height. Use the distance formula.', 'Opposite sides of a parallelogram are congruent.'] }
+solution = { en = ['AB and CD are each 6 units long, and BC and DA are each 5 units long.', 'The perimeter is {} units.'] }
+
+# Correct a triangle area that is not halved.
+[[problem]]
+id = "triangle-area"
+level = "stretch"
+form = "mistake"
+answer = "6"
+given = { x1 = 0, y1 = 0, x2 = 4, y2 = 0, x3 = 0, y3 = 3 }
+check = 'triangle_area(given.x2 - given.x1, given.y3 - given.y1)'
+cross_check = 'polygon_area([Point(given.x1, given.y1), Point(given.x2, given.y2), Point(given.x3, given.y3)])'
+trap = '(given.x2 - given.x1) * (given.y3 - given.y1)'
+text = { en = 'A student finds the area of the triangle with vertices \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\) and \(({given.x3}, {given.y3})\) by multiplying the base 4 by the height 3 and gets 12, forgetting to divide by 2. Find the correct area in square units.' }
+work = { en = 'Use the triangle area formula or the shoelace formula.' }
+hints = { en = ['The base is 4 units and the height is 3 units.', 'The area of a triangle is half the product of base and height.', 'Divide 12 by 2.'] }
+solution = { en = ['The base is 4 and the height is 3, so the area is half of 12.', 'The area is {} square units.'] }
+
+# A reader judges a perimeter and an area with units.
+[[problem]]
+id = "model-field"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("per", 2 * (8 + 5))
+keep("area", 8 * 5)
+'''
+text = { en = 'A rectangular field has corners at (0, 0), (8, 0), (8, 5) and (0, 5), with coordinates in meters. Find the perimeter and area of the field, state the units of each answer, and explain why the order of the vertices matters when using the shoelace formula.' }
+work = { en = 'Find side lengths and area, attach units, and explain vertex order.' }
+hints = { en = ['The field is 8 m by 5 m.', 'Perimeter is the distance around the boundary.', 'Area uses square meters. What does the shoelace formula give if you list opposite corners next to each other?'] }
+look_for = { en = ['Finds the perimeter as {kept.per} meters and the area as {kept.area} square meters.', 'States the correct units: meters for perimeter and square meters for area.', 'Explains that the shoelace formula requires the vertices in order around the polygon, and a scrambled order can give a wrong area.'] }
+
+# A reader judges a plotted trapezoid, its perimeter and its area.
+[[problem]]
+id = "graph-polygon"
+level = "challenge"
+form = "cases"
+open = true
+given = { x1 = 0, y1 = 0, x2 = 10, y2 = 0, x3 = 7, y3 = 4, x4 = 3, y4 = 4 }
+figure = { plane = [[-1, 11], [-1, 6]], step = [1, 1], axes = ["x", "y"] }
+key_figure = { plane = [[-1, 11], [-1, 6]], step = [1, 1], points = [[0, 0, "A"], [10, 0, "B"], [7, 4, "C"], [3, 4, "D"]], segments = [[0, 0, 10, 0], [10, 0, 7, 4], [7, 4, 3, 4], [3, 4, 0, 0]], axes = ["x", "y"] }
+check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let c = Point(given.x3, given.y3)
+let d = Point(given.x4, given.y4)
+keep("area", polygon_area([a, b, c, d]))
+keep("per", polygon_perimeter([dist(a, b), dist(b, c), dist(c, d), dist(d, a)]))
+keep("side", dist(b, c))
+'''
+text = { en = 'A trapezoid has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\), C\(({given.x3}, {given.y3})\) and D\(({given.x4}, {given.y4})\). Plot and connect the vertices in order, then find the perimeter and area of the trapezoid.' }
+work = { en = 'Plot the vertices in order, find each side length for the perimeter, and use the trapezoid or shoelace formula for the area.' }
+hints = { en = ['The bottom base is 10 units and the top base is 4 units.', 'The two slanted sides are each 5 units long.', 'The height is 4 units.'] }
+look_for = { en = ['Plots and connects A, B, C and D in order to form the trapezoid.', 'Finds the perimeter as {kept.per} units by adding 10 + {kept.side} + 4 + {kept.side}.', 'Finds the area as {kept.area} square units using the trapezoid formula or the shoelace formula.'] }

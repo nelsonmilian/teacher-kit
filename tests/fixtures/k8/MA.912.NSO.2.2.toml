@@ -1,0 +1,127 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.2.2"]
+
+[title]
+en = "Complex numbers as moves on the plane"
+
+[[problem]]
+id = "translate-sum"
+level = "practice"
+form = "direct"
+answer = "4 + 6i"
+show_as = "math"
+check = 'Complex(1, 4) + Complex(3, 2)'
+cross_check = 'Complex(1 + 3, 4 + 2)'
+trap = 'Complex(1 + 3, 4 - 2)'
+text = { en = "Adding \\(3 + 2i\\) to \\(1 + 4i\\) translates the point \\(1 + 4i\\) on the complex plane. What complex number is the image?" }
+work = { en = "Add the complex numbers to find the image point." }
+hints = { en = ["Add the real parts: 1 + 3.", "Add the imaginary parts: 4 + 2.", "Write the image as a + bi."] }
+solution = { en = ["The image is \\((1 + 3) + (4 + 2)i = 4 + 6i\\).", "The image point is {}."] }
+
+[[problem]]
+id = "subtract-move"
+level = "practice"
+form = "missing"
+answer = "3 - 5i"
+show_as = "math"
+check = 'Complex(5, 1) - Complex(2, 6)'
+cross_check = 'Complex(5 - 2, 1 - 6)'
+trap = 'Complex(5 - 2, 6 - 1)'
+text = { en = "Subtracting \\(2 + 6i\\) from \\(5 + i\\) moves the point \\(5 + i\\) on the complex plane. Fill the blank for the image: \\(\\square\\)." }
+work = { en = "Subtract the complex numbers to find the image point." }
+hints = { en = ["Subtract the real parts: 5 - 2.", "Subtract the imaginary parts: 1 - 6.", "Keep the sign of the imaginary part."] }
+solution = { en = ["The image is \\((5 - 2) + (1 - 6)i = 3 - 5i\\).", "The image point is {}."] }
+
+[[problem]]
+id = "multiply-move"
+level = "stretch"
+form = "backwards"
+answer = "5 - i"
+show_as = "math"
+check = 'Complex(3, 2) * Complex(1, -1)'
+cross_check = 'Complex(3 * 1 - 2 * -1, 3 * -1 + 2 * 1)'
+trap = 'Complex(3 * 1 + 2 * -1, 3 * -1 + 2 * 1)'
+text = { en = "Multiplying \\(3 + 2i\\) by \\(1 - i\\) rotates and scales the point \\(3 + 2i\\) on the complex plane. What complex number is the image?" }
+work = { en = "Multiply the complex numbers to find the image point." }
+hints = { en = ["Expand the product and use i^2 = -1.", "The real part is 3 + 2.", "The imaginary part is -3 + 2."] }
+solution = { en = ["\\((3 + 2i)(1 - i) = 5 - i\\).", "The image point is {}."] }
+
+[[problem]]
+id = "conjugate-move"
+level = "practice"
+form = "mistake"
+answer = "3 - 2i"
+show_as = "math"
+check = 'Complex(3, 2).conj()'
+cross_check = 'Complex(3, 0) - Complex(0, 2)'
+trap = 'Complex(-3, 2)'
+text = { en = "Conjugating \\(3 + 2i\\) reflects the point in the real axis. A student says the image is \\(-3 + 2i\\). Find the correct image." }
+work = { en = "Reflect the point across the real axis by changing the sign of the imaginary part." }
+hints = { en = ["A reflection in the real axis keeps the real part.", "Change the sign of the imaginary part.", "Write the conjugate as a + bi."] }
+solution = { en = ["The conjugate of \\(3 + 2i\\) is \\(3 - 2i\\).", "The image point is {}."] }
+
+[[problem]]
+id = "draw-sum"
+level = "practice"
+form = "direct"
+open = true
+figure = { plane = [[-1, 7], [-1, 7]], step = [1, 1], axes = ["Real", "Imaginary"] }
+[problem.text]
+en = "On the complex plane, plot 1+4i and 3+2i. Draw the sum as a translation and explain how the picture shows the sum."
+[problem.work]
+en = "Plot both points, draw the translation, and explain how the picture shows the sum."
+[problem.hints]
+en = ["Plot 1+4i and 3+2i as points on the plane.", "Add the real parts and the imaginary parts to find the sum.", "Draw an arrow from 1+4i that goes right 3 and up 2."]
+[problem.look_for]
+en = ["Plots 1+4i and 3+2i on the complex plane.", "Shows the sum as an arrow from 1+4i to the image point, or as the diagonal of a parallelogram from the origin. Either is right.", "Explains that adding moves the first point right 3 and up 2."]
+
+[[problem]]
+id = "draw-conjugate"
+level = "practice"
+form = "cases"
+open = true
+figure = { plane = [[-5, 5], [-5, 5]], step = [1, 1], axes = ["Real", "Imaginary"] }
+[problem.text]
+en = "Plot 3+2i and its conjugate on the complex plane. Explain how the picture shows conjugation."
+[problem.work]
+en = "Plot the point and its conjugate, then explain the reflection."
+[problem.hints]
+en = ["Plot 3+2i in the first quadrant.", "Conjugating changes the sign of the imaginary part.", "Look at the reflection across the real axis."]
+[problem.look_for]
+en = ["Plots 3+2i and its conjugate on opposite sides of the real axis.", "Explains that conjugating reflects the point across the real axis."]
+
+[[problem]]
+id = "draw-product"
+level = "stretch"
+form = "compare"
+open = true
+figure = { plane = [[-2, 6], [-3, 3]], step = [1, 1], axes = ["Real", "Imaginary"] }
+[problem.text]
+en = "Plot 3+2i and 1-i on the complex plane. Show their product as a rotation and scaling, and explain the move."
+[problem.work]
+en = "Plot both numbers and their product, then explain how multiplying moves the point."
+[problem.hints]
+en = ["Plot 3+2i and 1-i.", "Multiply the complex numbers to find the product.", "Compare the size and direction of the product with 3+2i."]
+[problem.look_for]
+en = ["Plots 3+2i and 1-i on the complex plane.", "Plots the product five minus i at the correct place.", "Explains that multiplying by 1-i rotates and scales the point."]
+
+[[problem]]
+id = "draw-subtract"
+level = "stretch"
+form = "direct"
+open = true
+figure = { plane = [[-2, 6], [-6, 7]], step = [1, 1], axes = ["Real", "Imaginary"] }
+[problem.text]
+en = "Plot 5+i and 2+6i. Show the difference (5+i) - (2+6i) as a move on the plane and explain it."
+[problem.work]
+en = "Plot both points, draw the difference as a move, and explain how the picture shows it."
+[problem.hints]
+en = ["Plot 5+i and 2+6i on the complex plane.", "Subtract the complex numbers to find the difference.", "Move 5+i left 2 and down 6."]
+[problem.look_for]
+en = ["Plots 5+i and 2+6i on the complex plane.", "Shows the difference as an arrow from 5+i that goes left 2 and down 6, or as the arrow from 2+6i to 5+i. Either is right.", "Explains how the picture shows the difference of the real parts and of the imaginary parts."]

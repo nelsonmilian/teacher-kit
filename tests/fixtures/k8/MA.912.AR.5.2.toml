@@ -1,0 +1,119 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.5.2"]
+
+[title]
+en = "Solving logarithmic and exponential equations"
+
+# Solve a logarithmic equation by rewriting it in exponential form.
+[[problem]]
+id = "log-solve"
+level = "practice"
+form = "direct"
+answer = "8"
+given = { base = 2, rhs = 3 }
+check = '''
+let x = given.base ^ given.rhs
+if x > 0 && log(x, given.base) == given.rhs { x } else { "no solution" }
+'''
+cross_check = 'given.base ^ given.rhs'
+trap = 'given.base * given.rhs'
+text = { en = 'Solve \(\log_{ {given.base} }(x) = {given.rhs}\) for x.' }
+work = { en = 'Rewrite the logarithmic equation as an exponential equation with the same base.' }
+hints = { en = ['A logarithm asks what power of the base gives the argument.', 'Rewrite log base 2 of x equals 3 as \(2^{ 3 }\) = x.', 'Compute \(2^{ 3 }\).'] }
+solution = { en = ['Rewriting gives x = \(2^{ 3 }\).', 'The solution is {}.'] }
+
+# Solve an exponential equation with a shifted exponent.
+[[problem]]
+id = "exp-shift"
+level = "practice"
+form = "missing"
+answer = "4"
+given = { base = 3, value = 27, shift = 1 }
+check = '''
+let x = log(given.value, given.base) + given.shift
+if given.base ^ (x - given.shift) == given.value { x } else { "no solution" }
+'''
+cross_check = 'log(given.value, given.base) + given.shift'
+trap = 'log(given.value, given.base)'
+text = { en = 'Solve \({given.base}^{x - {given.shift}} = {given.value}\). Fill in the blank: \(x = \square\).' }
+work = { en = 'Write 27 as a power of 3, equate exponents, then add 1.' }
+hints = { en = ['27 = \(3^{ 3 }\).', 'Set x - 1 = 3.', 'Add 1 to both sides.'] }
+solution = { en = ['Since 27 = \(3^{ 3 }\), x - 1 = 3.', 'The solution is {}.'] }
+
+# Identify an extraneous candidate from a logarithm's domain.
+[[problem]]
+id = "extraneous-candidate"
+level = "stretch"
+form = "mistake"
+answer = "-3"
+given = { base = 3, rhs = 3, shift = 6, c1 = -3, c2 = 9 }
+check = '''
+let p = given.base ^ given.rhs
+let both = given.c1 * (given.c1 - given.shift) == p && given.c2 * (given.c2 - given.shift) == p
+if both && given.c1 <= 0 && given.c2 - given.shift > 0 { given.c1 } else { "no" }
+'''
+cross_check = 'if log(given.c2, given.base) + log(given.c2 - given.shift, given.base) == given.rhs { given.shift - given.c2 } else { "no" }'
+trap = 'given.c2'
+text = { en = 'A student solves \(\log_{ {given.base} }(x) + \log_{ {given.base} }(x - {given.shift}) = {given.rhs}\) by writing \(x(x - {given.shift}) = 27\). The student gets x = {given.c1} and x = {given.c2} without checking either one. Which candidate is extraneous? Answer {given.c1} or {given.c2}.' }
+work = { en = 'Substitute each candidate into both logarithms of the original equation.' }
+hints = { en = ['The argument of a logarithm must be positive.', 'For x = 9, the arguments are 9 and 9 - 6 = 3.', 'For x = -3, the arguments are -3 and -3 - 6 = -9.'] }
+solution = { en = ['For x = 9, the logarithms are 2 and 1, which add to 3. For x = -3, both arguments are negative.', 'The extraneous candidate is {}.'] }
+
+# Decide whether a logarithmic solution is viable in a context.
+[[problem]]
+id = "viability-context"
+level = "stretch"
+form = "cases"
+answer = "no"
+show_as = "text"
+given = { base = 2, rhs = -3 }
+check = '''
+let x = given.base ^ given.rhs
+if x >= 1 { "yes" } else { "no" }
+'''
+cross_check = 'if given.base ^ given.rhs < 1 { "no" } else { "yes" }'
+trap = 'if given.base ^ given.rhs > 0 { "yes" } else { "no" }'
+text = { en = 'A bacteria model solves \(\log_{ {given.base} }(x) = {given.rhs}\) for the number of bacteria x, giving x = 1/8. A count of bacteria must be a whole number at least 1. Is x = 1/8 viable in this context? Answer yes or no.' }
+work = { en = 'Rewrite the logarithm in exponential form, then compare the result with the context requirement.' }
+hints = { en = ['Rewrite log base 2 of x equals -3 as \(2^{ -3 }\) = x.', '\(2^{ -3 }\) = 1/8.', 'A bacteria count of 1/8 is not a whole number at least 1.'] }
+solution = { en = ['The equation gives x = \(2^{ -3 }\) = 1/8, which is less than 1.', 'The value is not viable in context, so the answer is {}.'] }
+
+# Explain the domain restriction for a logarithmic equation.
+[[problem]]
+id = "domain-explain"
+level = "stretch"
+form = "direct"
+open = true
+given = { base = 5, rhs = 1, shift = 4 }
+check = '''
+let r = P("x^2 - 4x - 5").roots()
+keep("bad", r[0])
+keep("x", r[1])
+keep("p", given.base ^ given.rhs)
+'''
+text = { en = 'Solve \(\log_{ {given.base} }(x) + \log_{ {given.base} }(x - {given.shift}) = {given.rhs}\). Explain which values of x the original equation allows. Then explain how an extraneous candidate can satisfy \(x(x - {given.shift}) = 5\) but not the original equation.' }
+work = { en = 'Combine the logarithms, solve the quadratic equation, and check each candidate in the original equation.' }
+hints = { en = ['The argument of a logarithm must be positive.', 'Both x > 0 and x - 4 > 0 must hold.', 'Solve x(x - 4) = 5, then substitute each candidate into both logarithms.'] }
+look_for = { en = ['States that both arguments must be positive, so x > {given.shift}.', 'Solves x(x - {given.shift}) = {kept.p} to get {kept.bad} and {kept.x}, and keeps x = {kept.x}.', 'Explains that x = {kept.bad} satisfies the quadratic equation but makes both arguments negative, so it is extraneous.'] }
+
+# Interpret viability in a real context.
+[[problem]]
+id = "story-viability"
+level = "challenge"
+form = "cases"
+open = true
+given = { base = 2, rhs = 5 }
+check = '''
+keep("p", given.base ^ given.rhs)
+if given.base ^ given.rhs > 0 { given.base ^ given.rhs } else { 0 }
+'''
+text = { en = 'A population model uses \(\log_{ {given.base} }(p) = {given.rhs}\) for a population p in thousands. Solve for p, then explain whether the mathematical solution is viable if the population must be a whole number of thousands at least 1, and what the domain of the logarithm requires.' }
+work = { en = 'Rewrite the logarithm in exponential form, find p, and explain the domain and context conditions.' }
+hints = { en = ['Rewrite the equation as p = \(2^{ 5 }\).', '\(2^{ 5 }\) = 32, so p = 32 thousand.', 'The argument p must be positive, and a whole number of thousands at least 1 fits.'] }
+look_for = { en = ['Rewrites the equation as p = \({given.base}^{ {given.rhs} }\) and solves p = {kept.p}.', 'Explains that the logarithm requires p > 0, which the solution satisfies.', 'States that p = {kept.p} thousand is a viable whole-number count in the context.'] }

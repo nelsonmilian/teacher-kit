@@ -1,0 +1,124 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.4.4"]
+
+[title]
+en = "Modeling real situations with absolute value functions"
+
+# Solve a tolerance constraint from a real situation.
+[[problem]]
+id = "tolerance-range"
+level = "practice"
+form = "direct"
+answer = "38 <= x <= 42"
+show_as = "math"
+given = { target = 40, tol = 2 }
+check = '''
+let lo = given.target - given.tol
+let hi = given.target + given.tol
+if abs(lo - given.target) == given.tol && abs(hi - given.target) == given.tol { abs(P("x") - given.target).where("<=", given.tol) } else { P("x").where("<", 0) }
+'''
+cross_check = 'P("x").where(">=", given.target - given.tol).and(P("x").where("<=", given.target + given.tol))'
+trap = 'P("x").where(">", given.target - given.tol).and(P("x").where("<", given.target + given.tol))'
+text = { en = 'A bolt must have a length within {given.tol} millimeters of {given.target} millimeters. Write and solve an inequality for the acceptable lengths x.' }
+work = { en = 'Write the distance from x to 40 as |x - 40| and require it to be at most 2.' }
+hints = { en = ['The distance between x and 40 is |x - 40|.', 'Write |x - 40| ≤ 2.', 'Solve -2 ≤ x - 40 ≤ 2.'] }
+solution = { en = ['The inequality is |x - 40| ≤ 2, which gives -2 ≤ x - 40 ≤ 2.', 'The acceptable lengths are {}.'] }
+
+# Find an average rate of change in a model.
+[[problem]]
+id = "rate-model"
+level = "practice"
+form = "missing"
+answer = "2"
+unit = { en = "degrees per hour" }
+given = { a = 2, h = 3, k = 4, t1 = 4, t2 = 6 }
+check = 'avg_rate(given.t1, given.a * abs(given.t1 - given.h) + given.k, given.t2, given.a * abs(given.t2 - given.h) + given.k)'
+cross_check = 'given.a'
+trap = '0 - given.a'
+text = { en = 'A freezer temperature model is \(T(t) = {given.a}|t - {given.h}| + {given.k}\) degrees after t hours. Find the average rate of change from t = {given.t1} to t = {given.t2} hours. Fill in the blank: \(\square\).' }
+work = { en = 'Evaluate the model at both times, then divide the change in temperature by the change in time.' }
+hints = { en = ['Both times are after the vertex at t = 3.', 'On that branch the model is linear with slope 2.', 'The change is 4 degrees over 2 hours.'] }
+solution = { en = ['T(4) = 6 and T(6) = 10, so the average rate of change is (10 - 6) / (6 - 4).', 'The average rate of change is {} degrees per hour.'] }
+
+# Diagnose a sign error in evaluating a model.
+[[problem]]
+id = "evaluate-mistake"
+level = "stretch"
+form = "mistake"
+answer = "8"
+given = { a = 2, h = 3, k = 4, x = 1 }
+check = 'given.a * abs(given.x - given.h) + given.k'
+cross_check = 'if given.x < given.h { given.a * (given.h - given.x) + given.k } else { given.a * (given.x - given.h) + given.k }'
+trap = 'given.a * (given.x - given.h) + given.k'
+text = { en = 'A cost model is \(C(x) = {given.a}|x - {given.h}| + {given.k}\) dollars. A student evaluates C({given.x}) as \(2(1 - 3) + 4 = 0\), forgetting the absolute value. What is the correct value of C({given.x})?' }
+work = { en = 'Take the absolute value of the inside expression before multiplying and adding.' }
+hints = { en = ['Find 1 - 3 first.', 'Take the absolute value of -2.', 'Multiply by 2 and add 4.'] }
+solution = { en = ['The inside value is -2, whose absolute value is 2.', 'So C(1) = 2(2) + 4 = 8, and the correct value is {}.'] }
+
+# Find the two boundary values of a real model.
+[[problem]]
+id = "boundary-model"
+level = "practice"
+form = "cases"
+answer = "19, 31"
+given = { target = 25, diff = 6 }
+check = '''
+let lo = given.target - given.diff
+let hi = given.target + given.diff
+if abs(lo - given.target) == given.diff && abs(hi - given.target) == given.diff { [lo, hi] } else { [] }
+'''
+cross_check = '[given.target - given.diff, given.target + given.diff]'
+trap = 'given.target + given.diff'
+text = { en = 'A delivery drone must stay within {given.diff} meters of a landing pad at x = {given.target} meters. At which positions x does the drone reach the boundary of the allowed zone? List both values in increasing order, separated by a comma.' }
+work = { en = 'Set the distance from the pad equal to 6 and solve the two absolute value cases.' }
+hints = { en = ['The distance from x to 25 is |x - 25|.', 'Set |x - 25| = 6.', 'Solve x - 25 = 6 and x - 25 = -6.'] }
+solution = { en = ['The two boundary cases give x = 31 and x = 19.', 'The boundary positions are {} meters.'] }
+
+# Graph a model and identify its features.
+[[problem]]
+id = "graph-model"
+level = "stretch"
+form = "cases"
+open = true
+check = 'keep("end", given.a * abs(8 - given.h) + given.k)'
+given = { a = 2, h = 3, k = 4 }
+figure = { plane = [[0, 8], [0, 14]], step = [1, 2], axes = ["Hours", "Degrees"] }
+text = { en = 'A freezer temperature model is \(T(t) = {given.a}|t - {given.h}| + {given.k}\) for t hours. Graph the model for t from 0 to 8 hours, label the vertex and the vertical intercept, and state the domain and range that make sense for this situation.' }
+work = { en = 'Plot the V-shaped graph, mark the vertex and the vertical intercept, and restrict it to the situation.' }
+hints = { en = ['The vertex is (3, 4) and the graph opens upward.', 'At t = 0 the temperature is 10 degrees.', 'Find the temperature at t = 8, the end of the time interval.'] }
+look_for = { en = ['Draws a V-shaped graph with vertex at (3, 4) and the two branches opening upward.', 'Marks the vertical intercept at (0, 10) and labels the vertex.', 'States the domain, 0 ≤ t ≤ 8 hours, and the range, 4 ≤ T ≤ {kept.end} degrees.'] }
+
+# Interpret the features of the model in context.
+[[problem]]
+id = "interpret-model"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = 2, h = 3, k = 4 }
+text = { en = 'A freezer temperature model is \(T(t) = {given.a}|t - {given.h}| + {given.k}\) degrees after t hours. Explain what the vertex, the slope on each side, and the minimum value mean in the freezer situation.' }
+work = { en = 'Connect each feature of the absolute value graph to the temperature story.' }
+hints = { en = ['The vertex gives the time and temperature at the lowest point.', 'The slope on each side is the rate of temperature change before and after that time.', 'The minimum value is the coldest temperature the model allows.'] }
+look_for = { en = ['Explains that the vertex (3, 4) means the freezer reaches its lowest temperature of 4 degrees at 3 hours.', 'Explains that the temperature falls at 2 degrees per hour before t = 3 and rises at 2 degrees per hour after t = 3.', 'Explains that the minimum value 4 degrees is the lowest temperature in the model and matches the range T ≥ 4.'] }
+
+# Determine constraints from a real situation.
+[[problem]]
+id = "constraints-story"
+level = "challenge"
+form = "cases"
+open = true
+given = { target = 25, diff = 6 }
+check = '''
+keep("lo", given.target - given.diff)
+keep("hi", given.target + given.diff)
+if abs(given.diff) == given.diff { given.target } else { 0 }
+'''
+text = { en = 'A drone must stay within {given.diff} meters of a landing pad at x = {given.target} meters. Write an absolute value model for the drone distance from the pad as a function of position x, state the constraint that keeps the drone in the allowed zone, and explain what domain of x values makes sense for the pad.' }
+work = { en = 'Write the distance as an absolute value expression and translate the allowed zone into an inequality.' }
+hints = { en = ['The distance from position x to the pad is |x - 25|.', 'The allowed zone is |x - 25| ≤ 6.', 'Solve the inequality to get the interval of allowed positions.'] }
+look_for = { en = ['Writes the distance model as |x - {given.target}| or an equivalent absolute value expression.', 'States the constraint |x - {given.target}| ≤ {given.diff} and solves it to {kept.lo} ≤ x ≤ {kept.hi}.', 'Explains that the allowed positions run from {kept.lo} meters to {kept.hi} meters and that the model describes distance from the pad.'] }

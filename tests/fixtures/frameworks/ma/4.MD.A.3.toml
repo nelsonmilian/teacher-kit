@@ -1,0 +1,53 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 4
+langs = ["en"]
+
+[cite]
+"us-ma.frameworks-math-2017" = ["4.MD.A.3"]
+
+[title]
+en = "Area and perimeter of rectangles"
+
+[[problem]]
+id = "rect-area"
+level = "practice"
+form = "direct"
+answer = "60"
+unit = { en = "sq ft" }
+given = { l = 12, w = 5 }
+check = 'rect_area(given.l, given.w)'
+cross_check = 'given.l * given.w'
+trap = 'polygon_perimeter([given.l, given.w, given.l, given.w])'
+text = { en = "A rectangular classroom rug is {given.l} ft long and {given.w} ft wide. What is its area in square feet?" }
+work = { en = "Multiply length by width to find area." }
+hints = { en = ["Area of a rectangle is length times width.", "Multiply 12 by 5.", "Write the answer in square feet."] }
+solution = { en = ["Area = 12 × 5 = 60.", "The rug has an area of {} sq ft."] }
+
+[[problem]]
+id = "rect-perimeter"
+level = "practice"
+form = "mistake"
+answer = "46"
+unit = { en = "m" }
+given = { l = 14, w = 9 }
+check = 'polygon_perimeter([given.l, given.w, given.l, given.w])'
+cross_check = '2 * (given.l + given.w)'
+trap = 'given.l + given.w'
+text = { en = "A rectangular pen is {given.l} m long and {given.w} m wide. Ana added only two sides and got {given.l} + {given.w} = 23 m for the distance around it. Find the true perimeter in meters." }
+work = { en = "Find the distance around the rectangle." }
+hints = { en = ["Ana added only one length and one width.", "Double 14 + 9 to go all the way around.", "Compute 2 × 23."] }
+solution = { en = ["The perimeter is 2(14 + 9) = 2 × 23 = 46.", "The perimeter is {} m."] }
+
+[[problem]]
+id = "rect-missing-width"
+level = "stretch"
+form = "missing"
+open = true
+given = { area = 72, l = 9 }
+check = 'keep("width", given.area / given.l)'
+text = { en = "A rectangle has an area of {given.area} sq cm and a length of {given.l} cm. Write a multiplication equation with an unknown factor for the missing width, find the width in centimeters, and justify your answer by multiplying back." }
+work = { en = "Write a multiplication equation with an unknown factor, find the missing width in centimeters, and justify your answer by multiplying back." }
+hints = { en = ["Area equals length times width; use a letter such as w for the unknown width.", "What number times 9 gives 72?", "Divide 72 by 9, then multiply 9 by the width to verify the area is 72 sq cm."] }
+look_for = { en = ["Writes an unknown-factor equation such as 9 × w = 72.", "Finds the missing width as {kept.width} cm with linear units (cm, not sq cm).", "Justifies the answer by multiplying back: 9 × {kept.width} = 72 sq cm."] }

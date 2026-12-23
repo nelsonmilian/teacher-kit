@@ -11,6 +11,7 @@ import pytest
 
 HERE = Path(__file__).resolve().parents[1] / "tools/standard_audit"
 sys.path.insert(0, str(HERE))
+import contract
 import dispatch
 import standards
 sys.path.pop(0)
@@ -37,10 +38,20 @@ def assignment():
 
 
 @pytest.fixture(autouse=True)
-def four_reviewed_standards(monkeypatch):
+def four_reviewed_standards(tmp_path_factory, monkeypatch):
     """These tests need standards that wait. Keep the four reviewed first, whatever the index holds now."""
     first = ("MA.6.AR.2.", "MA.7.AR.2.", "MA.8.AR.2.", "MA.912.AR.2.")
-    monkeypatch.setattr(standards, "REVIEW", {c:e for c, e in standards.REVIEW.items() if c.startswith(first)})
+    fl_fw = standards.lookup.FLORIDA
+    full = json.loads(standards.framework_review_path(fl_fw).read_text(encoding="utf-8"))
+    subset = {c: e for c, e in full.items() if c.startswith(first)}
+    rev_file = tmp_path_factory.mktemp("fl_review") / "fl.review.json"
+    rev_file.write_text(json.dumps(subset), encoding="utf-8")
+    orig_path = standards.framework_review_path
+    monkeypatch.setattr(
+        standards,
+        "framework_review_path",
+        lambda fw, *a, **kw: rev_file if fw == fl_fw else orig_path(fw, *a, **kw),
+    )
 
 
 def test_official_sections_require_exact_codes_pages_and_clarification_numbers(tmp_path):
@@ -142,7 +153,7 @@ def test_queue_owns_whole_parents_and_never_auto_reviews(tmp_path):
     assert len(jobs) == data["parents"] == 144
     assert sum(len(j.items) for j in jobs) == data["benchmarks"] == 635
     pending = dispatch.pending(data, jobs)
-    assert sum(len(j.items) for j in pending) == data["unreviewed"]
+    assert sum(len(j.items) for j in pending) == sum(not r.get("requires") for r in data["rows"])
     assert len({j.key for j in pending}) == len(pending)
     assert dispatch.pending(data,jobs,parents=[PARENT]) == []
     assert [j.key for j in dispatch.pending(data,jobs,parents=[PARENT],include_reviewed=True)] == [PARENT]
@@ -151,7 +162,7 @@ def test_queue_owns_whole_parents_and_never_auto_reviews(tmp_path):
             dispatch.pending(data,jobs,**kw)
     targets=dispatch.pending(data,jobs,capability="multiply")
     assert {j.key for j in targets} == {r["standard"] for r in data["rows"]
-        if not r["reviewed"] and "multiply" in r["plan"]["needs"]}
+        if not r.get("requires") and "multiply" in r["plan"]["needs"]}
     assert json.dumps(data) == before
 
 
@@ -316,25 +327,29 @@ def test_a_pasted_draft_is_refused_until_a_reviewer_rewrites_what_remains(tmp_pa
 
     dispatch.execute([job], tmp_path, worker=worker)
     text = dispatch.entries(job, dispatch.history(job, tmp_path)[-1]["rows"])
-    assert job.key in text.splitlines()[0] and "reviewed.py" in text.splitlines()[0]
-    pasted = eval("{"+text+"}", {"entry": standards.entry})
+    pasted = json.loads(text)
     assert pasted.keys() == {item["code"] for item in job.items}
     for item in job.items:
         one = pasted[item["code"]]
-        assert one["requires"] == [["symbols", "graph"], ["solve"]] and one["page"] == item["page"]
-        assert one["scope"] == scope and one["remaining"] == standards.DRAFT+"Check."
-    # A standard is in the index when all of its benchmarks are. There is no second list to keep.
-    base = dict(standards.REVIEW)
-    monkeypatch.setattr(standards, "REVIEW", {**base, **pasted})
-    with pytest.raises(ValueError, match="Review required"):
+        assert one["evidence_kind"] == "planning"
+        assert one["requires"] == ["symbols|graph", "solve"]
+        assert one["scope"] == scope and one["remaining"] == contract.DRAFT_PREFIX+"Check."
+        assert one["bound"] == [] and one["examples"] == {} and one["rubric"] == {}
+    fl_fw = standards.lookup.FLORIDA
+    rev_file = standards.framework_review_path(fl_fw)
+    base = json.loads(rev_file.read_text(encoding="utf-8"))
+    rev_file.write_text(json.dumps({**base, **pasted}), encoding="utf-8")
+    with pytest.raises(ValueError, match="non-draft remaining"):
         standards.build()
     assert len(pasted) > 1
-    monkeypatch.setattr(standards, "REVIEW", {**base, **dict(list(pasted.items())[:-1])})
-    with pytest.raises(ValueError, match="Review curriculum changes"):
+    rev_file.write_text(json.dumps({**base, "MA.0.BAD.99": next(iter(pasted.values()))}), encoding="utf-8")
+    with pytest.raises(ValueError, match="unknown code"):
         standards.build()
-    checked = {code:dict(one, remaining="Check the model and its units.") for code, one in pasted.items()}
-    monkeypatch.setattr(standards, "REVIEW", {**base, **checked})
-    assert standards.build()["reviewed"] == 17+len(job.items)
+    checked = {code: dict(one, remaining="Check the model and its units.") for code, one in pasted.items()}
+    rev_file.write_text(json.dumps({**base, **checked}), encoding="utf-8")
+    built = standards.build()
+    assert sum(bool(r.get("requires")) for r in built["rows"]) == 17+len(job.items)
+    assert built["reviewed"] == 14
 
 
 def test_the_review_sets_each_draft_beside_floridas_text_and_marks_readings_that_differ(tmp_path, monkeypatch, capsys):
@@ -383,7 +398,7 @@ def test_the_review_sets_each_draft_beside_floridas_text_and_marks_readings_that
     page = (tmp_path/"review.html").read_text()
     assert "review.html" in capsys.readouterr().out
     assert ONE in page and "of two." in page and "Check how the sign is displayed." in page
-    assert standards.DRAFT in page and "</script><b>" not in page
+    assert contract.DRAFT_PREFIX in page and "</script><b>" not in page
     assert "<script src" not in page and "<link" not in page
 
     # The same review as plain text, for a reviewer that reads text better than a page.
@@ -399,8 +414,8 @@ def test_the_review_sets_each_draft_beside_floridas_text_and_marks_readings_that
     assert dispatch.main([*root, "--sheet"]) == 0 and not capsys.readouterr().out.strip()
 
     assert dispatch.main([*root, "--entries", PARENT]) == 0
-    printed = eval("{"+capsys.readouterr().out+"}", {"entry": standards.entry})
-    assert printed.keys() == {ONE, TWO} and printed[ONE]["requires"] == [["symbols"], ["graph"]]
+    printed = json.loads(capsys.readouterr().out)
+    assert printed.keys() == {ONE, TWO} and printed[ONE]["requires"] == ["symbols", "graph"]
     assert dispatch.main([*root, "--entries", "MA.7.AR.2"]) == 2
     assert "no draft" in capsys.readouterr().err
     for bad in (["--second"], ["--run", "--second", "--retry"]):
@@ -433,7 +448,7 @@ def test_the_review_page_opens_searches_and_filters_in_a_browser(tmp_path, monke
         check("opened", document.querySelectorAll(".bench").length===2 &&
           shown.includes("Choose one of two representations.") && shown.includes("Include fractions.") &&
           shown.includes("Another reading") && shown.includes("Reviewed requirement"));
-        check("entries", document.querySelector("pre").textContent.includes('entry(1, ["symbols", "graph"],'));
+        check("entries", document.querySelector("pre").textContent.includes('"symbols"') && document.querySelector("pre").textContent.includes('"graph"') && document.querySelector("pre").textContent.includes('"evidence_kind": "planning"'));
         check("link", document.querySelector(".bench a").href.endsWith("#page=1"));
         set("query", "no such words");
         check("empty", text("nParents")==="0" && shown !== text("list") && text("list").includes("No standard matches"));

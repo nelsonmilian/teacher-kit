@@ -1,0 +1,75 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 3
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.5(b)(6)(C)"]
+
+[title]
+en = "Area of rectangles as rows of unit squares"
+
+[[problem]]
+id = "rect-area-direct"
+level = "practice"
+form = "direct"
+answer = "24"
+show_as = "integer"
+unit = { en = "sq cm" }
+given = { w = 6, h = 4 }
+check = 'rect_area(given.w, given.h)'
+cross_check = 'given.w * given.h'
+trap = 'given.w + given.h'
+figure = { shape = [[0, 0], [6, 0], [6, 4], [0, 4]], grid = true, alt = { en = "A rectangle on a unit-square grid, 6 squares wide and 4 squares high." } }
+text = { en = "A rectangle has width {given.w} cm and height {given.h} cm. What is its area in square centimeters?" }
+work = { en = "Count the rows of unit squares and the squares in each row." }
+hints = { en = ["Count the unit squares in one row: 6 squares.", "There are 4 rows of 6 unit squares.", "Multiply 4 × 6 to find the total number of square units."] }
+solution = { en = ["A 6-by-4 rectangle covers 4 rows of 6 unit squares, so 4 × 6 = 24.", "The area is {} sq cm."] }
+
+[[problem]]
+id = "rect-area-mistake"
+level = "practice"
+form = "mistake"
+answer = "45"
+show_as = "integer"
+unit = { en = "sq cm" }
+given = { l = 9, w = 5 }
+check = 'rect_area(given.l, given.w)'
+cross_check = 'given.l * given.w'
+trap = 'given.l + given.w'
+figure = { shape = [[0, 0], [9, 0], [9, 5], [0, 5]], grid = true, alt = { en = "A rectangle on a unit-square grid, 9 squares wide and 5 squares high." } }
+text = { en = "Mia added the side lengths of a rectangle that is {given.l} cm long and {given.w} cm wide and got 14 cm. Find the area of the rectangle in square centimeters." }
+work = { en = "Count the unit squares that cover the rectangle." }
+hints = { en = ["Adding 9 + 5 = 14 gives one length plus one width, not the perimeter; the perimeter is 2(9 + 5) = 28.", "Think of 5 rows with 9 unit squares in each row.", "Multiply 9 × 5."] }
+solution = { en = ["The rectangle has 5 rows of 9 unit squares, so 9 × 5 = 45.", "The area is {} sq cm."] }
+
+[[problem]]
+id = "rect-area-compare"
+level = "stretch"
+form = "compare"
+answer = "1"
+show_as = "integer"
+unit = { en = "sq cm" }
+given = { w1 = 5, h1 = 4, w2 = 7, h2 = 3 }
+check = 'rect_area(given.w2, given.h2) - rect_area(given.w1, given.h1)'
+cross_check = '(given.w2 * given.h2) - (given.w1 * given.h1)'
+trap = 'rect_area(given.w2, given.h2) + rect_area(given.w1, given.h1)'
+text = { en = "Rectangle A is {given.w1} cm by {given.h1} cm and Rectangle B is {given.w2} cm by {given.h2} cm. How many more square centimeters is the area of Rectangle B than the area of Rectangle A?" }
+work = { en = "Compare the numbers of unit squares that cover Rectangle A and Rectangle B." }
+hints = { en = ["Rectangle A covers 4 rows of 5 unit squares, so its area is 20 sq cm.", "Rectangle B covers 3 rows of 7 unit squares, so its area is 21 sq cm.", "Subtract 21 − 20."] }
+solution = { en = ["Rectangle A covers 4 rows of 5 unit squares, so its area is 20 sq cm; Rectangle B covers 3 rows of 7 unit squares, so its area is 21 sq cm.", "Rectangle B has {} sq cm more area."] }
+
+[[problem]]
+id = "area-rows-explain"
+level = "stretch"
+form = "cases"
+open = true
+given = { rows = 4, cols = 6 }
+check = '''
+keep("area", rect_area(given.rows, given.cols))
+'''
+text = { en = "Consider two cases for finding the area of a rectangle that is {given.rows} rows by {given.cols} columns of unit squares: Case 1 counts every unit square one by one, and Case 2 multiplies the number of rows by the number of unit squares in each row. Explain why both cases give the same area and why Case 2 is more efficient." }
+work = { en = "Connect counting each unit square to repeated addition of equal rows, then explain the multiplication shortcut." }
+hints = { en = ["How many unit squares are in the first row?", "How many equal rows are there in all?", "Repeated addition of 6 for each of the 4 rows is the same as multiplying 4 × 6."] }
+look_for = { en = ["Explains that counting every unit square gives the same total {kept.area} as adding the {given.cols} squares in each of the {given.rows} rows.", "Explains that multiplying rows by squares per row is faster because it groups equal rows instead of counting one square at a time."] }

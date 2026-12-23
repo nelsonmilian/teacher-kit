@@ -1,0 +1,56 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.2.2"]
+
+[title]
+en = "Maximizing profit, revenue, and minimizing cost"
+
+[[problem]]
+id = "profit-max"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+keep("vertex", 21 / (2 * 2), "decimal")
+keep("profit", -2 * 25 + 21 * 5 - 40, "money")
+keep("next", -2 * 36 + 21 * 6 - 40, "money")
+keep("low", floor(21 / 4))
+keep("high", floor(21 / 4) + 1)
+'''
+text = { en = 'A club sells x items. Its revenue is \(R(x) = 21x\) dollars and its cost is \(C(x) = 2x^2 + 40\) dollars. Write the profit function P(x), and find the whole number of items that gives the greatest profit. Explain why the vertex alone does not answer the question.' }
+work = { en = 'Write profit as revenue minus cost, then find the vertex and check the whole numbers on each side of it.' }
+hints = { en = ['\(P(x) = 21x - (2x^2 + 40) = -2x^2 + 21x - 40\).', 'The vertex is at x = -b/(2a) = {kept.vertex}.', 'The club cannot sell a part of an item. Find the profit at x = 5 and at x = 6.'] }
+look_for = { en = ['Writes the profit function \(P(x) = -2x^2 + 21x - 40\).', 'Finds the vertex at x = {kept.vertex} and explains that it is not a possible number of items.', 'Compares {kept.profit} at x = {kept.low} with {kept.next} at x = {kept.high}, and states that {kept.low} items give the greatest profit.'] }
+
+[[problem]]
+id = "cost-min-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+check = '''
+keep("vertex", 6 / 2)
+keep("minimum", 3 * 3 - 6 * 3 + 20, "money")
+'''
+text = { en = 'A company’s cost is \(C(x) = x^2 - 6x + 20\) dollars for x items. A student says the minimum cost is at x = 6 because a 6 stands in front of x. Explain the error and find the correct number of items and minimum cost.' }
+work = { en = 'Use the vertex formula for a quadratic cost function and check the value there.' }
+hints = { en = ['For \(ax^2 + bx + c\), the vertex is at x = -b/(2a).', 'Here a = 1 and b = -6, so the vertex is x = {kept.vertex}.', 'Evaluate C(3) to get {kept.minimum}.'] }
+look_for = { en = ['Explains that the student read a number from the x term instead of the vertex formula x = -b/(2a).', 'Finds the vertex at x = {kept.vertex} items, which is a whole number and so a possible answer.', 'Finds the minimum cost {kept.minimum} at x = 3 items.'] }
+
+[[problem]]
+id = "revenue-cases"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("vertex", 24 / (2 * 2))
+keep("revenue", -2 * 36 + 24 * 6, "money")
+'''
+text = { en = 'A product’s revenue is modeled by \(R(x) = -2x^2 + 24x\) dollars for x items. Find the number of items that maximizes revenue and the maximum revenue. Then compare maximizing revenue with maximizing profit, check whole-number items beside the vertex, and explain which assumption behind the model is not computed by the algebra.' }
+work = { en = 'Find the vertex and evaluate it, check nearby whole numbers, then compare the revenue and profit goals and name a modeling assumption.' }
+hints = { en = ['The vertex is at x = {kept.vertex}.', 'The maximum revenue at the vertex is {kept.revenue}.', 'Maximizing revenue ignores costs, and the model assumes a price-quantity relationship that the algebra does not verify.'] }
+look_for = { en = ['Finds the vertex at x = {kept.vertex} items and the maximum revenue {kept.revenue}, checking whole numbers beside the vertex.', 'Explains that maximizing revenue is not the same as maximizing profit because profit also subtracts costs.', 'Names an assumption behind the model, such as the price falling with each added item, that the algebra does not compute or verify.'] }

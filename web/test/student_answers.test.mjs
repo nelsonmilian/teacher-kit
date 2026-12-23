@@ -2,14 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const K = createRequire(import.meta.url)("../core.js");
-const wasm = await loadMathEngineWasm();
-// The results the Rust engine gives a pack, as the page reads them.
-const checked = pack => reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
+import { K, checkPack as checked } from "./helpers.mjs";
+const G = createRequire(import.meta.url)("../grader.js");
 
 function grades(item, attempts, options) {
-  return attempts.map(text => K.typedFits(item, text, options));
+  return attempts.map(text => G.typedFits(item, text, options));
 }
 
 test("explicit money and angle marks agree with the answer, even within a range", () => {
@@ -63,13 +60,13 @@ test("value, requested form, and wrong answer lead to different feedback", () =>
   const decimal = {answer: "0.4", show_as: "decimal", response: {kind: "decimal"}};
   const reduced = {answer: "3/5", response: {kind: "fraction", simplified: true}};
   const twelfths = {answer: "9/12", response: {kind: "fraction", denominator: 12}};
-  assert.deepEqual([".4", "2/5", "40%", "3/5"].map(x => K.gradeTyped(decimal, x)), ["right", "decimal", "decimal", "notYet"]);
-  assert.deepEqual(["3/5", "6/10", "0.6", "3/6"].map(x => K.gradeTyped(reduced, x)), ["right", "simplify", "fraction", "notYet"]);
-  assert.deepEqual(["9/12", "3/4", "6/8", "2/4"].map(x => K.gradeTyped(twelfths, x)), ["right", "denominator", "denominator", "notYet"]);
+  assert.deepEqual([".4", "2/5", "40%", "3/5"].map(x => G.gradeTyped(decimal, x)), ["right", "decimal", "decimal", "notYet"]);
+  assert.deepEqual(["3/5", "6/10", "0.6", "3/6"].map(x => G.gradeTyped(reduced, x)), ["right", "simplify", "fraction", "notYet"]);
+  assert.deepEqual(["9/12", "3/4", "6/8", "2/4"].map(x => G.gradeTyped(twelfths, x)), ["right", "denominator", "denominator", "notYet"]);
   assert.deepEqual(grades(reduced, ["\\frac{3}{5}", "\\frac{6}{10}", "3 / 5"]), [true, false, true]);
   assert.deepEqual(grades({...decimal, response: undefined}, ["2/5", "40%"]), [true, true]);
-  assert.equal(K.typedFits(reduced, "6/10"), false);
-  assert.equal(K.typedFits({answer: "7/5", show_as: "mixed"}, "1.4"), true);
+  assert.equal(G.typedFits(reduced, "6/10"), false);
+  assert.equal(G.typedFits({answer: "7/5", show_as: "mixed"}, "1.4"), true);
 });
 
 test("the checker catches a key that conflicts with the requested response or an explicit unit", () => {
@@ -99,7 +96,7 @@ test("a checked Fraction records its denominator for the student, with no inspec
   assert.ok(result.ok);
   const options = {result: JSON.parse(JSON.stringify(result))};
   assert.deepEqual(grades(problem, ["9/12", "3/4", "0.75", "3/12"], options), [true, false, false, false]);
-  assert.equal(K.gradeTyped(problem, "3/4", options), "denominator");
+  assert.equal(G.gradeTyped(problem, "3/4", options), "denominator");
 });
 
 test("sets with braces and equivalent numeric spellings preserve their type", () => {
@@ -127,7 +124,7 @@ test("a requested response must be well formed even for invalid numeric input", 
 test("braces keep the unit of each member and never hide a dollar sign", () => {
   const item = {answer: "{47¢, 3¢}", response: {kind: "set"}};
   assert.deepEqual(grades(item, ["{3¢, 47¢}", "\\{3, 47\\}", "{$47, 3¢}", "{3, $47}"]), [true, true, false, false]);
-  assert.equal(K.typedFits({answer: "2, 3", response: {kind: "set"}}, "{$2, 3}"), false);
+  assert.equal(G.typedFits({answer: "2, 3", response: {kind: "set"}}, "{$2, 3}"), false);
 });
 
 test("language-specific keys use their own punctuation even when the pack opens in English", () => {
@@ -141,7 +138,7 @@ test("a pair of roots can be typed with a single plus-minus sign", () => {
   assert.deepEqual(grades({...set, answer: "-3, 3"}, ["±3", "\\pm 3", "±4", "±3, 3", "3"]), [true, true, false, false, false]);
   assert.deepEqual(grades({...set, answer: "±√2"}, ["-√2, √2", "\\pm\\sqrt{2}", "√2"]), [true, true, false]);
   assert.deepEqual(grades({...set, answer: "∅"}, ["\\varnothing{}", "\\emptyset{}", "{}", "0", "{0}"]), [true, true, true, false, false]);
-  assert.equal(K.typedFits({answer: "-3, 3", response: {kind:"list"}}, "±3"), false);
+  assert.equal(G.typedFits({answer: "-3, 3", response: {kind:"list"}}, "±3"), false);
 });
 
 test("matching a set assigns explicit units before bare numbers and keeps exact multiplicity", () => {

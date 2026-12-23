@@ -17,7 +17,190 @@ pub struct Region {
     pieces: Vec<Band>,
 }
 
+pub(crate) fn real_roots_with_flip(p: &Poly) -> Result<(Vec<Value>, Vec<bool>), MathError> {
+    if p.degree().unwrap_or(0) > 16 || p.coeffs.iter().any(|q| q.bits() > 128) {
+        return Err(MathError::DomainError(
+            "Inequality exceeds the root isolation limit.".into(),
+        ));
+    }
+    let mut roots: Vec<Value> = vec![];
+    if !p.is_zero() {
+        for r in solve_poly(p, false)? {
+            let mut i = 0;
+            while i < roots.len() && compare(&r, &roots[i])?.is_gt() {
+                i += 1;
+            }
+            if i == roots.len() || !compare(&r, &roots[i])?.is_eq() {
+                roots.insert(i, r)
+            }
+        }
+    }
+    // On the far right the sign is that of the leading coefficient. A sign
+    // flips only at roots of odd multiplicity. Successive gcds remove one
+    // copy of each root, avoiding trial points or floating point ordering.
+    let mut flip = vec![true; roots.len()];
+    let mut rem = p.clone();
+    while rem.degree().unwrap_or(0) > 1 {
+        rem = rem.gcd(&rem.derivative())?;
+        if rem.degree().unwrap_or(0) == 0 {
+            break;
+        }
+        for root in solve_poly(&rem, false)? {
+            for (i, r) in roots.iter().enumerate() {
+                if compare(r, &root)?.is_eq() {
+                    flip[i] = !flip[i];
+                    break;
+                }
+            }
+        }
+    }
+    Ok((roots, flip))
+}
+
 impl Region {
+    pub fn is_all(&self) -> bool {
+        self.pieces.len() == 1
+            && self.pieces[0].low.is_none()
+            && self.pieces[0].high.is_none()
+    }
+
+    pub fn empty(letter: char) -> Self {
+        Self {
+            letter,
+            pieces: Vec::new(),
+        }
+    }
+
+    pub fn all(letter: char) -> Self {
+        Self {
+            letter,
+            pieces: vec![Band {
+                low: None,
+                high: None,
+                low_in: false,
+                high_in: false,
+            }],
+        }
+    }
+
+    fn align_pair(a: &Poly, b: &Poly) -> Result<(Poly, Poly), MathError> {
+        let letter = if a.degree().unwrap_or(0) > 0 {
+            a.var
+        } else {
+            b.var
+        };
+        let norm = |p: &Poly| {
+            if p.degree().unwrap_or(0) == 0 {
+                Ok(Poly::constant(
+                    letter,
+                    p.leading().cloned().unwrap_or_else(crate::Rational::zero),
+                ))
+            } else if p.var == letter {
+                Ok(p.clone())
+            } else {
+                Err(MathError::DomainError(
+                    "Use the same variable on both sides of the inequality.".into(),
+                ))
+            }
+        };
+        Ok((norm(a)?, norm(b)?))
+    }
+
+    /// Solve `top(x) / bottom(x) <op> 0` over the reals, strictly excluding every zero of `bottom`.
+    pub fn solve_rational(top: &Poly, bottom: &Poly, op: &str) -> Result<Self, MathError> {
+        if bottom.is_zero() {
+            return Err(MathError::DivisionByZero);
+        }
+        let strict = match op {
+            "≤" => "<=",
+            "≥" => ">=",
+            "≠" => "!=",
+            other => other,
+        };
+        if !matches!(strict, "<" | "<=" | ">" | ">=" | "!=" | "=") {
+            return Err(MathError::DomainError("Unknown inequality sign.".into()));
+        }
+        let (top, bottom) = Self::align_pair(top, bottom)?;
+        let top_pos = Self::solve(&top, ">")?;
+        let top_neg = Self::solve(&top, "<")?;
+        let bot_pos = Self::solve(&bottom, ">")?;
+        let bot_neg = Self::solve(&bottom, "<")?;
+        let pos = top_pos
+            .combine(&bot_pos, false)?
+            .combine(&top_neg.combine(&bot_neg, false)?, true)?;
+        let neg = top_pos
+            .combine(&bot_neg, false)?
+            .combine(&top_neg.combine(&bot_pos, false)?, true)?;
+        let zero = Self::solve(&top, "=")?.combine(&Self::solve(&bottom, "!=")?, false)?;
+        match strict {
+            ">" => Ok(pos),
+            ">=" => pos.combine(&zero, true),
+            "<" => Ok(neg),
+            "<=" => neg.combine(&zero, true),
+            "!=" => pos.combine(&neg, true),
+            "=" => Ok(zero),
+            _ => unreachable!(),
+        }
+    }
+
+    /// Solve `|a(x)| <op> b(x)` over the reals exactly without sampling.
+    pub fn solve_abs(a: &Poly, b: &Poly, op: &str) -> Result<Self, MathError> {
+        let strict = match op {
+            "≤" => "<=",
+            "≥" => ">=",
+            other => other,
+        };
+        let (a, b) = Self::align_pair(a, b)?;
+        let diff = a.sub(&b)?;
+        let sum = a.add(&b)?;
+        match strict {
+            "<" => Self::solve(&diff, "<")?.combine(&Self::solve(&sum, ">")?, false),
+            "<=" => Self::solve(&diff, "<=")?.combine(&Self::solve(&sum, ">=")?, false),
+            ">" => Self::solve(&diff, ">")?.combine(&Self::solve(&sum, "<")?, true),
+            ">=" => Self::solve(&diff, ">=")?.combine(&Self::solve(&sum, "<=")?, true),
+            _ => Err(MathError::DomainError(
+                "Absolute-value inequalities support '<', '<=', '>', and '>='.".into(),
+            )),
+        }
+    }
+
+    /// Solve `sqrt(a(x)) <op> b(x)` over the reals, strictly enforcing `a(x) >= 0`.
+    pub fn solve_sqrt(a: &Poly, b: &Poly, op: &str) -> Result<Self, MathError> {
+        let strict = match op {
+            "≤" => "<=",
+            "≥" => ">=",
+            other => other,
+        };
+        let (a, b) = Self::align_pair(a, b)?;
+        let dom = Self::solve(&a, ">=")?;
+        let diff = a.sub(&b.mul(&b)?)?;
+        match strict {
+            "<" => {
+                let rhs_pos = Self::solve(&b, ">")?;
+                let sq = Self::solve(&diff, "<")?;
+                dom.combine(&rhs_pos, false)?.combine(&sq, false)
+            }
+            "<=" => {
+                let rhs_nonneg = Self::solve(&b, ">=")?;
+                let sq = Self::solve(&diff, "<=")?;
+                dom.combine(&rhs_nonneg, false)?.combine(&sq, false)
+            }
+            ">" => {
+                let rhs_neg = Self::solve(&b, "<")?;
+                let sq = Self::solve(&diff, ">")?;
+                dom.combine(&rhs_neg.combine(&sq, true)?, false)
+            }
+            ">=" => {
+                let rhs_nonpos = Self::solve(&b, "<=")?;
+                let sq = Self::solve(&diff, ">=")?;
+                dom.combine(&rhs_nonpos.combine(&sq, true)?, false)
+            }
+            _ => Err(MathError::DomainError(
+                "Square-root inequalities support '<', '<=', '>', and '>='.".into(),
+            )),
+        }
+    }
+
     pub fn solve(p: &Poly, op: &str) -> Result<Self, MathError> {
         if p.degree().unwrap_or(0) > 16 || p.coeffs.iter().any(|q| q.bits() > 128) {
             return Err(MathError::DomainError(
@@ -37,37 +220,7 @@ impl Region {
                 return Ok(Self::from_interval(&ray, p.var));
             }
         }
-        let mut roots: Vec<Value> = vec![];
-        if !p.is_zero() {
-            for r in solve_poly(p, false)? {
-                let mut i = 0;
-                while i < roots.len() && compare(&r, &roots[i])?.is_gt() {
-                    i += 1;
-                }
-                if i == roots.len() || !compare(&r, &roots[i])?.is_eq() {
-                    roots.insert(i, r)
-                }
-            }
-        }
-        // On the far right the sign is that of the leading coefficient. A sign
-        // flips only at roots of odd multiplicity. Successive gcds remove one
-        // copy of each root, avoiding trial points or floating point ordering.
-        let mut flip = vec![true; roots.len()];
-        let mut rem = p.clone();
-        while rem.degree().unwrap_or(0) > 1 {
-            rem = rem.gcd(&rem.derivative())?;
-            if rem.degree().unwrap_or(0) == 0 {
-                break;
-            }
-            for root in solve_poly(&rem, false)? {
-                for (i, r) in roots.iter().enumerate() {
-                    if compare(r, &root)?.is_eq() {
-                        flip[i] = !flip[i];
-                        break;
-                    }
-                }
-            }
-        }
+        let (roots, flip) = real_roots_with_flip(p)?;
         Self::signed(
             p.var,
             roots,
@@ -281,7 +434,30 @@ impl Region {
         let words = words.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
         let words = words.strip_suffix('.').unwrap_or(&words);
         if self.pieces.is_empty() {
-            return matches!(words, "∅" | "{}" | "none" | "no solution" | "no solutions" | "sin solución" | "sin soluciones");
+            if matches!(
+                words,
+                "∅"
+                    | "{}"
+                    | "none"
+                    | "no solution"
+                    | "no solutions"
+                    | "no real solution"
+                    | "no real solutions"
+                    | "sin solución"
+                    | "sin solucion"
+                    | "sin soluciones"
+                    | "sin solución real"
+                    | "sin solucion real"
+                    | "ninguna"
+                    | "ninguna solución"
+                    | "ninguna solucion"
+                    | "ninguna solución real"
+                    | "ninguna solucion real"
+            ) {
+                return true;
+            }
+            return Self::parse_text(raw, Some(self.letter))
+                .is_some_and(|p| p.letter == self.letter && p.pieces.is_empty());
         }
         if matches!(
             words,
@@ -292,6 +468,9 @@ impl Region {
                 | "\\mathbb{r}"
                 | "todos los reales"
                 | "todos los números reales"
+                | "todos los numeros reales"
+                | "todo número real"
+                | "todo numero real"
         ) {
             s = "(-∞,∞)".into()
         }
@@ -299,6 +478,15 @@ impl Region {
             return false;
         };
         let letter = self.letter.to_string();
+        if let Some((lhs, rhs)) = s.split_once('∈').or_else(|| s.split_once("\\in")) {
+            let r = rhs.trim();
+            if matches!(r, "ℝ" | "\\mathbb{R}" | "R") {
+                if lhs.trim() != letter {
+                    return false;
+                }
+                s = "(-∞,∞)".into();
+            }
+        }
         if let Some(inside) = s.strip_prefix('{').and_then(|v| v.strip_suffix('}')) {
             if let Some((name, condition)) = inside.split_once(['|', ':']) {
                 if name.trim() != letter || !condition.contains(['<', '>', '≤', '≥', '≠', '='])
@@ -316,14 +504,20 @@ impl Region {
         }
         let s = s.replace(" or ", "∪").replace(" o ", "∪").replace(';', "∪");
         let mut todo: Vec<_> = self.pieces.iter().collect();
+        let mut direct_ok = true;
         for part in s.split('∪') {
             let part = and_chain(part).unwrap_or_else(|| part.to_owned());
             let Some(i) = todo.iter().position(|b| b.matches(part.trim(), &letter)) else {
-                return false;
+                direct_ok = false;
+                break;
             };
             todo.remove(i);
         }
-        todo.is_empty()
+        if direct_ok && todo.is_empty() {
+            return true;
+        }
+        Self::parse_text(raw, Some(self.letter))
+            .is_some_and(|p| p.letter == self.letter && p.pieces == self.pieces)
     }
 }
 /// Two bounds on one letter joined by "and", as the one inequality they say together: x > -2 and x < 2 is
@@ -441,18 +635,312 @@ impl Region {
             }],
         }
     }
+    /// Parse a written real region (intervals, inequalities, unions, set-builder, or empty/all-reals)
+    /// into an exact canonical Region for grading when no serialized worked Region is present.
+    pub fn parse_text(raw: &str, default_letter: Option<char>) -> Option<Self> {
+        if raw.len() > 2048 {
+            return None;
+        }
+        let mut s = raw
+            .trim()
+            .replace("\\(", "")
+            .replace("\\)", "")
+            .replace("\\left", "")
+            .replace("\\right", "")
+            .replace('−', "-")
+            .replace('–', "-");
+        for (from, to) in [
+            ("\\text{ or }", " or "),
+            ("\\text{or}", " or "),
+            ("\\text{ o }", " o "),
+            ("\\text{ and }", " and "),
+            ("\\text{and}", " and "),
+            ("\\leq", "≤"),
+            ("\\geq", "≥"),
+            ("\\le", "≤"),
+            ("\\ge", "≥"),
+            ("\\neq", "≠"),
+            ("\\ne", "≠"),
+            ("<=", "≤"),
+            (">=", "≥"),
+            ("!=", "≠"),
+            ("\\infty", "∞"),
+            ("\\cup", "∪"),
+            ("\\lor", "∪"),
+            ("\\vee", "∪"),
+            ("\\{", "{"),
+            ("\\}", "}"),
+            ("\\varnothing", "∅"),
+            ("\\emptyset", "∅"),
+            ("\\in", "∈"),
+            ("\\mathbb{R}", "ℝ"),
+        ] {
+            s = s.replace(from, to);
+        }
+        let s = s.split_whitespace().collect::<Vec<_>>().join(" ");
+        let words = crate::text::unwrapped(&s, crate::text::WORDS);
+        let words_low = words
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        let words_low = words_low.strip_suffix('.').unwrap_or(&words_low);
+        let fallback_var = default_letter.unwrap_or('x');
+        if matches!(
+            words_low,
+            "∅"
+                | "{}"
+                | "none"
+                | "no solution"
+                | "no solutions"
+                | "no real solution"
+                | "no real solutions"
+                | "sin solución"
+                | "sin solucion"
+                | "sin soluciones"
+                | "sin solución real"
+                | "sin solucion real"
+                | "ninguna"
+                | "ninguna solución"
+                | "ninguna solucion"
+                | "ninguna solución real"
+                | "ninguna solucion real"
+        ) {
+            return Some(Self {
+                letter: fallback_var,
+                pieces: Vec::new(),
+            });
+        }
+        if matches!(
+            words_low,
+            "all real numbers"
+                | "all reals"
+                | "every real number"
+                | "ℝ"
+                | "\\mathbb{r}"
+                | "todos los reales"
+                | "todos los números reales"
+                | "todos los numeros reales"
+                | "todo número real"
+                | "todo numero real"
+        ) {
+            return Some(Self {
+                letter: fallback_var,
+                pieces: vec![Band {
+                    low: None,
+                    high: None,
+                    low_in: false,
+                    high_in: false,
+                }],
+            });
+        }
+        let mut s = crate::symbols::normalize(&s.replace("\\mid", "|"))?;
+        let mut letter: Option<char> = None;
+        if let Some((lhs, rhs)) = s.split_once('∈') {
+            if matches!(rhs.trim(), "ℝ" | "R") {
+                let c = crate::symbols::one(lhs.trim())?;
+                return Some(Self {
+                    letter: c,
+                    pieces: vec![Band {
+                        low: None,
+                        high: None,
+                        low_in: false,
+                        high_in: false,
+                    }],
+                });
+            }
+        }
+        if let Some(inside) = s.strip_prefix('{').and_then(|v| v.strip_suffix('}')) {
+            if let Some((name, condition)) = inside.split_once(['|', ':']) {
+                let c = crate::symbols::one(name.trim())?;
+                if !condition.contains(['<', '>', '≤', '≥', '≠', '=']) {
+                    return None;
+                }
+                letter = Some(c);
+                s = condition.trim().to_owned();
+            }
+        }
+        if let Some((lhs, rhs)) = s.split_once('≠') {
+            let c = crate::symbols::one(lhs.trim())?;
+            if let Some(prev) = letter {
+                if prev != c {
+                    return None;
+                }
+            }
+            letter = Some(c);
+            s = format!("(-∞,{rhs}) ∪ ({rhs},∞)");
+        }
+        let parse_end = |raw_end: &str, lo: bool| -> Option<Option<Value>> {
+            let t = raw_end.trim();
+            if lo && matches!(t, "-∞" | "-inf") {
+                return Some(None);
+            }
+            if !lo && matches!(t, "∞" | "+∞" | "inf" | "+inf") {
+                return Some(None);
+            }
+            if let Ok(q) = crate::Rational::parse_written(t) {
+                return Some(Some(Value::Rational(q)));
+            }
+            let ex = crate::Exact::parse_written(t)?;
+            if !ex.is_real() {
+                return None;
+            }
+            Some(Some(ex.into_value()))
+        };
+        let s = s.replace(" or ", "∪").replace(" o ", "∪").replace(';', "∪");
+        let mut out: Option<Self> = None;
+        for raw_part in s.split('∪') {
+            let chained = and_chain(raw_part);
+            let from_and = chained.is_some();
+            let part_owned = chained.unwrap_or_else(|| raw_part.trim().to_owned());
+            let part = part_owned.trim();
+            if part.is_empty() {
+                return None;
+            }
+            let mut empty_band = false;
+            let band = if let Some(inner) = part.strip_prefix('{').and_then(|v| v.strip_suffix('}')) {
+                let val = parse_end(inner, true)??;
+                Band {
+                    low: Some(val.clone()),
+                    high: Some(val),
+                    low_in: true,
+                    high_in: true,
+                }
+            } else if part.starts_with(['[', '(']) && part.ends_with([']', ')']) && part.len() > 2 {
+                let (a, b) = part[1..part.len() - 1].split_once(',')?;
+                let low = parse_end(a, true)?;
+                let high = parse_end(b, false)?;
+                let low_in = part.starts_with('[');
+                let high_in = part.ends_with(']');
+                if (low.is_none() && low_in) || (high.is_none() && high_in) {
+                    return None;
+                }
+                if let (Some(l), Some(h)) = (&low, &high) {
+                    let ord = compare(l, h).ok()?;
+                    if ord.is_gt() || (ord.is_eq() && !(low_in && high_in)) {
+                        return None;
+                    }
+                }
+                Band {
+                    low,
+                    high,
+                    low_in,
+                    high_in,
+                }
+            } else if let Some((lhs, rhs)) = part.split_once('=') {
+                if lhs.contains(['<', '>', '≤', '≥']) || rhs.contains(['<', '>', '≤', '≥', '=']) {
+                    return None;
+                }
+                let (c, val_str) = if let Some(c) = crate::symbols::one(lhs.trim()) {
+                    (c, rhs.trim())
+                } else if let Some(c) = crate::symbols::one(rhs.trim()) {
+                    (c, lhs.trim())
+                } else {
+                    return None;
+                };
+                if let Some(prev) = letter {
+                    if prev != c {
+                        return None;
+                    }
+                }
+                letter = Some(c);
+                let val = parse_end(val_str, true)??;
+                Band {
+                    low: Some(val.clone()),
+                    high: Some(val),
+                    low_in: true,
+                    high_in: true,
+                }
+            } else {
+                let signs: Vec<char> = part.chars().filter(|c| "<>≤≥".contains(*c)).collect();
+                let fields: Vec<&str> = part.split(['<', '>', '≤', '≥']).map(str::trim).collect();
+                let set_var = |letter: &mut Option<char>, c: char| -> Option<()> {
+                    if let Some(prev) = *letter {
+                        if prev != c {
+                            return None;
+                        }
+                    }
+                    *letter = Some(c);
+                    Some(())
+                };
+                match (fields.as_slice(), signs.as_slice()) {
+                    ([a, b], [c]) => {
+                        let closed = matches!(c, '≤' | '≥');
+                        if let Some(v) = crate::symbols::one(a) {
+                            set_var(&mut letter, v)?;
+                            let bound = parse_end(b, matches!(c, '>' | '≥'))??;
+                            if matches!(c, '<' | '≤') {
+                                Band { low: None, high: Some(bound), low_in: false, high_in: closed }
+                            } else {
+                                Band { low: Some(bound), high: None, low_in: closed, high_in: false }
+                            }
+                        } else if let Some(v) = crate::symbols::one(b) {
+                            set_var(&mut letter, v)?;
+                            let bound = parse_end(a, matches!(c, '<' | '≤'))??;
+                            if matches!(c, '<' | '≤') {
+                                Band { low: Some(bound), high: None, low_in: closed, high_in: false }
+                            } else {
+                                Band { low: None, high: Some(bound), low_in: false, high_in: closed }
+                            }
+                        } else {
+                            return None;
+                        }
+                    }
+                    ([a, x, b], [l @ ('<' | '≤'), r @ ('<' | '≤')]) => {
+                        let v = crate::symbols::one(x)?;
+                        set_var(&mut letter, v)?;
+                        let low = parse_end(a, true)??;
+                        let high = parse_end(b, false)??;
+                        let low_in = *l == '≤';
+                        let high_in = *r == '≤';
+                        let ord = compare(&low, &high).ok()?;
+                        if ord.is_gt() || (ord.is_eq() && !(low_in && high_in)) {
+                            if from_and {
+                                empty_band = true;
+                            } else {
+                                return None;
+                            }
+                        }
+                        Band { low: Some(low), high: Some(high), low_in, high_in }
+                    }
+                    ([a, x, b], [l @ ('>' | '≥'), r @ ('>' | '≥')]) => {
+                        let v = crate::symbols::one(x)?;
+                        set_var(&mut letter, v)?;
+                        let high = parse_end(a, false)??;
+                        let low = parse_end(b, true)??;
+                        let high_in = *l == '≥';
+                        let low_in = *r == '≥';
+                        let ord = compare(&low, &high).ok()?;
+                        if ord.is_gt() || (ord.is_eq() && !(low_in && high_in)) {
+                            if from_and {
+                                empty_band = true;
+                            } else {
+                                return None;
+                            }
+                        }
+                        Band { low: Some(low), high: Some(high), low_in, high_in }
+                    }
+                    _ => return None,
+                }
+            };
+            let var = letter.unwrap_or(fallback_var);
+            let piece = Self {
+                letter: var,
+                pieces: if empty_band { Vec::new() } else { vec![band] },
+            };
+            out = Some(match out {
+                None => piece,
+                Some(prev) => prev.renamed(var).combine(&piece, true).ok()?,
+            });
+        }
+        let mut region = out?;
+        if let Some(c) = letter {
+            region = region.renamed(c);
+        }
+        Some(region)
+    }
     pub fn variable(&self) -> char {
         self.letter
-    }
-    /// A single rational ray for a number-line answer key. Other sets need
-    /// their full representation and stay with the general drawing checker.
-    pub fn rational_ray(&self) -> Option<(&crate::Rational, &'static str, bool)> {
-        let [b] = self.pieces.as_slice() else { return None };
-        match (&b.low, &b.high) {
-            (Some(Value::Rational(n)), None) => Some((n, "right", b.low_in)),
-            (None, Some(Value::Rational(n))) => Some((n, "left", b.high_in)),
-            _ => None,
-        }
     }
     pub fn is_empty(&self) -> bool {
         self.pieces.is_empty()
@@ -758,5 +1246,97 @@ impl Region {
             ],
         };
         self.combine(&other, false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Rational as Q;
+
+    fn lin(a: i64, b: i64) -> Poly {
+        Poly::new('x', vec![Q::from_i64(b), Q::from_i64(a)])
+    }
+
+    fn cst(c: i64) -> Poly {
+        Poly::constant('x', Q::from_i64(c))
+    }
+
+    #[test]
+    fn solves_abs_inequalities_with_linear_rhs() {
+        let a = lin(1, -3);
+        let b = lin(2, 0);
+        let r_lt = Region::solve_abs(&a, &b, "<").unwrap();
+        assert!(r_lt.matches("x > 1"));
+        assert!(!r_lt.matches("x >= 1"));
+        assert!(r_lt.matches("(1, ∞)"));
+        assert_eq!(r_lt.format_inequality(false), "x > 1");
+
+        let r_le = Region::solve_abs(&a, &b, "<=").unwrap();
+        assert!(r_le.matches("x >= 1"));
+        assert!(!r_le.matches("x > 1"));
+
+        let r_gt = Region::solve_abs(&a, &b, ">").unwrap();
+        assert!(r_gt.matches("x < 1"));
+        assert!(!r_gt.matches("x <= 1"));
+
+        let r_ge = Region::solve_abs(&a, &b, ">=").unwrap();
+        assert!(r_ge.matches("x <= 1"));
+        assert!(!r_ge.matches("x < 1"));
+
+        // Impossible and tautological constant RHS cases.
+        let r_empty = Region::solve_abs(&a, &cst(-5), "<").unwrap();
+        assert!(r_empty.is_empty());
+        let r_all = Region::solve_abs(&a, &cst(-5), ">").unwrap();
+        assert!(r_all.is_all());
+        let r_pt = Region::solve_abs(&a, &cst(0), "<=").unwrap();
+        assert!(r_pt.matches("{3}"));
+    }
+
+    #[test]
+    fn solves_rational_inequalities_excluding_denominator_zeros() {
+        let r = Region::solve_rational(&lin(1, -1), &lin(1, 2), ">=").unwrap();
+        assert!(r.matches("x < -2 or x >= 1"));
+        assert!(!r.matches("x <= -2 or x >= 1"));
+        assert!(r.matches("(-∞, -2) ∪ [1, ∞)"));
+        assert!(!r.contains(&Value::Rational(Q::from_i64(-2))).unwrap());
+        assert!(r.contains(&Value::Rational(Q::from_i64(1))).unwrap());
+
+        // Hole at x = 1 must stay excluded even when numerator cancels denominator.
+        let hole = Region::solve_rational(&lin(1, -1), &lin(1, -1), ">=").unwrap();
+        assert!(!hole.contains(&Value::Rational(Q::from_i64(1))).unwrap());
+        assert!(hole.matches("(-∞, 1) ∪ (1, ∞)"));
+
+        // Zero denominator is rejected.
+        assert!(Region::solve_rational(&lin(1, -1), &cst(0), ">=").is_err());
+    }
+
+    #[test]
+    fn solves_sqrt_inequalities_respecting_domain() {
+        let r = Region::solve_sqrt(&lin(1, 2), &cst(3), "<").unwrap();
+        assert!(r.matches("-2 <= x < 7"));
+        assert!(!r.matches("x < 7"));
+        assert!(r.matches("[-2, 7)"));
+        assert!(r.contains(&Value::Rational(Q::from_i64(-2))).unwrap());
+        assert!(!r.contains(&Value::Rational(Q::from_i64(-3))).unwrap());
+        assert!(!r.contains(&Value::Rational(Q::from_i64(7))).unwrap());
+
+        let r_ge = Region::solve_sqrt(&lin(1, 2), &cst(3), ">=").unwrap();
+        assert!(r_ge.matches("x >= 7"));
+
+        let r_neg_gt = Region::solve_sqrt(&lin(1, 2), &cst(-1), ">").unwrap();
+        assert!(r_neg_gt.matches("x >= -2"));
+        assert!(!r_neg_gt.is_all());
+
+        let r_neg_le = Region::solve_sqrt(&lin(1, 2), &cst(-1), "<=").unwrap();
+        assert!(r_neg_le.is_empty());
+
+        let r_zero_le = Region::solve_sqrt(&lin(1, 2), &cst(0), "<=").unwrap();
+        assert!(r_zero_le.matches("{-2}"));
+
+        // Linear RHS: sqrt(x + 2) < x => x > 2.
+        let r_lin = Region::solve_sqrt(&lin(1, 2), &lin(1, 0), "<").unwrap();
+        assert!(r_lin.matches("x > 2"));
+        assert!(!r_lin.contains(&Value::Rational(Q::from_i64(2))).unwrap());
     }
 }

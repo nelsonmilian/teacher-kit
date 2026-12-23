@@ -24,7 +24,7 @@ def test_proof_dependencies_are_shared_between_grades_without_promoting_proposal
     assert "linear.ray" not in rows["MA.7.AR.2.2"]["plan"]["linked"]
     assert rows["MA.8.AR.2.3"]["plan"]["linked"] == ["roots.solve"]
     assert not rows["MA.912.AR.2.1"]["plan"]["linked"]
-    # A pack links MA.6.AR.2.3 through multiply; linear.solve, a whole lesson, stays a target it does not link.
+    # A pack links MA.6.AR.2.3 through multiply; linear.solve stays a target it does not link.
     assert rows["MA.6.AR.2.3"]["plan"]["linked"] == ["multiply"]
     assert rows["MA.6.AR.2.4"]["plan"]["linked"] == ["missing", "add", "multiply"]
     assert "linear.solve" not in rows["MA.6.AR.2.4"]["plan"]["linked"]
@@ -91,8 +91,8 @@ def test_offline_planner_expands_coverage_without_conferring_credit(tmp_path):
         rows = {r["code"]:r for r in csv.DictReader(f)}
     assert len(rows) == data["benchmarks"]
     from test_example_contract import LESSONS, PACKS
-    assert {r["code"] for r in rows.values() if r["links"]} == set(standards.REVIEW).intersection(LESSONS | set(PACKS))
-    # Packs link MA.6.AR.2.2 through add and MA.6.AR.2.3 through multiply; linear.solve, a whole lesson, stays unlinked
+    assert {r["code"] for r in rows.values() if r["links"]} == set(standards._load_framework_review(standards.lookup.FLORIDA)).intersection(LESSONS | set(PACKS))
+    # Packs link MA.6.AR.2.2 through add and MA.6.AR.2.3 through multiply; linear.solve stays unlinked
     # for both. A benchmark with only a candidate, such as MA.912.AR.2.1, has no links at all.
     for code in ("MA.6.AR.2.2", "MA.6.AR.2.3"):
         assert "linear.solve" in rows[code]["targets"].split() and rows[code]["links"]
@@ -111,8 +111,9 @@ def test_offline_planner_expands_coverage_without_conferring_credit(tmp_path):
         "Kit.own_fractions_exact", "Kit.checked_product", "Kit.checked_quotient", "Kit.checked_zero_divisor",
         "Kit.checked_same", "Kit.arith_grammar", "Kit.arith_eval", "Kit.arith_eval_fractions", "Kit.subst_eval"]
     assert not caps["trig"]["rust_proofs"] and "library" not in caps["trig"]
-    assert caps["linear.solve"]["rust_proofs"].split()[-4:] == [
-        "Kit.answer_any_number", "Kit.answer_own_fractions", "Kit.own_fractions_exact", "Kit.lesson_own_fractions"]
+    assert caps["linear.solve"]["rust_proofs"].split()[-7:] == [
+        "Kit.answer_any_number", "Kit.answer_own_fractions", "Kit.own_fractions_exact", "Kit.lesson_own_fractions",
+        "Kit.grade_seven", "Kit.compact_grade_seven", "Kit.undefined"]
     assert caps["linear.step"]["rust_proofs"].split() == [
         "Kit.each_step", "Kit.each_step_any_number", "Kit.each_step_own_fractions", "Kit.own_fractions_exact"]
 
@@ -132,15 +133,15 @@ def test_offline_proof_map_collapses_duplicates_and_separates_unreviewed_work(tm
       const check = (what, ok) => document.documentElement.setAttribute("data-kit-"+what, ok ? "yes" : "no");
       const set = (name, value) => {get(name).value=value; get(name).dispatchEvent(new Event("input"))};
       check("initial",text("nBench")==="635" && !get("nCalc") &&
-        [...get("evidence").options].map(o=>o.value).join()===",lesson,review,open");
+        [...get("evidence").options].map(o=>o.value).join()===",linked,review,open");
       get("rows").querySelector(".more").click();
       check("more",get("rows").querySelectorAll("details").length===80);
       click("allAR");
       check("all",text("nBench")==="17");
       click("algebra");
-      check("shared",text("nBench")==="5" && text("nProof")==="31" && text("nRefs").startsWith("82 "));
+      check("shared",text("nBench")==="5" && text("nProof")==="31" && text("nRefs").startsWith("91 "));
       get("caps").querySelector("[data-cap='linear.solve']").click();
-      check("uses",text("nBench")==="4" && text("focus").includes("4 lesson links"));
+      check("uses",text("nBench")==="4" && text("focus").includes("4 proof links"));
       click("showAll");
       set("grade","8");
       check("grade",text("nBench")==="3");
@@ -157,15 +158,15 @@ def test_offline_proof_map_collapses_duplicates_and_separates_unreviewed_work(tm
         get("rows").querySelector("summary").click();
         setTimeout(()=>{
           const labels=[...get("rows").querySelectorAll(".inner")].map(e=>e.textContent).join(" ");
-          check("readers",labels.includes("Canonical reader") && labels.includes("5/6<=-2/3x") &&
-            labels.includes("General reader") && labels.includes("5/6<=-2/3*x"));
+          check("checkers",labels.includes("Proved checkers its checks passed") && labels.includes("linear_solution_compact") &&
+            labels.includes("5/6<=-2/3x") && labels.includes("Reader-reviewed criteria"));
           check("width",document.documentElement.scrollWidth<=innerWidth);
           set("query","MA.1.AR.2.2");
           const head=get("rows").querySelector("summary");
           head.click();
           setTimeout(()=>{
             const inner=get("rows").querySelector(".inner").textContent;
-            check("rubric",head.textContent.includes("Reader rubric") && head.textContent.includes("Lesson link") &&
+            check("rubric",head.textContent.includes("Reader rubric") && head.textContent.includes("Proof link") &&
               inner.includes("Reader-reviewed criteria") && inner.includes("explain · why: Shows that 6 and 4") &&
               inner.includes("link no proved claim"));
           },50);
@@ -176,7 +177,14 @@ def test_offline_proof_map_collapses_duplicates_and_separates_unreviewed_work(tm
     file.write_text(file.read_text()+test)
     results, errors, _ = open_page(file.as_uri())
     assert not errors, errors
-    assert results == dict.fromkeys("initial more all shared uses grade review empty details readers width rubric".split(), "yes")
+    assert results == dict.fromkeys("initial more all shared uses grade review empty details checkers width rubric".split(), "yes")
+
+
+def test_every_florida_benchmark_keeps_its_review_record_and_planning_rows_keep_their_requirements():
+    codes = {b["code"] for b in standards.catalog_entries()["benchmarks"]}
+    assert set(standards._load_framework_review(standards.lookup.FLORIDA)) == codes
+    plan = standards.capabilities.work_plan(standards.build(), ["MA.912.AR.2.1"])
+    assert not plan["needs_review"] and plan["obligations"]["MA.912.AR.2.1"]["requires"]
 
 
 def test_plan_shows_outstanding_obligations_without_duplicating_implementation_work():
@@ -349,4 +357,4 @@ def test_runtime_enforced_capabilities_have_live_callers_and_no_dead_wrappers():
     # 4. Partition sanity: enforced + library == proved.
     assert cap_mod.RUNTIME_ENFORCED | cap_mod.STANDALONE_LIBRARY == set(cap_mod.IMPLEMENTATION)
     assert cap_mod.RUNTIME_ENFORCED.isdisjoint(cap_mod.STANDALONE_LIBRARY)
-    assert len(cap_mod.RUNTIME_ENFORCED) == 63 and len(cap_mod.STANDALONE_LIBRARY) == 1
+    assert len(cap_mod.RUNTIME_ENFORCED) == 64 and len(cap_mod.STANDALONE_LIBRARY) == 0

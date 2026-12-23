@@ -51,6 +51,16 @@ def run_wasm_batch(cases: list[dict]) -> list[dict]:
     return json.loads(done.stdout)
 
 
+def _sparse_to_sympy(terms_map: dict):
+    total = sp.Integer(0)
+    for mono, coeff in terms_map.items():
+        term = sp.Rational(coeff)
+        for ch in mono:
+            term *= sp.Symbol(ch)
+        total += term
+    return total
+
+
 def wasm_value_to_sympy(val: dict):
     kind = val["kind"]
     body = val["value"]
@@ -98,6 +108,13 @@ def wasm_value_to_sympy(val: dict):
         for deg, coeff in enumerate(body["coeffs"]):
             total += sp.Rational(coeff) * (x ** deg)
         return total
+    if kind == "multi":
+        return _sparse_to_sympy(body)
+    if kind == "fraction":
+        den = _sparse_to_sympy(body["bottom"])
+        if den == 0:
+            raise ValueError("zero denominator in fraction value")
+        return _sparse_to_sympy(body["top"]) / den
     if kind == "point":
         return (sp.Rational(body["x"]), sp.Rational(body["y"]))
     if kind == "vector":
@@ -422,6 +439,9 @@ def verify_response(kind, resp, expected):
         raise ValueError(f"expected {COLLECTIONS[kind]}, got {value['kind']}")
     elif kind == "geom_mid" and value["kind"] != "point":
         raise ValueError("expected a midpoint")
+    elif kind == "poly_div":
+        if value["kind"] != "fraction" or not value["value"].get("excluded"):
+            raise ValueError(f"expected fraction with excluded denominator points, got {value}")
     got = wasm_value_to_sympy(value)
     if not compare_sympy(got, expected):
         raise ValueError(f"wasm={got} sympy={expected}")

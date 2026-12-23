@@ -1,0 +1,65 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.8.AR.2.3"]
+
+[title]
+en = "Equations with squares and cubes"
+
+[[problem]]
+id = "square"
+level = "practice"
+form = "direct"
+answer = "-15, 15"
+show_as = "math"
+check = 'power_roots("x^2=225")'
+cross_check = 'solve(P(1, 0, 0) - 225)'
+trap = 'sqrt(225)'
+text = { en = "Find every real solution of \\(x^2 = 225\\)." }
+work = { en = "Say how many solutions there are, and check each one." }
+hints = { en = ["Which positive number squared gives 225?", "What do you get when you square its opposite?", "List every number that works."] }
+solution = { en = ["15 and its opposite both square to 225.", "The solutions are {}."] }
+
+[[problem]]
+id = "cube"
+level = "practice"
+form = "backwards"
+answer = "-5"
+check = 'power_roots("t^3=-125")'
+cross_check = 'root(-125, 3)'
+trap = 'root(125, 3)'
+text = { en = "Which numbers have a cube of \\(-125\\)? Find every real solution of \\(t^3 = -125\\)." }
+work = { en = "Decide on the sign first, then the size." }
+hints = { en = ["Which number cubed gives 125?", "Is the cube of a negative number positive or negative?", "Check your answer by cubing it."] }
+solution = { en = ["The cube of a negative number is negative, and 5 cubed is 125.", "The only real solution is {}."] }
+
+[[problem]]
+id = "zero"
+level = "practice"
+form = "cases"
+answer = "0"
+check = 'power_roots("z^2=0")'
+cross_check = 'sqrt(0)'
+trap = '0 + 1'
+text = { en = "Some equations with a square have two real solutions, and some have only one. Find every real solution of \\(z^2 = 0\\)." }
+work = { en = "Say how you know that you have found them all." }
+hints = { en = ["Which number times itself gives 0?", "What is the opposite of 0?", "Can the square of any other number be 0?"] }
+solution = { en = ["Only 0 squared is 0, and the opposite of 0 is 0 again.", "The only solution is {}."] }
+
+[[problem]]
+id = "exact"
+level = "stretch"
+form = "missing"
+answer = "-2√3, 2√3"
+show_as = "math"
+check = 'power_roots("12=y^2")'
+cross_check = 'solve(P(1, 0, 0) - 12)'
+trap = 'sqrt(12)'
+text = { en = "Find every real number \\(y\\) with \\(12 = y^2\\). Give exact values, not decimals." }
+work = { en = "Say how many solutions there are, and simplify each square root." }
+hints = { en = ["Is 12 a perfect square?", "12 is 4 times 3. What is the square root of 4?", "What do you get when you square the opposite?"] }
+solution = { en = ["The positive solution is the square root of 12, which is 2 times the square root of 3. Its opposite works too.", "The solutions are {}."] }

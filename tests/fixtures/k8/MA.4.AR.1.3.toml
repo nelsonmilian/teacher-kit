@@ -94,7 +94,8 @@ form = "always"
 open = true
 given = { n = 4, a = 3, b = 8 }
 figure = { shaded = "3/8" }
+check = 'keep("total", given.n * given.a / given.b, "mixed")'
 text = { en = 'A strip of ribbon is \(\frac{{given.a}}{{given.b}}\) yard. Dee needs {given.n} strips. Draw a model, or write an equation, that shows the length of ribbon she needs.' }
 work = { en = "Draw {given.n} copies of the shaded part, or write an equation with a letter for the length." }
 hints = { en = ["Picture 4 strips, each 3 eighths of a yard.", "How many eighths are shaded in all?", "Does your equation use a letter for the total length?"] }
-look_for = { en = ["A model with {given.n} equal parts, each showing \\(\\frac{{given.a}}{{given.b}}\\) of the same whole.", "An equation such as \\({given.n} \\times \\frac{{given.a}}{{given.b}} = x\\) with a letter for the unknown.", "The total is shown in eighths, with the size of the parts unchanged."] }
+look_for = { en = ["Shows {given.n} equal lengths of \\(\\frac{{given.a}}{{given.b}}\\) yard, in a model or in an equation. One of the two is enough.", "A model shows each length as \\(\\frac{{given.a}}{{given.b}}\\) of the same whole. An equation multiplies, such as \\({given.n} \\times \\frac{{given.a}}{{given.b}} = x\\), or adds the same length {given.n} times.", "A total is not asked for. If one is given, it is equal to {kept.total} yards."] }

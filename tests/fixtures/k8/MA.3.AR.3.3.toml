@@ -13,7 +13,7 @@ en = 'Find the rule and build a pattern'
 [[problem]]
 id = 'identify'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = '4, 8, 12'
 show_as = 'math'
 given = { a = 4, d = 4 }

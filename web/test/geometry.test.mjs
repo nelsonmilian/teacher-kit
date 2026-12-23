@@ -3,28 +3,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
-const Figures = require("../figures.js");
-const wasm = await loadMathEngineWasm();
+import { K, runDrawnProblem as run, svgAll as all, svgTexts as texts } from "./helpers.mjs";
+const Figures = createRequire(import.meta.url)("../figures.js");
 
 const read = (steps, more) => K.geometry({ geometry: steps, ...more });
 const at = (steps, name) => read(steps).points[name].map((v) => Math.round(v * 1e6) / 1e6 + 0);
 const notes = (steps, more) => read(steps, more).notes.join(" ");
 const draw = (steps, more, answer) => Figures.draw({ geometry: steps, ...more }, null, ["en"], answer).html;
-const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-const all = (html, name, css) => [...html.matchAll(new RegExp("<" + name + "\\b[^>]*>", "g"))].map((m) => attrs(m[0]))
-  .filter((a) => css.split(" ").every((word) => (a.class || "").split(" ").includes(word)));
-const texts = (html) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-function said(result) { return !result.ok ? result.notes.join(" ") : result.doubts.length ? "look: " + result.doubts.join(" ") : "ok"; }
-// A problem checked as a pack is: its answer by the math engine, and what its pictures draw beside it.
-function run(problem) {
-  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  return said(K.withDrawn(results, K.drawnChecks(pack, results))[0]);
-}
 
 test("a triangle is built from its measures: three sides, two sides and the angle between them, or a side and its two angles", () => {
   // Sides are AB, BC and CA, so 3, 4, 5 has its right angle at B.

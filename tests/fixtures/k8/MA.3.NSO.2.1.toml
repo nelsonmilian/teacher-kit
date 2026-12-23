@@ -22,8 +22,8 @@ cross_check = "given.a + floor(given.b / 1000) * 1000 + (given.b - floor(given.b
 trap = "given.a + given.b - known(10)"
 text = { en = "A school library has {given.a} fiction books and {given.b} nonfiction books. How many books is that in all?" }
 work = { en = "Line up the ones, tens, hundreds and thousands, and regroup when a place has 10 or more." }
-hints = { en = ["Start with the ones place.", "8 ones and 4 ones make 12 ones. Regroup 10 of them as a ten.", "Keep regrouping in the tens, the hundreds and the thousands."] }
-solution = { en = ["The ones make 12, so write 2 and carry a ten. The tens, hundreds and thousands also regroup in turn.", "There are {} books in all."] }
+hints = { en = ["Start with the ones place.", "8 ones and 4 ones make 12 ones. Regroup 10 of them as a ten.", "Keep regrouping in the tens and the hundreds."] }
+solution = { en = ["The ones make 12, so write 2 and carry a ten. The tens and hundreds also regroup in turn, and the thousands add to 6.", "There are {} books in all."] }
 
 # Subtraction across zeros.
 [[problem]]
@@ -59,7 +59,7 @@ trap = "given.a + given.b - known(100)"
 text = { en = "A city sold {given.a} tickets on Saturday and {given.b} tickets on Sunday. How many tickets did it sell in all?" }
 work = { en = "Add one place at a time, from the ones up to the ten thousands." }
 hints = { en = ["Start with the ones place.", "Regroup whenever a place has 10 or more.", "Write the regrouped ten, hundred or thousand above the next place."] }
-solution = { en = ["The ones make 14, the tens 10, the hundreds 11 and the thousands 15, so each place regroups into the next.", "The city sold {} tickets."] }
+solution = { en = ["The ones make 14, the tens 10, the hundreds 12 and the thousands 16, so each place regroups into the next.", "The city sold {} tickets."] }
 
 # A student forgets to regroup.
 [[problem]]

@@ -4,27 +4,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
-const Figures = require("../figures.js");
-const wasm = await loadMathEngineWasm();
+import { K, evalValue as value, runDrawnProblem as run, svgAll as all, svgTexts as texts } from "./helpers.mjs";
+const Figures = createRequire(import.meta.url)("../figures.js");
 
 const draw = (figure, answer) => Figures.draw(figure, null, ["en"], answer).html;
-const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-const all = (html, name, css) => [...html.matchAll(new RegExp("<" + name + "\\b[^>]*>", "g"))].map((m) => attrs(m[0]))
-  .filter((a) => css.split(" ").every((word) => (a.class || "").split(" ").includes(word)));
-const texts = (html) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 const SVG = /^<svg class="figure figure-\w+" viewBox="[-\d. ]+" width="[\d.]+in" role="img" aria-label="[^"]+">[\s\S]*<\/svg>$/;
-// One line of the language, reading a picture's values: the value as the key prints it, or why it is refused.
-const value = (code, figure) => { const out = wasm.evalDsl(code, figure ? { figure } : {}); return out.ok ? out.formatted : "ERROR " + out.error; };
-function said(result) { return !result.ok ? result.notes.join(" ") : result.doubts.length ? "look: " + result.doubts.join(" ") : "ok"; }
-// A problem checked as a pack is: its answer by the math engine, and what its pictures draw beside it.
-function run(problem) {
-  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  return said(K.withDrawn(results, K.drawnChecks(pack, results))[0]);
-}
 // The size of a drawing on the page, [wide, high], from its viewBox.
 const sizeOf = (html) => /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/.exec(html).slice(1).map(Number);
 
@@ -417,4 +401,17 @@ test("a solid of slices stands on the region between two graphs, and one that ca
     check: 'integral(P("x"), figure.from, figure.to)', figure }), "ok");
   assert.match(run({ text: "A solid stands on a region from 0 to 4. What is its volume?", answer: "8", check: 'integral(P("x"), figure.from, figure.to)',
     figure: { ...figure, between: ["sqrt(x", 0] } }), /The worksheet's picture draws a solid from "sqrt\(x", and it cannot be read as math\./);
+});
+
+test("a net's measures stand clear of its edges, and a net with a page to itself is drawn across it", () => {
+  const word = (html, text) => { const m = new RegExp('<text x="([-\\d.]+)" y="([-\\d.]+)">' + text.replace("?", "\\?") + "<").exec(html); return [Number(m[1]), Number(m[2]) - 5]; };
+  // The radius is named past the rim of a small circle, and the long side from end to end inside the rectangle.
+  const can = draw({ net: "cylinder", radius: 3, height: 8, around: "?", unit: "cm" }), rim = all(can, "circle", "net-face")[0], side = all(can, "rect", "net-face")[0];
+  assert.ok(word(can, "3 cm")[0] - 20 > Number(rim.cx) + Number(rim.r));
+  assert.ok(word(can, "?")[1] > Number(side.y) && Math.abs(word(can, "?")[0] - Number(side.width) / 2) < 1);
+  // A slant height too wide for its face stands outside it, with a line to the height it names.
+  assert.equal(all(draw({ net: "pyramid", base: 8, slant: 6, unit: "in" }), "line", "lead").length, 1);
+  assert.equal(all(draw({ net: "pyramid", base: 20, slant: 9 }), "line", "lead").length, 0);
+  const [small] = sizeOf(draw({ net: "box", edges: [5, 3, 2], unit: "ft" })), [large] = sizeOf(draw({ net: "box", edges: [5, 3, 2], unit: "ft", roomy: true }));
+  assert.ok(small < 300 && large > 550 && large < 680);
 });

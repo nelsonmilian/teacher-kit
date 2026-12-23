@@ -1,0 +1,151 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.2.8"]
+
+[title]
+en = "Showing figures are similar with transformations"
+
+# Find the scale factor of a dilation that maps one triangle onto another.
+[[problem]]
+id = "similar-dilate"
+level = "practice"
+form = "direct"
+answer = "2"
+given = { x1 = 0, y1 = 0, x2 = 3, y2 = 0, x3 = 0, y3 = 4, u1 = 0, v1 = 0, u2 = 6, v2 = 0, u3 = 0, v3 = 8 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let q3 = Point(given.u3, given.v3)
+let k = similar_sss([dist(p1, p2), dist(p2, p3), dist(p3, p1)], [dist(q1, q2), dist(q2, q3), dist(q3, q1)])
+let maps = image(p1, known("dilate 2")) == q1 && image(p2, known("dilate 2")) == q2 && image(p3, known("dilate 2")) == q3
+if maps { k } else { 0 }
+'''
+cross_check = 'dist(Point(given.u1, given.v1), Point(given.u2, given.v2)) / dist(Point(given.x1, given.y1), Point(given.x2, given.y2))'
+trap = 'dist(Point(given.x1, given.y1), Point(given.x2, given.y2)) / dist(Point(given.u1, given.v1), Point(given.u2, given.v2))'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Its image A’B’C’ has vertices A’\(({given.u1}, {given.v1})\), B’\(({given.u2}, {given.v2})\) and C’\(({given.u3}, {given.v3})\). Find the scale factor of the dilation about the origin that maps ABC onto A’B’C’.' }
+work = { en = 'Compare corresponding side lengths and verify that the dilation maps every vertex.' }
+hints = { en = ['The preimage sides are 3, 4 and 5.', 'The image sides are 6, 8 and 10.', 'Divide an image side by its matching preimage side.'] }
+solution = { en = ['Each image side is twice the matching preimage side, and dilation by 2 maps every vertex.', 'The scale factor is {}.'] }
+
+# Find the scale factor of a reduction.
+[[problem]]
+id = "similar-reduce"
+level = "practice"
+form = "missing"
+answer = "1/2"
+show_as = "fraction"
+given = { x1 = 0, y1 = 0, x2 = 8, y2 = 0, x3 = 0, y3 = 6, u1 = 0, v1 = 0, u2 = 4, v2 = 0, u3 = 0, v3 = 3 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let q3 = Point(given.u3, given.v3)
+let k = similar_sss([dist(p1, p2), dist(p2, p3), dist(p3, p1)], [dist(q1, q2), dist(q2, q3), dist(q3, q1)])
+let maps = image(p1, known("dilate 1/2")) == q1 && image(p2, known("dilate 1/2")) == q2 && image(p3, known("dilate 1/2")) == q3
+if maps { k } else { 0 }
+'''
+cross_check = 'given.u2 / given.x2'
+trap = 'given.x2 / given.u2'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Its image A’B’C’ has vertices A’\(({given.u1}, {given.v1})\), B’\(({given.u2}, {given.v2})\) and C’\(({given.u3}, {given.v3})\). The image is similar to the preimage. Fill in the blank with the scale factor from ABC to A’B’C’: \(\square\).' }
+work = { en = 'Compare corresponding sides and verify that the dilation maps every vertex.' }
+hints = { en = ['The image is smaller than the preimage, so the scale factor is less than 1.', 'Compare the base AB of length 8 with the base A’B’ of length 4.', 'Divide the image length by the preimage length.'] }
+solution = { en = ['Each image side is half the matching preimage side, and dilation by 1/2 maps every vertex.', 'The scale factor is {}.'] }
+
+# Decide similarity from a dilation and a translation.
+[[problem]]
+id = "similar-translate"
+level = "stretch"
+form = "mistake"
+answer = "yes"
+show_as = "text"
+given = { x1 = 0, y1 = 0, x2 = 3, y2 = 0, x3 = 0, y3 = 4, u1 = 1, v1 = 1, u2 = 7, v2 = 1, u3 = 1, v3 = 9 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let q3 = Point(given.u3, given.v3)
+let k = similar_sss([dist(p1, p2), dist(p2, p3), dist(p3, p1)], [dist(q1, q2), dist(q2, q3), dist(q3, q1)])
+let maps = image(p1, known("dilate 2"), known("translate 1, 1")) == q1 && image(p2, known("dilate 2"), known("translate 1, 1")) == q2 && image(p3, known("dilate 2"), known("translate 1, 1")) == q3
+if maps && k == 2 { "yes" } else { "no" }
+'''
+cross_check = 'if dist(Point(given.x1, given.y1), Point(given.x2, given.y2)) * 2 == dist(Point(given.u1, given.v1), Point(given.u2, given.v2)) { "yes" } else { "no" }'
+trap = 'if given.u1 > given.x1 { "no" } else { "yes" }'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Its image A’B’C’ has vertices A’\(({given.u1}, {given.v1})\), B’\(({given.u2}, {given.v2})\) and C’\(({given.u3}, {given.v3})\). A student says the figures are not similar because the image is larger and shifted. Are the figures similar? Answer yes or no.' }
+work = { en = 'Check whether a dilation followed by a rigid motion maps the preimage to the image.' }
+hints = { en = ['The image sides are twice the preimage sides.', 'Dilating by 2 and then translating 1 right and 1 up maps every vertex.', 'A dilation followed by a translation shows similarity.'] }
+solution = { en = ['A dilation by 2 followed by a translation maps ABC onto A’B’C’, so the figures are similar.', 'The answer is {}.'] }
+
+# A reader judges a justification that two triangles are similar.
+[[problem]]
+id = "justify-similar"
+level = "stretch"
+form = "direct"
+open = true
+given = { x1 = 1, y1 = 1, x2 = 4, y2 = 1, x3 = 1, y3 = 5, u1 = -3, v1 = 3, u2 = -12, v2 = 3, u3 = -3, v3 = 15 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let q3 = Point(given.u3, given.v3)
+let ok = image(p1, known("dilate 3"), "reflect over the y-axis") == q1 && image(p2, known("dilate 3"), "reflect over the y-axis") == q2 && image(p3, known("dilate 3"), "reflect over the y-axis") == q3
+keep("k", if ok { similar_sss([dist(p1, p2), dist(p2, p3), dist(p3, p1)], [dist(q1, q2), dist(q2, q3), dist(q3, q1)]) } else { 0 })
+'''
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Its image A’B’C’ has vertices A’\(({given.u1}, {given.v1})\), B’\(({given.u2}, {given.v2})\) and C’\(({given.u3}, {given.v3})\). Justify that the triangles are similar. Name a dilation and a rigid motion that together map ABC onto A’B’C’, then explain why corresponding sides are proportional and corresponding angles are congruent.' }
+work = { en = 'Find the ratio of the side lengths, then test your two steps on all three vertices.' }
+hints = { en = ['Divide A’B’ by AB.', 'Dilate ABC about the origin, then compare the result with A’B’C’.', 'What does each step do to lengths and to angles?'] }
+look_for = { en = ['Names a dilation about the origin with scale factor {kept.k} and a reflection over the y-axis, or another correct sequence, and tests it on all three vertices.', 'Shows that each pair of corresponding sides has ratio {kept.k}, and that corresponding angles are congruent because both steps preserve angle measure.', 'Concludes that the triangles are similar because a dilation and a rigid motion map one onto the other.'] }
+
+# A reader judges why two rectangles are not similar.
+[[problem]]
+id = "not-similar"
+level = "challenge"
+form = "mistake"
+open = true
+given = { a1 = 2, b1 = 4, a2 = 4, b2 = 6 }
+check = '''
+keep("r", given.a2 / given.a1)
+keep("s", given.b2 / given.b1)
+'''
+text = { en = 'One rectangle is {given.a1} units by {given.b1} units. Another is {given.a2} units by {given.b2} units. A student says the rectangles are similar because all their angles are right angles. Explain the mistake. Say why no dilation followed by a rigid motion can map the first rectangle onto the second.' }
+work = { en = 'Sketch both rectangles, and compare the matching sides.' }
+hints = { en = ['What does a dilation do to every side of a figure?', 'Compare the two short sides, then compare the two long sides.', 'Does a rigid motion change any length?'] }
+look_for = { en = ['Explains that a dilation multiplies every length by the same scale factor, and a rigid motion changes no length.', 'Finds that the short sides have ratio {kept.r} and the long sides have ratio {kept.s}, so no single scale factor works.', 'States that congruent angles alone do not make two rectangles similar.'] }
+
+# A reader judges a drawing of a dilation and why it gives a similar figure.
+[[problem]]
+id = "draw-similar"
+level = "stretch"
+form = "cases"
+open = true
+given = { x1 = 1, y1 = 1, x2 = 4, y2 = 1, x3 = 1, y3 = 3 }
+figure = { plane = [[-1, 9], [-1, 7]], step = [1, 1], segments = [[1, 1, 4, 1], [4, 1, 1, 3], [1, 3, 1, 1]], points = [[1, 1, "A"], [4, 1, "B"], [1, 3, "C"]], axes = ["x", "y"] }
+key_figure = { plane = [[-1, 9], [-1, 7]], step = [1, 1], segments = [[2, 2, 8, 2], [8, 2, 2, 6], [2, 6, 2, 2]], points = [[2, 2, "A'"], [8, 2, "B'"], [2, 6, "C'"]], axes = ["x", "y"] }
+check = '''
+let a = image(Point(given.x1, given.y1), known("dilate 2"))
+let b = image(Point(given.x2, given.y2), known("dilate 2"))
+let c = image(Point(given.x3, given.y3), known("dilate 2"))
+keep("ax", a.x)
+keep("ay", a.y)
+keep("bx", b.x)
+keep("by", b.y)
+keep("cx", c.x)
+keep("cy", c.y)
+'''
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Draw its image after a dilation about the origin with scale factor 2, label the image vertices, and state why the image is similar to ABC.' }
+work = { en = 'Multiply each coordinate by 2, plot the image, and explain why similarity holds.' }
+hints = { en = ['A dilation about the origin with scale factor 2 sends (x, y) to (2x, 2y).', 'Apply that rule to A, B and C.', 'The image sides are twice the preimage sides and the angles are unchanged.'] }
+look_for = { en = ['Plots and labels the image vertices A’({kept.ax}, {kept.ay}), B’({kept.bx}, {kept.by}) and C’({kept.cx}, {kept.cy}).', 'Connects the image vertices in order to form a triangle with sides twice those of ABC.', 'Explains that a dilation preserves angle measure and multiplies every side by the same scale factor, so the triangles are similar.'] }

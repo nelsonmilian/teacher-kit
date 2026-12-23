@@ -1,0 +1,104 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+quartiles = "exclusive"
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.47(c)(4)(E)"]
+
+[title]
+en = "Comparing meaningful information from summary statistics"
+
+[[problem]]
+id = "stats-mean"
+level = "practice"
+form = "direct"
+answer = "10"
+show_as = "decimal"
+given = { vals = [2, 4, 6, 8, 10, 30] }
+check = 'mean(given.vals)'
+cross_check = 'sum(given.vals) / len(given.vals)'
+trap = 'median(given.vals)'
+text = { en = "Find the mean of {given.vals}." }
+work = { en = "Add the six values and divide by 6." }
+hints = { en = ["The sum is 2 + 4 + 6 + 8 + 10 + 30 = 60.", "There are 6 data values.", "Divide 60 by 6."] }
+solution = { en = ["The mean is 60 ÷ 6 = 10.", "The mean is {}."] }
+
+[[problem]]
+id = "stats-median"
+level = "practice"
+form = "direct"
+answer = "9.5"
+show_as = "decimal"
+given = { vals = [12, 5, 9, 14, 7, 10] }
+check = 'median(given.vals)'
+cross_check = 'Data(given.vals).median()'
+trap = '(given.vals[2] + given.vals[3]) / 2'
+text = { en = "Find the median of {given.vals}." }
+work = { en = "Order the six values first, then average the two middle values." }
+hints = { en = ["Sorted values: 5, 7, 9, 10, 12, 14.", "The middle two values are 9 and 10.", "Average 9 and 10."] }
+solution = { en = ["The middle pair is 9 and 10, so the median is 9.5.", "The median is {}."] }
+
+[[problem]]
+id = "stats-iqr"
+level = "practice"
+form = "direct"
+answer = "8"
+show_as = "integer"
+given = { vals = [2, 4, 6, 8, 10, 12, 14] }
+check = 'Data(given.vals).iqr("exclusive")'
+cross_check = 'Data(given.vals).q3() - Data(given.vals).q1()'
+trap = 'Data(given.vals).range()'
+text = { en = "Find the interquartile range (exclusive halves) of {given.vals}." }
+work = { en = "Find the medians of the lower and upper halves, then subtract Q3 − Q1." }
+hints = { en = ["Exclude the median 8 before splitting the halves.", "Lower half 2, 4, 6 has Q1 = 4.", "Upper half 10, 12, 14 has Q3 = 12; subtract 12 − 4."] }
+solution = { en = ["Q1 = 4 and Q3 = 12, so IQR = 8.", "The interquartile range is {}."] }
+
+[[problem]]
+id = "stats-compare"
+level = "stretch"
+form = "compare"
+answer = "1"
+show_as = "decimal"
+given = { a = [2, 4, 6, 8, 10, 12, 14], b = [3, 4, 6, 8, 10, 11, 12] }
+check = 'Data(given.a).iqr("exclusive") - Data(given.b).iqr("exclusive")'
+cross_check = '(Data(given.a).q3() - Data(given.a).q1()) - (Data(given.b).q3() - Data(given.b).q1())'
+trap = 'Data(given.a).range() - Data(given.b).range()'
+text = { en = "Compare the exclusive IQRs of Set A {given.a} and Set B {given.b}: how much larger is Set A's IQR?" }
+work = { en = "Compute the exclusive IQR of each set and subtract Set B's IQR from Set A's." }
+hints = { en = ["Set A has Q1 = 4 and Q3 = 12, so its IQR is 8.", "Set B has Q1 = 4 and Q3 = 11, so its IQR is 7.", "Subtract 8 − 7."] }
+solution = { en = ["Set A's IQR is 8 and Set B's IQR is 7.", "Set A's IQR is {} larger."] }
+
+[[problem]]
+id = "stats-interpret"
+level = "stretch"
+form = "cases"
+open = true
+given = { vals = [2, 4, 6, 8, 10, 30] }
+check = '''
+keep("mean", mean(given.vals))
+keep("median", median(given.vals))
+'''
+text = { en = "Compare how the mean and median describe a typical value for the data set {given.vals}. Explain what the outlier 30 does to each measure and which summary is more representative." }
+work = { en = "Compute both measures, identify the outlier's effect on the mean versus the median, and choose the better summary." }
+hints = { en = ["The mean is pulled toward the large value 30.", "The median depends on position after sorting, so it resists the outlier.", "Compare {kept.mean} and {kept.median} and decide which describes a typical value better."] }
+look_for = { en = ["Computes mean {kept.mean} and median {kept.median} and notes that the outlier 30 pulls the mean upward.", "Explains that the median {kept.median} is more representative of a typical value because it is resistant to the extreme outlier."] }
+
+[[problem]]
+id = "stats-spread-compare"
+level = "stretch"
+form = "compare"
+open = true
+given = { a = [1, 2, 3, 4, 5, 6, 7], b = [1, 2, 3, 4, 5, 10, 12] }
+check = '''
+keep("iqr_a", Data(given.a).iqr("exclusive"))
+keep("iqr_b", Data(given.b).iqr("exclusive"))
+keep("range_a", Data(given.a).range())
+keep("range_b", Data(given.b).range())
+'''
+text = { en = "Two classes recorded daily reading minutes. Class A: {given.a}. Class B: {given.b}. Compare the spread of the two classes using the exclusive IQR and range, and explain what the larger spread means in context." }
+work = { en = "Find a spread measure for each class, compare them, and interpret what the difference means for consistency." }
+hints = { en = ["Exclude each median before finding the lower and upper halves.", "Compute the exclusive IQR for each class.", "A larger IQR or range means the middle half or full set is more spread out."] }
+look_for = { en = ["Computes Class A's exclusive IQR as {kept.iqr_a} and Class B's as {kept.iqr_b} (ranges {kept.range_a} and {kept.range_b}).", "Interprets the comparison in context: Class B has the larger spread, so its typical reading minutes are less consistent/more variable than Class A's."] }

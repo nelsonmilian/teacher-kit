@@ -31,7 +31,7 @@ solution = { en = ["Add one row at a time: \\(4 + 4 + 4 = {}\\).", "There are {}
 [[problem]]
 id = "columns"
 level = "practice"
-form = "compare"
+form = "direct"
 answer = "12"
 given = { cols = 4, each = 3 }
 check = "given.cols * given.each"
@@ -96,7 +96,8 @@ form = "direct"
 open = true
 given = { rows = 4, each = 5 }
 figure = { objects = [5, 5, 5, 5], as = "apple" }
+check = 'keep("total", given.rows * given.each)'
 text = { en = "There are {given.rows} rows of apples with {given.each} apples in each row. Write an addition equation for the total number of apples." }
 work = { en = "Write one addition for the rows, then say the total." }
 hints = { en = ["How many rows are there?", "Write the number in a row once for every row.", "Put an equal sign and the total at the end."] }
-look_for = { en = ["Writes a repeated addition of the number in a row, with as many addends as there are rows.", "Uses an equal sign and a total that matches the addition.", "May write the equation by columns instead, with as many addends as there are columns, and the same total."] }
+look_for = { en = ["Writes a repeated addition that matches the rows, {given.rows} addends of {given.each}. Adding by columns, {given.each} addends of {given.rows}, is right too.", "Uses an equal sign and gives the total, {kept.total}."] }

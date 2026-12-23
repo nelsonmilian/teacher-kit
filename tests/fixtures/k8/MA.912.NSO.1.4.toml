@@ -1,0 +1,80 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.1.4"]
+
+[title]
+en = "Operations with numerical radicals"
+
+[[problem]]
+id = "add-radicals"
+level = "practice"
+form = "direct"
+answer = "3\\sqrt{2}"
+show_as = "math"
+given = { a = 8, b = 2 }
+check = 'sqrt(given.a) + sqrt(given.b)'
+cross_check = 'sqrt(given.a + given.b + 2 * sqrt(given.a * given.b))'
+trap = 'sqrt(given.a + given.b)'
+text = { en = "Simplify \\(\\sqrt{{given.a}} + \\sqrt{{given.b}}\\)." }
+work = { en = "Simplify each radical, then combine like radicals." }
+hints = { en = ["Write \\(\\sqrt{8}\\) as \\(2\\sqrt{2}\\).", "Both terms are multiples of \\(\\sqrt{2}\\).", "Add the coefficients."] }
+solution = { en = ["\\(\\sqrt{8} = 2\\sqrt{2}\\), so \\(2\\sqrt{2} + \\sqrt{2} = 3\\sqrt{2}\\).", "The sum is {}."] }
+
+[[problem]]
+id = "subtract-radicals"
+level = "practice"
+form = "mistake"
+answer = "\\sqrt{2}"
+show_as = "math"
+given = { a = 8, b = 2 }
+check = 'sqrt(given.a) - sqrt(given.b)'
+cross_check = '(given.a - given.b) / (sqrt(given.a) + sqrt(given.b))'
+trap = 'sqrt(given.a - given.b)'
+text = { en = "A student subtracts the radicands and writes \\(\\sqrt{{given.a} - {given.b}}\\). Find the correct value of \\(\\sqrt{{given.a}} - \\sqrt{{given.b}}\\)." }
+work = { en = "Simplify each radical first, then subtract like radicals." }
+hints = { en = ["\\(\\sqrt{8} = 2\\sqrt{2}\\).", "Subtract \\(\\sqrt{2}\\) from \\(2\\sqrt{2}\\).", "Do not subtract the radicands."] }
+solution = { en = ["\\(\\sqrt{8} - \\sqrt{2} = 2\\sqrt{2} - \\sqrt{2} = \\sqrt{2}\\).", "The difference is {}."] }
+
+[[problem]]
+id = "multiply-radicals"
+level = "practice"
+form = "missing"
+answer = "2\\sqrt{3}"
+show_as = "math"
+given = { a = 6, b = 2 }
+check = 'sqrt(given.a) * sqrt(given.b)'
+cross_check = 'sqrt(given.a * given.b)'
+trap = 'sqrt(given.a + given.b)'
+text = { en = "Fill the blank in simplest radical form: \\(\\sqrt{{given.a}} \\cdot \\sqrt{{given.b}} = \\square\\)." }
+work = { en = "Multiply the radicands and simplify." }
+hints = { en = ["Multiply the numbers under the radicals.", "Write 12 as 4 times 3.", "Take the square root of 4."] }
+solution = { en = ["\\(\\sqrt{6} \\cdot \\sqrt{2} = \\sqrt{12} = \\sqrt{4 \\cdot 3} = 2\\sqrt{3}\\).", "The product is {}."] }
+
+[[problem]]
+id = "divide-radicals"
+level = "stretch"
+form = "direct"
+answer = "3"
+given = { a = 18, b = 2 }
+check = 'sqrt(given.a) / sqrt(given.b)'
+cross_check = 'sqrt(given.a / given.b)'
+trap = 'sqrt(given.a - given.b)'
+text = { en = "Simplify \\(\\sqrt{{given.a}} \\div \\sqrt{{given.b}}\\)." }
+work = { en = "Divide under one radical and simplify." }
+hints = { en = ["Write the quotient as one radical.", "18 divided by 2 is 9.", "Take the square root of 9."] }
+solution = { en = ["\\(\\sqrt{18} \\div \\sqrt{2} = \\sqrt{9} = 3\\).", "The quotient is {}."] }
+
+[[problem]]
+id = "rationalize"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "A student says \\(\\frac{1}{\\sqrt{2}}\\) and \\(\\frac{\\sqrt{2}}{2}\\) are different numbers. Explain whether they are equal and how to rewrite the first with no radical in the denominator." }
+work = { en = "Show the steps that rewrite the fraction and say whether the value changes." }
+hints = { en = ["Multiply the numerator and denominator by \\(\\sqrt{2}\\).", "The denominator becomes 2.", "Check whether the value stays the same."] }
+look_for = { en = ["Says the two expressions are equal.", "Multiplies numerator and denominator by \\(\\sqrt{2}\\) to get \\(\\frac{\\sqrt{2}}{2}\\).", "Explains that multiplying by a form of 1 does not change the value."] }

@@ -1,0 +1,104 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.2.7"]
+
+[title]
+en = "Calculating and interpreting the correlation coefficient"
+
+# Find a correlation coefficient.
+[[problem]]
+id = "r-fraction"
+level = "practice"
+form = "direct"
+answer = "4/5"
+show_as = "fraction"
+given = { xs = [1, 2, 3, 4, 5], ys = [4, 3, 5, 7, 6] }
+check = 'Data(given.xs).r(given.ys)'
+cross_check = 'Data(given.ys).r(given.xs)'
+trap = 'Data(given.xs).r(given.ys)^2'
+text = { en = 'For the paired data x {given.xs} and y {given.ys}, find the correlation coefficient r. Write it as a fraction.' }
+work = { en = 'Use technology or the correlation formula on the paired data.' }
+hints = { en = ['The correlation coefficient measures how closely the points follow a line.', 'The points trend upward, so r is positive.', 'Technology may also show r², which is a different number.' ] }
+solution = { en = ['The points have a positive linear trend and lie fairly close to a line.', 'The correlation coefficient is {}.'] }
+
+# Correct the sign of a correlation taken from r².
+[[problem]]
+id = "r-mistake"
+level = "stretch"
+form = "mistake"
+answer = "-4/5"
+show_as = "fraction"
+given = { xs = [1, 2, 3, 4, 5], ys = [16, 18, 14, 10, 12] }
+check = 'Data(given.xs).r(given.ys)'
+cross_check = 'Data(given.ys).r(given.xs)'
+trap = '0 - Data(given.xs).r(given.ys)'
+text = { en = 'A regression printout reports r² = 0.64 for the paired data x {given.xs} and y {given.ys}. A student takes the positive square root and gets 0.8 for r. Find the correct correlation coefficient r.' }
+work = { en = 'Look at how y changes as x increases, then decide what r must be.' }
+hints = { en = ['Two numbers have the square 0.64.', 'Do the y-values tend to rise or fall as x increases?', 'The sign of r matches the direction of the trend.'] }
+solution = { en = ['The trend is negative, so the correlation coefficient must be negative.', 'The correct correlation coefficient is {}.'] }
+
+# Subtract two correlation coefficients.
+[[problem]]
+id = "r-compare"
+level = "stretch"
+form = "compare"
+answer = "3/10"
+show_as = "fraction"
+given = { xs = [1, 2, 3, 4, 5], ya = [3, 4, 5, 7, 6], yb = [3, 6, 5, 4, 7] }
+check = 'Data(given.xs).r(given.ya) - Data(given.xs).r(given.yb)'
+cross_check = 'Data(given.ya).r(given.xs) - Data(given.yb).r(given.xs)'
+trap = 'Data(given.xs).r(given.ya) + Data(given.xs).r(given.yb)'
+text = { en = 'For x-values {given.xs}, data set A has y-values {given.ya} and data set B has y-values {given.yb}. Find the correlation coefficient of A minus the correlation coefficient of B.' }
+work = { en = 'Find both correlation coefficients, then subtract B from A.' }
+hints = { en = ['Find r for data set A and r for data set B.', 'Both are positive, and set A follows a line more closely.', 'Set B has r = 0.6.'] }
+solution = { en = ['Set A has correlation coefficient 9/10 and set B has 3/5.', 'The difference is {}.'] }
+
+# A reader judges the meaning of a correlation coefficient.
+[[problem]]
+id = "interpret-strength"
+level = "stretch"
+form = "direct"
+open = true
+given = { r = "-0.92" }
+check = 'keep("r", given.r)'
+text = { en = 'A linear model for paired data has correlation coefficient r = {given.r}. Interpret the strength and direction of the linear association, and explain what the coefficient does not tell you.' }
+work = { en = 'Describe direction from the sign and strength from the size of r, then state a limit of correlation.' }
+hints = { en = ['The negative sign means the association is negative.', 'A value near -1 means the linear association is strong.', 'Correlation does not show causation or whether a linear model is appropriate outside the data range.'] }
+look_for = { en = ['Interprets the sign as a negative direction and the size near 1 as a strong linear association.', 'Explains that r = {given.r} describes the strength and direction of a linear association, not causation.', 'Notes a limit, such as that correlation does not prove causation or that a nonlinear pattern could still have a small r.'] }
+
+# A reader judges a rounded correlation coefficient.
+[[problem]]
+id = "rounding-tech"
+level = "stretch"
+form = "cases"
+open = true
+given = { xs = [1, 2, 3, 4], ys = [3, 6, 5, 8] }
+check = '''
+keep("r", rounded(Data(given.xs).r(given.ys), 0.01), "decimal")
+'''
+text = { en = 'A calculator reports the correlation coefficient for x {given.xs} and y {given.ys} as a decimal rounded to two places. Find r, state its direction and strength, and explain why rounding from technology should be kept in mind when interpreting it.' }
+work = { en = 'Compute r, describe it, and discuss how rounding affects the reported value.' }
+hints = { en = ['Compute the correlation coefficient from the paired data.', 'The value is positive and fairly close to 1.', 'A rounded value can change slightly, so state the precision when interpreting strength.'] }
+look_for = { en = ['Finds r about {kept.r}.', 'Describes the direction as positive and the strength as fairly strong.', 'Explains that a value rounded by technology may differ slightly from the exact value, so interpretation should account for rounding.'] }
+
+# A reader judges an estimate of r from a scatter plot.
+[[problem]]
+id = "graph-scatter"
+level = "challenge"
+form = "cases"
+open = true
+given = { xs = [1, 2, 3, 4, 5], ys = [10, 8, 9, 5, 4] }
+figure = { plane = [[0, 6], [0, 12]], step = [1, 2], points = [[1, 10], [2, 8], [3, 9], [4, 5], [5, 4]], axes = ["x", "y"] }
+check = '''
+keep("n", len(given.xs))
+keep("r", rounded(Data(given.xs).r(given.ys), 0.01), "decimal")
+'''
+text = { en = 'The scatter plot shows x-values {given.xs} and y-values {given.ys}. Estimate the correlation coefficient from the plot, describe the direction and strength, and explain your estimate.' }
+work = { en = 'Judge the direction and how closely the points follow a line, then estimate r.' }
+hints = { en = ['The points trend downward, so r is negative.', 'The points are fairly close to a downward line, so r is fairly strong.', 'How close to -1 should r be?'] }
+look_for = { en = ['Estimates r as negative and closer to -1 than to 0. The value from technology is {kept.r}, and an estimate by eye can differ from it.', 'Describes the direction as negative and the strength as fairly strong.', 'Explains the estimate using how closely the {kept.n} points follow a downward line.'] }

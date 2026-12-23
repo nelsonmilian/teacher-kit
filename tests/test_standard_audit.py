@@ -66,9 +66,9 @@ def test_repository_proof_check_is_explicit_and_propagates_failure(monkeypatch):
     assert checks.main(["--release"]) == 9 and commands[-1][1] == proof[1]
 
 
-def test_standards_keep_action_requirements_and_untested_work_separate(monkeypatch):
+def test_standards_keep_action_requirements_and_untested_work_separate(tmp_path, monkeypatch):
     index = standards.build()
-    assert (index["parents"], index["benchmarks"], index["reviewed"], index["unreviewed"]) == (144,635,635,0)
+    assert (index["parents"], index["benchmarks"], index["reviewed"], index["unreviewed"]) == (144,635,454,181)
     rows = {r["code"]:r for r in index["rows"]}
     assert ["symbols","graph"] in rows["MA.7.AR.2.1"]["requires"]
     assert ["symbols","graph"] in rows["MA.912.AR.2.6"]["requires"]
@@ -79,13 +79,13 @@ def test_standards_keep_action_requirements_and_untested_work_separate(monkeypat
     assert not rows["MA.6.AR.2.3"]["candidate"] and "linear.solve" not in rows["MA.6.AR.2.3"]["plan"]["linked"]
     assert rows["MA.6.AR.2.4"]["plan"]["linked"] == ["missing", "add", "multiply"]
     assert not rows["MA.6.AR.2.4"]["candidate"] and "linear.solve" not in rows["MA.6.AR.2.4"]["plan"]["linked"]
-    # Five benchmarks are linked through lessons the engine generates. The rest each have their own pack.
-    assert len([r for r in rows.values() if r.get("links")]) == 278
-    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 273
+    # All 394 proof-linked benchmarks (277 K-8 + 117 HS) each have their own pack.
+    assert len([r for r in rows.values() if r.get("links")]) == 394
+    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 394
     # Every benchmark says what the student hands in, within what limits, and what a check must still establish.
     for code, r in rows.items():
         actions = [a for group in r["requires"] for a in group]
-        assert r["reviewed"] and actions and len(actions) == len(set(actions)), code
+        assert r["reviewed"] == (r["evidence_kind"] != "planning") and actions and len(actions) == len(set(actions)), code
         assert all(a == a.strip() and a and not a.endswith(".") and len(a.split()) <= 7 for a in actions), code
         assert all(len(r[k]) > 11 and r[k].endswith(".") and r[k] == r[k].strip() for k in ("scope", "remaining")), code
         assert "DRAFT" not in r["scope"]+r["remaining"], code
@@ -93,23 +93,33 @@ def test_standards_keep_action_requirements_and_untested_work_separate(monkeypat
     assert rows["MA.4.FR.2.2"]["requires"] == [["add"], ["subtract"]]
     standards.check_examples(index)
     rows["MA.8.AR.2.2"]["examples"] = ["square"]
-    with pytest.raises(ValueError, match="misclassified"):
+    with pytest.raises(ValueError, match="must use dict examples"):
         standards.check_examples(index)
     # Preserve the original candidate-only negative control on MA.6.AR.2.4, and refuse mixing candidate with bound.
-    bound_entry = standards.REVIEW["MA.6.AR.2.4"]
-    original = standards.entry(
-        77, ["find missing positive rational"],
-        "Any missing position, all four operations, fractions and decimals.",
-        "Handle a variable divisor separately with a domain guard. Check positivity and requested notation.",
-        candidate=["linear.solve"],
-    )
+    import json
+    fl_fw = standards.lookup.FLORIDA
+    rev_src = standards.framework_review_path(fl_fw)
+    rev_data = json.loads(rev_src.read_text(encoding="utf-8"))
+    bound_entry = rev_data["MA.6.AR.2.4"]
+    original = {
+        "evidence_kind": "planning",
+        "coverage": "planning",
+        "requires": ["find missing positive rational"],
+        "scope": "Any missing position, all four operations, fractions and decimals.",
+        "remaining": "Handle a variable divisor separately with a domain guard. Check positivity and requested notation.",
+        "bound": [],
+        "candidate": ["linear.solve"],
+        "examples": {},
+        "rubric": {},
+    }
+    tmp_rev = tmp_path / "fl.review.json"
+    orig_rev_path = standards.framework_review_path
     with monkeypatch.context() as patch:
-        review = dict(standards.REVIEW)
-        review["MA.6.AR.2.4"] = original
-        patch.setattr(standards, "REVIEW", review)
+        patch.setattr(standards, "framework_review_path", lambda fw, *a, **kw: tmp_rev if fw == fl_fw else orig_rev_path(fw, *a, **kw))
+        tmp_rev.write_text(json.dumps({**rev_data, "MA.6.AR.2.4": original}), encoding="utf-8")
         cand_rows = {r["code"]: r for r in standards.build()["rows"]}
         assert cand_rows["MA.6.AR.2.4"]["candidate"] == ["linear.solve"] and not cand_rows["MA.6.AR.2.4"]["links"]
-        review["MA.6.AR.2.4"] = dict(bound_entry, candidate=["linear.solve"])
+        tmp_rev.write_text(json.dumps({**rev_data, "MA.6.AR.2.4": {**bound_entry, "candidate": ["linear.solve"]}}), encoding="utf-8")
         with pytest.raises(ValueError, match="Review the evidence for MA.6.AR.2.4"):
             standards.build()
     monkeypatch.setitem(standards.PROOFS, "one unknown", ("VerifiedInput", "not_a_theorem"))
@@ -122,7 +132,7 @@ def test_action_index_separates_checked_assignments_from_proof_records(tmp_path)
     assert index["implementation"] is None
     assert index["runtime"]["wasm"] == files.digest(files.WASM)
     rows = {r["code"]: r for r in index["rows"]}
-    assert rows["MA.8.AR.2.3"]["assignments"]["square"] == "x^2=225"
+    assert rows["MA.8.AR.2.3"]["assignments"]["square"] == 'power_roots("x^2=225") gives -15, 15'
     assert "assignments" not in rows["MA.912.AR.2.1"]
     assert set(rows["MA.6.AR.2.3"]["assignments"]) == {"negative-factor", "variable-right", "dive", "sign-mistake"}
     assert set(rows["MA.6.AR.2.4"]["assignments"]) == {
@@ -140,7 +150,7 @@ def test_the_map_cites_the_claims_that_the_judge_accepts():
 
     assert standards.PROOFS == {name.replace("_", " "): pair for name, pair in verify.CLAIMS.items()}
     proofs = standards.build()["proofs"]
-    assert len(proofs) == 145
+    assert len(proofs) == 152
     for name, proof in proofs.items():
         assert proof["claim"] == "Kit." + name.replace(" ", "_")
         assert proof["stated"] == "tools/standard_audit/rust_proof/Claims.lean"
@@ -151,98 +161,177 @@ def test_the_map_cites_the_claims_that_the_judge_accepts():
 
 
 def test_each_linked_linear_benchmark_exercises_the_canonical_reader():
+    sys.path.insert(0, str(HERE))
+    try:
+        import examples
+    finally:
+        sys.path.pop(0)
     rows = {r["code"]: r for r in standards.checked_index()["rows"]}
-    for row in rows.values():
-        if "linear grammar" in row.get("links", []):
-            assert row["readers"].keys() == row["assignments"].keys()
-            assert "canonical" in row["readers"].values()
-        else:
-            assert "readers" not in row
-    for code, general in [("MA.7.AR.2.1", "reverse"), ("MA.7.AR.2.1", "difference"),
-                          ("MA.7.AR.2.2", "noon"), ("MA.8.AR.2.2", "ray")]:
-        assert rows[code]["readers"][general] == "general"
-        assert rows[code]["readers"][general + "-compact"] == "canonical"
+    linear_codes = {code for code, row in rows.items() if "linear grammar" in row.get("links", [])}
+    assert linear_codes == {"MA.7.AR.2.1", "MA.7.AR.2.2", "MA.8.AR.2.1", "MA.8.AR.2.2"}
+    reports = examples.reports(sorted(linear_codes))
+    for code in sorted(linear_codes):
+        row = rows[code]
+        assert "linear grammar" in row["exercised_proofs"], code
+        assert "unique interpretation" in row["exercised_proofs"], code
+        assert any(name.endswith("_compact") for name in row["exercised"]["linear.solve"]), (code, row["exercised"])
+        probs = reports[code]["report"]["problems"]
+        assert any("linear_solution_compact" in p["certified"] for p in probs.values()), (code, probs)
 
 
-def _with_fixture_changed(monkeypatch, tmp_path, name, old, new):
-    """Check the generated examples with one line of a lesson fixture changed, as an author might write it."""
-    import subprocess
-
-    fixture = files.ROOT/"tests/fixtures"/name
-    changed = tmp_path/name
-    text = fixture.read_text(encoding="utf-8")
-    assert text.count(old) == 1
-    changed.write_text(text.replace(old, new), encoding="utf-8")
-    run = subprocess.check_output
-    monkeypatch.setattr(subprocess, "check_output",
-                        lambda command, **kwargs: run([changed if str(part) == str(fixture) else part for part in command], **kwargs))
-
-
-def test_a_required_graph_is_the_audits_rule_and_never_the_engines(monkeypatch, tmp_path):
-    # The engine works a two-step inequality out with no graph; only the review asks MA.8.AR.2.2's lessons for one.
-    _with_fixture_changed(monkeypatch, tmp_path, "ma8_ar2.toml",
-                          'statement = "1/2>=-2/3*(x-1)", graph = true', 'statement = "1/2>=-2/3*(x-1)", graph = false')
-    with pytest.raises(ValueError, match="Missing required graph in ray"):
-        standards.check_examples(standards.build())
-
-
-def test_a_one_step_inequality_is_grade_sevens_with_or_without_its_graph(monkeypatch, tmp_path):
-    # MA.7.AR.2.1 asks for symbols or a graph, so a lesson without its ray is still one of its examples.
-    _with_fixture_changed(monkeypatch, tmp_path, "ma7_linear.toml",
-                          'statement = "5/6<=-2/3*x", graph = true', 'statement = "5/6<=-2/3*x"')
-    index = standards.build()
-    standards.check_examples(index)
-    rows = {r["code"]: r for r in index["rows"]}
-    assert rows["MA.7.AR.2.1"]["assignments"]["reverse"] == ["5/6", "<=", "-2/3*x"]
-    # Read with MA.8.AR.2.2's rule, the same one-step lesson is not one of its examples.
-    rows["MA.7.AR.2.1"]["lesson"] = rows["MA.8.AR.2.2"]["lesson"]
-    with pytest.raises(ValueError, match="misclassified example reverse for MA.7.AR.2.1"):
-        standards.check_examples(index)
-
-
-def test_each_lesson_rule_reads_the_certificate_and_names_no_standard():
-    facts = lambda operation, relation, rules, outcome="isolated": standards.lesson_facts(
-        {"math": {"operation": operation}},
-        {"input": ["a", relation, "b"], "steps": [{"rule": rule} for rule in rules], "outcome": outcome})
-    one, two = facts("isolate", "<", ["swap", "divide"]), facts("isolate", ">=", ["swap", "divide", "add"])
-    collected, cancelled = facts("isolate", "=", ["subtract_term", "subtract", "divide"]), facts("isolate", "=", ["simplify"], "all")
-    rules = {code: row["lesson"] for code, row in standards.REVIEW.items() if row.get("lesson")}
-    assert sorted(rules) == ["MA.7.AR.2.1", "MA.7.AR.2.2", "MA.8.AR.2.1", "MA.8.AR.2.2", "MA.8.AR.2.3"]
-    fits = {name: [code for code, rule in rules.items() if standards.lesson_fits(rule, f)]
-            for name, f in [("one", one), ("two", two), ("collected", collected), ("cancelled", cancelled),
-                            ("roots", facts("power_roots", "=", [])), ("equation", facts("isolate", "=", ["subtract"]))]}
-    assert fits == {"one": ["MA.7.AR.2.1"], "two": ["MA.8.AR.2.2"], "collected": ["MA.8.AR.2.1"],
-                    "cancelled": ["MA.8.AR.2.1"], "roots": ["MA.8.AR.2.3"], "equation": []}
-
-
-def test_general_reader_alone_cannot_support_a_linear_grammar_link():
-    index = standards.build()
-    row = next(r for r in index["rows"] if r["code"] == "MA.8.AR.2.2")
-    row["examples"] = ["ray"]
-    with pytest.raises(ValueError, match="canonical"):
-        standards.check_examples(index)
-
-
-@pytest.mark.parametrize("label", [None, "unknown"])
-def test_a_missing_or_unrecognized_reader_invalidates_the_evidence(monkeypatch, label):
+def test_ma8_ar2_1_keeps_one_all_and_none_solution_cases():
     import json
+    import re
     import subprocess
+    import tomllib
 
-    run = subprocess.check_output
+    pack = tomllib.loads((files.ROOT / "tests/fixtures/k8/MA.8.AR.2.1.toml").read_text(encoding="utf-8"))
+    stmts = [
+        m.group(1)
+        for p in pack["problem"]
+        for m in re.finditer(r'isolate\("([^"]+)"\)', p.get("check", ""))
+    ]
+    payload = json.dumps({
+        "checker": "dsl",
+        "langs": ["en"],
+        "problem": [{"id": f"s{i}", "math": {"operation": "isolate", "statement": s}} for i, s in enumerate(stmts)],
+    })
+    results = json.loads(subprocess.check_output(["node", files.ROOT / "src/math_engine.mjs", "pack-json"], input=payload, text=True))
+    assert results and all(r.get("ok") for r in results), results
+    assert {r["derivation"]["outcome"] for r in results} == {"isolated", "all", "empty"}, results
 
-    def corrupt_one_report(command, **kwargs):
-        text = run(command, **kwargs)
-        if command[-1] == "pack-json":
-            results = json.loads(text)
-            for result in results:
-                if result["id"] == "difference":
-                    if label is None:
-                        del result["linear_reader"]
-                    else:
-                        result["linear_reader"] = label
-            return json.dumps(results)
-        return text
 
-    monkeypatch.setattr(subprocess, "check_output", corrupt_one_report)
-    with pytest.raises(ValueError, match="linear reader in difference"):
-        standards.checked_index()
+def test_a_required_graph_cannot_be_closed_in_pack(tmp_path, monkeypatch):
+    # The graph problem made a complete checked problem, so only the audit's own rule can refuse it.
+    import shutil
+    sys.path.insert(0, str(HERE))
+    try:
+        import examples
+    finally:
+        sys.path.pop(0)
+    rows = {r["code"]: r for r in standards.build()["rows"]}
+    row = rows["MA.8.AR.2.2"]
+    assert ["symbols", "graph"] in rows["MA.7.AR.2.1"]["requires"]
+    assert ["symbols"] in row["requires"] and ["graph"] in row["requires"]
+    assert row["rubric"]["graph"] == ["graph-ray"]
+    row["rubric"].pop("graph")
+    row["examples"]["graph"] = ["graph-ray"]
+
+    text = (files.ROOT / "tests/fixtures/k8/MA.8.AR.2.2.toml").read_text(encoding="utf-8")
+    start = text.index('id = "graph-ray"')
+    end = text.find("\n[[problem]]", start)
+    end = len(text) if end < 0 else end
+    lines = [line for line in text[start:end].splitlines() if not line.startswith(("open =", "check =", "look_for ="))]
+    lines += ['answer = "x \\\\ge -3"', 'check = \'isolate("-2x+1<=7")\'', 'cross_check = \'isolate("-2x+1<=7")\'',
+              'trap = \'isolate("2x+1<=7")\'', "[problem.solution]", 'en = ["Subtract 1, then divide by -2 and turn the sign around: {}"]']
+    (tmp_path / "MA.8.AR.2.2.toml").write_text(text[:start] + "\n".join(lines) + "\n" + text[end:], encoding="utf-8")
+    shutil.copyfile(files.ROOT / "tests/fixtures/k8/responses.tsv", tmp_path / "responses.tsv")
+    monkeypatch.setattr(examples, "PACKS", tmp_path)
+    monkeypatch.setattr(examples, "RESPONSES", tmp_path / "responses.tsv")
+    examples._reports.clear()
+    try:
+        found = examples.reports(["MA.8.AR.2.2"])["MA.8.AR.2.2"]
+        with pytest.raises(ValueError, match="a required graph needs a derivation"):
+            examples.inspect_pack(row, row["plan"]["linked"], found)
+    finally:
+        examples._reports.clear()
+
+
+def test_solver_certificate_hook_refuses_bypass_and_mismatch_controls(tmp_path, monkeypatch):
+    import shutil
+    sys.path.insert(0, str(HERE))
+    try:
+        import examples
+    finally:
+        sys.path.pop(0)
+    code = "MA.7.AR.2.2"
+    row = next(r for r in standards.build()["rows"] if r["code"] == code)
+    src_path = files.ROOT / f"tests/fixtures/k8/{code}.toml"
+    orig = src_path.read_text(encoding="utf-8")
+    dst_path = tmp_path / f"{code}.toml"
+    shutil.copyfile(files.ROOT / "tests/fixtures/k8/responses.tsv", tmp_path / "responses.tsv")
+    monkeypatch.setattr(examples, "PACKS", tmp_path)
+    monkeypatch.setattr(examples, "RESPONSES", tmp_path / "responses.tsv")
+
+    check_line = 'check = \'isolate("3x+2=5").right\''
+    cross_line = "cross_check = '(5 - 2) / 3'"
+
+    def run_variant(text):
+        dst_path.write_text(text, encoding="utf-8")
+        examples._reports.clear()
+        found = examples.reports([code])[code]
+        return examples.inspect_pack(row, row["plan"]["linked"], found)
+
+    try:
+        # Honest control: changing cross_check while keeping live isolate() stays accepted.
+        ev = run_variant(orig.replace(cross_line, "cross_check = '5/3 - 2/3'", 1))
+        assert "linear_solution_compact" in ev["exercised"]["linear.solve"]
+
+        # Misuse controls must all be refused.
+        for label, mutated, match in [
+            ("printed mismatch", orig.replace("3x+2 = 5", "2x+3 = 5", 1), "passes no proved checker"),
+            ("arithmetic only", orig.replace(f"{check_line}\n{cross_line}", "check = '(5 - 2) / 3'\ncross_check = '5/3 - 2/3'", 1), "passes no proved checker"),
+            ("thrown away", orig.replace(check_line, 'check = \'\'\'\nlet s = isolate("3x+2=5")\n(5 - 2) / 3\n\'\'\'', 1), r"(unused_computation|passes no proved checker)"),
+            ("comment only", orig.replace(f"{check_line}\n{cross_line}", 'check = \'\'\'\n# isolate("3x+2=5")\n(5 - 2) / 3\n\'\'\'\ncross_check = \'5/3 - 2/3\'', 1), "passes no proved checker"),
+            ("multiplied by zero", orig.replace(check_line, 'check = \'0 * isolate("3x+2=5").right + (5 - 2) / 3\'', 1), r"(unused_computation|passes no proved checker)"),
+        ]:
+            assert mutated != orig, label
+            with pytest.raises(ValueError, match=match):
+                run_variant(mutated)
+    finally:
+        examples._reports.clear()
+
+
+def test_general_reader_alone_cannot_exercise_linear_grammar():
+    sys.path.insert(0, str(HERE))
+    try:
+        import actions
+        import examples
+    finally:
+        sys.path.pop(0)
+    probs = examples.reports(["MA.8.AR.2.2"])["MA.8.AR.2.2"]["report"]["problems"]
+    general_cert = probs["sign-mistake"]["certified"]
+    assert not any(name.endswith("_compact") for name in general_cert), general_cert
+    _, general_claims = actions.claims_for_exercised_checkers(["linear.solve", "linear.ray"], general_cert)
+    assert "linear grammar" not in general_claims, general_claims
+
+    shift_cert = probs["shift-scale"]["certified"]
+    assert "linear_solution_compact" in shift_cert, shift_cert
+    _, shift_claims = actions.claims_for_exercised_checkers(["linear.solve", "linear.ray"], shift_cert)
+    assert "linear grammar" in shift_claims, shift_claims
+
+
+def test_audit_runtime_and_example_cache_track_active_grader_and_answer_box(tmp_path, monkeypatch):
+    import shutil
+    sys.path.insert(0, str(HERE))
+    try:
+        import examples
+    finally:
+        sys.path.pop(0)
+
+    # Checked index runtime metadata records engine WASM, grader JS, grader WASM, and answer_box mode.
+    monkeypatch.setenv("KIT_ANSWER_BOX", "0")
+    idx0 = standards.checked_index()
+    assert idx0["runtime"]["wasm"] == files.digest(files.WASM)
+    assert idx0["runtime"]["grader"] == files.digest(files.GRADER)
+    assert idx0["runtime"]["grader_wasm"] == files.digest(files.GRADER_WASM)
+    assert idx0["runtime"]["answer_box"] is False
+
+    # Mutating grader.js or math_grader.wasm in temp copies changes examples.cache_key().
+    grader_js = tmp_path / "grader.js"
+    grader_wasm = tmp_path / "math_grader.wasm"
+    shutil.copyfile(files.GRADER, grader_js)
+    shutil.copyfile(files.GRADER_WASM, grader_wasm)
+    monkeypatch.setattr(examples, "GRADER", grader_js)
+    monkeypatch.setattr(examples, "GRADER_WASM", grader_wasm)
+    codes = ["MA.K.NSO.1.1"]
+    k0 = examples.cache_key(codes)
+    monkeypatch.setenv("KIT_ANSWER_BOX", "1")
+    k1 = examples.cache_key(codes)
+    assert k1 != k0
+    grader_js.write_bytes(grader_js.read_bytes() + b"\n// bump")
+    k2 = examples.cache_key(codes)
+    assert k2 != k1
+    grader_wasm.write_bytes(grader_wasm.read_bytes() + b"\x00")
+    k3 = examples.cache_key(codes)
+    assert k3 != k2

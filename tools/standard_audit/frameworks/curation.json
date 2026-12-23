@@ -1,0 +1,1101 @@
+{
+  "audit_date": "2026-12-22",
+  "tasks": {
+    "us-ca.ccssm-2013|6.SP.5.c|mean-laps": {
+      "verdict": "match",
+      "action": "compute center",
+      "reason": "Prompt asks 'What is the mean number of laps?' for the four lap counts, so it asks to compute center.",
+      "prompt_quote": "What is the mean number of laps?"
+    },
+    "us-ca.ccssm-2013|6.SP.5.c|mad-scores": {
+      "verdict": "match",
+      "action": "compute spread",
+      "reason": "Prompt asks for the mean absolute deviation of the eight quiz scores, which asks to compute spread.",
+      "prompt_quote": "Find the mean absolute deviation (MAD) of the scores."
+    },
+    "us-ca.ccssm-2013|6.SP.5.c|iqr-odd": {
+      "verdict": "match",
+      "action": "compute spread",
+      "reason": "Prompt asks for the true interquartile range using exclusive halves, which asks to compute spread.",
+      "prompt_quote": "Find the true interquartile range (IQR) using the exclusive quartile method (excluding the overall median from the lower and upper halves)."
+    },
+    "us-ca.ccssm-2013|6.SP.5.c|spread-choice": {
+      "verdict": "match",
+      "action": "interpret spread",
+      "reason": "Prompt asks whether median/IQR or mean/range better represent waits and spread, which asks to interpret spread.",
+      "prompt_quote": "explain whether the median and IQR or the mean and range better represent typical waits and spread.",
+      "rubric_quote": "Explains that the outlier 31 pulls the mean upward"
+    },
+    "us-ca.ccssm-2013|7.G.4|circle-circ-exact": {
+      "verdict": "match",
+      "action": "find circumference",
+      "reason": "Prompt gives radius 7 cm and asks the exact circumference in terms of π, which asks to find circumference.",
+      "prompt_quote": "A circular plate has a radius of 7 cm. Find its exact circumference in terms of π."
+    },
+    "us-ca.ccssm-2013|7.G.4|diameter-area-trap": {
+      "verdict": "match",
+      "action": "find circle area",
+      "reason": "Prompt gives diameter 10 in and asks the exact area in terms of π, which asks to find circle area.",
+      "prompt_quote": "A circular pizza has a diameter of 10 inches. Jordan squared the diameter and wrote 100π sq in for the area. Find the exact area in terms of π."
+    },
+    "us-ca.ccssm-2013|7.G.4|circle-compare": {
+      "verdict": "match",
+      "action": "compare circle areas",
+      "reason": "Prompt asks how much greater the larger fountain area is, which asks to compare circle areas.",
+      "prompt_quote": "Compare two circular fountains with radii 3 m and 2 m. Use π ≈ 3.1416. To the nearest hundredth of a square meter, how much greater is the area of the larger fountain than the smaller fountain?"
+    },
+    "us-ca.ccssm-2013|7.G.4|circle-derivation": {
+      "verdict": "match",
+      "action": "derive circumference area relationship",
+      "reason": "Prompt asks for an informal derivation linking sliced wedges to A = πr², which asks to derive circumference area relationship.",
+      "prompt_quote": "Give an informal derivation connecting circumference and area by explaining how slicing a circle of radius 5 ft into equal wedges and rearranging them into an approximate parallelogram leads to A = πr². Then compare two scaling cases: what happens to circumference versus area when the radius doubles.",
+      "rubric_quote": "Derives A = (C/2) × r = πr² by rearranging sliced wedges into an approximate parallelogram"
+    },
+    "us-ca.ccssm-2013|7.G.6|trapezoid-garden": {
+      "verdict": "match",
+      "action": "find polygon area",
+      "reason": "Prompt gives a trapezoid's bases and height and asks its area, which asks to find polygon area.",
+      "prompt_quote": "A trapezoid garden bed has parallel bases of 5 m and 9 m and a height of 4 m. What is its area in square meters?"
+    },
+    "us-ca.ccssm-2013|7.G.6|prism-tank": {
+      "verdict": "match",
+      "action": "find prism volume",
+      "reason": "Prompt gives a right rectangular prism and asks its volume, which asks to find prism volume.",
+      "prompt_quote": "A right rectangular prism container has the dimensions shown in the diagram. What is its volume in cubic centimeters?"
+    },
+    "us-ca.ccssm-2013|7.G.6|box-wrap": {
+      "verdict": "match",
+      "action": "find surface area",
+      "reason": "Prompt asks for the full surface area of all six faces of the box, which asks to find surface area.",
+      "prompt_quote": "A gift box measures 5 in by 4 in by 3 in. Eli added the areas of three faces and got 47 sq in. Find the full surface area of all six faces."
+    },
+    "us-ca.ccssm-2013|7.G.6|unit-explain": {
+      "verdict": "match",
+      "action": "check units",
+      "reason": "Prompt asks why outside measure uses square units and inside uses cubic units, which asks to check units.",
+      "prompt_quote": "Explain why wrapping the outside of a rectangular prism is measured in square units while filling its inside is measured in cubic units.",
+      "rubric_quote": "Explains that surface area counts flat unit squares covering the 2D outer faces."
+    },
+    "us-ca.ccssm-2013|7.SP.8.a|two-coins": {
+      "verdict": "match",
+      "action": "find compound probability",
+      "reason": "Prompt asks the probability of heads on both tosses of a fair coin, which asks to find compound probability.",
+      "prompt_quote": "A fair 2-sided coin is tossed 2 times. What is the probability of getting heads on all 2 tosses?"
+    },
+    "us-ca.ccssm-2013|7.SP.8.a|coin-die-cases": {
+      "verdict": "match",
+      "action": "count favorable compound outcomes",
+      "reason": "Prompt asks to list compound outcomes and find P(heads and even), which asks to count favorable compound outcomes.",
+      "prompt_quote": "Use an organized list or table of all compound outcomes for tossing a fair 2-sided coin and rolling a 6-sided die (which has 3 even numbers). What is the probability of getting heads and an even roll?"
+    },
+    "us-ca.ccssm-2013|7.SP.8.a|compound-add-mistake": {
+      "verdict": "match",
+      "action": "avoid additive compound-event trap",
+      "reason": "Prompt uses the sample space to find the exact compound probability after Sam's addition, which asks to avoid additive compound-event trap.",
+      "prompt_quote": "A fair 2-sided coin is tossed and a fair 3-section spinner (red, blue, green) is spun. Sam added 1/2 + 1/3 = 5/6 to find the probability of getting heads and spinning blue. Using the sample space of all compound outcomes, find the exact probability."
+    },
+    "us-ca.ccssm-2013|7.SP.8.a|tree-compare": {
+      "verdict": "match",
+      "action": "compare compound events with tree diagram",
+      "reason": "Prompt asks to compare P(at least one head) with P(two heads) using a tree diagram or list, which asks to compare compound events with tree diagram.",
+      "prompt_quote": "Using a tree diagram or organized list for tossing a fair 2-sided coin 2 times, compare the probability of getting at least one head with the probability of getting heads on both tosses. Explain which event is more likely and why.",
+      "rubric_quote": "Explains that getting at least one head is three times as likely because three paths (HH, HT, TH) satisfy it while only HH gives two heads."
+    },
+    "us-ca.ccssm-2013|8.G.9|cyl-vol": {
+      "verdict": "match",
+      "action": "find cylinder volume",
+      "reason": "Prompt asks for the exact cylinder volume in terms of π, which asks to find cylinder volume.",
+      "prompt_quote": "Find the exact volume of the cylinder shown in the diagram, in terms of π."
+    },
+    "us-ca.ccssm-2013|8.G.9|cone-vol": {
+      "verdict": "match",
+      "action": "find cone volume",
+      "reason": "Prompt gives a cone and asks its exact volume in terms of π, which asks to find cone volume.",
+      "prompt_quote": "A cone has the radius and height shown. Alex used πr²h and got 45π cu cm. Find the exact volume of the cone in terms of π."
+    },
+    "us-ca.ccssm-2013|8.G.9|sphere-vol": {
+      "verdict": "match",
+      "action": "find sphere volume",
+      "reason": "Prompt asks for the exact sphere volume in terms of π, which asks to find sphere volume.",
+      "prompt_quote": "Find the exact volume of the sphere shown, in terms of π."
+    },
+    "us-ca.ccssm-2013|8.G.9|solid-compare": {
+      "verdict": "match",
+      "action": "compare curved volumes",
+      "reason": "Prompt asks to show the cone volume is one-third the cylinder volume and compare them, which asks to compare curved volumes.",
+      "prompt_quote": "Compare the cylinder and cone with radius 3 cm and height 5 cm. Show that the cone's volume is exactly one-third of the cylinder's volume and explain why keeping π exact avoids rounding drift.",
+      "rubric_quote": "by comparing (1/3)πr²h with πr²h for the same radius and height."
+    },
+    "us-ca.ccssm-2013|8.SP.4|joint-freq": {
+      "verdict": "match",
+      "action": "find joint frequency",
+      "reason": "Prompt asks the joint relative frequency of Grade 7 and taking the bus, which asks to find joint frequency.",
+      "prompt_quote": "The two-way table shows Grade 7 and Grade 8 bus and walk counts. What is the joint relative frequency of being in Grade 7 and taking the bus? Write as a reduced fraction."
+    },
+    "us-ca.ccssm-2013|8.SP.4|row-cond": {
+      "verdict": "match",
+      "action": "find conditional frequency",
+      "reason": "Prompt asks for the correct row-conditional relative frequency, which asks to find conditional frequency.",
+      "prompt_quote": "Using the two-way table, Maya divided 12 by the bus column total 40 to find the proportion of Grade 7 students who take the bus. Find the correct row-conditional relative frequency."
+    },
+    "us-ca.ccssm-2013|8.SP.4|col-cond": {
+      "verdict": "match",
+      "action": "find conditional frequency",
+      "reason": "Prompt asks what fraction of bus riders are in Grade 7, which asks to find conditional frequency.",
+      "prompt_quote": "Using the two-way table, what fraction of the bus riders are in Grade 7?"
+    },
+    "us-ca.ccssm-2013|8.SP.4|assoc-check": {
+      "verdict": "match",
+      "action": "assess categorical association",
+      "reason": "Prompt asks whether row-conditional rates suggest an association, which asks to assess categorical association.",
+      "prompt_quote": "Compare the row-conditional relative frequencies of taking the bus for Grade 7 and Grade 8 in the table. Explain whether the data suggest an association between grade level and taking the bus.",
+      "rubric_quote": "Concludes there is no association between grade level and taking the bus because both grades take the bus at the exact same rate"
+    },
+    "us-ca.ccssm-2013|8.SP.4|construct-two-way": {
+      "verdict": "match",
+      "action": "construct two-way table",
+      "reason": "Prompt asks to construct a complete two-way frequency table with totals, which asks to construct two-way table.",
+      "prompt_quote": "A class survey recorded two cases: among students with a school-night curfew, 18 have assigned chores and 6 do not; among students without a curfew, 4 have assigned chores and 12 do not. Construct a complete two-way frequency table with row, column, and grand totals, and use row relative frequencies to describe any association.",
+      "rubric_quote": "Constructs a labeled two-way table with cells (18, 6) and (4, 12), accurate row/column totals"
+    },
+    "us-ca.ccssm-2013|MP.1|plan-entry": {
+      "verdict": "match",
+      "action": "plan a solution path",
+      "reason": "Prompt asks for an entry plan of what is given, unknown, and how to start, which asks to plan a solution path.",
+      "prompt_quote": "A school garden needs 36 feet of edging around a rectangular plot whose length is twice its width. Before calculating, write an entry plan showing what is given, what is unknown, and how a diagram or table can help you start.",
+      "rubric_quote": "Identifies the perimeter of 36 feet and the twice-as-long length-to-width relationship from the prompt."
+    },
+    "us-ca.ccssm-2013|MP.1|reasonableness-check": {
+      "verdict": "match",
+      "action": "check reasonableness",
+      "reason": "Prompt asks how to test whether a proposed garden answer makes sense, which asks to check reasonableness.",
+      "prompt_quote": "For the 36-foot perimeter garden with length twice the width, a student says the width is 12 feet and the length is 24 feet. Explain how to test whether that answer makes sense without re-solving from scratch.",
+      "rubric_quote": "Identifies that the student used only half the perimeter (length plus width) instead of all four sides."
+    },
+    "us-ca.ccssm-2013|MP.1|two-methods": {
+      "verdict": "match",
+      "action": "compare approaches",
+      "reason": "Prompt asks to solve the garden problem two ways and compare the methods, which asks to compare approaches.",
+      "prompt_quote": "Solve the 36-foot garden problem (length twice the width) using two different strategies (for example, a bar diagram and an equation), then explain how the two methods match each other.",
+      "rubric_quote": "Explicitly connects the six equal width units in the diagram or table to the equation 6w = 36."
+    },
+    "us-ca.ccssm-2013|4.MD.3|garden-area": {
+      "verdict": "match",
+      "action": "find rectangle area",
+      "reason": "Prompt gives an 8 ft by 6 ft rectangle and asks its area, which asks to find rectangle area.",
+      "prompt_quote": "A rectangular garden is 8 feet long and 6 feet wide. What is its area in square feet?"
+    },
+    "us-ca.ccssm-2013|4.MD.3|tile-mistake": {
+      "verdict": "match",
+      "action": "find rectangle area",
+      "reason": "Prompt asks for the correct area of a 10 ft by 6 ft patio after Maya's error, which asks to find rectangle area.",
+      "prompt_quote": "Maya says a rectangular patio 10 feet long and 6 feet wide has an area of 32 square feet because she added the side lengths. Find the correct area in square feet."
+    },
+    "us-ca.ccssm-2013|4.MD.3|rug-perimeter": {
+      "verdict": "match",
+      "action": "find rectangle perimeter",
+      "reason": "Prompt asks how many feet of fringe go around the rug, which asks to find rectangle perimeter.",
+      "prompt_quote": "A rectangular rug is 7 feet long and 4 feet wide. How many feet of fringe go around its perimeter?"
+    },
+    "us-ca.ccssm-2013|4.MD.3|missing-width": {
+      "verdict": "match",
+      "action": "find missing side",
+      "reason": "Prompt asks for a multiplication equation and the missing length of a rectangle, which asks to find missing side.",
+      "prompt_quote": "A rectangular floor has an area of 72 square feet and a width of 8 feet. Write a multiplication equation with an unknown factor for the missing length, find the missing length in feet, and justify your answer by multiplying back.",
+      "rubric_quote": "Writes an unknown-factor multiplication equation such as l × 8 = 72 or 8 × ? = 72."
+    },
+    "us-ca.ccssm-2013|4.MD.3|area-explain": {
+      "verdict": "match",
+      "action": "explain area perimeter relationship",
+      "reason": "Prompt asks for area and perimeter and why their units differ, which asks to explain area perimeter relationship.",
+      "prompt_quote": "A rectangle is 6 m long and 4 m wide. Find both its area and its perimeter, and explain why area is measured in square meters while perimeter is measured in meters.",
+      "rubric_quote": "Explains that area counts 2D square meters covering the interior, while perimeter counts 1D meter lengths along the boundary."
+    },
+    "us-ca.ccssm-2013|5.MD.5.b|layers": {
+      "verdict": "match",
+      "action": "find prism volume",
+      "reason": "Prompt gives a 3 by 4 by 3 prism and asks its volume, which asks to find prism volume.",
+      "prompt_quote": "A right rectangular prism has edges of 3, 4, and 3 units. What is its volume in cubic units?"
+    },
+    "us-ca.ccssm-2013|5.MD.5.b|crate-mistake": {
+      "verdict": "match",
+      "action": "find prism volume",
+      "reason": "Prompt asks for the true volume of a 6 by 5 by 4 prism after Ben's error, which asks to find prism volume.",
+      "prompt_quote": "Ben multiplied only the length and width of a 6 by 5 by 4 prism and got 30 cubic units. Find the true volume in cubic units."
+    },
+    "us-ca.ccssm-2013|5.MD.5.b|fill": {
+      "verdict": "match",
+      "action": "find prism volume",
+      "reason": "Prompt asks how many unit cubes complete the prism and its volume, which asks to find prism volume.",
+      "prompt_quote": "Only the bottom layer is in place. How many unit cubes will the completed prism contain in all? Give its volume in cubic units. The edges measure 5, 2, and 4 units."
+    },
+    "us-ca.ccssm-2013|5.MD.5.b|volume-explain": {
+      "verdict": "match",
+      "action": "explain base area volume relationship",
+      "reason": "Prompt asks why V = B × h and V = l × w × h agree and how layers add, which asks to explain base area volume relationship.",
+      "prompt_quote": "A right rectangular prism has base area 12 sq cm and height 5 cm. Find its volume, and explain why V = B × h and V = l × w × h give the same result and how the layers relate to repeated addition.",
+      "rubric_quote": "Explains that the base area B equals l × w, so B × h and l × w × h are the same product, and that h layers of B cubes are repeated addition of B."
+    },
+    "us-ca.ccssm-2013|A-REI.4.b|quad-factor": {
+      "verdict": "match",
+      "action": "solve quadratic equation",
+      "reason": "Prompt asks to solve x² − 7x + 12 = 0 and give real solutions, which asks to solve quadratic equation.",
+      "prompt_quote": "Solve x² − 7x + 12 = 0. Give the set of real solutions."
+    },
+    "us-ca.ccssm-2013|A-REI.4.b|quad-roots-mistake": {
+      "verdict": "match",
+      "action": "solve quadratic equation",
+      "reason": "Prompt asks to solve x² − 49 = 0 by square roots and give the complete solution set, which asks to solve quadratic equation.",
+      "prompt_quote": "To solve x² − 49 = 0 by taking square roots, Owen wrote only x = 7. Give the complete set of real solutions."
+    },
+    "us-ca.ccssm-2013|A-REI.4.b|quad-complete": {
+      "verdict": "match",
+      "action": "solve quadratic equation",
+      "reason": "Prompt asks to solve x² + 8x − 9 = 0 by completing the square, which asks to solve quadratic equation.",
+      "prompt_quote": "Solve x² + 8x − 9 = 0 by completing the square. Give both real solutions."
+    },
+    "us-ca.ccssm-2013|A-REI.4.b|quad-formula": {
+      "verdict": "match",
+      "action": "solve quadratic equation",
+      "reason": "Prompt asks to solve 2x² − 7x + 3 = 0 with the quadratic formula, which asks to solve quadratic equation.",
+      "prompt_quote": "Solve 2x² − 7x + 3 = 0 by applying the quadratic formula. Give both real solutions."
+    },
+    "us-ca.ccssm-2013|A-REI.4.b|quad-method-explain": {
+      "verdict": "match",
+      "action": "choose solution method",
+      "reason": "Prompt asks how to choose among four quadratic solution methods, which asks to choose solution method.",
+      "prompt_quote": "Compare how a student should choose between taking square roots, factoring, completing the square, and using the quadratic formula when solving a quadratic equation with real solutions.",
+      "rubric_quote": "Matches taking square roots to ax² + c = 0, factoring to clean rational factors, and completing the square to monic quadratics with even linear coefficient (or to derive vertex form)."
+    },
+    "us-ca.ccssm-2013|A-REI.4.b|quad-method-work": {
+      "verdict": "match",
+      "action": "show method steps",
+      "reason": "Prompt asks to solve by completing the square and show each step, which asks to show method steps.",
+      "prompt_quote": "Solve x² + 6x + 5 = 0 by completing the square. Show each step of your method and state both solutions.",
+      "rubric_quote": "shows the completing-the-square steps."
+    },
+    "us-ca.ccssm-2013|S-ID.2|median-scores": {
+      "verdict": "match",
+      "action": "find median",
+      "reason": "Prompt gives five quiz scores and asks the median score, which asks to find median.",
+      "prompt_quote": "Find the median score."
+    },
+    "us-ca.ccssm-2013|S-ID.2|iqr-spread": {
+      "verdict": "match",
+      "action": "find spread",
+      "reason": "Prompt asks for the interquartile range using the exclusive quartile method, which asks to find spread.",
+      "prompt_quote": "Find the interquartile range (IQR) using the exclusive quartile method."
+    },
+    "us-ca.ccssm-2013|S-ID.2|compare-centers": {
+      "verdict": "match",
+      "action": "compare center",
+      "reason": "Prompt asks how much larger Set A's median is than Set B's, which asks to compare center.",
+      "prompt_quote": "How much larger is Set A's median?"
+    },
+    "us-ca.ccssm-2013|S-ID.2|compare-spread": {
+      "verdict": "match",
+      "action": "compare spread of two data sets",
+      "reason": "Prompt asks how much larger Set A's IQR is than Set B's, which asks to compare spread of two data sets.",
+      "prompt_quote": "How much larger is Set A's IQR?"
+    },
+    "us-ca.ccssm-2013|S-ID.2|summary-interpret": {
+      "verdict": "match",
+      "action": "interpret center and spread",
+      "reason": "Prompt asks which summaries better describe typical waits and why the outlier matters, which asks to interpret center and spread.",
+      "prompt_quote": "Explain whether the median and IQR or the mean and range better summarize typical waits and spread, and why the outlier changes one pair more.",
+      "rubric_quote": "Explains that the outlier 32 pulls the mean upward"
+    },
+    "us-ca.ccssm-2013|G-GMD.3|cyl-volume": {
+      "verdict": "match",
+      "action": "find cylinder volume",
+      "reason": "Prompt gives radius 4 cm and height 6 cm and asks exact cylinder volume, which asks to find cylinder volume.",
+      "prompt_quote": "Find the exact volume of a cylinder with radius 4 cm and height 6 cm, in terms of π."
+    },
+    "us-ca.ccssm-2013|G-GMD.3|cone-volume": {
+      "verdict": "match",
+      "action": "find cone volume",
+      "reason": "Prompt asks for exact cone volume after Alex's cylinder-formula error, which asks to find cone volume.",
+      "prompt_quote": "Alex used the cylinder formula πr²h and got 225π cu cm for a cone of radius 5 cm and height 9 cm. Find the exact cone volume in terms of π."
+    },
+    "us-ca.ccssm-2013|G-GMD.3|sphere-volume": {
+      "verdict": "match",
+      "action": "find sphere volume",
+      "reason": "Prompt gives radius 6 in and asks exact sphere volume, which asks to find sphere volume.",
+      "prompt_quote": "Find the exact volume of a sphere with radius 6 in, in terms of π."
+    },
+    "us-ca.ccssm-2013|G-GMD.3|pyramid-volume": {
+      "verdict": "match",
+      "action": "find pyramid volume",
+      "reason": "Prompt gives base area 30 sq cm and height 7 cm and asks pyramid volume, which asks to find pyramid volume.",
+      "prompt_quote": "A square pyramid has base area 30 sq cm and height 7 cm. Find its volume in cubic centimeters."
+    },
+    "us-ca.ccssm-2013|G-GMD.3|compare-volume": {
+      "verdict": "match",
+      "action": "compare solid volumes",
+      "reason": "Prompt asks how much greater the cylinder volume is than the sphere volume, which asks to compare solid volumes.",
+      "prompt_quote": "Compare a cylinder (radius 4 cm, height 3 cm) and a sphere (radius 3 cm). How much greater is the cylinder's exact volume in cubic centimeters?"
+    },
+    "us-ca.ccssm-2013|A-REI.6|cafe-order": {
+      "verdict": "match",
+      "action": "solve linear system",
+      "reason": "Prompt asks to solve the café system x + y = 9 and 5x + 3y = 37 as (x, y), which asks to solve linear system.",
+      "prompt_quote": "A café sold 9 items total: x sandwiches at $5 each and y drinks at $3 each, collecting $37. Solve the system x + y = 9 and 5x + 3y = 37 and write the solution as (x, y)."
+    },
+    "us-ca.ccssm-2013|A-REI.6|membership-compare": {
+      "verdict": "match",
+      "action": "solve linear system",
+      "reason": "Prompt asks where two gym plans cost the same as an ordered pair, which asks to solve linear system.",
+      "prompt_quote": "Compare two gym plans for x months and total cost y dollars: Plan A costs y = 3x + 8 and Plan B costs y = x + 20. Find the ordered pair (x, y) where both plans have the same cost."
+    },
+    "us-ca.ccssm-2013|A-REI.6|mistake-substitute": {
+      "verdict": "match",
+      "action": "solve linear system",
+      "reason": "Prompt asks for the correct ordered pair after Nora's substitution error, which asks to solve linear system.",
+      "prompt_quote": "For the system 2x + 3y = 12 and x − y = 1, Nora solved the second equation as x = y − 1 and substituted it into the first, getting (9/5, 14/5). Find the correct ordered pair (x, y)."
+    },
+    "us-ca.ccssm-2013|A-REI.6|graph-estimate": {
+      "verdict": "match",
+      "action": "estimate solution by graphing",
+      "reason": "Prompt asks to graph the lines, estimate the intersection, and check it, which asks to estimate solution by graphing.",
+      "prompt_quote": "Graph the lines y = 2x + 1 and y = −x + 6 on the same axes. Estimate the intersection point from your graph, then check it algebraically and explain how the graph supports your estimate.",
+      "rubric_quote": "Draws both lines on the same axes with correct slopes and y-intercepts, and estimates the intersection point from the graph."
+    },
+    "us-ca.ccssm-2013|A-REI.6|check-both": {
+      "verdict": "match",
+      "action": "classify system solution cases",
+      "reason": "Prompt asks how many solutions a system can have and how each case graphs, which asks to classify system solution cases.",
+      "prompt_quote": "Consider the system x + y = 5 and x + y = 8. How many solutions can a system of two linear equations have, and what do the graphs look like in each case? Use this system as an example in your explanation.",
+      "rubric_quote": "Explains all three cases: intersecting lines give one solution, parallel distinct lines give no solution, and coincident lines give infinitely many solutions."
+    },
+    "us-ma.frameworks-math-2017|PK.CC.A.1|shells-aloud": {
+      "verdict": "match",
+      "action": "say number names",
+      "reason": "Prompt asks to point to stars and say number names 1 to 5 aloud, which asks to say number names.",
+      "prompt_quote": "Point to each star and say the number names aloud in order from 1 to 5.",
+      "rubric_quote": "Says the number sequence one, two, three, four, five clearly in the standard order."
+    },
+    "us-ma.frameworks-math-2017|PK.CC.A.1|snacks-table": {
+      "verdict": "match",
+      "action": "count aloud in context",
+      "reason": "Prompt asks to count apples aloud and name the next number, which asks to count aloud in context.",
+      "prompt_quote": "Four friends are sitting at the snack table. Count the apples aloud to check if there is one apple for each friend, then say which number name comes next if one more friend joins the table.",
+      "rubric_quote": "Counts aloud from one to four in order while pointing to the apples, matching the four friends."
+    },
+    "us-ma.frameworks-math-2017|PK.CC.A.1|skipped-four": {
+      "verdict": "match",
+      "action": "spot a counting slip",
+      "reason": "Prompt asks which number name Bear skipped in the duck count, which asks to spot a counting slip.",
+      "prompt_quote": "Bear counted the ducks aloud and said: \"one, two, three, five!\" Help Bear count the ducks again and say which number name Bear skipped.",
+      "rubric_quote": "Identifies that Bear skipped the number name four between three and five."
+    },
+    "us-ma.frameworks-math-2017|6.SP.B.5.c|quiz-mean": {
+      "verdict": "match",
+      "action": "compute center",
+      "reason": "Prompt gives four quiz scores and asks the mean score, which asks to compute center.",
+      "prompt_quote": "Find the mean score."
+    },
+    "us-ma.frameworks-math-2017|6.SP.B.5.c|step-median": {
+      "verdict": "match",
+      "action": "compute center",
+      "reason": "Prompt asks for the exact median after Noah's sorting error, which asks to compute center.",
+      "prompt_quote": "Find the exact median."
+    },
+    "us-ma.frameworks-math-2017|6.SP.B.5.c|iqr-spread": {
+      "verdict": "match",
+      "action": "compute spread",
+      "reason": "Prompt asks for the interquartile range using exclusive quartiles, which asks to compute spread.",
+      "prompt_quote": "Find the interquartile range (IQR) using the exclusive quartile method."
+    },
+    "us-ma.frameworks-math-2017|6.SP.B.5.c|extreme-shift": {
+      "verdict": "match",
+      "action": "compare measures",
+      "reason": "Prompt asks whether the mean or median is larger for the book counts, which asks to compare measures.",
+      "prompt_quote": "Which is larger for this data set, the mean or the median?"
+    },
+    "us-ma.frameworks-math-2017|6.SP.B.5.c|variability-note": {
+      "verdict": "match",
+      "action": "interpret variability",
+      "reason": "Prompt asks to describe the pattern and 42 outlier and choose the better summary case, which asks to interpret variability.",
+      "prompt_quote": "Describe the overall pattern and striking deviation (42), and explain which case better represents a typical book in the stack.",
+      "rubric_quote": "Identifies the striking deviation at 42 chapters that inflates the mean"
+    },
+    "us-ma.frameworks-math-2017|7.G.B.6|triangle-banner": {
+      "verdict": "match",
+      "action": "find polygon area",
+      "reason": "Prompt describes a triangular banner with base 7 ft and height 6 ft and asks its area, which asks to find polygon area.",
+      "prompt_quote": "A triangular school banner has a base of 7 ft and a height of 6 ft. What is its area in square feet?"
+    },
+    "us-ma.frameworks-math-2017|7.G.B.6|prism-bin": {
+      "verdict": "match",
+      "action": "find prism volume",
+      "reason": "Prompt gives a prism base area and height and asks its volume, which asks to find prism volume.",
+      "prompt_quote": "A right prism storage bin has a base area of 18 sq in and a height of 8 in. What is its volume in cubic inches?"
+    },
+    "us-ma.frameworks-math-2017|7.G.B.6|box-paint": {
+      "verdict": "match",
+      "action": "find surface area",
+      "reason": "Prompt asks for true surface area after Sam multiplied three dimensions, which asks to find surface area.",
+      "prompt_quote": "A wooden block is 5 cm by 3 cm by 2 cm. Sam multiplied 5 × 3 × 2 = 30 to find how much paint covers the outside. Find the true surface area in square centimeters."
+    },
+    "us-ma.frameworks-math-2017|7.G.B.6|surface-vs-volume": {
+      "verdict": "match",
+      "action": "check units",
+      "reason": "Prompt asks which measure is in square centimeters, which is in cubic centimeters, and why, and the rubric checks flat unit squares vs unit cubes, so it asks to check units.",
+      "prompt_quote": "Say which one is in square centimeters, which one is in cubic centimeters, and why.",
+      "rubric_quote": "Explains that the outer faces are covered with flat unit squares, so surface area is in square centimeters, and that the inside is filled with unit cubes, so volume is in cubic centimeters."
+    },
+    "us-ma.frameworks-math-2017|MP.3|justify-even": {
+      "verdict": "match",
+      "action": "state a claim with evidence",
+      "reason": "Prompt asks for an argument that the sum of two odd numbers is even, which asks to state a claim with evidence.",
+      "prompt_quote": "Make a mathematical argument explaining why the sum of any two odd whole numbers is always even. Use a diagram, pairs, or algebra to support your claim.",
+      "rubric_quote": "Represents two arbitrary odd numbers (using pairs plus one leftover or algebraic form), not just one numeric example."
+    },
+    "us-ma.frameworks-math-2017|MP.3|flawed-fraction": {
+      "verdict": "match",
+      "action": "critique a flawed argument",
+      "reason": "Prompt asks to critique Lia's fraction addition with a size comparison, which asks to critique a flawed argument.",
+      "prompt_quote": "Lia claims that 2/3 + 3/4 = 5/7 because \"you add the tops and add the bottoms.\" Critique Lia's reasoning with a clear mathematical explanation and a size comparison.",
+      "rubric_quote": "Shows 2/3 + 3/4 must exceed one whole (since both exceed half), whereas 5/7 is less than one whole, disproving Lia's sum."
+    },
+    "us-ma.frameworks-math-2017|MP.3|always-bigger": {
+      "verdict": "match",
+      "action": "test with a counterexample",
+      "reason": "Prompt asks to test Devon's claim, decide whether it is true and support the decision with a specific example, and the rubric asks for a concrete counterexample, which asks to test with a counterexample.",
+      "prompt_quote": "Devon says, \"Multiplying a positive number by another number always makes a larger product.\" Test the claim by multiplying 8 by different numbers. Decide whether Devon's claim is true or false, and support your decision with a specific example and reasoning.",
+      "rubric_quote": "States that Devon's claim is false and gives a concrete counterexample such as 8 × 1/2"
+    },
+    "us-ma.frameworks-math-2017|3.MD.C.7.b|rect-compare": {
+      "verdict": "match",
+      "action": "find rectangle area",
+      "reason": "Prompt asks how much more area the rectangle covers than the square, which asks to find rectangle area.",
+      "prompt_quote": "A 7 cm by 4 cm rectangle and a 5 cm by 5 cm square are drawn. How many more square centimeters does the rectangle cover than the square?"
+    },
+    "us-ma.frameworks-math-2017|3.MD.C.7.b|rect-garden": {
+      "verdict": "match",
+      "action": "find rectangle area",
+      "reason": "Prompt gives an 8 ft by 6 ft rectangle and asks its area, which asks to find rectangle area.",
+      "prompt_quote": "A rectangular garden bed is 8 ft long and 6 ft wide. What is its area in square feet?"
+    },
+    "us-ma.frameworks-math-2017|3.MD.C.7.b|rect-mistake": {
+      "verdict": "match",
+      "action": "find rectangle area",
+      "reason": "Prompt asks for the true area of a 9 m by 4 m tabletop after Mia's error, which asks to find rectangle area.",
+      "prompt_quote": "Mia says a rectangular tabletop 9 m long and 4 m wide has an area of 9 + 4 = 13 square meters. Find the true area in square meters."
+    },
+    "us-ma.frameworks-math-2017|AI.A-REI.C.6|sys-cases": {
+      "verdict": "match",
+      "action": "classify solution cases",
+      "reason": "Prompt asks to name each system solution case and classify x + y = 7 and 2x + 2y = 14, which asks to classify solution cases.",
+      "prompt_quote": "How many solutions can a system of two linear equations have? Name each case and describe how the graphs of the two equations look in that case. Then classify the system x + y = 7 and 2x + 2y = 14.",
+      "rubric_quote": "Names all three cases: one solution when the lines intersect, no solution when the lines are parallel and distinct, and infinitely many solutions when the lines coincide."
+    },
+    "us-ma.frameworks-math-2017|AI.A-REI.C.6|sys-mistake": {
+      "verdict": "match",
+      "action": "solve linear system",
+      "reason": "Prompt asks for the correct ordered pair after Mateo's addition error, which asks to solve linear system.",
+      "prompt_quote": "For the system 2x + y = 9 and x − y = −3, Mateo added the equations, wrote 3x = 12, and answered (4, 1). Find the correct ordered pair (x, y)."
+    },
+    "us-ma.frameworks-math-2017|AI.A-REI.C.6|sys-tickets": {
+      "verdict": "match",
+      "action": "solve linear system",
+      "reason": "Prompt asks to solve the ticket system x + y = 12 and 5x + 3y = 46 as (x, y), which asks to solve linear system.",
+      "prompt_quote": "A school club sold 12 tickets total: x adult tickets at $5 each and y student tickets at $3 each, collecting $46. Solve the system x + y = 12 and 5x + 3y = 46 and write the solution as (x, y)."
+    },
+    "us-ma.frameworks-math-2017|4.MD.A.3|rect-area": {
+      "verdict": "match",
+      "action": "find area",
+      "reason": "Prompt gives a 12 ft by 5 ft rectangle and asks its area, which asks to find area.",
+      "prompt_quote": "A rectangular classroom rug is 12 ft long and 5 ft wide. What is its area in square feet?"
+    },
+    "us-ma.frameworks-math-2017|4.MD.A.3|rect-perimeter": {
+      "verdict": "match",
+      "action": "find perimeter",
+      "reason": "Prompt asks for the true perimeter after Ana added only two sides, which asks to find perimeter.",
+      "prompt_quote": "A rectangular pen is 14 m long and 9 m wide. Ana added only two sides and got 14 + 9 = 23 m for the distance around it. Find the true perimeter in meters."
+    },
+    "us-ma.frameworks-math-2017|AI.A-REI.B.3|lin-backwards": {
+      "verdict": "match",
+      "action": "solve linear equation",
+      "reason": "Prompt asks to substitute 4 for x to write a linear equation in b and solve that equation for b, which asks to solve linear equation.",
+      "prompt_quote": "The equation 2x + b = 14 has the solution x = 4. Substitute 4 for x to write a linear equation in b, then solve that equation for b."
+    },
+    "us-ma.frameworks-math-2017|AI.A-REI.B.3|lin-direct": {
+      "verdict": "match",
+      "action": "solve linear equation",
+      "reason": "Prompt asks to solve 4x − 3 = 2x + 7 for x, which asks to solve linear equation.",
+      "prompt_quote": "Solve 4x − 3 = 2x + 7 for x."
+    },
+    "us-ma.frameworks-math-2017|AI.A-REI.B.3|lin-mistake": {
+      "verdict": "match",
+      "action": "solve linear equation",
+      "reason": "Prompt asks for the correct solution of 5x + 2 = 3x + 12 after Ben's error, which asks to solve linear equation.",
+      "prompt_quote": "Ben solved 5x + 2 = 3x + 12 by subtracting 3x to get 2x + 2 = 12, then added 2 instead of subtracting 2 to get 2x = 14 and x = 7. Find the correct solution for x."
+    },
+    "us-ma.frameworks-math-2017|AI.S-ID.A.2|data-compare": {
+      "verdict": "match",
+      "action": "compare spreads",
+      "reason": "Prompt asks how much larger Set A's IQR is than Set B's, which asks to compare spreads.",
+      "prompt_quote": "how much larger is Set A's IQR?"
+    },
+    "us-ma.frameworks-math-2017|AI.S-ID.A.2|data-interpret": {
+      "verdict": "match",
+      "action": "interpret distributions",
+      "reason": "Prompt asks how the extreme Class A score affects mean, median, and IQR and which pair better compares performance, which asks to interpret distributions.",
+      "prompt_quote": "Describe how the extreme score in Class A affects its mean compared with its median and IQR, and explain which center-and-spread pair better compares typical performance.",
+      "rubric_quote": "Identifies the extreme Class A score (45) and explains that it pulls Class A's mean"
+    },
+    "us-ma.frameworks-math-2017|AI.S-ID.A.2|data-iqr": {
+      "verdict": "match",
+      "action": "compute spread",
+      "reason": "Prompt asks for the interquartile range using exclusive quartiles, which asks to compute spread.",
+      "prompt_quote": "Find the interquartile range (IQR) using the exclusive quartile method."
+    },
+    "us-ma.frameworks-math-2017|AI.S-ID.A.2|data-mean": {
+      "verdict": "match",
+      "action": "compute center",
+      "reason": "Prompt gives four quiz scores and asks the mean score, which asks to compute center.",
+      "prompt_quote": "Find the mean score."
+    },
+    "us-ma.frameworks-math-2017|AI.S-ID.A.2|data-median": {
+      "verdict": "match",
+      "action": "compute center",
+      "reason": "Prompt asks for the true median after Noah averaged the unsorted middle entries, which asks to compute center.",
+      "prompt_quote": "Find the true median."
+    },
+    "us-ma.frameworks-math-2017|GEO.G-GMD.A.3|cone-mistake": {
+      "verdict": "match",
+      "action": "find cone volume",
+      "reason": "Prompt asks for exact cone volume after Alex used the cylinder formula, which asks to find cone volume.",
+      "prompt_quote": "Alex used πr²h = 96π for a cone of radius 4 cm and height 6 cm. Find the exact cone volume in terms of pi."
+    },
+    "us-ma.frameworks-math-2017|GEO.G-GMD.A.3|cyl-volume": {
+      "verdict": "match",
+      "action": "find cylinder volume",
+      "reason": "Prompt gives radius 3 cm and height 5 cm and asks exact cylinder volume, which asks to find cylinder volume.",
+      "prompt_quote": "Find the exact volume of a cylinder with radius 3 cm and height 5 cm."
+    },
+    "us-ma.frameworks-math-2017|GEO.G-GMD.A.3|pyramid-volume": {
+      "verdict": "match",
+      "action": "find pyramid volume",
+      "reason": "Prompt gives base area 24 sq cm and height 7 cm and asks pyramid volume, which asks to find pyramid volume.",
+      "prompt_quote": "A pyramid has a base area of 24 sq cm and a height of 7 cm. Find its volume in cubic centimeters."
+    },
+    "us-ma.frameworks-math-2017|GEO.G-GMD.A.3|sphere-volume": {
+      "verdict": "match",
+      "action": "find sphere volume",
+      "reason": "Prompt gives radius 3 in and asks exact sphere volume, which asks to find sphere volume.",
+      "prompt_quote": "Find the exact volume of a sphere with radius 3 in using V = (4/3)πr³."
+    },
+    "us-ma.frameworks-math-2017|GEO.G-GMD.A.3|volume-compare": {
+      "verdict": "match",
+      "action": "compare volumes",
+      "reason": "Prompt asks how much greater the cylinder volume is than the sphere volume, which asks to compare volumes.",
+      "prompt_quote": "Compare a cylinder (radius 3 cm, height 5 cm) and a sphere (radius 3 cm): how much greater is the cylinder's exact volume? Use V = (4/3)πr³ for the sphere."
+    },
+    "us-tx.teks-math-2025|§111.26(b)(12)(C)|rainfall-mean": {
+      "verdict": "match",
+      "action": "compute center",
+      "reason": "Prompt gives monthly rainfall totals and asks the mean monthly rainfall, which asks to compute center.",
+      "prompt_quote": "What is the mean monthly rainfall?"
+    },
+    "us-tx.teks-math-2025|§111.26(b)(12)(C)|books-median": {
+      "verdict": "match",
+      "action": "compute center",
+      "reason": "Prompt asks for the true median after Diego averaged unsorted middle entries, which asks to compute center.",
+      "prompt_quote": "Find the true median."
+    },
+    "us-tx.teks-math-2025|§111.26(b)(12)(C)|iqr-spread": {
+      "verdict": "match",
+      "action": "compute spread",
+      "reason": "Prompt asks for the interquartile range using exclusive quartiles, which asks to compute spread.",
+      "prompt_quote": "Find the interquartile range (IQR) using the exclusive quartile method."
+    },
+    "us-tx.teks-math-2025|§111.26(b)(12)(C)|skew-compare": {
+      "verdict": "match",
+      "action": "compare center measures",
+      "reason": "Prompt asks whether the mean or median is greater for the player scores, which asks to compare center measures.",
+      "prompt_quote": "Which measure of center is greater, the mean or the median?"
+    },
+    "us-tx.teks-math-2025|§111.26(b)(12)(C)|summary-choice": {
+      "verdict": "match",
+      "action": "describe center spread and shape",
+      "reason": "Prompt asks to describe the distribution shape and choose the better summary pair, which asks to describe center spread and shape.",
+      "prompt_quote": "Describe the shape of the distribution and explain which pair of summaries better represents a typical player.",
+      "rubric_quote": "Describes the distribution shape as skewed right with a cluster from 4 to 7 and an outlier at 30."
+    },
+    "us-tx.teks-math-2025|§111.26(b)(14)(C)|reg-end": {
+      "verdict": "match",
+      "action": "compute register balance",
+      "reason": "Prompt gives a register opening balance and three entries and asks the ending balance, which asks to compute register balance.",
+      "prompt_quote": "What is the ending balance?"
+    },
+    "us-tx.teks-math-2025|§111.26(b)(14)(C)|reg-mistake": {
+      "verdict": "match",
+      "action": "fix sign mistake",
+      "reason": "Prompt asks for Luis's actual register balance after he added a check instead of subtracting it, which asks to fix sign mistake.",
+      "prompt_quote": "Luis started with $180.00, deposited $32.25, and wrote a check for $50.00. He added the check instead of subtracting it and recorded $262.25. Find his actual register balance."
+    },
+    "us-tx.teks-math-2025|§111.26(b)(14)(C)|reg-missing": {
+      "verdict": "match",
+      "action": "find missing entry",
+      "reason": "Prompt asks for the missing deposit given start, withdrawal, and ending balance, which asks to find missing entry.",
+      "prompt_quote": "A register starts at $120.00, shows a $15.00 withdrawal and one missing deposit, and ends at $140.00. How much was the missing deposit?"
+    },
+    "us-tx.teks-math-2025|§111.27(b)(13)(E)|simple-earn": {
+      "verdict": "match",
+      "action": "compute simple interest",
+      "reason": "Prompt asks for simple interest on $1000 at 5% for 3 years, which asks to compute simple interest.",
+      "prompt_quote": "Maya deposits $1000 into a savings account paying simple interest at an annual rate of 5% (0.05) for 3 years. How much simple interest does she earn?"
+    },
+    "us-tx.teks-math-2025|§111.27(b)(13)(E)|compound-bal": {
+      "verdict": "match",
+      "action": "compute compound interest",
+      "reason": "Prompt asks for exact compound interest on $1000 at 10% for 2 years, which asks to compute compound interest.",
+      "prompt_quote": "Carlos invests $1000 at 10% (0.10) interest compounded annually for 2 years. He used simple interest and wrote $200.00 for the interest earned. Find the exact compound interest earned."
+    },
+    "us-tx.teks-math-2025|§111.27(b)(13)(E)|interest-diff": {
+      "verdict": "match",
+      "action": "compare interest earnings",
+      "reason": "Prompt asks how much more annual compounding earns than simple interest, which asks to compare interest earnings.",
+      "prompt_quote": "Compare $1000 invested at 5% (0.05) for 3 years earning compound interest annually versus simple interest. To the nearest cent, how much MORE interest does annual compounding earn?"
+    },
+    "us-tx.teks-math-2025|§111.27(b)(13)(E)|compound-why": {
+      "verdict": "match",
+      "action": "explain compounding",
+      "reason": "Prompt asks why annual compounding earns more than simple interest and the 1-year case, which asks to explain compounding.",
+      "prompt_quote": "Explain why $1000 at 10% (0.10) for 2 years earns more under annual compounding than under simple interest, and state what happens if the time is only 1 year.",
+      "rubric_quote": "because year 2 earns interest on both the original principal and year 1's interest."
+    },
+    "us-tx.teks-math-2025|§111.28(b)(5)(D)|slope-fit": {
+      "verdict": "match",
+      "action": "find trend line",
+      "reason": "Prompt asks to write the equation of the linear trend line y = mx + b from the bamboo data, which asks to find trend line.",
+      "prompt_quote": "Write the equation of the linear trend line modeling height by day, in the form y = mx + b."
+    },
+    "us-tx.teks-math-2025|§111.28(b)(5)(D)|predict-temp": {
+      "verdict": "match",
+      "action": "predict from trend line",
+      "reason": "Prompt asks for the trend-line prediction for day 10 after Elena's error, which asks to predict from trend line.",
+      "prompt_quote": "What is the trend-line prediction for day 10?"
+    },
+    "us-tx.teks-math-2025|§111.28(b)(5)(D)|missing-day": {
+      "verdict": "match",
+      "action": "solve backwards from trend line",
+      "reason": "Prompt asks for the day x when the linear trend line predicts height 29 cm, which asks to solve backwards from trend line.",
+      "prompt_quote": "find the missing day x on which the model predicts a height of 29 cm."
+    },
+    "us-tx.teks-math-2025|§111.28(b)(5)(D)|extrapolation-note": {
+      "verdict": "match",
+      "action": "interpret linear trend",
+      "reason": "Prompt asks why predicting day 5 is more reliable than day 365 from the trend line, which asks to interpret linear trend.",
+      "prompt_quote": "Explain why using the day 1–4 trend line to predict height on day 5 is more reliable than predicting height on day 365.",
+      "rubric_quote": "Explains that day 5 is immediately adjacent to the observed range (days 1–4), where the linear pattern is more likely to continue."
+    },
+    "us-tx.teks-math-2025|§111.28(b)(7)(B)|cyl-total-sa": {
+      "verdict": "match",
+      "action": "find total cylinder surface area",
+      "reason": "Prompt asks for exact total surface area of a closed cylinder, which asks to find total cylinder surface area.",
+      "prompt_quote": "Find the exact total surface area of the closed right cylinder shown, in terms of π."
+    },
+    "us-tx.teks-math-2025|§111.28(b)(7)(B)|cyl-lateral-trap": {
+      "verdict": "match",
+      "action": "distinguish lateral vs total",
+      "reason": "Prompt asks for exact total surface area after Taylor found only the lateral area, which asks to distinguish lateral vs total.",
+      "prompt_quote": "A closed tin can has diameter 8 in and height 6 in. Taylor found only the lateral label area (48π sq in) and forgot the top and bottom lids. Find the exact total surface area in terms of π."
+    },
+    "us-tx.teks-math-2025|§111.28(b)(7)(B)|prism-vs-cyl-compare": {
+      "verdict": "match",
+      "action": "compare prism and cylinder surface area",
+      "reason": "Prompt asks how much greater the cylinder's total surface area is than the prism's, which asks to compare prism and cylinder surface area.",
+      "prompt_quote": "Compare a closed cylinder (radius 3 cm, height 5 cm) and a closed rectangular prism (5 cm by 4 cm by 3 cm). Use π ≈ 3.1416. To the nearest tenth of a square centimeter, how much greater is the cylinder's total surface area than the rectangular prism's total surface area?"
+    },
+    "us-tx.teks-math-2025|§111.28(b)(7)(B)|cyl-net-explain": {
+      "verdict": "match",
+      "action": "connect cylinder net",
+      "reason": "Prompt asks to use an unrolled net to explain lateral and total cylinder area, which asks to connect cylinder net.",
+      "prompt_quote": "Consider two surface-area cases for a right cylinder of radius 3 cm and height 5 cm: Case 1 is an open-ended paper label covering only the curved side (lateral surface area), and Case 2 is a sealed metal can (total surface area). Use an unrolled net to explain how to find each area.",
+      "rubric_quote": "unrolling the curved side forms a rectangle of width 2πr and height h"
+    },
+    "us-tx.teks-math-2025|§111.28(b)(11)(B)|mad-even": {
+      "verdict": "match",
+      "action": "compute MAD",
+      "reason": "Prompt gives five temperature readings and asks the MAD, which asks to compute MAD.",
+      "prompt_quote": "Find the mean absolute deviation (MAD)."
+    },
+    "us-tx.teks-math-2025|§111.28(b)(11)(B)|mad-sign-mistake": {
+      "verdict": "match",
+      "action": "compute MAD",
+      "reason": "Prompt asks for the true MAD after Priya omitted absolute values, which asks to compute MAD.",
+      "prompt_quote": "Find the true mean absolute deviation (MAD)."
+    },
+    "us-tx.teks-math-2025|§111.28(b)(11)(B)|mad-compare": {
+      "verdict": "match",
+      "action": "compare MAD",
+      "reason": "Prompt asks which team has the greater mean absolute deviation, which asks to compare MAD.",
+      "prompt_quote": "Which team has the greater mean absolute deviation?"
+    },
+    "us-tx.teks-math-2025|§111.28(b)(11)(B)|mad-meaning": {
+      "verdict": "match",
+      "action": "interpret MAD",
+      "reason": "Prompt asks what the MAD equals in two cases and what it means about distance from the mean, which asks to interpret MAD.",
+      "prompt_quote": "Explain what the MAD equals in each case and what it tells you about the average distance from the mean.",
+      "rubric_quote": "means every value equals the mean (zero spread)"
+    },
+    "us-tx.teks-math-2025|§111.28(b)(12)(E)|debit-vs-credit": {
+      "verdict": "match",
+      "action": "compare payment methods",
+      "reason": "Prompt asks to compare debit and credit for a $60 purchase with advantages and disadvantages, which asks to compare payment methods.",
+      "prompt_quote": "Compare paying for a $60 pair of shoes with a debit card versus a credit card. Name at least one advantage and one disadvantage of each payment method.",
+      "rubric_quote": "Names a true advantage and disadvantage of a debit card, such as avoiding debt and interest but needing the funds in the account now."
+    },
+    "us-tx.teks-math-2025|§111.28(b)(12)(E)|pay-in-full-myth": {
+      "verdict": "match",
+      "action": "critique credit misconception",
+      "reason": "Prompt asks to critique the claim that credit cards always cost extra interest, which asks to critique credit misconception.",
+      "prompt_quote": "A student says, \"Using a credit card is always worse than paying cash because you always pay extra interest.\" Critique this statement with a clear explanation of when credit cards do and do not cost extra interest.",
+      "rubric_quote": "Explains that paying the full statement balance by the due date generally avoids interest charges, so credit cards do not automatically cost interest."
+    },
+    "us-tx.teks-math-2025|§111.28(b)(12)(E)|choose-method": {
+      "verdict": "match",
+      "action": "select payment method",
+      "reason": "Prompt asks to choose and justify a payment method for a bake sale snack and an online ticket, which asks to select payment method.",
+      "prompt_quote": "Choose an appropriate payment method (cash, debit card, credit card, or electronic transfer) for two different scenarios: (a) buying a $4 snack at a school bake sale and (b) booking a $350 family airline ticket online. Justify each choice.",
+      "rubric_quote": "Recommends cash (or small-purchase debit where accepted) for the $4 bake sale with a practical reason such as immediate small-change payment."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(4)(A)|construct-scatter": {
+      "verdict": "match",
+      "action": "construct scatterplot from raw data",
+      "reason": "Prompt asks to construct a scatterplot from the student table and describe its association, which asks to construct scatterplot from raw data.",
+      "prompt_quote": "Use the table of six students' study hours and quiz scores to construct a scatterplot on labeled, evenly scaled axes. Then describe the direction and form of the association you observe.",
+      "rubric_quote": "Constructs a scatterplot with labeled, evenly scaled axes and all six ordered pairs plotted accurately."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(4)(A)|linear-vs-none": {
+      "verdict": "match",
+      "action": "describe linear association",
+      "reason": "Prompt asks to describe the association shown and contrast it with no association, which asks to describe linear association.",
+      "prompt_quote": "Describe the association shown in this scatterplot, and contrast how its pattern differs from a bivariate scatterplot that shows no association.",
+      "rubric_quote": "Describes the plotted data as showing a strong positive linear association clustering closely around a rising straight line."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(4)(A)|nonlinear-mistake": {
+      "verdict": "match",
+      "action": "identify nonlinear association",
+      "reason": "Prompt asks to critique Devon's linear claim and describe the curved association, which asks to identify nonlinear association.",
+      "prompt_quote": "Looking at this scatterplot of braking distance versus speed index, Devon wrote: \"The points show a linear association because y increases whenever x increases.\" Critique Devon's claim and accurately describe the observed association.",
+      "rubric_quote": "Classifies the observed pattern as a positive non-linear association."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(4)(A)|no-assoc-cases": {
+      "verdict": "match",
+      "action": "identify no association",
+      "reason": "Prompt asks which association case matches the shoe-size scatterplot and how it differs, which asks to identify no association.",
+      "prompt_quote": "Consider the three association cases for bivariate data: linear association, non-linear association, and no association. Identify which case matches the plotted scatterplot of shoe size versus locker number, and explain how it differs from the other two cases.",
+      "rubric_quote": "Identifies the plotted scatterplot as showing no association because both high and low y-values occur across small and large x-values with no overall trend."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(5)(C)|tickets-system": {
+      "verdict": "match",
+      "action": "solve real-world linear system",
+      "reason": "Prompt asks to solve the theater ticket system x + y = 7 and 3x + 2y = 18 as (x, y), which asks to solve real-world linear system.",
+      "prompt_quote": "A school theater sold 7 tickets total: x adult tickets at $3 each and y child tickets at $2 each, collecting $18. Solve the system x + y = 7 and 3x + 2y = 18 and write the solution as (x, y)."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(5)(C)|plan-compare": {
+      "verdict": "match",
+      "action": "compare linear models via system",
+      "reason": "Prompt asks where two bike-rental plans cost the same as an ordered pair, which asks to compare linear models via system.",
+      "prompt_quote": "Compare two bike-rental plans for x hours and total cost y dollars: Plan A costs y = 2x + 5 and Plan B costs y = x + 12. Find the ordered pair (x, y) where both plans have the same cost."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(5)(C)|mistake-sign": {
+      "verdict": "match",
+      "action": "fix elimination mistake",
+      "reason": "Prompt asks for the correct ordered pair after Mateo's elimination error, which asks to fix elimination mistake.",
+      "prompt_quote": "For the system 2x + y = 9 and x − y = −3, Mateo added the equations and wrote 3x = 12, getting (4, 1). Find the correct ordered pair (x, y)."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(5)(C)|check-both": {
+      "verdict": "match",
+      "action": "classify system solution cases",
+      "reason": "Prompt asks to verify (2, 5) and explain all three system solution cases, which asks to classify system solution cases.",
+      "prompt_quote": "Verify that (2, 5) solves 2x + y = 9 and x − y = -3, and explain all three solution cases for a system of two linear equations: one intersection point, no solution (parallel lines), and infinitely many solutions (coincident lines).",
+      "rubric_quote": "Explains all three cases: intersecting lines give one solution, parallel distinct lines give no solution, and coincident lines give infinitely many solutions."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(8)(A)|quad-factor": {
+      "verdict": "match",
+      "action": "solve quadratic equations",
+      "reason": "Prompt asks to solve x² − 5x + 6 = 0 by factoring, which asks to solve quadratic equations.",
+      "prompt_quote": "Solve x² − 5x + 6 = 0 by factoring. Give the set of real solutions."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(8)(A)|quad-sqrt-trap": {
+      "verdict": "match",
+      "action": "solve quadratic equations",
+      "reason": "Prompt asks to solve x² − 25 = 0 by square roots and give the complete solution set, which asks to solve quadratic equations.",
+      "prompt_quote": "To solve x² − 25 = 0 by taking square roots, Owen wrote only x = 5. Give the complete set of real solutions."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(8)(A)|quad-complete": {
+      "verdict": "match",
+      "action": "solve quadratic equations",
+      "reason": "Prompt asks to solve x² + 6x − 7 = 0 by completing the square, which asks to solve quadratic equations.",
+      "prompt_quote": "Solve x² + 6x − 7 = 0 by completing the square. Give both real solutions."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(8)(A)|quad-formula": {
+      "verdict": "match",
+      "action": "solve quadratic equations",
+      "reason": "Prompt asks to solve 2x² − 5x − 3 = 0 with the quadratic formula, which asks to solve quadratic equations.",
+      "prompt_quote": "Solve 2x² − 5x − 3 = 0 by applying the quadratic formula. Give both real solutions."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(8)(A)|quad-method-explain": {
+      "verdict": "match",
+      "action": "compare solution methods",
+      "reason": "Prompt asks when each quadratic solution method is most efficient, which asks to compare solution methods.",
+      "prompt_quote": "Compare when taking square roots, factoring, completing the square, and applying the quadratic formula are each the most efficient method to solve a quadratic equation with real solutions.",
+      "rubric_quote": "Matches taking square roots to ax² + c = 0, factoring to clean rational factors, and completing the square to monic quadratics with even linear coefficient (or deriving vertex form)."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(12)(E)|arith-formula": {
+      "verdict": "match",
+      "action": "write arithmetic nth-term formula",
+      "reason": "Prompt gives an arithmetic sequence and asks an explicit nth-term formula, which asks to write arithmetic nth-term formula.",
+      "prompt_quote": "The first four terms of an arithmetic sequence (for n = 1, 2, 3, 4) are [5, 8, 11, 14]. Write an explicit formula for the nth term."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(12)(E)|geom-formula": {
+      "verdict": "match",
+      "action": "write geometric nth-term formula",
+      "reason": "Prompt gives a geometric sequence and asks an explicit nth-term formula, which asks to write geometric nth-term formula.",
+      "prompt_quote": "The first four terms of a geometric sequence (for n = 1, 2, 3, 4) are [3, 6, 12, 24]. Write an explicit formula for the nth term."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(12)(E)|geom-mistake": {
+      "verdict": "match",
+      "action": "write geometric nth-term formula",
+      "reason": "Prompt asks for the correct nth-term formula after Mia's off-by-one geometric formula, which asks to write geometric nth-term formula.",
+      "prompt_quote": "For the geometric sequence [4, 12, 36, 108] (n = 1, 2, 3, 4), Mia wrote the nth-term formula 4 · 3^n, which gives 12 when n = 1 instead of 4. Write the correct explicit formula for the nth term."
+    },
+    "us-tx.teks-math-2025|§111.31(d)(12)(E)|seq-compare": {
+      "verdict": "match",
+      "action": "compare arithmetic and geometric formulas",
+      "reason": "Prompt asks to identify which sequence is arithmetic or geometric and write each nth-term formula, which asks to compare arithmetic and geometric formulas.",
+      "prompt_quote": "Explain how to tell which is arithmetic and which is geometric, and write an explicit nth-term formula for each.",
+      "rubric_quote": "as arithmetic (constant difference +4)"
+    },
+    "us-tx.teks-math-2025|§111.26(b)(1)(A)|garden-budget": {
+      "verdict": "match",
+      "action": "model an everyday situation",
+      "reason": "Prompt asks for a plan to buy soil and seeds within the $120 budget, which asks to model an everyday situation.",
+      "prompt_quote": "Your class has $120 to buy soil bags ($8 each) and seed packets ($3 each) for a school garden. Describe a mathematical plan to decide how many of each item to buy without going over budget.",
+      "rubric_quote": "Sets up an accurate cost relationship such as 8b + 3s <= 120 or an organized cost table."
+    },
+    "us-tx.teks-math-2025|§111.26(b)(1)(A)|bus-estimate": {
+      "verdict": "match",
+      "action": "evaluate assumptions",
+      "reason": "Prompt asks why dropping the remainder and ordering 2 buses fails and how to revise it, which asks to evaluate assumptions.",
+      "prompt_quote": "For a field trip with 130 students and buses holding 48 riders each, a planner dropped the remainder and ordered 2 buses. Explain why that mathematical assumption fails in real life and how to revise it.",
+      "rubric_quote": "Explains that the quotient must be rounded up"
+    },
+    "us-tx.teks-math-2025|§111.26(b)(1)(A)|schedule-tradeoff": {
+      "verdict": "match",
+      "action": "explain math in context",
+      "reason": "Prompt asks which quantities matter for choosing a delivery route and what real factor could change it, which asks to explain math in context.",
+      "prompt_quote": "Two delivery routes take either 18 minutes at 6 miles (city traffic) or 15 minutes at 9 miles (highway). Explain which quantities matter most for choosing a route for a school lunch van, and what extra real-world factor could change your decision.",
+      "rubric_quote": "Identifies a reasonable real-world factor (such as fuel cost, traffic reliability, or food temperature) and links it to the chosen route."
+    },
+    "us-tx.teks-math-2025|§111.5(b)(6)(C)|rect-area-direct": {
+      "verdict": "match",
+      "action": "find rectangle area",
+      "reason": "Prompt gives a 6 cm by 4 cm rectangle and asks its area, which asks to find rectangle area.",
+      "prompt_quote": "A rectangle has width 6 cm and height 4 cm. What is its area in square centimeters?"
+    },
+    "us-tx.teks-math-2025|§111.5(b)(6)(C)|rect-area-mistake": {
+      "verdict": "match",
+      "action": "find rectangle area",
+      "reason": "Prompt asks for the area of a 9 cm by 5 cm rectangle after Mia added sides, which asks to find rectangle area.",
+      "prompt_quote": "Mia added the side lengths of a rectangle that is 9 cm long and 5 cm wide and got 14 cm. Find the area of the rectangle in square centimeters."
+    },
+    "us-tx.teks-math-2025|§111.5(b)(6)(C)|rect-area-compare": {
+      "verdict": "match",
+      "action": "compare rectangle areas",
+      "reason": "Prompt asks how many more square centimeters Rectangle B covers than Rectangle A, which asks to compare rectangle areas.",
+      "prompt_quote": "Rectangle A is 5 cm by 4 cm and Rectangle B is 7 cm by 3 cm. How many more square centimeters is the area of Rectangle B than the area of Rectangle A?"
+    },
+    "us-tx.teks-math-2025|§111.5(b)(6)(C)|area-rows-explain": {
+      "verdict": "match",
+      "action": "explain area as rows of unit squares",
+      "reason": "Prompt asks why counting unit squares and multiplying rows by columns give the same area, which asks to explain area as rows of unit squares.",
+      "prompt_quote": "Consider two cases for finding the area of a rectangle that is 4 rows by 6 columns of unit squares: Case 1 counts every unit square one by one, and Case 2 multiplies the number of rows by the number of unit squares in each row. Explain why both cases give the same area and why Case 2 is more efficient.",
+      "rubric_quote": "Explains that multiplying rows by squares per row is faster because it groups equal rows instead of counting one square at a time."
+    },
+    "us-tx.teks-math-2025|§111.6(b)(5)(D)|g4-rect-area": {
+      "verdict": "match",
+      "action": "find rectangle area",
+      "reason": "Prompt gives an 8 m by 7 m garden bed and asks its area, which asks to find rectangle area.",
+      "prompt_quote": "A rectangular garden bed is 8 m long and 7 m wide. What is its area in square meters?"
+    },
+    "us-tx.teks-math-2025|§111.6(b)(5)(D)|g4-rect-perimeter": {
+      "verdict": "match",
+      "action": "find rectangle perimeter",
+      "reason": "Prompt asks for the correct perimeter after Nora multiplied sides, which asks to find rectangle perimeter.",
+      "prompt_quote": "Nora multiplied 9 × 4 and got 36 m for the perimeter of a rectangle that is 9 m long and 4 m wide. Find the correct perimeter in meters."
+    },
+    "us-tx.teks-math-2025|§111.6(b)(5)(D)|g4-rect-compare": {
+      "verdict": "match",
+      "action": "compare rectangle areas",
+      "reason": "Prompt asks how many more square centimeters Rectangle P covers than Rectangle Q, which asks to compare rectangle areas.",
+      "prompt_quote": "Rectangle P is 6 cm by 5 cm and Rectangle Q is 4 cm by 5 cm. How many more square centimeters is the area of Rectangle P than the area of Rectangle Q?"
+    },
+    "us-tx.teks-math-2025|§111.6(b)(5)(D)|g4-area-perimeter-explain": {
+      "verdict": "match",
+      "action": "explain area and perimeter relationship",
+      "reason": "Prompt asks why area and perimeter calculations and units differ for a 6 cm by 4 cm rectangle, which asks to explain area and perimeter relationship.",
+      "prompt_quote": "Consider two cases for a rectangle that is 6 cm by 4 cm: Case 1 computes its area and Case 2 computes its perimeter. Explain why the two calculations differ and why their units differ.",
+      "rubric_quote": "to measure distance around the boundary, giving linear centimeters."
+    },
+    "us-tx.teks-math-2025|§111.41(c)(11)(D)|geom-cone-volume": {
+      "verdict": "match",
+      "action": "find cone volume",
+      "reason": "Prompt gives radius 3 cm and height 5 cm and asks exact cone volume, which asks to find cone volume.",
+      "prompt_quote": "Find the exact volume of a cone with radius 3 cm and height 5 cm."
+    },
+    "us-tx.teks-math-2025|§111.41(c)(11)(D)|geom-sphere-volume": {
+      "verdict": "match",
+      "action": "find sphere volume",
+      "reason": "Prompt gives radius 6 in and asks exact sphere volume, which asks to find sphere volume.",
+      "prompt_quote": "Find the exact volume of a sphere with radius 6 in."
+    },
+    "us-tx.teks-math-2025|§111.41(c)(11)(D)|geom-cone-mistake": {
+      "verdict": "match",
+      "action": "find cone volume",
+      "reason": "Prompt asks for exact cone volume after Mia used the cylinder formula, which asks to find cone volume.",
+      "prompt_quote": "Mia used the cylinder formula πr²h and got 24π cu cm for a cone of radius 2 cm and height 6 cm. Find the exact cone volume in terms of pi."
+    },
+    "us-tx.teks-math-2025|§111.41(c)(11)(D)|geom-compare-volume": {
+      "verdict": "match",
+      "action": "compare solid volumes",
+      "reason": "Prompt asks how much greater the cylinder volume is than the cone volume, which asks to compare solid volumes.",
+      "prompt_quote": "Compare a cylinder (radius 2 cm, height 6 cm) and a cone (radius 2 cm, height 6 cm): how much greater is the cylinder's exact volume?"
+    },
+    "us-tx.teks-math-2025|§111.41(c)(11)(D)|geom-volume-explain": {
+      "verdict": "match",
+      "action": "explain volume formulas",
+      "reason": "Prompt asks how the cone volume formula compares with the cylinder and how the sphere formula contrasts, which asks to explain volume formulas.",
+      "prompt_quote": "Show how the cone volume formula compares with the formula for a cylinder with the same base and height, and contrast both with the sphere volume formula. Use radius 3 and height 5 to support your explanation.",
+      "rubric_quote": "Explains that a cone with the same base and height as a cylinder has one-third its volume"
+    },
+    "us-tx.teks-math-2025|§111.47(c)(4)(E)|stats-mean": {
+      "verdict": "match",
+      "action": "compute mean",
+      "reason": "Prompt asks for the mean of the six values, which asks to compute mean.",
+      "prompt_quote": "Find the mean of [2, 4, 6, 8, 10, 30]."
+    },
+    "us-tx.teks-math-2025|§111.47(c)(4)(E)|stats-median": {
+      "verdict": "match",
+      "action": "compute median",
+      "reason": "Prompt asks for the median of the six values, which asks to compute median.",
+      "prompt_quote": "Find the median of [12, 5, 9, 14, 7, 10]."
+    },
+    "us-tx.teks-math-2025|§111.47(c)(4)(E)|stats-iqr": {
+      "verdict": "match",
+      "action": "compute exclusive IQR",
+      "reason": "Prompt asks for the exclusive-half interquartile range, which asks to compute exclusive IQR.",
+      "prompt_quote": "Find the interquartile range (exclusive halves)"
+    },
+    "us-tx.teks-math-2025|§111.47(c)(4)(E)|stats-compare": {
+      "verdict": "match",
+      "action": "compare summary measures",
+      "reason": "Prompt asks how much larger Set A's IQR is than Set B's, which asks to compare summary measures.",
+      "prompt_quote": "how much larger is Set A's IQR?"
+    },
+    "us-tx.teks-math-2025|§111.47(c)(4)(E)|stats-interpret": {
+      "verdict": "match",
+      "action": "interpret summary statistics",
+      "reason": "Prompt asks how the outlier 30 affects mean and median and which summary is more representative, which asks to interpret summary statistics.",
+      "prompt_quote": "Explain what the outlier 30 does to each measure and which summary is more representative.",
+      "rubric_quote": "is more representative of a typical value because it is resistant to the extreme outlier."
+    },
+    "us-tx.teks-math-2025|§111.47(c)(4)(E)|stats-spread-compare": {
+      "verdict": "match",
+      "action": "interpret summary statistics",
+      "reason": "Prompt asks to compare Class A and Class B spread by IQR and range and interpret it, which asks to interpret summary statistics.",
+      "prompt_quote": "Compare the spread of the two classes using the exclusive IQR and range, and explain what the larger spread means in context.",
+      "rubric_quote": "Interprets the comparison in context: Class B has the larger spread, so its typical reading minutes are less consistent/more variable than Class A's."
+    },
+    "us-tx.teks-math-2025|§111.39(c)(5)(A)|lin-solve-direct": {
+      "verdict": "match",
+      "action": "solve multi-step linear equation",
+      "reason": "Prompt asks to solve 3(x − 2) = 2x + 5 for x, which asks to solve multi-step linear equation.",
+      "prompt_quote": "Solve 3(x - 2) = 2x + 5 for x."
+    },
+    "us-tx.teks-math-2025|§111.39(c)(5)(A)|lin-solve-mistake": {
+      "verdict": "match",
+      "action": "solve multi-step linear equation",
+      "reason": "Prompt asks for the correct solution of 5x + 3 = 2x + 18 after Owen's error, which asks to solve multi-step linear equation.",
+      "prompt_quote": "Owen solved 5x + 3 = 2x + 18. He subtracted 2x to get 3x + 3 = 18, then subtracted 3 from the left side only and wrote x = 6. Find the correct solution."
+    },
+    "us-tx.teks-math-2025|§111.39(c)(5)(A)|lin-solve-steps-explain": {
+      "verdict": "match",
+      "action": "explain solving steps",
+      "reason": "Prompt asks why dividing first and distributing first give the same solution and to show each step, which asks to explain solving steps.",
+      "prompt_quote": "Consider two cases for solving 2(x + 3) = 14: Case 1 divides both sides by 2 first, and Case 2 distributes the 2 first. Explain why both cases give the same solution and show each step.",
+      "rubric_quote": "Shows Case 1: divide both sides by 2"
+    },
+    "us-ma.frameworks-math-2017|4.MD.A.3|rect-missing-width": {
+      "verdict": "match",
+      "action": "find missing width",
+      "reason": "Prompt gives area 72 sq cm and length 9 cm and asks for the missing width via an unknown-factor equation; rubric requires the equation and the width in linear cm, which asks to find missing width.",
+      "prompt_quote": "Write a multiplication equation with an unknown factor for the missing width, find the width in centimeters, and justify your answer by multiplying back.",
+      "rubric_quote": "cm with linear units (cm, not sq cm)."
+    },
+    "us-tx.teks-math-2025|§111.39(c)(8)(A)|a1-quad-factor": {
+      "verdict": "match",
+      "action": "solve quadratic equations",
+      "reason": "Prompt asks to solve x² − 2x − 8 = 0 by factoring and give the complete real solution set, which asks to solve quadratic equations.",
+      "prompt_quote": "Solve x² − 2x − 8 = 0 by factoring. Give the complete set of real solutions."
+    },
+    "us-tx.teks-math-2025|§111.39(c)(8)(A)|a1-quad-sqrt-trap": {
+      "verdict": "match",
+      "action": "solve quadratic equations",
+      "reason": "Prompt asks to solve x² − 49 = 0 by taking square roots and give the complete solution set after Owen wrote only x = 7, which asks to solve quadratic equations.",
+      "prompt_quote": "To solve x² − 49 = 0 by taking square roots, Owen wrote only x = 7. Give the complete set of real solutions."
+    },
+    "us-tx.teks-math-2025|§111.39(c)(8)(A)|a1-quad-complete": {
+      "verdict": "match",
+      "action": "solve quadratic equations",
+      "reason": "Prompt asks to solve x² + 10x − 11 = 0 by completing the square and give both real solutions, which asks to solve quadratic equations.",
+      "prompt_quote": "Solve x² + 10x − 11 = 0 by completing the square. Give both real solutions."
+    },
+    "us-tx.teks-math-2025|§111.39(c)(8)(A)|a1-quad-formula": {
+      "verdict": "match",
+      "action": "solve quadratic equations",
+      "reason": "Prompt asks to solve 2x² + 5x − 3 = 0 by applying the quadratic formula and give both real solutions, which asks to solve quadratic equations.",
+      "prompt_quote": "Solve 2x² + 5x − 3 = 0 by applying the quadratic formula. Give both real solutions."
+    },
+    "us-tx.teks-math-2025|§111.39(c)(8)(A)|a1-quad-method-factor": {
+      "verdict": "match",
+      "action": "execute factoring method",
+      "reason": "Prompt asks to solve x² + x − 12 = 0 by factoring, show each step, and state both solutions; rubric requires finding factors of −12 and using the zero-product property, which asks to execute factoring method.",
+      "prompt_quote": "Solve x² + x − 12 = 0 by factoring. Show each step of your method and state both solutions.",
+      "rubric_quote": "by finding factors of −12 that add to 1."
+    },
+    "us-tx.teks-math-2025|§111.39(c)(8)(A)|a1-quad-method-sqrt": {
+      "verdict": "match",
+      "action": "execute square root method",
+      "reason": "Prompt asks to solve 4x² − 36 = 0 by taking square roots, show each step, and state both solutions; rubric requires isolating x² by adding 36 and dividing by 4 and taking both roots, which asks to execute square root method.",
+      "prompt_quote": "Solve 4x² − 36 = 0 by taking square roots. Show each step of your method and state both solutions.",
+      "rubric_quote": "Isolates x² by adding 36 and dividing by 4 to get x²"
+    },
+    "us-tx.teks-math-2025|§111.39(c)(8)(A)|a1-quad-method-complete": {
+      "verdict": "match",
+      "action": "execute completing the square method",
+      "reason": "Prompt asks to solve x² − 6x + 5 = 0 by completing the square, show each step, and state both solutions; rubric requires moving the constant, adding (6/2)² to both sides, and taking both square roots, which asks to execute completing the square method.",
+      "prompt_quote": "Solve x² − 6x + 5 = 0 by completing the square. Show each step of your method and state both solutions.",
+      "rubric_quote": "Moves the constant to get x² − 6x = −5 and adds (6/2)²"
+    },
+    "us-tx.teks-math-2025|§111.39(c)(8)(A)|a1-quad-method-formula": {
+      "verdict": "match",
+      "action": "execute quadratic formula method",
+      "reason": "Prompt asks to solve 3x² − 5x − 2 = 0 by applying the quadratic formula, show each step, and state both solutions; rubric requires identifying a, b, c, substituting into the formula, and computing the discriminant, which asks to execute quadratic formula method.",
+      "prompt_quote": "Solve 3x² − 5x − 2 = 0 by applying the quadratic formula. Show each step of your method and state both solutions.",
+      "rubric_quote": "substitutes them into x = (−b ± √(b² − 4ac)) / (2a)."
+    },
+    "us-tx.teks-math-2025|§111.39(c)(8)(A)|a1-quad-method-explain": {
+      "verdict": "match",
+      "action": "compare quadratic methods",
+      "reason": "Prompt asks to compare when each quadratic method is most efficient and show each method's steps; rubric requires explaining when square roots, factoring, completing the square, and the quadratic formula are efficient and showing each method's steps, which asks to compare quadratic methods.",
+      "prompt_quote": "Compare when taking square roots, factoring, completing the square, and applying the quadratic formula are each the most efficient method to solve a quadratic equation with real solutions, and show the steps each method uses.",
+      "rubric_quote": "Explains when taking square roots is most efficient for a quadratic of the form ax² + c = 0 and shows isolating x² before taking both roots."
+    }
+  }
+}

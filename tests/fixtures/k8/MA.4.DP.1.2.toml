@@ -77,10 +77,10 @@ form = "backwards"
 open = true
 figure = { line_plot = [20, "20 1/2", 21, "20 1/2", 20, "20 1/2", "21 1/2"], scale = [20, 22], step = "1/2", title = "Hat sizes (in)" }
 check = 'keep("r", Data(figure.line_plot).range(), "mixed")'
-text = { en = 'The line plot shows the hat sizes of a softball team. What is the difference between the largest size and the smallest size?' }
+text = { en = 'The line plot shows the hat sizes of a softball team. What is the difference between the largest size and the smallest size? Write the unit with your answer.' }
 work = { en = "Find the largest size and the smallest size, then subtract." }
 hints = { en = ["Find the Xs farthest to the right and farthest to the left.", "Read the size under each.", "Subtract the smaller size from the larger."] }
-look_for = { en = ["Finds the range to be {kept.r} inches by subtracting the smallest size from the largest.", "Reads the two sizes from the ends of the plot, not from the tallest stack."] }
+look_for = { en = ["Finds the range to be {kept.r} inches by subtracting the smallest size from the largest, and writes the unit.", "Reads the two sizes from the ends of the plot, not from the tallest stack."] }
 
 [[problem]]
 id = "modes-count"
@@ -102,4 +102,4 @@ check = 'keep("mid", Data(figure.line_plot).median(), "mixed")'
 text = { en = 'The coach must order hats in the size most players wear. Use the line plot to say which size to order the most of, and what the median size tells the coach.' }
 work = { en = "Write a sentence about the mode and a sentence about the median, using hat sizes and players." }
 hints = { en = ["Which measure tells the most common size?", "The median is the middle size when the sizes are in order.", "Say what each number means for the team, not only what it is."] }
-look_for = { en = ["Names the mode as the size to order the most of, and says it is the size most players have.", "Says the median is {kept.mid} inches, the middle size, with as many players at or below it as at or above it.", "Ties each measure to the hats and the team, not only to the numbers."] }
+look_for = { en = ["Names the mode as the size to order the most of, and says it is the size most players have.", "Says the median is {kept.mid} inches, the middle size when the sizes are in order.", "Says what the median tells the coach about the team: as many hat sizes, or players, on one side of the middle as on the other. It does not tell how many players wear that size."] }

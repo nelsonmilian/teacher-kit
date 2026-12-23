@@ -44,7 +44,7 @@ solution = { en = ['Out of 8 equally likely ordered sequences, 3 have exactly tw
 [[problem]]
 id = 'two-dice'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = '1/36'
 given = { rolls = 2, hits = 2, sides = 6 }
 check = 'binomial_pmf(given.rolls, given.hits, 1 / given.sides)'

@@ -1,0 +1,58 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.2.5"]
+
+[title]
+en = "Trigonometric values at given angles"
+
+[[problem]]
+id = "rounded-sin"
+level = "practice"
+form = "direct"
+open = true
+given = { angle = 23 }
+check = '''
+keep("sin", rounded(sin(given.angle), 0.001), "decimal")
+keep("csc", rounded(1 / sin(given.angle), 0.001), "decimal")
+'''
+text = { en = 'Use a calculator to find sin {given.angle}° and csc {given.angle}°. Round each to the nearest 0.001.' }
+work = { en = 'Check the angle mode first. Round only at the end.' }
+hints = { en = ['The angle is in degrees.', '{given.angle}° is between 0° and 30°, so its sine is between 0 and 1/2.', 'Cosecant is 1 divided by sine. Use the unrounded sine.'] }
+look_for = { en = ['Uses degree mode.', 'Finds sin {given.angle}° ≈ {kept.sin}.', 'Finds csc {given.angle}° ≈ {kept.csc} as the reciprocal of the sine, not with the inverse sine key.'] }
+
+[[problem]]
+id = "mode-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+check = '''
+keep("wrong", rounded(sin(2), 0.001), "decimal")
+keep("sin", rounded(sin(360 / PI), 0.001), "decimal")
+keep("sec", rounded(1 / cos(360 / PI), 0.001), "decimal")
+'''
+text = { en = 'An angle measures 2 radians. A student finds its sine with a calculator and gets 0.035. Explain the mistake. Then find sin 2 and sec 2, for 2 radians, to the nearest 0.001.' }
+work = { en = 'Decide which quadrant 2 radians is in. Compare the size and sign of each value with that.' }
+hints = { en = ['2 radians is a little more than π/2, so it is in Quadrant II.', 'The sine of an angle near π/2 is near 1.', 'Secant is 1 divided by cosine, and cosine is negative in Quadrant II.'] }
+look_for = { en = ['Explains that the calculator was in degree mode: {kept.wrong} is the sine of 2°, not of 2 radians.', 'Finds sin 2 ≈ {kept.sin} in radian mode.', 'Finds sec 2 ≈ {kept.sec} as the reciprocal of the cosine, and checks that it is negative in Quadrant II.'] }
+
+[[problem]]
+id = "reciprocal-values"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("sec", sec(3 * PI / 4))
+keep("csc", csc(3 * PI / 4))
+keep("cot", cot(3 * PI / 4))
+keep("csc2", csc(270))
+keep("cot2", cot(270))
+'''
+text = { en = 'Use the unit circle to find the exact values of secant, cosecant and cotangent (a) at 3π/4 and (b) at 270°. If a value is undefined, say so and explain why.' }
+work = { en = 'Find the point on the unit circle for each angle, then use reciprocals and ratios.' }
+hints = { en = ['At 3π/4 the point is (−√2/2, √2/2).', 'At 270° the point is (0, −1).', 'Secant is 1/x, cosecant is 1/y and cotangent is x/y.'] }
+look_for = { en = ['At 3π/4, finds sec = {kept.sec}, csc = {kept.csc} and cot = {kept.cot}.', 'At 270°, finds csc = {kept.csc2} and cot = {kept.cot2}.', 'Says that sec 270° is undefined because the x-coordinate is 0.'] }

@@ -68,4 +68,4 @@ figure = { objects = [6, 4], as = ["red apple", "green apple"] }
 text = { en = 'Explain why \(10 = 6 + 4\) is true. Use the apples, a drawing or numbers.' }
 work = { en = "Draw or write how you know." }
 hints = { en = ["How many apples are there in all?", "Count the red apples and the green apples together.", "Does that match the number on the other side?"] }
-look_for = { en = ["Shows that 6 and 4 together make 10, by counting the apples, a drawing or adding.", "Says that both sides of the equal sign are the same amount, not that the answer must come last.", "Accepts a correct reason in the child's own words or pictures."] }
+look_for = { en = ["Shows that 6 and 4 together make 10, by counting the apples, a drawing or adding.", 'Links that to the equation: it is the same amount as the 10 on the other side. Ending with "so it is true" is enough.', "Accepts a correct reason in the child's own words or pictures."] }

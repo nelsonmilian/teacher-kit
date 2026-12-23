@@ -1,0 +1,90 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.E.2"]
+
+[title]
+en = "Following directions in a space"
+
+[[problem]]
+id = "follow-path"
+level = "practice"
+form = "direct"
+open = true
+figure = { scene = [{ thing = "tree", at = [1.5, 1.5], size = 1 }, { thing = "cup", at = [3.5, 1.5], size = 1 }, { thing = "house", at = [5.5, 1.5], size = 1 }, { thing = "flower", at = [3.5, 3.5], size = 1 }, { thing = "ball", at = [5.5, 3.5], size = 1 }], room = [6, 4], grid = true }
+[problem.text]
+en = "Start at the house. Move up 2 squares. Where are you?"
+[problem.work]
+en = "Act it out on floor tiles. Ask the child to move on the grid from the house and say where they land."
+[problem.hints]
+en = ["Start at the house.", "Move up two squares.", "Look at what is there."]
+[problem.look_for]
+en = ["Says you are at the ball.", "Moves up two squares from the house."]
+
+[[problem]]
+id = "show-path"
+level = "practice"
+form = "missing"
+open = true
+figure = { scene = [{ thing = "tree", at = [1.5, 1.5], size = 1 }, { thing = "cup", at = [3.5, 1.5], size = 1 }, { thing = "house", at = [5.5, 1.5], size = 1 }, { thing = "flower", at = [3.5, 3.5], size = 1 }, { thing = "ball", at = [5.5, 3.5], size = 1 }], room = [6, 4], grid = true }
+[problem.text]
+en = "Start at the tree. Show the path to the ball: go right 4 squares, then up 2 squares."
+[problem.work]
+en = "Ask the child to point or draw the path along the squares from the tree to the ball."
+[problem.hints]
+en = ["Start at the tree.", "Move right four squares.", "Then move up two squares."]
+[problem.key_figure]
+scene = [{ thing = "tree", at = [1.5, 1.5], size = 1 }, { thing = "cup", at = [3.5, 1.5], size = 1 }, { thing = "house", at = [5.5, 1.5], size = 1 }, { thing = "flower", at = [3.5, 3.5], size = 1 }, { thing = "ball", at = [5.5, 3.5], size = 1 }, { line = [1.5, 1.5, 5.5, 1.5], as = "arrow" }, { line = [5.5, 1.5, 5.5, 3.5], as = "arrow" }]
+room = [6, 4]
+grid = true
+[problem.look_for]
+en = ["Points along the squares from the tree to the ball.", "Moves right four squares and up two squares."]
+
+[[problem]]
+id = "directions-mistake"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { scene = [{ thing = "tree", at = [1.5, 1.5], size = 1 }, { thing = "cup", at = [3.5, 1.5], size = 1 }, { thing = "house", at = [5.5, 1.5], size = 1 }, { thing = "flower", at = [3.5, 3.5], size = 1 }, { thing = "ball", at = [5.5, 3.5], size = 1 }], room = [6, 4], grid = true }
+[problem.text]
+en = "A child starts at the tree, moves right 2 squares, and says they are at the ball. Where are they? How do they get to the ball?"
+[problem.work]
+en = "Ask the child to follow the moves on the grid and show the way to the ball."
+[problem.hints]
+en = ["Start at the tree and move right two squares.", "Look at what is there.", "Move right and up to reach the ball."]
+[problem.look_for]
+en = ["Says the child is at the cup.", "Says to go right two more squares and up two squares."]
+
+[[problem]]
+id = "find-flower"
+level = "stretch"
+form = "cases"
+open = true
+figure = { scene = [{ thing = "tree", at = [1.5, 1.5], size = 1 }, { thing = "cup", at = [3.5, 1.5], size = 1 }, { thing = "house", at = [5.5, 1.5], size = 1 }, { thing = "flower", at = [3.5, 3.5], size = 1 }, { thing = "ball", at = [5.5, 3.5], size = 1 }], room = [6, 4], grid = true }
+[problem.text]
+en = "Start at the tree. Go right 2 squares, then up 2 squares. What do you find?"
+[problem.work]
+en = "Ask the child to move on the grid from the tree and name the place they find."
+[problem.hints]
+en = ["Start at the tree.", "Move right two squares.", "Then move up two squares."]
+[problem.look_for]
+en = ["Says you find the flower.", "Moves right two squares and up two squares."]
+
+[[problem]]
+id = "closer-place"
+level = "challenge"
+form = "compare"
+open = true
+figure = { scene = [{ thing = "tree", at = [1.5, 1.5], size = 1 }, { thing = "cup", at = [3.5, 1.5], size = 1 }, { thing = "house", at = [5.5, 1.5], size = 1 }, { thing = "flower", at = [3.5, 3.5], size = 1 }, { thing = "ball", at = [5.5, 3.5], size = 1 }], room = [6, 4], grid = true }
+[problem.text]
+en = "Start at the tree. Which way do you go to reach the cup, and how many squares? Which way to the house, and how many squares?"
+[problem.work]
+en = "Ask the child to say the direction and count the squares from the tree to the cup and to the house."
+[problem.hints]
+en = ["Start at the tree.", "Count the squares to the cup and to the house.", "Both are to the right of the tree."]
+[problem.look_for]
+en = ["Says to go right two squares to the cup.", "Says to go right four squares to the house.", "Counts the squares from the tree to each thing."]

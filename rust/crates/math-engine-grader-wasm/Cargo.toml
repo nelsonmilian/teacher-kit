@@ -1,0 +1,13 @@
+[package]
+name = "math-engine-grader-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+math-engine-grader = { path = "../math-engine-grader" }
+serde.workspace = true
+serde_json.workspace = true

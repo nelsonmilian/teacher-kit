@@ -54,7 +54,7 @@ solution = { en = ["The angle at the top left corner is wider than a square corn
 [[problem]]
 id = "square-rectangle"
 level = "practice"
-form = "compare"
+form = "direct"
 answer = "yes"
 show_as = "text"
 check = "if Shape(figure.shape).is(\"rectangle\") { \"yes\" } else { \"no\" }"
@@ -113,4 +113,4 @@ figure = { shape = [[0, 0], [6, 0], [4, 3], [1, 3]], grid = true }
 text = { en = "Explain why this quadrilateral is not a parallelogram." }
 work = { en = "Compare its pairs of opposite sides." }
 hints = { en = ["What do both pairs of opposite sides of a parallelogram do?", "Look at the top and the bottom of this figure.", "Look at the left side and the right side."] }
-look_for = { en = ["States that a parallelogram needs both pairs of opposite sides parallel.", "Points out that the top and bottom are parallel but the left and right sides are not.", "Accepts a correct reason from the child's own words, a drawing or a check with a ruler."] }
+look_for = { en = ["Says what a parallelogram must have: both pairs of opposite sides parallel, or both pairs the same length.", "Shows what is missing here, in words, in a drawing or with a ruler: the left and right sides are not parallel, or a pair of opposite sides is not the same length. One of these is enough."] }

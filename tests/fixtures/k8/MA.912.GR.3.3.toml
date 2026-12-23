@@ -1,0 +1,112 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.3.3"]
+
+[title]
+en = "Solving problems on the coordinate plane"
+
+# Find a midpoint.
+[[problem]]
+id = "midpoint"
+level = "practice"
+form = "direct"
+answer = "(3, 2)"
+given = { x1 = -2, y1 = 5, x2 = 8, y2 = -1 }
+check = 'midpoint(Point(given.x1, given.y1), Point(given.x2, given.y2))'
+cross_check = 'Point((given.x1 + given.x2) / 2, (given.y1 + given.y2) / 2)'
+trap = 'Point((given.x2 - given.x1) / 2, (given.y2 - given.y1) / 2)'
+text = { en = 'A park path has endpoints \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). Find the midpoint of the path.' }
+work = { en = 'Average the x-coordinates and average the y-coordinates separately.' }
+hints = { en = ['Add the x-coordinates: -2 + 8 = 6.', 'Add the y-coordinates: 5 + (-1) = 4.', 'Divide each sum by 2.'] }
+solution = { en = ['The midpoint coordinates are the averages of the endpoint coordinates.', 'The midpoint is {}.'] }
+
+# Correct a partition point found with a reversed ratio.
+[[problem]]
+id = "partition"
+level = "practice"
+form = "mistake"
+answer = "(2, 3)"
+given = { x1 = 0, y1 = 0, x2 = 6, y2 = 9, p = 1, q = 2 }
+check = 'section_point(Point(given.x1, given.y1), Point(given.x2, given.y2), given.p, given.q)'
+cross_check = 'Point((given.q * given.x1 + given.p * given.x2) / (given.p + given.q), (given.q * given.y1 + given.p * given.y2) / (given.p + given.q))'
+trap = 'section_point(Point(given.x1, given.y1), Point(given.x2, given.y2), given.q, given.p)'
+text = { en = 'A student partitions the segment from \(({given.x1}, {given.y1})\) to \(({given.x2}, {given.y2})\) in the ratio {given.p}:{given.q} from the first endpoint, but uses the reversed ratio and gets (4, 6). Find the correct point.' }
+work = { en = 'Decide what fraction of the way from the first endpoint the point is, then use that fraction for x and for y.' }
+hints = { en = ['A 1:2 ratio from (0, 0) means the point is one third of the way along the segment.', 'Find that fraction of the change in x.', 'Find the same fraction of the change in y.'] }
+solution = { en = ['The point is one third of the way from (0, 0) to (6, 9).', 'The correct point is {}.'] }
+
+# Test whether a line is tangent to a circle.
+[[problem]]
+id = "tangent"
+level = "stretch"
+form = "missing"
+answer = "tangent"
+show_as = "text"
+figure = { plane = [[-7, 9], [-7, 7]], step = [1, 1], curves = [{ relation = "x^2 + y^2 = 25" }], lines = [[3, 4, 7, 1]], segments = [[0, 0, 3, 4]], points = [[3, 4, "P"], [7, 1, "Q"]], axes = ["x", "y"] }
+given = { cx = 0, cy = 0, r = 5, px = 3, py = 4, qx = 7, qy = 1 }
+check = '''
+let c = Point(given.cx, given.cy)
+let p = Point(given.px, given.py)
+let q = Point(given.qx, given.qy)
+let on = point_on_circle(c, given.r, p)
+let rel = line_relation(slope(c, p), slope(p, q))
+if on && rel == "perpendicular" { "tangent" } else { "not tangent" }
+'''
+cross_check = 'if dist(Point(given.cx, given.cy), Point(given.px, given.py)) == given.r && slope(Point(given.cx, given.cy), Point(given.px, given.py)) * slope(Point(given.px, given.py), Point(given.qx, given.qy)) == -1 { "tangent" } else { "not tangent" }'
+trap = 'if given.px > given.cx { "not tangent" } else { "tangent" }'
+text = { en = 'A circle is centered at \(({given.cx}, {given.cy})\) with radius {given.r}. The point P is \(({given.px}, {given.py})\) and the line through P and Q\(({given.qx}, {given.qy})\) is drawn. Fill in the blank: is the line tangent to the circle? Answer tangent or not tangent: \(\square\).' }
+work = { en = 'Check that P is on the circle and compare the radius slope with the line slope.' }
+hints = { en = ['The distance from the center to P is 5, so P is on the circle.', 'The radius to P has slope 4/3.', 'The line through P and Q has slope -3/4, which is the negative reciprocal of 4/3.'] }
+solution = { en = ['P is on the circle and the radius is perpendicular to the line at P.', 'The line is {}.'] }
+
+# Classify a quadrilateral with side lengths and slopes.
+[[problem]]
+id = "classify-quad"
+level = "stretch"
+form = "direct"
+answer = "rectangle"
+show_as = "text"
+given = { x1 = 0, y1 = 0, x2 = 3, y2 = 4, x3 = -5, y3 = 10, x4 = -8, y4 = 6 }
+check = '''
+let p = [Point(given.x1, given.y1), Point(given.x2, given.y2), Point(given.x3, given.y3), Point(given.x4, given.y4)]
+let s = Shape(p)
+let rel = line_relation(slope(p[0], p[1]), slope(p[1], p[2]))
+if s.name == "rectangle" && rel == "perpendicular" { "rectangle" } else { s.name }
+'''
+cross_check = 'if dist(Point(given.x1, given.y1), Point(given.x2, given.y2)) == dist(Point(given.x3, given.y3), Point(given.x4, given.y4)) && dist(Point(given.x2, given.y2), Point(given.x3, given.y3)) == dist(Point(given.x4, given.y4), Point(given.x1, given.y1)) && dist(Point(given.x1, given.y1), Point(given.x2, given.y2)) != dist(Point(given.x2, given.y2), Point(given.x3, given.y3)) && slope(Point(given.x1, given.y1), Point(given.x2, given.y2)) * slope(Point(given.x2, given.y2), Point(given.x3, given.y3)) == -1 { "rectangle" } else { "other" }'
+trap = 'if given.x2 > given.x1 { "parallelogram" } else { "rectangle" }'
+text = { en = 'A quadrilateral has vertices \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), \(({given.x3}, {given.y3})\) and \(({given.x4}, {given.y4})\). Use side lengths and slopes to classify it as specifically as possible. Answer square, rectangle, rhombus or parallelogram.' }
+work = { en = 'Find side lengths and compare slopes of adjacent sides.' }
+hints = { en = ['The side lengths are 5, 10, 5 and 10.', 'Opposite sides have the same slopes, so the figure is a parallelogram.', 'The adjacent slopes 4/3 and -3/4 are negative reciprocals, so the angles are right angles.'] }
+solution = { en = ['Opposite sides are parallel and equal, and adjacent sides are perpendicular.', 'The quadrilateral is a {}.'] }
+
+# A reader judges a partition point in a real situation.
+[[problem]]
+id = "model-partition"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("px", (2 * 0 + 1 * 9) / 3)
+keep("py", (2 * 0 + 1 * 12) / 3)
+'''
+text = { en = 'A trail runs from a parking lot at (0, 0) to a lookout at (9, 12). A bench is placed one third of the way from the parking lot to the lookout. Find the coordinates of the bench, explain which endpoint the ratio is measured from, and explain why reversing the ratio would put the bench somewhere else.' }
+work = { en = 'Use the section formula, state the direction of the ratio, and explain the reversed case.' }
+hints = { en = ['One third of the way from (0, 0) means the ratio of the two parts is 1:2.', 'Multiply the change from (0, 0) to (9, 12) by 1/3.', 'Reversing the ratio measures from the lookout instead.'] }
+look_for = { en = ['Finds the bench at ({kept.px}, {kept.py}).', 'Explains that the ratio is measured starting from the parking lot at (0, 0), so the point is one third of the way to the lookout.', 'Explains that reversing the ratio measures from the other endpoint and gives a different point.'] }
+
+# A reader judges why a tangent is perpendicular to the radius.
+[[problem]]
+id = "explain-tangent"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'A line touches a circle with center O at exactly one point, P. Explain why the line is perpendicular to OP. Then explain how to test on the coordinate plane whether a line through P is perpendicular to OP when one of them is vertical.' }
+work = { en = 'Compare the distance from O to P with the distance from O to any other point of the line.' }
+hints = { en = ['Is any other point of the line inside the circle?', 'Which point of a line is closest to O?', 'What is the slope of a vertical line? Which lines are perpendicular to it?'] }
+look_for = { en = ['Explains that every other point of the line is outside the circle, so P is the point of the line closest to O.', 'Uses the fact that the shortest segment from a point to a line is perpendicular to the line, so OP is perpendicular to it.', 'Explains that a vertical line has no slope, so the product of slopes cannot be used. A vertical line is perpendicular exactly to a horizontal line.'] }

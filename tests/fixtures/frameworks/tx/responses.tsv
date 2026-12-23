@@ -1,0 +1,50 @@
+code	problem	also	avoid
+§111.26(b)(12)(C)	rainfall-mean	9/2¦4 1/2	18¦4
+§111.26(b)(12)(C)	iqr-spread	8.0	12¦6
+§111.26(b)(12)(C)	books-median	8.0	10.5¦7¦9
+§111.26(b)(12)(C)	skew-compare	Mean	median
+§111.26(b)(14)(C)	reg-end	$279.5¦279.50	$369.50¦$279.00
+§111.26(b)(14)(C)	reg-mistake	$162.25¦162.25	$262.25¦$162.00
+§111.26(b)(14)(C)	reg-missing	$35¦35.00	$20.00¦$50.00
+§111.27(b)(13)(E)	simple-earn	$150¦150.00	$1,150.00¦$50.00
+§111.27(b)(13)(E)	compound-bal	$210¦210.00	$200.00¦$1,210.00
+§111.27(b)(13)(E)	interest-diff	7.63	$150.00¦$7.62
+§111.28(b)(5)(D)	slope-fit	y = 3 + 2x	y = 3x + 2¦y = 2x¦2
+§111.28(b)(5)(D)	missing-day	13.0	14.5¦12
+§111.28(b)(5)(D)	predict-temp	23.0	20¦21
+§111.28(b)(7)(B)	cyl-total-sa	48*pi¦48\pi	45π¦30π
+§111.28(b)(7)(B)	cyl-lateral-trap	80*pi¦80\pi	48π¦32π
+§111.28(b)(7)(B)	prism-vs-cyl-compare	56.8 sq cm	94¦150.8
+§111.28(b)(11)(B)	mad-even	12/5¦2 2/5	8¦2
+§111.28(b)(11)(B)	mad-sign-mistake	3.0	0¦9
+§111.28(b)(11)(B)	mad-compare	Blue	red¦Red
+§111.31(d)(5)(C)	tickets-system	(4,3)	(3, 4)¦(4, 2)
+§111.31(d)(5)(C)	plan-compare	(7,19)	(19, 7)¦(7, 12)
+§111.31(d)(5)(C)	mistake-sign	(2,5)	(4, 1)¦(2, 3)
+§111.31(d)(8)(A)	quad-factor	3, 2	-2, -3¦2¦2, 3, 4
+§111.31(d)(8)(A)	quad-sqrt-trap	5, -5	5¦-5
+§111.31(d)(8)(A)	quad-complete	1, -7	7, -1¦1¦-7
+§111.31(d)(8)(A)	quad-formula	3, -0.5¦-0.5, 3	1/2, -3¦3
+§111.31(d)(12)(E)	arith-formula	5 + 3(n - 1)¦2 + 3n	5 + 3n¦3n + 5¦3n - 2
+§111.31(d)(12)(E)	geom-formula	3(2)^(n-1)¦(3/2)*2^n	3 * 2^n¦2 * 3^(n - 1)¦6^(n - 1)
+§111.31(d)(12)(E)	geom-mistake	4(3)^(n-1)¦(4/3)*3^n	4 * 3^n¦3 * 4^(n - 1)¦12^(n - 1)
+§111.5(b)(6)(C)	rect-area-direct	24.0	10¦6¦4
+§111.5(b)(6)(C)	rect-area-mistake	45.0	14¦28
+§111.5(b)(6)(C)	rect-area-compare	1.0	41¦20
+§111.39(c)(8)(A)	a1-quad-factor	4, -2	2, -4¦-2¦4
+§111.39(c)(8)(A)	a1-quad-sqrt-trap	7, -7	7¦-7
+§111.39(c)(8)(A)	a1-quad-complete	1, -11	11, -1¦1¦-11
+§111.39(c)(8)(A)	a1-quad-formula	-3, 1/2¦0.5, -3	3, -1/2¦1/2¦-3
+§111.6(b)(5)(D)	g4-rect-area	56.0	15¦8¦7
+§111.6(b)(5)(D)	g4-rect-perimeter	26.0	36¦9¦4
+§111.6(b)(5)(D)	g4-rect-compare	10.0	50¦30¦20
+§111.41(c)(11)(D)	geom-cone-volume	15*pi¦15\pi	45π¦45*pi
+§111.41(c)(11)(D)	geom-sphere-volume	288*pi¦288\pi	72π¦216π
+§111.41(c)(11)(D)	geom-cone-mistake	8*pi¦8\pi	24π¦24*pi
+§111.41(c)(11)(D)	geom-compare-volume	16*pi¦16\pi	32π¦8π
+§111.47(c)(4)(E)	stats-mean	10.0	7¦60
+§111.47(c)(4)(E)	stats-median	19/2	11.5¦9
+§111.47(c)(4)(E)	stats-iqr	8.0	12¦6
+§111.47(c)(4)(E)	stats-compare	1.0	3¦8¦7
+§111.39(c)(5)(A)	lin-solve-direct	11 = x	x = 1¦1
+§111.39(c)(5)(A)	lin-solve-mistake	5 = x	x = 6¦6

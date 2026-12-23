@@ -419,11 +419,12 @@ def test_a_page_for_students_carries_its_worksheet_drawn_and_none_of_its_answers
 
 @pytest.mark.answer_box
 def test_a_page_to_answer_on_screen_carries_the_pack_and_the_engine_that_reads_it():
-    # On screen, the whole pack, to read each typed answer against, and the engine that reads it.
+    # On screen, the whole pack and the minimal self-contained Rust/WASM grader (never web/core.js).
     fixture = Path(__file__).parent / "fixtures" / "versions_pack.toml"
     html = build_page.build(fixture, students=True, on_screen=True)
     typed = pack_in(html)
-    assert typed["on_screen"] is True and typed["problem"][0]["answer"] == "84" and 'id="kit-core"' in html
+    assert typed["on_screen"] is True and typed["problem"][0]["answer"] == "84"
+    assert 'id="kit-grader"' in html and 'id="kit-grader-wasm"' in html and 'id="kit-core"' not in html
     assert page_of(html)["hints"]["es"]["hall"][0] == "Cada fila tiene el mismo número de asientos."
     with pytest.raises(build_page.PackError, match=r"--on-screen is for a page for students"):
         build_page.build(fixture, on_screen=True)

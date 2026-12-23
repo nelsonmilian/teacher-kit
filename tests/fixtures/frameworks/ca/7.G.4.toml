@@ -1,0 +1,75 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 7
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["7.G.4"]
+
+[title]
+en = "Circumference and area of circles"
+
+[[problem]]
+id = "circle-circ-exact"
+level = "practice"
+form = "direct"
+answer = "14π"
+show_as = "math"
+unit = { en = "cm" }
+given = { r = 7 }
+check = 'circle_circumference(given.r)'
+cross_check = '2 * PI * given.r'
+trap = 'circle_area(given.r)'
+text = { en = "A circular plate has a radius of {given.r} cm. Find its exact circumference in terms of π." }
+work = { en = "Use C = 2πr with r = 7 cm." }
+hints = { en = ["Circumference is distance around the circle: C = 2πr.", "Multiply 2 by the radius 7.", "Keep π exact instead of multiplying by 3.14."] }
+solution = { en = ["C = 2 × π × 7 = 14π.", "The exact circumference is {} cm."] }
+
+[[problem]]
+id = "diameter-area-trap"
+level = "practice"
+form = "mistake"
+answer = "25π"
+show_as = "math"
+unit = { en = "sq in" }
+given = { d = 10 }
+check = 'circle_area(given.d / 2)'
+cross_check = 'PI * (given.d / 2)^2'
+trap = 'circle_area(given.d)'
+text = { en = "A circular pizza has a diameter of {given.d} inches. Jordan squared the diameter and wrote 100π sq in for the area. Find the exact area in terms of π." }
+work = { en = "Halve the diameter first to find the radius, then apply A = πr²." }
+hints = { en = ["The radius is half the diameter: r = 10 ÷ 2 = 5 in.", "Square the radius, not the diameter.", "A = π × 5²."] }
+solution = { en = ["With r = 5 in, A = π × 5² = 25π.", "The exact area is {} sq in."] }
+
+[[problem]]
+id = "circle-compare"
+level = "stretch"
+form = "compare"
+answer = "15.71"
+show_as = "decimal"
+unit = { en = "sq m" }
+given = { r1 = 3, r2 = 2 }
+check = 'rounded(circle_area(given.r1) - circle_area(given.r2), 0.01)'
+cross_check = 'rounded(PI * given.r1^2 - PI * given.r2^2, 0.01)'
+trap = 'rounded(circle_area(given.r1 - given.r2), 0.01)'
+text = { en = "Compare two circular fountains with radii {given.r1} m and {given.r2} m. Use π ≈ 3.1416. To the nearest hundredth of a square meter, how much greater is the area of the larger fountain than the smaller fountain?" }
+work = { en = "Find both circle areas, subtract, and round to the nearest hundredth." }
+hints = { en = ["Area of the larger circle is π(3²) = 9π; area of the smaller is π(2²) = 4π.", "Subtract exact areas: 9π − 4π = 5π.", "Approximate 5π ≈ 15.70796 and round to two decimal places."] }
+solution = { en = ["9π − 4π = 5π ≈ 15.71.", "The larger fountain has {} sq m more area."] }
+
+[[problem]]
+id = "circle-derivation"
+level = "stretch"
+form = "cases"
+open = true
+given = { r = 5 }
+check = '''
+keep("c", circle_circumference(given.r))
+keep("half_c", circle_circumference(given.r) / 2)
+keep("a", circle_area(given.r))
+'''
+text = { en = "Give an informal derivation connecting circumference and area by explaining how slicing a circle of radius {given.r} ft into equal wedges and rearranging them into an approximate parallelogram leads to A = πr². Then compare two scaling cases: what happens to circumference versus area when the radius doubles." }
+work = { en = "Sketch the rearranged wedges, label the base and the height, then test doubling the radius." }
+hints = { en = ["Half the wedges form the top edge and half form the bottom edge, so the base is C/2 = πr.", "The height of the rearranged parallelogram is the radius r, giving base × height = (πr)(r).", "Compare how 2π(2r) and π(2r)² scale relative to 2πr and πr²."] }
+look_for = { en = ["Derives A = (C/2) × r = πr² by rearranging sliced wedges into an approximate parallelogram of base {kept.half_c} ft (half of {kept.c} ft) and height {given.r} ft, matching area {kept.a} sq ft.", "Contrasts both scaling cases: doubling the radius doubles circumference (×2) while quadrupling area (×4)."] }

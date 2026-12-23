@@ -1,428 +1,590 @@
 # K-8 state standards: engine gaps to track
 
-Status: open. K8-01 is closed: the three phases of `docs/standards-language-design.md`
-are built (catalogs and `[cite]`, neutral generated lessons, the samples in format
-version 2). Last inspected against the current engine and the three new catalogs
-in `reference/standards/`, after the JavaScript-to-DSL cutover (`0536ead`). Recheck
-engine symbols before starting work.
+Status: active — engine primitives, additive Lean proofs, data-driven
+framework-neutral standards evidence infrastructure (discovery manifests,
+versioned task contracts, dual task+requirement bound attestations with
+`ATTESTATION_SCHEMA_VERSION=2`, shared structured matrix semantics
+`semantics.py`, uniform fail-closed AST/action/form production validators with
+zero Florida exemption, separated `static_proofs` vs `exercised_proofs`, and
+`graded` derived strictly from recorded positive and negative response checks),
+and representative CA/MA/TX packs are landed; full per-standard catalog review
+across CA, MA, and TX, actual human sign-off (`human_reviewed=0` across
+all frameworks; Florida carries an empty v2 attestations skeleton with
+`decisions: {}`), and
+structured matrix cases for Florida (legacy free-text rows removed, `cases=0`,
+`unverified=0`) remain open. Last reconciled against live outputs from
+`tools/standard_audit/standards.py` (`checked_index`, `status_summary`) and
+`tools/verification_matrix.py` (`build`, `case_failures`, `mismatches`) in both
+`KIT_ANSWER_BOX=0` and `KIT_ANSWER_BOX=1` (152 Lean claims / 48 controls; 64/64
+proved capabilities runtime-enforced, 0 standalone-only; 20 unproved
+capabilities). A4 (`TX §111.39(c)(8)(A)`, narrowed execute + compare method
+rubrics, stale attestations removed), A5 (`FL MA.912.DP.3.1`, labeled contextual
+interpretation rubric), and Pi Geometry v4 (`FL MA.912.GR.1.1`, `.1.3`, `.1.4`,
+`.1.5`, `coverage="partial"`, `rubric_only`, 0 proof credit, 0 human approval)
+have landed alongside multi-action all-or-nothing finding binding and the 5
+approved FL shared-task mapping removals (39 -> 34 multi-action tasks).
 
 Related documents:
 
 - `docs/standards-language-design.md` — standards catalogs, citations, and engine neutrality
-- `reference/standards/README.md` — the new state catalogs and their counts
-- `docs/math-capabilities.md` — current proof map and capability counts
+- `docs/architecture-tiers.md` — Tier 1/2/3 ownership and WASM boundaries
+- `reference/standards/README.md` — the state catalogs and their counts
+- `docs/math-capabilities.md` — proof map and capability counts
 - `docs/math-delegation/k8-pack-gaps.md` — Florida K-8 evidence, including reader-judged cases
 
 ## Scope
 
-Catalogs now present:
+Catalogs installed in `reference/standards/` (verified directly against
+`reference/standards/*.json`, `standards.checked_index`,
+`standards.status_summary`, and `verification_matrix.build`):
 
-| Framework | K-8 content | Extra entries |
-| --- | --- | --- |
-| `us-ca.ccssm-2013` | 289 standards | 9 practices (MP.1–MP.8, MP.3.1) |
-| `us-ma.frameworks-math-2017` | 330 standards, plus 13 Pre-K | 8 practices (MP.1–MP.8) |
-| `us-tx.teks-math-2025` | 449 entries from the 2012 K-8 TEKS and 198 entries from the 2025 Middle School Advanced Mathematics courses | 84 process-standard entries (catalog kind `practice`) and 62 personal-financial-literacy entries across the K-8 levels |
+| Framework | Edition | `text_on_pages` | Catalog composition | Matrix rows | Current status note |
+| --- | --- | --- | --- | --- | --- |
+| `us-fl.best-math-2025` | `2025` | `true` | 1,126 citable (635 benchmarks: 298 K-8 + 337 HS; 484 access points; 7 MTR practices) | 635 | All 635 routed/supported: 454 reviewed/demonstrated (298 K-8 + 156 HS; `problem_form_verified=454`, 0 diagnostics) + 181 HS planning-only (`unreviewed=181`); JSON review + empty v2 attestations (`automated_reviewed=0`, `human_reviewed=0`) |
+| `us-fl.early-learning-math-2017` | `2017` | `true` | 23 citable Pre-K standards (4yo to K) | 23 | 23 routed (20 supported); all 23 reviewed/demonstrated as `rubric_only` (92 open tasks, `problem_form_verified=23`, 0 proof-linked/executed/graded, `human_reviewed=0`) |
+| `us-ca.ccssm-2013` | `2013` | `false` | 507 citable (498 standards: 289 single-grade K-8 + 124 spanning 7-12/8-12 + 85 HS; 9 practices `MP.1`–`MP.8`, `MP.3.1`) | 498 | 23 routed (20 supported); 13 reviewed/demonstrated (`automated_reviewed=13`, `human_reviewed=0`; 58/58 curated automated findings backed by `curation.json`) + 1 quarantined (`7.SP.2`) |
+| `us-ma.frameworks-math-2017` | `2017` | `false` | 823 citable (815 standards: 13 Pre-K + 330 K-8 + 472 HS course; 8 practices `MP.1`–`MP.8`) | 815 | 23 routed (19 supported); 10 reviewed/demonstrated (`automated_reviewed=10`, `human_reviewed=0`; 37/37 curated automated findings, 0 missing) |
+| `us-tx.teks-math-2025` | `2025` | `true` | 1,096 citable (949 standards: 386 K-8 core + 177 2025 MS Adv Math + 386 HS; 147 practices: 84 K-8 incl. 62 PFL entries across K-8/money management + 63 HS) | 949 | 27 routed (22 supported); 18 reviewed/demonstrated (`automated_reviewed=18`, `human_reviewed=0`; 78/78 curated automated findings, 0 missing) |
 
-The engine already has broad K-8 arithmetic, fraction, geometry, measurement,
-probability, and linear-algebra helpers. The 84-capability map reports 64 proved
-capabilities and 298 of 298 Florida K-8 benchmarks with reviewed examples. The
-items below are the gaps exposed by the California, Massachusetts, and Texas K-8
-content, not a rewrite of existing capability types.
+Note: Representative reviewed packs and matrix cases verify engine paths and
+evidence plumbing, NOT full-catalog completion. Unreviewed standards stay
+explicitly classified as `unreviewed`, planning-only records earn zero
+demonstrated/executed/graded/proof-linked credit, and quarantined records earn
+zero demonstrated/executed/graded/proof-linked/reviewed credit.
+
+### Live evidence metrics (all 5 frameworks)
+
+Exact outputs from `standards.status_summary(standards.checked_index(framework=...))`:
+
+| Metric | `us-fl.best-math-2025` | `us-fl.early-learning-math-2017` | `us-ca.ccssm-2013` | `us-ma.frameworks-math-2017` | `us-tx.teks-math-2025` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `citable` | 1,126 | 23 | 507 | 823 | 1,096 |
+| `entries` (audited rows) | 635 | 23 | 507 | 823 | 1,096 |
+| `standards` | 635 | 23 | 498 | 815 | 949 |
+| `practices` | 0 | 0 | 9 | 8 | 147 |
+| `routed` | 635 | 23 | 23 | 23 | 27 |
+| `unrouted` | 0 | 0 | 484 | 800 | 1,069 |
+| `supported` | 635 | 20 | 20 | 19 | 22 |
+| `planned` | 181 | 0 | 0 | 0 | 0 |
+| `quarantined` | 0 | 0 | 1 | 0 | 0 |
+| `reviewed` | 454 | 23 | 13 | 10 | 18 |
+| `unreviewed` | 181 | 0 | 494 | 813 | 1,078 |
+| `demonstrated` | 454 | 23 | 13 | 10 | 18 |
+| `partial` | 309 | 0 | 12 | 8 | 15 |
+| `executed` | 394 | 0 | 12 | 8 | 15 |
+| `graded` (`KIT_ANSWER_BOX=0`) | 0 | 0 | 0 | 0 | 0 |
+| `graded` (`KIT_ANSWER_BOX=1`) | 394 | 0 | 12 | 8 | 15 |
+| `proof_linked` (`exercised_proofs`) | 394 | 0 | 12 | 7 | 13 |
+| `checked_unproved` | 0 | 0 | 0 | 1 | 2 |
+| `rubric_only` | 60 | 23 | 1 | 2 | 3 |
+| `rubric_defined` | 362 | 23 | 12 | 7 | 17 |
+| `automated_reviewed` (finding recorded, quotes match, pending human) | 0 | 0 | 13 | 10 | 18 |
+| `pending_human_review` (demonstrated awaiting human) | 454 | 23 | 13 | 10 | 18 |
+| `human_reviewed` (verified human attestations) | 0 | 0 | 0 | 0 | 0 |
+| `stale_reviews` | 0 | 0 | 0 | 0 | 0 |
+| `problem_form_verified` (of `demonstrated`) | 454 | 23 | 13 | 10 | 18 |
+| `requested_form_verified` (`box=0` / `box=1`) | 0 / 69 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `form_verified` (`box=0` / `box=1`) | 0 / 69 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+`rubric_defined` tracks rubric presence only (NOT human sign-off). BOTH `automated_reviewed` and `human_reviewed` require
+`contract.REQUIRED_VERIFIED_ASPECTS` (`prompt_matches_action`,
+`form_matches_prompt`, plus `rubric_criteria` on open tasks), structured
+per-task `finding` record(s) bound 1-to-1 to the task's mapped actions (`action`,
+`prompt_quote` verified against the task prompt, `rubric_quote` on open tasks,
+`verdict="match"`, no `mismatch`), and an evidence source (`evidence_source`
+or `provenance`). Single-action tasks accept `finding` as one object (or a
+1-element list); multi-action tasks require `finding` to be a list with
+exactly one matching finding per mapped action (all-or-nothing: duplicates,
+missing slots, and unmapped actions stay `pending` with a concise reason in
+`attestation_detail`/`pending_reasons`). Unmapped open matrix rows fail closed to
+`pending` with reason `"no mapped actions to bind finding"`;
+semantics-mapped matrix rows bind to `semantics.action`. Quote-matching limits: checks match
+whitespace/case-normalized pack text with `{given.*}` substituted; they do not
+prove human judgment or match rendered `{kept.*}` values or typeset Unicode
+math (such as `n²` for `\(n^2\)`). `human_reviewed` additionally requires
+`reviewer_kind="human"`, `decision="approved"`, an explicitly registered
+reviewer name in top-level `"reviewers"` (blocking machine/AI/gate/test-runner
+IDs), a valid `reviewed_at` date, and binding to BOTH exact task `content_hash`
+AND exact catalog/review `requirement_hash`.
+All 173 CA/MA/TX automated records (`58` CA, `37` MA, `78` TX; backed by
+`tools/standard_audit/frameworks/curation.json`) carry per-task `finding` and
+`evidence_source` entries: **173** automated `match` (`CA 58/58` -> `13/13`
+codes, `MA 37/37` -> `10/10` codes, `TX 78/78` -> `18/18` codes), **0**
+mismatch pending, **0** missing live tasks, `human_reviewed=0`, and
+`stale_reviews=0` across all 5 frameworks. `graded` is derived strictly from recorded positive
+(`answer` + `also` accepted) and non-empty negative (`traps`/`avoid` refused,
+plus wrong-form exclusion when requested) response checks for every credited
+task — never from `executed and answer_box` — so all `394` executed FL
+worksheet packs (`277` K-8 + `117` HS, including the 5 migrated linear/roots
+packs `MA.7.AR.2.1`–`MA.8.AR.2.3`) report `graded=True` when
+`KIT_ANSWER_BOX=1` and `graded=False` when `KIT_ANSWER_BOX=0`.
+`us-fl.best-math-2025` uses `us-fl.best-math-2025.review.json` with an empty
+v2 `us-fl.best-math-2025.attestations.json` skeleton (`decisions: {}`; zero
+fabricated automated or human reviews). CA `4.MD.3` `missing-width` and MA `4.MD.A.3`
+`rect-missing-width` are open teacher-rubric tasks with no equation giveaway
+and no generic multiplication or tautological `polygon.area` proof credit,
+guarded in production by mandatory `action_specs` (A1), restricted
+`validate_units` 1D-vs-2D exemptions, and tautological sentinel-branch `IfExpr`
+detection (A2).
+
+Exact outputs from `verification_matrix.build(framework=...)` (identical counts
+in both `KIT_ANSWER_BOX=0` and `KIT_ANSWER_BOX=1`):
+
+| Matrix metric | `us-fl.best-math-2025` | `us-fl.early-learning-math-2017` | `us-ca.ccssm-2013` | `us-ma.frameworks-math-2017` | `us-tx.teks-math-2025` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `rows` | 635 | 23 | 498 | 815 | 949 |
+| `cases` | 0 | 0 | 47 | 29 | 50 |
+| `alignmentSummary.aligned` | 0 | 0 | 37 | 24 | 33 |
+| `alignmentSummary.structured` | 0 | 0 | 37 | 24 | 33 |
+| `alignmentSummary.human_reviewed` | 0 | 0 | 0 | 0 | 0 |
+| `alignmentSummary.rubric` | 0 | 0 | 10 | 5 | 17 |
+| `alignmentSummary.unverified` | 0 | 0 | 0 | 0 | 0 |
+| `alignmentSummary.failed` | 0 | 0 | 0 | 0 | 0 |
+| `controls` | 199 | 199 | 199 | 199 | 199 |
+| `notApplicable` (`na` records) | 0 | 0 | 2 | 2 | 2 |
+| `case_failures` (`box=0` / `box=1`) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `mismatches` (`box=0` / `box=1`) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+### Generalized evidence architecture
+
+The standards audit pipeline is now data-driven and framework-neutral:
+
+- **Data-driven discovery (`tools/standard_audit/discovery.py` + `tools/standard_audit/frameworks/*.manifest.json`):**
+  Resolves routes, review JSON, attestations, packs, verification matrices, and
+  applicability files purely from manifests and catalog IDs (including
+  collision-safe path resolution and `KIT_DATA_ROOT` isolation). Florida's legacy
+  layout is expressed via `us-fl.best-math-2025.manifest.json`, and
+  `us-fl.early-learning-math-2017` now carries a manifest, routes, and 23
+  landed `rubric_only` packs (92 open tasks, 0 proof/automated/human credit;
+  zero-manifest discovery remains supported).
+- **Structured task contract & dual-bound attestations (`tools/standard_audit/contract.py` + `*.attestations.json`):**
+  Contract version 2 strictly separates (1) catalog requirements
+  (`CatalogRequirement`), (2) authored tasks (`AuthoredTask`), and
+  (3) independent evidence derived from loaded tasks, executed Rust reports,
+  mechanical validators, and reviewer attestations (`ATTESTATION_SCHEMA_VERSION=2`)
+  bound to BOTH exact semantic `content_hash` AND exact catalog/review
+  `requirement_hash` (so edits to either the task OR the catalog/review/route
+  invalidate prior sign-off). Automated records (`reviewer_kind="automated"`)
+  and pending records (`decision="pending_human"`) are explicitly distinguished
+  from verified human sign-off (`reviewer_kind="human"`, `decision="approved"`),
+  and generated/bot/audit/AI/self claims of human approval are refused.
+  `rubric_defined` never counts as completed human review;
+  `evidence_kind="quarantined"` is fail-closed and cannot bind capabilities or
+  claim demonstrated/reviewed credit.
+- **Shared structured matrix semantics & reusable production validators (`semantics.py`, `dsl_ast.py`, `actions.py`, `validators.py`):**
+  - `tools/standard_audit/semantics.py` connects the student-visible prompt
+    (across `en`, `es`, `fr` with arbitrary names/numbers/codes), literal
+    operands, live DSL AST (accepting canonical helpers and mathematically
+    equivalent ASTs without evaluating math in Python), mathematical action,
+    form, and standard. Free text without structured semantics or verified
+    human review never earns automatic alignment credit (`alignment="unverified"`
+    on unreviewed rows; hard failure on reviewed rows with `action_specs`).
+  - `tools/standard_audit/dsl_ast.py` parses Teacher Kit's DSL grammar into an
+    explicit AST with backward dataflow from returned expressions and live
+    `keep(...)` bindings (zero mathematical evaluation in Python).
+  - `tools/standard_audit/actions.py` maintains the canonical mathematical
+    action registry, derives actions directly from live DSL ASTs and executed
+    Rust reports, maps proved solver-certificate paths (`SOLVER_PATHS`) for
+    `isolate(...)` and `power_roots(...)` pack checks, and builds
+    `CHECKER_TO_CLAIMS` directly from `rust_proof.verify.CLAIMS`.
+  - `tools/standard_audit/validators.py` runs shared, framework-neutral guards
+    (catalog headers, dead/disguised unused computations, prompt↔operand
+    grounding, task form structure identically enforced for every framework
+    with zero Florida exemption, units, geometry, and attestations) across
+    packs, matrix rows, and exports.
+- **Separated `static_proofs` vs `exercised_proofs` & recorded `graded`:**
+  `capabilities.py` attaches `static_proofs` (Lean claims implied by a row's
+  static capability dependencies), while `examples.py` and `standards.py`
+  populate `exercised_proofs` exclusively from Lean claims actually executed in
+  live Rust engine reports (including solver-certificate paths from `isolate`
+  and `power_roots` calls whose statement is printed and live, excluding
+  unexecuted negative claims). `proof_linked`
+  counts only standards with non-empty `exercised_proofs`. `graded` counts only
+  standards whose credited tasks all have recorded passing positive checks AND
+  recorded passing non-empty negative checks.
+
+### Florida (`us-fl.best-math-2025`) evidence-path inventory
+
+- **635 benchmarks total** (`1,126` citable entries including `484` access
+  points and `7` MTR practices):
+  - **454 demonstrated (`298` K-8 + `156` HS):**
+    - **394 proof-linked worksheet packs** (`evidence_kind="proof_linked"`,
+      `277` K-8 + `117` HS; all `394` `graded=True` when `KIT_ANSWER_BOX=1` via
+      recorded positive + negative `responses.tsv` checks; `0` legacy generated
+      lessons remain in the audit after migrating `MA.7.AR.2.1`–`MA.8.AR.2.3`
+      to worksheet packs backed by solver certificates from
+      `example_report.mjs`).
+    - **60 rubric-only worksheet packs** (`evidence_kind="rubric_only"`: `21`
+      K-8 + `39` HS — `MA.912.GR.2.5`, `MA.912.GR.1.1`, `MA.912.GR.1.3`,
+      `MA.912.GR.1.4`, and `MA.912.GR.1.5` marked `coverage="partial"`, and
+      `MA.912.F.2.1`, `.2.2`, `.2.4`, `.2.5`, `MA.912.F.3.1`-`.3.5`,
+      `MA.912.T.2.1`-`.2.5`, `MA.912.T.3.1`-`.3.3` and `MA.912.T.4.1`-`.4.7`,
+      `MA.912.FL.2.1`-`.2.3`,
+      `MA.912.FL.3.4`, `.3.5`, `.3.9`, `.3.10`, `.3.12`,
+      `MA.912.FL.4.4`, `MA.912.FL.4.5` marked
+      `coverage="rubric_only"`, all with 0 automatic proof credit and 0 human approval):
+      `MA.K.M.1.1`, `MA.K.M.1.3`, `MA.K.GR.1.3`, `MA.K.GR.1.5`, `MA.1.GR.1.2`,
+      `MA.2.DP.1.1`, `MA.3.GR.1.3`, `MA.4.NSO.1.1`, `MA.5.AR.2.1`,
+      `MA.5.AR.3.2`, `MA.5.GR.4.1`, `MA.5.GR.4.2`, `MA.6.AR.1.2`, `MA.6.DP.1.1`,
+      `MA.6.DP.1.3`, `MA.7.AR.4.3`, `MA.7.GR.2.1`, `MA.7.GR.2.2`,
+      `MA.8.AR.3.4`, `MA.8.DP.1.1`, `MA.8.DP.1.3`, `MA.912.GR.2.5`,
+      `MA.912.GR.1.1`, `MA.912.GR.1.3`, `MA.912.GR.1.4`, `MA.912.GR.1.5`,
+      `MA.912.F.2.1`, `MA.912.F.2.2`, `MA.912.F.2.4`, `MA.912.F.2.5`,
+      `MA.912.F.3.1`, `MA.912.F.3.2`, `MA.912.F.3.3`, `MA.912.F.3.4`, `MA.912.F.3.5`,
+      `MA.912.T.2.1`, `MA.912.T.2.2`, `MA.912.T.2.3`, `MA.912.T.2.4`, `MA.912.T.2.5`,
+      `MA.912.T.3.1`, `MA.912.T.3.2`, `MA.912.T.3.3`, `MA.912.T.4.1`, `MA.912.T.4.2`,
+      `MA.912.T.4.3`, `MA.912.T.4.4`, `MA.912.T.4.5`, `MA.912.T.4.6`, `MA.912.T.4.7`,
+      `MA.912.FL.2.1`, `MA.912.FL.2.2`, `MA.912.FL.2.3`,
+      `MA.912.FL.3.4`, `MA.912.FL.3.5`, `MA.912.FL.3.9`, `MA.912.FL.3.10`,
+      `MA.912.FL.3.12`,
+      `MA.912.FL.4.4`, `MA.912.FL.4.5`.
+  - **181 high school planning-only records** (`evidence_kind="planning"`):
+    routed and supported for planning only (`reviewed=False`, `unreviewed=181`);
+    zero demonstrated, executed, graded, or proof-linked credit.
+- **Matrix breakdown:** `0` cases across `635` rows (63 legacy free-text
+  top-level `tests/verification/*.tsv` files and 8 `tests/applicability/*.tsv`
+  files removed; `199` shared controls, `0` N/A records, `0` case failures, `0` mismatches in both `box=0` and
+  `box=1`; `alignmentSummary`: `aligned=0`, `structured=0`, `human_reviewed=0`,
+  `rubric=0`, `unverified=0`, `failed=0`):
+  - `direct`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
+  - `missing`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
+  - `backwards`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
+  - `compare`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
+  - `mistake`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
+  - `always`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
+  - `cases`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
+  - `most`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
+  - `pattern`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
+- **Human attestation status:** `human_reviewed=0`, `automated_reviewed=0`,
+  `pending_human_review=454`, `stale_reviews=0` (`us-fl.best-math-2025` carries
+  an empty v2 `attestations.json` skeleton; `rubric_defined=362` reflects defined rubrics only).
+- **Pack form verification (uniform fail-closed rules, zero Florida
+  exemption):** **`454` of `454` demonstrated records (`298` K-8 + `156` HS) are
+  `problem_form_verified=True` (`0` `form_diagnostics`)** under the exact same
+  strict `validate_problem_form` rules enforced on CA, MA, and TX
+  (`requested_form_verified=69` / `form_verified=69` in `KIT_ANSWER_BOX=1`, `0`
+  in `KIT_ANSWER_BOX=0`). All 112 previously
+  recorded diagnostics across 96 legacy K-8 packs were audited and resolved:
+  40 were validator blind spots fixed cleanly in `dsl_ast.py`/`validators.py`
+  (LaTeX fraction/exponent normalization, `Ratio.simplest()`, `solve_linear`,
+  `unit_rate`, algebraic unknown equations, smaller-to-larger unit scaling, and
+  concrete error phrasing), and 72 were genuine pack errors across 65 packs
+  repaired individually (12 authentic `compare`/`missing`/`backwards` rewrites
+  plus 2 authoring bug fixes with updated `responses.tsv`, 7 non-direct form
+  corrections, and 46 packs verified to retain `>= 3` distinct forms with
+  cleaned prompt wordings).
 
 ## Gap register
 
 | ID | Priority | Area | Affects | Status |
 | --- | --- | --- | --- | --- |
 | K8-01 | Blocker | Standards citations, grades, labels, and generated lessons | CA, MA, TX | Closed |
-| K8-02 | High | Texas personal financial literacy | TX | Open |
-| K8-03 | High | Statistics spread, quartiles, and proofs | CA, MA, TX | Open |
-| K8-04 | High | Random sampling and simulation | CA, MA, TX | Open |
-| K8-05 | High | Curved measurement and surface areas | CA, MA, TX | Open |
-| K8-06 | High | Grade-8 advanced algebra and generated lessons | TX (2025 courses); part of CA/MA | Open |
-| K8-07 | Medium | Practices, process standards, and Pre-K rubric path | CA, MA, TX | Partly done: kinds and levels; rubric path open |
-| K8-08 | Medium | Two-way tables, scatter plots, correlation, compound events | CA, MA, TX | Open |
-| K8-09 | Blocker for coverage claims | CA/MA/TX routes and reviewed evidence | CA, MA, TX | Open |
-| K8-10 | Medium | Unproved K-8-relevant capabilities | TX, CA, MA | Open |
+| K8-02 | High | Texas personal financial literacy | TX | Partial: simple/compound interest proved & runtime-enforced, register balance & qualitative rubric landed; loans/savings/budgets & full TX review open |
+| K8-03 | High | Statistics spread, quartiles, and proofs | CA, MA, TX | Partial: MAD & exclusive/inclusive quartiles proved (`check_mad`, `check_quartiles`) and pack-level `quartiles` recorded in HTML; mode/outlier/whisker proofs & full review open |
+| K8-04 | High | Random sampling and simulation | CA, MA, TX | Partial: deterministic SplitMix64 `sample`/`simulate` with native/WASM bit parity + proved `sample_inference` landed; PRNG distribution tested (not Lean-proved), full review open |
+| K8-05 | High | Curved measurement and surface areas | CA, MA, TX | Partial: exact-π circle & cylinder/cone/sphere volume/SA helpers + Lean proofs (`check_circle_measure`, `check_cylinder_measure`, `check_cone_volume_pi`, `check_sphere_measure`) & rendered solid figures landed; general prism/pyramid/net SA helpers open |
+| K8-06 | High | Grade-8 advanced algebra and generated lessons | TX (2025 courses); part of CA/MA | Partial: TX 2025 `§111.31(d)` routes & representative packs verified, `isolate`/`power_roots` lessons verified citation-neutral; new generated-lesson templates & `nonlinear`/`transform.function`/`compose`/`.r()` proofs open |
+| K8-07 | Medium | Practices, process standards, and Pre-K rubric path | CA, MA, TX | Partial: audited `rubric_only` evidence path enforced fail-closed (`linked=[]`, `examples={}`, observable `look_for`) with CA/MA/TX practice, Pre-K, and qualitative packs; remaining entries await review |
+| K8-08 | Medium | Two-way tables, scatter plots, correlation, compound events | CA, MA, TX | Partial: `TwoWay` helper + proved `check_two_way_cell` & degenerate guards, scatter `plane` + `Data.line()`/`.r()`, and compound-event packs landed; `.r()` & general sample-space proofs open |
+| K8-09 | Blocker for coverage claims | CA/MA/TX routes and reviewed evidence | CA, MA, TX | Partial: framework-neutral evidence, matrix, map, and export pipeline landed & tested (FL baseline preserved); full per-standard CA/MA/TX catalog review remains open |
+| K8-10 | Medium | Unproved K-8-relevant capabilities | TX, CA, MA | Partial: `finance` promoted to runtime-enforced (**64/64 proved capabilities live**, 0 standalone-only; 152 Lean claims / 48 controls); 20 unproved capabilities remain explicitly unproved |
 
 ### K8-01. Standards citations, grades, labels, and generated lessons
 
 **Status: closed.** Phase 1 (`920064b`) added the catalog loader, `[cite]` by
 framework and code, resolved citation records, `levels`/`course` checks, and
 catalog headings and links. Phase 2 (`e628e19`) made generated lessons the same
-for any standard or none: `math.benchmark` is a citation and the engine reads no
-code. Phase 3 wrote every sample in format version 2. A CA-only, MA-only, TX-only
-and a made-up framework's pack, page and plan are tested
-(`tests/test_standards_catalogs.py`); `PK` (Massachusetts `PK.CC.A.1`) and `HS`
-grades validate, and a high school course entry has no grade held against it. The
-one-step equation is admitted (`x + 3 = 7` gets a generated lesson). The record of
-the state before is kept below.
-
-**State before.**
-
-- `src/pack_file.py` accepts only Florida B.E.S.T. codes in `benchmarks`, Florida
-  MTR codes in `practices`, and at most six free-text `[[standard]]` entries. It
-  has no loader for the three new catalogs.
-- `src/lookup.py`, `grade_and_benchmarks`, `schema()`, headings, source links, and
-  chapter/book coverage are Florida-only.
-- `grade` handling assumes `PK`, `K`, `1–8`, `912`. The new catalogs use levels and
-  courses such as `Model Algebra I (Traditional Pathway)` and `Algebra I`.
-- `math-engine-schema/src/linear.rs` and `power.rs` enforce Florida codes. The
-  generated-lesson path rejects one-step equations because their derived code is
-  `None`, and a pack cannot cite a CA/MA/TX standard inside `math.benchmark`.
-- `src/pack_file.py` `schema()` hard-codes Florida codes and `en`/`es`.
-
-**Work.**
-
-- Implement Phase 1 of `docs/standards-language-design.md`: catalog loading,
-  framework-scoped `[cite]`, resolved citation records, `levels`/`course` data,
-  catalog headings and links, and fail-closed unknown framework/code errors.
-- Remove Florida benchmark gating from generated lessons. Admission should depend
-  on mathematical support, not a state code. Move graph/prompt requirements to
-  reviewed alignment rules or explicit lesson settings.
-- Add `PK`, `HS`, and course-aware grade checks.
-
-**Done when:** a CA-only, MA-only, or TX-only pack validates, renders its framework
-heading and source links, and its `math.operation = "isolate"` works with no
-Florida benchmark. Existing Florida packs are unchanged.
+for any standard or none: citations live in `[cite]` and never reach the engine,
+and `math.benchmark` is refused. Phase 3 wrote every sample in format version 2. Verified by
+`tests/test_standards_catalogs.py` and `tests/test_k8_capabilities.py`.
 
 ### K8-02. Texas personal financial literacy
 
-**Affects:** 62 K-8 entries in `us-tx.teks-math-2025`, including the 2012 TEKS and
-the 2025 Middle School Advanced Mathematics courses.
+**Status: partial (core engine primitives proved & runtime-enforced; broader
+finance helpers & full TX catalog review open).**
 
-**Current state.**
+**Landed:**
 
-- `money`, `coin`, `Amount`, percent arithmetic, and `show_as = "money"` cover
-  coins, change, tax-rate arithmetic, and money formatting.
-- `school/series.rs` contains proved `check_simple_interest` and
-  `check_compound_interest`, but no DSL helper exposes them.
-- `finance` is listed as `STANDALONE_LIBRARY` in
-  `tools/standard_audit/capabilities.py` and has no runtime caller or K-8 route.
-- Compound interest is written today with the general language and no helper:
-  `1000 * (1 + F(5, 100)) ^ 3`, a different rate each year with
-  `prod(map(...))`, the first year past a goal with `filter`
-  (`rust/crates/math-engine-dsl/tests/expressiveness.rs`). Exposing the proved
-  checkers is a matter of routing these through them, not of a new function.
-- No helper or capability covers loan amortization or total credit cost, periodic
-  savings plans, budgets, check registers, net-worth statements, or college savings
-  calculations.
+- `rust/crates/math-engine-core/src/stats.rs`: `simple_interest`,
+  `compound_interest` (backed by Lean-proved `school::series::check_simple_interest`
+  and `check_compound_interest`), and `register_balance`.
+- `rust/crates/math-engine-dsl/src/{builtins,eval}.rs` and `src/pack_file.py`:
+  DSL helpers `simple_interest(p, r, t)`, `compound_interest(p, r, t)` /
+  `compound_interest(p, r, n, t)`, and `register_balance(opening, txs)` (pairable
+  with `money(...)` for proved `check_money_cents`).
+- `tools/standard_audit/capabilities.py`: `finance` promoted out of
+  `STANDALONE_LIBRARY` (now empty: **64/64 proved capabilities are
+  runtime-enforced**).
+- Representative TX packs & evidence:
+  `tests/fixtures/frameworks/tx/tx_111_27_b_13_E.toml` (simple & compound
+  interest), `tests/fixtures/frameworks/tx/tx_111_26_b_14_C.toml` (check
+  register), `tests/fixtures/frameworks/tx/tx_111_28_b_12_E.toml` (qualitative
+  payment methods rubric-only), `tests/verification/tx/k8.tsv`, and
+  `tests/test_k8_capabilities.py`.
 
-**Representative expectations.**
+**Remaining limits:**
 
-- `§111.27(b)(13)(E)` and `§111.28(b)(12)(D)`: calculate and compare simple and
-  compound interest.
-- `§111.28(b)(12)(A)–(B)`: compare interest rate and loan length, and total loan
-  repayment cost.
-- `§111.26(b)(14)(C)`: balance a check register.
-- `§111.27(b)(13)(B)–(C)`: budget categories and percentages, net-worth statement.
-- `§111.28(b)(12)(G)` and equivalents: college cost and periodic savings plan.
-
-Many other financial entries are qualitative (`identify`, `explain`, `compare`) and
-belong in rubric evidence.
-
-**Work.**
-
-- Expose `simpleInterest` and `compoundInterest` helpers backed by the proved
-  `check_simple_interest` and `check_compound_interest` checkers, and make `finance`
-  runtime-enforced.
-- Add helper/proof plans for loan repayment and periodic savings growth. Decide
-  whether budget/ledger/net-worth tasks need named helpers or plain arithmetic plus
-  table checks.
-- Add K-8 `finance` routes and reviewed examples after the helpers exist.
-
-**Done when:** the computational TX K-8 finance expectations can be checked by the
-DSL with proved claims, and qualitative entries have a rubric classification.
+- No dedicated helper or Lean proof yet for loan amortization / total credit
+  repayment (`§111.28(b)(12)(A)–(B)`), periodic savings plans
+  (`§111.28(b)(12)(G)`), or structured budget/net-worth statements
+  (`§111.27(b)(13)(B)–(C)`).
+- Only representative TX financial standards are reviewed; the remaining TX
+  personal-financial-literacy entries remain `unreviewed`.
 
 ### K8-03. Statistics spread, quartiles, and proofs
 
-**Affects:** CA `6.SP.5.c`, MA `6.SP.B.5.c`, TX `§111.26(b)(12)(C)` and
-`§111.28(b)(11)(B)`, plus box-plot standards.
+**Status: partial (MAD and explicit exclusive/inclusive quartiles proved and
+recorded in HTML; mode/outlier/whisker proofs open).**
 
-**Current state.**
+**Landed:**
 
-- `Data(list).mad()`, `.q1()`, `.q3()`, `.iqr()`, `.five()`, `.outliers()`,
-  `.whiskers()`, and `.mode()` exist in `rust/crates/math-engine-dsl/src/data.rs`.
-- The `summary` capability proves only `check_mean`, `check_sorted_median`, and
-  `check_variance`. No proved checker is bound for MAD, quartiles, IQR, outlier
-  rules, whiskers, or mode.
-- `stats::quartiles` in `math-engine-core/src/stats.rs` uses the exclusive split and
-  has no `certified!` call. `Data.q1("inclusive")` accepts the other method, but
-  there is no pack-level convention setting or artifact record.
-- The box-plot validator accepts either quartile method. Florida's review leaves
-  some box-plot reading to a reader.
+- `rust/crates/math-engine-core/src/school/stats.rs` & `rust/crates/math-engine-core/src/stats.rs`:
+  additive Lean-proved checkers `check_mad` and `check_quartiles` (supporting
+  both exclusive and inclusive halves), wired into `stats::mad` and
+  `stats::quartiles_with_mode`.
+- `tools/standard_audit/rust_proof/{Stats,Claims,Challenge,Proved}.lean` &
+  `verify.py`: Lean claims 146–147 (`checked mad`, `checked quartiles`) with
+  mutation control 44.
+- Pack-level `quartiles = "exclusive" | "inclusive"` validated in Python
+  (`src/pack_file.py`) and Rust (`rust/crates/math-engine-schema/src/{types,verify}.rs`),
+  propagated via thread-local `in_quartiles` in `math-engine-dsl`, and recorded
+  in `kit-page` JSON in `src/build_page.py` when declared.
+- DSL helpers `mad(xs)`, `quartiles(xs[, mode])`, and `Data.mad()`/`.q1()`/`.q3()`/`.iqr()`/`.five()`.
+- Representative packs & tests: `tests/fixtures/frameworks/ca/6.SP.5.c.toml`,
+  `tests/fixtures/frameworks/tx/tx_111_28_b_11_B.toml`,
+  `tests/verification/{ca,ma,tx}/k8.tsv`, and `tests/test_k8_capabilities.py`.
 
-**Work.**
+**Remaining limits:**
 
-- Add proved checkers and capability claims for MAD, quartiles/IQR, outlier and
-  whisker rules, and mode. The quartile claim should cover the method used.
-- Add an explicit conventional choice for quartile method and record it in the
-  built page.
-- Decide whether reading values from a plotted box plot remains rubric-only.
-
-**Done when:** a check of MAD, IQR, box-plot values, outliers, or mode earns a
-specific proved claim and states its quartile convention.
+- Mode, IQR outlier fences (`1.5 * IQR`), and whisker selection are computed in
+  Rust and tested, but do not yet have dedicated Lean proof claims.
+- Reading approximate values off a plotted box plot remains rubric-judged.
 
 ### K8-04. Random sampling and simulation
 
-**Affects:** CA `7.SP.1–7.SP.4`, `7.SP.7`, `7.SP.8`; MA `7.SP.A.2`,
-`7.SP.B.4`, `7.SP.C.7`, `7.SP.C.8`; TX `§111.27(b)(6)(B),(F)`,
-`§111.28(b)(11)(C)`.
+**Status: partial (bounded deterministic seeded helpers with native/WASM bit
+parity + proved `sample_inference` landed; PRNG distribution tested, not
+Lean-proved).**
 
-**Current state.**
+**Landed:**
 
-- `reference/math-engine.md` lists random numbers as something the DSL lacks.
-- The removed JavaScript checker had `random(seed)`. The Rust/DSL checker does not
-  provide it, and `docs/cutover-parity.md` lists a seeded helper as still open.
-- `sampling()` and `study()` describe a sample design. `sample_inference` checks a
-  result from given counts. Neither generates a random sample or runs a simulation.
+- `rust/crates/math-engine-core/src/stats.rs`: `sample_indices(pool_len, count, seed, replace)`
+  using portable SplitMix64 with unbiased rejection sampling, bounded `1..=10_000`
+  draws, producing bit-identical results across native 64-bit Rust and `wasm32`.
+- `rust/crates/math-engine-dsl/src/{builtins,eval}.rs` & `src/pack_file.py`:
+  DSL helpers `sample(pool, n, seed[, mode])` and `simulate(pool, trials, seed)`.
+- Existing Lean-proved `sample_inference` + `check_relative_freq` handle sample
+  proportion scaling and plausible intervals.
+- **Quarantined pack (`us-ca.ccssm-2013` `7.SP.2`):**
+  `tests/fixtures/frameworks/ca/7.SP.2.toml` remains deferred on disk and is
+  recorded in `tools/standard_audit/frameworks/us-ca.ccssm-2013.review.json` with
+  `evidence_kind="quarantined"` and `coverage="quarantined"`. It earns **0
+  demonstrated, 0 executed, 0 graded, 0 reviewed, and 0 proof-linked credit**
+  (`static_proofs=[]`, `exercised_proofs=[]`) because problem `seeded-sample-prop`
+  asks students for an exact SplitMix64 simulation proportion from a seed
+  without showing the realized draws; it stays quarantined until redesigned to
+  expose visible realized draws.
+- `tests/test_k8_capabilities.py` verifies exact native CLI == WASM draw parity
+  and fail-closed invalid-input bounds for the engine helpers independently of
+  `7.SP.2` coverage credit.
 
-**Work.**
+**Remaining limits:**
 
-- Add a deterministic seeded sampling/simulation helper with bounded work and a
-  recorded seed. It must produce the same results on every device.
-- Decide whether simulations are checked against a generated deterministic sample
-  or treated as rubric/open problems with fixed given data.
-- Add proved claims for whatever deterministic helper becomes part of a check.
-
-**Done when:** a K-8 sampling or simulation problem can use a bounded, reproducible
-engine helper or is explicitly rubric-only for a stated reason.
+- `sample` / `simulate` determinism, bounds, and native/WASM parity are tested,
+  not Lean-proved; statistical inference claims in packs must still execute
+  proved `sample_inference` / `relative_freq`.
+- Remaining CA/MA/TX sampling standards (`7.SP.1`, `7.SP.3–4`, `7.SP.7`, TX
+  `§111.27(b)(6)`, `§111.28(b)(11)(C)`) remain `unreviewed`.
 
 ### K8-05. Curved measurement and surface areas
 
-**Affects:** CA `7.G.4`, `7.G.6`, `8.G.9`; MA `7.G.B.4`, `7.G.B.6`, `8.G.C.9`;
-TX `§111.27(b)(8)(C)`, `§111.27(b)(9)(B),(D)`, `§111.28(b)(7)(A),(B)`.
+**Status: partial (circle and cylinder/cone/sphere volume & surface-area
+helpers proved and rendered; general prism/pyramid/composite net SA helpers
+open).**
 
-**Current state.**
+**Landed:**
 
-- The engine draws cylinders, cones, spheres, nets, and cuts, and computes π
-  arithmetic with exact values and `rounded`.
-- Proved helpers cover `prism_volume`, `pyramid_volume`, `box_surface_area`, and
-  polygon area/perimeter.
-- Capability scopes in `capabilities.tsv` explicitly exclude curved regions,
-  circumference with π, curved solids, and nets from proofs.
-- There is no named helper or proved checker for circle circumference/area,
-  cylinder/cone/sphere volume or surface area, or general prism/pyramid surface
-  area. Florida's K-8 review already notes “no cylinder surface area checker”
-  (`docs/math-delegation/k8-pack-gaps.md`).
-- A check of these is written today with the general language and no helper:
-  `PI * r ^ 2 * h`, `F(1, 3) * PI * r ^ 2 * h`, `sum(map(...))` for a composite
-  solid, exact in π and `rounded` where the problem asks
-  (`rust/crates/math-engine-dsl/tests/expressiveness.rs`). What is missing is a
-  proof claim for them, not a function.
+- `rust/crates/math-engine-core/src/school/mensuration.rs` & `geom.rs`:
+  additive Lean-proved checkers `check_circle_measure`, `check_cylinder_measure`,
+  `check_cone_volume_pi`, and `check_sphere_measure`, wired into exact-π
+  `circle_circumference`, `circle_area`, `cylinder_volume`,
+  `cylinder_surface_area`, `cone_volume`, `sphere_volume`, and
+  `sphere_surface_area`.
+- `tools/standard_audit/rust_proof/{Mensuration,Claims,Challenge,Proved}.lean` &
+  `verify.py`: Lean claims 149–152 with mutation controls 46–47.
+- DSL helpers registered in `math-engine-dsl` and `src/pack_file.py`, supporting
+  exact π answers and `rounded(..., step)` approximations, plus rendered `solid`
+  SVG diagrams with radius/height/unit labels.
+- Representative packs & tests: `tests/fixtures/frameworks/ca/7.G.4.toml`,
+  `tests/fixtures/frameworks/ca/8.G.9.toml`,
+  `tests/fixtures/frameworks/tx/tx_111_28_b_7_B.toml`,
+  `tests/verification/{ca,ma,tx}/k8.tsv`, and `tests/test_k8_capabilities.py`.
 
-**Work.**
+**Remaining limits:**
 
-- Add helpers and proved checkers for circle circumference and area.
-- Add helpers and proved checkers for cylinder, cone, and sphere volume and surface
-  area.
-- Add surface-area helpers for prisms, pyramids, and composite solids, including
-  net-based checks where practical.
-- Extend capability scopes when checkers are proved.
-
-**Done when:** curved and composite measurement expectations either have named
-proved helpers or are explicitly rubric-only.
+- Named proved surface-area helpers for general non-rectangular prisms,
+  pyramids, composite solids, and net-based decomposition remain open.
 
 ### K8-06. Grade-8 advanced algebra and generated lessons
 
-**Affects:** TX 2025 Middle School Advanced Mathematics (grades 6–8), especially
-`§111.31(d)`, plus grade-8 function/advanced work in CA and MA.
+**Status: partial (TX 2025 `§111.31(d)` routes & representative packs verified,
+generated-lesson citation neutrality verified; additional generated-lesson
+families & unproved algebra capabilities open).**
 
-**Current state.**
+**Landed:**
 
-- The check DSL supports many operations: `solve`, `solve_linear`, `P`, polynomial
-  helpers, `nthTerm`, `Equation.solvedFor`, `Data.line()`, `.r()`, and others.
-  `Equation.solvedFor` gives only the root above zero for a squared variable, so
-  use `solve` when both roots are needed. Sequence terms like `a_{n-1}` now read
-  as their own letter.
-- Generated lessons support only `isolate` (linear) and `power_roots` (square/cube
-  equations). There is no generated-lesson schema for general quadratic equations,
-  exponential functions, systems, polynomials, sequences, or literal equations.
-- Proof-scope gaps: non-integer rational powers are outside `power`; nonlinear
-  systems and quadratic inequalities are outside `nonlinear`; `transform.function`
-  and `compose` have no proof bindings; symbolic domain/range of quadratic and
-  exponential functions has no general helper; `.r()` has no proved correlation
-  claim.
-- Relevant 2025 Texas expectations include `§111.31(d)(5)` systems,
-  `(6)` quadratic functions and domain/range, `(7)` graphs and parent-function
-  transformations, `(8)` solving quadratic equations, `(9)` exponential functions,
-  `(10)–(11)` polynomials and rational exponents, and `(12)` sequences and literal
-  equations.
+- TX 2025 Middle School Advanced Mathematics (`§111.31(d)`) routes and reviewed
+  packs verified end-to-end with `KIT_ANSWER_BOX=1`:
+  `tx_111_31_d_4_A.toml` (rubric-only scatterplot construction and linear/non-linear/no-association
+  classification — downgraded from `association`), `tx_111_31_d_5_C.toml`
+  (proof-linked linear systems), `tx_111_31_d_8_A.toml` (proof-linked quadratics
+  via `P(...).roots()`/`solve` with partial method-step scope), and
+  `tx_111_31_d_12_E.toml` (engine-checked & graded unproved arithmetic/geometric
+  nth-term formula derivation via `nthTerm` — downgraded from `sequence` proof-link).
+- Verified in `tests/test_k8_capabilities.py` that generated lessons
+  (`isolate` and `power_roots`) execute identically with TX `§111.31(d)(8)(A)`,
+  CA `8.EE.7.b`, MA `8.EE.C.7.b`, or no citation.
 
-**Work.**
+**Remaining limits:**
 
-- Decide which of these need generated lessons versus worksheet packs.
-- Add generated-lesson operations or templates for the chosen families.
-- Add helpers and proved claims for function transformations, domain/range where
-  applicable, correlation, and the existing unproved capabilities that these
-  standards need.
-
-**Done when:** the grade-8 advanced Texas content is either checkable with proved
-claims or explicitly routed to worksheet/rubric evidence; generated-lesson limits
-are documented.
+- Generated lessons remain intentionally limited to `isolate` (linear equations/
+  inequalities) and `power_roots` (square/cube equations). Quadratics,
+  exponentials, systems, polynomials, sequences, and literal equations are
+  served via worksheet packs, not generated lessons.
+- Proof gaps remain for non-integer rational exponents, `nonlinear` systems /
+  quadratic inequalities, `transform.function`, `compose`, symbolic domain/range
+  of nonlinear functions, and correlation `.r()`.
 
 ### K8-07. Practices, process standards, and Pre-K rubric path
 
-**Affects:** CA MP.1–MP.8 and MP.3.1; MA MP.1–MP.8 and 13 Pre-K standards; TX's
-84 K-8 mathematical-process-standard entries.
+**Status: partial (rubric-only evidence path enforced fail-closed; full
+per-entry review across CA/MA/TX practices and Pre-K remains open).**
 
-**Current state.**
+**Landed:**
 
-- No answer checker can verify “explain”, “justify”, “construct”, “draw”, “model”,
-  or “use multiple representations”.
-- The engine already supports `open = true`, `look_for`, `work`, `hints`, figures,
-  and young-learner pictures. The missing piece is the alignment/audit
-  classification: these entries must be marked as practice or reader-judged
-  evidence, not engine capabilities.
-- MA Pre-K is held to its `PK` level now: a pre-K pack may cite `PK.CC.A.1`, and
-  a grade 4 pack citing it is refused.
-- Texas' mathematical process standards (84 K-8 entries, and 63 more in the high
-  school courses) are catalog kind `practice`, printed under "Texas mathematical
-  process standards"; a plan citing only them is refused, as one citing only
-  practices of any framework is.
+- `tools/standard_audit/{standards,examples}.py` and `tools/verification_matrix.py`:
+  explicit `rubric_only` classification separating `citable`, `routed`,
+  `reviewed`, `executed`, `graded`, `proof_linked`, and `rubric_only`. Practice
+  and process entries (`kind == "practice"`) and qualitative/Pre-K rubric
+  entries are refused if any review tries to bind capabilities or fabricate
+  automatic grades (`linked == []`, `examples == {}`).
+- Real rendered packs verified with observable `look_for` criteria and zero
+  Tier 1 grader/WASM leakage: `ca/MP.1.toml`, `ma/MP.3.toml`,
+  `ma/PK.CC.A.1.toml`, `tx/tx_111_26_b_1_A.toml`, and `tx/tx_111_28_b_12_E.toml`
+  (`tests/test_framework_evidence.py`, `tests/test_k8_capabilities.py`).
 
-**Work.**
+**Remaining limits:**
 
-- Done: practice/process kinds in the catalogs, and `PK` levels.
-- Add a reader-judged evidence path to the audit model.
-- Align Pre-K standards with existing early-learning pictures and open problems.
-- Ensure reports separate “citable”, “engine-checked”, and “reader-judged”.
-
-**Done when:** practices and process standards do not appear as unexplained
-uncovered capabilities, and Pre-K citations validate with a documented rubric path.
+- Remaining CA practices (`MP.2`–`MP.8`, `MP.3.1`), MA practices/Pre-K entries
+  (12 remaining Pre-K), and TX process standards (83 remaining K-8) remain
+  `unreviewed`.
 
 ### K8-08. Two-way tables, scatter plots, correlation, and compound events
 
-**Affects:** CA `7.SP.8`, `8.SP.1–8.SP.4`; MA `7.SP.C.8`, `8.SP.A.1–A.4`;
-TX `§111.27(b)(6)`, `§111.28(b)(5)(C)–(D)`, `(11)(A)`, `§111.31(d)(4)`.
+**Status: partial (`TwoWay` helper + Lean proof, scatter `plane` + regression,
+and compound-event packs landed; `.r()` and general sample-space proofs open).**
 
-**Current state.**
+**Landed:**
 
-- A two-way `table` figure exists, and `relative_freq` checks single-variable
-  frequencies. There is no helper for joint, marginal, or conditional relative
-  frequencies in a two-way table.
-- Scatter plots can be drawn as `plane` points; there is no dedicated scatter-plot
-  figure type.
-- `Data.line()` and `.r()` compute regression; the `association` proof binds slope,
-  intercept, and residuals, not correlation.
-- `Tree` builds chance trees, and `cond_prob`/independence are proved. General
-  compound-event/sample-space enumeration has no separate proof claim.
-- Joint, marginal and conditional relative frequencies of a two-way table are
-  written today with the general language and no helper: `sum(map(t, "row",
-  sum(row)))`, `t[0][0] / sum(t[0])`, a missing cell from `Equation(...).solvedFor`
-  (`rust/crates/math-engine-dsl/tests/expressiveness.rs`).
+- `rust/crates/math-engine-core/src/school/stats.rs` & `stats.rs`: additive
+  Lean-proved `check_two_way_cell` (claim 148, control 45) wired into
+  `TwoWayTable` (`joint`, `row_cond`, `col_cond`, `row_marginal`,
+  `col_marginal`), plus strict degenerate-input rejection (empty, ragged,
+  negative counts, zero totals, zero row/column conditioning denominators,
+  out-of-bounds indices).
+- `rust/crates/math-engine-dsl/src/{builtins,data,eval}.rs` & `src/pack_file.py`:
+  `TwoWay(rows)` constructor with `.rowTotals()`, `.colTotals()`, `.total()`,
+  `.joint(r,c)`, `.rowCond(r,c)`, `.colCond(r,c)`, `.rowMarginal(r)`,
+  `.colMarginal(c)`.
+- Representative packs & tests: `tests/fixtures/frameworks/ca/8.SP.4.toml`
+  (reading rendered `table` figure directly + two-way construction rubric),
+  `tests/fixtures/frameworks/ca/7.SP.8.a.toml` (Grade 7 compound-event
+  probability via `binomial_pmf` and `relative_freq`),
+  `tests/fixtures/frameworks/tx/tx_111_31_d_4_A.toml` (rubric-only scatterplot
+  construction and linear/non-linear/no-association plots),
+  `tests/verification/{ca,ma,tx}/k8.tsv`, `tests/test_k8_capabilities.py`, and
+  `tests/test_standards_alignment.py`.
 
-**Work.**
+**Remaining limits:**
 
-- Add helper/checker support for two-way table totals and relative frequencies.
-- Add or document a scatter plot representation and a proved correlation claim if
-  these are expected to be proof-linked.
-- Add proof claims for compound-event/sample-space enumeration if required.
-
-**Done when:** bivariate/categorical and compound-event standards have either named
-proved helpers or documented rubric treatment.
+- `Data.r()` computes exact/rationalized correlation but has no Lean proof claim
+  yet (`association` proves slope, intercept, and residuals).
+- General compound-event sample-space enumeration has no separate Lean proof
+  claim beyond `binomial_pmf`/`choose`/`cond_prob`.
 
 ### K8-09. CA/MA/TX routes and reviewed evidence
 
-**Affects:** every K-8 entry in the three new catalogs.
+**Status: partial (framework-neutral infrastructure landed & verified; full
+per-standard catalog review across CA, MA, and TX remains open).**
 
-**Current state.**
+**Landed:**
 
-- `tools/standard_audit/capability_routes.tsv` and `reviewed.py` are keyed to the
-  635 Florida benchmarks. There are no CA/MA/TX routes, requirements, or reviewed
-  example packs.
-- The catalogs load through `src/lookup.py`, and the audit's example reader
-  (`tools/standard_audit/examples.py`) reads what a pack cites in either format
-  version through it. The routes, the requirements, the standards map
-  (`src/build_map.py`, `web/map.js`) and the verification matrix still read
-  Florida's code grammar (parent benchmarks, strands, alignment): no other
-  catalog has parent codes or strands yet.
+- `tools/standard_audit/{discovery,contract,semantics,dsl_ast,actions,validators,standards,examples,capabilities,files}.py`,
+  `tools/verification_matrix.py`, `src/build_map.py`, `web/map.js`:
+  framework- and edition-scoped identity `(framework, code)` with data-driven
+  manifests and artifacts in `tools/standard_audit/frameworks/<fw>.{manifest.json,routes.tsv,review.json,attestations.json}`,
+  `tests/fixtures/frameworks/{fl-early-learning,ca,ma,tx}/`, `tests/verification/{ca,ma,tx}/`, and
+  `tests/applicability/{ca,ma,tx}/`.
+- Strict licensing & honesty invariants tested in `tests/test_framework_evidence.py`,
+  `tests/test_verification_matrix.py`, and `tests/test_codex_blockers.py`:
+  `text_on_pages=False` keeps CA and MA verbatim text off exported HTML/JSON/CSV;
+  reordered catalogs, duplicate codes across frameworks, bookmarks, missing
+  grades, and empty/reused exports all verified; Florida baseline (`454`
+  reviewed/demonstrated = `298` K-8 + `156` HS + `181` HS planning-only
+  `unreviewed`; `394` executed / `394` graded in `box=1` / `394` proof-linked / `60`
+  rubric-only; `partial=309`, `rubric_defined=362`; JSON review + empty v2
+  attestations skeleton, `human_reviewed=0`; `problem_form_verified=454` under
+  identical fail-closed rules with zero exemption) preserved cleanly.
 
-**Work.**
+**Remaining limits:**
 
-- After catalog loading and the needed capabilities exist, add routes from each
-  K-8 process/domain to capabilities and reviewed requirements.
-- Add reviewed example packs for each proof-linked standard, following the existing
-  evidence contract. Keep rubric-only standards explicitly marked.
-- Keep Florida's 298 K-8 audit counts unchanged.
-
-**Done when:** published coverage for CA/MA/TX links each standard to either a
-reviewed example with proved claims or a stated rubric reason.
+- FL-EL is reviewed in full (`23/23`, all `rubric_only`). The other state totals are representative slices (`CA 13/507`
+  reviewed + `1` quarantined, `MA 10/823`, `TX 18/1096`), and `human_reviewed=0`
+  across all five frameworks (`us-fl.best-math-2025` carries an empty v2
+  `attestations.json` skeleton). Authoring and reviewing routes and packs for the
+  remaining K-8 entries in each state catalog — plus adding verified human
+  attestations and structured Florida matrix cases (the 63 legacy free-text
+  top-level `tests/verification/*.tsv` files were removed; `cases=0`,
+  `unverified=0`) — is ongoing content/review work.
+- A4 (`TX §111.39(c)(8)(A)`: 4 method-execution rubrics + compare rubric,
+  narrowed claims — all `18` of `18` TX demonstrated standards now carry
+  curated automated `pending_human` findings, `78/78` tasks, `0` missing), A5 (`FL MA.912.DP.3.1`:
+  labeled contextual interpretation rubric), and Pi Geometry v4
+  (`FL MA.912.GR.1.1`, `.1.3`, `.1.4`, `.1.5`, `coverage="partial"`,
+  `rubric_only`, 0 proof credit, 0 human approval) have landed alongside
+  multi-action all-or-nothing finding binding and the 5 approved FL
+  shared-task mapping removals (39 -> 34 multi-action tasks).
 
 ### K8-10. Unproved K-8-relevant capabilities
 
-**Current state.** 64 of 84 capabilities have proof bindings; `finance` is proved
-but standalone. The 20 without proof bindings are `log`, `nonlinear`,
-`transform.function`, `compose`, `construction`, `conic`, `trig`, `polar`,
-`distribution`, `logic`, `induction`, `sets`, `network`, `optimize`, `voting`,
-`limit`, `differentiate`, `integrate`, `diffeq`, and `motion`.
+**Status: partial (`finance` promoted; 64/64 proved capabilities live on
+production paths, 152 Lean claims / 48 controls; 20 capabilities remain
+unproved).**
 
-K-8 standards touch at least:
+- **Closed in this batch:** `finance` removed from `STANDALONE_LIBRARY`
+  (`STANDALONE_LIBRARY = frozenset()`), wired to live `simple_interest` /
+  `compound_interest` DSL helpers; 7 additive Lean claims added across
+  `Stats.lean` (`check_mad`, `check_quartiles`, `check_two_way_cell`) and
+  `Mensuration.lean` (`check_circle_measure`, `check_cylinder_measure`,
+  `check_cone_volume_pi`, `check_sphere_measure`) with 4 new mutation controls
+  (total **152 claims / 48 controls**).
+- **Still unproved (20 of 84 capabilities):** `log`, `nonlinear`,
+  `transform.function`, `compose`, `construction`, `conic`, `trig`, `polar`,
+  `distribution`, `logic`, `induction`, `sets`, `network`, `optimize`, `voting`,
+  `limit`, `differentiate`, `integrate`, `diffeq`, and `motion`. Standards
+  relying on any of these must not claim proof-linked coverage for the unproved
+  operation until proved or explicitly scoped to rubric-only evidence.
 
-- `finance` (TX personal financial literacy)
-- `nonlinear` (grade-8 advanced equations/systems)
-- `transform.function` (TX parent-function transformations)
-- `compose` (if function composition appears in grade-8 advanced work)
-- `construction` (drawing/constructions in CA/MA grade 7)
-- `sets` (TX grade 8 sets and subsets of real numbers)
+## Remaining open product decisions
 
-**Work:** classify each as proof target or rubric-only before promising proof-linked
-coverage for the relevant standards. Any proof target goes through the normal Lean
-cycle and one batched `python3 tools/check.py --release`.
-
-## Already covered; do not rebuild
-
-- Whole-number, decimal, fraction, and integer arithmetic; order; factors and
-  multiples; prime factorization; ratios, rates, proportions, and percent.
-- Place value, expanded forms, number words, scientific notation, estimation and
-  rounding with `within`.
-- Money and coins, time and clocks, units and conversions, temperature.
-- Coordinate plane, transformations on rational points, similarity, Pythagorean
-  theorem, polygon area/perimeter, prism and pyramid volume, box surface area,
-  solids/nets/cuts.
-- Data displays: tally, pictograph, bar graph, line plot, histogram, stem-and-leaf,
-  box plot, circle graph, tables, scatter-like planes.
-- Linear expressions/equations/inequalities, one-step through linear systems,
-  roots/power equations, polynomials, rational expressions, exact functions,
-  sequences, probability helpers already covered by proved capabilities.
-- CA's six K-8 additions (time relationships, skip counting, estimation strategies,
-  shape classification, decimal comparison, prime factorization) map to existing
-  capabilities or rubric; they do not need new arithmetic helpers.
-- MA money/time additions map to `money` and time helpers.
-
-## Suggested order
-
-1. K8-01 (catalog loader, citations, neutral generated lessons). Done.
-2. K8-03 and K8-04 (statistics proofs/convention and deterministic simulation).
-3. K8-02 (finance helpers), K8-05 (curved measure), and K8-08 (bivariate helpers).
-4. K8-06 (grade-8 advanced algebra and generated lessons), then K8-07 (rubric and
-   Pre-K paths).
-5. K8-09 and K8-10 routes/proofs, with one proof record restamp after the Rust batch.
-
-## Acceptance checks for the first working slice
-
-- A CA-only, MA-only, and TX-only K-8 pack validate with catalog headings and
-  framework-scoped citations.
-- The same math problem with a CA, MA, TX, or no citation gives identical answers,
-  hints, and solution math.
-- `PK` and high-school course citations validate without a Florida benchmark.
-- A finance check using simple or compound interest runs without a standalone-only
-  warning.
-- A MAD or IQR check earns a specific proved capability claim and records its
-  quartile convention.
-- A simulation check is reproducible from its seed, or the problem is explicitly
-  rubric-only.
-- Practice/process standards appear as reader-judged, not as missing capabilities.
-- The Florida K-8 audit counts and existing samples stay unchanged.
-
-## Open decisions
-
-1. Should curved-solid and circle measurement be proof targets or rubric-only?
-2. Which quartile convention should be the default for each framework, and how is
-   it recorded?
-3. Should simulation use a seeded engine helper or given deterministic samples?
-4. Are the 2025 Texas Middle School Advanced Mathematics courses in scope for
-   K-8 support or routed mainly through grade 8/worksheet evidence?
-5. Do practices/process standards get their own catalog `kind`, or remain standards
-   tagged by reviewed requirements as reader-judged?
-6. Should K-8 coverage for CA/MA/TX be reported per framework or normalized to shared
-   capabilities first?
+1. Should remaining K8-02 TX financial topics (loan amortization, periodic
+   savings plans, net-worth tables) get dedicated proved helpers or stay in
+   general arithmetic/rubric packs?
+2. Should a state-level default quartile convention (`exclusive` vs `inclusive`)
+   be chosen per framework, or remain explicitly declared per pack via
+   `quartiles = "..."`?
+3. Should general prism/pyramid/composite net surface-area helpers and `.r()`
+   correlation proofs be prioritized before broader CA/MA/TX standard review?
+4. Should any 2025 Texas Middle School Advanced Mathematics families (e.g.,
+   quadratics or systems) receive new generated-lesson templates beyond
+   `isolate` and `power_roots`, or stay worksheet-pack-only?

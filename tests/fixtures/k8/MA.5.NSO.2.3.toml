@@ -77,7 +77,8 @@ level = "practice"
 form = "direct"
 open = true
 given = { a = "20.05", b = "7.368" }
+check = 'keep("difference", F(given.a) - F(given.b), "decimal")'
 text = { en = 'Use the standard algorithm to subtract \({given.a} - {given.b}\). Write the numbers in columns and show every regrouping.' }
 work = { en = "Line up the decimal points and write a zero so both numbers end in the thousandths." }
 hints = { en = ["Write 20.05 as 20.050.", "Regroup from the next place left when the digit on top is smaller.", "Put the decimal point in the answer straight under the others."] }
-look_for = { en = ["Lines the decimal points up in columns and writes a placeholder zero so {given.a} and {given.b} both have thousandths.", "Regroups across places, including from the tenths and the ones, and shows the regrouping.", "Puts the decimal point in the difference directly under the points above it."] }
+look_for = { en = ["Lines up the decimal points in columns and writes a zero so that {given.a} and {given.b} both have thousandths.", "Shows every regrouping by writing the new digits. The two tens become one ten, nine ones, nine tenths and ten more hundredths. Saying only that the rest was subtracted is not enough.", "Gets {kept.difference}, with its decimal point under the others."] }

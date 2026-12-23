@@ -65,7 +65,7 @@ solution = { en = ['\(5x^2 = 5x \cdot x\) and \(15x = 5x \cdot 3\).', "So the ar
 [[problem]]
 id = "negative"
 level = "stretch"
-form = "compare"
+form = "direct"
 answer = "6x(2x - 3)"
 show_as = "math"
 response = { kind = "factored" }

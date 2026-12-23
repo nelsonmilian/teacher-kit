@@ -77,7 +77,8 @@ level = "practice"
 form = "direct"
 open = true
 given = { a = "2 1/4", b = "1 1/2" }
+check = 'keep("left", F(given.a) - F(given.b), "fraction")'
 text = { en = 'Draw a model of the bread problem (\({given.a}\) loaves, and \({given.b}\) loaves are used). Write the equation that goes with the model and say how many loaves are left.' }
 work = { en = "Draw the loaves as bars cut into fourths and cross out the ones used." }
 hints = { en = ["Draw 2 whole bars and one more fourth.", "Cross out 1 and a half bars.", "Count what is not crossed out, in fourths."] }
-look_for = { en = ["Draws the {given.a} loaves as bars cut into equal parts and shows the {given.b} loaves used.", "Writes an equation that matches the story, such as {given.a} minus {given.b}, and not an addition.", "Shows how the fourths and halves are made the same size, and gets the amount left by counting what is not crossed out."] }
+look_for = { en = ["Draws the {given.a} loaves as bars cut into equal parts and shows the {given.b} loaves used.", "Writes a subtraction that matches the story, {given.a} minus {given.b}, or an equation that means the same.", "Says that {kept.left} of a loaf is left, and the model shows the same amount."] }

@@ -272,6 +272,316 @@ fn trig_power(f: &math_engine_core::Function, var: char) -> Result<Option<Value>
     Ok(Some(if matches!(rate, Value::Rational(_)) { out } else { div(out, rate)? }))
 }
 
+/// Accept an antiderivative only if differentiating it recovers the integrand exactly.
+fn verified(integrand: &Value, candidate: Value, var: char) -> Option<Value> {
+    let deriv = slope(&candidate, var).ok()?;
+    math_engine_core::expression::same_functions(&deriv, integrand).then_some(candidate)
+}
+
+/// Nonzero constant slope `m` when `u = m * var + b` is affine in `var`.
+fn linear_slope(u: &Value, var: char) -> Option<Value> {
+    let rate = scalar(slope(u, var).ok()?);
+    (rate.is_real_number() && rate != n(0)).then_some(rate)
+}
+
+fn same_arg(a: &Value, b: &Value) -> bool {
+    a == b || math_engine_core::expression::same_functions(a, b)
+}
+
+fn pos_const(v: &Value) -> Option<Value> {
+    let s = scalar(v.clone());
+    (s.is_real_number() && approx::compare(&s, &n(0)).ok()? == Greater).then_some(s)
+}
+
+/// Extract `(op, arg, power)` for `sin(u)^q`, `cos(u)^q`, or `sqrt(sin/cos(u))`.
+fn trig_power_factor(v: &Value) -> Option<(&str, &Value, Q)> {
+    let Value::Function(f) = v else {
+        return None;
+    };
+    match (f.op.as_str(), f.args.as_slice()) {
+        (op @ ("sin" | "cos"), [u]) => Some((op, u, Q::one())),
+        ("sqrt", [Value::Function(t)])
+            if matches!(t.op.as_str(), "sin" | "cos") && t.args.len() == 1 =>
+        {
+            Some((t.op.as_str(), &t.args[0], Q::from_ratio(1, 2).ok()?))
+        }
+        ("^", [Value::Function(t), exp])
+            if matches!(t.op.as_str(), "sin" | "cos") && t.args.len() == 1 =>
+        {
+            let q = exp.as_rational()?.clone();
+            Some((t.op.as_str(), &t.args[0], q))
+        }
+        _ => None,
+    }
+}
+
+/// Integrate `cos(u) * sin(u)^power` (`base_op == "sin"`) or `sin(u) * cos(u)^power`
+/// (`base_op == "cos"`) for affine `u` with nonzero constant slope `rate`.
+fn sin_cos_power_rule(
+    base_op: &str,
+    u: &Value,
+    power: Q,
+    rate: Value,
+    var: char,
+    integrand: &Value,
+) -> Result<Option<Value>> {
+    let sign = if base_op == "sin" { n(1) } else { n(-1) };
+    let next = power + Q::one();
+    let candidate = if next.is_zero() {
+        mul(div(sign, rate)?, log_abs(unary(base_op, u.clone())?)?)?
+    } else if next.is_integer() && next.is_negative() {
+        let body = div(
+            n(1),
+            pow(unary(base_op, u.clone())?, Value::Rational(-next.clone()))?,
+        )?;
+        mul(div(sign, mul(rate, Value::Rational(next))?)?, body)?
+    } else {
+        let body = pow(unary(base_op, u.clone())?, Value::Rational(next.clone()))?;
+        mul(div(sign, mul(rate, Value::Rational(next))?)?, body)?
+    };
+    Ok(verified(integrand, candidate, var))
+}
+
+fn trig_product(a: &Value, b: &Value, var: char, integrand: &Value) -> Result<Option<Value>> {
+    for (left, right) in [(a, b), (b, a)] {
+        if let (Value::Function(f), Value::Function(g)) = (left, right) {
+            if f.args.len() == 1 && g.args.len() == 1 && same_arg(&f.args[0], &g.args[0]) {
+                let u = &f.args[0];
+                if let Some(rate) = linear_slope(u, var) {
+                    let candidate = match (f.op.as_str(), g.op.as_str()) {
+                        ("sec", "tan") => Some(mul(div(n(1), rate)?, unary("sec", u.clone())?)?),
+                        ("csc", "cot") => Some(mul(div(n(-1), rate)?, unary("csc", u.clone())?)?),
+                        _ => None,
+                    };
+                    if let Some(cand) = candidate {
+                        if let Some(ok) = verified(integrand, cand, var) {
+                            return Ok(Some(ok));
+                        }
+                    }
+                }
+            }
+        }
+        if let Value::Function(f) = left {
+            if f.args.len() == 1 && matches!(f.op.as_str(), "sin" | "cos") {
+                let expected = if f.op == "sin" { "cos" } else { "sin" };
+                if let Some((base_op, u, power)) = trig_power_factor(right) {
+                    if base_op == expected && same_arg(&f.args[0], u) {
+                        if let Some(rate) = linear_slope(u, var) {
+                            if let Some(ok) =
+                                sin_cos_power_rule(base_op, u, power, rate, var, integrand)?
+                            {
+                                return Ok(Some(ok));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(None)
+}
+
+fn trig_quotient(num: &Value, den: &Value, var: char, integrand: &Value) -> Result<Option<Value>> {
+    let c_num = scalar(num.clone());
+    if c_num.is_real_number() {
+        if let Some((op, u, power)) = trig_power_factor(den) {
+            if power == Q::from_i64(2) {
+                if let Some(rate) = linear_slope(u, var) {
+                    let candidate = match op {
+                        "cos" => mul(div(c_num, rate)?, unary("tan", u.clone())?)?,
+                        "sin" => mul(div(neg(c_num)?, rate)?, unary("cot", u.clone())?)?,
+                        _ => return Ok(None),
+                    };
+                    return Ok(verified(integrand, candidate, var));
+                }
+            }
+        }
+    }
+    if let Value::Function(f) = num {
+        if f.args.len() == 1 && matches!(f.op.as_str(), "sin" | "cos") {
+            let expected = if f.op == "sin" { "cos" } else { "sin" };
+            if let Some((base_op, u, power)) = trig_power_factor(den) {
+                if base_op == expected && same_arg(&f.args[0], u) {
+                    if let Some(rate) = linear_slope(u, var) {
+                        return sin_cos_power_rule(base_op, u, -power, rate, var, integrand);
+                    }
+                }
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Extract `(k, u, rate)` for `k * u^2` with `k > 0` and affine `u` in `var`.
+fn scaled_square(v: &Value, var: char) -> Option<(Value, Value, Value)> {
+    match v {
+        Value::Poly(p)
+            if p.var == var
+                && p.degree() == Some(2)
+                && p.coeffs[0].is_zero()
+                && p.coeffs[1].is_zero()
+                && !p.coeffs[2].is_negative()
+                && !p.coeffs[2].is_zero() =>
+        {
+            Some((
+                Value::Rational(p.coeffs[2].clone()),
+                Value::Poly(Poly::variable(var)),
+                n(1),
+            ))
+        }
+        Value::Function(f) if f.op == "^" && f.args.len() == 2 && f.args[1] == n(2) => {
+            let u = &f.args[0];
+            Some((n(1), u.clone(), linear_slope(u, var)?))
+        }
+        Value::Function(f) if f.op == "*" && f.args.len() == 2 => {
+            for (c_arg, sq_arg) in [(&f.args[0], &f.args[1]), (&f.args[1], &f.args[0])] {
+                let Some(k) = pos_const(c_arg) else {
+                    continue;
+                };
+                if let Some((inner_k, u, rate)) = scaled_square(sq_arg, var) {
+                    let total_k = mul(k, inner_k).ok()?;
+                    return Some((total_k, u, rate));
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+/// Extract `(c, k, u, rate)` for `c - k*u^2` (`subtract = true`) or `c + k*u^2` (`subtract = false`)
+/// with `c > 0`, `k > 0`, and `u` affine in `var` with nonzero constant slope `rate`.
+fn quadratic_parts(expr: &Value, var: char, subtract: bool) -> Option<(Value, Value, Value, Value)> {
+    if let Value::Poly(p) = expr {
+        if p.var == var
+            && p.degree() == Some(2)
+            && p.coeffs[1].is_zero()
+            && !p.coeffs[0].is_negative()
+            && !p.coeffs[0].is_zero()
+        {
+            let lead = &p.coeffs[2];
+            let k = if subtract {
+                lead.is_negative().then(|| -lead.clone())?
+            } else {
+                (!lead.is_negative() && !lead.is_zero()).then(|| lead.clone())?
+            };
+            return Some((
+                Value::Rational(p.coeffs[0].clone()),
+                Value::Rational(k),
+                Value::Poly(Poly::variable(var)),
+                n(1),
+            ));
+        }
+        return None;
+    }
+    let Value::Function(f) = expr else {
+        return None;
+    };
+    if f.args.len() != 2 {
+        return None;
+    }
+    if subtract && f.op == "-" {
+        let c = pos_const(&f.args[0])?;
+        let (k, u, rate) = scaled_square(&f.args[1], var)?;
+        return Some((c, k, u, rate));
+    }
+    if !subtract && f.op == "+" {
+        for (c_arg, sq_arg) in [(&f.args[0], &f.args[1]), (&f.args[1], &f.args[0])] {
+            if let (Some(c), Some((k, u, rate))) = (pos_const(c_arg), scaled_square(sq_arg, var)) {
+                return Some((c, k, u, rate));
+            }
+        }
+    }
+    None
+}
+
+fn asin_candidate(num: Value, c: Value, k: Value, u: Value, rate: Value) -> Option<Value> {
+    let a = unary("sqrt", c).ok()?;
+    let b = unary("sqrt", k).ok()?;
+    let arg = div(mul(b.clone(), u).ok()?, a).ok()?;
+    let scale = div(num, mul(rate, b).ok()?).ok()?;
+    mul(scale, unary("asin", arg).ok()?).ok()
+}
+
+fn inverse_trig_quotient(
+    num: &Value,
+    den: &Value,
+    var: char,
+    integrand: &Value,
+) -> Result<Option<Value>> {
+    let c_num = scalar(num.clone());
+    if !c_num.is_real_number() {
+        return Ok(None);
+    }
+    if let Value::Function(g) = den {
+        if g.op == "sqrt" && g.args.len() == 1 {
+            if let Some((c, k, u, rate)) = quadratic_parts(&g.args[0], var, true) {
+                if let Some(candidate) = asin_candidate(c_num, c, k, u, rate) {
+                    return Ok(verified(integrand, candidate, var));
+                }
+            }
+            return Ok(None);
+        }
+    }
+    if let Some((c, k, u, rate)) = quadratic_parts(den, var, false) {
+        let (Ok(a), Ok(b)) = (unary("sqrt", c), unary("sqrt", k)) else {
+            return Ok(None);
+        };
+        let (Ok(arg), Ok(scale)) = (
+            div(mul(b.clone(), u)?, a.clone()),
+            div(c_num, mul(rate, mul(a, b)?)?),
+        ) else {
+            return Ok(None);
+        };
+        if let Ok(candidate) = mul(scale, unary("atan", arg)?) {
+            return Ok(verified(integrand, candidate, var));
+        }
+    }
+    Ok(None)
+}
+
+fn trig_standalone_power(
+    f: &math_engine_core::Function,
+    var: char,
+    integrand: &Value,
+) -> Result<Option<Value>> {
+    if f.op != "^" || f.args.len() != 2 {
+        return Ok(None);
+    }
+    let (base, exp) = (&f.args[0], &f.args[1]);
+    if let Some(q) = exp.as_rational() {
+        if *q == Q::from_ratio(-1, 2)? {
+            if let Some((c, k, u, rate)) = quadratic_parts(base, var, true) {
+                if let Some(candidate) = asin_candidate(n(1), c, k, u, rate) {
+                    return Ok(verified(integrand, candidate, var));
+                }
+            }
+        }
+    }
+    let Value::Function(t) = base else {
+        return Ok(None);
+    };
+    if t.args.len() != 1 {
+        return Ok(None);
+    }
+    let u = &t.args[0];
+    let Some(rate) = linear_slope(u, var) else {
+        return Ok(None);
+    };
+    let is_tan = (t.op == "sec" && *exp == n(2))
+        || (t.op == "cos" && exp.as_rational() == Some(&Q::from_i64(-2)));
+    let is_cot = (t.op == "csc" && *exp == n(2))
+        || (t.op == "sin" && exp.as_rational() == Some(&Q::from_i64(-2)));
+    let candidate = if is_tan {
+        mul(div(n(1), rate)?, unary("tan", u.clone())?)?
+    } else if is_cot {
+        mul(div(n(-1), rate)?, unary("cot", u.clone())?)?
+    } else {
+        return Ok(None);
+    };
+    Ok(verified(integrand, candidate, var))
+}
+
 pub fn rule(v: &Value, var: char) -> Result<Value> {
     if let Ok(q) = Quotient::from_value(v, var) {
         return rational(q);
@@ -282,9 +592,15 @@ pub fn rule(v: &Value, var: char) -> Result<Value> {
     if let Some(g) = trig_power(f, var)? {
         return Ok(g);
     }
+    if let Some(g) = trig_standalone_power(f, var, v)? {
+        return Ok(g);
+    }
     match f.op.as_str() {
         "*" => {
             let (a, b) = (&f.args[0], &f.args[1]);
+            if let Some(g) = trig_product(a, b, var, v)? {
+                return Ok(g);
+            }
             for (left, right) in [(a, b), (b, a)] {
                 if let Ok(g) = substitution(left, right, var).or_else(|_| parts(left, right, var)) {
                     return Ok(g);
@@ -293,6 +609,12 @@ pub fn rule(v: &Value, var: char) -> Result<Value> {
         }
         "/" => {
             let (a, b) = (&f.args[0], &f.args[1]);
+            if let Some(g) = trig_quotient(a, b, var, v)? {
+                return Ok(g);
+            }
+            if let Some(g) = inverse_trig_quotient(a, b, var, v)? {
+                return Ok(g);
+            }
             if let Ok(scale) = ratio(a, b, var) {
                 return mul(scale, log_abs(b.clone())?);
             }
@@ -471,7 +793,18 @@ pub fn breaks_off(f: &Value, l: &Value, r: &Value) -> Option<DslError> {
         let Value::Function(t) = v else { return };
         let inside = |op: &str| unary(op, t.args[0].clone()).ok();
         let part = match (t.op.as_str(), t.args.as_slice()) {
-            ("/", [_, b]) => Some(b.clone()),
+            ("/", [_, b]) => {
+                if let Value::Function(p) = b {
+                    if p.op == "^" && p.args.len() == 2 {
+                        if let Some(q) = p.args[1].as_rational() {
+                            if q.is_integer() && !q.is_negative() && !q.is_zero() {
+                                out.push(p.args[0].clone());
+                            }
+                        }
+                    }
+                }
+                Some(b.clone())
+            }
             // A negative power divides by its base, and an even root has no value below 0; an odd root goes through.
             ("^", [a, p])
                 if p.as_rational().is_some_and(|q| {
@@ -552,4 +885,75 @@ pub fn definite(f: &Value, g: &Value, l: &Value, r: &Value) -> Result<Value> {
         at(g, x)
     };
     sub(endpoint(r)?, endpoint(l)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{analysis, run};
+    use math_engine_core::expression::same_functions;
+
+    fn check_antiderivative(src: &str, var: char) {
+        let integrand = run(src, None, None)
+            .unwrap_or_else(|e| panic!("failed to eval {src}: {e}"))
+            .value;
+        let antideriv = analysis::anti(&integrand)
+            .unwrap_or_else(|e| panic!("failed to integrate {src}: {e}"));
+        let deriv = analysis::slope(&antideriv, var)
+            .unwrap_or_else(|e| panic!("failed to differentiate antiderivative of {src}: {e}"));
+        assert!(
+            same_functions(&deriv, &integrand),
+            "derivative mismatch for {src}: got {deriv} from antiderivative {antideriv}"
+        );
+    }
+
+    #[test]
+    fn trig_products_and_quotients_verify_by_differentiation() {
+        for expr in [
+            r#"let x = P("x"); sin(x) * cos(x)^2"#,
+            r#"let x = P("x"); cos(x)^2 * sin(x)"#,
+            r#"let x = P("x"); cos(x) * sin(x)^2"#,
+            r#"let x = P("x"); sin(x)^3 * cos(x)"#,
+            r#"let x = P("x"); sin(x) * cos(x)"#,
+            r#"let x = P("x"); sin(x) * cos(x)^(-1)"#,
+            r#"let x = P("x"); cos(x) * sin(x)^(-1)"#,
+            r#"let x = P("x"); sin(x) / cos(x)"#,
+            r#"let x = P("x"); cos(x) / sin(x)"#,
+            r#"let x = P("x"); sin(x) / cos(x)^2"#,
+            r#"let x = P("x"); cos(x) / sin(x)^3"#,
+            r#"let x = P("x"); sin(x) * cos(x)^(1/2)"#,
+            r#"let x = P("x"); sin(x) * sqrt(cos(x))"#,
+            r#"let x = P("x"); sec(x) * tan(x)"#,
+            r#"let x = P("x"); tan(x) * sec(x)"#,
+            r#"let x = P("x"); csc(x) * cot(x)"#,
+            r#"let x = P("x"); cot(x) * csc(x)"#,
+            r#"let x = P("x"); 1 / cos(x)^2"#,
+            r#"let x = P("x"); 1 / sin(x)^2"#,
+            r#"let x = P("x"); sec(x)^2"#,
+            r#"let x = P("x"); csc(x)^2"#,
+            r#"let x = P("x"); cos(x)^(-2)"#,
+            r#"let x = P("x"); sin(x)^(-2)"#,
+            r#"let x = P("x"); sin(P("2x+1")) * cos(P("2x+1"))^2"#,
+            r#"let x = P("x"); sec(P("3x-1")) * tan(P("3x-1"))"#,
+            r#"let x = P("x"); 3 / cos(P("2x"))^2"#,
+            r#"let x = P("x"); 5 / sin(P("2x+1"))^2"#,
+        ] {
+            check_antiderivative(expr, 'x');
+        }
+    }
+
+    #[test]
+    fn inverse_trig_integrands_verify_by_differentiation() {
+        for expr in [
+            r#"let x = P("x"); 1 / sqrt(1 - x^2)"#,
+            r#"let x = P("x"); 1 / sqrt(4 - x^2)"#,
+            r#"let x = P("x"); 1 / sqrt(9 - 4 * x^2)"#,
+            r#"let x = P("x"); 3 / sqrt(5 - x^2)"#,
+            r#"let x = P("x"); (1 - x^2)^(-1/2)"#,
+            r#"let x = P("x"); 1 / (1 + x^2)"#,
+            r#"let x = P("x"); 1 / (4 + x^2)"#,
+            r#"let x = P("x"); 1 / (9 + 4 * x^2)"#,
+        ] {
+            check_antiderivative(expr, 'x');
+        }
+    }
 }

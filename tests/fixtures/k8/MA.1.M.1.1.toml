@@ -29,7 +29,7 @@ solution = { en = ['The tip lies just before the 5-inch mark.', 'The closer esti
 [[problem]]
 id = 'too-long'
 level = 'practice'
-form = 'mistake'
+form = 'compare'
 answer = '1'
 unit = { en = 'in' }
 given = { small = 1, big = 4 }

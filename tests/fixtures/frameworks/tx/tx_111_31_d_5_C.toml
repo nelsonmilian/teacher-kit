@@ -1,0 +1,65 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.31(d)(5)(C)"]
+
+[title]
+en = "Solving systems of two linear equations"
+
+[[problem]]
+id = "tickets-system"
+level = "practice"
+form = "direct"
+answer = "(4, 3)"
+check = 'let sol = Matrix([[1, 1], [3, 2]]).inverse().mul(Matrix([[7], [18]])); Point(sol.entry(1, 1), sol.entry(2, 1))'
+cross_check = 'Equation(P("x + y"), 7).meets(Equation(P("3x + 2y"), 18))'
+trap = 'let sol = Matrix([[1, 1], [3, 2]]).inverse().mul(Matrix([[7], [18]])); Point(sol.entry(2, 1), sol.entry(1, 1))'
+text = { en = "A school theater sold 7 tickets total: x adult tickets at $3 each and y child tickets at $2 each, collecting $18. Solve the system x + y = 7 and 3x + 2y = 18 and write the solution as (x, y)." }
+work = { en = "Use substitution or elimination to find the number of adult tickets x and child tickets y." }
+hints = { en = ["From x + y = 7, write y = 7 − x.", "Substitute into 3x + 2(7 − x) = 18.", "Solve x + 14 = 18, then find y."] }
+solution = { en = ["Solving gives x = 4 adult tickets and y = 3 child tickets.", "The solution is {}."] }
+
+[[problem]]
+id = "plan-compare"
+level = "practice"
+form = "compare"
+answer = "(7, 19)"
+check = 'let sol = Matrix([[-2, 1], [-1, 1]]).inverse().mul(Matrix([[5], [12]])); Point(sol.entry(1, 1), sol.entry(2, 1))'
+cross_check = 'Equation(P("-2x + y"), 5).meets(Equation(P("-x + y"), 12))'
+trap = 'let sol = Matrix([[-2, 1], [-1, 1]]).inverse().mul(Matrix([[5], [12]])); Point(sol.entry(2, 1), sol.entry(1, 1))'
+text = { en = "Compare two bike-rental plans for x hours and total cost y dollars: Plan A costs y = 2x + 5 and Plan B costs y = x + 12. Find the ordered pair (x, y) where both plans have the same cost." }
+work = { en = "Set 2x + 5 = x + 12 to find the hours x where both plans tie, then find the cost y." }
+hints = { en = ["Write the system as −2x + y = 5 and −x + y = 12, or set 2x + 5 = x + 12.", "Subtract x and 5 from both sides to get x = 7.", "Substitute x = 7 into y = x + 12 to get y = 19."] }
+solution = { en = ["Both plans cost $19 at 7 hours.", "The break-even ordered pair is {}."] }
+
+[[problem]]
+id = "mistake-sign"
+level = "stretch"
+form = "mistake"
+answer = "(2, 5)"
+check = 'let sol = Matrix([[2, 1], [1, -1]]).inverse().mul(Matrix([[9], [-3]])); Point(sol.entry(1, 1), sol.entry(2, 1))'
+cross_check = 'Equation(P("2x + y"), 9).meets(Equation(P("x - y"), -3))'
+trap = 'let sol = Matrix([[2, 1], [1, -1]]).inverse().mul(Matrix([[9], [3]])); Point(sol.entry(1, 1), sol.entry(2, 1))'
+text = { en = "For the system 2x + y = 9 and x − y = −3, Mateo added the equations and wrote 3x = 12, getting (4, 1). Find the correct ordered pair (x, y)." }
+work = { en = "Add the equations, then solve for x and y." }
+hints = { en = ["Adding +y and −y eliminates y.", "On the right side, 9 + (−3) = 6, so 3x = 6.", "Substitute x = 2 into 2x + y = 9 to find y."] }
+solution = { en = ["3x = 6 gives x = 2, and 2(2) + y = 9 gives y = 5.", "The correct solution is {}."] }
+
+[[problem]]
+id = "check-both"
+level = "stretch"
+form = "cases"
+open = true
+given = { x = 2, y = 5, a = 9, b = -3 }
+check = '''
+keep("lhs1", 2 * given.x + given.y)
+keep("lhs2", given.x - given.y)
+'''
+text = { en = "Verify that ({given.x}, {given.y}) solves 2x + y = {given.a} and x − y = {given.b}, and explain all three solution cases for a system of two linear equations: one intersection point, no solution (parallel lines), and infinitely many solutions (coincident lines)." }
+work = { en = "Substitute ({given.x}, {given.y}) into both equations, then describe the graph of each of the three possible cases." }
+hints = { en = ["Check 2(2) + 5 and 2 − 5 against 9 and −3.", "What do two lines look like when they have the same slope and different y-intercepts?", "What happens when both equations represent the exact same line?"] }
+look_for = { en = ["Substitutes ({given.x}, {given.y}) into both equations, confirming 2({given.x}) + {given.y} = {kept.lhs1} and {given.x} − {given.y} = {kept.lhs2} (one unique intersection).", "Explains all three cases: intersecting lines give one solution, parallel distinct lines give no solution, and coincident lines give infinitely many solutions."] }

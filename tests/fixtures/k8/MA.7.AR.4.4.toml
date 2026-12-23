@@ -17,6 +17,7 @@ level = "practice"
 form = "direct"
 answer = "y = 7x"
 show_as = "math"
+response = { kind = "equation", form = "proportional", variable = "y" }
 given = { x1 = 2, y1 = 14, x2 = 5, y2 = 35 }
 check = 'Equation(P("y"), unit_rate(given.y1, given.x1) * P("x"))'
 cross_check = 'Equation("y", unit_rate(given.y2, given.x2) * P("x"))'
@@ -33,6 +34,7 @@ level = "stretch"
 form = "backwards"
 answer = "h = \\frac{1}{8}e"
 show_as = "math"
+response = { kind = "equation", form = "proportional", variable = "h" }
 given = { rate = 8, hours = 1 }
 check = 'Equation("h", unit_rate(given.hours, given.rate) * P("e"))'
 cross_check = 'Equation("h", P("e") / given.rate)'
@@ -65,6 +67,7 @@ level = "practice"
 form = "direct"
 answer = "p = 12m"
 show_as = "math"
+response = { kind = "equation", form = "proportional", variable = "p" }
 given = { pages = 36, minutes = 3 }
 check = 'Equation("p", unit_rate(given.pages, given.minutes) * P("m"))'
 cross_check = 'Equation("p", given.pages / given.minutes * P("m"))'
@@ -92,7 +95,7 @@ id = "equation-words"
 level = "stretch"
 form = "cases"
 open = true
-text = { en = "The equation \\(m = 60h\\) is a proportional relationship. Write a sentence in words that describes it, then give the same relationship as a table of three pairs. Then write the equation that gives h from m." }
+text = { en = "The equation \\(m = 60h\\) is a proportional relationship. Write a sentence in words that describes it and says what m and h stand for. Then give the same relationship as a table of three pairs. Then write the equation that gives h from m." }
 work = { en = "Say what m and h stand for." }
 hints = { en = ["What could m and h count?", "Pick three values of h and find m for each.", "Divide both sides of the equation by 60."] }
-look_for = { en = ["Names both quantities, for example m is minutes and h is hours, and says each hour has 60 minutes.", "Gives a table of three pairs whose m-values are 60 times the h-values.", "Writes the swapped equation \\(h = \\frac{1}{60}m\\), with the constant inverted."] }
+look_for = { en = ["Says what m and h stand for, for example minutes and hours, and that there are 60 of the first for each one of the second. Any two quantities that fit are fine.", "Gives a table of three pairs whose m-values are 60 times the h-values.", 'Writes the swapped equation \(h = \frac{1}{60}m\), with the constant inverted.'] }

@@ -184,3 +184,229 @@ fn lines_where_they_meet_clock_times_and_powers_of_units_run_on_their_proved_che
     passes(r#"sqrt(qty(9, "sq ft"))"#, &["check_dim_op"]);
     gives(r#"sqrt(qty(9, "sq ft"))"#, "3 ft");
 }
+
+#[test]
+fn ratio_and_nested_reciprocal_exclusions_run_on_the_proved_domain_check() {
+    passes(r#"solve("ratio", P(1, -5, 6), P(1, -3), 0)"#, &["check_domain_excluded"]);
+    gives(r#"solve("ratio", P(1, -5, 6), P(1, -3), 0)"#, "{2}");
+    passes(r#"solve(P(1).div(P(1).div(P("x-3"))))"#, &["check_domain_excluded"]);
+    gives(r#"solve(P(1).div(P(1).div(P("x-3"))))"#, "{}");
+}
+
+#[test]
+fn phase5_k8_statistics_curved_measures_finance_and_two_way_run_on_proved_checks() {
+    // K8-03: MAD and inclusive/exclusive quartiles.
+    passes("mad([2, 4, 4, 4, 5, 5, 7, 9])", &["check_mad", "check_mean"]);
+    gives("mad([2, 4, 4, 4, 5, 5, 7, 9])", "3/2");
+    passes("Data([1, 2, 3, 4, 5]).mad()", &["check_mad"]);
+    passes("Data([1, 2, 3, 4, 5]).iqr()", &["check_quartiles", "check_sorted_median"]);
+    gives(r#"Data([1, 2, 3, 4, 5]).iqr("exclusive")"#, "3");
+    gives(r#"Data([1, 2, 3, 4, 5]).iqr("inclusive")"#, "2");
+    passes(r#"quartiles([1, 2, 3, 4, 5], "inclusive")"#, &["check_quartiles"]);
+
+    // K8-05: Curved measures in exact pi.
+    passes("circle_circumference(3)", &["check_circle_measure"]);
+    gives("circle_circumference(3)", "6π");
+    passes("circle_area(3)", &["check_circle_measure"]);
+    gives("circle_area(3)", "9π");
+    passes("cylinder_volume(3, 5)", &["check_cylinder_measure"]);
+    gives("cylinder_volume(3, 5)", "45π");
+    passes("cylinder_surface_area(3, 5)", &["check_cylinder_measure"]);
+    gives("cylinder_surface_area(3, 5)", "48π");
+    passes("cone_volume(3, 5)", &["check_cone_volume_pi"]);
+    gives("cone_volume(3, 5)", "15π");
+    passes("sphere_volume(3)", &["check_sphere_measure"]);
+    gives("sphere_volume(3)", "36π");
+    passes("sphere_surface_area(3)", &["check_sphere_measure"]);
+    gives("sphere_surface_area(3)", "36π");
+
+    // K8-02: Simple & compound interest (finance now runtime-enforced!).
+    passes("simple_interest(1000, F(5, 100), 3).interest", &["check_simple_interest"]);
+    gives("simple_interest(1000, F(5, 100), 3).amount", "1150");
+    passes("compound_interest(1000, F(10, 100), 2).amount", &["check_compound_interest"]);
+    gives("compound_interest(1000, F(10, 100), 2).interest", "210");
+    passes("compound_interest(1000, F(8, 100), 2, 1).amount", &["check_compound_interest"]);
+    gives("compound_interest(1000, F(8, 100), 2, 1).amount", "5408/5");
+
+    // K8-08: TwoWay contingency table frequencies.
+    passes("TwoWay([[12, 18], [28, 42]]).joint(0, 0)", &["check_two_way_cell", "check_count_sum"]);
+    gives("TwoWay([[12, 18], [28, 42]]).joint(0, 0)", "3/25");
+    passes("TwoWay([[12, 18], [28, 42]]).rowCond(0, 0)", &["check_two_way_cell"]);
+    gives("TwoWay([[12, 18], [28, 42]]).rowCond(0, 0)", "2/5");
+    passes("TwoWay([[12, 18], [28, 42]]).colCond(0, 0)", &["check_two_way_cell"]);
+    gives("TwoWay([[12, 18], [28, 42]]).colCond(0, 0)", "3/10");
+}
+
+#[test]
+fn slash_inside_inequality_and_equation_preserves_original_denominator_exclusions() {
+    let (slash_ineq, _) = worked(r#"solve_ineq(P("x^2-3x-4")/P("x-4"), 0, ">=")"#);
+    let (div_ineq, _) = worked(r#"solve_ineq(P("x^2-3x-4").div(P("x-4")), 0, ">=")"#);
+    assert_eq!(slash_ineq, div_ineq);
+    assert_eq!(slash_ineq.to_string(), "[-1, 4) ∪ (4, ∞)");
+    assert!(slash_ineq.matches_answer("[-1, 4) ∪ (4, ∞)", None, None).unwrap());
+    assert!(!slash_ineq.matches_answer("[-1, ∞)", None, None).unwrap());
+
+    let (where_slash, _) = worked(r#"(P("x^2-3x-4")/P("x-4")).where(">=", 0)"#);
+    let (where_div, _) = worked(r#"P("x^2-3x-4").div(P("x-4")).where(">=", 0)"#);
+    assert_eq!(where_slash, where_div);
+    assert_eq!(where_slash.to_string(), "[-1, 4) ∪ (4, ∞)");
+
+    gives(
+        "let x = P(\"x\")\nsolve_ineq((x^2-3*x-4)/(x-4), 0, \">=\")",
+        "[-1, 4) ∪ (4, ∞)",
+    );
+    gives(
+        r#"solve_ineq(P("x-5")/P("x+3"), 2, "<=")"#,
+        "(-∞, -11] ∪ (-3, ∞)",
+    );
+    gives(
+        r#"solve_ineq(P("(x-1)(x-4)")/P("(x+2)(x-4)"), 0, ">=")"#,
+        "(-∞, -2) ∪ [1, 4) ∪ (4, ∞)",
+    );
+
+    let err_slash = run(r#"Equation(P("x^2-16")/P("x-4"), 8).solvedFor("x")"#, None, None)
+        .unwrap_err()
+        .to_string();
+    assert!(err_slash.contains("makes an original denominator zero"), "{err_slash}");
+
+    let err_plain = run(r#"(P("x")+4)/(P("x")+3)"#, None, None)
+        .unwrap_err()
+        .to_string();
+    assert!(err_plain.contains("nonzero remainder"), "{err_plain}");
+}
+
+#[test]
+fn quotient_stored_in_let_and_aliases_preserves_excluded_denominator() {
+    // m1 / m4 / m13 / m14: solve_ineq via let, alias, and arithmetic
+    for expr in [
+        "let q = P(\"x^2-3x-4\")/P(\"x-4\")\nsolve_ineq(q, 0, \">=\")",
+        "let q = P(\"x^2-3x-4\")/P(\"x-4\")\nlet r = q\nsolve_ineq(r, 0, \">=\")",
+        "let q = P(\"x^2-3x-4\")/P(\"x-4\")\nlet r = q * 2\nsolve_ineq(r, 0, \">=\")",
+        r#"solve_ineq(P("x^2-3x-4")/P("x-4") + 0, 0, ">=")"#,
+        r#"solve_ineq(1 * (P("x^2-3x-4")/P("x-4")), 0, ">=")"#,
+        r#"solve_ineq(0, P("x^2-3x-4")/P("x-4"), "<=")"#,
+    ] {
+        let (val, _) = worked(expr);
+        assert_eq!(val.to_string(), "[-1, 4) ∪ (4, ∞)", "{expr}");
+        assert!(val.matches_answer("[-1, 4) ∪ (4, ∞)", None, None).unwrap(), "{expr}");
+        assert!(!val.matches_answer("[-1, ∞)", None, None).unwrap(), "{expr}");
+    }
+
+    // m5 / n7: .where via let and alias
+    for expr in [
+        "let q = P(\"x^2-3x-4\")/P(\"x-4\")\nq.where(\">=\", 0)",
+        "let q = P(\"x^2-3x-4\")/P(\"x-4\")\nlet r = q\nr.where(\">=\", 0)",
+    ] {
+        let (val, _) = worked(expr);
+        assert_eq!(val.to_string(), "[-1, 4) ∪ (4, ∞)", "{expr}");
+        assert!(val.matches_answer("[-1, 4) ∪ (4, ∞)", None, None).unwrap(), "{expr}");
+        assert!(!val.matches_answer("[-1, ∞)", None, None).unwrap(), "{expr}");
+    }
+
+    // n1 / n2 + paired positive root: solve(q - c) via let
+    let (empty_sol, _) = worked("let q = P(\"x^2-16\")/P(\"x-4\")\nsolve(q - 8)");
+    assert_eq!(empty_sol.to_string(), "{}");
+    assert!(empty_sol.matches_answer("∅", None, None).unwrap());
+    assert!(!empty_sol.matches_answer("4", None, None).unwrap());
+
+    let (valid_sol, _) = worked("let q = P(\"x^2-16\")/P(\"x-4\")\nsolve(q - 10)");
+    assert_eq!(valid_sol.to_string(), "{6}");
+    assert!(valid_sol.matches_answer("6", None, None).unwrap());
+    assert!(!valid_sol.matches_answer("4", None, None).unwrap());
+
+    // m8 + paired positive root: Equation(q, c).solvedFor("x") via let
+    let err_eq = run("let q = P(\"x^2-16\")/P(\"x-4\")\nEquation(q, 8).solvedFor(\"x\")", None, None)
+        .unwrap_err()
+        .to_string();
+    assert!(err_eq.contains("makes an original denominator zero"), "{err_eq}");
+
+    let (valid_eq, _) = worked("let q = P(\"x^2-16\")/P(\"x-4\")\nEquation(q, 10).solvedFor(\"x\")");
+    assert_eq!(valid_eq.to_string(), "x = 6");
+    assert!(valid_eq.matches_answer("x = 6", None, None).unwrap());
+    assert!(!valid_eq.matches_answer("x = 4", None, None).unwrap());
+
+    // m11: standalone exact polynomial division still formats and matches quotient
+    let (div_val, _) = worked(r#"P("x^2-3x-4")/P("x-4")"#);
+    assert_eq!(div_val.to_string(), "x + 1");
+    assert!(div_val.matches_answer("1 + x", None, None).unwrap());
+    assert!(!div_val.matches_answer("x - 1", None, None).unwrap());
+}
+
+#[test]
+fn division_contract_rules_and_f1_f2_controls() {
+    // F1: ambiguous == and != on slash quotient with exclusions MUST refuse (never silently return false).
+    for expr in [
+        r#"let a = P("x^2+5x+6")/P("x+2"); a == P("x+3")"#,
+        r#"let a = P("x^2+5x+6")/P("x+2"); a != P("x+3")"#,
+        r#"let a = P("x^2+5x+6")/P("x+2"); a * P("x+2") == P("x^2+5x+6")"#,
+    ] {
+        let err = run(expr, None, None).unwrap_err().to_string();
+        assert!(err.contains(".quotient") && err.contains(".eq"), "{expr}: {err}");
+    }
+    gives(r#"let a = P("x^2+5x+6").quotient(P("x+2")); if a == P("x+3") { "yes" } else { "no" }"#, "yes");
+    gives(r#"(P("x^2+5x+6")/P("x+2")).eq(P("x+3"))"#, "false");
+    gives(r#"(P("x^2+5x+6")/P("x+2")).eq(P("x^2+5x+6").div(P("x+2")))"#, "true");
+    assert!(run(r#"(P("x^2+5x+6")/P("x+2")).at(-2)"#, None, None).is_err());
+    gives(r#"solve(P("x^2+5x+6")/P("x+2") - 1)"#, "{}");
+    gives(r#"solve(P("x^2+5x+6")/P("x+2") - 5)"#, "{2}");
+
+    // Nonzero remainder still points to .div and .dividedBy
+    let err_rem = run(r#"(P("x")+4)/(P("x")+3)"#, None, None).unwrap_err().to_string();
+    assert!(err_rem.contains(".div") && err_rem.contains(".dividedBy"), "{err_rem}");
+
+    // Multivariate exact division preserved with excluded domain at .at
+    gives(r#"(P("x^2-y^2")/P("x-y")).factored()"#, "x + y");
+    assert!(run(r#"(P("x^2-y^2")/P("x-y")).at(record("x",2,"y",2))"#, None, None).is_err());
+
+    // F2 polynomial-structure methods on reduced exact quotient
+    gives(r#"(P("x^2+5x+6")/P("x+2")).coef(0)"#, "3");
+    gives(r#"(P("x^2+5x+6")/P("x+2")).degree()"#, "1");
+    gives(r#"(P("x^2+5x+6")/P("x+2")).leading()"#, "1");
+    gives(r#"(P("x^2+5x+6")/P("x+2")).constant()"#, "3");
+    gives(r#"(P("x^2+5x+6")/P("x+2")).termCount()"#, "2");
+    assert!(run(r#"(P("x^2+5x+6")/P("x+2")).dividedBy(P("x+1"))"#, None, None).is_ok());
+    assert!(run(r#"Product(P("x^2+5x+6")/P("x+2"), P("x+1"))"#, None, None).is_ok());
+    assert!(run(r#"Inequality(P("x^2+5x+6")/P("x+2"), ">=", 0)"#, None, None).is_ok());
+    assert!(run(r#"let q = P("x^2+5x+6")/P("x+2"); Inequality(q, ">=", 0)"#, None, None).is_ok());
+
+    // F2 .vertex: refuse when vertex lies at excluded x; allow when hole is elsewhere
+    for bad_v in [
+        r#"(P("x^3")/P("x")).vertex()"#,
+        r#"((P("x")-2)^3/(P("x")-2)).vertex()"#,
+    ] {
+        let err = run(bad_v, None, None).unwrap_err().to_string();
+        assert!(err.contains("excluded point") && err.contains(".quotient"), "{bad_v}: {err}");
+    }
+    gives(r#"(P("24x-6x^2").antiderivative()/P("x")).vertex().y"#, "18");
+
+    // F2 claim: refuse when excluded point lies inside domain; support "nonzero" checking both sides
+    for bad_c in [
+        r#"claim(P("x")/P("x"), "=", P(1), "real")"#,
+        r#"claim(P("x")/P("x"), "=", P(1), "nonnegative")"#,
+        r#"claim(P("x^2-1")/P("x-1"), "=", P("x+1"), "nonzero")"#,
+        r#"let f=P("5x-9"); claim((f.at(record("x",P("x+h")))-f)/P("h"), "=", P(5), "real")"#,
+    ] {
+        assert!(run(bad_c, None, None).is_err(), "expected refusal: {bad_c}");
+    }
+    gives(r#"claim(P(3/2,-3,0,0)/P(3/2,0), "=", P("x^2-2"), "positive")"#, "sometimes");
+
+    // Mixed-variable single-domain ambiguity guard (nonzero claim pair 8)
+    for mixed in [
+        r#"let f=P("x^2"); let q=(f.at(record("x",P("x+h")))-f)/P("h"); claim(q,"=",P("h"),"nonzero")"#,
+        r#"let f=P("x^2"); let q=(f.at(record("x",P("x+h")))-f)/P("h"); claim(q,"=",P("x"),"nonzero")"#,
+        r#"claim((P("x")*P("h"))/P("h"), "=", P(0), "nonzero")"#,
+    ] {
+        let err = run(mixed, None, None).unwrap_err().to_string();
+        assert!(
+            err.contains("one domain") && err.contains("every letter") && err.contains(".top()") && !err.contains(".quotient("),
+            "{mixed}: {err}"
+        );
+    }
+    gives(r#"let f=P("x^2"); let q=(f.at(record("x",P("x+h")))-f)/P("h"); claim(q.top(),"=",P("h"),"real")"#, "sometimes");
+    gives(r#"let f=P("x^2"); let q=(f.at(record("x",P("x+h")))-f)/P("h"); claim(q.top(),"=",P("h"),"nonzero")"#, "never");
+    gives(r#"let f=P("x^2"); let q=(f.at(record("x",P("x+h")))-f)/P("h"); claim(q,"=",P("2x"),"nonzero")"#, "never");
+    gives(r#"let f=P("5x-9"); claim((f.at(record("x",P("x+h")))-f)/P("h"), "=", P(5), "nonzero")"#, "always");
+    gives(r#"claim((P("x")*P("h"))/P("h"), "=", P("x"), "nonzero")"#, "always");
+    gives(r#"claim(P("h"), ">", P(0), "nonzero")"#, "sometimes");
+    gives(r#"claim(P("h")^2, ">", P(0), "nonzero")"#, "always");
+}

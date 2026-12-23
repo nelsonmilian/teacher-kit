@@ -47,7 +47,7 @@ solution = { en = ['The rectangle is \(3.14 \times 10 = 31.4\) cm long and 10 cm
 [[problem]]
 id = "quarter-garden"
 level = "practice"
-form = "cases"
+form = "direct"
 answer = "16\\pi"
 show_as = "math"
 given = { r = 8, parts = 4 }
@@ -102,4 +102,4 @@ figure = { geometry = [{ circle = "O", radius = 3 }, { point = "A", on = "O", tu
 text = { en = "The circle is cut into 6 equal slices. Explain how the slices could be rearranged to make a shape that looks like a rectangle. What are the length and the width of that rectangle, in terms of the circle's radius r and circumference C, and why does that give the area formula?" }
 work = { en = "Describe or draw the rearranged slices and name the length and the width." }
 hints = { en = ["Lay the slices side by side, turning every other one upside down.", "What part of the circle's edge runs along the top of the new shape?", "The height of the new shape is the same as one of the circle's measures."] }
-look_for = { en = ["Describes the slices rearranged side by side, alternating point up and point down, into a shape close to a rectangle or a parallelogram.", "Gives the length as half the circumference and the width as the radius.", "Concludes that the area is half the circumference times the radius, which is \\(\\pi r^2\\) since \\(C = 2\\pi r\\), and says more slices make the shape closer to a rectangle."] }
+look_for = { en = ["Describes the slices rearranged side by side, alternating point up and point down, into a shape close to a rectangle or a parallelogram.", "Gives the length as half the circumference and the width as the radius.", 'Concludes that the area is half the circumference times the radius, which is \(\pi r^2\) since \(C = 2\pi r\). Saying that more slices come closer to a rectangle is good, not needed.'] }

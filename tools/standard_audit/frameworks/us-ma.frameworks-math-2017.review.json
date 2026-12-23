@@ -1,0 +1,354 @@
+{
+  "6.SP.B.5.c": {
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "disallow_actions": ["stats.mad"],
+    "requires": [
+      "compute center",
+      "compute spread",
+      "compare measures",
+      "interpret variability"
+    ],
+    "action_specs": {
+      "compute center": {"action": ["stats.mean", "stats.median"], "assessment": "auto_checked"},
+      "compute spread": {"action": ["stats.iqr", "stats.range"], "convention": "exclusive", "assessment": "auto_checked"},
+      "compare measures": {"action": "stats.compare_measures", "assessment": "auto_checked"},
+      "interpret variability": {"action": "stats.interpret_distribution", "assessment": "rubric"}
+    },
+    "scope": "Quantitative measures of center (median and mean) and variability (range and interquartile range) in context.",
+    "remaining": "These checks certify exact mean, median, and exclusive-half IQR via proved summary checkers and compare how an extreme value shifts center; describing overall patterns and striking deviations in context stays teacher-reviewed.",
+    "bound": ["summary"],
+    "examples": {
+      "compute center": ["quiz-mean", "step-median"],
+      "compute spread": ["iqr-spread"],
+      "compare measures": ["extreme-shift"]
+    },
+    "rubric": {
+      "interpret variability": ["variability-note"]
+    }
+  },
+  "7.G.B.6": {
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find polygon area",
+      "find prism volume",
+      "find surface area",
+      "check units"
+    ],
+    "action_specs": {
+      "find polygon area": {"action": "polygon.area", "unit_dim": "2d", "assessment": "auto_checked"},
+      "find prism volume": {"action": "solid.prism_volume", "unit_dim": "3d", "assessment": "auto_checked"},
+      "find surface area": {"action": "solid.box_surface_area", "unit_dim": "2d", "assessment": "auto_checked"},
+      "check units": {"action": "geometry.units_reasoning", "assessment": "rubric"}
+    },
+    "scope": "Area, volume, and surface area of triangles, quadrilaterals, polygons, cubes, and right prisms in real-world and mathematical problems.",
+    "remaining": "These checks certify triangle area, prism volume, and box surface area with exact rational arithmetic; written unit reasoning stays teacher-reviewed; irregular composite nets and oral unit reasoning are not covered (no task; not teacher-reviewed).",
+    "bound": ["area", "solid"],
+    "examples": {
+      "find polygon area": ["triangle-banner"],
+      "find prism volume": ["prism-bin"],
+      "find surface area": ["box-paint"]
+    },
+    "rubric": {
+      "check units": ["surface-vs-volume"]
+    }
+  },
+  "PK.CC.A.1": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "say number names",
+      "count aloud in context",
+      "spot a counting slip"
+    ],
+    "action_specs": {
+      "say number names": {"action": "rubric.oral_counting", "assessment": "rubric"},
+      "count aloud in context": {"action": "rubric.oral_counting", "assessment": "rubric"},
+      "spot a counting slip": {"action": "rubric.oral_counting", "assessment": "rubric"}
+    },
+    "scope": "Pre-kindergarten counting aloud and recognizing spoken number names in meaningful contexts.",
+    "remaining": "Listening to and saying number names aloud in pre-K requires adult observation; every problem is teacher-reviewed rubric evidence with zero fabricated automatic grades.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "say number names": ["shells-aloud"],
+      "count aloud in context": ["snacks-table"],
+      "spot a counting slip": ["skipped-four"]
+    }
+  },
+  "MP.3": {
+    "evidence_kind": "rubric_only",
+    "coverage": "rubric_only",
+    "requires": [
+      "state a claim with evidence",
+      "critique a flawed argument",
+      "test with a counterexample"
+    ],
+    "action_specs": {
+      "state a claim with evidence": {"action": "rubric.practice", "assessment": "rubric"},
+      "critique a flawed argument": {"action": "rubric.practice", "assessment": "rubric"},
+      "test with a counterexample": {"action": "rubric.practice", "assessment": "rubric"}
+    },
+    "scope": "Constructing viable arguments and critiquing the reasoning of others across grades.",
+    "remaining": "Judging mathematical arguments and critiques requires a human reader; every problem is teacher-reviewed rubric evidence with zero automatic grading claims.",
+    "bound": [],
+    "examples": {},
+    "rubric": {
+      "state a claim with evidence": ["justify-even"],
+      "critique a flawed argument": ["flawed-fraction"],
+      "test with a counterexample": ["always-bigger"]
+    }
+  },
+  "3.MD.C.7.b": {
+    "pack": "3.MD.C.7.b",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find rectangle area"
+    ],
+    "action_specs": {
+      "find rectangle area": {
+        "action": "polygon.area",
+        "unit_dim": "2d",
+        "assessment": "auto_checked"
+      }
+    },
+    "scope": "Grade 3: multiply whole-number side lengths to find the area of rectangles in real-world and mathematical problems. Representing whole-number products as rectangular areas in mathematical reasoning is not covered in this pack. Standard wording is paraphrased because the catalog's page text is not licensed for export.",
+    "remaining": "These checks certify exact rectangle areas with the proved area checker and reject side-addition and perimeter confusions; explanations of why multiplication gives area, composite rectilinear figures, and representing whole-number products as rectangular areas in mathematical reasoning are not covered.",
+    "bound": [
+      "area"
+    ],
+    "examples": {
+      "find rectangle area": [
+        "rect-garden",
+        "rect-mistake",
+        "rect-compare"
+      ]
+    },
+    "rubric": {}
+  },
+  "AI.A-REI.C.6": {
+    "pack": "AI.A-REI.C.6",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "solve linear system",
+      "classify solution cases"
+    ],
+    "action_specs": {
+      "solve linear system": {
+        "action": "algebra.system_solve",
+        "assessment": "auto_checked"
+      },
+      "classify solution cases": {
+        "action": "algebra.system_cases",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Model Algebra I: solve pairs of linear equations in two variables exactly, including real-world contexts and recognizing one, no, or infinitely many solutions. Approximate/graphical solving is not covered in this pack. Standard wording is paraphrased because the catalog's page text is not licensed for export.",
+    "remaining": "These checks certify exact 2x2 unique solutions with the proved linear-system checkers; the rubric task covers classifying one, no, or infinitely many solutions and describing the graphs. Dependent and inconsistent cases are not certified by a checked computation, only reviewed by rubric. Approximate/graphical solving, systems of inequalities, and nonlinear systems are not covered.",
+    "bound": [
+      "system"
+    ],
+    "examples": {
+      "solve linear system": [
+        "sys-tickets",
+        "sys-mistake"
+      ]
+    },
+    "rubric": {
+      "classify solution cases": [
+        "sys-cases"
+      ]
+    }
+  },
+  "4.MD.A.3": {
+    "pack": "4.MD.A.3",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find area",
+      "find perimeter",
+      "find missing width"
+    ],
+    "action_specs": {
+      "find area": {
+        "action": "polygon.area",
+        "unit_dim": "2d",
+        "assessment": "auto_checked"
+      },
+      "find perimeter": {
+        "action": "geometry.perimeter",
+        "unit_dim": "1d",
+        "assessment": "auto_checked"
+      },
+      "find missing width": {
+        "action": "rubric.qualitative_explanation",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Grade 4: apply area and perimeter formulas for rectangles in real-world and mathematical problems, including recovering a missing side from area. Standard wording is paraphrased because the catalog's page text is not licensed for export.",
+    "remaining": "These checks certify exact rectangle area and perimeter via proved check_rect_area and check_perimeter. Recovering a missing width from area with an unknown-factor equation (9 × w = 72) and multiplying-back justification is a rubric-judged open task (no tautological polygon.area proof credit is claimed). Composite figures and explanations of formula derivations are not covered.",
+    "bound": [
+      "area",
+      "perimeter"
+    ],
+    "examples": {
+      "find area": [
+        "rect-area"
+      ],
+      "find perimeter": [
+        "rect-perimeter"
+      ]
+    },
+    "rubric": {
+      "find missing width": [
+        "rect-missing-width"
+      ]
+    }
+  },
+  "AI.A-REI.B.3": {
+    "pack": "AI.A-REI.B.3",
+    "evidence_kind": "checked_unproved",
+    "coverage": "partial",
+    "requires": [
+      "solve linear equation"
+    ],
+    "action_specs": {
+      "solve linear equation": {
+        "action": "algebra.linear_solve",
+        "assessment": "auto_checked"
+      }
+    },
+    "scope": "Model Algebra I: solve linear equations in one variable. Inequalities and linear equations with coefficients represented by letters are not covered in this pack. Standard wording is paraphrased because the catalog's page text is not licensed for export.",
+    "remaining": "Engine-checked unproved (bound=[]): the isolate check runs in math_engine.wasm and the answer box grades the solution, but linear.solve has no standalone free-check carrier in Lean, so no proof link is claimed. Inequalities and linear equations with literal coefficients are not covered.",
+    "bound": [],
+    "examples": {
+      "solve linear equation": [
+        "lin-direct",
+        "lin-mistake",
+        "lin-backwards"
+      ]
+    },
+    "rubric": {}
+  },
+  "AI.S-ID.A.2": {
+    "pack": "AI.S-ID.A.2",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "compute center",
+      "compute spread",
+      "compare spreads",
+      "interpret distributions"
+    ],
+    "action_specs": {
+      "compute center": {
+        "action": [
+          "stats.mean",
+          "stats.median"
+        ],
+        "assessment": "auto_checked"
+      },
+      "compute spread": {
+        "action": "stats.iqr",
+        "convention": "exclusive",
+        "assessment": "auto_checked"
+      },
+      "compare spreads": {
+        "action": "stats.compare_measures",
+        "convention": "exclusive",
+        "assessment": "auto_checked"
+      },
+      "interpret distributions": {
+        "action": "stats.interpret_distribution",
+        "assessment": "rubric"
+      }
+    },
+    "scope": "Model Algebra I: use statistics appropriate to the shape of a distribution to compare center (mean, median) and spread (IQR) of two or more data sets. Standard deviation and shape/skew description are not covered in this pack. Standard wording is paraphrased because the catalog's page text is not licensed for export.",
+    "remaining": "These checks certify exact mean, median, exclusive IQR, and IQR comparisons with proved summary checkers; the rubric task covers contextual outlier interpretation. Standard deviation and shape/skew description are not covered.",
+    "bound": [
+      "summary"
+    ],
+    "examples": {
+      "compute center": [
+        "data-mean",
+        "data-median"
+      ],
+      "compute spread": [
+        "data-iqr"
+      ],
+      "compare spreads": [
+        "data-compare"
+      ]
+    },
+    "rubric": {
+      "interpret distributions": [
+        "data-interpret"
+      ]
+    }
+  },
+  "GEO.G-GMD.A.3": {
+    "pack": "GEO.G-GMD.A.3",
+    "evidence_kind": "proof_linked",
+    "coverage": "partial",
+    "requires": [
+      "find cylinder volume",
+      "find cone volume",
+      "find sphere volume",
+      "find pyramid volume",
+      "compare volumes"
+    ],
+    "action_specs": {
+      "find cylinder volume": {
+        "action": "solid.cylinder_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "find cone volume": {
+        "action": "solid.cone_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "find sphere volume": {
+        "action": "solid.sphere_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "find pyramid volume": {
+        "action": "solid.pyramid_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      },
+      "compare volumes": {
+        "action": "solid.compare_volume",
+        "unit_dim": "3d",
+        "assessment": "auto_checked"
+      }
+    },
+    "scope": "Model Geometry: use volume formulas for cylinders, pyramids, cones, and spheres to solve problems, including comparing exact volumes. Standard wording is paraphrased because the catalog's page text is not licensed for export.",
+    "remaining": "These checks certify exact cylinder, cone, sphere, pyramid, and cylinder-versus-sphere volumes with proved solid checkers; composite solids, real-world modeling choices, and informal derivations of volume formulas are not covered.",
+    "bound": [
+      "solid"
+    ],
+    "examples": {
+      "find cylinder volume": [
+        "cyl-volume"
+      ],
+      "find cone volume": [
+        "cone-mistake"
+      ],
+      "find sphere volume": [
+        "sphere-volume"
+      ],
+      "find pyramid volume": [
+        "pyramid-volume"
+      ],
+      "compare volumes": [
+        "volume-compare"
+      ]
+    },
+    "rubric": {}
+  }
+}

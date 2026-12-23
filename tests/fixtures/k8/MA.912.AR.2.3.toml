@@ -1,0 +1,132 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.2.3"]
+
+[title]
+en = "Parallel and perpendicular lines through a point"
+
+# Write the parallel line through a point.
+[[problem]]
+id = "parallel-point"
+level = "practice"
+form = "direct"
+answer = "y = 2/3 x + 1"
+show_as = "math"
+response = { kind = "equation", form = "slope_intercept", variable = "y" }
+given = { m = "2/3", x = 6, y = 5 }
+check = '''
+let m = given.m
+let b = given.y - m * given.x
+let on_line = slope(Point(0, b), Point(given.x, given.y))
+if line_relation(given.m, m) == "parallel" && on_line == m { Equation("y", m * P("x") + b) } else { "no" }
+'''
+cross_check = '''
+let m = given.m
+Equation("y", m * P("x") + (given.y - m * given.x))
+'''
+trap = 'Equation("y", given.m * P("x") + given.y)'
+text = { en = 'A line has slope \({given.m}\). Write the equation of the line through \(({given.x}, {given.y})\) that is parallel to it, in slope-intercept form.' }
+work = { en = 'Parallel lines have the same slope. Substitute the point to find the intercept.' }
+hints = { en = ['Use the same slope as the given line.', 'Put the point into y = mx + b.', 'Solve for b.'] }
+solution = { en = ['A parallel line has slope \({given.m}\), and the point gives the intercept.', 'The equation is {}.'] }
+
+# Diagnose a missing sign change in a perpendicular slope.
+[[problem]]
+id = "perpendicular-point"
+level = "practice"
+form = "mistake"
+answer = "y = -2/3 x + 3"
+show_as = "math"
+response = { kind = "equation", form = "slope_intercept", variable = "y" }
+given = { m = "3/2", x = 6, y = -1 }
+check = '''
+let m = 0 - 1 / given.m
+let b = given.y - m * given.x
+let on_line = slope(Point(0, b), Point(given.x, given.y))
+if line_relation(given.m, m) == "perpendicular" && on_line == m { Equation("y", m * P("x") + b) } else { "no" }
+'''
+cross_check = '''
+let m = 0 - 1 / given.m
+Equation("y", m * P("x") + (given.y - m * given.x))
+'''
+trap = 'Equation("y", 1 / given.m * P("x") + (given.y - 1 / given.m * given.x))'
+text = { en = 'To find the line through \(({given.x}, {given.y})\) perpendicular to a line of slope \({given.m}\), a student takes the reciprocal slope without negating it and writes \(y = \frac{2}{3}x - 5\). Write the correct equation in slope-intercept form.' }
+work = { en = 'A perpendicular slope is the negative reciprocal. Use the point to find the intercept.' }
+hints = { en = ['Flip the given slope and change its sign.', 'The perpendicular slope is -2/3.', 'Substitute the point into y = mx + b to find b.'] }
+solution = { en = ['The negative reciprocal of \({given.m}\) is \(-2/3\). Using the point gives b = 3.', 'The correct equation is {}.'] }
+
+# A perpendicular line to a horizontal line is vertical.
+[[problem]]
+id = "perpendicular-horizontal"
+level = "stretch"
+form = "direct"
+answer = "x = 2"
+show_as = "math"
+response = { kind = "isolated", variable = "x" }
+given = { y0 = 4, x = 2, y = -1 }
+check = '''
+let m_given = slope(Point(0, given.y0), Point(1, given.y0))
+if m_given == 0 { Equation("x", given.x) } else { "no" }
+'''
+cross_check = '''
+let m_given = (given.y0 - given.y0) / (1 - 0)
+if m_given == 0 { Equation("x", given.x) } else { "no" }
+'''
+trap = 'Equation("y", given.y)'
+text = { en = 'Write the equation of the line through \(({given.x}, {given.y})\) that is perpendicular to the horizontal line \(y = {given.y0}\).' }
+work = { en = 'Sketch the given line and the point, then decide which way the new line runs.' }
+hints = { en = ['What is the slope of the horizontal line?', 'A vertical line has an equation of the form x = a.', 'Use the x-coordinate of the given point.'] }
+solution = { en = ['The given horizontal line has slope 0, so the perpendicular line is vertical through x = {given.x}.', 'The equation is {}.'] }
+
+# Complete a parallel equation with a missing blank.
+[[problem]]
+id = "parallel-missing"
+level = "stretch"
+form = "missing"
+answer = "-2x + 3"
+show_as = "math"
+response = { kind = "expanded" }
+given = { m = -2, c = 7, x = 1, y = 1 }
+check = '''
+let m = slope(Point(0, given.c), Point(1, given.m + given.c))
+let b = given.y - m * given.x
+let on_line = slope(Point(0, b), Point(given.x, given.y))
+if line_relation(given.m, m) == "parallel" && on_line == m { m * P("x") + b } else { "no" }
+'''
+cross_check = '''
+let m = given.m
+m * P("x") + (given.y - m * given.x)
+'''
+trap = '(0 - 1 / given.m) * P("x") + (given.y - (0 - 1 / given.m) * given.x)'
+text = { en = 'A line passes through \(({given.x}, {given.y})\) and is parallel to the line \(y = {given.m}x + {given.c}\). Fill in the blank to write its equation in slope-intercept form: \(y = \square\).' }
+work = { en = 'Use the same slope, then substitute the point to find the intercept.' }
+hints = { en = ['A parallel line has the same slope.', 'Put the point into y = mx + b.', 'Solve for b.'] }
+solution = { en = ['The slope is \({given.m}\). Substituting the point gives the intercept 3.', 'So \(y =\) {}.'] }
+
+# Explain horizontal and vertical cases.
+[[problem]]
+id = "vertical-horizontal"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'Explain why a horizontal line has slope 0 and a vertical line has an undefined slope. Then explain how the parallel and perpendicular slope rules work for horizontal and vertical lines, and give an example of each kind of line.' }
+work = { en = 'Write a short explanation of both slopes and both rules.' }
+hints = { en = ['For a horizontal line, the change in y is 0.', 'For a vertical line, the change in x is 0.', 'A vertical line is perpendicular to every horizontal line.'] }
+look_for = { en = ['Explains that a horizontal line has slope 0 because its rise is 0, and a vertical line has undefined slope because its run is 0.', 'Explains that horizontal lines are parallel to each other, vertical lines are parallel to each other, and a horizontal line is perpendicular to a vertical line, even though the negative reciprocal rule cannot be used there.', 'Gives a correct example equation for each kind of line.'] }
+
+# Explain notation and forms for a parallel line.
+[[problem]]
+id = "notation-forms"
+level = "stretch"
+form = "direct"
+open = true
+given = { m = "3/4", x = 8, y = 1 }
+text = { en = 'A line is parallel to a line of slope \({given.m}\) and passes through \(({given.x}, {given.y})\). Explain how to write its equation, then give the equation in slope-intercept form and in standard form.' }
+work = { en = 'Explain the slope choice and point substitution, then write both forms.' }
+hints = { en = ['A parallel line has the same slope.', 'Substitute the point into y = mx + b.', 'Clear the fraction to write standard form.'] }
+look_for = { en = ['Explains that a parallel line has the same slope \({given.m}\) and substitutes \(({given.x}, {given.y})\) to find the intercept.', 'Writes the slope-intercept form \(y = \frac{3}{4}x - 5\).', 'Writes an equivalent standard form with integer coefficients, such as \(3x - 4y = 20\).'] }

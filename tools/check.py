@@ -5,7 +5,7 @@
     python3 tools/check.py --sweep     also run the full browser sweep, pack by pack and page by page
     python3 tools/check.py --proof     also have Lean prove the Rust engine, with the tools a kept installation holds
     python3 tools/check.py --release   the gate before a release: every check above with the browser gate and the
-                                       sweep, the full proof and its 44 controls where the record is stale, and the
+                                       sweep, the full proof and its 48 controls where the record is stale, and the
                                        maps rebuilt from the fresh record
     python3 tools/check.py --answer-box   with any of the above: also hold the answer box, kept as it is and off by
                                        default (docs/architecture-tiers.md), to its tests and to the evidence it

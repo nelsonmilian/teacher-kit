@@ -87,6 +87,7 @@ pub(crate) fn apply(name: &str, vals: Vec<Value>) -> Result<Value, MathError> {
                     return crate::probability::distribution(name, source, method, args)
                 }
                 "Data" => return crate::data::data(method, source, args),
+                "TwoWay" => return crate::data::two_way(method, source, args),
                 "Relation" => return crate::data::relation(&source[0], method, args),
                 "Regression" if method == "equation" => {
                     let coefficient = |x: &Value| match args.first() {
@@ -153,6 +154,7 @@ pub(crate) fn apply(name: &str, vals: Vec<Value>) -> Result<Value, MathError> {
         }),
         "words" | "ordinal" | "number" | "roman" => crate::vocabulary::vocabulary(name, &vals),
         "Data" => crate::data::data("", &vals, &[]),
+        "TwoWay" => crate::data::two_way("", &vals, &[]),
         "Relation" => crate::data::relation(&vals[0], "", &[]),
         "corners" => crate::data::corners(list(&vals[0])?),
         "greatest" | "least" => crate::data::pick(name, &vals),

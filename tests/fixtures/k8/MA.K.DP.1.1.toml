@@ -20,7 +20,7 @@ figure = { objects = [4, 3, 3], as = ["red circle", "blue triangle", "green rect
 text = { en = "A bag holds 10 shapes. Sort the shapes into groups by their kind. Draw a ring around each group." }
 work = { en = "Sort real shapes from a bag if you have them, or ring the shapes on the page." }
 hints = { en = ["Look at the sides and corners of each shape.", "Which shapes are round?", "Which shapes have three sides, and which have four?"] }
-look_for = { en = ["Puts every shape in exactly one group by its kind, so circles, triangles and rectangles are in three groups.", "Sorts by the shapes' defining parts, such as round, three sides or four sides, and not by color or position, unless the child names the other rule.", "Accepts a different rule the child states and follows, such as sorting by color."] }
+look_for = { en = ["Puts every shape in exactly one group, with one ring around each group.", "The groups are by kind: round shapes, shapes with three sides and shapes with four sides. Groups by size are not groups by kind. Each kind has its own color here, so a child who says color has the right groups: ask what else is the same in each group."] }
 
 # Count two categories together.
 [[problem]]
@@ -42,7 +42,7 @@ unit = { en = "shapes" }
 [[problem]]
 id = "count-all"
 level = "practice"
-form = "backwards"
+form = "direct"
 answer = "10"
 figure = { objects = [4, 3, 3], as = ["red circle", "blue triangle", "green rectangle"], scatter = true }
 check = 'count_groups([figure.objects[0], figure.objects[1], figure.objects[2]])'
@@ -106,4 +106,4 @@ figure = { objects = [2, 4, 3], as = ["red circle", "blue triangle", "green rect
 text = { en = "Tell a friend what you found. Say how many of each kind there are, or write the numbers, or draw a picture of each group." }
 work = { en = "Say it, write the numbers, or draw each group as a row of small pictures." }
 hints = { en = ["Sort the shapes first.", "Count each group.", "Say, write or draw how many are in each group."] }
-look_for = { en = ["Reports the count of each group correctly, aloud, with a written numeral or with a drawing, using one thing for each shape.", "Says which group has more or fewer than another, when asked, and counts to show it.", "Accepts a spoken report, written numerals or a drawing, and does not require a graph."] }
+look_for = { en = ["Reports how many there are of each kind correctly: aloud, with written numbers or with a drawing that has one picture for each shape.", "Every number in the report is right. A wrong total added at the end is not accepted, though no total is asked for."] }

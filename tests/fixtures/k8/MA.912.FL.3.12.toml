@@ -1,0 +1,62 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.12"]
+
+[title]
+en = "Finding the break-even point"
+
+[[problem]]
+id = "breakeven-direct"
+level = "practice"
+form = "direct"
+open = true
+given = { fixed = 1200, cost = 8, price = 20 }
+check = '''
+keep("margin", given.price - given.cost)
+keep("units", given.fixed / (given.price - given.cost))
+'''
+text = { en = 'A small business has fixed costs of ${given.fixed}, a per-item cost of ${given.cost}, and a selling price of ${given.price} per item. Find the break-even point in sales volume and explain what it means.' }
+work = { en = 'Subtract the per-item cost from the selling price, then divide the fixed costs by that margin.' }
+hints = { en = ['The margin per item is {kept.margin} dollars.', 'Break-even volume is fixed costs divided by the margin per item.', 'The break-even point is {kept.units} items.'] }
+look_for = { en = ['Finds the margin per item as {kept.margin} dollars.', 'Divides fixed costs by the margin to get {kept.units} items.', 'Explains that at the break-even point revenue equals total cost, so profit is zero.'] }
+
+[[problem]]
+id = "no-breakeven"
+level = "stretch"
+form = "mistake"
+open = true
+given = { fixed = 900, cost = 15, price = 12 }
+check = '''
+keep("margin", given.price - given.cost)
+keep("units", given.fixed / (given.price - given.cost))
+'''
+text = { en = 'A student says a business with fixed costs of ${given.fixed}, a per-item cost of ${given.cost}, and a selling price of ${given.price} breaks even at a negative number of items. Explain why this break-even point does not make sense and what must change for a break-even point to exist.' }
+work = { en = 'Check whether the selling price exceeds the per-item cost before dividing.' }
+hints = { en = ['The margin per item is {kept.margin} dollars.', 'A negative margin means each sale loses money.', 'The selling price must be greater than the per-item cost for a positive break-even point to exist.'] }
+look_for = { en = ['Explains that the selling price ${given.price} is below the per-item cost ${given.cost}, so each sale loses money.', 'Shows that the computed margin is {kept.margin} dollars and the division gives a meaningless negative volume {kept.units}.', 'States that the selling price must exceed the per-item cost before a break-even point exists.'] }
+
+[[problem]]
+id = "breakeven-cases"
+level = "stretch"
+form = "cases"
+open = true
+given = { fixed = 1000, cost = 7, price = 10 }
+check = '''
+let margin = given.price - given.cost
+let up = floor(given.fixed / margin) + 1
+keep("margin", margin, "money")
+keep("units", rounded(given.fixed / margin, 0.01), "decimal")
+keep("down", up - 1)
+keep("up", up)
+keep("loss", given.fixed - (up - 1) * margin, "money")
+keep("profit", up * margin - given.fixed, "money")
+'''
+text = { en = 'A business has fixed costs of ${given.fixed}, a per-item cost of ${given.cost}, and a selling price of ${given.price}. Find the break-even point. Explain what the result means when it is not a whole number, and state the rounding rule you would use for a sales volume.' }
+work = { en = 'Compute the break-even volume, decide how to handle a fractional item, and state the rounding rule.' }
+hints = { en = ['The margin per item is {kept.margin}.', 'Fixed costs divided by the margin give about {kept.units} items.', 'A part of an item cannot be sold. Find the profit or loss at the whole numbers on each side.'] }
+look_for = { en = ['Computes the break-even volume as about {kept.units} items.', 'Explains that a fractional break-even volume cannot be sold as a fraction of an item and needs a stated rounding rule.', 'Rounds up to {kept.up} items, because {kept.down} items still lose {kept.loss} and {kept.up} items make a profit of {kept.profit}.'] }

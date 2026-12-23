@@ -62,7 +62,7 @@ let sol = solve_linear(Matrix([[2, -1], [1, 1]]), [-given.b1, given.b2])
 '''
 cross_check = '[given.y1 == 2 * given.x1 + given.b1 && given.y1 == -given.x1 + given.b2, given.y2 == 2 * given.x2 + given.b1 && given.y2 == -given.x2 + given.b2, given.y3 == 2 * given.x3 + given.b1 && given.y3 == -given.x3 + given.b2]'
 trap = '[given.y1 == 2 * given.x1 + given.b1, given.y2 == 2 * given.x2 + given.b1, given.y3 == 2 * given.x3 + given.b1]'
-text = { en = 'Compare the candidate pairs \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), and \(({given.x3}, {given.y3})\) against the system \(y = 2x {given.b1}\) and \(y = -x + {given.b2}\). Answer true or false for each pair, in order.' }
+text = { en = 'Compare the candidate pairs \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), and \(({given.x3}, {given.y3})\) against the system \(y = 2x + {given.b1}\) and \(y = -x + {given.b2}\). Answer true or false for each pair, in order.' }
 work = { en = 'Verify whether both equations hold for each (x, y).' }
 hints = { en = ['For (2, 3), 2(2) - 1 = 3 and -2 + 5 = 3.', 'For (1, 1), y = 2(1) - 1 holds, but -1 + 5 = 4, not 1.', 'For (4, 1), y = -4 + 5 holds, but 2(4) - 1 = 7, not 1.'] }
 solution = { en = ['Only (2, 3) makes both equations true.', 'In order, the results are {}.'] }
@@ -71,7 +71,7 @@ solution = { en = ['Only (2, 3) makes both equations true.', 'In order, the resu
 [[problem]]
 id = 'rational-coeff'
 level = 'stretch'
-form = 'backwards'
+form = 'direct'
 answer = 'false, true, false'
 show_as = 'text'
 given = { a = '1/2', c1 = 5, c2 = 2, x1 = 4, y1 = 3, x2 = 6, y2 = 2, x3 = 8, y3 = 3 }
@@ -81,7 +81,7 @@ let sol = solve_linear(Matrix([[given.a, 1], [1, -2]]), [given.c1, given.c2])
 '''
 cross_check = '[given.a * given.x1 + given.y1 == given.c1 && given.x1 - 2 * given.y1 == given.c2, given.a * given.x2 + given.y2 == given.c1 && given.x2 - 2 * given.y2 == given.c2, given.a * given.x3 + given.y3 == given.c1 && given.x3 - 2 * given.y3 == given.c2]'
 trap = '[given.a * given.x1 + given.y1 == given.c1, given.a * given.x2 + given.y2 == given.c1, given.a * given.x3 + given.y3 == given.c1]'
-text = { en = 'Working backwards from candidate points, determine whether each ordered pair satisfies \({given.a}x + y = {given.c1}\) and \(x - 2y = {given.c2}\): \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), \(({given.x3}, {given.y3})\). Answer true or false for each pair, in order.' }
+text = { en = 'Determine whether each ordered pair satisfies \({given.a}x + y = {given.c1}\) and \(x - 2y = {given.c2}\): \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), \(({given.x3}, {given.y3})\). Answer true or false for each pair, in order.' }
 work = { en = 'Substitute each candidate into both equations.' }
 hints = { en = ['Test (4, 3): (1/2)(4) + 3 = 5, while 4 - 2(3) = -2.', 'Test (6, 2): (1/2)(6) + 2 = 5 and 6 - 2(2) = 2.', 'Test (8, 3): 8 - 2(3) = 2, while (1/2)(8) + 3 = 7.'] }
 solution = { en = ['Only (6, 2) satisfies both equations.', 'In order, the results are {}.'] }

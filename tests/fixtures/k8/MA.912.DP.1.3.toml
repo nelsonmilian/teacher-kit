@@ -1,0 +1,129 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.1.3"]
+
+[title]
+en = "Association, correlation and causation"
+
+# Find a correlation that a third variable could explain.
+[[problem]]
+id = "r-common-cause"
+level = "practice"
+form = "direct"
+answer = "3/5"
+show_as = "fraction"
+given = { xs = [20, 40, 60, 80], ys = [50, 30, 90, 70] }
+check = 'Data(given.xs).r(given.ys)'
+cross_check = '''
+let mx = (given.xs[0] + given.xs[1] + given.xs[2] + given.xs[3]) / 4
+let my = (given.ys[0] + given.ys[1] + given.ys[2] + given.ys[3]) / 4
+((given.xs[0] - mx) * (given.ys[0] - my) + (given.xs[1] - mx) * (given.ys[1] - my) + (given.xs[2] - mx) * (given.ys[2] - my) + (given.xs[3] - mx) * (given.ys[3] - my)) / ((given.xs[0] - mx)^2 + (given.xs[1] - mx)^2 + (given.xs[2] - mx)^2 + (given.xs[3] - mx)^2)
+'''
+trap = '(given.ys[3] - given.ys[0]) / (given.xs[3] - given.xs[0])'
+text = { en = 'On four days, a beach town sold {given.xs} ice cream cones. On the same days, in the same order, {given.ys} people went swimming. Find the correlation coefficient r between cones sold and swimmers. Write it as a fraction.' }
+work = { en = 'Find the mean of each list, then use the differences from the means.' }
+hints = { en = ['The mean of the cones is 50 and the mean of the swimmers is 60.', 'Multiply each pair of differences and add the four products.', 'Divide by \(\sqrt{ S_x \cdot S_y }\), where \(S_x\) and \(S_y\) are the sums of the squared differences.'] }
+solution = { en = ['The products of the differences add to 1200, and each list has 2000 as its sum of squared differences.', 'The correlation coefficient is {}. This shows an association. It does not show that ice cream makes people swim: hot days could raise both.'] }
+
+# See an association disappear when the third variable is held fixed.
+[[problem]]
+id = "r-held-fixed"
+level = "stretch"
+form = "missing"
+answer = "0"
+given = { xs = [40, 50, 60, 70], ys = [70, 50, 50, 70] }
+check = 'Data(given.xs).r(given.ys)'
+cross_check = '''
+let mx = (given.xs[0] + given.xs[1] + given.xs[2] + given.xs[3]) / 4
+let my = (given.ys[0] + given.ys[1] + given.ys[2] + given.ys[3]) / 4
+((given.xs[0] - mx) * (given.ys[0] - my) + (given.xs[1] - mx) * (given.ys[1] - my) + (given.xs[2] - mx) * (given.ys[2] - my) + (given.xs[3] - mx) * (given.ys[3] - my)) / ((given.xs[0] - mx)^2 + (given.xs[1] - mx)^2 + (given.xs[2] - mx)^2 + (given.xs[3] - mx)^2)
+'''
+trap = 'if given.ys[0] == given.ys[3] { 1 } else { 0 }'
+text = { en = 'Across a whole summer, a town finds that ice cream sales and the number of swimmers rise together. It then looks only at four days with the same temperature. On those days it sold {given.xs} cones, and in the same order {given.ys} people went swimming. Fill in the blank with the correlation coefficient for these four days: r = \(\square\).' }
+work = { en = 'Find the mean of each list, then multiply the differences from the means and add.' }
+hints = { en = ['The mean of the cones is 55 and the mean of the swimmers is 60.', 'Two of the four products are positive and two are negative.', 'What does a sum of 0 tell you about r?'] }
+solution = { en = ['The products are -150, 50, -50 and 150, which add to 0.', 'The correlation coefficient is {}. With the temperature held fixed, the association is gone. This fits temperature as the third variable behind it.'] }
+
+# See that r does not tell which variable is the cause.
+[[problem]]
+id = "r-both-ways"
+level = "stretch"
+form = "mistake"
+answer = "4/5"
+show_as = "fraction"
+given = { xs = [1, 2, 3, 4], ys = [1, 2, 4, 3] }
+check = 'Data(given.ys).r(given.xs)'
+cross_check = '''
+let mx = (given.xs[0] + given.xs[1] + given.xs[2] + given.xs[3]) / 4
+let my = (given.ys[0] + given.ys[1] + given.ys[2] + given.ys[3]) / 4
+((given.xs[0] - mx) * (given.ys[0] - my) + (given.xs[1] - mx) * (given.ys[1] - my) + (given.xs[2] - mx) * (given.ys[2] - my) + (given.xs[3] - mx) * (given.ys[3] - my)) / ((given.xs[0] - mx)^2 + (given.xs[1] - mx)^2 + (given.xs[2] - mx)^2 + (given.xs[3] - mx)^2)
+'''
+trap = '1 / Data(given.xs).r(given.ys)'
+text = { en = 'Four students read for {given.xs} hours a week. In the same order, they scored {given.ys} on a vocabulary quiz. The correlation of reading with score is 4/5. A student says that the correlation of score with reading must be 5/4, so r shows which variable is the cause. That is a mistake. Find the correlation coefficient of score with reading, as a fraction.' }
+work = { en = 'Swap the two lists and find r again.' }
+hints = { en = ['Can r ever be greater than 1?', 'Which numbers change in the formula when you swap the two lists?', 'Multiplying two differences in the other order gives the same product.'] }
+solution = { en = ['Swapping the lists gives the same products and the same sums of squares.', 'The correlation coefficient is {} both ways, so r cannot show which variable is the cause, or whether either one is.'] }
+
+# Tell the direction of an association from data.
+[[problem]]
+id = "correlation-sign"
+level = "stretch"
+form = "compare"
+answer = "negative"
+show_as = "text"
+given = { xs = [1, 2, 3, 4, 5], ys = [10, 9, 8, 7, 5] }
+check = 'if Data(given.xs).r(given.ys) > 0 { "positive" } else { "negative" }'
+cross_check = 'if Data(given.xs).line(given.ys).slope < 0 { "negative" } else { "positive" }'
+trap = 'if given.ys[0] > given.ys[4] { "positive" } else { "negative" }'
+text = { en = 'Five students had {given.xs} hours of screen time in a day. In the same order, they slept {given.ys} hours that night. Is the association positive or negative? Answer positive or negative.' }
+work = { en = 'Check whether sleep hours rise or fall as screen time rises.' }
+hints = { en = ['Read the pairs from least screen time to most.', 'As screen time goes up, sleep hours go down.', 'A line of best fit would slope downward, so the correlation is negative.'] }
+solution = { en = ['As screen time increases, sleep hours decrease, so the correlation coefficient is negative.', 'The association is {}. The sign gives the direction of the association, not its cause.'] }
+
+# A reader judges why a correlation does not show a cause.
+[[problem]]
+id = "explain-causation"
+level = "stretch"
+form = "direct"
+open = true
+given = { r = "0.82" }
+check = 'keep("r", given.r)'
+text = { en = 'A study finds a strong positive correlation of r = {given.r} between ice cream sales and drowning deaths. Explain why this correlation does not show that ice cream causes drowning, and name a third variable that could explain the association.' }
+work = { en = 'Explain the difference between correlation and causation and suggest a lurking variable.' }
+hints = { en = ['A correlation describes how two variables move together, not which one causes the other.', 'Think about what changes with both ice cream sales and swimming.', 'Hot weather can raise both ice cream sales and time spent swimming.'] }
+look_for = { en = ['Explains that the correlation r = {given.r} shows association, not that eating ice cream causes drowning.', 'Names a plausible third variable, such as hot weather or summer season, that could drive both variables.', 'Explains that a lurking variable can create an association between two variables that do not cause each other.'] }
+
+# A reader judges an association in categorical data.
+[[problem]]
+id = "categorical-context"
+level = "stretch"
+form = "cases"
+open = true
+figure = { table = [["", "Breakfast", "No breakfast"], ["Sport", 30, 10], ["No sport", 20, 20]], headers = "both" }
+check = '''
+let tw = TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]])
+keep("sport", tw.rowCond(0, 0))
+keep("no_sport", tw.rowCond(1, 0))
+'''
+text = { en = 'The two-way table shows whether students play a school sport and whether they eat breakfast. Compare the conditional relative frequencies of eating breakfast for students who play a sport and students who do not, and explain why the difference does not prove that playing a sport causes students to eat breakfast.' }
+work = { en = 'Find both conditional relative frequencies from the rows, then explain what association does and does not show.' }
+hints = { en = ['Divide the breakfast count by the row total for each group.', 'Compare the two conditional relative frequencies.', 'A third variable, such as family routine or health awareness, could affect both sport and breakfast.'] }
+look_for = { en = ['Finds the conditional relative frequency of eating breakfast as {kept.sport} for students who play a sport and {kept.no_sport} for students who do not.', 'Compares the two conditional relative frequencies and notes that students who play a sport eat breakfast more often in this sample.', 'Explains that this association between two categorical variables does not show causation, because another variable could explain both sport and breakfast.'] }
+
+# A reader judges a study that could test for a cause.
+[[problem]]
+id = "model-causal"
+level = "challenge"
+form = "cases"
+open = true
+given = { n = 60 }
+check = 'keep("n", given.n)'
+text = { en = 'Design a study to test whether studying more causes higher test scores for {given.n} students. Describe what data you would collect and how you would address a possible third variable.' }
+work = { en = 'Describe the variables, how you would assign or observe them, and how you would control another explanation.' }
+hints = { en = ['Decide what you would measure for study time and test score.', 'Explain how you would choose the students.', 'Name a third variable, such as prior knowledge or sleep, and say how you would account for it.'] }
+look_for = { en = ['Describes collecting study time and test score for the {kept.n} students.', 'Explains how the study would be set up, such as comparing students with similar prior achievement or using random assignment.', 'Names a possible third variable and explains how to account for it rather than assuming correlation proves causation.'] }

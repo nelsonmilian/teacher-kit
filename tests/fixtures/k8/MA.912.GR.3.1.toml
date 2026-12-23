@@ -1,0 +1,80 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.3.1"]
+
+[title]
+en = "Weighted averages of points on a line"
+
+# Find a weighted average that lies closer to the heavier point.
+[[problem]]
+id = "weighted-two-points"
+level = "practice"
+form = "direct"
+answer = "1"
+given = { x1 = -2, w1 = 3, x2 = 10, w2 = 1 }
+check = 'mean([given.x1, given.x1, given.x1, given.x2])'
+cross_check = 'section_point(Point(given.x1, 0), Point(given.x2, 0), given.w2, given.w1).x'
+trap = '(given.x1 + given.x2) / 2'
+text = { en = 'On a number line, point A is at {given.x1} with weight {given.w1}, and point B is at {given.x2} with weight {given.w2}. Find the weighted average of the two points.' }
+work = { en = 'Multiply each point by its weight, add the products, and divide by the total weight.' }
+hints = { en = ['The total weight is 3 + 1 = 4.', 'The weighted sum is (-2)(3) + (10)(1).', 'Divide the weighted sum by 4.'] }
+solution = { en = ['The weighted sum is -6 + 10 = 4, and the total weight is 4.', 'The weighted average is {}.'] }
+
+# Fill in a weighted average when the second point is heavier.
+[[problem]]
+id = "weighted-section-point"
+level = "practice"
+form = "missing"
+answer = "7"
+given = { x1 = -2, w1 = 1, x2 = 10, w2 = 3 }
+check = 'section_point(Point(given.x1, 0), Point(given.x2, 0), given.w2, given.w1).x'
+cross_check = '(given.x1 * given.w1 + given.x2 * given.w2) / (given.w1 + given.w2)'
+trap = '(given.x1 * given.w2 + given.x2 * given.w1) / (given.w1 + given.w2)'
+text = { en = 'On a number line, point A is at {given.x1} with weight {given.w1}, and point B is at {given.x2} with weight {given.w2}. Fill in the blank with the weighted average: \(\square\).' }
+work = { en = 'Use the weighted average formula and check the order of the weights.' }
+hints = { en = ['The point at 10 has the larger weight, so the average is closer to 10.', 'The weighted sum is (-2)(1) + (10)(3).', 'Divide 28 by the total weight 4.'] }
+solution = { en = ['The weighted sum is -2 + 30 = 28, and the total weight is 4.', 'The weighted average is {}.'] }
+
+# Correct a midpoint that ignores the weights.
+[[problem]]
+id = "weighted-mistake"
+level = "stretch"
+form = "mistake"
+answer = "9"
+given = { x1 = 0, w1 = 1, x2 = 12, w2 = 3 }
+check = 'mean([given.x1, given.x2, given.x2, given.x2])'
+cross_check = 'section_point(Point(given.x1, 0), Point(given.x2, 0), given.w2, given.w1).x'
+trap = '(given.x1 + given.x2) / 2'
+text = { en = 'A student finds the weighted average of point A at {given.x1} with weight {given.w1} and point B at {given.x2} with weight {given.w2} by taking the midpoint and gets 6. Find the correct weighted average.' }
+work = { en = 'Use each weight in the weighted sum and divide by the total weight.' }
+hints = { en = ['The total weight is 1 + 3 = 4.', 'The weighted sum is 0(1) + 12(3).', 'Divide 36 by 4.'] }
+solution = { en = ['The midpoint ignores the weights and gives 6.', 'The weighted average is {}.'] }
+
+# A reader judges why the total weight divides the sum.
+[[problem]]
+id = "explain-weights"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain why a weighted average divides by the total weight rather than by the number of points, and describe how a larger weight on one point moves the average along the number line.' }
+work = { en = 'Explain the weighted formula and describe the effect of increasing one weight.' }
+hints = { en = ['Each point contributes in proportion to its weight.', 'Dividing by the total weight turns the weighted sum into an average.', 'A larger weight pulls the average toward that point.'] }
+look_for = { en = ['Explains that each point is multiplied by its weight, so points with larger weights contribute more to the sum.', 'Explains that dividing by the total weight, not the number of points, keeps the result an average.', 'States that increasing the weight on one point moves the weighted average closer to that point along the number line.'] }
+
+# A reader judges a balance point found as a weighted average.
+[[problem]]
+id = "model-center"
+level = "challenge"
+form = "cases"
+open = true
+figure = { line = [-5, 7], step = 1, labels = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7], points = [["-4", "2 kg"], ["6", "8 kg"]] }
+check = 'keep("center", (0 - 4) * 2 / 10 + 6 * 8 / 10)'
+text = { en = 'A number line is used as a balance beam. A 2 kg mass is at position -4 and an 8 kg mass is at position 6. Find the balance point (the weighted average of the positions), and explain how the masses act as weights and why the balance point is closer to 6.' }
+work = { en = 'Apply the weighted average formula using the masses as weights, then explain the result.' }
+hints = { en = ['The total mass is 2 + 8 = 10 kg.', 'The weighted sum is (-4)(2) + (6)(8).', 'Divide the weighted sum by 10.'] }
+look_for = { en = ['Computes the balance point as {kept.center}.', 'Explains that the masses are the weights and the positions are the points on the number line.', 'Explains that the balance point is closer to 6 because the 8 kg mass has the larger weight.'] }

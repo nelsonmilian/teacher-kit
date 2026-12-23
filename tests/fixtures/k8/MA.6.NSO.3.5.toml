@@ -13,7 +13,7 @@ en = "Fractions, decimals and percentages"
 [[problem]]
 id = "to-percent"
 level = "practice"
-form = "backwards"
+form = "direct"
 answer = "162.5%"
 show_as = "percent"
 given = { a = "1 5/8" }

@@ -1,0 +1,78 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.4.2"]
+
+[title]
+en = "Writing and solving systems with matrices"
+
+[[problem]]
+id = "system-2x2"
+level = "practice"
+form = "direct"
+answer = "6, 4"
+check = 'solve_linear(Matrix([[1, 1], [1, -1]]), [10, 2])'
+cross_check = '[(10 + 2) / 2, (10 - 2) / 2]'
+trap = '[(10 - 2) / 2, (10 + 2) / 2]'
+text = { en = "Write the system \\(x + y = 10\\) and \\(x - y = 2\\) as a matrix equation and solve it. Write only the two numbers, x then y, with a comma between them." }
+work = { en = "Write the coefficient matrix and constant vector, then solve with matrices." }
+hints = { en = ["The coefficient matrix is [[1, 1], [1, -1]].", "The constant vector is [10, 2].", "Multiply the inverse of the coefficient matrix by the constant vector."] }
+solution = { en = ["\\(\\begin{bmatrix} x \\\\ y \\end{bmatrix} = \\begin{bmatrix} \\frac{1}{2} & \\frac{1}{2} \\\\ \\frac{1}{2} & -\\frac{1}{2} \\end{bmatrix} \\begin{bmatrix} 10 \\\\ 2 \\end{bmatrix} = \\begin{bmatrix} 6 \\\\ 4 \\end{bmatrix}\\).", "The solution is \\(x = {answer.1}, y = {answer.2}\\)."] }
+
+[[problem]]
+id = "system-3x3"
+level = "stretch"
+form = "missing"
+answer = "0, 3, 3"
+check = 'solve_linear(Matrix([[1, 1, 1], [1, -1, 1], [1, 1, -1]]), [6, 0, 0])'
+cross_check = 'let s = 6; let x = (0 + 0) / 2; let y = (s - x) / 2; let z = s - x - y; [x, y, z]'
+trap = 'let s = 6; [0, s / 2, 0]'
+text = { en = "Write the system \\(x + y + z = 6\\), \\(x - y + z = 0\\), and \\(x + y - z = 0\\) as a matrix equation and solve it. Write only the three numbers, x, y, z, with commas between them." }
+work = { en = "Write the 3 by 3 coefficient matrix and solve with matrices." }
+hints = { en = ["The coefficient matrix has rows [[1, 1, 1], [1, -1, 1], [1, 1, -1]].", "Find the inverse of the coefficient matrix or use row operations.", "Multiply the inverse by the constant vector [6, 0, 0]."] }
+solution = { en = ["The inverse of the coefficient matrix times the constant vector gives \\(\\begin{bmatrix} 0 \\\\ 3 \\\\ 3 \\end{bmatrix}\\).", "The solution is {}."] }
+
+[[problem]]
+id = "system-mistake"
+level = "practice"
+form = "mistake"
+answer = "2, 1"
+check = 'solve_linear(Matrix([[2, 1], [1, -1]]), [5, 1])'
+cross_check = 'let x = (5 + 1) / (2 + 1); [x, 5 - 2 * x]'
+trap = 'solve_linear(Matrix([[2, -1], [1, 1]]), [5, 1])'
+text = { en = "A student writes the coefficient matrix \\(\\begin{bmatrix} 2 & -1 \\\\ 1 & 1 \\end{bmatrix}\\) for the system \\(2x + y = 5\\) and \\(x - y = 1\\) and gets the wrong solution \\((2, -1)\\) because the signs of the y-coefficients are swapped. Find the correct solution. Write only the two numbers, x then y, with a comma between them." }
+work = { en = "Write the correct coefficient matrix and solve the system." }
+hints = { en = ["The y-coefficients are 1 and -1.", "The correct coefficient matrix is [[2, 1], [1, -1]].", "Multiply the inverse of the corrected matrix by [5, 1]."] }
+solution = { en = ["Multiplying the inverse of the corrected coefficient matrix by [5, 1] gives \\(x = 2\\) and \\(y = 1\\).", "The solution is \\(x = {answer.1}, y = {answer.2}\\)."] }
+
+[[problem]]
+id = "write-matrix-system"
+level = "practice"
+form = "cases"
+open = true
+[problem.text]
+en = "Write the system \\(2x + y = 5\\) and \\(x - y = 1\\) as a matrix equation \\(AX = B\\). Explain how the order of the variables is kept."
+[problem.work]
+en = "Write the coefficient matrix, the variable matrix, and the constant matrix, and explain the variable order."
+[problem.hints]
+en = ["The coefficients of x form the first column.", "The coefficients of y form the second column.", "Write the constants as a column matrix."]
+[problem.look_for]
+en = ["Writes the coefficient matrix [[2, 1], [1, -1]] and the constant matrix [5, 1].", "Explains that the columns follow the order x, y."]
+
+[[problem]]
+id = "method-explain"
+level = "stretch"
+form = "compare"
+open = true
+[problem.text]
+en = "Explain how to solve a system of three linear equations in three variables with matrices, and how you would detect a system with no unique solution."
+[problem.work]
+en = "Describe the matrix method and how to recognize a system with no unique solution."
+[problem.hints]
+en = ["Describe writing the coefficient matrix and solving by row operations or an inverse.", "A determinant of zero signals no unique solution.", "A missing pivot also signals no unique solution."]
+[problem.look_for]
+en = ["Describes writing the coefficient matrix and solving by row operations or an inverse.", "Says a determinant of zero or a missing pivot means no unique solution."]

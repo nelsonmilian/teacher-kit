@@ -62,7 +62,7 @@ solution = { en = ["The square has four square corners, four equal sides and two
 [[problem]]
 id = "leaning"
 level = "practice"
-form = "compare"
+form = "cases"
 answer = "false, false, true"
 show_as = "text"
 figure = { shape = [[0, 0], [4, 0], [5, 2], [1, 2]] }

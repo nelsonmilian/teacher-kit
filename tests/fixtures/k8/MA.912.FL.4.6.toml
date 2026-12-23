@@ -1,0 +1,99 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.4.6"]
+
+[title]
+en = "Simulating a stock purchase and evaluating its worth"
+
+# Find the cash remaining after a purchase and fee.
+[[problem]]
+id = "purchase-fees"
+level = "practice"
+form = "direct"
+answer = "$90.00"
+show_as = "money"
+response = { kind = "money" }
+given = { budget = 1000, shares = 20, price = 45, fee = 10 }
+check = 'money(given.budget - given.shares * given.price - given.fee)'
+cross_check = '''
+let cost = money(given.shares * given.price + given.fee)
+money(given.budget - cost)
+'''
+trap = 'money(given.budget - given.shares * given.price)'
+text = { en = 'An investor sets aside ${given.budget} to buy {given.shares} shares at ${given.price} each. The purchase fee is ${given.fee}. How much cash remains after the purchase and fee?' }
+work = { en = 'Multiply shares by price, add the fee, and subtract the total from the budget.' }
+hints = { en = ['The shares cost 20 × $45 = $900.', 'The total with the $10 fee is $910.', 'Subtract $910 from $1,000.'] }
+solution = { en = ['The shares cost $900.00 and the fee is $10.00.', 'The cash remaining is {}.'] }
+
+# Find the net proceeds after selling.
+[[problem]]
+id = "worth-gain"
+level = "stretch"
+form = "direct"
+answer = "$1,028.00"
+show_as = "money"
+response = { kind = "money" }
+given = { shares = 20, price = 52, fee = 12 }
+check = 'money(given.shares * given.price - given.fee)'
+cross_check = 'money(given.shares * given.price) - given.fee'
+trap = 'money(given.shares * given.price)'
+text = { en = 'An investor owns {given.shares} shares that are now worth ${given.price} each. The selling fee is ${given.fee}. What are the net proceeds from selling all the shares?' }
+work = { en = 'Multiply shares by the selling price and subtract the selling fee.' }
+hints = { en = ['The shares are worth 20 × $52 = $1,040.', 'Subtract the $12 selling fee.', 'The net proceeds are less than the gross value.'] }
+solution = { en = ['The gross value is $1,040.00 and the selling fee is $12.00.', 'The net proceeds are {}.'] }
+
+# Compare the worth of two holdings.
+[[problem]]
+id = "worth-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { sa = 10, pa = 36, fa = 5, sb = 15, pb = 23, fb = 8 }
+check = '''
+let a = money(given.sa * given.pa - given.fa)
+let b = money(given.sb * given.pb - given.fb)
+if a > b { "A" } else { "B" }
+'''
+cross_check = 'if given.sa * given.pa - given.fa > given.sb * given.pb - given.fb { "A" } else { "B" }'
+trap = 'if given.sa > given.sb { "A" } else { "B" }'
+text = { en = 'Holding A has {given.sa} shares worth ${given.pa} each with a ${given.fa} selling fee. Holding B has {given.sb} shares worth ${given.pb} each with a ${given.fb} selling fee. Which holding has the greater net worth after selling? Answer A or B.' }
+work = { en = 'Compute each net worth after the selling fee and compare.' }
+hints = { en = ['Holding A is worth 10 × $36 − $5 = $355.', 'Holding B is worth 15 × $23 − $8 = $337.', 'Compare $355 with $337.'] }
+solution = { en = ['Holding A has net worth $355.00 and holding B has net worth $337.00.', 'Holding {} has the greater net worth.'] }
+
+# A reader simulates a purchase and evaluates worth over time.
+[[problem]]
+id = "simulate-purchase"
+level = "challenge"
+form = "cases"
+open = true
+given = { budget = 2000, price = 40, shares = 25, fee = 15 }
+check = '''
+keep("spent", given.shares * given.price + given.fee, "money")
+keep("cash", given.budget - given.shares * given.price - given.fee, "money")
+'''
+text = { en = 'An investor has ${given.budget} to buy shares priced at ${given.price}. Simulate a purchase of {given.shares} shares with a ${given.fee} fee, state the price source and date you would record, and explain how you would track the portfolio’s worth over time.' }
+work = { en = 'Compute the purchase cost and remaining cash, state the price record, and describe tracking worth over time.' }
+hints = { en = ['The purchase and fee total {kept.spent}.', 'The cash remaining is {kept.cash}.', 'Record the price source and date, then revalue the shares at later prices less any selling fee.'] }
+look_for = { en = ['Simulates the purchase with cost {kept.spent} and remaining cash {kept.cash}.', 'States a price source and date for the recorded prices.', 'Describes tracking the portfolio worth over time using later prices less any selling fee.'] }
+
+[[problem]]
+id = "evaluate-worth"
+level = "stretch"
+form = "direct"
+open = true
+given = { shares = 30, buy = 25, later = 32, fee = 20 }
+check = '''
+keep("gain", given.shares * (given.later - given.buy) - given.fee, "money")
+keep("proceeds", given.shares * given.later - given.fee, "money")
+'''
+text = { en = 'An investor bought {given.shares} shares at ${given.buy} each. The price is now ${given.later}, and the selling fee would be ${given.fee}. Evaluate the worth of the holding over time, including the gain after the fee, and explain how a price drop would change the evaluation.' }
+work = { en = 'Compute the gain and net proceeds after the fee, then explain the effect of a price drop.' }
+hints = { en = ['The gain before the fee is 30 × ($32 − $25) = $210.', 'After the $20 fee, the gain is {kept.gain} and the net proceeds are {kept.proceeds}.', 'A price drop would reduce the gain and could create a loss.'] }
+look_for = { en = ['Computes the net gain {kept.gain} and net proceeds {kept.proceeds} after the fee.', 'Explains that the worth over time depends on the current price and any selling fee.', 'Explains how a price drop would reduce the gain or create a loss.'] }

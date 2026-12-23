@@ -1,0 +1,95 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.8"]
+
+[title]
+en = "Total cost of consumer durables bought over time"
+
+# Find the total cost with down payment, financing, and fee.
+[[problem]]
+id = "durable-total"
+level = "practice"
+form = "direct"
+answer = "$1,490.00"
+show_as = "money"
+response = { kind = "money" }
+given = { down = 200, principal = 1000, rate = 12, years = 2, fee = 50 }
+check = 'money(given.down + given.principal + simple_interest(given.principal, given.rate / 100, given.years).interest + given.fee)'
+cross_check = 'money(given.down + given.principal * (1 + given.rate / 100 * given.years) + given.fee)'
+trap = 'money(given.principal + simple_interest(given.principal, given.rate / 100, given.years).interest)'
+text = { en = 'A buyer purchases a $1,200 appliance with a ${given.down} down payment and finances the remaining ${given.principal} at {given.rate}% annual simple interest for {given.years} years, figured on the full amount financed for the whole time. A ${given.fee} fee is added. What is the total cost of the purchase over time?' }
+work = { en = 'Add the down payment, the financed principal plus its simple interest, and the fee.' }
+hints = { en = ['The financed interest is $1,000 × 0.12 × 2 = $240.', 'The financed balance costs $1,240 in all.', 'Add $200 + $1,240 + $50.'] }
+solution = { en = ['The down payment is $200.00, the financed amount with interest is $1,240.00, and the fee is $50.00.', 'The total cost is {}.'] }
+
+# Correct a total cost that leaves out the down payment and fee.
+[[problem]]
+id = "durable-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$1,010.00"
+show_as = "money"
+response = { kind = "money" }
+given = { down = 100, principal = 800, rate = 10, years = 1, fee = 30 }
+check = 'money(given.down + given.principal + simple_interest(given.principal, given.rate / 100, given.years).interest + given.fee)'
+cross_check = 'money(given.down + given.principal * (1 + given.rate / 100 * given.years) + given.fee)'
+trap = 'money(given.principal)'
+text = { en = 'A buyer pays ${given.down} down and finances ${given.principal} at {given.rate}% annual simple interest for {given.years} year. A ${given.fee} fee is added. A student says the total cost is $800.00. Find the correct total cost including the down payment, interest, and fee.' }
+work = { en = 'Include every part of the cost: down payment, financed principal, interest, and fee.' }
+hints = { en = ['The interest is $800 × 0.10 × 1 = $80.', 'Add the down payment and the fee as well as the financed balance.', 'Add $100 + $800 + $80 + $30.'] }
+solution = { en = ['The interest is $80.00, the down payment is $100.00, and the fee is $30.00.', 'The correct total cost is {}.'] }
+
+# Compare cash with a financed purchase.
+[[problem]]
+id = "durable-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { price = 1000, down = 100, principal = 900, rate = 10, years = 1, fee = 20 }
+check = '''
+let financed = money(given.down + given.principal + simple_interest(given.principal, given.rate / 100, given.years).interest + given.fee)
+if given.price < financed { "A" } else { "B" }
+'''
+cross_check = 'if given.price < given.down + given.principal * (1 + given.rate / 100 * given.years) + given.fee { "A" } else { "B" }'
+trap = 'if given.down < given.price { "B" } else { "A" }'
+text = { en = 'A buyer can pay ${given.price} in cash for a durable item, or pay ${given.down} down and finance ${given.principal} at {given.rate}% annual simple interest for {given.years} year with a ${given.fee} fee. Which option has the lower total cost? Answer A for cash or B for financing.' }
+work = { en = 'Compute the total financed cost and compare it with the cash price.' }
+hints = { en = ['The interest is $900 × 0.10 × 1 = $90.', 'The financed total is $100 + $900 + $90 + $20 = $1,110.', 'Compare $1,000 with $1,110.'] }
+solution = { en = ['The cash price is $1,000.00 and the financed total is $1,110.00.', 'Option {} has the lower total cost.'] }
+
+# A reader judges assumptions and deferred balances.
+[[problem]]
+id = "assumptions-model"
+level = "challenge"
+form = "cases"
+open = true
+given = { price = 1800, down = 300, principal = 1500, rate = 15, years = 2 }
+check = '''
+keep("interest", simple_interest(given.principal, given.rate / 100, given.years).interest, "money")
+keep("total", given.down + given.principal + simple_interest(given.principal, given.rate / 100, given.years).interest, "money")
+'''
+text = { en = 'A shopper buys a ${given.price} item with a ${given.down} down payment and finances ${given.principal} at {given.rate}% annual simple interest for {given.years} years. The interest is figured on the full amount financed for the whole time. State your assumptions about the payment schedule, compute the interest and total cost, and explain what can happen if the balance is not paid in full on time.' }
+work = { en = 'State assumptions about the payment schedule, compute the interest and total, and explain the risk of an unpaid balance.' }
+hints = { en = ['The interest under simple interest is {kept.interest}.', 'The total cost is {kept.total}.', 'If the balance is not paid in full on time, additional interest or fees can increase the total cost.'] }
+look_for = { en = ['States assumptions about the payment schedule and simple-interest terms.', 'Computes the interest {kept.interest} and total cost {kept.total}.', 'Explains that a balance not paid in full on time can add interest or fees and increase the total cost.'] }
+
+[[problem]]
+id = "explain-total"
+level = "stretch"
+form = "direct"
+open = true
+given = { price = 1200, down = 200, principal = 1000, rate = 12, years = 1, fee = 40 }
+check = '''
+keep("interest", simple_interest(given.principal, given.rate / 100, given.years).interest, "money")
+keep("total", given.down + given.principal + simple_interest(given.principal, given.rate / 100, given.years).interest + given.fee, "money")
+'''
+text = { en = 'A ${given.price} purchase has a ${given.down} down payment, ${given.principal} financed at {given.rate}% annual simple interest for {given.years} year, and a ${given.fee} fee. Explain why the total cost is more than the sticker price and list each part of the total cost.' }
+work = { en = 'List the parts of the total cost and explain why financing and fees raise it above the price.' }
+hints = { en = ['The interest is {kept.interest}.', 'The total cost is {kept.total}.', 'The total includes the down payment, the financed principal, the interest, and the fee.'] }
+look_for = { en = ['Explains that financing interest and fees make the total cost exceed the sticker price.', 'Lists the down payment, financed principal, interest {kept.interest}, and fee as parts of the total.', 'Computes the total cost {kept.total}.'] }

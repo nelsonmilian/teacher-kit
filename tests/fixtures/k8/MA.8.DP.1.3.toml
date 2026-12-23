@@ -16,11 +16,12 @@ id = "draw-fit"
 level = "practice"
 form = "direct"
 open = true
-figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Hours studied", "Quiz score"], points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 8], [7, 7], [8, 9]] }
-text = { en = "The scatter plot shows the hours eight students studied and their quiz scores. The points follow a straight pattern. Use a ruler to draw one straight line that fits the points." }
-work = { en = "Lay the ruler on the plot so the line runs through the middle of the points, then draw it." }
+figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Hours studied", "Quiz score"], points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 8], [7, 7], [8, 9]], alt = { en = "A scatter plot with hours studied across and quiz score up, both from 0 to 10. Eight points: (1, 2), (2, 4), (3, 3), (4, 6), (5, 5), (6, 8), (7, 7), (8, 9)." } }
+key_figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Hours studied", "Quiz score"], points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 8], [7, 7], [8, 9]], lines = [[0, 1, 9, 10, "one good line"]] }
+text = { en = "The scatter plot shows the hours eight students studied and their quiz scores. The points follow a straight pattern. Use a ruler to draw one straight line that fits the points, with the same number of points above the line as below it." }
+work = { en = "Lay the ruler on the plot so the line runs through the middle of the points. Count the points on each side, then draw it." }
 hints = { en = ["Look at the overall direction of the points: do they climb or fall as you move right?", "Turn the ruler until about the same number of points sit above its edge as below it.", "The line does not have to touch any point, and it can run past the first and last points."] }
-look_for = { en = ["Draws one straight line, with a ruler or another straightedge, that follows the direction of the points from lower left to upper right.", "Leaves about as many points above the line as below it, so a line with 4 above and 4 below, or 3 and 5, is fine.", "Accepts any reasonable line near the middle of the points and does not require one exact line or one exact equation.", "Does not simply join the first point to the last point or connect the dots in a zigzag."] }
+look_for = { en = ["Draws one straight line that rises from lower left to upper right, the way the points do. Joining the points in a zigzag is not a line of fit.", "Has the same number of points above the line as below it, as the task asks. Points that the line passes through count for neither side. No one exact line is needed."] }
 
 # Use the line as a linear function: pick two points on it and write its equation.
 [[problem]]
@@ -28,11 +29,12 @@ id = "line-equation"
 level = "stretch"
 form = "backwards"
 open = true
-figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Hours studied", "Quiz score"], points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 8], [7, 7], [8, 9]] }
+figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Hours studied", "Quiz score"], points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 8], [7, 7], [8, 9]], alt = { en = "A scatter plot with hours studied across and quiz score up, both from 0 to 10. Eight points: (1, 2), (2, 4), (3, 3), (4, 6), (5, 5), (6, 8), (7, 7), (8, 9)." } }
+key_figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Hours studied", "Quiz score"], points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 8], [7, 7], [8, 9]], lines = [[0, 1, 9, 10, "one good line"]] }
 text = { en = "Draw a straight line that fits the points of the scatter plot. Choose two points that lie on your line, which do not have to be data points, and write their coordinates. Use them to find the slope of your line and write an equation for it in the form \\(y = mx + b\\). Say in a sentence what the slope means for the students." }
 work = { en = "Pick two points where your line crosses grid corners so they are easy to read." }
 hints = { en = ["Read the coordinates of two points on your line from the grid.", "The slope is the change in score divided by the change in hours.", "Where does your line cross the vertical axis? That is b."] }
-look_for = { en = ["Names two points that really lie on the line the student drew, with coordinates read correctly from the grid.", "Finds the slope as change in score over change in hours from those two points, with a value that matches the steepness of the drawn line.", "Writes an equation in the form \\(y = mx + b\\) whose slope and intercept agree with the line, and accepts any line that fits the points reasonably.", "Says in words that the slope is the number of quiz points gained for each extra hour studied."] }
+look_for = { en = ["Names two points that lie on the line the student drew, which fits the points reasonably.", "Finds the slope from those two points as change in score over change in hours.", "Writes an equation \\(y = mx + b\\) with that slope and with the height where the line crosses the vertical axis.", "Says that the slope is how many quiz points the score goes up for each extra hour studied."] }
 
 # A line that does not fit: every point lies on one side.
 [[problem]]
@@ -40,8 +42,9 @@ id = "bad-line"
 level = "practice"
 form = "mistake"
 open = true
-figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Hours studied", "Quiz score"], points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 8], [7, 7], [8, 9]], lines = [[0, 0, 10, 6]] }
+figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Hours studied", "Quiz score"], points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 8], [7, 7], [8, 9]], lines = [[0, 0, 10, 6]], alt = { en = "A scatter plot with hours studied across and quiz score up, both from 0 to 10. Eight points: (1, 2), (2, 4), (3, 3), (4, 6), (5, 5), (6, 8), (7, 7), (8, 9). Priya's straight line goes from (0, 0) to (10, 6)." } }
+key_figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Hours studied", "Quiz score"], points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 8], [7, 7], [8, 9]], lines = [[0, 0, 10, 6, "Priya"], [0, 1, 9, 10, "one good line"]] }
 text = { en = "Priya drew the line on this scatter plot and says it fits because it runs in the same direction as the points. Count the points above her line and the points below it. Explain what is wrong, then draw a better line next to hers." }
 work = { en = "Count the points on each side of the line before you decide." }
 hints = { en = ["Is any point below Priya's line?", "A fitted line should have about as many points above it as below.", "Move or turn the line until the points are spread on both sides."] }
-look_for = { en = ["Counts that all eight points lie above Priya's line and none below, and says this is why the line does not fit.", "Notes that following the direction of the points is not enough: the line must also sit in the middle of them.", "Draws a new straight line that leaves about as many points above as below, and accepts any reasonable line."] }
+look_for = { en = ["Counts eight points above Priya's line and none below it.", "Explains that her line is too low: it has to run through the middle of the points, not only in the same direction.", "Draws a new straight line with about as many points above it as below it. Any reasonable line is fine."] }

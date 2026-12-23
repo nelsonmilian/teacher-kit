@@ -55,10 +55,11 @@ id = "radical"
 level = "stretch"
 form = "compare"
 open = true
+check = 'keep("sum", 5 ^ 2 + 7 ^ 2)'
 text = { en = "The two legs of a right triangle are 5 cm and 7 cm. Find the length of the hypotenuse. Explain why you can leave it as a square root, and say whether it is a whole number." }
 work = { en = "Add the squares of the legs. Say whether the sum is a perfect square." }
 hints = { en = ["Square each leg and add.", "Is the sum a perfect square?", "Write the hypotenuse as a square root."] }
-look_for = { en = ["Adds the squares of the legs correctly and writes the hypotenuse as the square root of the sum.", "Says the sum is not a perfect square, so the hypotenuse is not a whole number.", "Leaves the length as a square root, or gives an estimate and says it is an estimate."] }
+look_for = { en = ["Adds the squares of the legs and writes the hypotenuse as the square root of {kept.sum}.", "Says that {kept.sum} is not a perfect square, so the hypotenuse is not a whole number.", "Explains why it can stay a square root: the root is the exact length and a decimal would only be close to it, or the root cannot be written as a whole number because {kept.sum} is not a perfect square."] }
 
 # A real situation: the diagonal of a screen. A reader also judges the model.
 [[problem]]
@@ -83,10 +84,11 @@ id = "leg"
 level = "practice"
 form = "backwards"
 open = true
+check = 'keep("height", sqrt(13 ^ 2 - 5 ^ 2))'
 text = { en = "A 13-foot ladder leans against a wall with its foot 5 feet from the wall. The wall, the ground and the ladder make a right triangle. How high up the wall does the ladder reach, in feet?" }
 work = { en = "The ladder is the hypotenuse. Find the missing leg." }
 hints = { en = ["Which side is the longest, across from the right angle?", "Write \\(a^2 + b^2 = c^2\\) with the 13 in the right place.", "Subtract the square of the known leg from 169."] }
-look_for = { en = ["Names the ladder as the hypotenuse and the wall and the ground as the legs.", "Puts the ladder length alone on one side of the equation and finds the missing leg by subtracting the square of the known leg.", "Finds a whole-number height and checks that the two legs squared add to the square of the ladder."] }
+look_for = { en = ["Uses the ladder as the hypotenuse and the wall and the ground as the legs. The equation can show this without words.", "Finds the missing leg by subtracting the square of the known leg from the square of the ladder.", "Says the ladder reaches {kept.height} feet up the wall."] }
 
 # A student adds the squares when the hypotenuse is given.
 [[problem]]
@@ -94,10 +96,11 @@ id = "wrong-side"
 level = "stretch"
 form = "mistake"
 open = true
+check = 'keep("leg", sqrt(17 ^ 2 - 8 ^ 2))'
 text = { en = "A right triangle has a hypotenuse of 17 inches and one leg of 8 inches. Ana adds the squares and says the other leg is \\(\\sqrt{17^2 + 8^2}\\) inches. Say what she did wrong and find the other leg, in inches." }
 work = { en = "Decide which side is the hypotenuse, then find the missing leg." }
 hints = { en = ["The hypotenuse is already given. Which side is it?", "The two legs squared add to the hypotenuse squared.", "Subtract 64 from 289."] }
-look_for = { en = ["Sees that the hypotenuse is already given, so Ana added the squares when she should have subtracted the known leg's square from it.", "Finds the other leg by subtracting the square of the known leg from the square of the hypotenuse.", "Finds a whole number for the other leg and checks it in the theorem."] }
+look_for = { en = ["Says what Ana did wrong: 17 is already the hypotenuse, so the squares should be subtracted and not added.", "Finds the other leg by subtracting the square of the known leg from the square of the hypotenuse, and gets {kept.leg} inches."] }
 
 # Choosing which side is unknown: a reader judges it.
 [[problem]]
@@ -106,6 +109,6 @@ level = "practice"
 form = "cases"
 open = true
 text = { en = "A right triangle has two known sides, 6 and 10. Write the equation \\(a^2 + b^2 = c^2\\) for the case where 10 is the hypotenuse and for the case where the unknown side is the hypotenuse, and say which number is \\(c\\) each time." }
-work = { en = "Write two equations and say which side is the longest in each." }
+work = { en = "Write two equations and say which side is c in each." }
 hints = { en = ["The hypotenuse is always the longest side.", "If 10 is the longest side, which numbers are the legs?", "If the unknown is the longest side, which numbers are the legs?"] }
-look_for = { en = ["Writes one equation with 10 as c, so that 6 and the unknown are the legs.", "Writes one equation with the unknown as c, so that 6 and 10 are the legs.", "Says the hypotenuse is the longest side, across from the right angle."] }
+look_for = { en = ["Writes one equation with 10 as c, so that 6 and the unknown are the legs.", "Writes one equation with the unknown as c, so that 6 and 10 are the legs.", "Says which number is c each time: 10 in the first case and the unknown side in the second."] }

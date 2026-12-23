@@ -25,10 +25,10 @@ SKILLS = KIT / "skills"
 
 # skill: (scripts from src/, files and folders from reference/)
 # "web" means the page kit in web/, which lands in scripts/web/. Its tests stay behind.
-PAGE = ["pack_file.py", "shared.py", "build_page.py", "check_answers.mjs", "play_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "lookup.py", "privacy_scan.py", "web",
-        "web/wasm/math_engine.wasm"]
+PAGE = ["pack_file.py", "pack_figures", "pack_rules.json", "shared.py", "build_page.py", "check_answers.mjs", "play_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "lookup.py", "privacy_scan.py", "web",
+        "web/wasm/math_engine.wasm", "web/wasm/math_grader.wasm"]
 # What checks a few items given in a chat, with no page: check_answers.mjs --items, which reads them with pack_file.py.
-ITEMS = ["check_answers.mjs", "play_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "pack_file.py", "shared.py", "lookup.py", "privacy_scan.py", "web/core.js",
+ITEMS = ["check_answers.mjs", "play_rules.json", "pack_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "pack_file.py", "pack_figures", "shared.py", "lookup.py", "privacy_scan.py", "web/core.js",
          "web/wasm/math_engine.wasm"]
 # The standards catalogs, which lookup.py reads to check what a pack, a plan or an items file cites: every skill
 # whose scripts read a citation has them.
@@ -46,7 +46,7 @@ NEEDS = {
     "math-engine": (ITEMS, [STANDARDS, "pack-format.md", "math-engine.md"]),
     "story-lesson": (PAGE, [STANDARDS, "topics", "NOTICE.md", "pack-format.md", "math-engine.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], [STANDARDS, "topics", "graph.json", "NOTICE.md"]),
-    "lesson-plan": (["lesson_plan.py", "pack_file.py", "shared.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "play_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "web", "web/wasm/math_engine.wasm"],
+    "lesson-plan": (["lesson_plan.py", "pack_file.py", "pack_figures", "pack_rules.json", "shared.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "play_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "web", "web/wasm/math_engine.wasm"],
                     [STANDARDS, "topics", "graph.json", "best-alignment.json", "NOTICE.md", "from-a-standard.md",
                      "pack-format.md"]),
     "standards-map": (["build_map.py", "shared.py", "lookup.py", "web/map.js", "web/map.css"], [STANDARDS, "topics", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
@@ -64,7 +64,13 @@ def script_files(name):
             if file.is_file() and "test" not in inside and "wasm" not in inside and not file.name.startswith("map."):
                 yield file, KIT / "scripts" / "web" / file.relative_to(ROOT / "web")
     else:
-        yield ROOT / "src" / name, KIT / "scripts" / name
+        source = ROOT / "src" / name
+        if source.is_dir():
+            for file in sorted(source.rglob("*.py")):
+                if "__pycache__" not in file.parts:
+                    yield file, KIT / "scripts" / file.relative_to(ROOT / "src")
+        else:
+            yield source, KIT / "scripts" / name
 
 
 def reference_files(name):

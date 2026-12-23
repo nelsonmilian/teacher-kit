@@ -26,7 +26,7 @@ Time(face.hour, 0, "a.m.").add(face.minute)
 '''
 trap = '''
 let face = Time(figure.clock)
-Time(face.hour, face.minute, "p.m.")
+Time(face.hour + 1, face.minute, "a.m.")
 '''
 text = { en = 'It is morning. Sam thinks the short hand has reached 9. Tell the time aloud, then enter it with a.m. or p.m.' }
 figure = { clock = '8:57' }
@@ -85,7 +85,7 @@ solution = { en = ['This is four minutes after noon.', 'Write {}.'] }
 [[problem]]
 id = 'midnight'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = '12:14 a.m.'
 show_as = 'text'
 check = '''

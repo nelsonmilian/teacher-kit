@@ -1,0 +1,56 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.D.1"]
+
+[title]
+en = "Naming shapes"
+
+[[problem]]
+id = "shape-talk"
+level = "practice"
+form = "direct"
+open = true
+figure = { pick = ["red circle", "blue square", "green triangle", "yellow rectangle"] }
+[problem.text]
+en = "Name each shape you see, in order."
+[problem.work]
+en = "Ask the child to name each shape aloud and point to its sides or corners."
+[problem.hints]
+en = ["A circle is round and has no corners.", "Count the sides to tell a triangle from a square or rectangle.", "A rectangle has four sides and four square corners."]
+[problem.look_for]
+en = ["Names the circle, square, triangle, and rectangle in order.", "Names each shape correctly whatever its color or size."]
+
+[[problem]]
+id = "find-triangles"
+level = "stretch"
+form = "cases"
+open = true
+figure = { pick = ["red triangle", "blue circle", "small green triangle", "yellow square", "purple rectangle", "big orange triangle"] }
+[problem.text]
+en = "Point to each triangle and tell how you know."
+[problem.work]
+en = "Have the child point to every triangle and say what makes each one a triangle."
+[problem.hints]
+en = ["A triangle has three straight sides.", "A triangle can be big or small, and it can turn.", "Look at every shape before you choose."]
+[problem.look_for]
+en = ["Points to all three triangles and no other shape.", "Says that a triangle has three straight sides."]
+
+[[problem]]
+id = "turned-shapes"
+level = "challenge"
+form = "compare"
+open = true
+figure = { scene = [{ thing = "triangle", at = [2, 2], size = 2, turn = 180 }, { thing = "square", at = [5, 2], size = 2, turn = 20 }, { thing = "circle", at = [8, 2], size = 1.6 }, { thing = "rectangle", at = [2, 5], size = 2, turn = 90 }], room = [10, 7] }
+[problem.text]
+en = "Name each shape even when it is turned."
+[problem.work]
+en = "Ask the child to name each shape in the scene and to say how it is turned."
+[problem.hints]
+en = ["Turn the page in your mind to see the shape the right way up.", "Count the sides and corners to name the shape.", "A square is still a square when it is turned."]
+[problem.look_for]
+en = ["Names the triangle, square, circle, and rectangle in the scene.", "Names each shape correctly even when it is turned."]

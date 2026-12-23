@@ -26,8 +26,10 @@ import argparse
 import difflib
 import functools
 import json
+import os
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 REFERENCE = Path(__file__).resolve().parent.parent / "reference"
@@ -216,16 +218,25 @@ def _index(folder):
     return tuple(frameworks)
 
 
+def standards_dir(folder=None):
+    """Where standards catalogs live: explicit folder, else KIT_STANDARDS_DIR when set, else STANDARDS."""
+    if folder is not None:
+        return Path(folder)
+    override = os.environ.get("KIT_STANDARDS_DIR")
+    return Path(override) if override else STANDARDS
+
+
 def installed(folder=None):
     """The frameworks the kit has, by id, in the order a page prints them. folder is where the catalogs are; left out,
     the kit's own (STANDARDS), read when it is called, so a framework is added with its file and index.json alone."""
-    return list(_index(str(folder or STANDARDS)))
+    return list(_index(str(standards_dir(folder))))
 
 
 def catalog(framework, folder=None):
     """One framework's catalog, checked. Raise CatalogError where the kit does not have it, or its file is missing or
     unusable: a citation is never let through unchecked."""
-    known = installed(folder)
+    base = standards_dir(folder)
+    known = installed(base)
     if framework not in known:
         editions = [one for one in known if _edition_free(one) == _edition_free(framework)]
         if editions:
@@ -233,7 +244,7 @@ def catalog(framework, folder=None):
                                f"the work is written to; another edition needs a kit that has it.")
         raise CatalogError(f"{framework} is not a framework the kit has. It has {', '.join(known)}: lookup.py frameworks "
                            f"lists them. {OTHER_STANDARDS}")
-    return _catalog(str(Path(folder or STANDARDS) / f"{framework}.json"), framework)
+    return _catalog(str(base / f"{framework}.json"), framework)
 
 
 @functools.lru_cache(maxsize=None)
@@ -316,6 +327,7 @@ def catalog_problems(data, framework=None):
     if "entries" in data and not (isinstance(entries, list) and entries):
         return wrong + ["its entries are a list of one or more."]
     codes = set()
+    normalized_codes = {}
     for number, entry in enumerate(entries or [], 1):
         if not isinstance(entry, dict):
             wrong.append(f"entry {number} is not an object.")
@@ -327,9 +339,16 @@ def catalog_problems(data, framework=None):
             wrong.append(f"{who} has kind {entry.get('kind')!r}: it is one of {', '.join(KINDS)}.")
         wrong += [f"{who} has a {name} that is not what the schema says." for name, right in _ENTRY_TYPES.items()
                   if name in entry and not right(entry[name])]
-        if entry.get("code") in codes:
+        raw_code = entry.get("code")
+        if raw_code in codes:
             wrong.append(f"{who} has the code of an entry before it.")
-        codes.add(entry.get("code"))
+        elif isinstance(raw_code, str):
+            norm = unicodedata.normalize("NFC", raw_code).casefold()
+            if norm in normalized_codes:
+                wrong.append(f"{who} collides under Unicode normalization or case-folding with {normalized_codes[norm]}.")
+            else:
+                normalized_codes[norm] = raw_code
+        codes.add(raw_code)
     wrong += [f"entry {entry.get('code')} has parent {entry['parent']}, which is not a code in the catalog."
               for entry in entries or [] if isinstance(entry, dict) and "parent" in entry and entry["parent"] not in codes]
     return wrong
@@ -487,15 +506,31 @@ def band(entry):
     return f"{entry['course']}: {run}" if entry.get("course") and run else entry.get("course") or run
 
 
+def band_label(key):
+    """Compact band label shared across the map and verification matrix: formats numeric/level ranges like 9-12 as
+    9–12, preserves hyphenated course names like Pre-Calculus, and labels an empty band as 'Standards'."""
+    if not key:
+        return "Standards"
+    if ": " in key:
+        course, run = key.rsplit(": ", 1)
+        return f"{course}: {band_label(run)}"
+    low, sep, high = key.partition("-")
+    if sep and _level_rank(low) < 99 and _level_rank(high) < 99:
+        return f"{low}–{high}"
+    return key
+
+
 def band_name(key):
     """A band's name, in words: pre-K, kindergarten, grade 6, high school (9-12), grades 7 to 12, or the course's."""
+    if not key:
+        return "standards"
     if ": " in key:
         course, run = key.rsplit(": ", 1)
         return f"{course}, {band_name(run)}"
-    low, _, high = key.partition("-")
-    if not high:
-        return {"PK": "pre-K", "K": "kindergarten"}.get(key, f"grade {key}" if key.isdigit() else key)
-    return "high school" if (low, high) == ("9", "12") else f"grades {low} to {high}"
+    low, sep, high = key.partition("-")
+    if sep and _level_rank(low) < 99 and _level_rank(high) < 99:
+        return "high school" if (low, high) == ("9", "12") else f"grades {low} to {high}"
+    return {"PK": "pre-K", "K": "kindergarten"}.get(key, f"grade {key}" if key.isdigit() else key)
 
 
 def outline(book):
@@ -507,22 +542,33 @@ def outline(book):
     page is its page in its document, where its link gives one."""
     standards = [entry for entry in book.entries if entry["kind"] == "standard"]
     keys = list(dict.fromkeys(band(entry) for entry in standards))
-    leveled = sorted((key for key in keys if key and ": " not in key and _level_rank(key.split("-")[0]) < 99),
-                     key=lambda key: ("-" in key, _level_rank(key.split("-")[0]), _level_rank(key.split("-")[-1])))
+    leveled = sorted(
+        (key for key in keys if key and ": " not in key and all(_level_rank(part) < 99 for part in key.split("-", 1))),
+        key=lambda key: ("-" in key, _level_rank(key.split("-", 1)[0]), _level_rank(key.split("-", 1)[-1])),
+    )
     bands = {key: band_name(key) for key in leveled + [key for key in keys if key not in leveled]}
     named = {one["name"]: one["code"] for one in book.data.get("domains", [])}
+    used_domains, next_domain = set(named.values()), 1
     for entry in standards:
         if entry.get("domain") and entry["domain"] not in named:
-            named[entry["domain"]] = f"D{len(named) + 1}"
+            while f"D{next_domain}" in used_domains:
+                next_domain += 1
+            code = f"D{next_domain}"
+            named[entry["domain"]] = code
+            used_domains.add(code)
     domains = {code: name for name, code in named.items()}
+    used_clusters, next_cluster = set(book.clusters_by_code), 1
     clusters, rows = {}, []
     for entry in standards:
         own = book.cluster(entry)
         code = own["code"] if own else next((key for key, one in clusters.items() if one["at"] == _placed_in(entry)), None)
         if code is None:
-            code = f"C{sum(1 for key in clusters if key.startswith('C') and key[1:].isdigit()) + 1}"
+            while f"C{next_cluster}" in used_clusters:
+                next_cluster += 1
+            code = f"C{next_cluster}"
+            used_clusters.add(code)
         if code not in clusters:
-            clusters[code] = {"name": (own or {}).get("name") or entry.get("cluster") or entry.get("domain") or bands[band(entry)],
+            clusters[code] = {"name": (own or {}).get("name") or entry.get("cluster") or entry.get("domain") or bands[band(entry)] or entry["code"],
                               "band": band(entry), "domain": named.get(entry.get("domain"), ""),
                               "text": (own or {}).get("text", ""), "url": (own or {}).get("url", ""), "at": _placed_in(entry)}
         page = re.search(r"#page=(\d+)$", entry.get("url", ""))

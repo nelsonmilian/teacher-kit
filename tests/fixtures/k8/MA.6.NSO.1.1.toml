@@ -81,7 +81,7 @@ open = true
 text = { en = 'Maya says that \(-\frac{3}{4}\), 0.2 and 5 are all rational numbers. Is she right? Explain what makes a number rational, and write each of the three as a fraction of two integers.' }
 work = { en = "Write each number as one integer over another." }
 hints = { en = ["Think of a fraction with an integer on top and an integer on the bottom.", "Can 0.2 be written as tenths?", "Can a whole number be written over 1?"] }
-look_for = { en = ["States that a rational number can be written as a fraction of two integers with a nonzero denominator.", "Writes the three numbers as fractions, such as -3/4, 2/10 or 1/5, and 5/1.", "Concludes that Maya is right and says the set includes whole numbers, fractions, decimals that end and negatives."] }
+look_for = { en = ["Says that a rational number can be written as a fraction of two integers with a denominator that is not zero.", "Writes the three numbers as fractions, such as -3/4, 2/10 or 1/5, and 5/1.", "Says that Maya is right, because all three can be written that way."] }
 
 [[problem]]
 id = "plot"

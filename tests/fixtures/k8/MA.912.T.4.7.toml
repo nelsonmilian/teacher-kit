@@ -1,0 +1,55 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.4.7"]
+
+[title]
+en = "Modeling motion with parametric equations"
+
+[[problem]]
+id = "projectile-model"
+level = "practice"
+form = "direct"
+open = true
+given = { speed = 20, angle = 30 }
+check = '''
+keep("vx", given.speed * cos(given.angle))
+keep("vy", given.speed * sin(given.angle))
+keep("land", rounded(given.speed * sin(given.angle) / 4.9, 0.01), "decimal")
+'''
+text = { en = 'A ball is launched from the ground at {given.speed} m/s, at an angle of {given.angle}° above the horizontal. Gravity takes 4.9t² meters off its height after t seconds. Ignore air resistance. Write parametric equations x(t) and y(t) for its position in meters, and find the interval of t for which they hold.' }
+work = { en = 'Find the horizontal and vertical parts of the velocity first.' }
+hints = { en = ['The parts of the velocity are v cos θ and v sin θ.', 'x grows at a constant rate. y also loses 4.9t².', 'The ball is on the ground when y = 0.'] }
+look_for = { en = ['Finds the horizontal velocity {kept.vx} m/s and the vertical velocity {kept.vy} m/s.', 'Writes x = ({kept.vx})t and y = {kept.vy}t − 4.9t², in meters.', 'Says that the model holds from t = 0 until the ball lands, at about t = {kept.land} seconds.'] }
+
+[[problem]]
+id = "ferris-model"
+level = "stretch"
+form = "mistake"
+open = true
+given = { radius = 20, center = 22, period = 12 }
+text = { en = "A Ferris wheel has radius {given.radius} m and center {given.center} m above the ground. It turns once every {given.period} minutes, and a rider starts at the lowest point at t = 0. A student models the height as 20 cos(πt/6) + 22. Find the correct height model, explain the error, and write parametric equations for the rider’s position relative to the wheel’s center." }
+work = { en = "Choose the sign and phase so the height starts at the minimum, then write x and y relative to the center." }
+hints = { en = ["At t = 0 the height must be 22 − 20 = 2.", "A negative cosine starts at its minimum.", "Relative to the center, x = 20 sin(πt/6) and y = −20 cos(πt/6) if the rider starts at the bottom."] }
+look_for = { en = ["Writes h(t) = 22 − 20 cos(πt/6), which starts at 2 m and has period 12 minutes.", "Explains that the student’s positive cosine starts at the maximum instead of the minimum.", "Gives a position relative to the center such as x = 20 sin(πt/6), y = −20 cos(πt/6). For a wheel that turns the other way, x = −20 sin(πt/6) is also correct."] }
+
+[[problem]]
+id = "constraints-time"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("t", 32 / (2 * 16))
+keep("x", 12 * 1)
+keep("y", -16 * 1^2 + 32 * 1 + 6)
+keep("land", rounded(1 + root(22 / 16), 0.01), "decimal")
+keep("far", rounded(12 * (1 + root(22 / 16)), 0.1), "decimal")
+'''
+text = { en = 'A ball is thrown from a height of 6 feet. After t seconds its position in feet is x = 12t, y = −16t² + 32t + 6, where x is the distance along the ground and y is the height. Find where the ball is at its highest point. Then find when and where it lands, and state the interval of t for which the model makes sense.' }
+work = { en = 'Use y to find the times. Then use x to find the distances.' }
+hints = { en = ['The highest point is at the vertex of y, where t = −b/(2a).', 'The ball lands when y = 0. Use the quadratic formula.', 'Only the positive solution makes sense.'] }
+look_for = { en = ['Finds the highest point at t = {kept.t} second: {kept.x} feet along the ground and {kept.y} feet high.', 'Solves y = 0 and finds that the ball lands at about t = {kept.land} seconds, about {kept.far} feet away.', 'States the interval from t = 0 to the landing time, and explains that the other solution is negative, before the throw.'] }

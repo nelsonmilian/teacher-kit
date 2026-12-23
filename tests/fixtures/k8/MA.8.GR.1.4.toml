@@ -40,20 +40,20 @@ work = { en = 'Write the equation you solved.' }
 hints = { en = ['Complementary angles add to 90 degrees.', 'Take 25 from 90.', '90 take away 20 is 70. Take away 5 more.'] }
 solution = { en = ['Complementary angles add to 90 degrees.', 'The other angle measures {} degrees.'] }
 
-# Vertical angles: the figure fixes which angles are related.
+# Vertical and supplementary angles: work backwards to solve for x.
 [[problem]]
 id = 'vertical'
 level = 'practice'
 form = 'backwards'
-answer = '140'
-given = { angle = 40 }
-check = 'angle_pair("supplementary", given.angle)'
-cross_check = '(known(360) - 2 * given.angle) / 2'
-trap = 'known(180) - angle_pair("supplementary", given.angle)'
-text = { en = 'Two lines cross. Angle 1 measures {given.angle} degrees. Angle 2 is next to angle 1 on a straight line, and angle 3 is vertical to angle 2. Find the measure of angle 3, in degrees.' }
-work = { en = 'Sketch the two lines and number the angles.' }
-hints = { en = ['Angle 1 and angle 2 make a straight line.', 'So angle 2 measures 180 take away 40 degrees.', 'Vertical angles have the same measure.'] }
-solution = { en = ['Angle 2 is supplementary to angle 1, so it measures 140 degrees.', 'Angle 3 is vertical to angle 2, so it measures {} degrees.'] }
+answer = '60'
+given = { angle = 40, a = 2, b = 20 }
+check = '(angle_pair("supplementary", given.angle) - given.b) / given.a'
+cross_check = '((known(360) - 2 * given.angle) / 2 - given.b) / given.a'
+trap = '(given.angle - given.b) / given.a'
+text = { en = 'Two lines cross. Angle 1 measures {given.angle} degrees. Angle 2 is next to angle 1 on a straight line, and angle 3 is vertical to angle 2. If angle 3 measures \(({given.a}x + {given.b})\) degrees, work backwards to find \(x\).' }
+work = { en = 'Sketch the two lines, find angle 2 and angle 3, then write and solve the equation for \(x\).' }
+hints = { en = ['Angle 1 and angle 2 are supplementary, so angle 2 measures \(180 - 40 = 140\) degrees.', 'Vertical angles are equal, so angle 3 also measures 140 degrees.', 'Solve \({given.a}x + {given.b} = 140\) by undoing the addition and then dividing.'] }
+solution = { en = ['Angle 3 is vertical to angle 2, so it measures 140 degrees and \({given.a}x + {given.b} = 140\).', 'Subtracting 20 and dividing by 2 gives \(x = {}\).'] }
 
 # Angle measures written as expressions.
 [[problem]]

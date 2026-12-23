@@ -3,9 +3,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-import {loadMathEngineWasm, reportToKitResults} from "../../src/math_engine.mjs";
-const K = createRequire(import.meta.url)("../core.js");
-const wasm = await loadMathEngineWasm();
+import { wasm, reportToKitResults } from "./helpers.mjs";
+const G = createRequire(import.meta.url)("../grader.js");
 
 // letters is what the problem says of its letters, as {x: "positive"}.
 function key(dsl, answer, letters) {
@@ -21,12 +20,12 @@ function key(dsl, answer, letters) {
   const [check] = reportToKitResults(wasm.checkPackJson(pack));
   assert.ok(check.ok, JSON.stringify(check.notes));
   const result = JSON.parse(JSON.stringify(check));
-  return text => K.gradeTyped(item, text, {language: "en", sourceLanguage: "en", result});
+  return text => G.gradeTyped(item, text, {language: "en", sourceLanguage: "en", result});
 }
 
 function direct(answer) {
   const item = {answer, show_as: "math"};
-  return text => K.gradeTyped(item, text, {language: "en", sourceLanguage: "en", result: {ok: true}});
+  return text => G.gradeTyped(item, text, {language: "en", sourceLanguage: "en", result: {ok: true}});
 }
 
 test("absolute value squares, scaling and sign identities keep exact values and domains", () => {

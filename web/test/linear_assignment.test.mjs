@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-import Core from "../core.js";
-
-const kit = await loadMathEngineWasm();
+import { wasm as kit, reportToKitResults } from "./helpers.mjs";
+import Grader from "../grader.js";
 
 test("the shipped p-x trace uses the proved move order on both sides", () => {
   const expr = "(-5/6)-x";
@@ -60,7 +58,7 @@ function makeFixture({ id, statement }) {
 const fixtures = INPUTS.map(makeFixture);
 
 function grade(fixture, answer, options) {
-  return Core.gradeTyped(fixture.problem, answer, { result: fixture.result, ...options });
+  return Grader.gradeTyped(fixture.problem, answer, { result: fixture.result, ...options });
 }
 
 test("equivalent ticket equations preserve their original fee and move order", () => {

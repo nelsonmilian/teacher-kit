@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "framework": "us-ca.ccssm-2013",
+  "edition": "2013",
+  "routes": "tools/standard_audit/frameworks/us-ca.ccssm-2013.routes.tsv",
+  "review": "tools/standard_audit/frameworks/us-ca.ccssm-2013.review.json",
+  "attestations": "tools/standard_audit/frameworks/us-ca.ccssm-2013.attestations.json",
+  "packs_dir": "tests/fixtures/frameworks/ca",
+  "responses": "tests/fixtures/frameworks/ca/responses.tsv",
+  "verification_dir": "tests/verification/ca",
+  "applicability_dir": "tests/applicability/ca",
+  "pack_files": {
+    "6.SP.5.c": "6.SP.5.c.toml",
+    "7.G.4": "7.G.4.toml",
+    "7.G.6": "7.G.6.toml",
+    "7.SP.2": "7.SP.2.toml",
+    "7.SP.8.a": "7.SP.8.a.toml",
+    "8.G.9": "8.G.9.toml",
+    "8.SP.4": "8.SP.4.toml",
+    "MP.1": "MP.1.toml",
+    "4.MD.3": "4.MD.3.toml",
+    "5.MD.5.b": "5.MD.5.b.toml",
+    "A-REI.4.b": "A-REI.4.b.toml",
+    "S-ID.2": "S-ID.2.toml",
+    "G-GMD.3": "G-GMD.3.toml",
+    "A-REI.6": "A-REI.6.toml"
+  }
+}

@@ -20,17 +20,21 @@
   "camera_made_by": "// Made by tools/build_menu.py",
   "story_looks": ["flat", "sketch", "paper", "chalk"],
   "story_eases": ["sineInOut", "smooth", "expoOut", "backOut", "longTail", "linear"],
+  "ident": {
+    "python": "\\w$",
+    "js": "\\p{L}\\p{N}_$"
+  },
   "patterns": {
-    "camera": "scene\\.camera",
-    "direct_text": "\\bM\\.(Text|MathTex)\\b",
-    "engine": "\\b(?:k|S)\\.(?:F|value|confirm)\\b|(?<![.\\w$])F\\s*\\(|\\{[^{}]*\\bF\\b[^{}]*\\}\\s*=\\s*(?:k|S)\\b",
-    "other_export": "\\bexport\\b(?!\\s+default\\s+(?:async\\s+)?function\\s+(?:lesson|story)\\b)(?!\\s+const\\s+checked\\b)",
-    "tex_call": "\\bk\\.tex\\(\\s*([\"'])((?:\\\\.|(?!\\1).)*)\\1",
+    "camera": "{<}scene\\.camera{>}",
+    "direct_text": "{<}M\\.(Text|MathTex){>}",
+    "engine": "{<}(?:k|S)\\.(?:F|value|confirm){>}|(?<![.{ID}])F\\s*\\(|\\{[^{}]*{<}F{>}[^{}]*\\}\\s*=\\s*(?:k|S){>}",
+    "other_export": "{<}export{>}(?!\\s+default\\s+(?:async\\s+)?function\\s+(?:lesson|story){>})(?!\\s+const\\s+checked{>})",
+    "tex_call": "{<}k\\.tex\\(\\s*([\"'])((?:\\\\.|(?!\\1).)*)\\1",
     "tex_text": "\\\\\\\\text\\{[^}]*\\}",
     "tex_command": "\\\\\\\\[a-zA-Z]+",
     "tex_p": "(?<![a-zA-Z])p(?![a-zA-Z])",
-    "say_single": "\\bk\\.say\\(\\s*([\"'])(?:\\\\.|(?!\\1).)*\\1\\s*\\)",
-    "story_look": "\\blook\\s*:\\s*[\"']([^\"']+)[\"']",
+    "say_single": "{<}k\\.say\\(\\s*([\"'])(?:\\\\.|(?!\\1).)*\\1\\s*\\)",
+    "story_look": "{<}look\\s*:\\s*[\"']([^\"']+)[\"']",
     "camera_ease": "\\[\\s*-?\\d+(?:\\.\\d+)?\\s*,\\s*-?\\d+(?:\\.\\d+)?\\s*,\\s*-?\\d+(?:\\.\\d+)?\\s*,\\s*-?\\d+(?:\\.\\d+)?\\s*,\\s*[\"']([^\"']+)[\"']\\s*\\]"
   },
   "says": {

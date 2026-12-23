@@ -1,0 +1,87 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 6
+quartiles = "exclusive"
+langs = ["en"]
+
+[cite]
+"us-ma.frameworks-math-2017" = ["6.SP.B.5.c"]
+
+[title]
+en = "Quantitative measures of center and variability"
+
+[[problem]]
+id = "quiz-mean"
+level = "practice"
+form = "direct"
+answer = "8.5"
+show_as = "decimal"
+given = { s = [7, 8, 9, 10] }
+check = 'mean(given.s)'
+cross_check = 'sum(given.s) / len(given.s)'
+trap = 'sum(given.s)'
+text = { en = "Four math quiz scores are {given.s}. Find the mean score." }
+work = { en = "Add the four scores and divide by 4." }
+hints = { en = ["Add 7 + 8 + 9 + 10.", "Divide 34 by 4.", "Write the result as a decimal."] }
+solution = { en = ["34 ÷ 4 = 8.5.", "The mean score is {}."] }
+
+[[problem]]
+id = "iqr-spread"
+level = "practice"
+form = "direct"
+answer = "8"
+given = { vals = [2, 4, 6, 8, 10, 12, 14] }
+check = 'Data(given.vals).iqr()'
+cross_check = 'Data(given.vals).q3() - Data(given.vals).q1()'
+trap = 'Data(given.vals).range()'
+text = { en = "Seven daily reading counts were {given.vals} pages. Find the interquartile range (IQR) using the exclusive quartile method." }
+work = { en = "Exclude the overall median 8, find Q1 and Q3 from the lower and upper halves, and subtract Q3 − Q1." }
+hints = { en = ["Lower half is 2, 4, 6, giving Q1 = 4.", "Upper half is 10, 12, 14, giving Q3 = 12.", "Subtract 12 − 4."] }
+solution = { en = ["Q1 = 4 and Q3 = 12, so IQR = 12 − 4 = 8.", "The interquartile range is {} pages."] }
+
+[[problem]]
+id = "step-median"
+level = "practice"
+form = "mistake"
+answer = "14"
+given = { steps = [22, 10, 18, 12, 16, 11] }
+check = 'median(given.steps)'
+cross_check = 'Data(given.steps).median()'
+trap = '(given.steps[2] + given.steps[3]) / 2'
+text = { en = "Six daily walking distances in blocks are {given.steps}. Noah sorted them incorrectly and answered 15. Find the exact median." }
+work = { en = "Sort all six numbers from least to greatest, then average the two middle values." }
+hints = { en = ["Sorted order: 10, 11, 12, 16, 18, 22.", "The two middle numbers are 12 and 16.", "Average 12 and 16."] }
+solution = { en = ["The middle two sorted values are 12 and 16, whose average is 14.", "The exact median is {} blocks."] }
+
+[[problem]]
+id = "extreme-shift"
+level = "stretch"
+form = "compare"
+answer = "mean"
+show_as = "text"
+given = { d = [10, 12, 12, 14, 42] }
+check = 'if mean(given.d) > median(given.d) { "mean" } else { "median" }'
+cross_check = 'if Data(given.d).mean() > Data(given.d).median() { "mean" } else { "median" }'
+trap = 'if mean(given.d) < median(given.d) { "mean" } else { "median" }'
+text = { en = "Five books have {given.d} chapters. Which is larger for this data set, the mean or the median? Write mean or median." }
+work = { en = "Compute the mean and the median and compare them." }
+hints = { en = ["The middle value of the sorted list is 12.", "The sum is 90; divide by 5 to get the mean.", "Compare 18 and 12."] }
+solution = { en = ["The mean is 18 and the median is 12.", "The {} is larger."] }
+
+[[problem]]
+id = "variability-note"
+level = "stretch"
+form = "cases"
+open = true
+given = { d = [9, 10, 12, 12, 13, 14, 42] }
+check = '''
+keep("mean", Data(given.d).mean())
+keep("median", Data(given.d).median())
+keep("range", Data(given.d).range())
+keep("iqr", Data(given.d).iqr())
+'''
+text = { en = "Consider two summary cases for the chapter counts {given.d}: Case 1 uses mean and range, while Case 2 uses median and IQR. Describe the overall pattern and striking deviation (42), and explain which case better represents a typical book in the stack." }
+work = { en = "Compare both pairs of center/variability measures against the cluster of six books and the single outlier." }
+hints = { en = ["Six books have 9 to 14 chapters, while one book has 42 chapters.", "Compare mean {kept.mean} and range {kept.range} against median {kept.median} and IQR {kept.iqr}.", "Explain which summary case resists the 42-chapter outlier."] }
+look_for = { en = ["Identifies the striking deviation at 42 chapters that inflates the mean ({kept.mean}) and range ({kept.range}).", "Recommends Case 2 (median {kept.median} and IQR {kept.iqr}) over Case 1 as better representing a typical book because six of seven books cluster from 9 to 14 chapters."] }

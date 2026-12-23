@@ -6,7 +6,7 @@
     python3 tools/standard_audit/dispatch.py --run --second   ask once more where there is one draft
     python3 tools/standard_audit/dispatch.py --review    write review.html, each draft beside Florida's text
     python3 tools/standard_audit/dispatch.py --sheet --parents MA.4.FR.2    print the same review as plain text
-    python3 tools/standard_audit/dispatch.py --entries MA.4.FR.2    print a draft in the form standards.py keeps
+    python3 tools/standard_audit/dispatch.py --entries MA.4.FR.2    print a draft as JSON for us-fl.best-math-2025.review.json
 
 Nothing is sent without --run. A reply is a draft for a reviewer. It never changes the map.
 """
@@ -31,6 +31,7 @@ import time
 from typing import Callable
 import urllib.request
 
+import contract
 from files import HERE, ROOT, digest, write_json
 import standards
 
@@ -205,7 +206,7 @@ def pending(data, jobs, parents=(), capability=None, include_reviewed=False):
         raise ValueError(f"Unknown capability {capability}")
     weights = defaultdict(set)
     for row in data["rows"]:
-        if row["reviewed"] and not include_reviewed:
+        if row.get("requires") and not include_reviewed:
             continue
         if parents and row["standard"] not in parents:
             continue
@@ -401,9 +402,9 @@ def shape(requires):
 def summary(data, jobs, root):
     """Count from the saved replies, each parsed again. The control compares drafts for
     standards that already have a review with that review, by structure only."""
-    reviewed = {row["code"]:row["requires"] for row in data["rows"] if row["reviewed"]}
+    reviewed = {row["code"]:row["requires"] for row in data["rows"] if row.get("requires")}
     count = dict(standards=len(jobs), benchmarks=sum(len(job.items) for job in jobs),
-                 waiting=len({row["standard"] for row in data["rows"] if not row["reviewed"]}),
+                 waiting=len({row["standard"] for row in data["rows"] if not row.get("requires")}),
                  drafted=0, failed=0, unsent=0, earlier=0, twice=0, replies=0, cost=0, same=0, control=0)
     for job in jobs:
         attempts = history(job, root)
@@ -426,17 +427,22 @@ def summary(data, jobs, root):
 
 
 def entries(job, rows):
-    """Write a draft in the form standards.py keeps. The mark on its last line makes the
-    index refuse the entry until a reviewer rewrites what remains."""
-    pages = {item["code"]:item["page"] for item in job.items}
-    text = lambda value: json.dumps(" ".join(value.split()), ensure_ascii=False)
-    lines = [f"    # {job.key}, drafted by Pi. Correct each entry against Florida's text before it goes into reviewed.py."]
-    for row in rows:
-        requires = ", ".join(text("|".join(group)) for group in row["requires"])
-        lines += [f'    {text(row["code"])}: entry({pages[row["code"]]}, [{requires}],',
-                  f'        {text(row["scope"])},',
-                  f'        {text(standards.DRAFT+row["gap"])}),']
-    return "\n".join(lines)
+    """Write a draft as JSON records for us-fl.best-math-2025.review.json. The mark on remaining
+    makes the index refuse the entry until a reviewer rewrites what remains."""
+    clean = lambda value: " ".join(value.split())
+    records = {
+        row["code"]: {
+            "evidence_kind": "planning",
+            "requires": ["|".join(group) for group in row["requires"]],
+            "scope": clean(row["scope"]),
+            "remaining": contract.DRAFT_PREFIX + clean(row["gap"]),
+            "bound": [],
+            "examples": {},
+            "rubric": {},
+        }
+        for row in rows
+    }
+    return json.dumps(records, indent=2, ensure_ascii=False)
 
 
 def earlier_wording(job, root):
@@ -503,7 +509,7 @@ def write_review(data, jobs, shown, root):
         ready = all(r["draft"] for r in mine)
         parents.append(dict(code=job.key, title=titles.get(job.key, ""), benchmarks=mine,
                             entries=entries(job, [r["draft"] for r in mine]) if ready else None))
-    content = json.dumps(dict(parents=parents, marker=standards.DRAFT, count=summary(data, jobs, root)),
+    content = json.dumps(dict(parents=parents, marker=contract.DRAFT_PREFIX, count=summary(data, jobs, root)),
                          ensure_ascii=False, separators=(",",":")).replace("<", r"\u003c")
     root.mkdir(parents=True, exist_ok=True)
     page = root/"review.html"

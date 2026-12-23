@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "framework": "us-tx.teks-math-2025",
+  "edition": "2025",
+  "routes": "tools/standard_audit/frameworks/us-tx.teks-math-2025.routes.tsv",
+  "review": "tools/standard_audit/frameworks/us-tx.teks-math-2025.review.json",
+  "attestations": "tools/standard_audit/frameworks/us-tx.teks-math-2025.attestations.json",
+  "packs_dir": "tests/fixtures/frameworks/tx",
+  "responses": "tests/fixtures/frameworks/tx/responses.tsv",
+  "verification_dir": "tests/verification/tx",
+  "applicability_dir": "tests/applicability/tx",
+  "pack_files": {
+    "§111.26(b)(1)(A)": "tx_111_26_b_1_A.toml",
+    "§111.26(b)(12)(C)": "tx_111_26_b_12_C.toml",
+    "§111.26(b)(14)(C)": "tx_111_26_b_14_C.toml",
+    "§111.27(b)(13)(E)": "tx_111_27_b_13_E.toml",
+    "§111.28(b)(5)(D)": "tx_111_28_b_5_D.toml",
+    "§111.28(b)(7)(B)": "tx_111_28_b_7_B.toml",
+    "§111.28(b)(11)(B)": "tx_111_28_b_11_B.toml",
+    "§111.28(b)(12)(E)": "tx_111_28_b_12_E.toml",
+    "§111.31(d)(4)(A)": "tx_111_31_d_4_A.toml",
+    "§111.31(d)(5)(C)": "tx_111_31_d_5_C.toml",
+    "§111.31(d)(8)(A)": "tx_111_31_d_8_A.toml",
+    "§111.31(d)(12)(E)": "tx_111_31_d_12_E.toml",
+    "§111.5(b)(6)(C)": "tx_111_5_b_6_C.toml",
+    "§111.39(c)(8)(A)": "tx_111_39_c_8_A.toml",
+    "§111.6(b)(5)(D)": "tx_111_6_b_5_D.toml",
+    "§111.41(c)(11)(D)": "tx_111_41_c_11_D.toml",
+    "§111.47(c)(4)(E)": "tx_111_47_c_4_E.toml",
+    "§111.39(c)(5)(A)": "tx_111_39_c_5_A.toml"
+  }
+}

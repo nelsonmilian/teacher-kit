@@ -1,0 +1,88 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+quartiles = "exclusive"
+langs = ["en"]
+
+[cite]
+"us-ma.frameworks-math-2017" = ["AI.S-ID.A.2"]
+
+[title]
+en = "Comparing center and spread of data sets"
+
+[[problem]]
+id = "data-mean"
+level = "practice"
+form = "direct"
+answer = "8.5"
+show_as = "decimal"
+given = { s = [6, 8, 9, 11] }
+check = 'mean(given.s)'
+cross_check = 'sum(given.s) / len(given.s)'
+trap = 'sum(given.s)'
+text = { en = "Four quiz scores are {given.s}. Find the mean score." }
+work = { en = "Find the mean of the four scores." }
+hints = { en = ["Add 6 + 8 + 9 + 11.", "Divide 34 by 4.", "Write the result as a decimal."] }
+solution = { en = ["34 ÷ 4 = 8.5.", "The mean score is {}."] }
+
+[[problem]]
+id = "data-median"
+level = "practice"
+form = "mistake"
+answer = "13"
+given = { steps = [18, 9, 14, 10, 16, 12] }
+check = 'median(given.steps)'
+cross_check = 'Data(given.steps).median()'
+trap = '(given.steps[2] + given.steps[3]) / 2'
+text = { en = "Noah forgot to sort {given.steps} and averaged the middle two entries 14 and 10 to get 12. Find the true median." }
+work = { en = "Find the median of the data set." }
+hints = { en = ["Sorted order: 9, 10, 12, 14, 16, 18.", "The two middle numbers are 12 and 14.", "Average 12 and 14."] }
+solution = { en = ["The middle two sorted values are 12 and 14, whose average is 13.", "The exact median is {}."] }
+
+[[problem]]
+id = "data-iqr"
+level = "practice"
+form = "direct"
+answer = "8"
+given = { vals = [2, 4, 6, 8, 10, 12, 14] }
+check = 'Data(given.vals).iqr()'
+cross_check = 'Data(given.vals).q3() - Data(given.vals).q1()'
+trap = 'Data(given.vals).range()'
+text = { en = "Seven daily reading counts were {given.vals} pages. Find the interquartile range (IQR) using the exclusive quartile method." }
+work = { en = "Find the interquartile range using the exclusive quartile method." }
+hints = { en = ["Lower half is 2, 4, 6, giving Q1 = 4.", "Upper half is 10, 12, 14, giving Q3 = 12.", "Subtract 12 − 4."] }
+solution = { en = ["Q1 = 4 and Q3 = 12, so IQR = 12 − 4 = 8.", "The interquartile range is {} pages."] }
+
+[[problem]]
+id = "data-compare"
+level = "stretch"
+form = "compare"
+answer = "2"
+given = { a = [2, 4, 6, 8, 10, 12, 14], b = [4, 5, 6, 8, 10, 11, 12] }
+check = 'Data(given.a).iqr() - Data(given.b).iqr()'
+cross_check = '(Data(given.a).q3() - Data(given.a).q1()) - (Data(given.b).q3() - Data(given.b).q1())'
+trap = 'Data(given.a).range() - Data(given.b).range()'
+text = { en = "Compare the exclusive IQRs of Set A [{given.a}] and Set B [{given.b}]: how much larger is Set A's IQR?" }
+work = { en = "Find both exclusive interquartile ranges and subtract." }
+hints = { en = ["Set A has Q1 = 4 and Q3 = 12, so its IQR is 8.", "Set B has Q1 = 5 and Q3 = 11, so its IQR is 6.", "Subtract 8 − 6."] }
+solution = { en = ["Set A's IQR is 8 and Set B's IQR is 6.", "Set A's IQR is {} larger."] }
+
+[[problem]]
+id = "data-interpret"
+level = "stretch"
+form = "cases"
+open = true
+given = { a = [12, 14, 15, 16, 18, 20, 45], b = [10, 12, 13, 15, 17, 18, 20] }
+check = '''
+keep("mean_a", Data(given.a).mean())
+keep("median_a", Data(given.a).median())
+keep("iqr_a", Data(given.a).iqr())
+keep("mean_b", Data(given.b).mean())
+keep("median_b", Data(given.b).median())
+keep("iqr_b", Data(given.b).iqr())
+'''
+text = { en = "Two classes took the same quiz. Class A scores are {given.a}; Class B scores are {given.b}. Describe how the extreme score in Class A affects its mean compared with its median and IQR, and explain which center-and-spread pair better compares typical performance." }
+work = { en = "Compute or estimate center and spread for both classes, then compare the effect of the extreme value." }
+hints = { en = ["Class A's 45 is far above the other six scores.", "Compare mean {kept.mean_a} and median {kept.median_a} for Class A.", "Compare the IQRs {kept.iqr_a} and {kept.iqr_b} and explain resistance to the outlier."] }
+look_for = { en = ["Identifies the extreme Class A score (45) and explains that it pulls Class A's mean ({kept.mean_a}) above its median ({kept.median_a}) while the median stays near the typical cluster.", "Explains that Class A's IQR ({kept.iqr_a}) is resistant to the outlier and compares the medians and IQRs of both classes to judge typical performance."] }

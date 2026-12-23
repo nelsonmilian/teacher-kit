@@ -1,0 +1,124 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.5.5"]
+
+[title]
+en = "Finding and interpreting percent rates of change"
+
+# Find the percent growth rate from a growth factor.
+[[problem]]
+id = "growth-percent"
+level = "practice"
+form = "direct"
+answer = "5%"
+show_as = "percent"
+given = { a = 3, factor = "1.05" }
+check = '''
+let r = (given.a * given.factor ^ 1 - given.a) / given.a
+keep("rate", r, "percent")
+r
+'''
+cross_check = 'given.factor - 1'
+trap = 'given.factor'
+text = { en = 'The function \(f(x) = {given.a}({given.factor})^x\) models an exponential quantity. What is the constant percent rate of change per unit?' }
+work = { en = 'Subtract 1 from the growth factor and write the result as a percent.' }
+hints = { en = ['The growth factor is 1.05.', 'Subtract 1: 1.05 - 1 = 0.05.', 'Write 0.05 as 5%.'] }
+solution = { en = ['Subtracting 1 from the growth factor gives {kept.rate}.', 'The percent rate of change is {}.'] }
+
+# Find the percent decay rate from a decay factor.
+[[problem]]
+id = "decay-percent"
+level = "practice"
+form = "missing"
+answer = "20%"
+show_as = "percent"
+given = { a = 8, factor = "0.8" }
+check = '''
+let r = (given.a - given.a * given.factor ^ 1) / given.a
+keep("rate", r, "percent")
+r
+'''
+cross_check = '1 - given.factor'
+trap = 'given.factor'
+text = { en = 'The function \(f(x) = {given.a}({given.factor})^x\) models exponential decay. Fill in the blank with a percent: each time x increases by 1, the value decreases by \(\square\).' }
+work = { en = 'Subtract the decay factor from 1 and write the result as a percent.' }
+hints = { en = ['The decay factor is 0.8.', 'Subtract 0.8 from 1 to get 0.2.', 'Write 0.2 as 20%.'] }
+solution = { en = ['Subtracting the decay factor from 1 gives {kept.rate}.', 'The value decreases by {} per unit.'] }
+
+# Find the percent rate per unit when the exponent is scaled.
+[[problem]]
+id = "scaled-exponent"
+level = "stretch"
+form = "cases"
+answer = "10.25%"
+show_as = "percent"
+given = { factor = "1.05", scale = 2 }
+check = '''
+let r = given.factor ^ given.scale - 1
+keep("rate", r, "percent")
+if r > 0 { r } else { 0 }
+'''
+cross_check = 'given.factor * given.factor - 1'
+trap = 'given.factor - 1'
+text = { en = 'The value of an investment is modeled by \(V(t) = {given.factor}^{ {given.scale}t}\), where t is in years. What is the percent rate of change per year?' }
+work = { en = 'Combine the scaled exponent into one factor per year, then subtract 1.' }
+hints = { en = ['The exponent 2t means the factor 1.05 is applied twice per t.', 'Rewrite \(1.05^{ 2t }\) as \((1.05^2)^{ t }\).', 'Compute \(1.05^{ 2 }\) - 1 and write it as a percent.'] }
+solution = { en = ['Combining the scaled exponent gives the yearly rate {kept.rate}.', 'The percent rate of change per year is {}.'] }
+
+# Diagnose reporting the growth factor as a percent rate.
+[[problem]]
+id = "factor-mistake"
+level = "stretch"
+form = "mistake"
+answer = "7%"
+show_as = "percent"
+given = { a = 4, factor = "1.07" }
+check = '''
+let r = (given.a * given.factor ^ 1 - given.a) / given.a
+keep("rate", r, "percent")
+r
+'''
+cross_check = 'given.factor - 1'
+trap = 'given.factor'
+text = { en = 'A student says \(f(x) = {given.a}({given.factor})^x\) grows 107% per unit because the factor is {given.factor}. What is the correct percent rate of change?' }
+work = { en = 'Compare the value at x = 1 with the value at x = 0.' }
+hints = { en = ['The factor 1.07 means 107% of the previous amount, not 107% growth.', 'Subtract 1 from 1.07.', 'Write 0.07 as a percent.'] }
+solution = { en = ['The growth rate is {kept.rate}, not the factor itself.', 'The correct percent rate of change is {}.'] }
+
+# Interpret a percent rate in context.
+[[problem]]
+id = "interpret-growth"
+level = "stretch"
+form = "cases"
+open = true
+given = { factor = "1.03", scale = 2 }
+check = '''
+keep("rate", given.factor ^ given.scale - 1, "percent")
+keep("year", given.factor ^ given.scale, "decimal")
+if given.factor ^ given.scale - 1 > 0 { given.factor ^ given.scale - 1 } else { 0 }
+'''
+text = { en = 'The value of an investment is modeled by \(V(t) = {given.factor}^{ {given.scale}t}\), where t is in years. Explain what the percent rate of change per year means in this investment context, and why it is not 3% per year.' }
+work = { en = 'Find the yearly rate from the scaled exponent and say what it means for the investment.' }
+hints = { en = ['The model applies 1.03 twice each year.', 'The yearly factor is \(1.03^{ 2 }\) = 1.0609.', 'That is a 6.09% increase per year, not 3%.'] }
+look_for = { en = ['Explains that the investment grows by {kept.rate} each year.', 'Connects the yearly rate to the yearly factor \(1.03^{ 2 }\) = {kept.year}.', 'Explains that 3% is the rate for each half-year, not the rate per year.'] }
+
+# Interpret a decay rate in context.
+[[problem]]
+id = "interpret-decay"
+level = "challenge"
+form = "direct"
+open = true
+given = { a = 20000, factor = "0.85" }
+check = '''
+keep("rate", 1 - given.factor, "percent")
+if given.factor < 1 { 1 - given.factor } else { 0 }
+'''
+text = { en = 'A car is purchased for ${given.a} and its value after t years is modeled by \(V(t) = {given.a}({given.factor})^t\). Find the percent rate of change per year and explain what it means for the car value.' }
+work = { en = 'Find the decay rate from the factor and explain what happens to the value each year.' }
+hints = { en = ['The factor is 0.85.', 'The decay rate is 1 - 0.85 = 0.15.', 'The car loses 15% of its value each year.'] }
+look_for = { en = ['Finds a decrease of {kept.rate} per year (a rate of change of -{kept.rate}).', 'Explains that the car loses {kept.rate} of its value each year, not a fixed dollar amount.', 'Connects the decay factor {given.factor} to keeping that share of the previous value.'] }

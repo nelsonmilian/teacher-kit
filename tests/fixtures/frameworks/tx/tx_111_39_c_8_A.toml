@@ -1,0 +1,168 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.39(c)(8)(A)"]
+
+[title]
+en = "Solving quadratic equations with real solutions"
+
+[[problem]]
+id = "a1-quad-factor"
+level = "practice"
+form = "direct"
+answer = "-2, 4"
+show_as = "math"
+check = 'SetOf(P("x^2 - 2x - 8").roots())'
+cross_check = 'solve(P("x^2 - 2x - 8"))'
+trap = 'SetOf(map(P("x^2 - 2x - 8").roots(), "r", -r))'
+text = { en = "Solve x² − 2x − 8 = 0 by factoring. Give the complete set of real solutions." }
+work = { en = "Rewrite the quadratic as a product of two linear factors, then use the zero-product property." }
+hints = { en = ["Find two numbers that multiply to −8 and add to −2.", "Write (x − 4)(x + 2) = 0.", "Set each factor equal to 0 to solve for x."] }
+solution = { en = ["(x − 4)(x + 2) = 0 gives x = 4 or x = −2.", "The complete solution set is {}."] }
+
+[[problem]]
+id = "a1-quad-sqrt-trap"
+level = "practice"
+form = "mistake"
+answer = "-7, 7"
+show_as = "math"
+check = 'SetOf(P("x^2 - 49").roots())'
+cross_check = 'solve(P("x^2 - 49"))'
+trap = 'SetOf([sqrt(49)])'
+text = { en = "To solve x² − 49 = 0 by taking square roots, Owen wrote only x = 7. Give the complete set of real solutions." }
+work = { en = "Use inverse operations to isolate x." }
+hints = { en = ["Rewrite the equation as x² = 49.", "Check (−7)² as well as 7².", "Include both roots in the solution set."] }
+solution = { en = ["Both 7 and −7 square to 49.", "The complete solution set is {}."] }
+
+[[problem]]
+id = "a1-quad-complete"
+level = "practice"
+form = "direct"
+answer = "-11, 1"
+show_as = "math"
+check = 'SetOf(P("x^2 + 10x - 11").roots())'
+cross_check = 'solve(P("x^2 + 10x - 11"))'
+trap = 'SetOf(map(P("x^2 + 10x - 11").roots(), "r", -r))'
+text = { en = "Solve x² + 10x − 11 = 0 by completing the square. Give both real solutions." }
+work = { en = "Complete the square on the left side, then take both square roots." }
+hints = { en = ["Add 25 to both sides of x² + 10x = 11 to get (x + 5)² = 36.", "Take square roots: x + 5 = 6 or x + 5 = −6.", "Subtract 5 from both values."] }
+solution = { en = ["(x + 5)² = 36 gives x = −5 + 6 = 1 and x = −5 − 6 = −11.", "The solutions are {}."] }
+
+[[problem]]
+id = "a1-quad-formula"
+level = "stretch"
+form = "direct"
+answer = "1/2, -3"
+show_as = "math"
+check = 'SetOf(P("2x^2 + 5x - 3").roots())'
+cross_check = 'solve(P("2x^2 + 5x - 3"))'
+trap = 'SetOf(map(P("2x^2 + 5x - 3").roots(), "r", -r))'
+text = { en = "Solve 2x² + 5x − 3 = 0 by applying the quadratic formula. Give both real solutions." }
+work = { en = "Identify a, b, and c, then apply the quadratic formula." }
+hints = { en = ["Here a = 2, b = 5, c = −3.", "The discriminant is 5² − 4(2)(−3) = 49, whose square root is 7.", "Compute (−5 ± 7) / 4."] }
+solution = { en = ["x = (−5 + 7)/4 = 1/2 and x = (−5 − 7)/4 = −3.", "The solutions are {}."] }
+
+[[problem]]
+id = "a1-quad-method-explain"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = "Compare when taking square roots, factoring, completing the square, and applying the quadratic formula are each the most efficient method to solve a quadratic equation with real solutions, and show the steps each method uses." }
+work = { en = "For each method, describe when it is efficient and outline the steps it uses." }
+hints = { en = ["When is there no linear x term?", "When are integer factors easy to spot, and when is b even with a = 1 for completing the square?", "Which method works on every quadratic equation regardless of coefficients?"] }
+look_for = { en = ["Explains when taking square roots is most efficient for a quadratic of the form ax² + c = 0 and shows isolating x² before taking both roots.", "Explains when factoring is efficient for quadratics with clean rational factors and shows using the zero-product property.", "Explains when completing the square is efficient and shows forming a perfect-square trinomial before taking square roots.", "Explains that the quadratic formula works on every quadratic equation with real solutions and shows substituting a, b, and c into the formula."] }
+
+[[problem]]
+id = "a1-quad-method-factor"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+let disc = sqrt(1 ^ 2 - known(4) * 1 * (-12))
+let r1 = (-1 + disc) / 2
+let r2 = (-1 - disc) / 2
+keep("f1", -r2)
+keep("f2", r1)
+keep("r1", r1)
+keep("r2", r2)
+'''
+text = { en = "Solve x² + x − 12 = 0 by factoring. Show each step of your method and state both solutions." }
+work = { en = "Rewrite the quadratic as a product of two linear factors, use the zero-product property, and solve each factor." }
+hints = { en = ["Find two numbers that multiply to −12 and add to 1.", "Write the factors as (x + 4)(x − 3) = 0.", "Set each factor equal to 0 and solve."] }
+look_for = { en = ["Rewrites x² + x − 12 as (x + {kept.f1})(x − {kept.f2}) = 0 by finding factors of −12 that add to 1.", "Uses the zero-product property to set x + {kept.f1} = 0 or x − {kept.f2} = 0.", "Solves both linear equations to get x = {kept.r2} and x = {kept.r1} and states the complete solution set.", "Rejects using a different method as the main work, dropping a root, or making a sign error in the factors."] }
+
+[[problem]]
+id = "a1-quad-method-sqrt"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+let x2 = 36 / 4
+let pos = sqrt(x2)
+let neg = -sqrt(x2)
+let two_x = sqrt(36)
+keep("x2", x2)
+keep("pos", pos)
+keep("neg", neg)
+keep("two_x", two_x)
+'''
+text = { en = "Solve 4x² − 36 = 0 by taking square roots. Show each step of your method and state both solutions." }
+work = { en = "Isolate the squared term (such as x² or (2x)²) by inverse operations, then take both square roots." }
+hints = { en = ["Add 36 to both sides, then divide by 4.", "Rewrite the equation as x² = 9.", "Remember that taking the square root of a positive number gives both a positive and a negative root."] }
+look_for = { en = ["Isolates x² by adding 36 and dividing by 4 to get x² = {kept.x2} (or uses an equivalent squared-term step such as (2x)² = 36 leading to 2x = ±{kept.two_x}).", "Takes both square roots to get x = {kept.pos} or x = {kept.neg}.", "States both solutions, {kept.neg} and {kept.pos}, and shows the inverse-operation steps.", "Rejects writing only x = {kept.pos}, dropping the negative root, or replacing the requested square-root method with another method."] }
+
+[[problem]]
+id = "a1-quad-method-complete"
+level = "stretch"
+form = "direct"
+open = true
+check = '''
+let half = 6 / 2
+let square = half ^ 2
+let rhs = square - 5
+let sq = sqrt(rhs)
+let x1 = half + sq
+let x2 = half - sq
+keep("half", half)
+keep("square", square)
+keep("rhs", rhs)
+keep("root", sq)
+keep("x1", x1)
+keep("x2", x2)
+'''
+text = { en = "Solve x² − 6x + 5 = 0 by completing the square. Show each step of your method and state both solutions." }
+work = { en = "Move the constant, add the square of half the linear coefficient to both sides, and take both square roots." }
+hints = { en = ["Rewrite x² − 6x = −5.", "Add (6/2)² = 9 to both sides to get (x − 3)² = 4.", "Take both square roots: x − 3 = 2 or x − 3 = −2."] }
+look_for = { en = ["Moves the constant to get x² − 6x = −5 and adds (6/2)² = {kept.square} to both sides to form (x − {kept.half})² = {kept.rhs}.", "Takes both square roots to get x − {kept.half} = {kept.root} or x − {kept.half} = −{kept.root}.", "Solves both equations to get x = {kept.x1} and x = {kept.x2} and states both solutions.", "Rejects omitting the ±, adding the square to only one side, or skipping the completing-the-square steps."] }
+
+[[problem]]
+id = "a1-quad-method-formula"
+level = "stretch"
+form = "direct"
+open = true
+check = '''
+let a = 3
+let b = -5
+let c = -2
+let disc = b ^ 2 - known(4) * a * c
+let sq = sqrt(disc)
+let den = 2 * a
+let x1 = (-b + sq) / den
+let x2 = (-b - sq) / den
+keep("a", a)
+keep("b", b)
+keep("c", c)
+keep("disc", disc)
+keep("root", sq)
+keep("den", den)
+keep("x1", x1)
+keep("x2", x2)
+'''
+text = { en = "Solve 3x² − 5x − 2 = 0 by applying the quadratic formula. Show each step of your method and state both solutions." }
+work = { en = "Identify a, b, and c, substitute into the quadratic formula, simplify the discriminant, and state both roots." }
+hints = { en = ["Here a = 3, b = −5, and c = −2.", "The discriminant is (−5)² − 4(3)(−2) = 49, whose square root is 7.", "Simplify (5 ± 7) / 6."] }
+look_for = { en = ["Identifies a = {kept.a}, b = {kept.b}, and c = {kept.c} and substitutes them into x = (−b ± √(b² − 4ac)) / (2a).", "Computes the discriminant as {kept.disc} and its square root as {kept.root}.", "Simplifies the quadratic formula with denominator {kept.den} to get x = {kept.x1} and x = {kept.x2} and states both solutions.", "Rejects wrong signs for a, b, or c, dropping one root, or skipping the formula substitution."] }

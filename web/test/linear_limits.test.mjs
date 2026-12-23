@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadMathEngineWasm } from "../../src/math_engine.mjs";
-
-const kit = await loadMathEngineWasm();
+import { wasm as kit } from "./helpers.mjs";
 
 test("linear solver accepts the 127-bit rational case and refuses the 128-bit case at the numeric limit", () => {
   for (const [bits, numeratorBits, shouldPass] of [

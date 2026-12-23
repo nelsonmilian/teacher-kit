@@ -75,7 +75,7 @@ if slope(Point(0, 0), Point(x1, y1)) == slope(Point(x1, y1), Point(x2, y2)) { "y
 '''
 cross_check = 'if given.m * 0 + given.b == 0 { "yes" } else { "no" }'
 trap = 'if given.m > 0 { "yes" } else { "no" }'
-text = { en = 'Consider the linear equation \(y = {given.m}x {given.b}\). Is this relationship proportional? Answer yes or no.' }
+text = { en = 'Consider the linear equation \(y = {given.m}x + {given.b}\). Is this relationship proportional? Answer yes or no.' }
 work = { en = 'Substitute x = 0 into the equation.' }
 hints = { en = ['A proportional linear equation has the form y = kx with no nonzero constant term.', 'When x = 0, y = -5.', 'Because the graph misses (0, 0), it is not proportional.'] }
 solution = { en = ['At x = 0, y = -5, so the line does not pass through the origin.', 'The answer is {}.'] }

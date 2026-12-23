@@ -25,7 +25,10 @@
       activityNote: "For the adult who leads the activity. A program read the math in it, but not what it asks the children to do: read it through before you use it.",
       materialsNote: "Print these pages, on card if you have it. Each page starts on a new sheet of paper.",
       back: "Back", next: "Next", restart: "Restart", step: "Step", of: "of",
-      allOk: "Every answer was worked out by code and matched.", notOk: "Some answers were not confirmed. The worksheet and key are hidden until they are fixed.",
+      allOk: "Every answer was worked out by code and matched.",
+      allOkMixed: "Every checked answer was worked out by code and matched. Open tasks have no answer to check.",
+      allOkOpen: "All tasks on this page are open: no answer was checked by code.",
+      notOk: "Some answers were not confirmed. The worksheet and key are hidden until they are fixed.",
       print: "To print, use your browser's Print command. If you are viewing it in chat, open the file in a browser tab first.",
       forGap: "Materials for this gap:", steps: ["Present the lesson to the class or the student.",
         "Print the worksheet. Students show their work in the grid under each problem.", "Mark it with the answer key."],
@@ -43,6 +46,8 @@
       studentSteps: ["Watch the lesson.", "Work each problem, and show your work on paper. Your teacher has the answers.", ""],
       studentNote: "Show your work on paper, or print this page and work on it.",
       keyNote: "For the teacher. Every answer here was worked out by code and matched when this page was built.",
+      keyNoteMixed: "For the teacher. Checked answers on this key were worked out by code when this page was built. Open tasks were not checked by code: read the student's thinking.",
+      keyNoteOpen: "For the teacher. No answer on this key was checked by code. Read the student's thinking.",
       allLook: "Every answer matched its check, but something in this pack was checked by nothing. Look again at:",
       lookKey: "Look again before you use this key. Each answer matched its check, but a number that went into the check or onto a picture was checked by nothing, or a line of the words does not add up. The Checks tab says which. Look again at:",
       lookExample: "the worked example", lookProblem: "problem", lookActivity: "activity card", lookMaterial: "page to print", lookPack: "the title or focus of the pack",
@@ -53,7 +58,10 @@
       activityNote: "Para el adulto que dirige la actividad. Un programa revisó sus cuentas, pero no lo que pide a los niños: léala antes de usarla.",
       materialsNote: "Imprima estas páginas, en cartulina si tiene. Cada página empieza en una hoja nueva.",
       back: "Atrás", next: "Siguiente", restart: "Reiniciar", step: "Paso", of: "de",
-      allOk: "Un programa calculó y comprobó cada respuesta.", notOk: "Algunas respuestas no se comprobaron. La hoja y la clave se ocultan hasta corregirlas.",
+      allOk: "Un programa calculó y comprobó cada respuesta.",
+      allOkMixed: "Un programa calculó y comprobó cada respuesta comprobable. Las tareas abiertas no tienen respuesta para comprobar.",
+      allOkOpen: "Todas las tareas de esta página son abiertas: ningún programa comprobó ninguna respuesta.",
+      notOk: "Algunas respuestas no se comprobaron. La hoja y la clave se ocultan hasta corregirlas.",
       print: "Para imprimir, use el comando Imprimir del navegador. Si está viendo el archivo en el chat, ábralo primero en una pestaña del navegador.",
       forGap: "Materiales para esta dificultad:", steps: ["Presente la lección a la clase o al estudiante.",
         "Imprima la hoja de trabajo. Los estudiantes muestran su trabajo en la cuadrícula debajo de cada problema.", "Corríjala con la clave de respuestas."],
@@ -71,6 +79,8 @@
       studentSteps: ["Mira la lección.", "Resuelve cada problema y muestra tu trabajo en papel. Tu maestro tiene las respuestas.", ""],
       studentNote: "Muestra tu trabajo en papel, o imprime esta página y trabaja en ella.",
       keyNote: "Para el maestro. Un programa calculó y comprobó cada respuesta al crear esta página.",
+      keyNoteMixed: "Para el maestro. Un programa calculó las respuestas comprobadas de esta clave al crear esta página. Ningún programa revisó las tareas abiertas: lea el razonamiento del estudiante.",
+      keyNoteOpen: "Para el maestro. Ningún programa revisó las respuestas de esta clave. Lea el razonamiento del estudiante.",
       allLook: "Cada respuesta coincidió con su comprobación, pero nada comprobó algo de este material. Revise:",
       lookKey: "Revise antes de usar esta clave. Cada respuesta coincidió con su comprobación, pero nada comprobó un número que entró en la comprobación o en un dibujo, o una línea del texto no cuadra. La pestaña Comprobaciones dice cuál. Revise:",
       lookExample: "el ejemplo resuelto", lookProblem: "problema", lookActivity: "tarjeta de actividad", lookMaterial: "página para imprimir", lookPack: "el título o el enfoque del material",
@@ -99,12 +109,33 @@
     // on screen (on_screen, drawn by web/onscreen_draw.js, which the build loads for it alone). Neither has a key or the
     // checks.
     var forStudents = pack.for === "students", answering = Pages.onScreen(pack);
-    var ok = checks.every(function (r) { return r.ok; });
+    var askedItems = [];
+    (pack.problem || []).forEach(function (problem) {
+      if (!problem) { return; }
+      if (Array.isArray(problem.part) && problem.part.length) {
+        problem.part.forEach(function (part) { if (part) { askedItems.push(part); } });
+      } else {
+        askedItems.push(problem);
+      }
+    });
+    var hasOpen = askedItems.some(function (item) { return !!item.open; }) ||
+      (pack.problem || []).some(function (problem) { return !!(problem && problem.open); });
+    var hasChecked = askedItems.some(function (item) { return !item.open; });
+    var keyNoteKey = !hasOpen ? "keyNote" : hasChecked ? "keyNoteMixed" : "keyNoteOpen";
+    var allOkKey = !hasOpen ? "allOk" : hasChecked ? "allOkMixed" : "allOkOpen";
+    var seenIds = {}, dupId = false;
+    checks.forEach(function (r) {
+      if (!r || r.words || r.id === undefined) { return; }
+      if (Object.prototype.hasOwnProperty.call(seenIds, r.id)) { dupId = true; }
+      seenIds[r.id] = true;
+    });
+    var ok = !dupId && checks.every(function (r) { return r.ok; });
     var found = Pages.fromChecks(checks);
     var modes = {};
     (langs.length === 2 ? langs.concat(["both"]) : langs).forEach(function (mode) {
       modes[mode] = drawn(mode);
     });
+    var formats = formatList();
     var out = {
       tabs: TABS, langs: langs, opening: opening,
       // "drawn": a page for students to work on paper, whose build confirmed every answer. "failed": an answer was not
@@ -117,6 +148,7 @@
       ui: live(),
       order: pack.written_in
     };
+    if (formats) { out.formats = formats; }
     if (answering) {
       // What a typed answer is graded against, and the hints a wrong try shows, in each of the pack's languages.
       var typed = answering.data(pack, checks, langs);
@@ -137,6 +169,18 @@
         Object.keys(more).forEach(function (key) { out[l][key] = more[key]; });
       });
       return out;
+    }
+    function formatList() {
+      if (langs.length !== 2) { return null; }
+      function keyOf(marks) {
+        if (!marks) { return "default"; }
+        return JSON.stringify([marks.decimal, marks.thousands, marks.digits ? marks.digits.join("") : ""]);
+      }
+      var k0 = keyOf(Core.marksIn(pack.numbers, langs[0])), k1 = keyOf(Core.marksIn(pack.numbers, langs[1]));
+      if (k0 === k1) { return null; }
+      return langs.map(function (l) {
+        return { lang: l, name: Pages.languageName(pack, l), sample: Core.localMarks("1,234.5", Core.marksIn(pack.numbers, l)) };
+      });
     }
     function names() {
       var out = {};
@@ -170,7 +214,7 @@
           // A key with a doubt in it does not say every answer was confirmed: it says where to look again.
           var note = kind === "key" && look.length ? '<p class="kit-sheet-note kit-look">' + Pages.esc(ui.lookKey + " " + look.join(", ") + ".") + "</p>" :
             kind === "worksheet" && answering ? answering.note(pack, l) :
-            '<p class="kit-sheet-note">' + ui[kind !== "worksheet" ? "keyNote" : forStudents && !young ? "studentNote" :
+            '<p class="kit-sheet-note">' + ui[kind !== "worksheet" ? keyNoteKey : forStudents && !young ? "studentNote" :
               book ? "bookNote" : young ? "youngSheetNote" : drill ? "drillSheetNote" : "sheetNote"] + "</p>";
           try {
             one[kind] = note + (kind !== "worksheet" ? Pages.answerKey(pack, mode, found.traps, found.kept) :
@@ -224,7 +268,7 @@
     function report(mode) {
       var ui = words(mode), look = ok && doubted(mode).length;
       return '<p class="' + (look ? "kit-look" : ok ? "kit-ok" : "kit-bad") + '">' +
-        Pages.esc(look ? ui.allLook + " " + doubted(mode).join(", ") + "." : ok ? ui.allOk : ui.notOk) + "</p>" +
+        Pages.esc(look ? ui.allLook + " " + doubted(mode).join(", ") + "." : ok ? ui[allOkKey] : ui.notOk) + "</p>" +
         '<ul class="kit-list">' + checks.map(function (r) {
           // In this list a gap's answer is read as plain words: x ≥ 7/2, where the key typesets it.
           var gives = r.traps !== undefined ? r.traps : r.trap !== undefined ? [r.trap] : [];

@@ -1,0 +1,109 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.4.3"]
+
+[title]
+en = "Conditional probability in context"
+
+# Find a conditional probability from counts.
+[[problem]]
+id = "conditional-direct"
+level = "practice"
+form = "direct"
+answer = "3/5"
+show_as = "fraction"
+given = { total = 50, senior = 20, bus = 25, both = 12 }
+check = '''
+extra(given.bus)
+cond_prob(given.both / given.total, given.senior / given.total)
+'''
+cross_check = 'given.both / given.senior'
+trap = 'cond_prob(given.both / given.total, given.bus / given.total)'
+text = { en = 'In a survey of {given.total} students, {given.senior} are seniors, {given.bus} ride the bus, and {given.both} are seniors who ride the bus. Find the conditional probability P(bus | senior).' }
+work = { en = 'Restrict the denominator to seniors, then divide the seniors who ride the bus by all seniors.' }
+hints = { en = ['The condition is senior, so use the 20 seniors as the denominator.', 'There are 12 seniors who ride the bus.', 'Divide 12 by 20 and simplify.'] }
+solution = { en = ['Among the 20 seniors, 12 ride the bus.', 'The conditional probability P(bus | senior) is {}.'] }
+
+# Correct a joint probability given as a conditional one.
+[[problem]]
+id = "conditional-mistake"
+level = "stretch"
+form = "mistake"
+answer = "1/4"
+show_as = "fraction"
+given = { total = 80, sport = 32, both = 8 }
+check = 'cond_prob(given.both / given.total, given.sport / given.total)'
+cross_check = 'given.both / given.sport'
+trap = 'given.both / given.total'
+text = { en = 'In a survey of {given.total} students, {given.sport} play a sport, and {given.both} of those also play an instrument. To find P(instrument | sport), a student divides 8 by 80 and gets 1/10. Find the correct conditional probability P(instrument | sport).' }
+work = { en = 'Decide which students the condition leaves, then divide.' }
+hints = { en = ['Read P(instrument | sport) as "the probability of instrument, given sport".', 'Are all 80 students still in the group?', 'The group is the 32 students who play a sport.'] }
+solution = { en = ['The condition leaves the 32 students who play a sport, and 8 of them play an instrument.', 'The correct conditional probability is {}.'] }
+
+# Find a count from a conditional probability.
+[[problem]]
+id = "conditional-backwards"
+level = "stretch"
+form = "backwards"
+answer = "20"
+given = { total = 180, band = 45, p = "4/9" }
+check = '''
+let both = given.p * given.band
+if cond_prob(both / given.total, given.band / given.total) == given.p { both } else { 0 }
+'''
+cross_check = 'given.p * given.band'
+trap = 'given.p * given.total'
+text = { en = 'In a survey of {given.total} students, {given.band} play in the band, and the conditional probability that a student is on the honor roll given that they play in the band is {given.p}. How many students are both in the band and on the honor roll?' }
+work = { en = 'Use P(honor roll | band) = (both) / (band) and solve for both.' }
+hints = { en = ['The condition leaves only the band students, not all 180.', 'The conditional probability equals the number in both divided by the number in band.', 'Multiply 4/9 by 45.'] }
+solution = { en = ['The number in both is 4/9 of the 45 band students.', 'The number of students in both is {}.'] }
+
+# A reader judges the meaning of a conditional probability.
+[[problem]]
+id = "interpret-context"
+level = "stretch"
+form = "direct"
+open = true
+given = { total = 60, popcorn = 45, drink = 24, both = 18 }
+check = '''
+keep("cond", cond_prob(given.both / given.total, given.popcorn / given.total))
+keep("reverse", cond_prob(given.both / given.total, given.drink / given.total))
+'''
+text = { en = 'Of {given.total} people at a movie, {given.popcorn} bought popcorn, {given.drink} bought a drink, and {given.both} bought both. Compute P(drink | popcorn) and explain what it means in context. Say how it differs from P(popcorn | drink).' }
+work = { en = 'Compute the conditional probability and describe the group in the denominator.' }
+hints = { en = ['The denominator is the group who bought popcorn.', 'P(drink | popcorn) is 18 out of 45.', 'The result describes the share of popcorn buyers who also bought a drink.'] }
+look_for = { en = ['Computes P(drink | popcorn) as {kept.cond}.', 'Explains that the probability is the share of popcorn buyers who also bought a drink, so the group is only the people who bought popcorn.', 'Says that P(popcorn | drink) is a share of the {given.drink} people who bought a drink, so it is a different number, {kept.reverse}.'] }
+
+# A reader judges a comparison of a conditional and its reverse.
+[[problem]]
+id = "compare-conditionals"
+level = "stretch"
+form = "cases"
+open = true
+given = { total = 200, spam = 40, free = 30, both = 24 }
+check = '''
+keep("free_given_spam", cond_prob(given.both / given.total, given.spam / given.total))
+keep("spam_given_free", cond_prob(given.both / given.total, given.free / given.total))
+'''
+text = { en = 'Of {given.total} emails, {given.spam} are spam, {given.free} contain the word "free", and {given.both} are spam that contains it. Compare P(free | spam) with P(spam | free), and explain why they are different.' }
+work = { en = 'Compute both conditional probabilities using different denominators and explain the difference.' }
+hints = { en = ['P(free | spam) uses the 40 spam emails as the denominator.', 'P(spam | free) uses the 30 emails with the word "free" as the denominator.', 'The two conditional probabilities describe different groups.'] }
+look_for = { en = ['Finds P(free | spam) as {kept.free_given_spam}.', 'Finds P(spam | free) as {kept.spam_given_free}.', 'Explains that the two conditional probabilities differ because their denominators are different groups and that P(A | B) is not P(B | A).'] }
+
+# A reader judges a survey design.
+[[problem]]
+id = "model-conditional"
+level = "challenge"
+form = "cases"
+open = true
+given = { n = 80 }
+check = 'keep("n", given.n)'
+text = { en = 'Design a two-way survey of {given.n} students with two categorical questions. State one conditional probability you would compute, explain its denominator in context, and explain how it differs from the reverse conditional probability.' }
+work = { en = 'Choose two categorical variables, state a conditional probability, and name the denominator and reverse condition.' }
+hints = { en = ['Choose questions such as whether a student plays a sport and whether they play an instrument.', 'A conditional probability restricts the denominator to one group.', 'The reverse conditional probability swaps the condition and the event and uses a different denominator.'] }
+look_for = { en = ['Names two categorical questions for the {kept.n} students.', 'States a conditional probability with the correct group as its denominator.', 'Explains how the reverse conditional probability differs and why the two are not equal in general.'] }

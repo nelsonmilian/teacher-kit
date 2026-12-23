@@ -1,0 +1,60 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.3.2"]
+
+[title]
+en = "Graphing trigonometric functions and determining features"
+
+[[problem]]
+id = "features-sine"
+level = "practice"
+form = "direct"
+open = true
+figure = { plane = [[0, "2π"], [-4, 2]], step = ["π/2", 1], curves = [{ fn = "2 sin(x) - 1" }] }
+check = '''
+keep("max", 2 * 1 - 1)
+keep("min", 2 * (-1) - 1)
+'''
+text = { en = 'The graph shows y = 2 sin x − 1 for 0 ≤ x ≤ 2π. Find the amplitude, midline, period and range. Give the maximum and the minimum and where each occurs, and the interval where the function is decreasing.' }
+work = { en = 'Read the amplitude and midline from the equation. Then use the graph to check the other features.' }
+hints = { en = ['The number that multiplies sin x gives the amplitude.', 'Subtracting 1 moves the midline.', 'sin x is 1 at x = π/2 and −1 at x = 3π/2.'] }
+look_for = { en = ['Gives amplitude 2, midline y = −1, period 2π and range from {kept.min} to {kept.max}, in any correct notation.', 'Finds the maximum {kept.max} at x = π/2 and the minimum {kept.min} at x = 3π/2.', 'Says that the function is decreasing from x = π/2 to x = 3π/2.'] }
+
+[[problem]]
+id = "period-graph"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { plane = [[0, "2π"], [-4, 4]], step = ["π/4", 1] }
+key_figure = { plane = [[0, "2π"], [-4, 4]], step = ["π/4", 1], curves = [{ fn = "3 cos(2x)" }] }
+check = '''
+keep("period", 2 * PI / 2)
+keep("count", 2 * PI / (2 * PI / 2))
+keep("low", PI / 2)
+keep("cross", PI / 4)
+'''
+text = { en = 'A student graphs y = 3 cos(2x) for 0 ≤ x ≤ 2π and gets one complete wave. Graph the function correctly on the grid. Then find its period, say how many complete waves fit, and explain the mistake.' }
+work = { en = 'Find the period first. Then mark the maximums, the minimums and the points on the midline.' }
+hints = { en = ['The period of cos(bx) is 2π/b.', 'y is 3 at x = 0. Find where it is −3 for the first time.', 'One wave goes from maximum to minimum and back to maximum.'] }
+look_for = { en = ['Draws a curve that starts at (0, 3), crosses 0 at x = {kept.cross}, reaches −3 at x = {kept.low} and is back at 3 at x = π.', 'Finds the period {kept.period} and {kept.count} complete waves.', 'Explains that the 2 inside the cosine makes each wave half as long, so the period is not 2π.'] }
+
+[[problem]]
+id = "tangent-features"
+level = "stretch"
+form = "cases"
+open = true
+given = { b = 2 }
+figure = { plane = [["-π", "π"], [-4, 4]], step = ["π/4", 1], curves = [{ fn = "tan(2x)" }] }
+check = '''
+keep("period", PI / given.b)
+keep("asym", PI / (2 * given.b))
+'''
+text = { en = 'The graph shows y = tan({given.b}x). Find the period, the domain, the x-intercepts and the equations of all the vertical asymptotes. Explain how the asymptotes repeat.' }
+work = { en = 'Use the period of tangent and the zeros of cosine. Give a rule for every period, not only the ones you see.' }
+hints = { en = ['The period of tan(bx) is π/b.', 'Tangent is undefined where cos(2x) = 0.', 'Write k for any integer to list a feature in every period.'] }
+look_for = { en = ['Finds the period {kept.period} and x-intercepts at x = kπ/2 for every integer k.', 'Gives the asymptotes x = {kept.asym} + kπ/2 for every integer k, and the domain as all real numbers except those values.', 'Explains that the asymptotes are one period apart, where cos(2x) = 0.'] }

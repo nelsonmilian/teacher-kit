@@ -1,0 +1,105 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.4.9"]
+
+[title]
+en = "Addition and multiplication rules for counting and probability"
+
+# Count an ordered choice with the multiplication rule.
+[[problem]]
+id = "count-arrange"
+level = "practice"
+form = "direct"
+answer = "210"
+show_as = "integer"
+given = { n = 7, r = 3 }
+check = 'arrange(given.n, given.r)'
+cross_check = 'factorial(given.n) / factorial(given.n - given.r)'
+trap = 'choose(given.n, given.r)'
+text = { en = 'A club has {given.n} members and must choose {given.r} officers: a president, a vice president, and a secretary. How many different ways can the {given.r} officers be chosen if one member cannot hold more than one office?' }
+work = { en = 'Use the multiplication rule for an ordered selection without repetition.' }
+hints = { en = ['There are 7 choices for president, then 6 for vice president, then 5 for secretary.', 'Multiply 7 × 6 × 5.', 'Check that the order of the offices matters.'] }
+solution = { en = ['The multiplication rule gives 7 choices for president, 6 for vice president, and 5 for secretary.', 'The number of ways to choose the three officers is {}.'] }
+
+# Correct a product used for separate cases.
+[[problem]]
+id = "count-addition-mistake"
+level = "stretch"
+form = "mistake"
+answer = "44"
+show_as = "integer"
+given = { letters = 5, pick_letters = 2, digits = 4, pick_digits = 3 }
+check = 'arrange(given.letters, given.pick_letters) + arrange(given.digits, given.pick_digits)'
+cross_check = 'given.letters * (given.letters - 1) + given.digits * (given.digits - 1) * (given.digits - 2)'
+trap = 'arrange(given.letters, given.pick_letters) * arrange(given.digits, given.pick_digits)'
+text = { en = 'A locker code is either {given.pick_letters} different letters in order, chosen from {given.letters} letters, or {given.pick_digits} different digits in order, chosen from {given.digits} digits. A student finds 20 letter codes and 24 digit codes, multiplies them, and gets 480. How many different locker codes are there?' }
+work = { en = 'Decide whether one code uses both kinds or only one kind.' }
+hints = { en = ['There are 5 × 4 = 20 letter codes and 4 × 3 × 2 = 24 digit codes.', 'A code is a letter code or a digit code, never both.', 'Cases that do not overlap are added.'] }
+solution = { en = ['There are 5 × 4 = 20 letter codes and 4 × 3 × 2 = 24 digit codes, and no code is both.', 'By the addition rule, there are 20 + 24 = {} different codes.'] }
+
+# Find a probability for two draws without replacement.
+[[problem]]
+id = "probability-combinations"
+level = "stretch"
+form = "direct"
+answer = "5/14"
+show_as = "fraction"
+given = { red = 5, blue = 3 }
+check = '''
+let total = given.red + given.blue
+let tree = Tree([record("to", "red", "p", given.red / total, "then", [record("to", "red", "p", (given.red - 1) / (total - 1)), record("to", "blue", "p", given.blue / (total - 1))]), record("to", "blue", "p", given.blue / total, "then", [record("to", "red", "p", given.red / (total - 1)), record("to", "blue", "p", (given.blue - 1) / (total - 1))])])
+tree.chance("red", "red")
+'''
+cross_check = 'choose(given.red, 2) / choose(given.red + given.blue, 2)'
+trap = '(given.red / (given.red + given.blue)) * (given.red / (given.red + given.blue))'
+text = { en = 'A bag has {given.red} red marbles and {given.blue} blue marbles. Two marbles are drawn at random without replacement. Find the probability that both marbles are red.' }
+work = { en = 'Use the multiplication rule with the conditional probability for the second draw, or count favorable pairs with combinations.' }
+hints = { en = ['The first marble is red with probability 5/8.', 'After a red marble is removed, the second is red with probability 4/7.', 'Multiply 5/8 by 4/7 and simplify.'] }
+solution = { en = ['P(first red) = 5/8, and given the first is red, P(second red) = 4/7.', 'By the multiplication rule, P(both red) = (5/8)(4/7) = {}.'] }
+
+# A reader judges two counting questions.
+[[problem]]
+id = "model-counting"
+level = "stretch"
+form = "direct"
+open = true
+given = { n = 6, r = 2 }
+check = 'keep("pairs", given.n * given.r)'
+text = { en = 'A student council has {given.n} juniors and {given.r} seniors. Design one real-world counting question about choosing a group from these students that uses the multiplication rule and one that uses the addition rule. Explain why each rule applies.' }
+work = { en = 'Write two counting questions and justify addition or multiplication for each.' }
+hints = { en = ['The multiplication rule applies when choices are made in stages.', 'The addition rule applies when cases do not overlap and you choose exactly one case.', 'Explain which rule each question uses and why the cases or stages fit.'] }
+look_for = { en = ['Designs a counting question whose choices are made in stages and explains that the multiplication rule multiplies the stage counts. For example, one junior and one senior can be chosen in {kept.pairs} ways.', 'Designs a counting question with disjoint cases and explains that the addition rule adds the case counts.', 'Checks that the cases do not overlap for addition and that for multiplication each stage has the same number of choices whatever was chosen before.'] }
+
+# A reader judges a probability found by counting.
+[[problem]]
+id = "model-probability-counting"
+level = "stretch"
+form = "cases"
+open = true
+given = { n = 10, k = 3 }
+check = 'keep("committees", choose(given.n, given.k))'
+text = { en = 'A committee of {given.k} students is chosen at random from {given.n} students. Explain how counting rules can model the probability that a particular group of {given.k} students is chosen, and explain how you would count the favorable and total outcomes.' }
+work = { en = 'Count the total committees and describe the favorable outcomes, then connect the counts to probability.' }
+hints = { en = ['The total number of committees of 3 from 10 students is a combination count.', 'Order does not matter when choosing a committee.', 'The probability of one particular group is 1 divided by the total number of committees.'] }
+look_for = { en = ['Counts the total number of committees as {kept.committees} using a combination.', 'States that the probability of one particular group is 1 divided by the total number of committees.', 'Explains that counting the sample space and favorable outcomes models the probability.'] }
+
+# A reader judges when to add and when to multiply.
+[[problem]]
+id = "explain-addition-multiplication"
+level = "challenge"
+form = "compare"
+open = true
+given = { a = 3, b = 4 }
+check = '''
+keep("product", given.a * given.b)
+keep("sum", given.a + given.b)
+'''
+text = { en = 'A menu has {given.a} sandwich choices and {given.b} side choices. Explain when you would add the choices and when you would multiply them, using this menu as an example.' }
+work = { en = 'Compare the situation that calls for addition with the situation that calls for multiplication.' }
+hints = { en = ['Adding applies to disjoint cases where you choose one option from one group or the other.', 'Multiplying applies when you pair one choice from each group.', 'Use the menu to show the sum {kept.sum} and the product {kept.product} mean different things.'] }
+look_for = { en = ['Explains that addition applies to disjoint cases where one choice is made from one group or the other.', 'Explains that multiplication applies when a choice is made from each group and the choices are paired.', 'Uses the menu to contrast the sum {kept.sum} with the product {kept.product} and says what question each one answers.'] }

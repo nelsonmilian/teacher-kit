@@ -41,13 +41,13 @@ solution = { en = ['Negative three fourths times itself is positive.', 'The valu
 [[problem]]
 id = 'zero-exponent'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = '1'
 given = { b = 7 }
 check = 'given.b ^ 0'
 cross_check = '(given.b ^ 2) / (given.b ^ 2)'
 trap = 'given.b * 0'
-text = { en = 'Compare \({given.b}^2\) with itself as a quotient. What value does that give for \({given.b}^0\)?' }
+text = { en = 'Divide \({given.b}^2\) by itself as a quotient. What value does that give for \({given.b}^0\)?' }
 work = { en = 'Write the quotient as a single power.' }
 hints = { en = ['The base is nonzero.', 'Subtract the exponents of equal powers.', 'Divide the equal values.'] }
 solution = { en = ['A nonzero number divided by itself is one. The exponents subtract to zero.', 'The value is {}.'] }

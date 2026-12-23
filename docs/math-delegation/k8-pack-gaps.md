@@ -1,13 +1,13 @@
 # K–8 reviewed examples
 
-Every one of Florida’s 298 K–8 benchmarks has reviewed examples. [The reviews](../../tools/standard_audit/reviewed.py) name each problem under the action Florida requires, and say what the problems leave open. A benchmark’s evidence takes one of four forms, set out in [the contract](../../tools/standard_audit/README.md#a-reader-judges-what-code-cannot): a lesson the engine generates, a worksheet pack whose every answer code works out, a pack where code works the checked answers and a reader judges the rest against what to look for, or a pack a reader judges in full. Only the first three link proved claims. [The inventory](../../tests/test_example_contract.py) lists each pack and the capabilities its checks exercised.
+Every one of Florida’s 298 K–8 benchmarks has reviewed examples. [The reviews](../../tools/standard_audit/frameworks/us-fl.best-math-2025.review.json) name each problem under the action Florida requires, and say what the problems leave open. A benchmark’s evidence takes one of four forms, set out in [the contract](../../tools/standard_audit/README.md#a-reader-judges-what-code-cannot): a lesson the engine generates, a worksheet pack whose every answer code works out, a pack where code works the checked answers and a reader judges the rest against what to look for, or a pack a reader judges in full. Only the first three link proved claims. [The inventory](../../tests/test_example_contract.py) lists each pack and the capabilities its checks exercised.
 
 | Band | Benchmarks | Generated lessons | Packs checked in full | Packs with a rubric | Rubric alone | Problems code works out | Problems a reader judges |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | K–2 | 75 | 0 | 34 | 35 | 6 | 273 | 90 |
-| 3–5 | 109 | 0 | 28 | 76 | 5 | 391 | 159 |
-| 6–8 | 114 | 5 | 28 | 72 | 9 | 395 | 173 |
-| **Total** | **298** | **5** | **90** | **183** | **20** | **1059** | **422** |
+| 3–5 | 109 | 0 | 27 | 77 | 5 | 391 | 161 |
+| 6–8 | 114 | 5 | 27 | 73 | 9 | 400 | 174 |
+| **Total** | **298** | **5** | **88** | **185** | **20** | **1064** | **425** |
 
 So 278 of the 298 link proved claims, and 20 rest on a reader’s judgment alone. No K–8 benchmark is without reviewed examples. A link covers only the problems its review names; each entry’s `remaining` says what is left.
 

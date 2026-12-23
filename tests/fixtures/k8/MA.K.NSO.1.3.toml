@@ -28,7 +28,7 @@ solution = { en = ['Two cars go first. Count the boat next.', 'The boat is {}.']
 [[problem]]
 id = 'move'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = 'fourth'
 show_as = 'text'
 given = { n = 3 }

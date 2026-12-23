@@ -1,0 +1,47 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.2.3"]
+
+[title]
+en = "Explaining and interpreting economic indicators"
+
+[[problem]]
+id = "cpi-explain"
+level = "practice"
+form = "direct"
+open = true
+given = { base = 100 }
+check = 'keep("base", given.base)'
+text = { en = 'Explain how the consumer price index is calculated, what a CPI value means when the base period index is {given.base}, and why the base period matters.' }
+work = { en = 'Describe the basket of goods, how its cost is compared with the base period, and what the index value means.' }
+hints = { en = ['The CPI tracks the cost of a representative basket of goods and services.', 'A base period has index {kept.base}, and later index values are percentages of that base-period cost.', 'The base period matters because the same basket cost is the reference for every later index value.'] }
+look_for = { en = ['Explains that the CPI compares the cost of a representative basket of goods and services with the cost in a base period with index {kept.base}.', 'Explains that a later index value is a percentage of the base-period cost, so a value above 100 means higher prices.', 'Explains that the base period matters because changing it changes the reference and the index values.'] }
+
+[[problem]]
+id = "gdp-interpret"
+level = "stretch"
+form = "mistake"
+open = true
+given = { change = 3 }
+check = 'keep("change", given.change / 100, "percent")'
+text = { en = 'A report says gross domestic product rose {given.change}% this year. A student says this means every person is better off. Explain what GDP measures and interpret what the change does and does not tell you.' }
+work = { en = 'State what GDP measures, then interpret the reported change and its limits.' }
+hints = { en = ['GDP measures the total value of final goods and services produced in a country during a period.', 'A change of {kept.change} is about the total for the whole country. Ask whether prices were taken into account.', 'GDP does not show how income is distributed, population changes, or nonmarket activity.'] }
+look_for = { en = ['Explains that GDP measures the total value of final goods and services produced in a country during a period.', 'Interprets the {kept.change} rise as growth of the total for the country (real growth only if price changes were removed), not proof that every person is better off.', 'Explains what the change does not tell you, such as how income is distributed, population changes, or nonmarket activity.'] }
+
+[[problem]]
+id = "indicators-cases"
+level = "stretch"
+form = "cases"
+open = true
+given = { n = 2 }
+check = 'keep("n", given.n)'
+text = { en = 'Choose {given.n} of these indicators: the unemployment rate, a stock index, and the trade deficit. For each chosen indicator, explain how it is calculated and what its value means, and explain why a dated source is needed.' }
+work = { en = 'Name the chosen indicators, describe their calculation, interpret their values, and state why the source date matters.' }
+hints = { en = ['The unemployment rate compares unemployed workers with the labor force.', 'A stock index summarizes the prices of a selected group of stocks, and the trade deficit compares imports with exports.', 'Official methods and base data change, so the source date and method must be stated.'] }
+look_for = { en = ['Chooses {kept.n} indicators and explains how each is calculated: the unemployment rate is unemployed people ÷ the labor force; a stock index combines the prices of a chosen group of stocks and compares them with a base value; the trade deficit is imports − exports.', 'Interprets each value: the percent of the labor force without a job and looking for one; whether the group of stocks rose or fell in price; how much more the country buys from others than it sells to them.', 'Explains that official methods and data change, so a dated source is needed for each indicator.'] }

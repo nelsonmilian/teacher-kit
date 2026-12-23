@@ -1,0 +1,93 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.3"]
+
+[title]
+en = "Present value and future value of money"
+
+# Find a future value.
+[[problem]]
+id = "future-value"
+level = "practice"
+form = "direct"
+answer = "$1,102.50"
+show_as = "money"
+response = { kind = "money" }
+given = { p = 1000, rate = 5, years = 2 }
+check = 'money(compound_interest(given.p, given.rate / 100, 1, given.years).amount)'
+cross_check = 'money(given.p * (1 + given.rate / 100) ^ given.years)'
+trap = 'money(simple_interest(given.p, given.rate / 100, given.years).amount)'
+text = { en = 'A saver deposits ${given.p} at {given.rate}% annual interest compounded annually. What is the future value after {given.years} years?' }
+work = { en = 'Grow the principal with the annual compound growth factor for the stated time.' }
+hints = { en = ['The growth factor is 1.05 each year.', 'Multiply $1,000 by (1.05)².', 'Future value grows the deposit; do not use simple interest.'] }
+solution = { en = ['The future value is $1,000 × (1.05)² = $1,102.50.', 'The future value is {}.'] }
+
+# Find a present value.
+[[problem]]
+id = "present-value"
+level = "stretch"
+form = "direct"
+answer = "$2,000.00"
+show_as = "money"
+response = { kind = "money" }
+given = { future = 2420, rate = 10, years = 2 }
+check = 'money(given.future / compound_interest(known(1), given.rate / 100, 1, given.years).amount)'
+cross_check = 'money(given.future / (1 + given.rate / 100) ^ given.years)'
+trap = 'money(given.future * (1 + given.rate / 100) ^ given.years)'
+text = { en = 'A saver wants ${given.future} in {given.years} years at {given.rate}% annual interest compounded annually. How much must be deposited today to reach that future value?' }
+work = { en = 'Discount the future value by dividing by the compound growth factor.' }
+hints = { en = ['The growth factor is (1.10)² = 1.21.', 'Divide $2,420.00 by 1.21.', 'Present value discounts; it does not multiply by the growth factor.'] }
+solution = { en = ['The present value is $2,420.00 ÷ 1.21 = $2,000.00.', 'The amount that must be deposited today is {}.'] }
+
+# Correct a simple-interest future value.
+[[problem]]
+id = "future-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$1,210.00"
+show_as = "money"
+response = { kind = "money" }
+given = { p = 1000, rate = 10, years = 2 }
+check = 'money(compound_interest(given.p, given.rate / 100, 1, given.years).amount)'
+cross_check = 'money(given.p * (1 + given.rate / 100) ^ given.years)'
+trap = 'money(simple_interest(given.p, given.rate / 100, given.years).amount)'
+text = { en = 'A ${given.p} deposit earns {given.rate}% annual interest compounded annually for {given.years} years. A student uses simple interest and says the future value is $1,200.00. Find the correct future value.' }
+work = { en = 'Use the compound growth factor, not simple interest.' }
+hints = { en = ['The growth factor is 1.10 each year.', 'Year 1 gives $1,100.00; year 2 earns interest on $1,100.00.', 'Multiply $1,000 by (1.10)².'] }
+solution = { en = ['The compound future value is $1,000 × (1.10)² = $1,210.00.', 'The correct future value is {}.'] }
+
+# A reader judges annuities and the direction of discounting.
+[[problem]]
+id = "annuity-model"
+level = "challenge"
+form = "cases"
+open = true
+given = { p = 1000, rate = 5, years = 3 }
+check = '''
+keep("growth", (1 + given.rate / 100) ^ given.years, "decimal")
+keep("future", rounded(given.p * (1 + given.rate / 100) ^ given.years, 0.01), "money")
+'''
+text = { en = 'A saver deposits ${given.p} at {given.rate}% annual interest compounded annually for {given.years} years. Explain the difference between present value and future value, and describe how the calculation would change if the saver deposited ${given.p} at the end of every year (an annuity).' }
+work = { en = 'State which direction grows and which discounts, then describe how periodic payments add to the calculation.' }
+hints = { en = ['The compound growth factor for 3 years is {kept.growth}.', 'The future value of the single deposit is about {kept.future}.', 'In an annuity, each payment grows for its own time. The payment made at the end of the last year earns no interest.'] }
+look_for = { en = ['Explains that future value grows a present amount forward, while present value discounts a future amount back to today.', 'Uses the growth factor {kept.growth} or the future value, about {kept.future}, for the single deposit.', 'Describes that an annuity adds a series of equal payments, each grown for its own time, and that the results are added.'] }
+
+[[problem]]
+id = "explain-direction"
+level = "stretch"
+form = "direct"
+open = true
+given = { p = 1000, rate = 5, years = 2 }
+check = '''
+keep("future", rounded(given.p * (1 + given.rate / 100) ^ given.years, 0.01), "money")
+keep("present", rounded(given.p / (1 + given.rate / 100) ^ given.years, 0.01), "money")
+'''
+text = { en = 'Explain how to decide whether a problem asks for present value or future value. Use ${given.p} at {given.rate}% compounded annually for {given.years} years to show the direction of each calculation.' }
+work = { en = 'Identify the known amount and the time direction, then state whether to multiply or divide by the growth factor.' }
+hints = { en = ['Future value of $1,000 is {kept.future}.', 'Present value of $1,000 due in 2 years is about {kept.present}.', 'Future value grows with multiplication; present value discounts with division.'] }
+look_for = { en = ['Explains that present value discounts a future amount to today while future value grows a present amount forward.', 'Computes the future value {kept.future} and the present value, about {kept.present}, for the stated rate and time.', 'States that the known amount is multiplied by the growth factor to go forward and divided by it to go back.'] }

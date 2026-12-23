@@ -1,0 +1,78 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.4.4"]
+
+[title]
+en = "Inverses and determinants of matrices"
+
+[[problem]]
+id = "det-2x2"
+level = "practice"
+form = "direct"
+answer = "7"
+check = 'Matrix([[3, 2], [4, 5]]).det()'
+cross_check = '3 * 5 - 2 * 4'
+trap = '3 * 5 + 2 * 4'
+text = { en = "Find the determinant of \\(\\begin{bmatrix} 3 & 2 \\\\ 4 & 5 \\end{bmatrix}\\)." }
+work = { en = "Use the 2 by 2 determinant rule ad - bc." }
+hints = { en = ["Multiply the main diagonal entries: 3 times 5.", "Multiply the other diagonal entries: 2 times 4.", "Subtract the second product from the first."] }
+solution = { en = ["\\(3 \\cdot 5 - 2 \\cdot 4 = 15 - 8 = 7\\).", "The determinant is {}."] }
+
+[[problem]]
+id = "inverse-2x2"
+level = "practice"
+form = "missing"
+answer = "[[1, -1], [-1, 2]]"
+check = 'Matrix([[2, 1], [1, 1]]).inverse()'
+cross_check = 'let d = 2 * 1 - 1 * 1; Matrix([[1 / d, 0 - 1 / d], [0 - 1 / d, 2 / d]])'
+trap = 'let d = 2 * 1 - 1 * 1; Matrix([[1 / d, 1 / d], [1 / d, 2 / d]])'
+text = { en = "Find the inverse of \\(\\begin{bmatrix} 2 & 1 \\\\ 1 & 1 \\end{bmatrix}\\). Fill the blank: \\(\\square\\)." }
+work = { en = "Use the 2 by 2 inverse formula with the determinant." }
+hints = { en = ["The determinant is 2 times 1 minus 1 times 1.", "Swap the main diagonal entries and change the signs of the other two.", "Divide every entry by the determinant."] }
+solution = { en = ["The determinant is 1, so the inverse is \\(\\begin{bmatrix} 1 & -1 \\\\ -1 & 2 \\end{bmatrix}\\).", "The inverse is {}."] }
+
+[[problem]]
+id = "inverse-3x3"
+level = "challenge"
+form = "mistake"
+answer = "[[3/4, -1/2, 1/4], [-1/2, 1, -1/2], [1/4, -1/2, 3/4]]"
+check = 'Matrix([[2, 1, 0], [1, 2, 1], [0, 1, 2]]).inverse()'
+cross_check = 'let a = Matrix([[2, 1, 0], [1, 2, 1], [0, 1, 2]]); Matrix([solve_linear(a, [1, 0, 0]), solve_linear(a, [0, 1, 0]), solve_linear(a, [0, 0, 1])]).transpose()'
+trap = 'let d = 2 * (2 * 2 - 1 * 1) - 1 * (1 * 2 - 1 * 0); d * Matrix([[2, 1, 0], [1, 2, 1], [0, 1, 2]]).inverse()'
+text = { en = "A student finds the inverse of \\(\\begin{bmatrix} 2 & 1 & 0 \\\\ 1 & 2 & 1 \\\\ 0 & 1 & 2 \\end{bmatrix}\\) and forgot to divide by the determinant, getting the wrong matrix \\(\\begin{bmatrix} 3 & -2 & 1 \\\\ -2 & 4 & -2 \\\\ 1 & -2 & 3 \\end{bmatrix}\\). Find the correct inverse." }
+work = { en = "Use row reduction or the adjugate and divide by the determinant." }
+hints = { en = ["The determinant is 4.", "Find the adjugate matrix of cofactors.", "Divide every entry of the adjugate by 4."] }
+solution = { en = ["The inverse is \\(\\frac{1}{4}\\begin{bmatrix} 3 & -2 & 1 \\\\ -2 & 4 & -2 \\\\ 1 & -2 & 3 \\end{bmatrix}\\).", "The inverse is {}."] }
+
+[[problem]]
+id = "det-3x3"
+level = "stretch"
+form = "cases"
+open = true
+[problem.text]
+en = "Find the determinant of \\(\\begin{bmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 10 \\end{bmatrix}\\) by expanding by minors. Explain what a zero determinant would mean for the inverse."
+[problem.work]
+en = "Expand by minors and explain the meaning of a zero determinant."
+[problem.hints]
+en = ["Expand along the first row.", "Multiply each entry by its 2 by 2 minor with alternating signs.", "Explain what a zero determinant means for the inverse."]
+[problem.look_for]
+en = ["Expands by minors and gets a determinant of -3.", "Explains that a zero determinant means the matrix has no inverse."]
+
+[[problem]]
+id = "model-inverse"
+level = "stretch"
+form = "compare"
+open = true
+[problem.text]
+en = "Explain how the determinant tells whether a 2 by 2 matrix has an inverse, and how an inverse matrix can be used to solve a real-life problem written as a system."
+[problem.work]
+en = "Explain the determinant test and how the inverse solves a matrix equation."
+[problem.hints]
+en = ["A matrix with determinant zero has no inverse.", "Write the system as AX = B.", "Multiply by the inverse: X = A inverse times B."]
+[problem.look_for]
+en = ["Says a matrix with determinant zero has no inverse.", "Explains how the inverse is used to solve a system written as a matrix equation."]

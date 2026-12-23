@@ -1,0 +1,122 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.5.4"]
+
+[title]
+en = "Variation across sample estimates"
+
+# Measure how far apart three sample proportions are.
+[[problem]]
+id = "variation-range"
+level = "practice"
+form = "direct"
+answer = "3/20"
+show_as = "fraction"
+given = { n = 20, pop = 500, k1 = 8, k2 = 11, k3 = 9 }
+check = '''
+let p1 = sample_inference(given.k1, given.n, given.pop, 0).p_hat
+let p2 = sample_inference(given.k2, given.n, given.pop, 0).p_hat
+let p3 = sample_inference(given.k3, given.n, given.pop, 0).p_hat
+max([p1, p2, p3]) - min([p1, p2, p3])
+'''
+cross_check = '(max([given.k1, given.k2, given.k3]) - min([given.k1, given.k2, given.k3])) / given.n'
+trap = 'max([given.k1, given.k2, given.k3]) - min([given.k1, given.k2, given.k3])'
+text = { en = 'Three random samples of {given.n} households each are drawn from a population of {given.pop} households. The numbers that walk to work in the three samples are {given.k1}, {given.k2}, and {given.k3}. Measure the variation across the sample estimates as the largest sample proportion minus the smallest sample proportion.' }
+work = { en = 'Find each sample proportion, then subtract the smallest from the largest.' }
+hints = { en = ['Write each count out of the same sample size 20.', 'The three sample proportions are 8/20, 11/20 and 9/20.', 'Subtract 8/20 from 11/20.'] }
+solution = { en = ['The sample proportions are 8/20, 11/20 and 9/20.', 'The variation across the estimates is {}.'] }
+
+# Correct a variation measured on counts.
+[[problem]]
+id = "variation-mistake"
+level = "stretch"
+form = "mistake"
+answer = "1/5"
+show_as = "fraction"
+given = { n = 25, pop = 400, k1 = 10, k2 = 15, k3 = 12 }
+check = '''
+let p1 = sample_inference(given.k1, given.n, given.pop, 0).p_hat
+let p2 = sample_inference(given.k2, given.n, given.pop, 0).p_hat
+let p3 = sample_inference(given.k3, given.n, given.pop, 0).p_hat
+max([p1, p2, p3]) - min([p1, p2, p3])
+'''
+cross_check = '(max([given.k1, given.k2, given.k3]) - min([given.k1, given.k2, given.k3])) / given.n'
+trap = 'max([given.k1, given.k2, given.k3]) - min([given.k1, given.k2, given.k3])'
+text = { en = 'Three random samples of {given.n} residents each are drawn from a town of {given.pop} residents. The numbers who use the bus in the three samples are {given.k1}, {given.k2}, and {given.k3}. Measure the variation across the sample estimates as the largest sample proportion minus the smallest sample proportion. A student subtracts the smallest count from the largest count and gets 5. Find the correct variation.' }
+work = { en = 'Decide which numbers are the estimates, then measure the variation.' }
+hints = { en = ['Each sample has the same size 25.', 'The sample proportions are 10/25, 15/25 and 12/25.', 'Subtract the smallest proportion from the largest.'] }
+solution = { en = ['The sample proportions are 10/25, 15/25 and 12/25.', 'The variation across the estimates is {}.'] }
+
+# Compare the variation in two sets of samples.
+[[problem]]
+id = "variation-compare"
+level = "stretch"
+form = "compare"
+answer = "B"
+show_as = "text"
+given = { n = 20, pop = 600, a1 = 8, a2 = 10, a3 = 13, b1 = 4, b2 = 12, b3 = 9 }
+check = '''
+let a1 = sample_inference(given.a1, given.n, given.pop, 0).p_hat
+let a2 = sample_inference(given.a2, given.n, given.pop, 0).p_hat
+let a3 = sample_inference(given.a3, given.n, given.pop, 0).p_hat
+let b1 = sample_inference(given.b1, given.n, given.pop, 0).p_hat
+let b2 = sample_inference(given.b2, given.n, given.pop, 0).p_hat
+let b3 = sample_inference(given.b3, given.n, given.pop, 0).p_hat
+let ra = max([a1, a2, a3]) - min([a1, a2, a3])
+let rb = max([b1, b2, b3]) - min([b1, b2, b3])
+if ra > rb { "A" } else { "B" }
+'''
+cross_check = '''
+let ra = max([given.a1, given.a2, given.a3]) - min([given.a1, given.a2, given.a3])
+let rb = max([given.b1, given.b2, given.b3]) - min([given.b1, given.b2, given.b3])
+if ra > rb { "A" } else { "B" }
+'''
+trap = 'if max([given.a1, given.a2, given.a3]) > max([given.b1, given.b2, given.b3]) { "A" } else { "B" }'
+text = { en = 'Two groups each take three random samples of {given.n} people from a population of {given.pop}. Group A counts {given.a1}, {given.a2}, and {given.a3} successes; group B counts {given.b1}, {given.b2}, and {given.b3} successes. Measure the variation in each group as the largest sample proportion minus the smallest sample proportion. Which group shows the greater variation? Answer A or B.' }
+work = { en = 'Find the range of the sample proportions for each group, then compare.' }
+hints = { en = ['Each count is out of the same sample size 20.', 'Group A has proportions 8/20, 10/20 and 13/20.', 'Group B has proportions 4/20, 12/20 and 9/20.'] }
+solution = { en = ['Group A has variation (13 - 8)/20 = 5/20, and group B has variation (12 - 4)/20 = 8/20.', 'Group {} shows the greater variation across the sample proportions.'] }
+
+# A reader judges a plan to draw several samples.
+[[problem]]
+id = "explain-samples"
+level = "stretch"
+form = "direct"
+open = true
+given = { pop = 300, n = 40 }
+check = 'keep("n", given.n)'
+text = { en = 'Explain how you would generate several random samples of size {given.n} from a population of {given.pop}, and why the variation is measured across the sample estimates rather than within one sample.' }
+work = { en = 'Describe a chance method for drawing each sample and say what is compared across samples.' }
+hints = { en = ['Give every member of the population a known chance of selection.', 'Draw several independent samples of the same size.', 'Compare the estimates from the different samples, not the spread inside one sample.'] }
+look_for = { en = ['Describes a random selection method that gives each of the {given.pop} members a known chance of being in a sample.', 'Generates several samples of the same size {kept.n} and computes an estimate from each.', 'Explains that variation is measured across the sample estimates, not within one sample.'] }
+
+# A reader judges an explanation of variation across estimates.
+[[problem]]
+id = "explain-variation"
+level = "stretch"
+form = "cases"
+open = true
+given = { n = 50 }
+check = 'keep("n", given.n)'
+text = { en = 'Several samples of size {given.n} give different sample proportions. Explain what variation across the estimates means, and explain how increasing the sample size would affect that variation.' }
+work = { en = 'Describe variation across sample estimates and the effect of a larger sample size.' }
+hints = { en = ['Each sample proportion is an estimate from one sample.', 'Variation across estimates describes how much those estimates differ from sample to sample.', 'Larger samples generally give more stable estimates and less variation.'] }
+look_for = { en = ['Explains that variation across estimates is the spread of sample proportions from repeated samples of size {kept.n}.', 'Explains that a larger sample size generally gives less variation among the estimates.', 'Does not confuse variation across samples with the variation of the values inside one sample.'] }
+
+# A reader judges a simulation design.
+[[problem]]
+id = "model-simulation"
+level = "challenge"
+form = "cases"
+open = true
+given = { pop = 500, n = 80 }
+check = 'keep("n", given.n)'
+text = { en = 'Design a simulation to study how much sample proportions vary when drawing samples of size {given.n} from a population of {given.pop} with a known success proportion. State how you would keep the simulation repeatable and how you would measure the variation.' }
+work = { en = 'Describe the data-generating process, a fixed seed or tolerance, and how to measure variation across the simulated estimates.' }
+hints = { en = ['Choose a population success proportion and simulate many samples of the same size.', 'Use a fixed seed so the simulation can be repeated, or state a tolerance for the results.', 'Record each simulated sample proportion and measure the spread across them.'] }
+look_for = { en = ['Describes simulating repeated samples of size {kept.n} from the {given.pop} population with a stated success proportion.', 'States a fixed seed or a tolerance so the simulation is repeatable or interpreted consistently.', 'Measures variation across the simulated sample proportions, not within one sample.'] }

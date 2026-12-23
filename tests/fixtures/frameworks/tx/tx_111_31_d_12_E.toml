@@ -1,0 +1,71 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.31(d)(12)(E)"]
+
+[title]
+en = "Writing nth-term formulas for arithmetic and geometric sequences"
+
+[[problem]]
+id = "arith-formula"
+level = "practice"
+form = "pattern"
+answer = "3n + 2"
+show_as = "math"
+given = { terms = [5, 8, 11, 14] }
+check = 'nthTerm(given.terms)'
+cross_check = 'let d = given.terms[1] - given.terms[0]; given.terms[0] + d * (P("n") - 1)'
+trap = 'let d = given.terms[1] - given.terms[0]; given.terms[0] + d * P("n")'
+text = { en = "The first four terms of an arithmetic sequence (for n = 1, 2, 3, 4) are {given.terms}. Write an explicit formula for the nth term." }
+work = { en = "Find the constant difference d between consecutive terms, then simplify a₁ + d(n − 1)." }
+hints = { en = ["Each term increases by d = 3.", "Use aₙ = a₁ + d(n − 1) with a₁ = 5 and d = 3.", "Expand 5 + 3(n − 1) to get 3n + 2."] }
+solution = { en = ["With a₁ = 5 and common difference d = 3, aₙ = 5 + 3(n − 1) = 3n + 2.", "An explicit formula for the nth term is {}."] }
+
+[[problem]]
+id = "geom-formula"
+level = "practice"
+form = "pattern"
+answer = '3 \cdot 2^{n - 1}'
+show_as = "math"
+given = { terms = [3, 6, 12, 24] }
+check = 'nthTerm(given.terms)'
+cross_check = 'let r = given.terms[1] / given.terms[0]; given.terms[0] * pow(r, P("n") - 1)'
+trap = 'let r = given.terms[1] / given.terms[0]; given.terms[0] * pow(r, P("n"))'
+text = { en = "The first four terms of a geometric sequence (for n = 1, 2, 3, 4) are {given.terms}. Write an explicit formula for the nth term." }
+work = { en = "Find the constant ratio r between consecutive terms, then write a₁ · r^(n − 1)." }
+hints = { en = ["Divide consecutive terms: 6 ÷ 3 = 2, 12 ÷ 6 = 2, 24 ÷ 12 = 2.", "Check the exponent at n = 1: r^(1 − 1) = r⁰ = 1 so the formula yields a₁ = 3.", "Write 3 · 2^(n − 1)."] }
+solution = { en = ["With a₁ = 3 and common ratio r = 2, aₙ = 3 · 2^(n − 1).", "An explicit formula for the nth term is {}."] }
+
+[[problem]]
+id = "geom-mistake"
+level = "stretch"
+form = "mistake"
+answer = '4 \cdot 3^{n - 1}'
+show_as = "math"
+given = { terms = [4, 12, 36, 108] }
+check = 'nthTerm(given.terms)'
+cross_check = 'let r = given.terms[1] / given.terms[0]; given.terms[0] * pow(r, P("n") - 1)'
+trap = 'let r = given.terms[1] / given.terms[0]; given.terms[0] * pow(r, P("n"))'
+text = { en = "For the geometric sequence {given.terms} (n = 1, 2, 3, 4), Mia wrote the nth-term formula 4 · 3^n, which gives 12 when n = 1 instead of 4. Write the correct explicit formula for the nth term." }
+work = { en = "Write a formula, then check that n = 1 gives the first term." }
+hints = { en = ["Check Mia's formula at n = 1: 4 · 3¹ = 12, not 4.", "The common ratio is 12 ÷ 4 = 3 and the first term is 4.", "Use aₙ = a₁ · r^(n − 1)."] }
+solution = { en = ["Because a₁ = 4 and r = 3, the exponent must be n − 1 so n = 1 gives 4 · 3⁰ = 4.", "The correct nth-term formula is {}."] }
+
+[[problem]]
+id = "seq-compare"
+level = "stretch"
+form = "compare"
+open = true
+given = { a = [2, 6, 10, 14], g = [2, 6, 18, 54] }
+check = '''
+keep("arith", nthTerm(given.a))
+keep("geom", nthTerm(given.g))
+'''
+text = { en = "Compare the two sequences {given.a} and {given.g} (each starting at n = 1). Explain how to tell which is arithmetic and which is geometric, and write an explicit nth-term formula for each." }
+work = { en = "Test consecutive differences and consecutive ratios, then write both explicit formulas." }
+hints = { en = ["Subtract consecutive terms in both sequences to check for a constant difference.", "Divide consecutive terms in both sequences to check for a constant ratio.", "Verify both formulas by substituting n = 1 and n = 4."] }
+look_for = { en = ["Identifies {given.a} as arithmetic (constant difference +4) with nth-term formula equivalent to {kept.arith}.", "Identifies {given.g} as geometric (constant ratio ×3) with nth-term formula equivalent to {kept.geom}."] }

@@ -227,6 +227,32 @@ impl Sparse {
     pub fn coefficient(&self, k: &str) -> Q {
         self.0.get(k).cloned().unwrap_or_else(Q::zero)
     }
+    /// A nonzero constant plus terms of the same sign whose variables all have even exponents never vanishes over R.
+    pub fn is_definite_nonzero(&self) -> bool {
+        let c = self.coefficient("");
+        if c.is_zero() {
+            return false;
+        }
+        let pos = !c.is_negative();
+        self.0.iter().all(|(mono, coeff)| {
+            !coeff.is_zero() && !coeff.is_negative() == pos && {
+                let mut chars = mono.chars().peekable();
+                let mut all_even = true;
+                while let Some(ch) = chars.next() {
+                    let mut run = 1usize;
+                    while chars.peek() == Some(&ch) {
+                        chars.next();
+                        run += 1;
+                    }
+                    if run % 2 != 0 {
+                        all_even = false;
+                        break;
+                    }
+                }
+                all_even
+            }
+        })
+    }
     fn checked(self) -> Result<Self> {
         if self.0.len() > 256 || self.degree() > 64 || self.0.values().any(|q| q.bits() > 8192) {
             Err(limit())
@@ -568,7 +594,7 @@ impl Reader {
     }
     fn divide(&self, mut a: Read, b: Read) -> Result<Read> {
         if b.value.degree() > 0 {
-            return Err(MathError::DomainError("a polynomial cannot retain a variable denominator's excluded values. Use the original equation with math and check the domain".into()));
+            return Err(MathError::DomainError("a polynomial cannot retain a variable denominator's excluded values. Use rational(top, bottom), P(top).div(P(bottom)), or solve(\"ratio\", top, bottom, value) to keep the original domain".into()));
         }
         let den = b.value.coefficient("");
         let coefficient = if a.value.term_count() > 1 {
@@ -925,6 +951,12 @@ impl Factored {
             extended: None,
         })
     }
+    pub fn mode(&self) -> Option<&str> {
+        self.mode.as_deref()
+    }
+    pub fn value(&self) -> &Sparse {
+        &self.value
+    }
     pub fn matches(&self, text: &str) -> bool {
         if let Some(p) = &self.extended {
             return p.matches(text, self.mode.as_deref() == Some("complex"));
@@ -942,6 +974,58 @@ impl Factored {
                 return false;
             };
             remaining.remove(i);
+        }
+        true
+    }
+    /// Student factorization check: accepts repeated written-out factors like `(x+1)(x+1)` for `(x+1)^2`,
+    /// reordered scalar factors like `(2x+3)6` or `(2x+1)4x^2`, and common-factor form when `mode == Some("common")`,
+    /// while still rejecting unfactored/partially factored expressions and unsimplified factors like `(x+1+0)(x+1)`.
+    pub fn matches_student(&self, text: &str) -> bool {
+        if self.mode.as_deref() == Some("common") && self.extended.is_none() {
+            return crate::expression::is_common_factored(text, &self.value);
+        }
+        if let Some(p) = &self.extended {
+            return p.matches_student(text, self.mode.as_deref() == Some("complex"));
+        }
+        let fallback = || {
+            let terms_factors: Vec<(Terms, u32)> = self
+                .factors
+                .iter()
+                .map(|(p, k)| (Terms::from_sparse(p), *k))
+                .collect();
+            crate::expression::product_matches_student(
+                &crate::Exact::rational(self.front.clone()),
+                &terms_factors,
+                false,
+                text,
+            )
+        };
+        let Ok(read) = parse(text) else {
+            return fallback();
+        };
+        if !read.combined || read.value != self.value {
+            return fallback();
+        }
+        // Merge repeated factors up to sign so (x+1)(x+1) and (-1-x)(-x-1) match (x+1)^2.
+        let mut merged: Vec<(Sparse, u32)> = Vec::new();
+        for (f, k) in read.factors {
+            if let Some((_, existing)) = merged.iter_mut().find(|(g, _)| *g == f || *g == f.neg()) {
+                *existing = existing.saturating_add(k);
+            } else {
+                merged.push((f, k));
+            }
+        }
+        if merged.len() != self.factors.len() {
+            return fallback();
+        }
+        for (factor, n) in &self.factors {
+            let Some(i) = merged
+                .iter()
+                .position(|(f, k)| n == k && (factor == f || factor == &f.neg()))
+            else {
+                return fallback();
+            };
+            merged.remove(i);
         }
         true
     }

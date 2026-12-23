@@ -1,0 +1,64 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.28(b)(5)(D)"]
+
+[title]
+en = "Making predictions with linear trend lines"
+
+[[problem]]
+id = "slope-fit"
+level = "practice"
+form = "direct"
+answer = "y = 2x + 3"
+show_as = "math"
+given = { xs = [1, 2, 3, 4], ys = [5, 7, 9, 11] }
+check = 'Data(given.xs).line(given.ys).equation()'
+cross_check = 'let p = line_through(Point(given.xs[0], given.ys[0]), Point(given.xs[3], given.ys[3])); Equation(P("y"), p)'
+trap = 'let pair = linreg(given.xs, given.ys); Equation(P("y"), pair[1] * P("x") + pair[0])'
+text = { en = "A bamboo shoot's height y (cm) on days x = {given.xs} was y = {given.ys}. Write the equation of the linear trend line modeling height by day, in the form y = mx + b." }
+work = { en = "Find the slope from the constant change in height per day, then the height the line gives at day 0." }
+hints = { en = ["Check how much y rises each time x increases by 1.", "Compute (7 − 5) ÷ (2 − 1).", "Go back one day from day 1 to find the height at day 0, which is b."] }
+solution = { en = ["The bamboo grows 2 cm per day, and the line gives 5 − 2 = 3 cm at day 0.", "The trend line is {}."] }
+
+[[problem]]
+id = "missing-day"
+level = "practice"
+form = "missing"
+answer = "13"
+given = { xs = [1, 2, 3, 4], ys = [5, 7, 9, 11], target = 29 }
+check = 'let pair = linreg(given.xs, given.ys); (given.target - pair[1]) / pair[0]'
+cross_check = 'let line = Data(given.xs).line(given.ys); (given.target - line.at(0)) / (line.at(1) - line.at(0))'
+trap = 'let pair = linreg(given.xs, given.ys); given.target / pair[0]'
+text = { en = "Using the linear trend line for the bamboo measurements (x = {given.xs}, y = {given.ys}), find the missing day x on which the model predicts a height of {given.target} cm." }
+work = { en = "Write the trend line, set y equal to the predicted height, and solve for the day x." }
+hints = { en = ["From the data, the trend line is y = 2x + 3.", "Subtract the y-intercept 3 from 29 to get 26.", "Divide 26 by the slope 2."] }
+solution = { en = ["Solving 2x + 3 = 29 gives 2x = 26, so x = 13.", "The predicted height reaches 29 cm on day {}."] }
+
+[[problem]]
+id = "predict-temp"
+level = "stretch"
+form = "mistake"
+answer = "23"
+given = { xs = [1, 2, 3, 4], ys = [5, 7, 9, 11], day = 10 }
+check = 'Data(given.xs).line(given.ys).at(given.day)'
+cross_check = 'let pair = linreg(given.xs, given.ys); pair[0] * given.day + pair[1]'
+trap = 'linreg(given.xs, given.ys)[0] * given.day'
+text = { en = "Using the trend line from days {given.xs} with heights {given.ys}, Elena multiplied 2 × 10 = 20 to predict day {given.day}, forgetting the starting height. What is the trend-line prediction for day {given.day}?" }
+work = { en = "Evaluate the trend line at x = 10, including both slope and y-intercept." }
+hints = { en = ["The trend line is y = 2x + 3.", "Substitute x = 10: 2(10) + 3.", "20 + 3 = 23."] }
+solution = { en = ["y = 2(10) + 3 = 23 cm.", "The trend-line prediction is {} cm."] }
+
+[[problem]]
+id = "extrapolation-note"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = "Explain why using the day 1–4 trend line to predict height on day 5 is more reliable than predicting height on day 365." }
+work = { en = "Compare near-range prediction against distant extrapolation." }
+hints = { en = ["How close is day 5 to the observed range of days 1–4?", "Can a bamboo shoot really grow 2 cm every day for an entire year?", "Contrast reliable short-range prediction with risky far extrapolation."] }
+look_for = { en = ["Explains that day 5 is immediately adjacent to the observed range (days 1–4), where the linear pattern is more likely to continue.", "Explains that day 365 is far extrapolation and real growth slows or levels off rather than increasing linearly forever."] }

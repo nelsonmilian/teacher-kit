@@ -4,7 +4,7 @@ See the [pack guide](../reference/pack-format.md#keep-what-the-original-denomina
 
 ## What each check establishes
 
-- `check` and `cross_check` work the answer out two ways. For an equation with the unknown in a denominator, `solve("ratio", top, bottom, value)` and `holes(top, bottom)` take the top and the bottom as written, so a reduced polynomial never loses a cancelled restriction. A teacher still checks that the model fits the words and diagram. `math` is a generated lesson's statement alone (`isolate`, `power_roots`).
+- `check` and `cross_check` work the answer out two ways. For an equation with the unknown in a denominator, `solve("ratio", top, bottom, value)`, `P(top).div(P(bottom))` (including nested reciprocals), and `holes(top, bottom)` keep the original divisors as written, certify excluded rational roots with `check_domain_excluded`, and refuse identities with infinitely many solutions. **Limit:** because the legacy `math.operation = "solve" | "evaluate"` statement AST was retired, the engine does not infer a denominator written only in prose; if an author cancels a factor before writing both `check` and `cross_check` (or omits `cross_check`), a teacher review or a future declarative domain constraint is needed to catch that omission. `math` is a generated lesson's statement alone (`isolate`, `power_roots`).
 - `response` specifies what writing demonstrates the skill. `show_as` controls printing. The checker's exact numeric result supplies the value, and the original writing supplies the form.
 - Review `doubts` before sharing a page. For example, a sum of two squares equal to a third square has the Pythagorean form. The teacher must still verify the right triangle in the diagram.
 
@@ -23,12 +23,13 @@ The extra search covers polynomials through degree 16 with small coefficients. I
 
 ## Grading in an integration
 
-Follow `answerTyped` in `web/onscreen.js`, which only a page built to answer on screen carries ([the tiers](architecture-tiers.md)). Once a worksheet has passed its checks, use the result for the same problem or part, version and language. For the Rust checker, `reportToKitResults` in `src/math_engine.mjs` adapts its report.
+Follow `answerTyped` in `web/onscreen.js`, which only a page built to answer on screen carries ([the tiers](architecture-tiers.md)). Once a worksheet has passed its checks, use the result for the same problem or part, version and language. The typed grader is `web/grader.js` (`KitGrader.gradeTyped`), backed by the Rust/WASM binary `web/wasm/math_grader.wasm`; `reportToKitResults` in `src/math_engine.mjs` adapts the Rust checker’s report for it. The browser runtime carries no JavaScript grading fallback: when the grader WASM is missing or corrupt, a grade returns `null` and the page says it cannot check the answer.
 
 ```js
+// Grader is web/grader.js; item is localized for the language (as inLanguage in web/onscreen.js does).
 function grade(pack, item, result, language, typed) {
-  if (!result?.ok || result.id !== item.id) return null;
-  return Core.gradeTyped(Core.inLanguage(item, language), typed, {
+  if (!result?.ok || result.id !== item.id || !Grader.ready) return null;
+  return Grader.gradeTyped(item, typed, {
     language, sourceLanguage: pack.langs?.[0] || "en",
     numbers: pack.numbers, result
   });
@@ -50,6 +51,6 @@ uv run python tools/oracle_sympy.py --seed 20261213 --rounds 120
 python3 tools/check.py --browser
 ```
 
-The domain test uses SymPy to solve the numerator and exclusions separately. It supplies matching but incorrect keys and calculations to test whether the statement catches them. The display oracle also checks batch completeness, units, printed results, LaTeX and ascending real roots. Student answers can give a solution set in either order.
+The domain test uses SymPy to solve the numerator and exclusions separately, testing `solve("ratio", ...)`, nested reciprocals via `P(...).div(...)`, identities, `holes(...)`, and catching a cancelled-denominator `check` via an independent `cross_check`. The display oracle also checks batch completeness, units, printed results, LaTeX and ascending real roots. Student answers can give a solution set in either order.
 
 The exact-answers test holds each key the Rust engine prints, in either writing and in the writings the JavaScript checker printed before the cutover, as the answer to its own check, and refuses it changed by one: special angles included. The Rust tests and SymPy oracle check exact identities separately.

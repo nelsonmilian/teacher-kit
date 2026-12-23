@@ -9,6 +9,11 @@ pub enum Structured {
         left: Value,
         right: Value,
     },
+    Inequality {
+        left: Value,
+        op: String,
+        right: Value,
+    },
     Notation {
         sigma: bool,
         #[serde(with = "crate::symbols::serde_name")]
@@ -272,6 +277,7 @@ impl Structured {
             }
             Self::Standard { whole } => whole.bits(),
             Self::Equation { left, right } => left.size_bits().max(right.size_bits()),
+            Self::Inequality { left, right, .. } => left.size_bits().max(right.size_bits()),
             Self::Equivalent { whole } => whole.size_bits(),
             Self::Vertex { a, h, k, .. } => a.bits().max(h.bits()).max(k.bits()),
             Self::Divided {
@@ -336,6 +342,28 @@ impl Structured {
             } => crate::notation::format(tex, *sigma, *var, whole, lo, hi),
             Self::Standard { whole } => whole.format(tex),
             Self::Equation { left, right } => format!("{} = {}", show(left), show(right)),
+            Self::Inequality { left, op, right } => {
+                let fmt_side = |v: &Value| match v {
+                    Value::Rational(q) if q.is_terminating_decimal() => {
+                        q.format_decimal().unwrap_or_else(|_| show(v))
+                    }
+                    Value::Poly(p) => crate::Sparse::from_poly(p).format_decimal(true),
+                    Value::Multi(p) => p.format_decimal(true),
+                    Value::Function(f) => f.format(),
+                    other => show(other),
+                };
+                let op_shown = if tex {
+                    match op.as_str() {
+                        "<=" => "\\le",
+                        ">=" => "\\ge",
+                        "!=" => "\\ne",
+                        other => other,
+                    }
+                } else {
+                    op.as_str()
+                };
+                format!("{} {op_shown} {}", fmt_side(left), fmt_side(right))
+            }
             Self::Equivalent { whole } => show(whole),
             Self::Vertex { var, a, h, k } => crate::presentation::vertex(*var, a, h, k, tex),
             Self::Divided {
@@ -426,6 +454,42 @@ impl Structured {
             } => crate::notation::matches(s, *sigma, *var, whole, lo, hi).unwrap_or(false),
             Self::Standard { whole } => crate::presentation::standard(whole, s),
             Self::Equation { left, right } => crate::equation::matches(left, right, s),
+            Self::Inequality { left, op, right } => {
+                let norm = s
+                    .replace("\\left", "")
+                    .replace("\\right", "")
+                    .replace("\\leq", "<=")
+                    .replace("\\geq", ">=")
+                    .replace("\\neq", "!=")
+                    .replace("\\le", "<=")
+                    .replace("\\ge", ">=")
+                    .replace("\\ne", "!=")
+                    .replace('≤', "<=")
+                    .replace('≥', ">=")
+                    .replace('≠', "!=")
+                    .replace('−', "-");
+                let found = ["<=", ">=", "!=", "<", ">"]
+                    .iter()
+                    .find_map(|tok| norm.split_once(tok).map(|(l, r)| (l.trim(), *tok, r.trim())));
+                let Some((sl, sop, sr)) = found else { return false };
+                if ["<=", ">=", "!=", "<", ">", "="].iter().any(|t| sr.contains(t)) {
+                    return false;
+                }
+                let flip = |o: &str| match o {
+                    "<" => ">",
+                    ">" => "<",
+                    "<=" => ">=",
+                    ">=" => "<=",
+                    "!=" => "!=",
+                    _ => "",
+                };
+                let side_eq = |expected: &Value, raw: &str| -> bool {
+                    expected.matches_answer(raw, None, None).unwrap_or(false)
+                        || crate::expression::same_symbolic_value(expected, raw, false) == Some(true)
+                };
+                (sop == op && side_eq(left, sl) && side_eq(right, sr))
+                    || (flip(sop) == op && side_eq(left, sr) && side_eq(right, sl))
+            }
             Self::Equivalent { whole } => crate::expression::equivalent(whole, s),
             Self::Vertex { .. } => crate::expression::same_terms(&self.format(true), s),
             Self::Divided {

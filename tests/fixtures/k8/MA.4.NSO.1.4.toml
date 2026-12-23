@@ -28,15 +28,15 @@ solution = { en = ['6,326 is between 6,320 and 6,330.', 'It is 4 below the upper
 id = 'hundreds'
 level = 'practice'
 form = 'compare'
-answer = '6300'
+answer = '300'
 given = { n = 6326 }
-check = 'rounded(given.n, 100)'
-cross_check = 'floor(given.n / (100) + 1 / 2) * (100)'
-trap = 'ceil(given.n / (100)) * (100)'
-text = { en = 'Which hundred is nearer to {given.n}, 6,300 or 6,400?' }
-work = { en = 'Show the two neighboring multiples of one hundred.' }
-hints = { en = ['Find the nearest hundred on each side.', '6,326 is 26 past 6,300.', 'It takes 74 more to reach 6,400.'] }
-solution = { en = ['6,326 is 26 past 6,300.', 'It takes 74 more to reach 6,400. The rounded number is {}.'] }
+check = 'rounded(given.n, 100) - rounded(given.n, 1000)'
+cross_check = 'floor(given.n / (100) + 1 / 2) * (100) - floor(given.n / (1000) + 1 / 2) * (1000)'
+trap = 'ceil(given.n / (100)) * (100) - floor(given.n / (1000)) * (1000)'
+text = { en = 'Round {given.n} to the nearest hundred and to the nearest thousand. How much greater is the result rounded to the nearest hundred than the result rounded to the nearest thousand?' }
+work = { en = 'Round {given.n} to each place value, then compare the two rounded numbers.' }
+hints = { en = ['6,326 is between 6,300 and 6,400, closer to 6,300.', '6,326 is between 6,000 and 7,000, closer to 6,000.', 'Find the difference between 6,300 and 6,000.'] }
+solution = { en = ['{given.n} rounds to 6,300 to the nearest hundred and to 6,000 to the nearest thousand.', 'The difference is \(6{,}300 - 6{,}000 = {}\).'] }
 
 [[problem]]
 id = 'half-thousand'

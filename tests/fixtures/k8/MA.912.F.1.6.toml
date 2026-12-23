@@ -1,0 +1,94 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.1.6"]
+
+[title]
+en = "Comparing features of linear and nonlinear functions"
+
+# Compare the y-intercepts of a linear and a quadratic function.
+[[problem]]
+id = "compare-y-intercepts"
+level = "practice"
+form = "compare"
+answer = "quadratic"
+show_as = "text"
+given = { x1 = 1, y1 = 5, x2 = 3, y2 = 13, c = 3 }
+figure = { table = [["x", "{given.x1}", "{given.x2}"], ["y", "{given.y1}", "{given.y2}"]], headers = "left" }
+check = '''
+let m = slope(Point(given.x1, given.y1), Point(given.x2, given.y2))
+let bf = given.y1 - m * given.x1
+if given.c > bf { "quadratic" } else { if bf > given.c { "linear" } else { "Same" } }
+'''
+cross_check = 'if given.c * (given.x2 - given.x1) > given.y1 * given.x2 - given.y2 * given.x1 { "quadratic" } else { "linear" }'
+trap = 'if given.y1 > given.c { "linear" } else { "quadratic" }'
+text = { en = 'The table shows values of a linear function f. The quadratic function is \(g(x) = x^2 + {given.c}\). Which function has the greater y-intercept? Answer linear, quadratic or Same.' }
+work = { en = 'Find the output of each function at x = 0, then compare.' }
+hints = { en = ['From x = 1 to x = 3, f changes by 8, so its slope is 4.', 'Go back one step from x = 1 to x = 0.', 'For g, substitute x = 0.'] }
+solution = { en = ['The slope of f is 4, so its y-intercept is 5 - 4 = 1. The y-intercept of g is 3.', 'The {} function has the greater y-intercept.'] }
+
+# Compare the x-intercepts of a linear and a quadratic function.
+[[problem]]
+id = "compare-x-intercepts"
+level = "practice"
+form = "missing"
+answer = "2"
+given = { x1 = 0, y1 = -6, x2 = 2, y2 = -2, k = 25 }
+figure = { table = [["x", "{given.x1}", "{given.x2}"], ["y", "{given.y1}", "{given.y2}"]], headers = "left" }
+check = '''
+let m = slope(Point(given.x1, given.y1), Point(given.x2, given.y2))
+let zf = given.x1 - given.y1 / m
+sqrt(given.k) - zf
+'''
+cross_check = 'sqrt(given.k) - (given.x1 * given.y2 - given.x2 * given.y1) / (given.y2 - given.y1)'
+trap = 'sqrt(given.k) + given.y1'
+text = { en = 'The table shows values of a linear function f. The quadratic function is \(g(x) = x^2 - {given.k}\). How much greater is the positive x-intercept of g than the x-intercept of f? Fill in the blank: \(\square\).' }
+work = { en = 'Find where each function equals 0, then subtract.' }
+hints = { en = ['The slope of f is 4 divided by 2.', 'f starts at -6 and rises 2 for each step in x, so it reaches 0 at x = 3.', 'g is 0 when \(x^{ 2 }\) = 25.'] }
+solution = { en = ['The x-intercept of f is 3 and the positive x-intercept of g is 5.', 'The x-intercept of g is {} greater.'] }
+
+# Compare the y-intercepts of a linear and an exponential function.
+[[problem]]
+id = "compare-exponential-intercept"
+level = "stretch"
+form = "direct"
+answer = "4"
+given = { x1 = 1, y1 = 9, x2 = 4, y2 = 15, a = 3, b = 2 }
+figure = { table = [["x", "{given.x1}", "{given.x2}"], ["y", "{given.y1}", "{given.y2}"]], headers = "left" }
+check = '''
+let m = slope(Point(given.x1, given.y1), Point(given.x2, given.y2))
+given.y1 - m * given.x1 - given.a * given.b ^ 0
+'''
+cross_check = '(given.y1 * given.x2 - given.y2 * given.x1) / (given.x2 - given.x1) - given.a'
+trap = 'given.y1 - given.a'
+text = { en = 'The table shows values of a linear function f. The exponential function is \(g(x) = {given.a}({given.b})^x\). How much greater is the y-intercept of f than the y-intercept of g?' }
+work = { en = 'Find the output of each function at x = 0, then subtract.' }
+hints = { en = ['From x = 1 to x = 4, f changes by 6, so its slope is 2.', 'Go back one step from x = 1 to find f(0).', 'Any nonzero number to the power 0 is 1, so g(0) = 3.'] }
+solution = { en = ['The y-intercept of f is 9 - 2 = 7 and the y-intercept of g is 3.', 'The y-intercept of f is {} greater.'] }
+
+# A reader judges a graph of a line and a parabola.
+[[problem]]
+id = "compare-graph"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-3, 3], [-2, 9]], curves = [{ poly = [1, 2] }, { poly = [0, 0, 1] }], step = [1, 1], axes = ["x", "y"] }
+text = { en = 'The graph shows a linear function and a quadratic function. Compare their y-intercepts, the intervals where each is increasing or decreasing, their end behavior, and whether either graph has an asymptote. Explain how the shapes support your comparison.' }
+work = { en = 'Identify each graph, read the features, and compare the shapes and end behavior.' }
+hints = { en = ['One graph is a straight line and the other is a parabola.', 'The line has y-intercept 1 and the parabola has y-intercept 0.', 'The parabola turns at its vertex, while the line keeps rising at a constant rate.'] }
+look_for = { en = ['Identifies the straight line as linear and the U-shaped curve as quadratic.', 'Compares y-intercepts: the line crosses at (0, 1) and the parabola crosses at (0, 0).', 'States that the quadratic decreases for x < 0 and increases for x > 0, while the linear function increases on all real numbers.', 'Describes end behavior: to the right both rise without bound, to the left the line falls and the parabola rises, and neither graph has an asymptote.'] }
+
+# A reader judges exponential growth compared with linear and quadratic growth.
+[[problem]]
+id = "compare-growth"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Compare \(f(x) = 10x\), \(g(x) = x^2\) and \(h(x) = 2^x\). Which function is greatest for very large values of x, and why? Describe what each graph does at its left end, and say which graph has an asymptote.' }
+work = { en = 'Compare values of the three functions as x grows, then think about very negative values of x.' }
+hints = { en = ['Each step in x adds 10 to f.', 'Each step in x multiplies h by 2.', 'For very negative x, the values of h get close to 0.'] }
+look_for = { en = ['States that the exponential function h is greatest for very large x, because it doubles at every step.', 'Describes the left ends: f goes down without bound, g goes up without bound, and h gets close to 0.', 'States that only h has an asymptote, the line y = 0.'] }

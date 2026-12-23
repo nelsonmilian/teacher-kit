@@ -1,0 +1,81 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.3.1"]
+
+[title]
+en = "Vectors as arrows, length and direction"
+
+[[problem]]
+id = "length-345"
+level = "practice"
+form = "direct"
+answer = "5"
+check = 'sqrt(Vector(3, 4).dot(Vector(3, 4)))'
+cross_check = 'Vector(3, 4).length()'
+trap = 'Vector(3, 4).dot(Vector(3, 4))'
+text = { en = "Find the length of \\(\\langle 3, 4 \\rangle\\)." }
+work = { en = "Use the dot product with the vector itself, then take the square root." }
+hints = { en = ["Square both components and add them.", "The sum of the squares is 25.", "Take the square root of 25."] }
+solution = { en = ["\\(\\sqrt{3^2 + 4^2} = \\sqrt{25} = 5\\).", "The length is {}."] }
+
+[[problem]]
+id = "unit-direction"
+level = "practice"
+form = "missing"
+answer = "<3/5, 4/5>"
+show_as = "math"
+check = 'let u = Vector(3, 4); u.times(1 / sqrt(u.dot(u)))'
+cross_check = 'let u = Vector(3, 4); let n = sqrt(u.dot(u)); Vector(u.x / n, u.y / n)'
+trap = 'Vector(3 / 3, 4 / 4)'
+text = { en = "Find the unit vector in the direction of \\(\\langle 3, 4 \\rangle\\). Fill the blank: \\(\\square\\)." }
+work = { en = "Find the length and divide each component by it." }
+hints = { en = ["The length of the vector is 5.", "Divide each component by 5.", "Write the unit vector in component form."] }
+solution = { en = ["The length is 5, so the unit vector is \\(\\langle \\frac{3}{5}, \\frac{4}{5} \\rangle\\).", "The unit vector is {}."] }
+
+[[problem]]
+id = "length-mistake"
+level = "practice"
+form = "mistake"
+answer = "10"
+check = 'sqrt(Vector(-6, -8).dot(Vector(-6, -8)))'
+cross_check = 'Vector(-6, -8).length()'
+trap = 'Vector(-6, -8).dot(Vector(-6, -8))'
+text = { en = "A student finds the length of \\(\\langle -6, -8 \\rangle\\) as 100 by adding the squares and forgetting the square root. Find the length." }
+work = { en = "Add the squares of the components and take the square root." }
+hints = { en = ["Square both components and add them.", "The sum of the squares is 100.", "Take the square root of 100."] }
+solution = { en = ["\\(\\sqrt{(-6)^2 + (-8)^2} = \\sqrt{100} = 10\\).", "The length is {}."] }
+
+[[problem]]
+id = "draw-vector"
+level = "practice"
+form = "direct"
+open = true
+figure = { plane = [[-1, 6], [-1, 6]], step = [1, 1] }
+[problem.text]
+en = "Draw and label the vector \\(\\langle 3, 4 \\rangle\\) as an arrow from the origin on the coordinate plane. Explain how you find its length and direction."
+[problem.work]
+en = "Draw the arrow from the origin, label it, and explain how to find its length and direction."
+[problem.hints]
+en = ["Plot the endpoint 3 units right and 4 units up from the origin.", "Draw the arrow from the origin to that endpoint.", "Use the components to explain the length and direction."]
+[problem.look_for]
+en = ["Draws an arrow from the origin to the point (3, 4) and labels it.", "Explains that the length is five and the direction points up and to the right."]
+
+[[problem]]
+id = "direction-angle"
+level = "stretch"
+form = "cases"
+open = true
+check = 'keep("deg", rounded(inDegrees(atan(4 / 3)), 0.1), "decimal")'
+[problem.text]
+en = "Find the direction angle of \\(\\langle 3, 4 \\rangle\\) measured from the positive x-axis. Explain how you choose the quadrant and the angle range."
+[problem.work]
+en = "State the quadrant, the angle convention, and the angle you find."
+[problem.hints]
+en = ["Both components are positive, so the vector points into the first quadrant.", "Use the tangent ratio of the two components.", "State the angle range you use from the positive x-axis."]
+[problem.look_for]
+en = ["Uses the signs of both components to place the vector in the first quadrant.", "Finds an angle of about {kept.deg} degrees and says it is measured counterclockwise from the positive x-axis."]

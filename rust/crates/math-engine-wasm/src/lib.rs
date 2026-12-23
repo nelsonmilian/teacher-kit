@@ -86,35 +86,10 @@ pub unsafe extern "C" fn check_pack_json(ptr: *const u8, len: usize) -> u64 {
     let report = match read_utf8(ptr, len).and_then(|s| {
         serde_json::from_str::<serde_json::Value>(&s).map_err(|e| format!("JSON error: {e}"))
     }) {
-        Ok(mut val) => {
-            // A lesson plan read as a pack carries its words as lines, checked beside its quick check.
-            let lines = val.get("lines").cloned();
-            // Strip the keys a page carries for itself (build_page.py), the citations it prints and the free-text
-            // standards a pack states among them: what a pack cites never reaches the engine.
-            if let Some(obj) = val.as_object_mut() {
-                for key in [
-                    "citations",
-                    "standard",
-                    "dsl_verified",
-                    "written_in",
-                    "for",
-                    "on_screen",
-                    "sheets",
-                    "version",
-                    "versions",
-                    "lines",
-                    "visuals",
-                ] {
-                    obj.remove(key);
-                }
-                if obj.get("layout").is_some_and(|v| v.is_string()) {
-                    obj.remove("layout");
-                } else if let Some(layout) = obj.get_mut("layout").and_then(|v| v.as_object_mut()) {
-                    layout.remove("css_text");
-                }
-            }
-            match math_engine_schema::Pack::from_loaded_json(val) {
-                Ok(pack) => guarded(|| math_engine_schema::check_pack_with(&pack, lines.as_ref()), refused_report),
+        Ok(val) => {
+            // Strip only known CLI and page-builder metadata before strict pack validation.
+            match math_engine_schema::Pack::from_page_json(val) {
+                Ok((pack, lines)) => guarded(|| math_engine_schema::check_pack_with(&pack, lines.as_ref()), refused_report),
                 Err(e) => math_engine_schema::PackCheckReport {
                     ok: false,
                     schema_errors: vec![format!("Pack JSON schema error: {e}")],
@@ -170,6 +145,46 @@ fn evaluated(request: &str) -> EvalResponse {
         },
         EvalResponse::refused,
     )
+}
+
+#[derive(Deserialize)]
+struct NumberMarksInput {
+    #[serde(default)]
+    decimal: String,
+    #[serde(default)]
+    thousands: String,
+    #[serde(default)]
+    digits: Option<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+struct TypedWrongRequest {
+    text: String,
+    marks: Option<NumberMarksInput>,
+}
+
+/// Check equations of numbers in a line of text. Input JSON: `{ text, marks? }`. Returns JSON array of strings.
+#[no_mangle]
+pub unsafe extern "C" fn typed_wrong(ptr: *const u8, len: usize) -> u64 {
+    let notes = match read_utf8(ptr, len) {
+        Ok(text) => typed_wrong_json(&text),
+        Err(e) => vec![e],
+    };
+    write_output(serde_json::to_vec(&notes).unwrap_or_default())
+}
+
+fn typed_wrong_json(request: &str) -> Vec<String> {
+    match serde_json::from_str::<TypedWrongRequest>(request) {
+        Ok(req) => {
+            let marks = req.marks.map(|m| math_engine_core::NumberMarks {
+                decimal: m.decimal,
+                thousands: m.thousands,
+                digits: m.digits,
+            });
+            guarded(|| math_engine_dsl::typed_wrong(&req.text, marks.as_ref()), |why| vec![why])
+        }
+        Err(e) => vec![format!("JSON error: {e}")],
+    }
 }
 
 #[derive(Deserialize)]
@@ -236,6 +251,22 @@ pub unsafe extern "C" fn linear_problem(ptr: *const u8, len: usize) -> u64 {
     write_output(serde_json::to_vec(&report).unwrap_or_default())
 }
 
+/// Input `{ op, ... }`: plot number parsing, labels, step/ratio labels, angles, unit circle, and sign charts.
+#[no_mangle]
+pub unsafe extern "C" fn plot_value(ptr: *const u8, len: usize) -> u64 {
+    use math_engine_core::expression::plot::{handle, PlotRequest, PlotResponse};
+    let report = match read_utf8(ptr, len)
+        .and_then(|s| serde_json::from_str::<PlotRequest>(&s).map_err(|e| format!("JSON error: {e}")))
+    {
+        Ok(req) => guarded(
+            || handle(req),
+            |why| PlotResponse::Err { ok: false, error: why },
+        ),
+        Err(e) => PlotResponse::Err { ok: false, error: e },
+    };
+    write_output(serde_json::to_vec(&report).unwrap_or_default())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{evaluated, linear_report};
@@ -260,6 +291,9 @@ mod tests {
         let mut extra = fresh["derivation"].clone();
         extra["family"] = json!("two_step");
         assert!(check(&extra).is_err());
+        for bad in [json!(null), json!({}), json!({"steps": null}), json!({"steps": []})] {
+            assert!(check(&bad).is_err(), "expected empty/null derivation rejected: {bad}");
+        }
     }
 
     #[test]
@@ -278,5 +312,28 @@ mod tests {
         assert_eq!(up.latex.as_deref(), Some(r"\infty"));
         let down = evaluated(r#"{"expr":"limit(-1/P(\"x\")^2, 0)"}"#);
         assert_eq!(down.latex.as_deref(), Some(r"-\infty"));
+    }
+
+    #[test]
+    fn typed_wrong_checks_arithmetic_rounding_and_comma_marks() {
+        use super::typed_wrong_json;
+        assert_eq!(typed_wrong_json(r#"{"text":"3 × 6 = 15."}"#), vec!["3 × 6 = 15, where 3 × 6 is 18"]);
+        assert!(typed_wrong_json(r#"{"text":"1/3 = 0.33"}"#)[0].contains("rounded number is written with ≈"));
+        assert!(typed_wrong_json(r#"{"text":"2,5 + 2,5 = 5","marks":{"decimal":",","thousands":"."}}"#).is_empty());
+        assert_eq!(typed_wrong_json(r#"{"text":"2,5 + 2,5 = 6","marks":{"decimal":",","thousands":"."}}"#).len(), 1);
+    }
+
+    #[test]
+    fn plot_value_handles_exact_requests_and_errors() {
+        use math_engine_core::expression::plot::{handle, PlotRequest};
+        let req: PlotRequest = serde_json::from_str(r#"{"op":"unit","value":"150°"}"#).unwrap();
+        let val = serde_json::to_value(handle(req)).unwrap();
+        assert_eq!(val["ok"], true);
+        assert_eq!(val["cos"], "-√3/2");
+        assert_eq!(val["sin"], "1/2");
+        let bad: PlotRequest = serde_json::from_str(r#"{"op":"number","value":9007199254740992}"#).unwrap();
+        let bad_val = serde_json::to_value(handle(bad)).unwrap();
+        assert_eq!(bad_val["ok"], false);
+        assert!(bad_val["error"].as_str().unwrap().contains("safe JavaScript integer"));
     }
 }

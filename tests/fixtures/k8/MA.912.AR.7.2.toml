@@ -1,0 +1,84 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.7.2"]
+
+[title]
+en = "Graphing and describing square root and cube root functions"
+
+# Approximate the y-intercept of a square root function.
+[[problem]]
+id = "y-intercept-approx"
+level = "practice"
+form = "direct"
+answer = "1.7"
+show_as = "decimal"
+given = { k = 3 }
+check = 'rounded(sqrt(given.k), 0.1)'
+cross_check = 'rounded(given.k / sqrt(given.k), 0.1)'
+trap = 'rounded(given.k, 0.1)'
+text = { en = 'The graph of \(f(x) = \sqrt{x + {given.k}}\) crosses the y-axis at (0, y). Find y to the nearest tenth.' }
+work = { en = 'Substitute x = 0, then round to one decimal place.' }
+hints = { en = ['Substitute 0 to get \(\sqrt{ 3 }\).', '\(\sqrt{ 3 }\) is between 1.7 and 1.8.', 'Round to the nearest tenth.'] }
+solution = { en = ['f(0) = \(\sqrt{ 3 }\) is about 1.732.', 'To the nearest tenth, y is {}.'] }
+
+# Find the x-intercept of a square root function.
+[[problem]]
+id = "intercept-form"
+level = "practice"
+form = "missing"
+answer = "12"
+given = { a = 3, r = 6 }
+check = '''
+let x = given.r ^ 2 / given.a
+if sqrt(given.a) * sqrt(x) == given.r { x } else { -1 }
+'''
+cross_check = 'given.r * given.r / given.a'
+trap = 'given.r ^ 2'
+text = { en = 'For the function \(f(x) = \sqrt{ {given.a}x} - {given.r}\), find the x-intercept. Fill in the blank: \(x = \square\).' }
+work = { en = 'Set f(x) = 0 and solve the radical equation.' }
+hints = { en = ['Set f(x) = 0, so \(\sqrt{ 3x }\) = 6.', 'Square both sides: 3x = 36.', 'Divide by 3.'] }
+solution = { en = ['f(x) = 0 when 3x = 36.', 'The x-intercept is {}.'] }
+
+# Diagnose a y-intercept found without taking the root.
+[[problem]]
+id = "y-intercept-mistake"
+level = "stretch"
+form = "mistake"
+answer = "4"
+given = { a = 2, k = 8 }
+check = 'sqrt(given.a) * sqrt(given.k)'
+cross_check = 'sqrt(given.a * given.k)'
+trap = 'given.a * given.k'
+text = { en = 'A student says that the y-intercept of \(f(x) = \sqrt{ {given.a}(x + {given.k})}\) is 16, forgetting part of the function. Find the correct y-intercept.' }
+work = { en = 'Substitute x = 0 and follow every operation in the function.' }
+hints = { en = ['Substitute 0 for x: 2(0 + 8) = 16.', 'The function also takes the square root.', 'Find the square root of 16.'] }
+solution = { en = ['f(0) is the square root of 2(8) = 16.', 'The y-intercept is {}.'] }
+
+# Graph the square root function and describe its features.
+[[problem]]
+id = "graph-features"
+level = "stretch"
+form = "cases"
+open = true
+given = { h = 2 }
+figure = { plane = [[-1, 8], [-1, 4]], step = [1, 1], axes = ["x", "y"] }
+text = { en = 'Graph \(f(x) = \sqrt{x - {given.h}}\). Label the endpoint, the x-intercept and the y-intercept, and state the domain, range, intervals where the function increases or decreases, and the end behavior.' }
+work = { en = 'Find the endpoint where the radicand is zero, plot points, and describe the shape and features.' }
+hints = { en = ['The radicand x - 2 must be nonnegative.', 'The endpoint is (2, 0), and the graph rises slowly to the right.', 'The domain is x ≥ 2 and the range is y ≥ 0.'] }
+look_for = { en = ['Draws a square root curve starting at the endpoint (2, 0) and rising to the right.', 'Labels the endpoint (2, 0) and states there is no y-intercept for this domain.', 'States domain x ≥ 2, range y ≥ 0, that the function increases for all x in its domain, and that as x increases the values increase without bound.'] }
+
+# Explain square root and cube root features.
+[[problem]]
+id = "features-explain"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Explain how the domain, range, endpoint and end behavior of a square root function differ from those of a cube root function. Use \(f(x) = \sqrt{ x }\) and g(x) = \(\sqrt[3]{x}\) as examples.' }
+work = { en = 'Compare the radicand restrictions and the shapes of the two graphs.' }
+hints = { en = ['A square root requires a nonnegative radicand.', 'A cube root is defined for every real input.', 'The square root graph starts at an endpoint, while the cube root graph passes through the origin with both ends extending.'] }
+look_for = { en = ['States that the square root function has domain x ≥ 0, range y ≥ 0, and an endpoint at (0, 0).', 'States that the cube root function has domain all real numbers, range all real numbers, and no endpoint.', 'Explains that both functions increase, but the square root starts at an endpoint while the cube root continues to negative inputs and outputs.'] }

@@ -70,7 +70,7 @@ solution = { en = ["{given.packs} packs of {given.each} cost 450¢.", "In dollar
 [[problem]]
 id = "apples"
 level = "challenge"
-form = "cases"
+form = "direct"
 answer = "$0.45"
 response = { kind = "money" }
 given = { bag = "$2.70", count = 6 }

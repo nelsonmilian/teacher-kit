@@ -497,9 +497,9 @@
       var x = 0, total = say(row.total), name = say(row.name);
       if (total) { y += 2 * halfOf(total) + 18; }
       row.parts.forEach(function (part) {
-        var wide = Number(part[0]) * scale;
-        d.parts.push('<rect class="part" x="' + r(x) + '" y="' + r(y) + '" width="' + r(wide) + '" height="' + high + '"/>');
-        d.text(say(part[1]), x + wide / 2, y + high / 2);
+        var wide = Number(part[0]) * scale, partLabel = say(part[1]), bare = /\b(?:white|blancos?|blancas?)\b/i.test(partLabel);
+        d.parts.push('<rect class="part' + (bare ? " bare" : "") + '" x="' + r(x) + '" y="' + r(y) + '" width="' + r(wide) + '" height="' + high + '"/>');
+        d.text(partLabel, x + wide / 2, y + high / 2);
         x += wide;
       });
       d.room(0, y).room(x, y + high);
@@ -552,7 +552,9 @@
     var most = Math.max.apply(null, list.map(function (v) { return v.wholes; })), gap = 14, d = new Drawing();
     var as = figure.as || (list.every(function (v) { return v.parts === 100; }) ? "grid" : "bar"), sides = has(CUT_SHAPES, as) ? CUT_SHAPES[as] : 0;
     var room = (440 - gap * (most - 1)) / most, unequal = figure.unequal === true;
-    var whole = as === "bar" ? Math.min(240, room) : as === "grid" ? 0 : 96, high = as === "bar" ? 36 : 96, y = 0;
+    // strips: the bar as a square, cut into upright strips.
+    var strips = as === "strips", barred = strips || as === "bar";
+    var whole = strips ? Math.min(120, room) : barred ? Math.min(240, room) : as === "grid" ? 0 : 96, high = strips ? whole : barred ? 36 : 96, y = 0;
     function part(css, corners) { d.parts.push('<path class="' + css + '" d="M ' + corners.map(function (c) { return r(c[0]) + " " + r(c[1]); }).join(" L ") + ' Z"/>'); }
     list.forEach(function (v) {
       var cuts = cutsOf(v.parts, unequal), radius = 48, cols = 0, rows = 0, cell = 0;
@@ -576,7 +578,7 @@
         var x = w * (whole + gap);
         for (var p = 0; p < v.parts; p++) {
           var css = "part" + (w * v.parts + p < v.on ? " on" : "");
-          if (as === "bar") {
+          if (barred) {
             d.parts.push('<rect class="' + css + '" x="' + r(x + cuts[p] * whole) + '" y="' + y + '" width="' + r((cuts[p + 1] - cuts[p]) * whole) + '" height="' + high + '"/>');
           } else if (as === "grid") {
             // The squares fill a column at a time, so 37 hundredths are 3 columns of ten and 7 more.
@@ -1139,9 +1141,13 @@
     var label = chart(d, rows, say, figure.title, Math.max(100, most * 26 - 8), function (number, x, y) {
       var whole = Math.floor(number / each + 1e-9), part = number / each - whole;
       for (var i = 0; i < whole; i++) { thing(d, kind, x + 11 + i * 26, y, 1); }
-      // Part of a picture stands for part of what one is worth: its left half, quarter or three quarters is drawn.
+      // Part of a picture stands for part of what one is worth: a pale outline shows the whole, and its left half,
+      // quarter or three quarters is drawn filled over it.
       if (part > 1e-9) {
-        var before = d.parts.length, cx = x + 11 + whole * 26;
+        var cx = x + 11 + whole * 26, ghostAt = d.parts.length;
+        thing(d, kind, cx, y, 1, { plain: true });
+        d.parts.push('<g class="portion-ghost">' + d.parts.splice(ghostAt).join("") + "</g>");
+        var before = d.parts.length;
         thing(d, kind, cx, y, 1);
         d.parts.push('<svg class="portion" x="' + r(cx - 12) + '" y="' + r(y - 12) + '" width="' + r(24 * part) + '" height="24" viewBox="' +
           r(cx - 12) + " " + r(y - 12) + " " + r(24 * part) + ' 24" overflow="hidden">' + d.parts.splice(before).join("") + "</svg>");
@@ -1221,6 +1227,7 @@
         d.rect("bill-edge", x + 5, y - 15, wide - 10, 30, 2);
         d.text(label, x + wide / 2, y);
       }
+      // A coin with no value on it is not told by its value to a screen reader either: it is named.
       labels.push(coin && !valued ? String(item) : label);
       x += wide + 8;
     });
@@ -1289,7 +1296,9 @@
     return [[], middle, corners.slice(0, 2), corners.slice(0, 2).concat(middle), corners, corners.concat(middle), corners.concat(sides),
       corners.concat(sides, middle), corners.concat(sides, ends), corners.concat(sides, ends, middle)][count] || [];
   }
-  function pips(d, count, x, y, pitch) { pipsOf(count).forEach(function (at) { d.circle("pip", x + at[0] * pitch, y + at[1] * pitch, pitch * 0.36); }); }
+  function pips(d, count, x, y, pitch) {
+    pipsOf(count).forEach(function (at) { d.circle("pip", x + at[0] * pitch, y + at[1] * pitch, pitch * 0.36); });
+  }
   // Dice: {dice: 5} or {dice: [3, 4]}. The face of each die, with its dots.
   function dice(figure) {
     var d = new Drawing(), faces = [].concat(figure.dice), size = 50;
@@ -1918,7 +1927,9 @@
   // A spinner: {spinner: [1, 2, 3]}. A circle in equal parts, the first starting at the top and the rest following
   // clockwise. A part holds a number or a thing by name, or is a colour. Nothing points: a child spins a paper clip
   // round a pencil point held on the middle.
-  function spinner(figure) {
+  var ES_SPIN_COLOURS = { red: "rojo", orange: "naranja", yellow: "amarillo", green: "verde", blue: "azul",
+    purple: "morado", pink: "rosa", brown: "marrón", gray: "gris", black: "negro", white: "blanco" };
+  function spinner(figure, rich, say) {
     var d = new Drawing(), parts = figure.spinner, R = 80, from = 0;
     // Each part is its share of the circle: the parts are equal, unless sizes says how large each is.
     var sizes = Array.isArray(figure.sizes) && figure.sizes.length === parts.length && figure.sizes.every(function (size) { return size > 0; }) ?
@@ -1933,10 +1944,12 @@
       if (colour) { d.colours[what] = true; d.parts.push(textured(what, d.parts[d.parts.length - 1])); }
     });
     // What a part holds stands in its middle: nearer the rim, and smaller, in a part too thin to hold it further in.
+    var esOnly = say && say.languages && say.languages.length === 1 && say.languages[0] === "es";
     parts.forEach(function (what, i) {
       var turn = turns[i][1], thin = turn < 0.7, reach = R * (thin ? 0.72 : 0.58), middle = at(turns[i][0] + turn / 2, reach);
       if (typeof what === "number") { return thin ? d.text(String(what), middle[0], middle[1]) : d.numeral(what, middle[0], middle[1]); }
-      if (!has(COLOURS, what)) { thing(d, what, middle[0], middle[1], Math.min(2.2, 1.1 + 2.2 / parts.length, reach * turn / 26) * named(what).scale); }
+      if (has(COLOURS, what)) { return d.small(esOnly ? ES_SPIN_COLOURS[what] : what, middle[0], middle[1]); }
+      thing(d, what, middle[0], middle[1], Math.min(2.2, 1.1 + 2.2 / parts.length, reach * turn / 26) * named(what).scale);
     });
     d.circle("pin", 0, 0, 3.5);
     return d.done("spinner", String(parts.length));
@@ -2536,16 +2549,17 @@
         back: function (squares) { return Math.pow(10, squares + low); },
         label: function (n) {
           var power = low + n, text = power >= 0 ? "1" + new Array(power + 1).join("0") : "0." + new Array(-power).join("0") + "1";
-          return Plot.label(Plot.number(text).exact, power < 0);
+          return Plot.label(text, power < 0);
         } };
     }
-    var from = Plot.number(span[0]), to = Plot.number(span[1]), by = Plot.number(step === undefined ? 1 : step);
+    var fromVal = span[0], byVal = step === undefined ? 1 : step;
+    var from = Plot.number(fromVal), to = Plot.number(span[1]), by = Plot.number(byVal);
     var decimal = from.decimal || to.decimal || by.decimal;
     return { count: Math.round((to.at - from.at) / by.at), low: from.at, high: to.at,
       zero: (Math.min(Math.max(0, from.at), to.at) - from.at) / by.at, first: Math.round(from.at / by.at), below: from.at < 0,
       at: function (value) { return (value - from.at) / by.at; },
       back: function (squares) { return from.at + squares * by.at; },
-      label: function (n) { return Plot.label(from.exact.add(by.exact.mul(n)), decimal); } };
+      label: function (n) { return Plot.stepLabel(fromVal, byVal, n, decimal); } };
   }
   // A number of a picture, as a device counts.
   function plotted(value) { return typeof value === "number" ? value : Plot.number(value).at; }
@@ -2580,6 +2594,7 @@
   // inside the frame and clear of the names already there.
   // frame.drawn holds everything drawn in the frame, as runs of points, and frame.taken the room names and numbers
   // have taken: the name goes where it crosses the fewest of them.
+  function meets(a, b, gap) { return !(a.right + gap < b.left || b.right + gap < a.left || a.bottom + gap < b.top || b.bottom + gap < a.top); }
   function nameBeside(d, frame, pieces, name) {
     var wide = wideOf(drawn(name)) + 6, best = null;
     function tried(x, y, outside) {
@@ -2841,24 +2856,37 @@
     if (xa.below) { d.shape("arrow", [[-21, ay], [-11, ay - 5], [-11, ay + 5]]); }
     if (ya.below) { d.shape("arrow", [[ax, 21], [ax - 5, 11], [ax + 5, 11]]); }
     // The numbers along each axis, every one when they fit and every second or third when they would run together.
+    // They are placed here and written once the lines and curves are drawn, each a little to one side where a curve
+    // would run through it.
+    var written = [];
     function numbers(axis, size, along) {
       var labels = [];
       for (var n = 0; n <= axis.count; n++) { labels.push(axis.label(n)); }
       var widest = Math.max.apply(null, labels.map(function (label) { return plainWide(drawn(label)); })) * 6 / 14;
-      var every = along ? Math.ceil((2 * widest + 4) / size) : 1;
+      // On a plane with narrow squares every second line is numbered, up as well as across, so that the numbers by
+      // the corner where the axes cross stay apart.
+      var every = along ? Math.ceil((2 * widest + 6) / size) : origin && size < 22 ? 2 : 1;
       labels.forEach(function (label, n) {
         var half = plainWide(drawn(label)) * 6 / 14;
         if (!axis.log && origin && n + axis.first === 0) { return; }
         if ((n + axis.first) % every) { return; }
         var x = along ? n * size : ax - 6 - half, y = along ? ay + 12 : -n * size;
-        d.small(label, x, y);
-        frame.taken.push({ left: x - half, top: y - 7, right: x + half, bottom: y + 7 });
+        var box = { left: x - half, top: y - 7, right: x + half, bottom: y + 7 };
+        written.push({ label: label, x: x, y: y, half: half, box: box, along: along });
+        frame.taken.push(box);
       });
       return widest;
     }
     numbers(xa, cx, true);
     var beside = numbers(ya, cy, false);
-    if (origin) { d.small("0", ax - 8, ay + 12); }
+    // The 0 where the axes cross is left out where another number would touch it.
+    var nought = { left: ax - 12, top: ay + 5, right: ax - 4, bottom: ay + 19 };
+    // Two numbers touch where they come within a hair across and their digits are level: a digit is lower than its box.
+    function touch(a, b) { return meets({ left: a.left, right: a.right, top: a.top + 2, bottom: a.bottom - 2 }, { left: b.left - 1, right: b.right + 1, top: b.top + 2, bottom: b.bottom - 2 }, 0); }
+    if (origin && !written.some(function (other) { return touch(other.box, nought); })) {
+      written.push({ label: "0", x: ax - 8, y: ay + 12, half: 4, box: nought });
+      frame.taken.push(nought);
+    }
     var names = figure.axes ? figure.axes.map(say) : ["x", "y"];
     if (names[0].length <= 2) { d.text(names[0], wide + 25 + wideOf(names[0]) / 2, ay); }
     else { d.text(names[0], wide / 2, Math.max(ay, 0) + 36); }
@@ -2963,15 +2991,41 @@
         if (cell.length > 2) { d.parts.push('<polygon class="cell" points="' + cell.map(function (p) { return r(X(p[0])) + "," + r(Y(p[1])); }).join(" ") + '"/>'); }
       });
     }
-    var many = (figure.points || []).length > 24;
+    // The numbers of the axes, over the grid and the curves. One that a line or a curve runs through steps aside.
+    written.forEach(function (one) {
+      var runs = frame.drawn.slice(2), best = null, side = (one.half + 2) * (one.x < ax ? -1 : 1);
+      // Away from the other axis first, where a closed curve leaves room.
+      (one.along ? [[0, 0], [side, 0], [-side, 0], [0, -24]] : [[0, 0], [0, -9], [0, 9], [2 * one.half + 12, 0]]).forEach(function (off, n) {
+        var box = { left: one.box.left + off[0], top: one.box.top + off[1], right: one.box.right + off[0], bottom: one.box.bottom + off[1] }, cost = n * 0.1;
+        var inner = { left: box.left - 1, top: box.top + 2, right: box.right + 1, bottom: box.bottom - 2 };
+        runs.forEach(function (run) { if (boxed(run, inner).length) { cost += 2; } });
+        written.forEach(function (other) { if (other !== one && touch(box, other.box)) { cost += 4; } });
+        if (!best || cost < best.cost) { best = { off: off, box: box, cost: cost }; }
+      });
+      one.box.left = best.box.left; one.box.right = best.box.right; one.box.top = best.box.top; one.box.bottom = best.box.bottom;
+      d.small(one.label, one.x + best.off[0], one.y + best.off[1]);
+    });
+    var many = (figure.points || []).length > 24, toName = [];
     (figure.points || []).forEach(function (point) {
       var how = drawnHow(point, 2, say), x = X(point[0]), y = Y(point[1]);
       d.circle(how.ends[0] === "open" ? "point open" : "point", x, y, many ? 3 : 4);
       frame.taken.push({ left: x - 5, top: y - 5, right: x + 5, bottom: y + 5 });
       if (how.name === "") { return; }
-      var half = wideOf(drawn(how.name)) / 2;
-      d.text(how.name, x + 8 + half, y - 12);
-      frame.taken.push({ left: x + 8, top: y - 21, right: x + 8 + 2 * half, bottom: y - 3 });
+      toName.push({ name: how.name, x: x, y: y });
+    });
+    // The points' own names after every point is set down, each above and to the right of its point, or on another side
+    // where that would cover a number, a point, a line or a curve.
+    toName.forEach(function (one) {
+      var half = wideOf(drawn(one.name)) / 2, best = null;
+      [[8 + half, -12], [-8 - half, -12], [8 + half, 13], [-8 - half, 13], [0, -17], [0, 18], [11 + half, 0], [-11 - half, 0]].forEach(function (off, n) {
+        var x = one.x + off[0], y = one.y + off[1], box = { left: x - half, top: y - 9, right: x + half, bottom: y + 9 }, cost = n * 0.01;
+        frame.taken.forEach(function (other) { if (meets(box, other, 0)) { cost += 4; } });
+        var inner = { left: box.left + 1, top: box.top + 2, right: box.right - 1, bottom: box.bottom - 2 };
+        frame.drawn.forEach(function (run) { if (boxed(run, inner).length) { cost += 2; } });
+        if (!best || cost < best.cost) { best = { x: x, y: y, box: box, cost: cost }; }
+      });
+      d.text(one.name, best.x, best.y);
+      frame.taken.push(best.box);
     });
     // The names of lines and curves last, each where it is clear of what is drawn and written.
     frame.names.forEach(function (one) { nameBeside(d, frame, one[0], one[1]); });
@@ -2983,15 +3037,15 @@
   // of each: in radians, in degrees, or not at all. A point is [r, angle] and then what a point of a plane takes,
   // and a curve is {r: "2 + 2 cos(θ)"} with what a curve of a plane takes.
   function polar(figure, rich, say) {
-    var d = new Drawing(say.marked), far = Plot.number(figure.polar), by = Plot.number(figure.step === undefined ? 1 : figure.step);
+    var d = new Drawing(say.marked), byVal = figure.step === undefined ? 1 : figure.step, far = Plot.number(figure.polar), by = Plot.number(byVal);
     var rings = Math.round(far.at / by.at), reach = Math.max(104, Math.min(150, rings * 28)), unit = reach / far.at;
-    var spokes = figure.spokes || 12, how = figure.angles || "radians", turn = Plot.number("2π").exact, n;
+    var spokes = figure.spokes || 12, how = figure.angles || "radians", n;
     for (n = 1; n <= rings; n++) { d.circle("grid", 0, 0, n * reach / rings); }
     for (n = 0; n < spokes; n++) {
       var angle = 2 * Math.PI * n / spokes, cos = Math.cos(angle), sin = Math.sin(angle);
       d.line("grid", 0, 0, reach * cos, -reach * sin);
       if (how === "none") { continue; }
-      var label = how === "degrees" ? Plot.label(Plot.number(360).exact.mul(n).div(spokes), false) + "°" : Plot.label(turn.mul(n).div(spokes), false);
+      var label = how === "degrees" ? Plot.ratioLabel(360, n, spokes, false) + "°" : Plot.ratioLabel("2π", n, spokes, false);
       var half = plainWide(drawn(label)) * 6 / 14;
       d.small(label, (reach + 9 + half) * cos + (n === 0 ? 14 : 0), -(reach + 14) * sin);
     }
@@ -3000,7 +3054,7 @@
     d.shape("arrow", [[reach + 21, 0], [reach + 11, -5], [reach + 11, 5]]);
     var decimal = far.decimal || by.decimal, every = Math.ceil(22 / (reach / rings));
     for (n = 1; n <= rings; n++) {
-      if (n % every === 0) { d.small(Plot.label(by.exact.mul(n), decimal), n * reach / rings, 11); }
+      if (n % every === 0) { d.small(Plot.stepLabel(0, byVal, n, decimal), n * reach / rings, 11); }
     }
     var frame = { box: { left: -reach, right: reach, top: -reach, bottom: reach }, wide: 2 * reach, high: 2 * reach, count: [1, 1],
       place: function (x, y) { return [x * unit, -y * unit]; }, drawn: [[[-reach, 0], [reach, 0]]], taken: [], names: [] };
@@ -3011,7 +3065,7 @@
       if (look.name !== "") { d.text(look.name, x + 8 + wideOf(drawn(look.name)) / 2, y - 12); }
     });
     frame.names.forEach(function (one) { nameBeside(d, frame, one[0], one[1]); });
-    return d.done("polar", "r 0 – " + Plot.label(far.exact, decimal));
+    return d.done("polar", "r 0 – " + Plot.label(figure.polar, decimal));
   }
 
   // A unit circle: {unit_circle: "150°", coordinates, triangle, name}, or with a list of angles. The circle of
@@ -3092,7 +3146,7 @@
         if (end[0] === "-inf" || end[0] === "inf") { return; }
         d.line("stroke", end[1] * unit, 0, end[1] * unit, high(end[1]));
         // An end that is not at a mark of the line is written under it, a line lower than the marks are.
-        if (Math.abs(end[1] - Math.round(end[1])) > 1e-9 && figure.labels !== "z") { d.small(Plot.label(Plot.number(end[0]).exact, /\./.test(String(end[0]))), end[1] * unit, 30); }
+        if (Math.abs(end[1] - Math.round(end[1])) > 1e-9 && figure.labels !== "z") { d.small(Plot.label(end[0], /\./.test(String(end[0]))), end[1] * unit, 30); }
       });
       var words = say(region[2]);
       if (words) {
@@ -3110,11 +3164,11 @@
     d.shape("arrow", [[-far * unit - 17, 0], [-far * unit - 7, -5], [-far * unit - 7, 5]]);
     for (k = -3; k <= 3; k++) {
       d.line("tick", k * unit, -5, k * unit, 5);
-      d.small(figure.labels === "z" ? String(k) : Plot.label(mean.exact.add(sd.exact.mul(k)), decimal), k * unit, 16);
+      d.small(figure.labels === "z" ? String(k) : Plot.stepLabel(figure.normal_curve[0], figure.normal_curve[1], k, decimal), k * unit, 16);
     }
     var title = say(figure.title);
     if (title) { d.text(title, 0, -tall - 22); }
-    return d.done("normal_curve", (title ? title + ": " : "") + Plot.label(mean.exact, decimal) + ", " + Plot.label(sd.exact, decimal));
+    return d.done("normal_curve", (title ? title + ": " : "") + Plot.label(figure.normal_curve[0], decimal) + ", " + Plot.label(figure.normal_curve[1], decimal));
   }
 
   // A sign chart: {sign_chart: "3x^2 - 6x - 9", at: [-1, 3], name, from, to, signs, arrows}. A number line cut at
@@ -3170,11 +3224,12 @@
     var lines = Math.round((top - from) / step), rise = Math.max(14, Math.min(26, 200 / lines)), high = lines * rise;
     var names = rows.map(function (row) { return say(row[0]); });
     var slot = Math.max.apply(null, [34].concat(names.map(function (name) { return wideOf(drawn(name)) + 12; }))), wide = rows.length * slot;
-    var exact = { from: Plot.number(figure.from === undefined ? 0 : figure.from), step: Plot.number(figure.step === undefined ? 1 : figure.step) };
+    var fromVal = figure.from === undefined ? 0 : figure.from, stepVal = figure.step === undefined ? 1 : figure.step;
+    var exact = { from: Plot.number(fromVal), step: Plot.number(stepVal) };
     var decimal = exact.from.decimal || exact.step.decimal, widest = 0;
     for (i = 0; i <= lines; i++) {
       if (i) { d.line("grid", 0, -i * rise, wide, -i * rise); }
-      var label = Plot.label(exact.from.exact.add(exact.step.exact.mul(i)), decimal);
+      var label = Plot.stepLabel(fromVal, stepVal, i, decimal);
       widest = Math.max(widest, wideOf(label));
       d.text(label, -8, -i * rise, true);
     }
@@ -3244,7 +3299,7 @@
       for (var n = 1; n * step <= reach[axis] + 1e-9; n++) {
         var p = along(n * step);
         d.line("tick", p[0] + 3 * uy, p[1] - 3 * ux, p[0] - 3 * uy, p[1] + 3 * ux);
-        d.small(Plot.label(Plot.number(figure.step === undefined ? 1 : figure.step).exact.mul(n), false), p[0] + (axis === 2 ? -11 : axis === 1 ? 0 : -9), p[1] + (axis === 2 ? 0 : axis === 1 ? 12 : -8));
+        d.small(Plot.stepLabel(0, figure.step === undefined ? 1 : figure.step, n, false), p[0] + (axis === 2 ? -11 : axis === 1 ? 0 : -9), p[1] + (axis === 2 ? 0 : axis === 1 ? 12 : -8));
       }
     });
     (figure.segments || []).forEach(function (row) {
@@ -3489,7 +3544,7 @@
     });
     return seen;
   }
-  // The names of the flat shape a cut through a solid leaves are the engine's (KitCore.cut): here the cut is drawn.
+  // Draws the flat shape a cut through a solid leaves.
   function solidMore(figure, rich, say) {
     var d = new Drawing(say.marked), unit = say(figure.unit), said = [], TURN = Math.PI / 180, SQUASH = 0.3;
     function label(value) {
@@ -4086,6 +4141,8 @@
       var edges = kind === "cube" ? [figure.edge, figure.edge, figure.edge] : [].concat(figure.edges), mean = usual(edges);
       var L = size(edges[0], mean), W = size(edges[1], mean), H = size(edges[2], mean);
       u = Math.min(230 / (2 * L + 2 * W), 210 / (H + 2 * W));
+      // roomy: the sheet has the whole page for it (web/pages.js), so it is drawn across the page, as tall as 330.
+      if (figure.roomy) { u = Math.max(u, Math.min(600 / (2 * L + 2 * W), 330 / (H + 2 * W))); }
       L *= u; W *= u; H *= u;
       // The four sides in a row, with the top over the first and the bottom under it.
       [[0, L], [L, W], [L + W, L], [2 * L + W, W]].forEach(function (side, i) { rect(side[0], 0, side[1], H); if (i) { fold([side[0], 0], [side[0], H]); } });
@@ -4102,9 +4159,23 @@
       rect(0, 0, round, high);
       d.circle("net-face", round / 2, -R, R); d.circle("net-face", round / 2, high + R, R);
       if (figure.labels !== false && figure.radius !== undefined) { d.line("edge", round / 2, -R, round / 2 + R, -R); d.circle("dot", round / 2, -R, 2.2); }
-      write(figure.radius, round / 2 + R / 2, -R, 0, -1);
+      // The radius is named inside its circle where there is room, and past the end of its line where there is not.
+      if (figure.radius !== undefined && figure.labels !== false) {
+        text = say(figure.radius) + (unit && sized(figure.radius) !== null ? " " + unit : "");
+        if (wideOf(text) + 12 <= R && halfOf(text) + 8 <= R / 2) { write(figure.radius, round / 2 + R / 2, -R, 0, -1); }
+        else { write(figure.radius, round / 2 + R, -R, 1, 0); }
+      }
       write(figure.height, 0, high / 2, -1, 0);
-      write(figure.around, round * 0.84, 0, 0, -1);
+      // The long side is measured from end to end inside the rectangle, where neither circle is in the way.
+      if (figure.around !== undefined && figure.labels !== false && high >= 56) {
+        text = say(figure.around) + (unit && sized(figure.around) !== null ? " " + unit : "");
+        var gap = wideOf(text) / 2 + 6, level = 10 + halfOf(text);
+        [[5, round / 2 - gap, 5], [round - 5, round / 2 + gap, -5]].forEach(function (arm) {
+          d.line("measure", arm[0], level, arm[1], level);
+          d.shape("arrow", [[arm[0] - arm[2] * 0.6, level], [arm[0] + arm[2], level - 3.5], [arm[0] + arm[2], level + 3.5]]);
+        });
+        write(figure.around, round / 2, level, 0, 0);
+      } else { write(figure.around, round * 0.84, 0, 0, -1); }
       return done();
     }
     if (kind === "cone") {
@@ -4152,8 +4223,20 @@
         var one = tips[which], a = at(one.mid), b = at(one.tip);
         d.line("slant", a[0], a[1], b[0], b[1]);
         text = label(slant);
-        // Beside the line near the fold, where the face is wide.
-        words.push([text, a[0] + (b[0] - a[0]) * 0.3 + (which ? 0 : 8 + wideOf(text) / 2), a[1] + (b[1] - a[1]) * 0.3 - (which ? 8 + halfOf(text) : 0)]);
+        // Beside the line near the fold, where the face is wide enough to hold it clear of its edge. Where it is not,
+        // outside the face, with a thin line to the height it names.
+        var half = Math.hypot(at(ring[which])[0] - a[0], at(ring[which])[1] - a[1]);
+        var needs = which ? 8 + 2 * halfOf(text) : 8 + wideOf(text), low = which ? halfOf(text) : wideOf(text) / 2, thick = which ? wideOf(text) / 2 : halfOf(text);
+        var along = Math.hypot(b[0] - a[0], b[1] - a[1]), share = 0.3;
+        // The face narrows from the fold to the tip, so the end of the label nearer the tip decides.
+        if (needs + 4 <= half * (1 - share - thick / along)) {
+          words.push([text, a[0] + (b[0] - a[0]) * share + (which ? 0 : 8 + low), a[1] + (b[1] - a[1]) * share - (which ? 8 + low : 0)]);
+        } else {
+          share = 0.62;
+          var from = [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share], clear = half * (1 - share + thick / along) + 10;
+          d.line("lead", from[0], from[1], from[0] + (which ? 0 : clear - 2), from[1] - (which ? clear - 2 : 0));
+          words.push([text, from[0] + (which ? 0 : clear + low), from[1] - (which ? clear + low : 0)]);
+        }
       });
       return done();
     }
@@ -4716,9 +4799,10 @@
     var d = new Drawing(say.marked), found = Diagram.tree(figure), nodes = found.nodes;
     if (!nodes.length) { return nothing("tree"); }
     var labels = nodes.map(function (node) { return say(node.to); }), chances = nodes.map(function (node) { return say(node.p); });
+    var shownLabels = nodes.map(function (node, n) { return figure.ends === true && node.end && node.chance ? labels[n] + ":" : labels[n]; });
     var stacked = chances.some(function (p) { return FRACTION.test(p); }), crowded = found.leaves > 8;
     var pitch = stacked ? (crowded ? 44 : 52) : (crowded ? 28 : 34), widest = [0], x = [0], depth, long = 96;
-    nodes.forEach(function (node, n) { widest[node.depth] = Math.max(widest[node.depth] || 0, wideOf(drawn(labels[n]))); });
+    nodes.forEach(function (node, n) { widest[node.depth] = Math.max(widest[node.depth] || 0, wideOf(drawn(shownLabels[n]))); });
     for (depth = 1; depth <= found.deep; depth++) { x[depth] = x[depth - 1] + (depth > 1 ? widest[depth - 1] + 16 : 6) + long; }
     var first = nodes.filter(function (node) { return node.parent < 0; }), start = (first[0].y + first[first.length - 1].y) / 2 * pitch;
     // The chance of a whole way is written as the chances on the branches are: in decimals where they all are.
@@ -4733,13 +4817,11 @@
     });
     written.forEach(function (one) { var wide = wideOf(drawn(one[0])), half = halfOf(drawn(one[0])); d.rect("patch", one[1] - wide / 2 - 3, one[2] - half + 1, wide + 6, 2 * half - 2); });
     written.forEach(function (one) { d.text(one[0], one[1], one[2]); });
-    var last = x[found.deep] + widest[found.deep] + 18;
     nodes.forEach(function (node, n) {
-      d.text(labels[n], x[node.depth] + wideOf(drawn(labels[n])) / 2, node.y * pitch);
+      d.text(shownLabels[n], x[node.depth] + wideOf(drawn(shownLabels[n])) / 2, node.y * pitch);
       if (figure.ends === true && node.end && node.chance) {
         var end = Core.show(node.chance, decimal ? "decimal" : undefined);
-        d.line("dashed", x[node.depth] + wideOf(drawn(labels[n])) + 6, node.y * pitch, last - 4, node.y * pitch);
-        d.text(end, last + wideOf(end) / 2, node.y * pitch);
+        d.text(end, x[node.depth] + widest[node.depth] + 10 + wideOf(end) / 2, node.y * pitch);
       }
     });
     return d.done("tree", nodes.map(function (node, n) { return labels[n] + (chances[n] ? " " + chances[n] : ""); }).join(", "));
@@ -5044,6 +5126,9 @@
     ".figure .hop-head { fill: var(--accent); stroke: var(--accent); stroke-width: 1; }",
     ".figure .part { fill: #FFFFFF; }",
     ".figure-strip .part { fill: color-mix(in srgb, var(--accent) 11%, #FFFFFF); }",
+    ".figure-strip .part.bare { fill: #FFFFFF; }",
+    ".figure .portion-ghost { opacity: .28; }",
+    ".figure .portion-ghost path, .figure .portion-ghost circle, .figure .portion-ghost ellipse { stroke-dasharray: 2 2; }",
     ".figure .part.on { fill: color-mix(in srgb, var(--accent) 38%, #FFFFFF); }",
     ".figure .am-cut, .figure .hatch { stroke-width: 1; }",
     ".figure .plate { fill: #F6F7F8; stroke-width: 1.4; }",
@@ -5125,6 +5210,7 @@
     ".figure .ring, .figure .join, .figure .strike { stroke: var(--accent); stroke-width: 3.2; }",
     ".figure .write { fill: #FFFFFF; stroke-width: 2; }",
     ".figure .sector { fill: var(--paint, #FFFFFF); stroke-width: 2; }",
+    ".figure-spinner text.small { paint-order: stroke; stroke: #FFFFFF; stroke-width: 3.5px; stroke-linejoin: round; }",
     ".figure .column { fill: color-mix(in srgb, var(--accent) 38%, #FFFFFF); stroke-width: 1.4; }",
     ".figure .column.second { fill: color-mix(in srgb, var(--accent) 78%, #FFFFFF); }",
     ".figure .column.third { fill: #FFFFFF; }",

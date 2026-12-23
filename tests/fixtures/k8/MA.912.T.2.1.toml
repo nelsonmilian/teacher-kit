@@ -1,0 +1,54 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.2.1"]
+
+[title]
+en = "Coterminal angles and degree-radian conversion"
+
+[[problem]]
+id = "coterminal-degree"
+level = "practice"
+form = "direct"
+open = true
+given = { angle = 795 }
+check = '''
+keep("angle", mod(given.angle, 360))
+'''
+text = { en = "Find the angle from 0° inclusive to 360° exclusive that is coterminal with {given.angle}°. Give the answer in degrees." }
+work = { en = "Subtract or add full turns of 360° until the angle lies in the stated interval." }
+hints = { en = ["One full counterclockwise turn is 360°.", "Subtract 360° twice from 795°.", "795° − 720° = 75°, which is in [0°, 360°)."] }
+look_for = { en = ["Subtracts two full turns of 360° from the given angle.", "Finds the coterminal angle {kept.angle}° in the interval from 0° inclusive to 360° exclusive.", "States that adding or subtracting multiples of 360° keeps the same terminal side."] }
+
+[[problem]]
+id = "negative-radians"
+level = "stretch"
+form = "mistake"
+open = true
+given = { angle = -150 }
+check = '''
+keep("deg", mod(given.angle, 360))
+'''
+text = { en = "To find the angle in [0, 2π) coterminal with {given.angle}°, a student drops the minus sign and converts 150° to 5π/6. Find the true exact angle in [0, 2π) coterminal with {given.angle}°, in radians." }
+work = { en = "Add one full turn of 360° to the negative degree angle, then convert the result to radians." }
+hints = { en = ["A negative angle is clockwise, so add 360° to reach the standard interval.", "The coterminal degree angle is 210°.", "Convert 210° to radians by multiplying by π/180°."] }
+look_for = { en = ["Adds one full turn to the negative angle instead of dropping the minus sign, obtaining {kept.deg}°.", "Converts the coterminal degree angle to the exact radian angle \\(\\frac{7\\pi}{6}\\).", "States that the answer is in the interval from 0 inclusive to 2π exclusive."] }
+
+[[problem]]
+id = "convert-radians"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("deg", 19 * 180 / 3)
+keep("left", mod(19 * 180 / 3, 360))
+keep("rad", mod(-225, 360) * PI / 180)
+'''
+text = { en = 'Convert each angle, then find the matching angle in one full turn. (a) Write 19π/3 radians in degrees, and find its coterminal angle from 0° inclusive to 360° exclusive. (b) Find the angle in [0, 2π) that is coterminal with −225°, in exact radians.' }
+work = { en = 'Convert with 180° = π radians. Add or subtract full turns until the angle is in the interval.' }
+hints = { en = ['Multiply 19π/3 by 180/π.', '1,140° is three full turns of 360° and some degrees more.', '−225° + 360° = 135°. Multiply by π/180.'] }
+look_for = { en = ['Converts 19π/3 radians to {kept.deg}°.', 'Takes away three full turns of 360° to get {kept.left}°.', 'Adds one full turn to −225° and gives {kept.rad}, exact and not a decimal.'] }

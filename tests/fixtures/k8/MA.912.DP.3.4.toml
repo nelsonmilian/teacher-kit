@@ -1,0 +1,109 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.3.4"]
+
+[title]
+en = "Segmented bar graphs from relative frequency tables"
+
+# Find the height of one segment.
+[[problem]]
+id = "segment-fraction"
+level = "practice"
+form = "direct"
+answer = "3/4"
+show_as = "fraction"
+figure = { table = [["", "Card", "Cash"], ["Weekend", 30, 10], ["Weekday", 30, 30]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0)'
+cross_check = 'relative_freq(figure.table[1][1], figure.table[1][1] + figure.table[1][2])'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 1)'
+text = { en = 'The table shows payment method by shopping day. What fraction of weekend shoppers paid by card? This is the height of the card segment in the weekend bar.' }
+work = { en = 'Use the weekend row total as the denominator for the weekend bar.' }
+hints = { en = ['The weekend row has 30 card and 10 cash shoppers.', 'The weekend total is 40 shoppers.', 'Divide 30 by 40 and simplify.'] }
+solution = { en = ['There are 30 card shoppers out of 40 weekend shoppers.', 'The card segment for weekend shoppers has fraction {}.'] }
+
+# Correct a segment scaled to the grand total.
+[[problem]]
+id = "segment-mistake"
+level = "stretch"
+form = "mistake"
+answer = "4/5"
+show_as = "fraction"
+figure = { table = [["", "Tea", "Coffee"], ["Morning", 24, 6], ["Evening", 20, 50]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0)'
+cross_check = 'relative_freq(figure.table[1][1], figure.table[1][1] + figure.table[1][2])'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).joint(0, 0)'
+text = { en = 'The table shows drinks sold at a cafe. A 100% segmented bar graph will have one bar for each time of day. A student divides 24 by all 100 drinks and gets 6/25 for the tea segment of the morning bar. Find the correct fraction.' }
+work = { en = 'Decide what the whole morning bar stands for.' }
+hints = { en = ['Each bar stands for 100% of its own group.', 'Were all 100 drinks sold in the morning?', 'The morning bar stands for 30 drinks.'] }
+solution = { en = ['The morning bar stands for 24 + 6 = 30 drinks, and 24 of them are tea.', 'The tea segment is {} of the morning bar.'] }
+
+# Compare two segments that do not start at zero.
+[[problem]]
+id = "segment-compare"
+level = "stretch"
+form = "compare"
+answer = "1/5"
+show_as = "fraction"
+figure = { bar_graph = [["Grade 6", 40, 40, 20], ["Grade 7", 20, 60, 20]], stacked = true, share = true, legend = ["Walk", "Bus", "Car"], step = 20, axes = ["Grade", "Percent"] }
+check = 'relative_freq(figure.bar_graph[1][2], 100) - relative_freq(figure.bar_graph[0][2], 100)'
+cross_check = '(figure.bar_graph[1][2] - figure.bar_graph[0][2]) / 100'
+trap = '(figure.bar_graph[1][1] + figure.bar_graph[1][2] - figure.bar_graph[0][1] - figure.bar_graph[0][2]) / 100'
+text = { en = 'The 100% segmented bar graph shows how students in two grades get to school. How much greater is the fraction of Grade 7 students who take the bus than the fraction of Grade 6 students who take the bus? Write a fraction.' }
+work = { en = 'Find the height of each bus segment, then subtract.' }
+hints = { en = ['The bus segments do not start at 0.', 'The height of a segment is its top edge minus its bottom edge.', 'In Grade 6 the bus segment goes from 40% to 80%.'] }
+solution = { en = ['The bus segment is 40% of the Grade 6 bar and 60% of the Grade 7 bar.', 'The Grade 7 fraction is {} greater.'] }
+
+# A reader judges a segmented bar graph drawn by the student.
+[[problem]]
+id = "draw-bars"
+level = "stretch"
+form = "cases"
+open = true
+given = { g9_card = 30, g9_cash = 10, g10_card = 30, g10_cash = 30 }
+check = '''
+let tw = TwoWay([[given.g9_card, given.g9_cash], [given.g10_card, given.g10_cash]])
+keep("g9_card", tw.rowCond(0, 0))
+keep("g10_card", tw.rowCond(1, 0))
+'''
+text = { en = 'A survey records {given.g9_card} Grade 9 card payers and {given.g9_cash} Grade 9 cash payers, and {given.g10_card} Grade 10 card payers and {given.g10_cash} Grade 10 cash payers. Make a 100% segmented bar graph comparing the two grades, label the segments, and explain what the graph shows.' }
+work = { en = 'Compute each conditional relative frequency, draw two equal-height bars totaling 100%, and compare the card segments.' }
+hints = { en = ['Scale each grade bar to its own total.', 'Grade 9 card fraction is 30 out of 40, and Grade 10 card fraction is 30 out of 60.', 'Draw both bars 100% tall and label each segment.'] }
+look_for = { en = ['Draws two equal-height bars totaling 100%, one for each grade, with card and cash segments.', 'Uses the correct segment fractions {kept.g9_card} for Grade 9 card and {kept.g10_card} for Grade 10 card.', 'Explains that Grade 9 has a larger card segment than Grade 10, so grade and payment method appear associated.'] }
+
+# A reader judges an interpretation of a segmented bar graph.
+[[problem]]
+id = "interpret-bars"
+level = "stretch"
+form = "direct"
+open = true
+figure = { bar_graph = [["Weekend", 75, 25], ["Weekday", 50, 50]], stacked = true, share = true, legend = ["Card", "Cash"], step = 25, axes = ["Day", "Percent"] }
+check = '''
+keep("weekend_card", figure.bar_graph[0][1] / 100, "percent")
+keep("weekday_card", figure.bar_graph[1][1] / 100, "percent")
+'''
+text = { en = 'The 100% segmented bar graph compares card and cash payment on weekends and weekdays. Explain what each bar represents, compare the card segments, and say what the graph suggests about day and payment method.' }
+work = { en = 'Read each bar as 100% of its day group and compare matching segments across bars.' }
+hints = { en = ['Each bar represents all shoppers in that day group.', 'The card segment is larger on the weekend bar.', 'When matching segments differ across bars, the variables appear associated.'] }
+look_for = { en = ['Explains that each bar represents 100% of shoppers in that day group.', 'Reads the card segment as {kept.weekend_card} for weekend and {kept.weekday_card} for weekday and compares them.', 'Concludes that day and payment method appear associated because the card segment is larger on weekends.'] }
+
+# A reader judges a table and why bars use row totals.
+[[problem]]
+id = "model-table"
+level = "challenge"
+form = "cases"
+open = true
+given = { total = 200, weekend_card = 60, weekend_cash = 20, weekday_card = 60, weekday_cash = 60 }
+check = '''
+let tw = TwoWay([[given.weekend_card, given.weekend_cash], [given.weekday_card, given.weekday_cash]])
+keep("weekend_card", tw.rowCond(0, 0))
+keep("weekday_card", tw.rowCond(1, 0))
+'''
+text = { en = 'A store surveyed {given.total} shoppers: {given.weekend_card} weekend card, {given.weekend_cash} weekend cash, {given.weekday_card} weekday card, and {given.weekday_cash} weekday cash. Build the relative frequency table, describe what a segmented bar graph would show, and explain why the segments must be scaled by row totals.' }
+work = { en = 'Find row totals, compute conditional relative frequencies, and explain the segmented bar graph.' }
+hints = { en = ['The weekend total is 80 shoppers and the weekday total is 120 shoppers.', 'Each bar must total 100% using its own row total.', 'Using the grand total instead would make both card segments look equal at 30%.'] }
+look_for = { en = ['Builds a relative frequency table with the correct joint and marginal relative frequencies for all {given.total} shoppers.', 'States that the segmented bar graph would show card segments of {kept.weekend_card} for weekend and {kept.weekday_card} for weekday.', 'Explains that each bar is scaled by its own row total so the two groups can be compared fairly.'] }

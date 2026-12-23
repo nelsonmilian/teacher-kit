@@ -476,7 +476,9 @@ def picture_pack():
         # An expression the key's picture is drawn from is one the problem states too, as a problem about it does.
         stated = re.search(r'sign_chart = "([^"{}]+)"', figure)
         # A picture the key draws from the answer, with "{}" where a number goes, takes an answer that fits it.
-        answer, given, says = answered(n, answer_drawn_in(figure))
+        # On a number line "{}" names a point, so the answer is where that point is.
+        named = re.search(r'line = .*points = \[\["([^"]+)", "\{\}"', figure)
+        answer, given, says = answered(n, named.group(1) if named else answer_drawn_in(figure))
         pack += PICTURE_PROBLEM.format(n=n, answer=answer, where="key_figure", figure=figure, given=given, form="direct",
                                        shown=(f" ({numbers})" if numbers else "") + (f" \\\\({stated.group(1)}\\\\)" if stated else "") + says)
     # One problem whose check reads its own picture: the answer is the number of objects drawn.
@@ -497,7 +499,8 @@ def fenced(name, language, after=""):
 TEACHER_ARTIFACTS = ("guide-plain", "students", "drill", "princess-drawing-book", "plan-guide", "fractions-same-denominator",
                      "fractions-dino-dig")
 TIER = """<script>
-document.documentElement.dataset.kitTier = JSON.stringify({ engine: typeof window.KitCore, box: typeof window.KitOnScreen,
+document.documentElement.dataset.kitTier = JSON.stringify({ engine: typeof window.KitCore, grader: typeof window.KitGrader,
+  wasm: !!document.getElementById("kit-grader-wasm"), box: typeof window.KitOnScreen,
   pack: !!document.getElementById("kit-pack"), boxes: document.querySelectorAll(".on-screen").length });
 </script>"""
 
@@ -650,32 +653,140 @@ def florida_standards():
 
 
 def test_the_standards_map_draws_every_standard_and_opens_one_from_its_address(server):
-    attributes, errors, dom = open_page(f"{server}/standards-map.html#MA-6-AR-3")
+    attributes, errors, dom = open_page(f"{server}/standards-map.html#us-fl.best-math-2025/MA.6.AR.3")
     assert errors == [], errors
     html_tag = re.search(r"<html[^>]*>", dom).group(0)
     assert 'data-map="ready"' in html_tag
     assert f'data-map-standards="{len(florida_standards())}"' in html_tag
     assert "Ratios and unit rates" in dom.split('id="map-detail"')[1][:4000]
+    # The old hyphenated Florida bookmark is not a valid address any more.
+    _, errors, dom = open_page(f"{server}/standards-map.html#MA-6-AR-3")
+    assert errors == [], errors
+    assert re.search(r'<aside class="panel" id="map-panel"[^>]*\bhidden\b', dom)
 
 
 @pytest.mark.sweep
 def test_the_standards_map_opens_another_framework_from_its_address_without_its_wording(server):
     import sys
+    from urllib.parse import quote
     sys.path.insert(0, str(ROOT / "src"))
+    import build_map
     import lookup
     california = lookup.catalog("us-ca.ccssm-2013")
-    _, domains, clusters, rows = lookup.outline(california)
-    first = next(iter(clusters))
-    at = lookup.installed().index(california.id)
-    _, errors, dom = open_page(f"{server}/standards-map.html#f{at}-{first.replace('.', '-')}")
+    found = build_map.framework(california, {})
+    first = next(iter(found["standards"]))
+    key = found["details"][first]["key"]
+    _, errors, dom = open_page(f"{server}/standards-map.html#{quote(california.id, safe='')}/{quote(key, safe='')}")
     assert errors == [], errors
     assert re.findall(r'<option value="\d+"[^>]*>([^<]+)</option>', dom) == [lookup.catalog(one).data["short_name"] for one in lookup.installed()]
     panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
-    codes = [row["code"] for row in rows if row["cluster"] == first]
+    codes = [row["code"] for row in found["benchmarks"] if row["standard"] == first]
     assert all(code in panel for code in codes) and "Its wording is in the source" in panel
     # Its terms keep its words off a page: no standard's wording is anywhere on the map.
-    assert not any(row["text"] in dom for row in rows if len(row["text"]) > 30)
+    assert not any(entry["text"] in dom for entry in california.entries if entry["kind"] == "standard" and len(entry["text"]) > 30)
     assert 'data-view="connections"' in dom and re.search(r'<div class="seg views"[^>]*hidden', dom)
+
+
+def test_standards_map_bookmarks_survive_reorder_single_build_punctuation_and_tx_footer(tmp_path):
+    """Stable lossless bookmarks survive framework reorder, single-framework builds, reversed entries,
+    punctuation (hyphens, slashes, percents, §), reload, missing/ambiguous targets, and minimal cards;
+    Texas Independent Study suppresses the choose-a-level practice prompt."""
+    import copy
+    import json
+    import sys
+    from urllib.parse import quote
+    sys.path.insert(0, str(ROOT / "src"))
+    import build_map
+    import lookup
+
+    # 1. Normal map vs swapped CA/MA order vs single-framework CA map: CA K.CC.1 bookmark always opens CA K.CC.1.
+    full_html = build_map.build({})
+    m = re.search(r'<script type="application/json" id="map-data">(.*?)</script>', full_html, re.S)
+    payload = json.loads(m.group(1).replace("<\\/", "</"))
+    ca_fw = next(fw for fw in payload["frameworks"] if fw["id"] == "us-ca.ccssm-2013")
+    kcc1_cluster = next(b["standard"] for b in ca_fw["benchmarks"] if b["code"] == "K.CC.1")
+    kcc1_key = ca_fw["details"][kcc1_cluster]["key"]
+    ca_hash = f"#{quote(ca_fw['id'], safe='')}/{quote(kcc1_key, safe='')}"
+
+    swapped = copy.deepcopy(payload)
+    ci = next(i for i, fw in enumerate(swapped["frameworks"]) if fw["id"] == "us-ca.ccssm-2013")
+    mi = next(i for i, fw in enumerate(swapped["frameworks"]) if fw["id"] == "us-ma.frameworks-math-2017")
+    swapped["frameworks"][ci], swapped["frameworks"][mi] = swapped["frameworks"][mi], swapped["frameworks"][ci]
+    # Also reverse CA entries in swapped map to verify entry-order stability.
+    ca_raw = json.loads((lookup.STANDARDS / "us-ca.ccssm-2013.json").read_text(encoding="utf-8"))
+    swapped["frameworks"][mi] = build_map.framework(lookup.Catalog({**ca_raw, "entries": list(reversed(ca_raw["entries"]))}), {})
+
+    swap_html = full_html[:m.start(1)] + json.dumps(swapped, ensure_ascii=False).replace("</", "<\\/") + full_html[m.end(1):]
+    single_html = build_map.build({}, frameworks=["us-ca.ccssm-2013"])
+    p_full, p_swap, p_single = tmp_path / "full.html", tmp_path / "swap.html", tmp_path / "single.html"
+    p_full.write_text(full_html, encoding="utf-8")
+    p_swap.write_text(swap_html, encoding="utf-8")
+    p_single.write_text(single_html, encoding="utf-8")
+
+    for page in (p_full, p_swap, p_single):
+        _, errors, dom = open_page(page.as_uri() + ca_hash)
+        assert errors == [], (page.name, errors)
+        panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
+        assert "K.CC.1" in panel and "AII.N-CN.A.1" not in panel, (page.name, panel[:400])
+
+    # Old positional #f2-C143, missing framework/code, and malformed % escapes stay safely closed.
+    for bad_hash in ("#f2-C143", "#us-ca.ccssm-2013/NO-SUCH-CODE", "#unknown.fw-2026/K.CC.1", "#%E0%A4%A/bad",
+                     "#MA-6-AR-3", "#connections-MA-6-AR-3", "#MA-4-FR-2", "#MA-K-NSO-1"):
+        _, errors, dom = open_page(p_swap.as_uri() + bad_hash)
+        assert errors == [], (bad_hash, errors)
+        assert re.search(r'<aside class="panel" id="map-panel"[^>]*\bhidden\b', dom), bad_hash
+
+    # Hyphenated MA code and Texas § code open and round-trip cleanly.
+    ma_hash = f"#{quote('us-ma.frameworks-math-2017', safe='')}/{quote('AI.N-RN.A.1', safe='')}"
+    _, errors, dom = open_page(p_full.as_uri() + ma_hash)
+    assert errors == [], errors
+    assert "AI.N-RN.A.1" in dom.split('id="map-detail"')[1].split("</aside>")[0]
+
+    tx_hash = f"#{quote('us-tx.teks-math-2025', safe='')}/{quote('§111.2(b)(2)(A)', safe='')}"
+    _, errors, dom = open_page(p_full.as_uri() + tx_hash)
+    assert errors == [], errors
+    assert "§111.2(b)(2)(A)" in dom.split('id="map-detail"')[1].split("</aside>")[0]
+
+    # Minimal valid entry with slashes/percent in code renders a titled card, opens on click, and reloads from its hash.
+    minimal = {
+        "schema_version": 1, "id": "test.punct-2026", "name": "Punct", "short_name": "Punct",
+        "jurisdiction": "US-XX", "edition": "2026", "headings": {"standards": {"en": "Standards"}},
+        "source": {"document": "Doc", "url": "https://example.org/doc", "retrieved": "2026-12-19"},
+        "entries": [{"kind": "standard", "code": "A-1/2%3", "text": "Minimal punctuated standard."}],
+    }
+    min_fw = build_map.framework(lookup.Catalog(minimal), {})
+    min_html = full_html[:m.start(1)] + json.dumps({"frameworks": [min_fw]}, ensure_ascii=False).replace("</", "<\\/") + full_html[m.end(1):]
+    click_probe = """<script>window.addEventListener("load", () => {
+      const btn = document.querySelector(".card-open");
+      if (btn) btn.click();
+      document.documentElement.setAttribute("data-kit-open", String(!document.getElementById("map-panel").hidden));
+      document.documentElement.setAttribute("data-kit-hash", location.hash);
+    });</script>"""
+    p_min = tmp_path / "min.html"
+    p_min.write_text(min_html.replace("</html>", click_probe + "</html>"), encoding="utf-8")
+    attrs, errors, _ = open_page(p_min.as_uri())
+    assert errors == [] and attrs.get("open") == "true" and attrs.get("hash") == "#test.punct-2026/A-1%2F2%253", attrs
+    p_min_plain = tmp_path / "min-reload.html"
+    p_min_plain.write_text(min_html, encoding="utf-8")
+    _, errors, dom = open_page(p_min_plain.as_uri() + attrs["hash"])
+    assert errors == [] and "A-1/2%3" in dom.split('id="map-detail"')[1].split("</aside>")[0]
+
+    # Texas footer: all-level view says "Some levels", Independent Study has no choose-a-level prompt, grade 3 shows practices.
+    tx_at = lookup.installed().index("us-tx.teks-math-2025")
+    tx_probe = """<script>window.addEventListener("load", () => {
+      const root = document.documentElement, foot = () => document.getElementById("map-foot").textContent;
+      const sel = document.getElementById("map-framework");
+      sel.value = "TX_AT"; sel.dispatchEvent(new Event("change", { bubbles: true }));
+      root.setAttribute("data-kit-all", String(foot().includes("Some levels") && foot().includes("choose a level to see them") && !foot().includes("Each of its levels")));
+      document.querySelector('#map-grades [data-grade="Independent Study in Mathematics"]').click();
+      root.setAttribute("data-kit-ism", String(!foot().includes("choose a level to see them") && !document.querySelector("#map-foot .map-practices")));
+      document.querySelector('#map-grades [data-grade="K"]').click();
+      root.setAttribute("data-kit-k", String(!!document.querySelector("#map-foot .map-practices") && foot().includes("§111.2(b)(1)(A)")));
+    });</script>""".replace("TX_AT", str(tx_at))
+    p_tx = tmp_path / "tx.html"
+    p_tx.write_text(full_html.replace("</html>", tx_probe + "</html>"), encoding="utf-8")
+    attrs, errors, _ = open_page(p_tx.as_uri())
+    assert errors == [] and {k: attrs.get(k) for k in ("all", "ism", "k")} == {"all": "true", "ism": "true", "k": "true"}, attrs
 
 
 @pytest.mark.sweep
@@ -709,7 +820,7 @@ def test_the_standards_map_shows_a_levels_own_practices_when_the_level_is_chosen
 
 @pytest.mark.sweep
 def test_an_open_standard_draws_how_it_connects(server):
-    _, errors, dom = open_page(f"{server}/standards-map.html#MA-4-FR-2")
+    _, errors, dom = open_page(f"{server}/standards-map.html#us-fl.best-math-2025/MA.4.FR.2")
     assert errors == [], errors
     panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
     assert 'class="pn sel" data-node="MA.4.FR.2"' in panel
@@ -719,7 +830,7 @@ def test_an_open_standard_draws_how_it_connects(server):
 
 @pytest.mark.sweep
 def test_a_crowded_standard_keeps_its_diagram_to_one_step_each_way(server):
-    _, errors, dom = open_page(f"{server}/standards-map.html#MA-6-AR-3")
+    _, errors, dom = open_page(f"{server}/standards-map.html#us-fl.best-math-2025/MA.6.AR.3")
     assert errors == [], errors
     panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
     assert 'class="pn sel" data-node="MA.6.AR.3"' in panel
@@ -756,7 +867,7 @@ def test_the_connections_view_gives_kindergarten_and_each_grade_to_8_a_column(se
 
 @pytest.mark.sweep
 def test_a_kindergarten_standard_opens_from_its_address_and_is_called_kindergarten(server):
-    _, errors, dom = open_page(f"{server}/standards-map.html#MA-K-NSO-1")
+    _, errors, dom = open_page(f"{server}/standards-map.html#us-fl.best-math-2025/MA.K.NSO.1")
     assert errors == [], errors
     panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
     assert "MA.K.NSO.1 · Kindergarten ·" in panel and "Counting objects" in panel
@@ -765,7 +876,7 @@ def test_a_kindergarten_standard_opens_from_its_address_and_is_called_kindergart
 
 @pytest.mark.sweep
 def test_choosing_a_standard_lights_its_whole_chain_back_and_forward(server):
-    _, errors, dom = open_page(f"{server}/standards-map.html#connections-MA-6-AR-3")
+    _, errors, dom = open_page(f"{server}/standards-map.html#connections/us-fl.best-math-2025/MA.6.AR.3")
     assert errors == [], errors
     graph = graph_of(dom)
     # From Florida's guides: 6.AR.3 rests on 38 standards, back to kindergarten, and opens up 53; 5.FR.1 comes directly before it.
@@ -1490,7 +1601,8 @@ def test_diagrams_of_structure_are_set_out_from_what_a_check_reads(server):
                           "number_pyramid": 1, "pascal": 1}, (path, counts)
         # The chance of each whole way through the tree stands at its end, multiplied out by the page.
         tree = drawn(key, "tree")[0]
-        assert tree.count('<line class="road"') == 6 and tree.count('<line class="dashed"') == 4 and tree.count('<line class="bar"') == 10, path
+        assert tree.count('<line class="road"') == 6 and tree.count('<line class="dashed"') == 0 and tree.count('<line class="bar"') == 10, path
+        assert ">R:<" in tree and ">B:<" in tree, path     # each way's last name leads to its chance, with no line between
         # The answer stands outside the two sets, and the parts a statement names are shaded in the three.
         two, three = drawn(key, "venn")
         assert two.count('<circle class="ring-set"') == 2 and re.search(r'<text class="checked"[^>]*>7</text>', two) and 'class="venn-on"' not in two, path
@@ -1770,9 +1882,11 @@ def test_what_the_agent_hands_a_teacher_loads_no_engine_and_no_box_as_it_runs(se
         assert errors == [], (name, errors)
         loaded = json.loads(html.unescape(attributes["tier"]))
         if name == "students-on-screen":
-            assert loaded["engine"] == "object" and loaded["box"] == "function" and loaded["pack"] and loaded["boxes"] == 2, loaded
+            assert loaded == {"engine": "undefined", "grader": "object", "wasm": True, "box": "function",
+                              "pack": True, "boxes": 2}, loaded
         else:
-            assert loaded == {"engine": "undefined", "box": "undefined", "pack": False, "boxes": 0}, (name, loaded)
+            assert loaded == {"engine": "undefined", "grader": "undefined", "wasm": False, "box": "undefined",
+                              "pack": False, "boxes": 0}, (name, loaded)
 
 
 def test_a_lesson_or_a_story_stops_at_a_text_its_build_did_not_read(server):
@@ -1830,7 +1944,13 @@ def test_a_page_to_answer_on_screen_confirms_its_answers_and_gives_each_problem_
         ("p1", "0.4", "yes"), ("p1", "2/5", "no", "decimal"), ("p1", "40%", "no", "decimal")]),
     ("samples/trig-first-look/pack.toml", [
         ("p2", "3/5", "yes"), ("p2", "6/10", "no", "Simplify"), ("p2", "0.6", "no", "fraction")]),
-], lambda case: case[0] == "tests/fixtures/forms_pack.toml"))
+    ("tests/fixtures/k8/MA.3.AR.2.1.toml", [
+        ("rows", "6 × n = 24", "yes"), ("rows", "n = 4", "no", "equivalent equation"),
+        ("rows", "n = 24/6", "no", "equivalent equation"), ("rows", "12n = 48", "no", "equivalent equation"),
+        ("rows", "4", "no"), ("rows", "24n = 6", "no"),
+        ("boxes", "5n = 30", "yes"), ("boxes", "30 = 5n", "no", "equivalent equation"),
+        ("bags", "36 = 12n", "yes"), ("bags", "n = 3", "no", "equivalent equation")]),
+], lambda case: case[0] in ("tests/fixtures/forms_pack.toml", "tests/fixtures/k8/MA.3.AR.2.1.toml")))
 def test_check_button_uses_the_verified_answer_and_the_requested_form(tmp_path, source, attempts):
     if CHROME is None:
         pytest.fail(get_chrome.MISSING, pytrace=False)
@@ -2018,3 +2138,824 @@ def test_grade_eight_lesson_on_screen_accepts_exact_sets_and_requires_both_graph
     assert [r[2] for r in results] == ["no","yes","no","yes","yes","no","yes","no","yes",
                                       "no","yes","no","yes","no","yes","yes","yes","yes"], results
     assert all(revealed == (right == "yes") for _, _, right, revealed in results)
+
+
+@pytest.mark.answer_box
+def test_on_screen_grader_runs_offline_and_fails_closed_when_wasm_unavailable(tmp_path):
+    if CHROME is None:
+        pytest.fail(get_chrome.MISSING, pytrace=False)
+    page = build_page.build(ROOT / "tests/fixtures/forms_pack.toml", students=True, on_screen=True)
+    probe = """<script>
+    (async () => {
+      if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
+      const box = document.querySelector('.on-screen[data-item="twelfths"]');
+      box.querySelector('input').value = "9/12";
+      box.querySelector('.check-typed').click();
+      const first = [box.dataset.right || "", box.querySelector('.said').textContent];
+      box.querySelector('input').value = "3/4";
+      box.querySelector('.check-typed').click();
+      const second = [box.dataset.right || "", box.querySelector('.said').textContent];
+      document.documentElement.dataset.probe = JSON.stringify({
+        core: typeof window.KitCore,
+        ready: !!(window.KitGrader && window.KitGrader.ready),
+        first,
+        second,
+      });
+    })();
+    </script>"""
+    # 1. Offline (file:// with no CDN URLs reachable): Rust/WASM grader grades right & form feedback cleanly.
+    offline = page.replace("https://", "http://127.0.0.1:1/")
+    f_ok = tmp_path / "offline-ok.html"
+    f_ok.write_text(offline.replace("</body>", probe + "</body>"), encoding="utf-8")
+    attrs, errors, dom = open_page(f_ok.as_uri() + "#worksheet")
+    assert attrs.get("checks") == "ok", (errors, attrs)
+    data = json.loads(html.unescape(re.search(r'data-probe="([^"]+)"', dom)[1]))
+    assert data["core"] == "undefined" and data["ready"] is True, data
+    assert data["first"][0] == "yes" and data["second"][0] == "no" and "12" in data["second"][1], data
+
+    # 2. Corrupt embedded WASM and missing WASM tag both fail closed to cannotCheck with zero JS fallback.
+    corrupt = re.sub(
+        r'(<script type="application/octet-stream" id="kit-grader-wasm">)[^<]*(</script>)',
+        r'\1bm90LXZhbGlkLXdhc20=\2',
+        offline,
+    )
+    missing = re.sub(r'<script type="application/octet-stream" id="kit-grader-wasm">[^<]*</script>', "", offline)
+    for label, broken_html in (("corrupt", corrupt), ("missing", missing)):
+        f_bad = tmp_path / f"offline-{label}.html"
+        f_bad.write_text(broken_html.replace("</body>", probe + "</body>"), encoding="utf-8")
+        attrs_b, _, dom_b = open_page(f_bad.as_uri() + "#worksheet")
+        assert attrs_b.get("checks") == "ok", (label, attrs_b)
+        bad = json.loads(html.unescape(re.search(r'data-probe="([^"]+)"', dom_b)[1]))
+        assert bad["ready"] is False and bad["first"][0] == "" and "could not be checked" in bad["first"][1].lower(), (label, bad)
+
+
+@pytest.mark.answer_box
+def test_on_screen_boxes_clear_stale_feedback_guard_empty_and_grade_units(tmp_path):
+    if CHROME is None:
+        pytest.fail(get_chrome.MISSING, pytrace=False)
+
+    # 1. Ordinary answer boxes (no <details>): stale verdict clears while preserving tries & hints;
+    #    empty/whitespace submissions prompt without costing attempts or revealing hints; declared units grade cleanly.
+    nso_page = build_page.build(ROOT / "tests/fixtures/k8/MA.6.NSO.1.2.toml", students=True, on_screen=True)
+    nso_probe = """<script>
+    (async () => {
+      if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
+      const box = id => document.querySelector('.on-screen[data-item="' + id + '"]');
+      const snap = b => ({
+        right: b.dataset.right || "",
+        said: b.querySelector('.said').textContent,
+        tries: b.dataset.tries || "0",
+        hints: b.querySelectorAll('.hints-shown p').length,
+      });
+      const w = box('warmer'), wi = w.querySelector('input');
+      // Empty click & whitespace Enter
+      wi.value = ""; w.querySelector('.check-typed').click();
+      const emptyClick = snap(w);
+      wi.value = "   "; wi.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const emptyEnter = snap(w);
+      // Wrong try shows Hint 1 and sets tries = 1
+      wi.value = "-9"; w.querySelector('.check-typed').click();
+      const wrongTry = snap(w);
+      // Edit clears stale verdict & color while preserving tries & Hint 1
+      wi.value = "-4"; wi.dispatchEvent(new Event('input', { bubbles: true }));
+      const afterEdit = snap(w);
+      // Clearing to whitespace and pressing Enter prompts without costing try #2 or showing Hint 2
+      wi.value = "  "; wi.dispatchEvent(new Event('input', { bubbles: true }));
+      wi.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const emptyAfterWrong = snap(w);
+      // Declared temperature units
+      wi.value = "-4 °C"; w.querySelector('.check-typed').click();
+      const warmerRight = snap(w);
+      wi.value = "-4"; wi.dispatchEvent(new Event('input', { bubbles: true }));
+      const warmerEditAfterRight = snap(w);
+      wi.value = "-4 °F"; w.querySelector('.check-typed').click();
+      const warmerF = snap(w);
+      wi.value = "-4° °C"; w.querySelector('.check-typed').click();
+      const warmerDoubled = snap(w);
+      // Declared currency units
+      const d = box('debt'), di = d.querySelector('input');
+      di.value = "-50 dollars"; d.querySelector('.check-typed').click();
+      const debtRight = snap(d);
+      di.value = "-50"; di.dispatchEvent(new Event('input', { bubbles: true }));
+      const debtEdit = snap(d);
+      di.value = "-$50 dollars"; d.querySelector('.check-typed').click();
+      const debtDoubled = snap(d);
+      di.value = "-50 cents"; d.querySelector('.check-typed').click();
+      const debtCents = snap(d);
+      document.documentElement.dataset.probe = JSON.stringify({
+        emptyClick, emptyEnter, wrongTry, afterEdit, emptyAfterWrong,
+        warmerRight, warmerEditAfterRight, warmerF, warmerDoubled,
+        debtRight, debtEdit, debtDoubled, debtCents,
+      });
+    })();
+    </script>"""
+    nso_file = tmp_path / "nso-on-screen.html"
+    nso_file.write_text(nso_page.replace("</body>", nso_probe + "</body>"), encoding="utf-8")
+    attrs, errors, dom = open_page(nso_file.as_uri() + "#worksheet")
+    assert not errors and attrs.get("checks") == "ok", (errors, attrs)
+    nso = json.loads(html.unescape(re.search(r'data-probe="([^"]+)"', dom)[1]))
+    assert nso["emptyClick"] == {"right": "", "said": "Enter an answer first.", "tries": "0", "hints": 0}, nso
+    assert nso["emptyEnter"] == {"right": "", "said": "Enter an answer first.", "tries": "0", "hints": 0}, nso
+    assert nso["wrongTry"]["right"] == "no" and nso["wrongTry"]["tries"] == "1" and nso["wrongTry"]["hints"] == 1, nso
+    assert nso["afterEdit"] == {"right": "", "said": "", "tries": "1", "hints": 1}, nso
+    assert nso["emptyAfterWrong"] == {"right": "", "said": "Enter an answer first.", "tries": "1", "hints": 1}, nso
+    assert nso["warmerRight"]["right"] == "yes", nso
+    assert nso["warmerEditAfterRight"]["right"] == "" and nso["warmerEditAfterRight"]["said"] == "", nso
+    assert nso["warmerF"]["right"] == "no" and nso["warmerDoubled"]["right"] == "no", nso
+    assert nso["debtRight"]["right"] == "yes", nso
+    assert nso["debtEdit"]["right"] == "" and nso["debtEdit"]["said"] == "", nso
+    assert nso["debtDoubled"]["right"] == "no" and nso["debtCents"]["right"] == "no", nso
+
+    # 2. Composite .linear-response controls & ES empty submission prompt + SELECT change clearing
+    lin_page = build_page.build(ROOT / "tests/fixtures/ma7_linear.toml", students=True, on_screen=True)
+    lin_probe = """<script>
+    (async () => {
+      if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
+      const box = id => document.querySelector('.on-screen[data-item="' + id + '"]');
+      const snap = b => {
+        const det = b.querySelector('details');
+        return {
+          right: b.dataset.right || "",
+          said: b.querySelector('.said').textContent,
+          tries: b.dataset.tries || "0",
+          detHidden: det ? det.hidden : null,
+          detOpen: det ? det.open : null,
+        };
+      };
+      const t = box('total');
+      t.querySelector('.check-typed').click();
+      const allEmpty = snap(t);
+      t.querySelector('.typed-model').value = "5+3x=23";
+      t.querySelector('.typed-answer').value = "   ";
+      t.querySelector('.typed-answer').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const modelOnly = snap(t);
+      t.querySelector('.typed-answer').value = "x=6";
+      t.querySelector('.typed-meaning').value = "price";
+      t.querySelector('.check-typed').click();
+      const rightAll = snap(t);
+      t.querySelector('details').open = true;
+      t.querySelector('.typed-meaning').value = "tickets";
+      t.querySelector('.typed-meaning').dispatchEvent(new Event('change', { bubbles: true }));
+      const afterSelectChange = snap(t);
+      // Ray preview updates on edit and clears verdict
+      const r = box('reverse');
+      r.querySelector('.typed-answer').value = "x<=-5/4";
+      r.querySelector('.typed-at').value = "-1.25";
+      r.querySelector('.typed-direction').value = "left";
+      r.querySelector('.typed-dot').value = "closed";
+      r.querySelector('.check-typed').click();
+      const revRight = snap(r);
+      r.querySelector('.typed-direction').value = "right";
+      r.querySelector('.typed-direction').dispatchEvent(new Event('change', { bubbles: true }));
+      const revAfterChange = snap(r);
+      const revRayCount = r.closest('.body').querySelectorAll('.student-ray .end').length;
+      // Spanish empty prompt
+      document.querySelector('button[data-lang="es"]').click();
+      const b = box('balance');
+      b.querySelector('.typed-answer').value = "";
+      b.querySelector('.check-typed').click();
+      const esEmpty = snap(b);
+      document.documentElement.dataset.probe = JSON.stringify({
+        allEmpty, modelOnly, rightAll, afterSelectChange, revRight, revAfterChange, revRayCount, esEmpty,
+      });
+    })();
+    </script>"""
+    lin_file = tmp_path / "lin-on-screen.html"
+    lin_file.write_text(lin_page.replace("</body>", lin_probe + "</body>"), encoding="utf-8")
+    attrs_l, errors_l, dom_l = open_page(lin_file.as_uri() + "#worksheet")
+    assert not errors_l and attrs_l.get("checks") == "ok", (errors_l, attrs_l)
+    lin = json.loads(html.unescape(re.search(r'data-probe="([^"]+)"', dom_l)[1]))
+    assert lin["allEmpty"] == {"right": "", "said": "Enter an answer first.", "tries": "0", "detHidden": True, "detOpen": False}, lin
+    assert lin["modelOnly"] == {"right": "", "said": "Enter an answer first.", "tries": "0", "detHidden": True, "detOpen": False}, lin
+    assert lin["rightAll"]["right"] == "yes" and lin["rightAll"]["detHidden"] is False, lin
+    assert lin["afterSelectChange"] == {"right": "", "said": "", "tries": "0", "detHidden": True, "detOpen": False}, lin
+    assert lin["revRight"]["right"] == "yes", lin
+    assert lin["revAfterChange"]["right"] == "" and lin["revAfterChange"]["said"] == "" and lin["revRayCount"] == 1, lin
+    assert lin["esEmpty"] == {"right": "", "said": "Escribe una respuesta primero.", "tries": "0", "detHidden": True, "detOpen": False}, lin
+
+
+@pytest.mark.answer_box
+def test_bilingual_on_screen_preserves_work_and_selects_number_format(tmp_path):
+    if CHROME is None:
+        pytest.fail(get_chrome.MISSING, pytrace=False)
+
+    def read_probe(dom, label, attrs, errors):
+        m = re.search(r'data-probe="([^"]+)"', dom)
+        if not m:
+            err = re.search(r'data-probe-error="([^"]+)"', dom)
+            html_tag = re.search(r"<html[^>]*>", dom)
+            pytest.fail(
+                f"{label}: missing data-probe; probeError={html.unescape(err[1]) if err else None!r}; "
+                f"attrs={attrs!r}; errors={errors!r}; html={html_tag[0] if html_tag else None!r}"
+            )
+        return json.loads(html.unescape(m[1]))
+
+    def make_pack(langs, path):
+        es = langs[0] == "es"
+        val_owed, val_debt = ("1250,5", "-1250,5") if es else ("1250.5", "-1250.5")
+        val_below, val_cold = ("3,5", "-3,5") if es else ("3.5", "-3.5")
+        val_a, val_b, val_road = ("1,5", "1,25", "2,75") if es else ("1.5", "1.25", "2.75")
+        path.write_text(f"""format_version = 2
+checker = "dsl"
+langs = {json.dumps(langs)}
+grade = 6
+example = false
+
+[cite]
+"us-fl.best-math-2025" = ["MA.6.NSO.1.2"]
+
+[title]
+en = "Units in two languages"
+es = "Unidades en dos idiomas"
+
+[numbers.es]
+decimal = ","
+
+[[problem]]
+id = "debt"
+level = "practice"
+form = "direct"
+answer = "{val_debt}"
+unit = {{ en = "dollars", es = "dólares" }}
+given = {{ owed = "{val_owed}" }}
+check = '0 - given.owed'
+trap = 'given.owed'
+text = {{ en = "Sam owes {{given.owed}} dollars.", es = "Sam debe {{given.owed}} dólares." }}
+work = {{ en = "Work it out.", es = "Resuélvelo." }}
+hints = {{ en = ["Debt is negative.", "Check the sign.", "Write the negative value."], es = ["La deuda es negativa.", "Revisa el signo.", "Escribe el valor negativo."] }}
+solution = {{ en = ["The answer is {{}}."], es = ["La respuesta es {{}}."] }}
+
+[[problem]]
+id = "cold"
+level = "practice"
+form = "direct"
+answer = "{val_cold}"
+unit = {{ en = "°C", es = "°C" }}
+given = {{ below = "{val_below}" }}
+check = '0 - given.below'
+trap = 'given.below'
+text = {{ en = "It is {{given.below}} degrees Celsius below zero.", es = "Está {{given.below}} grados Celsius bajo cero." }}
+work = {{ en = "Work it out.", es = "Resuélvelo." }}
+hints = {{ en = ["Below zero is negative.", "Check the sign.", "Keep the decimal."], es = ["Bajo cero es negativo.", "Revisa el signo.", "Conserva el decimal."] }}
+solution = {{ en = ["The answer is {{}}."], es = ["La respuesta es {{}}."] }}
+
+[[problem]]
+id = "road"
+level = "practice"
+form = "missing"
+answer = "{val_road}"
+unit = {{ en = "km", es = "km" }}
+given = {{ a = "{val_a}", b = "{val_b}" }}
+check = 'given.a + given.b'
+trap = 'given.a - given.b'
+text = {{ en = "A path is {{given.a}} km and {{given.b}} km.", es = "Un camino mide {{given.a}} km y {{given.b}} km." }}
+work = {{ en = "Work it out.", es = "Resuélvelo." }}
+hints = {{ en = ["Add both parts.", "Line up the decimal.", "Combine carefully."], es = ["Suma ambas partes.", "Alinea la coma decimal.", "Combina con cuidado."] }}
+solution = {{ en = ["The answer is {{}}."], es = ["La respuesta es {{}}."] }}
+
+[[problem]]
+id = "flour"
+level = "practice"
+form = "pattern"
+answer = "1250"
+unit = {{ en = "g", es = "g" }}
+given = {{ bags = 5, each = 250 }}
+check = 'given.bags * given.each'
+trap = 'given.bags + given.each'
+text = {{ en = "{{given.bags}} bags of {{given.each}} g.", es = "{{given.bags}} bolsas de {{given.each}} g." }}
+work = {{ en = "Work it out.", es = "Resuélvelo." }}
+hints = {{ en = ["Multiply.", "Five times 250.", "Check the zeros."], es = ["Multiplica.", "Cinco por 250.", "Revisa los ceros."] }}
+solution = {{ en = ["The answer is {{}}."], es = ["La respuesta es {{}}."] }}
+
+[[problem]]
+id = "juice"
+level = "practice"
+form = "missing"
+answer = "350"
+unit = {{ en = "mL", es = "mL" }}
+given = {{ a = 200, b = 150 }}
+check = 'given.a + given.b'
+trap = 'given.a - given.b'
+text = {{ en = "{{given.a}} mL and {{given.b}} mL.", es = "{{given.a}} mL y {{given.b}} mL." }}
+work = {{ en = "Work it out.", es = "Resuélvelo." }}
+hints = {{ en = ["Add them.", "200 + 150.", "Keep mL."], es = ["Súmalos.", "200 + 150.", "Conserva mL."] }}
+solution = {{ en = ["The answer is {{}}."], es = ["La respuesta es {{}}."] }}
+""", encoding="utf-8")
+        return path
+
+    # 1. en_first: in-memory preservation across language switch + explicit format picker in EN + ES + bilingual glance
+    en_pack = make_pack(["en", "es"], tmp_path / "en_first.toml")
+    en_page = build_page.build(en_pack, students=True, on_screen=True, lang="both")
+    en_probe = """<script>
+    (async () => {
+      if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
+      const box = id => document.querySelector('.on-screen[data-item="' + id + '"]');
+      const snap = id => {
+        const b = box(id);
+        return {
+          val: b.querySelector('input').value,
+          right: b.dataset.right || "",
+          said: b.querySelector('.said').textContent,
+          tries: b.dataset.tries || "0",
+          hints: [...b.querySelectorAll('.hints-shown p')].map(p => p.textContent),
+        };
+      };
+      const bar = () => {
+        const el = document.querySelector('.kit-number-format');
+        return el ? {
+          active: el.dataset.activeFormat || "",
+          text: el.textContent,
+          buttons: [...el.querySelectorAll('button')].map(b => [b.dataset.numberLang, b.getAttribute('aria-pressed'), b.textContent]),
+        } : null;
+      };
+      const type = (id, v) => { const i = box(id).querySelector('input'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+      const check = id => box(id).querySelector('.check-typed').click();
+
+      const openBar = bar();
+      // Switch to Spanish single-language view
+      document.querySelector('button[data-lang="es"]').click();
+      const esBar = bar();
+      type('debt', '-1250,5 dólares'); check('debt');
+      type('road', '2.750 km'); check('road'); check('road');
+      type('flour', '1.250 g'); // typed only, not checked
+      const esBefore = { debt: snap('debt'), road: snap('road'), flour: snap('flour') };
+
+      // Switch to English: ALL typed work, tries, and earned hints preserved; foreign text shows notice and never penalizes
+      document.querySelector('button[data-lang="en"]').click();
+      const enBar = bar();
+      const enAfterSwitch = { debt: snap('debt'), road: snap('road'), flour: snap('flour') };
+      check('debt'); const debtEnUnchanged = snap('debt');
+      check('flour'); const flourEnUnchanged = snap('flour');
+      type('flour', '1.250 g'); check('flour'); const flourEnDot = snap('flour').right;
+      type('flour', '1,250 g'); check('flour'); const flourEnComma = snap('flour').right;
+
+      // Switch to EN + ES (both): retains work + stays on English format, then explicitly switch format to Spanish
+      document.querySelector('button[data-lang="both"]').click();
+      const bothEnBar = bar();
+      const bothPrompts = document.querySelectorAll('.kit-sheet p.text, .kit-sheet .cols').length > 0;
+      document.querySelector('.kit-number-format button[data-number-lang="es"]').click();
+      const bothEsBar = bar();
+      const afterFmtSwitch = { debt: snap('debt'), road: snap('road'), flour: snap('flour') };
+      check('flour'); const flourEsUnchanged = snap('flour');
+      // Check ambiguous separators and Spanish decimal under explicit Spanish format in EN + ES mode
+      type('cold', '-3,5°C'); check('cold'); const coldEs = snap('cold').right;
+      type('flour', '1,250 g'); check('flour'); const flourEsComma = snap('flour').right;
+      type('flour', '1.250 g'); check('flour'); const flourEsDot = snap('flour').right;
+      type('road', '2.750 km'); check('road'); const roadEsDot = snap('road').right;
+      type('debt', '-1250,5 dólares'); check('debt'); const debtEs = snap('debt').right;
+
+      document.documentElement.dataset.probe = JSON.stringify({
+        openBar, esBar, esBefore, enBar, enAfterSwitch, debtEnUnchanged, flourEnUnchanged,
+        flourEnDot, flourEnComma,
+        bothEnBar, bothPrompts, bothEsBar, afterFmtSwitch, flourEsUnchanged,
+        coldEs, flourEsComma, flourEsDot, roadEsDot, debtEs,
+      });
+    })();
+    </script>"""
+    en_notice = "Written in Español. Edit this answer or switch back to Español to check it."
+    es_notice = "Escrito en English. Edita esta respuesta o vuelve a English para comprobarla."
+    en_file = tmp_path / "en-first.html"
+    en_file.write_text(en_page.replace("</body>", en_probe + "</body>"), encoding="utf-8")
+    attrs, errors, dom = open_page(en_file.as_uri() + "#worksheet")
+    assert not errors and attrs.get("checks") == "ok", (errors, attrs)
+    d = read_probe(dom, "en_first", attrs, errors)
+    assert d["openBar"]["active"] == "en" and [b[0] for b in d["openBar"]["buttons"]] == ["en", "es"], d["openBar"]
+    assert d["esBar"]["active"] == "es" and d["esBar"]["buttons"] == [], d["esBar"]
+    assert d["esBefore"]["debt"]["right"] == "yes" and d["esBefore"]["road"]["tries"] == "2" and len(d["esBefore"]["road"]["hints"]) == 2, d["esBefore"]
+    assert d["enBar"]["active"] == "en" and "1,234.5" in d["enBar"]["text"], d["enBar"]
+    assert d["enAfterSwitch"]["debt"] == {"val": "-1250,5 dólares", "right": "", "said": en_notice, "tries": "0", "hints": []}, d["enAfterSwitch"]
+    assert d["enAfterSwitch"]["road"]["val"] == "2.750 km" and d["enAfterSwitch"]["road"]["right"] == "" and d["enAfterSwitch"]["road"]["said"] == en_notice and d["enAfterSwitch"]["road"]["tries"] == "2" and len(d["enAfterSwitch"]["road"]["hints"]) == 2, d["enAfterSwitch"]
+    assert "Add both parts." in d["enAfterSwitch"]["road"]["hints"][0], d["enAfterSwitch"]["road"]["hints"]
+    assert d["enAfterSwitch"]["flour"] == {"val": "1.250 g", "right": "", "said": en_notice, "tries": "0", "hints": []}, d["enAfterSwitch"]
+    assert d["debtEnUnchanged"] == {"val": "-1250,5 dólares", "right": "", "said": en_notice, "tries": "0", "hints": []}, d["debtEnUnchanged"]
+    assert d["flourEnUnchanged"] == {"val": "1.250 g", "right": "", "said": en_notice, "tries": "0", "hints": []}, d["flourEnUnchanged"]
+    assert d["flourEnDot"] == "no" and d["flourEnComma"] == "yes", d
+    assert d["bothEnBar"]["active"] == "en" and d["bothPrompts"] is True, d
+    assert d["bothEsBar"]["active"] == "es" and d["afterFmtSwitch"]["debt"] == {"val": "-1250,5 dólares", "right": "yes", "said": "¡Correcto!", "tries": "0", "hints": []}, d["afterFmtSwitch"]
+    assert d["afterFmtSwitch"]["flour"] == {"val": "1,250 g", "right": "", "said": es_notice, "tries": "1", "hints": []}, d["afterFmtSwitch"]
+    assert d["flourEsUnchanged"] == d["afterFmtSwitch"]["flour"], d["flourEsUnchanged"]
+    assert (d["coldEs"], d["flourEsComma"], d["flourEsDot"], d["roadEsDot"], d["debtEs"]) == ("yes", "no", "yes", "no", "yes"), d
+
+    # 2. Reversed pack order (es_first) opens in both mode with Spanish format active
+    es_pack = make_pack(["es", "en"], tmp_path / "es_first.toml")
+    es_page = build_page.build(es_pack, students=True, on_screen=True, lang="both")
+    es_probe = """<script>
+    (async () => {
+      if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
+      const box = id => document.querySelector('.on-screen[data-item="' + id + '"]');
+      const snap = id => {
+        const b = box(id);
+        return [b.querySelector('input').value, b.dataset.right || "", b.querySelector('.said').textContent, b.dataset.tries || "0"];
+      };
+      const type = (id, v) => { const i = box(id).querySelector('input'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+      const check = id => box(id).querySelector('.check-typed').click();
+      const openActive = document.querySelector('.kit-number-format').dataset.activeFormat;
+      const order = [...document.querySelectorAll('.kit-number-format button')].map(b => b.dataset.numberLang);
+      type('cold', '-3,5°C'); check('cold'); const coldEs = box('cold').dataset.right;
+      type('flour', '1,250 g'); check('flour'); const flourEsComma = box('flour').dataset.right;
+      document.querySelector('.kit-number-format button[data-number-lang="en"]').click();
+      const afterClear = [snap('cold'), snap('flour')];
+      check('flour'); const flourEnUnchanged = snap('flour');
+      type('flour', '1,250 g'); check('flour'); const flourEnComma = box('flour').dataset.right;
+      type('cold', '-3,5°C'); check('cold'); const coldEnComma = box('cold').dataset.right;
+      document.documentElement.dataset.probe = JSON.stringify({ openActive, order, coldEs, flourEsComma, afterClear, flourEnUnchanged, flourEnComma, coldEnComma });
+    })();
+    </script>"""
+    es_file = tmp_path / "es-first.html"
+    es_file.write_text(es_page.replace("</body>", es_probe + "</body>"), encoding="utf-8")
+    attrs_r, errors_r, dom_r = open_page(es_file.as_uri() + "#worksheet")
+    assert not errors_r and attrs_r.get("checks") == "ok", (errors_r, attrs_r)
+    r = read_probe(dom_r, "es_first", attrs_r, errors_r)
+    assert r == {
+        "openActive": "es", "order": ["es", "en"], "coldEs": "yes", "flourEsComma": "no",
+        "afterClear": [["-3,5°C", "", en_notice, "0"], ["1,250 g", "", en_notice, "1"]],
+        "flourEnUnchanged": ["1,250 g", "", en_notice, "1"],
+        "flourEnComma": "yes", "coldEnComma": "no",
+    }, r
+
+    # 3. Teacher key glance in both orders + single-language controls
+    for pack, mode, expected in (
+        (en_pack, "both", ("-1250.5 dollars / -1250,5 dólares", "-3.5°C / -3,5°C", "350 mL")),
+        (es_pack, "both", ("-1250,5 dólares / -1250.5 dollars", "-3,5°C / -3.5°C", "350 mL")),
+        (en_pack, "en", ("-1250.5 dollars", "-3.5°C", "350 mL")),
+        (en_pack, "es", ("-1250,5 dólares", "-3,5°C", "350 mL")),
+    ):
+        kp = build_page.build(pack, lang=mode)
+        kf = tmp_path / f"key-{pack.stem}-{mode}.html"
+        kf.write_text(kp, encoding="utf-8")
+        ka, ke, kdom = open_page(kf.as_uri() + "#key")
+        assert not ke and ka.get("checks") == "ok", (pack.stem, mode, ke, ka)
+        glance = re.sub(r"\s+", " ", printed(kdom.split('class="glance"')[1].split("</section>")[0]))
+        for part in expected:
+            assert part in glance, (pack.stem, mode, part, glance)
+        if mode != "both":
+            assert "/" not in glance, (pack.stem, mode, glance)
+
+    # 4. Negative controls: single-language and identical-format bilingual packs render NO format bar
+    for ctrl_path in (ROOT / "tests/fixtures/k8/MA.6.NSO.1.2.toml", ROOT / "tests/fixtures/ma7_linear.toml"):
+        cp = build_page.build(ctrl_path, students=True, on_screen=True)
+        cf = tmp_path / f"ctrl-{ctrl_path.stem}.html"
+        cf.write_text(cp.replace("</body>", '<script>document.documentElement.dataset.hasbar=String(!!document.querySelector(".kit-number-format"));</script></body>'), encoding="utf-8")
+        ca, ce, cdom = open_page(cf.as_uri() + "#worksheet")
+        assert not ce and ca.get("checks") == "ok", (ctrl_path.stem, ce, ca)
+        assert 'data-hasbar="false"' in cdom, ctrl_path.stem
+
+    # 5. R2/R4 real several_es_pack.toml: ES word answers never penalize across EN or EN + ES switches
+    sev_page = build_page.build(ROOT / "tests/fixtures/several_es_pack.toml", students=True, on_screen=True)
+    sev_probe = """<script>
+    (async () => {
+      if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
+      const ids = ["day", "parity", "greater", "pencils"];
+      const box = id => document.querySelector('.on-screen[data-item="' + id + '"]');
+      const snapAll = () => Object.fromEntries(ids.map(id => {
+        const b = box(id);
+        return [id, {
+          val: b.querySelector('input').value,
+          right: b.dataset.right || "",
+          said: b.querySelector('.said').textContent,
+          tries: b.dataset.tries || "0",
+          hints: b.querySelectorAll('.hints-shown p').length,
+        }];
+      }));
+      const type = (id, v) => { const i = box(id).querySelector('input'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+      const checkAll = () => ids.forEach(id => box(id).querySelector('.check-typed').click());
+
+      document.querySelector('button[data-lang="es"]').click();
+      type("day", "viernes"); type("parity", "impar"); type("greater", "sí"); type("pencils", "36 lápices");
+      checkAll();
+      const esRight = snapAll();
+
+      document.querySelector('button[data-lang="en"]').click();
+      const enAfter = snapAll();
+      checkAll();
+      const enRecheck = snapAll();
+
+      document.querySelector('button[data-lang="both"]').click();
+      checkAll();
+      const bothRecheck = snapAll();
+
+      document.querySelector('button[data-lang="es"]').click();
+      const esBack = snapAll();
+      checkAll();
+      const esBackRecheck = snapAll();
+
+      document.querySelector('button[data-lang="en"]').click();
+      type("day", "Friday"); type("parity", "odd"); type("greater", "yes"); type("pencils", "36 pencils");
+      checkAll();
+      const enEdited = snapAll();
+
+      document.documentElement.dataset.probe = JSON.stringify({ esRight, enAfter, enRecheck, bothRecheck, esBack, esBackRecheck, enEdited });
+    })();
+    </script>"""
+    sev_file = tmp_path / "several-es.html"
+    sev_file.write_text(sev_page.replace("</body>", sev_probe + "</body>"), encoding="utf-8")
+    sa, se, sdom = open_page(sev_file.as_uri() + "#worksheet")
+    assert not se and sa.get("checks") == "ok", (se, sa)
+    sv = read_probe(sdom, "several_es", sa, se)
+    es_vals = {"day": "viernes", "parity": "impar", "greater": "sí", "pencils": "36 lápices"}
+    for id_, val in es_vals.items():
+        assert sv["esRight"][id_]["right"] == "yes" and sv["esRight"][id_]["tries"] == "0" and sv["esRight"][id_]["hints"] == 0, (id_, sv["esRight"])
+        for stage in ("enAfter", "enRecheck", "bothRecheck"):
+            assert sv[stage][id_] == {"val": val, "right": "", "said": en_notice, "tries": "0", "hints": 0}, (stage, id_, sv[stage][id_])
+        for stage in ("esBack", "esBackRecheck"):
+            assert sv[stage][id_]["val"] == val and sv[stage][id_]["right"] == "yes" and sv[stage][id_]["said"] == "¡Correcto!" and sv[stage][id_]["tries"] == "0" and sv[stage][id_]["hints"] == 0, (stage, id_, sv[stage][id_])
+        assert sv["enEdited"][id_]["right"] == "yes" and sv["enEdited"][id_]["tries"] == "0", (id_, sv["enEdited"][id_])
+
+    # 6. R3 decimal comma 1,5: ES right -> EN notice (no reinterpretation, no try) -> back to ES right -> EN edit right
+    dec_pack = tmp_path / "dec_r3.toml"
+    dec_pack.write_text("""format_version = 2
+checker = "dsl"
+langs = ["en", "es"]
+grade = 6
+example = false
+
+[cite]
+"us-fl.best-math-2025" = ["MA.6.NSO.1.2"]
+
+[title]
+en = "Decimal switch"
+es = "Cambio decimal"
+
+[numbers.es]
+decimal = ","
+
+[[problem]]
+id = "dec"
+level = "practice"
+form = "direct"
+answer = "1.5"
+given = { a = 3, b = 2 }
+check = 'given.a / given.b'
+trap = 'given.a * given.b'
+text = { en = "Divide {given.a} by {given.b}.", es = "Divide {given.a} entre {given.b}." }
+work = { en = "Write as a decimal.", es = "Escribe como decimal." }
+hints = { en = ["Half of 3.", "Between 1 and 2.", "One and a half."], es = ["La mitad de 3.", "Entre 1 y 2.", "Uno y medio."] }
+solution = { en = ["The quotient is {}."], es = ["El cociente es {}."] }
+""", encoding="utf-8")
+    dec_page = build_page.build(dec_pack, students=True, on_screen=True)
+    dec_probe = """<script>
+    (async () => {
+      if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
+      const b = () => document.querySelector('.on-screen[data-item="dec"]');
+      const snap = () => ({
+        val: b().querySelector('input').value,
+        right: b().dataset.right || "",
+        said: b().querySelector('.said').textContent,
+        tries: b().dataset.tries || "0",
+        hints: b().querySelectorAll('.hints-shown p').length,
+      });
+      const type = v => { const i = b().querySelector('input'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+      const check = () => b().querySelector('.check-typed').click();
+
+      document.querySelector('button[data-lang="es"]').click();
+      type("1,5"); check(); const esRight = snap();
+      document.querySelector('button[data-lang="en"]').click();
+      const enAfter = snap();
+      check(); const enRecheck = snap();
+      document.querySelector('button[data-lang="es"]').click();
+      const esBack = snap();
+      check(); const esBackRecheck = snap();
+      document.querySelector('button[data-lang="en"]').click();
+      type("1.5"); check(); const enEdited = snap();
+
+      document.documentElement.dataset.probe = JSON.stringify({ esRight, enAfter, enRecheck, esBack, esBackRecheck, enEdited });
+    })();
+    </script>"""
+    dec_file = tmp_path / "dec-r3.html"
+    dec_file.write_text(dec_page.replace("</body>", dec_probe + "</body>"), encoding="utf-8")
+    da, de, ddom = open_page(dec_file.as_uri() + "#worksheet")
+    assert not de and da.get("checks") == "ok", (de, da)
+    dc = read_probe(ddom, "dec_r3", da, de)
+    assert dc["esRight"]["right"] == "yes" and dc["esRight"]["tries"] == "0" and dc["esRight"]["hints"] == 0, dc
+    assert dc["enAfter"] == {"val": "1,5", "right": "", "said": en_notice, "tries": "0", "hints": 0}, dc
+    assert dc["enRecheck"] == {"val": "1,5", "right": "", "said": en_notice, "tries": "0", "hints": 0}, dc
+    assert dc["esBack"]["val"] == "1,5" and dc["esBack"]["right"] == "yes" and dc["esBack"]["said"] == "¡Correcto!" and dc["esBack"]["tries"] == "0" and dc["esBack"]["hints"] == 0, dc
+    assert dc["esBackRecheck"]["val"] == "1,5" and dc["esBackRecheck"]["right"] == "yes" and dc["esBackRecheck"]["tries"] == "0" and dc["esBackRecheck"]["hints"] == 0, dc
+    assert dc["enEdited"]["right"] == "yes" and dc["enEdited"]["tries"] == "0", dc
+
+    # 7. Decimal-comma list switch protection (mirrors ribbon 1,25; 3,75 & steps 12.500)
+    list_pack = tmp_path / "list_es_en.toml"
+    list_pack.write_text("""format_version = 2
+checker = "dsl"
+langs = ["es", "en"]
+default_lang = "both"
+grade = 5
+example = false
+
+[cite]
+"us-fl.best-math-2025" = ["MA.5.NSO.2.3", "MA.4.M.2.2"]
+
+[title]
+en = "Decimal lists in two languages"
+es = "Listas decimales en dos idiomas"
+
+[numbers.es]
+decimal = ","
+
+[[problem]]
+id = "ribbon"
+level = "stretch"
+form = "cases"
+answer = "1,25; 3,75"
+check = '[given.ribbon / 4, given.ribbon * 3 / 4]'
+[problem.given]
+ribbon = 5
+[problem.text]
+en = "A ribbon is {given.ribbon} meters long and is cut into two pieces (1/4 and 3/4)."
+es = "Una cinta de {given.ribbon} metros se corta en dos trozos (1/4 y 3/4)."
+[problem.work]
+en = "Divide into quarters."
+es = "Divide en cuartos."
+[problem.hints]
+en = ["Find 1/4 of 5.", "Divide 5 by 4.", "Multiply by 3."]
+es = ["Halla 1/4 de 5.", "Divide 5 entre 4.", "Multiplica por 3."]
+[problem.solution]
+en = ["Pieces: {} meters."]
+es = ["Trozos: {} metros."]
+
+[[problem]]
+id = "steps"
+level = "practice"
+form = "direct"
+answer = "12.500"
+unit = { en = { one = "step", other = "steps" }, es = { one = "paso", other = "pasos" } }
+check = 'given.daily * 5'
+trap = 'given.daily + 5'
+[problem.given]
+daily = "2.500"
+[problem.text]
+en = "Ana walks {given.daily} steps each day for 5 days."
+es = "Ana da {given.daily} pasos cada día durante 5 días."
+[problem.work]
+en = "Multiply."
+es = "Multiplica."
+[problem.hints]
+en = ["5 groups.", "Multiply by 5.", "Check zeros."]
+es = ["5 grupos.", "Multiplica por 5.", "Revisa ceros."]
+[problem.solution]
+en = ["Total: {} steps."]
+es = ["Total: {} pasos."]
+""", encoding="utf-8")
+    list_page = build_page.build(list_pack, students=True, on_screen=True, lang="both")
+    list_probe = """<script>
+    (async () => {
+      if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
+      const box = id => document.querySelector('.on-screen[data-item="' + id + '"]');
+      const snap = id => {
+        const b = box(id);
+        return { val: b.querySelector('input').value, right: b.dataset.right || "", said: b.querySelector('.said').textContent, tries: b.dataset.tries || "0", hints: b.querySelectorAll('.hints-shown p').length };
+      };
+      const type = (id, v) => { const i = box(id).querySelector('input'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+      const check = id => box(id).querySelector('.check-typed').click();
+      type("ribbon", "1,25; 3,75"); check("ribbon");
+      type("steps", "12.500 pasos"); check("steps");
+      const esRight = { ribbon: snap("ribbon"), steps: snap("steps") };
+      document.querySelector('button[data-lang="en"]').click();
+      check("ribbon"); check("steps");
+      const enRecheck = { ribbon: snap("ribbon"), steps: snap("steps") };
+      document.querySelector('button[data-lang="es"]').click();
+      const esBack = { ribbon: snap("ribbon"), steps: snap("steps") };
+      document.querySelector('button[data-lang="en"]').click();
+      type("ribbon", "1.25, 3.75"); check("ribbon");
+      type("steps", "12,500 steps"); check("steps");
+      const enEdited = { ribbon: snap("ribbon"), steps: snap("steps") };
+      document.documentElement.dataset.probe = JSON.stringify({ esRight, enRecheck, esBack, enEdited });
+    })();
+    </script>"""
+    list_file = tmp_path / "list-es-en.html"
+    list_file.write_text(list_page.replace("</body>", list_probe + "</body>"), encoding="utf-8")
+    la, le, ldom = open_page(list_file.as_uri() + "#worksheet")
+    assert not le and la.get("checks") == "ok", (le, la)
+    lv = read_probe(ldom, "list_es_en", la, le)
+    for id_, val in (("ribbon", "1,25; 3,75"), ("steps", "12.500 pasos")):
+        assert lv["esRight"][id_]["right"] == "yes" and lv["esRight"][id_]["tries"] == "0", (id_, lv)
+        assert lv["enRecheck"][id_] == {"val": val, "right": "", "said": en_notice, "tries": "0", "hints": 0}, (id_, lv)
+        assert lv["esBack"][id_]["right"] == "yes" and lv["esBack"][id_]["said"] == "¡Correcto!" and lv["esBack"][id_]["tries"] == "0", (id_, lv)
+        assert lv["enEdited"][id_]["right"] == "yes" and lv["enEdited"][id_]["tries"] == "0", (id_, lv)
+
+    # 8. Linear decimal comma in browser + composite per-input switch protection (select toggle & partial edit)
+    comma_pack = tmp_path / "comma.toml"
+    comma_pack.write_text("""format_version = 2
+checker = "dsl"
+example = false
+grade = 7
+langs = ["en", "es"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.7.AR.2.1", "MA.7.AR.2.2"]
+
+[title]
+en = "Decimals in a linear problem"
+es = "Decimales en un problema lineal"
+
+[numbers.es]
+decimal = ","
+
+[[problem]]
+id = "dec"
+level = "practice"
+form = "direct"
+math = { operation = "isolate", statement = "2x<=-2.5", graph = true }
+
+[[problem]]
+id = "model"
+level = "stretch"
+form = "compare"
+math = { operation = "isolate", statement = "1.5x+2=5", prompt = "words" }
+""", encoding="utf-8")
+    comma_page = build_page.build(comma_pack, students=True, on_screen=True)
+    comma_probe = """<script>
+    (async () => {
+      try {
+        if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
+        const box = id => document.querySelector('.on-screen[data-item="' + id + '"]');
+        const setVal = (id, cls, v) => { const el = box(id).querySelector(cls); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+        const setSel = (id, cls, v) => { const el = box(id).querySelector(cls); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); };
+        const lineBounds = id => {
+          const svg = box(id).closest('.body').querySelector('svg.figure-line');
+          const pts = [...svg.querySelectorAll('text')]
+            .map(t => ({ x: Number(t.getAttribute('x')), v: Number(t.textContent.trim().replace(/[−–]/g, '-')) }))
+            .filter(p => Number.isFinite(p.x) && Number.isFinite(p.v))
+            .sort((a, b) => a.x - b.x);
+          return pts.length >= 2 ? [pts[0], pts[pts.length - 1]] : null;
+        };
+        const rayAt = id => {
+          const svg = box(id).closest('.body').querySelector('svg.figure-line');
+          const c = svg && svg.querySelector('.student-ray .end');
+          const ends = c && lineBounds(id);
+          if (!ends) return null;
+          const [lo, hi] = ends;
+          return Number((lo.v + (Number(c.getAttribute('cx')) - lo.x) / (hi.x - lo.x) * (hi.v - lo.v)).toFixed(4));
+        };
+        const snap = id => {
+          const b = box(id);
+          return { right: b.dataset.right || "", said: b.querySelector('.said').textContent, tries: b.dataset.tries || "0", ray: rayAt(id) };
+        };
+        // Part A: ES decimal comma directly in solution, endpoint, and model
+        document.querySelector('button[data-lang="es"]').click();
+        const bounds = (lineBounds("dec") || []).map(p => p.v);
+        setVal("dec", ".typed-answer", "x<=-1,25");
+        setVal("dec", ".typed-at", "-1,25");
+        setSel("dec", ".typed-direction", "left");
+        setSel("dec", ".typed-dot", "closed");
+        box("dec").querySelector(".check-typed").click();
+        const esDecRight = snap("dec");
+        setVal("dec", ".typed-answer", "x<=-1.250");
+        box("dec").querySelector(".check-typed").click();
+        const esDecDotWrong = snap("dec");
+        setVal("model", ".typed-model", "1,5x+2=5");
+        setVal("model", ".typed-answer", "x=2,0");
+        box("model").querySelector(".check-typed").click();
+        const esModelRight = snap("model");
+
+        // Part B: EN x<=-5/4 with endpoint -1.250 -> switch to ES -> toggle direction -> edit ONLY solution
+        document.querySelector('button[data-lang="en"]').click();
+        setVal("dec", ".typed-answer", "x<=-5/4");
+        setVal("dec", ".typed-at", "-1.250");
+        setSel("dec", ".typed-direction", "left");
+        setSel("dec", ".typed-dot", "closed");
+        box("dec").querySelector(".check-typed").click();
+        const enStart = snap("dec");
+        document.querySelector('button[data-lang="es"]').click();
+        const esSwitched = snap("dec");
+        setSel("dec", ".typed-direction", "right");
+        setSel("dec", ".typed-direction", "left");
+        box("dec").querySelector(".check-typed").click();
+        const afterToggle = snap("dec");
+        // Partial edit: change ONLY solution, leaving EN -1.250 endpoint untouched
+        setVal("dec", ".typed-answer", "x<=-1,25");
+        box("dec").querySelector(".check-typed").click();
+        const afterPartialEdit = snap("dec");
+        // Now edit endpoint to ES -1,25 and check
+        setVal("dec", ".typed-at", "-1,25");
+        box("dec").querySelector(".check-typed").click();
+        const afterBothEdited = snap("dec");
+        // Switch back to EN briefly to confirm no stale Right! after earlier direction toggle
+        document.querySelector('button[data-lang="en"]').click();
+        const enEndNoStale = snap("dec");
+
+        document.documentElement.dataset.probe = JSON.stringify({
+          bounds, esDecRight, esDecDotWrong, esModelRight,
+          enStart, esSwitched, afterToggle, afterPartialEdit, afterBothEdited, enEndNoStale,
+        });
+      } catch (err) {
+        document.documentElement.dataset.probeError = String(err && err.stack || err);
+      }
+    })();
+    </script>"""
+    comma_file = tmp_path / "comma.html"
+    comma_file.write_text(comma_page.replace("</body>", comma_probe + "</body>"), encoding="utf-8")
+    ca2, ce2, cdom2 = open_page(comma_file.as_uri() + "#worksheet")
+    assert not ce2 and ca2.get("checks") == "ok", (ce2, ca2)
+    cv = read_probe(cdom2, "comma", ca2, ce2)
+    assert cv["bounds"] == [-5, 2], cv
+    assert cv["esDecRight"]["right"] == "yes" and cv["esDecRight"]["ray"] == -1.25, cv
+    assert cv["esDecDotWrong"]["right"] == "no", cv
+    assert cv["esModelRight"]["right"] == "yes", cv
+    assert cv["enStart"]["right"] == "yes" and cv["enStart"]["ray"] == -1.25, cv
+    start_tries = cv["enStart"]["tries"]
+    assert cv["esSwitched"]["right"] == "" and cv["esSwitched"]["said"] == es_notice and cv["esSwitched"]["ray"] == -1.25, cv
+    assert cv["afterToggle"]["right"] == "" and cv["afterToggle"]["said"] == es_notice and cv["afterToggle"]["tries"] == start_tries and cv["afterToggle"]["ray"] == -1.25, cv
+    assert cv["afterPartialEdit"]["right"] == "" and cv["afterPartialEdit"]["said"] == es_notice and cv["afterPartialEdit"]["tries"] == start_tries and cv["afterPartialEdit"]["ray"] == -1.25, cv
+    assert cv["afterBothEdited"]["right"] == "yes" and cv["afterBothEdited"]["tries"] == start_tries and cv["afterBothEdited"]["ray"] == -1.25, cv
+    assert cv["enEndNoStale"]["right"] == "" and cv["enEndNoStale"]["said"] == en_notice, cv

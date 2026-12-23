@@ -1,0 +1,60 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.3.4"]
+
+[title]
+en = "Composition of functions and composite domains"
+
+[[problem]]
+id = "compose-algebraic"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+keep("c", 2 * 3 - 1)
+keep("d", 2 ^ 2)
+keep("m", 2 * 2 * 1)
+keep("e", 3 - 1 ^ 2)
+keep("fg2", 2 * (2 ^ 2 - 3) + 1)
+keep("gf2", (2 * 2 + 1) ^ 2 - 3)
+'''
+text = { en = 'Let \(f(x) = 2x + 1\) and \(g(x) = x^{ 2 } - 3\). Find (f∘g)(x) and (g∘f)(x) in simplified form, evaluate both at x = 2, and explain why the order of composition matters.' }
+work = { en = 'Substitute the inner function into the outer function for each order, simplify, then evaluate.' }
+hints = { en = ['(f∘g)(x) means f(g(x)), so substitute g(x) into f.', '(g∘f)(x) means g(f(x)), so substitute f(x) into g.', 'At x = 2, find g(2) first for f(g(2)), and f(2) first for g(f(2)).'] }
+look_for = { en = ['Finds (f∘g)(x) = \(2x^{ 2 } - {kept.c}\) and (g∘f)(x) = \({kept.d}x^{ 2 } + {kept.m}x - {kept.e}\).', 'Evaluates (f∘g)(2) = {kept.fg2} and (g∘f)(2) = {kept.gf2}.', 'Explains that composition is not commutative, so f(g(x)) and g(f(x)) generally give different functions and different values.'] }
+
+[[problem]]
+id = "compose-table"
+level = "stretch"
+form = "missing"
+open = true
+given = { x1 = 1, x2 = 2, x3 = 3, f1 = 2, f2 = 3, f3 = 4, g1 = 3, g2 = 1, g3 = 2 }
+figure = { table = [["x", "{given.x1}", "{given.x2}", "{given.x3}"], ["f(x)", "{given.f1}", "{given.f2}", "{given.f3}"], ["g(x)", "{given.g1}", "{given.g2}", "{given.g3}"]], headers = "left" }
+check = '''
+keep("fg", given.f3)
+keep("gf", given.g2)
+keep("f3", given.f3)
+keep("gf2", given.g3)
+'''
+text = { en = 'The table gives every value of functions f and g. Fill in the blanks: (f∘g)(1) = \(\square\) and (g∘f)(1) = \(\square\). Explain the order of substitution in each. Then give the domain and range of g∘f.' }
+work = { en = 'Read the inner function value from the table, then use it as the input to the outer function.' }
+hints = { en = ['For (f∘g)(1), first find g(1). Then use that value as the input to f.', 'For (g∘f)(1), first find f(1). Then use that value as the input to g.', 'For the domain of g∘f, check whether each output of f is an input of g.'] }
+look_for = { en = ['Finds g(1) = 3 and then (f∘g)(1) = f(3) = {kept.fg}.', 'Finds f(1) = 2 and then (g∘f)(1) = g(2) = {kept.gf}, showing that the order changes the result.', 'Gives the domain of g∘f as 1 and 2, because f(3) = {kept.f3} is not an input of g.', 'Gives the range of g∘f as {kept.gf} and {kept.gf2}, the values of g(f(1)) and g(f(2)).'] }
+
+[[problem]]
+id = "domain-composite"
+level = "stretch"
+form = "mistake"
+open = true
+check = '''
+keep("low", 2 - 1)
+'''
+text = { en = 'A student composes \(f(x) = \sqrt{x - 2}\) and \(g(x) = x + 1\), writes (f∘g)(x) = \(\sqrt{x - 1}\), and says the domain is x ≥ 2. Explain the error, give the correct domain and range of f∘g, and check with a test value.' }
+work = { en = 'Find the expression for f(g(x)), require the radicand to be nonnegative, and test a boundary value.' }
+hints = { en = ['Substitute g(x) into f: \(f(g(x)) = \sqrt{(x + 1) - 2}\).', 'The radicand x - 1 must be nonnegative.', 'Test x = 1 and x = 0 in the composite expression.'] }
+look_for = { en = ['Explains that the student used the domain of f instead of requiring the output g(x) to be at least 2.', 'Finds the correct domain x ≥ {kept.low} and range y ≥ 0 for (f∘g)(x) = \(\sqrt{ x - 1 }\).', 'Checks with values such as x = 1, which gives 0 and is valid, and x = 0, which is not in the domain.'] }

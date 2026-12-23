@@ -45,7 +45,7 @@ solution = { en = ['Between the first and last columns y changes by 10 and x cha
 [[problem]]
 id = "candle"
 level = "practice"
-form = "backwards"
+form = "direct"
 answer = "-2"
 given = { t1 = 0, h1 = 20, t2 = 3, h2 = 14 }
 check = 'slope(Point(given.t1, given.h1), Point(given.t2, given.h2))'
@@ -60,7 +60,7 @@ solution = { en = ['The height changes by -6 cm in 3 hours, so the slope is {} c
 [[problem]]
 id = "horizontal"
 level = "stretch"
-form = "compare"
+form = "direct"
 answer = "0"
 given = { x1 = 1, y1 = 4, x2 = 5, y2 = 4 }
 check = 'slope(Point(given.x1, given.y1), Point(given.x2, given.y2))'

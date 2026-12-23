@@ -12,7 +12,7 @@ node src/math_engine.mjs teach '3x+2=5'
 2. Divide both sides by 3. Dividing by the same nonzero number preserves equality. Now `x = 1`.
 3. Check by substitution. `3(1) + 2 = 5`. Both transformations are reversible, so no other solution was lost.
 
-The calculation alone takes one DSL call, `isolate("3x+2=5")`. For the full lesson, give the engine the original assignment. Supply the requested benchmark if a particular one must be met. For example, the following standalone items file generates questions in both languages.
+The calculation alone takes one DSL call, `isolate("3x+2=5")`. For the full lesson, give the engine the original assignment. To cite the standard a lesson works to, put it in the pack’s `[cite]` table; a standalone items file cites nothing, and `math.benchmark` from format version 1 is refused. For example, the following standalone items file generates questions in both languages.
 
 ```toml
 checker = "dsl"
@@ -20,14 +20,14 @@ langs = ["en", "es"]
 
 [[item]]
 id = "total"
-math = { operation = "isolate", statement = "24=3(t+2)", prompt = "tickets", benchmark = "MA.7.AR.2.2" }
+math = { operation = "isolate", statement = "24=3(t+2)", prompt = "tickets" }
 
 [[item]]
 id = "order"
-math = { operation = "isolate", statement = "5/6<=-2/3*x", prompt = "words", graph = true, benchmark = "MA.7.AR.2.1" }
+math = { operation = "isolate", statement = "5/6<=-2/3*x", prompt = "words", graph = true }
 ```
 
-Run `node src/check_answers.mjs --items items.toml`. The [eleven-problem pack](../tests/fixtures/ma7_linear.toml) uses the same shorthand under `[[problem]]` with an ID, level and form. The [pack format](../reference/pack-format.md#generate-a-checked-equation-or-inequality-lesson) includes a proposed route.
+Run `node src/check_answers.mjs --items items.toml`. The [eleven-problem pack](../tests/fixtures/ma7_linear.toml) uses the same shorthand under `[[problem]]` with an ID, level and form. The [pack format](../reference/pack-format.md#generate-a-checked-algebra-lesson) includes a proposed route.
 
 ## What belongs to the model and the engine
 

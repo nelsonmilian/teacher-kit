@@ -23,7 +23,7 @@ trap = 'given.p - given.a'
 text = { en = "A model boat has a triangular sail with sides of {given.a} cm, {given.b} cm and {given.c} cm. The real boat's sail is the same shape, with matching sides of {given.p} cm, {given.q} cm and {given.r} cm. What is the scale factor from the model's sail to the real sail?" }
 work = { en = "Divide a side of the real sail by the matching side of the model's sail." }
 hints = { en = ["Match the sides in order: shortest with shortest.", "A scale factor multiplies. What do you multiply 5 by to get 200?", "Check that the other two pairs of sides give the same factor."] }
-solution = { en = ['\\(200 \\div 5\\), \\(480 \\div 12\\) and \\(520 \\div 13\\) all give the same number.', "The scale factor is {}."] }
+solution = { en = ['\(200 \div 5\), \(480 \div 12\) and \(520 \div 13\) all give the same number.', "The scale factor is {}."] }
 
 # Dimensions from a scale factor, then the area.
 [[problem]]
@@ -39,7 +39,7 @@ text = { en = "A photo is {given.w} in by {given.h} in. It is enlarged with a sc
 unit = { en = "sq in" }
 work = { en = "Find the new width and the new height first, then the area." }
 hints = { en = ["A scale factor multiplies every length.", "Multiply the width and the height by the scale factor.", "Find the area from the new width and height."] }
-solution = { en = ['The new photo is \\(6 \\times \\frac{5}{2} = 15\\) in by \\(4 \\times \\frac{5}{2} = 10\\) in.', "Its area is {} square inches."] }
+solution = { en = ['The new photo is \(6 \times \frac{5}{2} = 15\) in by \(4 \times \frac{5}{2} = 10\) in.', "Its area is {} square inches."] }
 
 # Areas scale by k squared.
 [[problem]]
@@ -55,13 +55,13 @@ text = { en = "A rectangle is {given.w} cm by {given.h} cm. A similar rectangle 
 unit = { en = "times" }
 work = { en = "Find both areas and divide the new one by the old one. Compare the result with the scale factor." }
 hints = { en = ["Multiply both the length and the width by the scale factor.", "Find the new area from the new sides, and the old area from the old sides.", "Divide the new area by the old area."] }
-solution = { en = ['The new rectangle is \\(4 \\times 5 = 20\\) cm by \\(4 \\times 3 = 12\\) cm, so its area is 240 square centimeters and the old area is 15 square centimeters.', "The area of the new rectangle is {} times the old area."] }
+solution = { en = ['The new rectangle is \(4 \times 5 = 20\) cm by \(4 \times 3 = 12\) cm, so its area is 240 square centimeters and the old area is 15 square centimeters.', "The area of the new rectangle is {} times the old area."] }
 
 # Scale factor from the sides of two similar triangles.
 [[problem]]
 id = "triangles"
 level = "stretch"
-form = "backwards"
+form = "direct"
 answer = "3/2"
 show_as = "fraction"
 given = { a = 6, b = 8, c = 10, p = 9, q = 12, r = 15 }
@@ -103,7 +103,13 @@ level = "challenge"
 form = "cases"
 open = true
 figure = { plane = [[0, 12], [0, 9]], step = [1, 1] }
+check = '''
+keep("long", 24 / 2)
+keep("wide", 18 / 2)
+keep("room", 24 * 18)
+keep("drawing", (24 / 2) * (18 / 2))
+'''
 text = { en = "A room is 24 ft long and 18 ft wide. Make a scale drawing of the floor on the grid using 1 grid square for every 2 feet. Label the scale and the sides, and give the area of the real room and of your drawing." }
 work = { en = "Find the length of each side in grid squares, then draw and label the rectangle." }
-hints = { en = ["How many 2-foot lengths are in 24 feet?", "Do the same for 18 feet.", "Compare the two areas: how many times as large is the real room?"] }
-look_for = { en = ["Draws a rectangle whose sides, counted in grid squares, are half of the room's sides in feet, and labels the sides.", "States the scale factor between the drawing and the room, with the units.", "Gives the room's area and the drawing's area, and sees the room's area is the square of the length scale times the drawing's."] }
+hints = { en = ["How many 2-foot lengths are in 24 feet?", "Do the same for 18 feet.", "Area is length times width: in feet for the room, in grid squares for the drawing."] }
+look_for = { en = ["Draws a rectangle {kept.long} grid squares by {kept.wide} grid squares and labels its sides.", "Writes the scale with its units: 1 grid square for every 2 feet.", "Gives the area of the real room, {kept.room} square feet, and of the drawing, {kept.drawing} grid squares."] }

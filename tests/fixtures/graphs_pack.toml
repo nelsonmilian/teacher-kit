@@ -64,9 +64,9 @@ Equation(P("x^2 + y^2"), abs(at[0]) + abs(at[1]))
 figure = { plane = [[-6, 6], [-6, 6]], points = [[3, -4, "P"]] }
 key_figure = { plane = [[-6, 6], [-6, 6]], points = [[3, -4, "P"]], curves = [{ relation = "{}" }] }
 [problem.text]
-en = 'A circle has its centre at the origin and passes through the point P. Write its equation.'
+en = 'A circle has its center at the origin and passes through the point P. Write its equation.'
 [problem.hints]
-en = ["Every point of the circle is the same distance from the centre.", "How far is P from the origin? Square each number and add.", 'The equation is \(x^2 + y^2 = r^2\).']
+en = ["Every point of the circle is the same distance from the center.", "How far is P from the origin? Square each number and add.", 'The equation is \(x^2 + y^2 = r^2\).']
 [problem.solution]
 en = ['P is at (3, -4), so \(r^2 = 3^2 + (-4)^2 = 25\).', 'So \({}\).']
 [problem.work]

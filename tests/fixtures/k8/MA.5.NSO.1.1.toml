@@ -37,7 +37,7 @@ given = { n = "4.82", k = 1 }
 check = "expanded(given.n / 10 ^ given.k)"
 cross_check = "expanded(given.n * (1 / 10))"
 trap = "expanded(given.n / 10 ^ 2)"
-text = { en = 'Dee moves every digit of \({given.n}\) {given.k} place to the right and gets \(0.0482\). Write the number you get when each digit moves just {given.k} place to the right, in expanded form.' }
+text = { en = 'Dee moves every digit of \({given.n}\) 2 places to the right and gets \(0.0482\). Write the number you get when each digit moves just {given.k} place to the right, in expanded form.' }
 work = { en = "Say what each digit is worth now, and what Dee did instead." }
 hints = { en = ["Each digit is worth one tenth as much for every place it moves right.", "The 4 was worth 4 ones. What is it worth one place to the right?", "Compare Dee's number with 0.482."] }
 solution = { en = ["Each digit is worth one tenth as much, so the number is 0.482. Dee moved the digits two places.", "In expanded form it is {}."] }

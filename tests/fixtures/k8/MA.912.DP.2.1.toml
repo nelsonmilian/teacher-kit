@@ -1,0 +1,118 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.2.1"]
+
+[title]
+en = "Summarizing data and interpreting shape"
+
+# Find a mean.
+[[problem]]
+id = "mean-direct"
+level = "practice"
+form = "direct"
+answer = "8"
+given = { data = [2, 4, 6, 8, 20] }
+check = 'mean(given.data)'
+cross_check = 'sum(given.data) / len(given.data)'
+trap = 'Data(given.data).median()'
+text = { en = 'The data set is {given.data}. Find the mean.' }
+work = { en = 'Add all the values, then divide by how many values there are.' }
+hints = { en = ['Add the five values.', 'Divide the total by the number of values.', 'The total is 40 shared among 5 values.'] }
+solution = { en = ['The total is 40, shared among 5 values.', 'The mean is {}.'] }
+
+# Correct a median taken without ordering the data.
+[[problem]]
+id = "median-mistake"
+level = "practice"
+form = "mistake"
+answer = "10"
+given = { data = [12, 7, 9, 16, 6, 11] }
+check = 'Data(given.data).median()'
+cross_check = '(Data(given.data).sorted()[2] + Data(given.data).sorted()[3]) / 2'
+trap = '(given.data[2] + given.data[3]) / 2'
+text = { en = 'The data set is {given.data}. A student finds the median by averaging the two middle values in the order written and gets 12.5. Find the correct median.' }
+work = { en = 'Put the values in order first, then find the middle.' }
+hints = { en = ['The median must be found after the values are in order.', 'In order the list is 6, 7, 9, 11, 12, 16.', 'With six values, average the third and fourth values.'] }
+solution = { en = ['In order, the two middle values are 9 and 11.', 'The median is {}.'] }
+
+# Find a population standard deviation.
+[[problem]]
+id = "sd-missing"
+level = "practice"
+form = "missing"
+answer = "2"
+given = { data = [1, 1, 5, 5] }
+check = 'Data(given.data).sd("population")'
+cross_check = 'root(Data(given.data).variance("population"), 2)'
+trap = 'Data(given.data).variance("population")'
+text = { en = 'The data set is {given.data}. Fill in the blank with its population standard deviation: \(\square\).' }
+work = { en = 'Find the mean, find the mean of the squared deviations, then take the square root.' }
+hints = { en = ['The mean is 3.', 'The squared deviations are 4, 4, 4 and 4, and their mean is 4.', 'Take the square root of the variance 4.'] }
+solution = { en = ['The population variance is 4.', 'The population standard deviation is {}.'] }
+
+# Compare two interquartile ranges.
+[[problem]]
+id = "iqr-compare"
+level = "stretch"
+form = "compare"
+answer = "2"
+given = { a = [2, 4, 6, 8], b = [1, 4, 7, 10] }
+check = 'Data(given.b).iqr() - Data(given.a).iqr()'
+cross_check = '((given.b[2] + given.b[3]) / 2 - (given.b[0] + given.b[1]) / 2) - ((given.a[2] + given.a[3]) / 2 - (given.a[0] + given.a[1]) / 2)'
+trap = '(max(given.b) - min(given.b)) - (max(given.a) - min(given.a))'
+text = { en = 'Two data sets are A: {given.a} and B: {given.b}. How much larger is the interquartile range of B than the interquartile range of A?' }
+work = { en = 'Find each interquartile range using the medians of the halves, then subtract.' }
+hints = { en = ['Find the median of the lower half and the upper half of each set.', 'Set A has quartiles 3 and 7, so its interquartile range is 4.', 'Set B has quartiles 2.5 and 8.5, so its interquartile range is 6.'] }
+solution = { en = ['Set A has interquartile range 4 and set B has interquartile range 6.', 'The interquartile range of B is {} larger.'] }
+
+# A reader judges a description of the shape and a choice of measures.
+[[problem]]
+id = "interpret-shape"
+level = "stretch"
+form = "cases"
+open = true
+figure = { histogram = [4, 12, 6, 2, 2], edges = [0, 10, 20, 30, 40, 50], step = 2, axes = ["Value", "Frequency"] }
+text = { en = 'The histogram shows a data distribution. Describe its shape, including symmetry or skewness and any cluster or outlier, and explain which measure of center and variability you would choose.' }
+work = { en = 'Describe the overall shape, then match the choice of center and spread to that shape.' }
+hints = { en = ['Look at where the bars are tallest and which side has a tail.', 'A long tail on one side means the data are skewed.', 'When the data are skewed, the median and interquartile range summarize the middle better than the mean and range.'] }
+look_for = { en = ['Describes the distribution as skewed to the right, with most values in the lower intervals and a tail toward the higher values.', 'Notes the main cluster in the lower intervals and that no interval is empty, so no value stands apart.', 'Chooses the median and interquartile range and explains that they resist the pull of the tail.'] }
+
+# A reader judges why outliers change which measures fit.
+[[problem]]
+id = "choose-measures"
+level = "stretch"
+form = "cases"
+open = true
+given = { data = [4, 5, 5, 6, 6, 7, 7, 8, 19, 24] }
+check = '''
+keep("median", Data(given.data).median())
+keep("iqr", Data(given.data).iqr())
+keep("mean", Data(given.data).mean())
+'''
+text = { en = 'The data set is {given.data}. Describe the shape and explain why the median and interquartile range are better summaries than the mean and range for this data.' }
+work = { en = 'Identify outliers and skew, then explain how each measure is affected.' }
+hints = { en = ['Look at the two largest values compared with the rest.', 'The median is 6.5 and the interquartile range is 3.', 'The mean is pulled upward by the two large values, while the median and interquartile range are not.'] }
+look_for = { en = ['Describes the data as right-skewed with two high outliers.', 'Finds the median {kept.median} and interquartile range {kept.iqr}, and explains that these resist the outliers.', 'Finds the mean {kept.mean} and explains that the mean and range are pulled upward by the outliers, so the median and interquartile range describe a typical value and spread better.'] }
+
+# A reader judges a comparison of two classes.
+[[problem]]
+id = "model-compare"
+level = "challenge"
+form = "cases"
+open = true
+given = { a = [70, 72, 74, 76, 78], b = [58, 66, 74, 82, 90] }
+check = '''
+keep("mean_a", Data(given.a).mean())
+keep("mean_b", Data(given.b).mean())
+keep("iqr_a", Data(given.a).iqr())
+keep("iqr_b", Data(given.b).iqr())
+'''
+text = { en = 'Two classes have scores A: {given.a} and B: {given.b}. Compare their centers and spreads, and explain what each measure tells you about the two classes.' }
+work = { en = 'Find a measure of center and a measure of spread for each class, then compare them in context.' }
+hints = { en = ['Both classes have the same mean.', 'Find the interquartile range of each class.', 'The interquartile range shows how spread out the middle half of each class is.'] }
+look_for = { en = ['Finds both means as {kept.mean_a} and {kept.mean_b}, so the centers are equal.', 'Finds the interquartile ranges as {kept.iqr_a} and {kept.iqr_b}, and notes that class B has the larger spread.', 'Explains that the two classes have the same center but class B varies more, so comparing both center and spread gives a fuller comparison.'] }

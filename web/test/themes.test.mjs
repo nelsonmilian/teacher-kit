@@ -39,6 +39,8 @@ test("each theme brings its own picture and strip", () => {
     const theme = T.resolve(name);
     assert.ok(theme.emblem.startsWith("<svg") && theme.strip.includes('class="strip'), name);
   }
+  const classicStrip = T.resolve("classic").strip;
+  assert.ok(classicStrip.includes("strip-ruler") && !/\d/.test(classicStrip), "decorative ruler band has no false scale numbers");
 });
 test("the football strip is marked like a field", () => {
   const strip = T.resolve("football").strip;

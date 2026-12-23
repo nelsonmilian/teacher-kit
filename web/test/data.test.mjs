@@ -4,29 +4,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
-const Figures = require("../figures.js");
-const wasm = await loadMathEngineWasm();
+import { K, evalValue as value, runDrawnProblem as run, svgAll as all, svgTexts as texts } from "./helpers.mjs";
+const Figures = createRequire(import.meta.url)("../figures.js");
 
 const draw = (figure, answer) => Figures.draw(figure, null, ["en"], answer).html;
-const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-const all = (html, name, css) => [...html.matchAll(new RegExp("<" + name + "\\b[^>]*>", "g"))].map((m) => attrs(m[0]))
-  .filter((a) => css.split(" ").every((word) => (a.class || "").split(" ").includes(word)));
-const texts = (html) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 const named = (html) => /aria-label="([^"]*)"/.exec(html)[1];
 const SVG = /^<svg class="figure figure-\w+" viewBox="[-\d. ]+" width="[\d.]+in" role="img" aria-label="[^"]+">[\s\S]*<\/svg>$/;
-// One line of the language, reading a picture's values or a problem's givens: the value as the key prints it, or why
-// it is refused.
-const value = (code, figure, given) => { const out = wasm.evalDsl(code, { ...(figure ? { figure } : {}), ...(given ? { given } : {}) }); return out.ok ? out.formatted : "ERROR " + out.error; };
-function said(result) { return !result.ok ? result.notes.join(" ") : result.doubts.length ? "look: " + result.doubts.join(" ") : "ok"; }
-// A problem checked as a pack is: its answer by the math engine, and what its pictures draw beside it.
-function run(problem) {
-  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  return said(K.withDrawn(results, K.drawnChecks(pack, results))[0]);
-}
 const bars = (html, css) => all(html, "rect", css || "column").map((a) => [a.x, a.y, a.width, a.height].map(Number));
 
 /* ---------- tables ---------- */
@@ -49,25 +32,34 @@ test("a table can name its rows and its columns both, and one of many cells is d
 
 /* ---------- pictographs and spinners ---------- */
 
-test("a pictograph draws half, a quarter or three quarters of a picture for what is left over", () => {
-  const half = all(draw({ pictograph: [["red", 7], ["blue", 4]], each: 2, as: "star" }), "svg", "portion");
+test("a pictograph draws half, a quarter or three quarters of a picture for what is left over, over a pale outline", () => {
+  const halfHtml = draw({ pictograph: [["red", 7], ["blue", 4]], each: 2, as: "star" });
+  const half = all(halfHtml, "svg", "portion");
   assert.equal(half.length, 1);
+  assert.equal((halfHtml.match(/<g class="portion-ghost">/g) || []).length, 1);
   assert.deepEqual([half[0].width, half[0].height, half[0].overflow], ["12", "24", "hidden"]);
   assert.equal(half[0].viewBox, [half[0].x, half[0].y, "12", "24"].join(" "));
   // 10, 25 and 35 at 20 each: a half, one and a quarter, one and three quarters.
-  const parts = all(draw({ pictograph: [["Mon", 10], ["Tue", 25], ["Wed", 35]], each: 20, as: "apple" }), "svg", "portion");
+  const partsHtml = draw({ pictograph: [["Mon", 10], ["Tue", 25], ["Wed", 35]], each: 20, as: "apple" });
+  const parts = all(partsHtml, "svg", "portion");
+  assert.equal((partsHtml.match(/<g class="portion-ghost">/g) || []).length, 3);
   assert.deepEqual(parts.map((a) => a.width), ["12", "6", "18"]);
-  assert.equal(all(draw({ pictograph: [["red", 8], ["blue", 6]], each: 2 }), "svg", "portion").length, 0);
+  const wholeHtml = draw({ pictograph: [["red", 8], ["blue", 6]], each: 2 });
+  assert.equal(all(wholeHtml, "svg", "portion").length, 0);
+  assert.equal((wholeHtml.match(/<g class="portion-ghost">/g) || []).length, 0);
 });
 
 test("a spinner has up to 12 parts, and parts of the sizes given", () => {
   const twelve = draw({ spinner: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
   assert.equal(all(twelve, "path", "sector").length, 12);
   assert.deepEqual(texts(twelve), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]);
-  // Sizes of 3, 2 and 1: a half, a third and a sixth of the circle, from the top and clockwise.
-  const unequal = all(draw({ spinner: ["red", "blue", "green"], sizes: [3, 2, 1] }), "path", "sector");
+  // Sizes of 3, 2 and 1: a half, a third and a sixth of the circle, from the top and clockwise, with colour labels.
+  const unequalHtml = draw({ spinner: ["red", "blue", "green"], sizes: [3, 2, 1] });
+  const unequal = all(unequalHtml, "path", "sector");
   assert.deepEqual(unequal.map((a) => a.d), ["M0 0 L0 -80 A80 80 0 0 1 0 80 Z", "M0 0 L0 80 A80 80 0 0 1 -69.28 -40 Z", "M0 0 L-69.28 -40 A80 80 0 0 1 0 -80 Z"]);
   assert.deepEqual(unequal.map((a) => a.class), ["sector c-red", "sector c-blue", "sector c-green"]);
+  assert.deepEqual(texts(unequalHtml), ["red", "blue", "green"]);
+  assert.deepEqual(texts(Figures.draw({ spinner: ["red", "blue", "green"], sizes: [3, 2, 1] }, null, ["es"]).html), ["rojo", "azul", "verde"]);
   // A part of more than half the circle goes the long way round.
   assert.match(all(draw({ spinner: [1, 2], sizes: [3, 1] }), "path", "sector")[0].d, /A80 80 0 1 1 /);
   // Sizes that are not one for each part are left aside, and the parts are equal.

@@ -26,12 +26,21 @@
   // The page's one or two languages: the pack's, or the one or two the build picked from a pack in more. The page
   // opens in the first, or side by side if the builder asked for "both".
   var langs = page.langs;
-  var state = { tab: TABS.indexOf(asked) >= 0 ? asked : TABS[0], lang: page.opening };
+  var state = { tab: TABS.indexOf(asked) >= 0 ? asked : TABS[0], lang: page.opening, numberLang: page.opening === "both" ? langs[0] : page.opening };
   // A page built to answer on screen reads what is typed in web/onscreen.js, handed what it needs from here.
-  var onScreen = window.KitOnScreen ? window.KitOnScreen({ page: page, langs: langs, ui: ui, first: first, esc: esc, typesetIn: typesetIn }) : null;
+  var onScreen = window.KitOnScreen ? window.KitOnScreen({
+    page: page, langs: langs, ui: ui, first: first, esc: esc, typesetIn: typesetIn,
+    mode: function () { return state.lang; }, setNumberLang: setNumberLang
+  }) : null;
 
   // The page's own controls are in English or Spanish; the sheets are in the pack's languages.
-  function first() { return state.lang === "both" ? langs[0] : state.lang; }
+  function first() { return state.lang === "both" ? (page.formats ? state.numberLang : langs[0]) : state.lang; }
+  function setNumberLang(l) {
+    if (!page.formats || langs.indexOf(l) < 0 || state.numberLang === l) { return; }
+    state.numberLang = l;
+    root.lang = first();
+    if (onScreen && onScreen.formatChanged) { onScreen.formatChanged($("kit-worksheet")); }
+  }
   function ui(key) { return (page.ui[first()] || page.ui[langs[0]])[key]; }
   // What the build drew for the language, or the two side by side, the page shows now.
   function drawn() { return page.modes[state.lang]; }
@@ -88,6 +97,44 @@
     container.insertAdjacentHTML("afterbegin", '<p class="kit-sheet-note kit-bad kit-no-math">' + esc(ui("noMath")) + "</p>");
   }
 
+  // Before a worksheet is printed: where a problem would only just not fit under the one before it, its room to work
+  // in is made shorter, to no less than six tenths and an inch, so that it moves up and no page is left mostly
+  // empty. This lays the sheet out, unseen, at the size of the paper and follows its pages. It changes only the
+  // printed sheet, and only room to work in: a guess that is wrong costs a little of that room and nothing else.
+  var LEAST = 0.6;
+  function fitPages(box) {
+    var list = box.querySelector("ol.problems[data-page]"), sheet = list && list.closest(".kit-sheet");
+    if (!sheet || sheet.dataset.kind !== "worksheet") { return Promise.resolve(); }
+    var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    return Promise.all([fonts].concat(Array.prototype.map.call(sheet.querySelectorAll("img"), function (one) { return one.decode ? one.decode().catch(function () {}) : null; }))).then(function () {
+      if (!sheet.isConnected) { return; }
+      var size = list.dataset.page.split(" ").map(Number), high = size[1] * 96 - 6, probe = document.createElement("div");
+      probe.style.cssText = "position: absolute; left: -10000px; top: 0; visibility: hidden; width: " + size[0] + "in;";
+      probe.appendChild(sheet.cloneNode(true));
+      document.body.appendChild(probe);
+      try {
+        var page = probe.querySelector(".sheet"), items = probe.querySelectorAll("ol.problems > li.problem"), real = list.children;
+        page.style.cssText = "margin: 0; padding: 0; max-width: none; box-shadow: none;"; page.parentNode.style.padding = "0";
+        var y = (items[0] ? items[0].getBoundingClientRect().top - page.getBoundingClientRect().top : 0) % high;
+        Array.prototype.forEach.call(items, function (item, at) {
+          var rooms = Array.prototype.slice.call(item.querySelectorAll(".work:not([data-fixed])")), full = rooms.map(function (one) { return one.offsetHeight; });
+          function tall(share) {
+            rooms.forEach(function (one, n) { one.style.height = Math.max(Math.min(full[n], 96), full[n] * share) + "px"; });
+            return item.getBoundingClientRect().height;
+          }
+          var whole = tall(1);
+          if (y + whole <= high) { y += whole; return; }
+          if (y === 0 || !rooms.length || y + tall(LEAST) > high) { high = size[1] * 96 - 19; y = whole % high; return; }   // the running line takes a little of every page after the first
+          var low = LEAST, top = 1, n;
+          for (n = 0; n < 7; n++) { var middle = (low + top) / 2; if (y + tall(middle) <= high) { low = middle; } else { top = middle; } }
+          y += tall(low);
+          var own = real[at].querySelectorAll(".work:not([data-fixed])");
+          rooms.forEach(function (one, n) { own[n].style.setProperty("--fit", Math.floor(one.offsetHeight) + "px"); });
+        });
+      } finally { probe.remove(); }
+    }).catch(function () { /* the sheet prints with all its room, as it was drawn */ });
+  }
+
   // The activity card and the pages to print, the worksheet and the key, as the build drew them. A worksheet or a key
   // whose answers were not all confirmed was drawn as a line that says so.
   function sheets() {
@@ -100,10 +147,11 @@
     ["worksheet", "key"].forEach(function (kind) {
       var box = $("kit-" + kind);
       if (!asks || TABS.indexOf(kind) < 0) { box.innerHTML = ""; return; }
+      if (onScreen && kind === "worksheet" && onScreen.capture) { onScreen.capture(box); }
       box.innerHTML = drawn()[kind] || "";
       if (onScreen && kind === "worksheet") { onScreen.drawn(box); }
       // The page says its math is done only where a typesetter drew it.
-      typesetIn(box).then(function () { if (renderLatex) { box.dataset.typeset = "done"; root.dataset.kitTypeset = "done"; } });
+      typesetIn(box).then(function () { if (renderLatex) { return fitPages(box); } }).then(function () { if (renderLatex) { box.dataset.typeset = "done"; root.dataset.kitTypeset = "done"; } });
     });
   }
 
@@ -168,7 +216,9 @@
     }
     var lang = event.target.closest("button[data-lang]");
     if (lang && lang.dataset.lang !== state.lang) {
-      state.lang = lang.dataset.lang; redraw();
+      state.lang = lang.dataset.lang;
+      if (state.lang !== "both") { state.numberLang = state.lang; }
+      redraw();
       if (player) { player.setLang(state.lang); }
       return;
     }
@@ -198,7 +248,7 @@
     renderLatex = render;
     ["worksheet", "key"].forEach(function (kind) {
       var box = $("kit-" + kind);
-      typesetIn(box).then(function () { if (asks) { box.dataset.typeset = "done"; root.dataset.kitTypeset = "done"; } });
+      typesetIn(box).then(function () { return asks ? fitPages(box) : null; }).then(function () { if (asks) { box.dataset.typeset = "done"; root.dataset.kitTypeset = "done"; } });
     });
     ["activity", "materials"].forEach(function (kind) {
       typesetIn($("kit-" + kind)).then(function () { if (!asks) { root.dataset.kitTypeset = "done"; } });

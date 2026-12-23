@@ -1,0 +1,56 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 3
+langs = ["en"]
+
+[cite]
+"us-ma.frameworks-math-2017" = ["3.MD.C.7.b"]
+
+[title]
+en = "Multiply side lengths to find rectangle areas"
+
+[[problem]]
+id = "rect-garden"
+level = "practice"
+form = "direct"
+answer = "48"
+unit = { en = "sq ft" }
+given = { l = 8, w = 6 }
+check = 'rect_area(given.l, given.w)'
+cross_check = 'given.l * given.w'
+trap = 'polygon_perimeter([given.l, given.w, given.l, given.w])'
+text = { en = "A rectangular garden bed is {given.l} ft long and {given.w} ft wide. What is its area in square feet?" }
+work = { en = "Multiply the side lengths to find the number of square feet covering the bed." }
+hints = { en = ["Area of a rectangle is length times width.", "Multiply 8 by 6.", "Write the answer in square feet."] }
+solution = { en = ["Area = 8 × 6 = 48.", "The garden bed has an area of {} sq ft."] }
+
+[[problem]]
+id = "rect-mistake"
+level = "practice"
+form = "mistake"
+answer = "36"
+unit = { en = "sq m" }
+given = { l = 9, w = 4 }
+check = 'rect_area(given.l, given.w)'
+cross_check = 'given.l * given.w'
+trap = 'given.l + given.w'
+text = { en = "Mia says a rectangular tabletop {given.l} m long and {given.w} m wide has an area of {given.l} + {given.w} = 13 square meters. Find the true area in square meters." }
+work = { en = "Find the true area of the tabletop." }
+hints = { en = ["Adding 9 and 4 gives the distance around only part of the top.", "Multiply the length by the width.", "Compute 9 × 4."] }
+solution = { en = ["Mia added the sides instead of multiplying them.", "The true area is 9 × 4 = {} sq m."] }
+
+[[problem]]
+id = "rect-compare"
+level = "stretch"
+form = "compare"
+answer = "3"
+unit = { en = "sq cm" }
+given = { a = 7, b = 4, c = 5, d = 5 }
+check = 'rect_area(given.a, given.b) - rect_area(given.c, given.d)'
+cross_check = 'given.a * given.b - given.c * given.d'
+trap = 'rect_area(given.c, given.d) - rect_area(given.a, given.b)'
+text = { en = "A {given.a} cm by {given.b} cm rectangle and a {given.c} cm by {given.d} cm square are drawn. How many more square centimeters does the rectangle cover than the square?" }
+work = { en = "Find each area by multiplying side lengths, then subtract." }
+hints = { en = ["The rectangle has area 7 × 4 = 28 square centimeters.", "The square has area 5 × 5 = 25 square centimeters.", "Subtract 28 − 25."] }
+solution = { en = ["The rectangle covers 28 sq cm and the square covers 25 sq cm.", "The rectangle covers {} more sq cm."] }

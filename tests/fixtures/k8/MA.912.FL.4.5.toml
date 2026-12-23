@@ -1,0 +1,47 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.4.5"]
+
+[title]
+en = "Comparing ways to diversify a portfolio"
+
+[[problem]]
+id = "diversify-direct"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 2 }
+check = 'keep("n", given.n)'
+text = { en = 'Compare {given.n} ways to diversify an investment portfolio: holding different types of stock, and holding both stocks and bonds. Explain how each approach can reduce risk and what risks remain.' }
+work = { en = 'Describe each diversification approach, how it reduces risk, and what risk it does not remove.' }
+hints = { en = ['Holding different types of stock spreads risk across companies or industries.', 'Holding stocks and bonds mixes assets that may respond differently to market changes.', 'Diversification reduces company-specific risk but not overall market risk.'] }
+look_for = { en = ['Compares {kept.n} diversification approaches: different types of stock, and a mix of stocks and bonds.', 'Explains how each approach spreads risk across companies, industries, or asset types.', 'Explains that diversification reduces company-specific risk but does not remove overall market risk.'] }
+
+[[problem]]
+id = "diversify-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+given = { stocks = 5 }
+check = 'keep("stocks", given.stocks)'
+text = { en = 'A student owns {given.stocks} technology stocks and says the portfolio is diversified because it holds several companies. Explain the error and describe how the portfolio could be diversified more effectively.' }
+work = { en = 'Explain why several companies in one industry are not full diversification and suggest broader diversification.' }
+hints = { en = ['Several companies in one industry can fall together.', 'Diversification across industries or asset types reduces more risk.', 'Adding bonds or stocks from other sectors can help.'] }
+look_for = { en = ['Explains that {kept.stocks} technology stocks are concentrated in one industry, so the portfolio is not well diversified.', 'Describes how adding stocks from other industries or asset types such as bonds would diversify more effectively.', 'Explains that industry or market risk can still affect all the technology stocks together.'] }
+
+[[problem]]
+id = "diversify-cases"
+level = "stretch"
+form = "cases"
+open = true
+given = { amount = "$10,000" }
+check = 'keep("amount", given.amount, "money")'
+text = { en = 'An investor has {given.amount} to invest. Compare a portfolio of one stock, a portfolio of several stocks in different industries, and a portfolio of stocks and bonds. Describe the risk and potential return of each and explain which might suit a cautious investor.' }
+work = { en = 'Compare the risk and return of the three portfolios and connect the choice to a cautious investor.' }
+hints = { en = ['One stock has the highest company-specific risk.', 'Several stocks in different industries spread company risk.', 'Stocks and bonds can reduce overall volatility but may lower potential return.'] }
+look_for = { en = ['Compares the risk and potential return of a single stock, several stocks in different industries, and a stocks-and-bonds portfolio.', 'Explains that a single stock carries the most company-specific risk while broader diversification spreads it.', 'Recommends a diversified portfolio, such as stocks and bonds, for a cautious investor and explains the tradeoff with potential return.'] }

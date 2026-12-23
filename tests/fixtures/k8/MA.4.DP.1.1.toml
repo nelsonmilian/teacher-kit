@@ -63,7 +63,7 @@ form = "direct"
 open = true
 given = { sizes = [20, "20 1/2", 21, "20 1/2", 20, "20 1/2", "21 1/2"] }
 check = 'keep("n", len(given.sizes))'
-text = { en = 'Make a line plot of the hat sizes {given.sizes} inches. Number the line in half inches and put one X above each measurement.' }
+text = { en = 'Make a line plot of the hat sizes {given.sizes} inches. Number the line in half inches, write inches under it, and put one X above each measurement.' }
 work = { en = "Draw a line, mark the half inches, then add the Xs." }
 hints = { en = ["The line has to include the smallest and the largest size.", "Mark each half inch, even if no size is there.", "Stack the Xs where a size repeats."] }
 look_for = { en = ["Numbers the line at equal steps of half an inch from the smallest size to the largest, with fractions placed correctly.", "Puts one X for every measurement, repeats stacked, so {kept.n} Xs in all.", "Labels the line with the unit inches."] }

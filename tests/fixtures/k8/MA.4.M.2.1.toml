@@ -80,8 +80,9 @@ id = "two-steps"
 level = "stretch"
 form = "always"
 open = true
+check = 'keep("end", Time(given.h, given.m, "p.m.").add(given.n * given.each))'
 given = { n = 3, each = 25, h = 3, m = 30 }
 text = { en = 'Ana practices {given.n} songs of {given.each} minutes each, starting at {given.h}:{given.m} p.m. Write the two steps you use to find when she finishes, and say which operation each step uses and why.' }
 work = { en = "Write each step as a number sentence or a short sentence." }
 hints = { en = ["What do you work out first?", "What does that number tell you about the story?", "What do you do with it next?"] }
-look_for = { en = ["Names a first step that multiplies {given.n} by {given.each} to find the minutes in all.", "Names a second step that adds those minutes to the start time {given.h}:{given.m} p.m.", "Gives a reason for each operation from the story, not only a list of numbers."] }
+look_for = { en = ["Names a first step that multiplies {given.n} by {given.each} to find the minutes in all.", "Names a second step that adds those minutes to the start time {given.h}:{given.m} p.m., and gets {kept.end} as the time she finishes.", "Gives a reason for each operation from the story, not only a list of numbers."] }

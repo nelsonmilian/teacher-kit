@@ -1,0 +1,83 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.C.1"]
+
+[title]
+en = "AB patterns"
+
+[[problem]]
+id = "what-repeats"
+level = "practice"
+form = "direct"
+open = true
+figure = { pattern = ["red circle", "blue square", "red circle", "blue square", "red circle", "blue square"], ask = "unit" }
+[problem.text]
+en = "Look at the pattern. Say what part repeats."
+[problem.work]
+en = "Say the pattern aloud with the child and ask which part comes again and again."
+[problem.hints]
+en = ["Look at the first two things.", "Say the pattern aloud until it repeats.", "The part that repeats starts at the beginning."]
+[problem.key_figure]
+pattern = ["red circle", "blue square", "red circle", "blue square", "red circle", "blue square"]
+ring = "unit"
+[problem.look_for]
+en = ["Names the red circle and blue square as the part that repeats.", "Says the pattern goes red circle, blue square again and again."]
+
+[[problem]]
+id = "continue-ab"
+level = "practice"
+form = "missing"
+open = true
+figure = { pattern = ["red circle", "blue square", "red circle", "blue square", "?"] }
+[problem.text]
+en = "Continue the pattern. Draw what comes next."
+[problem.work]
+en = "Ask the child to say the pattern aloud and draw the next thing in the empty space."
+[problem.hints]
+en = ["Say the pattern aloud.", "After the blue square comes the red circle.", "Draw the thing that comes next."]
+[problem.key_figure]
+pattern = ["red circle", "blue square", "red circle", "blue square", "red circle"]
+ring = "unit"
+[problem.look_for]
+en = ["Draws a red circle in the empty space.", "Says the pattern repeats red circle, blue square."]
+
+[[problem]]
+id = "find-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { pattern = ["red circle", "blue square", "red circle", "red circle", "red circle", "blue square"], ask = "mistake" }
+[problem.text]
+en = "Look at the pattern. Point to the thing that breaks the pattern."
+[problem.work]
+en = "Say the pattern aloud with the child and ask which thing does not belong."
+[problem.hints]
+en = ["Say the pattern aloud.", "Listen for where it stops repeating.", "After each red circle comes a blue square."]
+[problem.key_figure]
+pattern = ["red circle", "blue square", "red circle", "red circle", "red circle", "blue square"]
+ring = "mistake"
+[problem.look_for]
+en = ["Points to the fourth thing, a red circle where a blue square should be.", "Says the pattern should be red circle, blue square."]
+
+[[problem]]
+id = "continue-two"
+level = "challenge"
+form = "cases"
+open = true
+figure = { pattern = ["red circle", "blue square", "red circle", "blue square", "?", "?"] }
+[problem.text]
+en = "Continue the pattern. Draw the next two things."
+[problem.work]
+en = "Ask the child to say the pattern aloud and draw the next two things."
+[problem.hints]
+en = ["Say the pattern aloud.", "Draw one thing at a time.", "Check that the pattern still repeats."]
+[problem.key_figure]
+pattern = ["red circle", "blue square", "red circle", "blue square", "red circle", "blue square"]
+ring = "unit"
+[problem.look_for]
+en = ["Draws a red circle then a blue square.", "Keeps the pattern repeating after the new things."]

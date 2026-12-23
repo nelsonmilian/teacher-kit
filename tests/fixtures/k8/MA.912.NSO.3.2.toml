@@ -1,0 +1,82 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.3.2"]
+
+[title]
+en = "Component, linear and trigonometric form"
+
+[[problem]]
+id = "component-pair"
+level = "practice"
+form = "direct"
+answer = "<3, 4>"
+show_as = "math"
+check = 'Vector(3, 0).add(Vector(0, 4))'
+cross_check = 'Vector(3, 0).sub(Vector(0, -4))'
+trap = 'Vector(4, 3)'
+text = { en = "A vector moves 3 units right and 4 units up. Write it in component form." }
+work = { en = "Write the horizontal change first and the vertical change second." }
+hints = { en = ["The x-component is 3.", "The y-component is 4.", "Write the vector as \\(\\langle x, y \\rangle\\)."] }
+solution = { en = ["Moving right 3 and up 4 gives \\(\\langle 3, 4 \\rangle\\).", "The component form is {}."] }
+
+[[problem]]
+id = "linear-to-component"
+level = "practice"
+form = "missing"
+answer = "<3, 4>"
+show_as = "math"
+check = 'Vector(1, 0).times(3).add(Vector(0, 1).times(4))'
+cross_check = 'Vector(3, 0).add(Vector(0, 4))'
+trap = 'Vector(1, 0).times(4).add(Vector(0, 1).times(3))'
+text = { en = "Write \\(3i + 4j\\) in component form. Fill the blank: \\(3i + 4j = \\square\\)." }
+work = { en = "Read the coefficient of i as the x-component and the coefficient of j as the y-component." }
+hints = { en = ["The coefficient of i is the x-component.", "The coefficient of j is the y-component.", "Write the vector as \\(\\langle x, y \\rangle\\)."] }
+solution = { en = ["\\(3i + 4j\\) has x-component 3 and y-component 4.", "The component form is {}."] }
+
+[[problem]]
+id = "component-to-linear"
+level = "practice"
+form = "mistake"
+answer = "3, 4"
+check = '[Vector(3, 4).dot(Vector(1, 0)), Vector(3, 4).dot(Vector(0, 1))]'
+cross_check = '[Vector(3, 0).dot(Vector(1, 0)), Vector(0, 4).dot(Vector(0, 1))]'
+trap = '[Vector(3, 4).dot(Vector(0, 1)), Vector(3, 4).dot(Vector(1, 0))]'
+text = { en = "A student writes \\(\\langle 3, 4 \\rangle\\) as \\(4i + 3j\\). Find the correct coefficients of i and j, in order." }
+work = { en = "Match the x-component with i and the y-component with j." }
+hints = { en = ["The x-component multiplies i.", "The y-component multiplies j.", "Keep the order: i coefficient first, then j coefficient."] }
+solution = { en = ["\\(\\langle 3, 4 \\rangle = 3i + 4j\\).", "The coefficients are {}."] }
+
+[[problem]]
+id = "trig-form"
+level = "stretch"
+form = "cases"
+open = true
+check = 'keep("deg", rounded(inDegrees(atan(4 / 3)), 0.1), "decimal"); keep("r", sqrt(Vector(3, 4).dot(Vector(3, 4))))'
+[problem.text]
+en = "Write \\(\\langle 3, 4 \\rangle\\) in trigonometric form \\(r(\\cos \\theta \\, i + \\sin \\theta \\, j)\\). Explain how you find r, the angle, and the quadrant."
+[problem.work]
+en = "Find the magnitude, choose the quadrant from the components, and write the trigonometric form."
+[problem.hints]
+en = ["Find the magnitude r from the components.", "Both components are positive, so the vector is in the first quadrant.", "State the angle unit and range you use."]
+[problem.look_for]
+en = ["Finds r = {kept.r} and explains that r is the length of the vector.", "Chooses the quadrant from the signs of both components.", "Finds an angle of about {kept.deg} degrees and states its unit and range."]
+
+[[problem]]
+id = "from-trig"
+level = "stretch"
+form = "compare"
+open = true
+check = 'keep("x", 10 * cos(30), "math"); keep("y", 10 * sin(30), "math")'
+[problem.text]
+en = "A vector has magnitude 10 and direction 30 degrees from the positive x-axis. Write it in component form and explain each step."
+[problem.work]
+en = "Use the magnitude and direction to find the horizontal and vertical components."
+[problem.hints]
+en = ["The x-component is \\(10 \\cos 30^\\circ\\).", "The y-component is \\(10 \\sin 30^\\circ\\).", "Use exact values and write the component form."]
+[problem.look_for]
+en = ["Uses 10 cos 30 degrees for the x-component and 10 sin 30 degrees for the y-component.", "Writes \\(\\langle {kept.x}, {kept.y} \\rangle\\) and explains each step."]

@@ -4,21 +4,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
+import { K, wasm, checkDrawn, reportToKitResults } from "./helpers.mjs";
 const require = createRequire(import.meta.url);
-const K = require("../core.js");
 require("../themes.js");
 require("../figures.js");
 const P = require("../pages.js");
-const wasm = await loadMathEngineWasm();
 
-// A pack checked as src/check_answers.mjs checks one: its answers by the Rust engine, and what its page draws by the
-// code that draws it.
-function checked(pack) {
-  const full = { checker: "dsl", ...pack };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(full)), full);
-  return K.withDrawn(results, K.drawnChecks(full, results));
-}
+function checked(pack) { return checkDrawn({ checker: "dsl", ...pack }); }
 
 // One problem through the checker: "ok", "look: " and what is to be looked at again, or its notes.
 function run(problem) {
@@ -362,4 +354,44 @@ test("a checked problem can say what to look for in the explanation, and the key
   assert.doesNotThrow(ht({ ...vary, look_for: { ht: ["x"] } }, { varies: "x", forExample: "x", lookFor: "x" }));
   assert.throws(ht({ ...sum, within: "1" }), /In ht, the pack has no about word/);
   assert.doesNotThrow(ht({ ...sum, within: "1" }, { about: "x {}", accept: "x {low} x {high}" }));
+});
+
+test("bilingual glance prints both localized answers when they differ and shares identical ones once", () => {
+  const mkPack = (langs) => ({
+    checker: "dsl", langs, grade: 6, numbers: { es: { decimal: "," } },
+    title: { en: "Units", es: "Unidades" }, example: false,
+    problem: [
+      { id: "debt", level: "practice", answer: langs[0] === "es" ? "-1250,5" : "-1250.5", unit: { en: "dollars", es: "dólares" },
+        given: { owed: langs[0] === "es" ? "1250,5" : "1250.5" }, check: "0 - given.owed",
+        text: { en: "Owes {given.owed}.", es: "Debe {given.owed}." }, work: { en: "W.", es: "W." },
+        hints: { en: ["1", "2", "3"], es: ["1", "2", "3"] }, solution: { en: ["{}."], es: ["{}."] } },
+      { id: "cold", level: "practice", answer: langs[0] === "es" ? "-3,5" : "-3.5", unit: { en: "°C", es: "°C" },
+        given: { b: langs[0] === "es" ? "3,5" : "3.5" }, check: "0 - given.b",
+        text: { en: "Below {given.b}.", es: "Bajo {given.b}." }, work: { en: "W.", es: "W." },
+        hints: { en: ["1", "2", "3"], es: ["1", "2", "3"] }, solution: { en: ["{}."], es: ["{}."] } },
+      { id: "juice", level: "practice", answer: "350", unit: { en: "mL", es: "mL" },
+        given: { a: 200, b: 150 }, check: "given.a + given.b",
+        text: { en: "{given.a} + {given.b}", es: "{given.a} + {given.b}" }, work: { en: "W.", es: "W." },
+        hints: { en: ["1", "2", "3"], es: ["1", "2", "3"] }, solution: { en: ["{}."], es: ["{}."] } },
+    ],
+  });
+  const glanceOf = (pack, mode) => {
+    const res = checked(pack), found = P.fromChecks(res);
+    const html = P.answerKey(pack, mode, found.traps, found.kept);
+    return plain((/<section class="glance">(.*?)<\/section>/s.exec(html) || ["", ""])[1]);
+  };
+  const enFirst = mkPack(["en", "es"]);
+  const gBothEn = glanceOf(enFirst, "both");
+  assert.match(gBothEn, /1 -1250\.5 dollars \/ -1250,5 dólares/);
+  assert.match(gBothEn, /2 -3\.5°C \/ -3,5°C/);
+  assert.match(gBothEn, /3 350 mL$/);
+  const gEn = glanceOf(enFirst, "en"), gEs = glanceOf(enFirst, "es");
+  assert.ok(gEn.includes("-1250.5 dollars") && !gEn.includes("/"));
+  assert.ok(gEs.includes("-1250,5 dólares") && !gEs.includes("/"));
+
+  const esFirst = mkPack(["es", "en"]);
+  const gBothEs = glanceOf(esFirst, "both");
+  assert.match(gBothEs, /1 -1250,5 dólares \/ -1250\.5 dollars/);
+  assert.match(gBothEs, /2 -3,5°C \/ -3\.5°C/);
+  assert.match(gBothEs, /3 350 mL$/);
 });

@@ -1,0 +1,71 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 7
+langs = ["en"]
+
+[cite]
+"us-ma.frameworks-math-2017" = ["7.G.B.6"]
+
+[title]
+en = "Solving area, volume, and surface area problems"
+
+[[problem]]
+id = "triangle-banner"
+level = "practice"
+form = "direct"
+answer = "21"
+unit = { en = "sq ft" }
+given = { b = 7, h = 6 }
+check = 'triangle_area(given.b, given.h)'
+cross_check = 'given.b * given.h / 2'
+trap = 'given.b * given.h'
+text = { en = "A triangular school banner has a base of {given.b} ft and a height of {given.h} ft. What is its area in square feet?" }
+work = { en = "Multiply base times height and take half." }
+hints = { en = ["A triangle has half the area of a rectangle with the same base and height.", "Multiply 7 × 6.", "Divide 42 by 2."] }
+solution = { en = ["Area = (7 × 6) / 2 = 21.", "The banner's area is {} sq ft."] }
+
+[[problem]]
+id = "prism-bin"
+level = "practice"
+form = "direct"
+answer = "144"
+unit = { en = "cu in" }
+given = { base = 18, h = 8 }
+check = 'prism_volume(given.base, given.h)'
+cross_check = 'given.base * given.h'
+trap = 'given.base + given.h'
+text = { en = "A right prism storage bin has a base area of {given.base} sq in and a height of {given.h} in. What is its volume in cubic inches?" }
+work = { en = "Multiply the base area by the height." }
+hints = { en = ["Volume = base area × height.", "Compute 18 × 8.", "10 × 8 + 8 × 8 = 144."] }
+solution = { en = ["Volume = 18 × 8 = 144.", "The volume is {} cu in."] }
+
+[[problem]]
+id = "box-paint"
+level = "stretch"
+form = "mistake"
+answer = "62"
+unit = { en = "sq cm" }
+given = { l = 5, w = 3, h = 2 }
+check = 'box_surface_area(given.l, given.w, given.h)'
+cross_check = '2 * (given.l * given.w + given.l * given.h + given.w * given.h)'
+trap = 'given.l * given.w * given.h'
+text = { en = "A wooden block is {given.l} cm by {given.w} cm by {given.h} cm. Sam multiplied 5 × 3 × 2 = 30 to find how much paint covers the outside. Find the true surface area in square centimeters." }
+work = { en = "Add the areas of all six rectangular faces." }
+hints = { en = ["5 × 3 × 2 finds volume, not surface area.", "Find the areas of the three face sizes: 5×3, 5×2, and 3×2.", "Double the sum 15 + 10 + 6."] }
+solution = { en = ["Surface area = 2(15 + 10 + 6) = 62.", "The surface area is {} sq cm."] }
+
+[[problem]]
+id = "surface-vs-volume"
+level = "stretch"
+form = "compare"
+open = true
+given = { l = 5, w = 3, h = 2 }
+check = '''
+keep("vol", given.l * given.w * given.h)
+keep("sa", box_surface_area(given.l, given.w, given.h))
+'''
+text = { en = "Explain Sam's mistake on the {given.l} cm by {given.w} cm by {given.h} cm wooden block problem, contrasting what the volume measures with what the surface area measures. Say which one is in square centimeters, which one is in cubic centimeters, and why." }
+work = { en = "Describe the difference between interior volume and outer surface area." }
+hints = { en = ["What does painting the outside cover?", "What does multiplying length, width, and height count inside the block?", "Mention the different units for each measurement."] }
+look_for = { en = ["Explains that {kept.vol} cu cm measures the interior volume (space inside the block), not the outside area to paint.", "Explains that {kept.sa} sq cm measures the total area of the six outer faces covering the surface.", "Explains that the outer faces are covered with flat unit squares, so surface area is in square centimeters, and that the inside is filled with unit cubes, so volume is in cubic centimeters."] }

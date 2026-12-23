@@ -1,0 +1,74 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.1.5"]
+
+[title]
+en = "Proofs and problems about trapezoids"
+
+# Prove the Trapezoid Midsegment Theorem.
+[[problem]]
+id = "midsegment-proof"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "In trapezoid ABCD, which has exactly one pair of parallel sides, bases AB and CD are parallel. Points E and F are the midpoints of legs AD and BC. Prove that EF is parallel to the bases and that EF = (AB + CD)/2. Write a two-column proof with a statement and a reason on each line." }
+work = { en = "Write a statement and a reason on each line." }
+hints = { en = ["Draw an auxiliary diagonal of the trapezoid through the midsegment.", "Which triangle midsegment theorem applies to each triangle formed?", "Add the two triangle midsegment lengths to get EF."] }
+look_for = { en = ["Draws an auxiliary diagonal such as AC and defines its midpoint G, applies the triangle midsegment theorem to get EG ∥ CD and FG ∥ AB, and uses that only one line through G is parallel to the bases to show E, G, and F are collinear; accepts a coordinate proof or another valid auxiliary construction with justification.", "Applies the triangle midsegment theorem to triangles ABC and ACD to get FG = AB/2 and EG = CD/2, and shows those midsegments are parallel to the bases.", "Adds EG and FG to get EF = (CD + AB)/2 and concludes EF is parallel to both bases.", "Rejects stating the midsegment formula with no proof, adding the legs instead of the bases, or using the triangle midsegment theorem without justifying that G is a midpoint or that only one line through G is parallel to the bases."] }
+
+# Prove base angles of an isosceles trapezoid are congruent.
+[[problem]]
+id = "isosceles-base-proof"
+level = "practice"
+form = "missing"
+open = true
+text = { en = """
+In isosceles trapezoid ABCD, which has exactly one pair of parallel sides, bases AB and CD are parallel with CD longer than AB, and legs AD and BC are congruent. Complete the two-column proof that angle ADC is congruent to angle BCD. Fill in each blank.
+
+Given: AB ∥ CD and AD ≅ BC; AE ⟂ CD at E and BF ⟂ CD at F; the points D, E, F, C lie on CD in that order.
+Prove: angle ADC ≅ angle BCD.
+
+1. AB ∥ CD and AD ≅ BC — Given
+2. AE ⟂ CD at E and BF ⟂ CD at F, with D, E, F, C in that order — Given
+3. ABFE is a rectangle, so AE ≅ BF — Blank 1
+4. Blank 2 — Definition of perpendicular
+5. triangle AED ≅ triangle BFC — Blank 3
+6. angle ADE ≅ angle BCF — Blank 4
+7. angle ADC ≅ angle BCD — E and F lie on segment CD, so these are the same angles.
+""" }
+work = { en = "Fill in each blank in the two-column proof." }
+hints = { en = ["Draw perpendicular segments from A and B to base CD.", "What kind of quadrilateral is formed between the two perpendiculars?", "Which congruence criterion uses the congruent legs and the congruent perpendicular heights?"] }
+look_for = { en = ["Blank 1 cites that opposite sides of a rectangle are congruent; ABFE is a rectangle because AB ∥ EF, and AE and BF are both perpendicular to CD.", "Blank 2 states that angles AED and BFC are right angles, and Blank 3 cites HL congruence using hypotenuses AD ≅ BC and legs AE ≅ BF.", "Blank 4 cites CPCTC to get angle ADE ≅ angle BCF, then concludes angle ADC ≅ angle BCD because D, E, F, C lie on CD in that order.", "Accepts another valid proof, such as drawing a segment through A parallel to leg BC to form a parallelogram and an isosceles triangle, and rejects assuming base angles are congruent by symmetry or appearance, using SSA, or claiming all trapezoids have congruent base angles."] }
+
+# Use congruent diagonals of an isosceles trapezoid in a real-world plate.
+[[problem]]
+id = "diagonal-solve"
+level = "practice"
+form = "backwards"
+open = true
+check = '''
+let x = (2 + 8) / (5 - 3)
+keep("x", x)
+keep("diag", 3 * x + 2)
+'''
+text = { en = "An isosceles trapezoid-shaped metal plate ABCD, which has exactly one pair of parallel sides, has bases AB and CD parallel and legs AD and BC congruent. Diagonal brace AC = 3x + 2 and diagonal brace BD = 5x − 8. Find x and the length of each diagonal, and justify why the diagonals are equal." }
+work = { en = "Show the equation, why the diagonals are equal, and the substitution." }
+hints = { en = ["In an isosceles trapezoid, the diagonals are congruent.", "Set the two diagonal expressions equal.", "Solve 3x + 2 = 5x − 8, then substitute to check both diagonals."] }
+look_for = { en = ["States that the diagonals of an isosceles trapezoid are congruent, so 3x + 2 = 5x − 8.", "Solves the equation correctly to get x = {kept.x}.", "Substitutes x = {kept.x} to get AC = {kept.diag} and BD = {kept.diag} and checks both expressions agree.", "Rejects setting a diagonal equal to a leg, assuming all trapezoids have congruent diagonals, or getting a sign error in solving the equation."] }
+
+# Correct a midsegment misconception in a real-world field.
+[[problem]]
+id = "midsegment-mistake"
+level = "practice"
+form = "mistake"
+open = true
+check = 'keep("mid", (14 + 26) / 2)'
+text = { en = "A trapezoid-shaped field ABCD, which has exactly one pair of parallel sides, has bases AB = 14 m and CD = 26 m. EF is the midsegment fence. A student says EF = (26 − 14)/2 = 6 m. Find the correct length of EF and explain the error." }
+work = { en = "Show the midsegment calculation and explain the mistake." }
+hints = { en = ["The midsegment is half the sum of the bases.", "Add 14 and 26, then divide by 2.", "Subtracting finds half the difference, not the midsegment."] }
+look_for = { en = ["Uses the Trapezoid Midsegment Theorem to compute EF = (14 + 26)/2 = {kept.mid} m.", "Explains that the midsegment is the average of the two bases, not half their difference.", "Checks that {kept.mid} m lies halfway between the base lengths 14 m and 26 m.", "Rejects 6 m, rejects forgetting to divide by 2, and rejects averaging the legs instead of the bases."] }

@@ -1,0 +1,107 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.3.8"]
+
+[title]
+en = "Adding and subtracting vectors algebraically and graphically"
+
+# Add two vectors algebraically.
+[[problem]]
+id = "add-vector"
+level = "practice"
+form = "direct"
+answer = "<4, 2>"
+show_as = "math"
+check = 'Vector(3, 4).add(Vector(1, -2))'
+cross_check = 'Vector(3, 4).sub(Vector(-1, 2))'
+trap = 'Vector(3 - 1, 4 - (-2))'
+text = { en = "Add the vectors \\(\\langle 3, 4 \\rangle\\) and \\(\\langle 1, -2 \\rangle\\) algebraically. Write the sum in component form." }
+work = { en = "Show how to add the corresponding components." }
+hints = { en = ["Add the first components: 3 + 1.", "Add the second components: 4 + (-2).", "Write the result as \\(\\langle x, y \\rangle\\)."] }
+solution = { en = ["Adding components gives 3 + 1 = 4 and 4 + (-2) = 2.", "The sum is {}."] }
+
+# Subtract vectors algebraically: the mistake reversed the order.
+[[problem]]
+id = "subtract-mistake"
+level = "stretch"
+form = "mistake"
+answer = "<3, -5>"
+show_as = "math"
+check = 'Vector(5, 1).sub(Vector(2, 6))'
+cross_check = 'Vector(5, 1).add(Vector(-2, -6))'
+trap = 'Vector(2, 6).sub(Vector(5, 1))'
+text = { en = "Given u = \\(\\langle 5, 1 \\rangle\\) and v = \\(\\langle 2, 6 \\rangle\\), a student reverses the subtraction order and computes u − v as \\(\\langle -3, 5 \\rangle\\). Find the correct vector u − v in component form." }
+work = { en = "Show how to subtract the components in the order u − v." }
+hints = { en = ["Subtract the x-components: 5 − 2.", "Subtract the y-components: 1 − 6.", "The sign of the y-component is negative."] }
+solution = { en = ["Subtracting v from u gives 5 − 2 = 3 and 1 − 6 = -5.", "The vector u − v is {}."] }
+
+# Add and subtract the same pair, in order.
+[[problem]]
+id = "add-sub-pair"
+level = "stretch"
+form = "direct"
+answer = "<2, 2>, <6, -8>"
+show_as = "math"
+given = { ux = 4, uy = -3, vx = -2, vy = 5 }
+check = '[Vector(given.ux, given.uy).add(Vector(given.vx, given.vy)), Vector(given.ux, given.uy).sub(Vector(given.vx, given.vy))]'
+cross_check = '[Vector(given.ux + given.vx, given.uy + given.vy), Vector(given.ux - given.vx, given.uy - given.vy)]'
+trap = '[Vector(given.ux - given.vx, given.uy - given.vy), Vector(given.ux + given.vx, given.uy + given.vy)]'
+text = { en = "Given u = \\(\\langle {given.ux}, {given.uy} \\rangle\\) and v = \\(\\langle {given.vx}, {given.vy} \\rangle\\), find u + v and u − v in that order. Write both vectors in component form, separated by a comma." }
+work = { en = "Show the component sum and difference for the given vectors." }
+hints = { en = ["For u + v, add the x-components and add the y-components.", "For u − v, subtract v's x from u's x and v's y from u's y.", "Keep the sum first and the difference second."] }
+solution = { en = ["u + v = \\(\\langle 2, 2 \\rangle\\) and u − v = \\(\\langle 6, -8 \\rangle\\).", "In order, the results are {}."] }
+
+# Recover the missing vector from a sum.
+[[problem]]
+id = "missing-vector"
+level = "practice"
+form = "missing"
+answer = "<1, 3>"
+show_as = "math"
+given = { sx = 5, sy = -1, ux = 4, uy = -4 }
+check = 'Vector(given.sx, given.sy).sub(Vector(given.ux, given.uy))'
+cross_check = 'Vector(given.sx - given.ux, given.sy - given.uy)'
+trap = 'Vector(given.sx + given.ux, given.sy + given.uy)'
+text = { en = "Given u = \\(\\langle {given.ux}, {given.uy} \\rangle\\) and u + v = \\(\\langle {given.sx}, {given.sy} \\rangle\\), find v in component form." }
+work = { en = "Use the definition of vector addition to solve for v." }
+hints = { en = ["u + v = s means v = s − u.", "Subtract matching components of u from s.", "Check that u + v returns the given sum."] }
+solution = { en = ["v = \\(\\langle 5 - 4, -1 - (-4) \\rangle = \\langle 1, 3 \\rangle\\).", "The vector v is {}."] }
+
+# Draw the sum graphically: a reader checks the tip-to-tail construction.
+[[problem]]
+id = "draw-add"
+level = "practice"
+form = "direct"
+open = true
+figure = { plane = [[-1, 7], [-1, 7]], step = [1, 1] }
+check = '''
+let r = Vector(3, 1).add(Vector(1, 3))
+keep("rx", r.x)
+keep("ry", r.y)
+'''
+text = { en = "On the coordinate plane, draw vector u = \\(\\langle 3, 1 \\rangle\\) from the origin, then draw vector v = \\(\\langle 1, 3 \\rangle\\) with its tail at the tip of u. Draw the resultant vector u + v from the origin to the final tip and label it." }
+work = { en = "Draw the two vectors tip-to-tail and the resultant vector on the coordinate plane." }
+hints = { en = ["u ends at (3, 1).", "Starting at (3, 1), v moves right 1 and up 3.", "The resultant goes from (0, 0) straight to the final tip."] }
+look_for = { en = ["Draws u as an arrow from the origin to (3, 1) and draws v starting at the tip of u and ending at ({kept.rx}, {kept.ry}).", "Draws the resultant u + v as an arrow from the origin to ({kept.rx}, {kept.ry}) and labels it as the sum.", "Shows the vectors as arrows with direction and keeps v tip-to-tail with u rather than starting both at the origin."] }
+
+# Draw a difference graphically: connect the tips in the correct order.
+[[problem]]
+id = "draw-sub"
+level = "stretch"
+form = "direct"
+open = true
+figure = { plane = [[-1, 6], [-4, 5]], step = [1, 1] }
+check = '''
+let d = Vector(5, 1).sub(Vector(2, 4))
+keep("dx", d.x)
+keep("dy", d.y)
+'''
+text = { en = "On the coordinate plane, draw u = \\(\\langle 5, 1 \\rangle\\) and v = \\(\\langle 2, 4 \\rangle\\) with both tails at the origin. Draw u − v and explain how your picture shows the difference and its direction." }
+work = { en = "Draw both vectors from the origin and then draw the difference vector on the coordinate plane." }
+hints = { en = ["u ends at (5, 1) and v ends at (2, 4).", "Consider how to arrange u and v to show u − v; one construction connects the tips of v and u, and you must choose the direction that gives u − v.", "Subtract matching components of u and v to check the arrow."] }
+look_for = { en = ["Draws u from the origin to (5, 1) and v from the origin to (2, 4), with labels.", "Draws u − v as an arrow from the tip of v at (2, 4) to the tip of u at (5, 1), and labels it.", "Explains that the vector from v's tip to u's tip represents u − v = \\(\\langle {kept.dx}, {kept.dy} \\rangle\\), not v − u."] }

@@ -220,14 +220,14 @@ level = "challenge"
 form = "most"
 answer = "49"
 check = '''
-# The colour that runs out first decides how many batches there can be.
+# The color that runs out first decides how many batches there can be.
 let byBlue = 14 / 2
 let byWhite = 40 / 5
 let batches = if byBlue < byWhite { byBlue } else { byWhite }
 batches * (2 + 5)
 '''
 cross_check = '''
-# A second way: over every amount of blue whose mix fits both colours, take the biggest mix.
+# A second way: over every amount of blue whose mix fits both colors, take the biggest mix.
 let blue = P("b")
 let white = blue * 5 / 2                    # the white a mix with b scoops of blue takes
 let whiteAllows = max(solve(white - 40))    # the most blue the 40 scoops of white can go with
@@ -242,7 +242,7 @@ en = "A shade of paint uses 2 scoops of blue for every 5 scoops of white. Kai ha
 
 [problem.hints]
 en = [
-  "He may not be able to use all of both colours. Which one will run out first?",
+  "He may not be able to use all of both colors. Which one will run out first?",
   "How many batches does the blue allow? How many does the white allow? He can only make the smaller number.",
   "One batch is 2 blue and 5 white, which is 7 scoops of paint. Count the paint in all the batches he can make.",
 ]
@@ -255,4 +255,4 @@ en = [
 ]
 
 [problem.work]
-en = "Find how many batches each colour allows, then use the smaller number."
+en = "Find how many batches each color allows, then use the smaller number."

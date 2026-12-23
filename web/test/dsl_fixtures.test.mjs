@@ -3,9 +3,7 @@
 // fails, and to what is said of it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const K = createRequire(import.meta.url)("../core.js");
+import { checkDrawn } from "./helpers.mjs";
 
 const LINE = { line: [-5, 5], labels: "all" };
 const PLANE = { plane: [[-5, 5], [-5, 5]] };
@@ -64,10 +62,14 @@ const FIXTURES = [
     "FAIL Line 4 of the proof, △ABC ≅ △DEF (SSA), does not follow: two sides and an angle not between them do not make two triangles congruent."],
   ["proof cpctc wrong", { text: "Prove AB = DF.", prove: "AB = DF", proof: [["AB = DE", "Given"], ["BC = EF", "Given"], ["AC = DF", "Given"], ["△ABC ≅ △DEF", "SSS"], ["AB = DF", "CPCTC"]] }, {},
     "FAIL Line 5 of the proof, AB = DF (CPCTC), is not a pair of parts that correspond in two triangles the proof has shown congruent."],
-  ["proof ok", { text: "Prove ∠1 ≅ ∠3.", prove: "∠1 ≅ ∠3", proof: [["m∠1 + m∠2 = 180", "Linear pair"], ["m∠2 + m∠3 = 180", "Linear pair"], ["m∠1 + m∠2 = m∠2 + m∠3", "Substitution"], ["m∠1 = m∠3", "Subtraction property of equality"]] }, {},
+  ["proof ok", { text: "∠1 and ∠2 form a linear pair, and ∠2 and ∠3 form a linear pair. Prove ∠1 ≅ ∠3.", prove: "∠1 ≅ ∠3", proof: [["m∠1 + m∠2 = 180", "Linear pair"], ["m∠2 + m∠3 = 180", "Linear pair"], ["m∠1 + m∠2 = m∠2 + m∠3", "Substitution"], ["m∠1 = m∠3", "Subtraction property of equality"]] }, {},
     "ok"],
-  ["proof words", { text: "Prove it.", prove: "lines are parallel", proof: [["AB = 3", "Given"], ["lines are parallel", "Corresponding angles"]] }, {},
+  ["proof figureless linear pair", { text: "Prove ∠1 ≅ ∠3.", prove: "∠1 ≅ ∠3", proof: [["m∠1 + m∠2 = 180", "Linear pair"], ["m∠2 + m∠3 = 180", "Linear pair"], ["m∠1 + m∠2 = m∠2 + m∠3", "Substitution"], ["m∠1 = m∠3", "Subtraction property of equality"]] }, {},
+    "look Lines 1, 2 of the proof rely on a figure fact the kit cannot verify from the figure geometry, so they are not checked against the drawing. Read them."],
+  ["proof words", { text: "Given AB = 3. Prove it.", prove: "lines are parallel", proof: [["AB = 3", "Given"], ["lines are parallel", "Corresponding angles"]] }, {},
     "look Line 2 of the proof is a statement the kit does not read, an equation or two triangles, so it is not checked. Read it."],
+  ["proof unstated given", { text: "Prove it.", prove: "lines are parallel", proof: [["AB = 3", "Given"], ["lines are parallel", "Corresponding angles"]] }, {},
+    "look Line 2 of the proof is a statement the kit does not read, an equation or two triangles, so it is not checked. Read it. | Line 1 of the proof states a Given premise not found in the problem text or figure markings, so it is not verified. Read it."],
   ["open keeps nothing", { text: "Draw 3 + 4 dots and explain.", open: true, given: { a: 3, b: 4 }, look_for: { en: ["Dots drawn."] } },
     { check: "given.a + given.b" },
     "FAIL An open problem's check works out the numbers its key shows and keeps each, keep(\"dots\", given.a + given.b), for {kept.dots} where the key shows it. This one keeps nothing: what it returns is not used."],
@@ -126,13 +128,11 @@ function problemOf(shared, own) {
 }
 function said(r) { return !r.ok ? "FAIL " + (r.notes || []).join(" | ") : (r.doubts || []).length ? "look " + r.doubts.join(" | ") : "ok"; }
 
-const wasm = await loadMathEngineWasm();
 for (const [name, shared, own, expected] of FIXTURES) {
   test(name, () => {
     const langs = typeof shared.text === "object" && !Array.isArray(shared.text) ? Object.keys(shared.text) : ["en"];
     const pack = { checker: "dsl", langs, problem: [problemOf(shared, own)] };
-    const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)));
-    const drawn = K.withDrawn(results, K.drawnChecks(structuredClone(pack), results));
+    const drawn = checkDrawn(structuredClone(pack));
     const got = Object.fromEntries(drawn.map((r) => [r.id, said(r)]));
     assert.deepEqual(got, typeof expected === "string" ? { p1: expected } : expected);
   });

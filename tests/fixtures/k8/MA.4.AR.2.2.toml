@@ -83,7 +83,7 @@ check = 'keep("each", given.total / given.n)'
 text = { en = '{given.n} friends share the cost of a gift equally. The gift costs ${given.total}. Write an equation with a letter for what each friend pays. Do not solve it yet.' }
 work = { en = "Pick a letter for the unknown and write the equation." }
 hints = { en = ["What do we not know?", "Nine equal payments make the total.", "Write it with multiplication or with division."] }
-look_for = { en = ["Uses a letter for the cost of one share.", "Writes an equation that matches the story, such as \\({given.total} = {given.n} \\times c\\) or \\({given.total} \\div {given.n} = c\\).", "Accepts either side first and either operation that matches the story, and gets {kept.each} dollars when solved."] }
+look_for = { en = ["Uses a letter for what one friend pays.", "Writes an equation that matches the story, such as \\({given.total} = {given.n} \\times c\\) or \\({given.total} \\div {given.n} = c\\), with either side first.", "Stops at the equation. Going on to solve it goes against the directions."] }
 
 # Write an equation with the unknown in another position.
 [[problem]]

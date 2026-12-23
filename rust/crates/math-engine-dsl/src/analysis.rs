@@ -286,6 +286,17 @@ pub fn primitive(f: &Value, var: char) -> Result<Value> {
                 .antiderivative(var)?
                 .into_value(var))
         }
+        Value::Fraction(f) => {
+            if !f.excluded.is_empty() {
+                return Err(bad(
+                    "An integral must respect excluded points. Use .quotient(d) for the polynomial antiderivative.",
+                ));
+            }
+            if f.bottom.degree() == 0 {
+                return Ok(f.as_polynomial()?.antiderivative(var)?.into_value(var));
+            }
+            return Err(bad("Expected an elementary function."));
+        }
         Value::Algebraic(p) => {
             if !p.excluded.is_empty() {
                 return Err(bad("An integral must respect excluded points."));

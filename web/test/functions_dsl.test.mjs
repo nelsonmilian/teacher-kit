@@ -4,11 +4,7 @@
 // (cos x for sin x · cot x, x for √x · √x), the engine keeps what the check built.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
-const wasm = await loadMathEngineWasm();
+import { wasm, checkDrawn } from "./helpers.mjs";
 
 // The letters the checks below use, each made with P.
 const PRE = 'let x = P("x")\nlet y = P("y")\nlet n = P("n")\nlet t = P("t")\nlet r = P("r")\nlet k = P("k")\nlet a = P("a")\n';
@@ -17,8 +13,7 @@ const PRE = 'let x = P("x")\nlet y = P("y")\nlet n = P("n")\nlet t = P("t")\nlet
 function run(problem) {
   const { words, ...rest } = problem;
   const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", text: { en: words || "" }, show_as: "math", ...rest }] };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  const result = K.withDrawn(results, K.drawnChecks(pack, results))[0];
+  const result = checkDrawn(pack)[0];
   return !result.ok ? result.notes.join(" ") : "ok";
 }
 // Every way of stating an answer that is right, and every way that is wrong. letters is what the pack says of its

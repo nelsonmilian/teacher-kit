@@ -183,4 +183,8 @@ impl Product {
         crate::expression::same_shape(&self.format(), s)
             || crate::expression::product_matches(&self.front, &self.factors, complex, s)
     }
+    pub(super) fn matches_student(&self, s: &str, complex: bool) -> bool {
+        crate::expression::same_shape(&self.format(), s)
+            || crate::expression::product_matches_student(&self.front, &self.factors, complex, s)
+    }
 }

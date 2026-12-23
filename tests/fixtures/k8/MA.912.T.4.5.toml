@@ -1,0 +1,61 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.4.5"]
+
+[title]
+en = "Sketching parametric curves with direction"
+
+[[problem]]
+id = "param-line"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 2, b = 3, t0 = 0, t1 = 3 }
+check = '''
+keep("x1", given.a * given.t1 + 1)
+keep("y1", given.b * given.t1 - 2)
+'''
+figure = { plane = [[-1, 8], [-3, 8]] }
+key_figure = { plane = [[-1, 8], [-3, 8]], curves = [{ x = "2t + 1", y = "3t - 2", t = [0, 3], arrows = true }], points = [[1, -2], [7, 7]] }
+text = { en = "Sketch the curve given by x = {given.a}t + 1 and y = {given.b}t − 2 for {given.t0} ≤ t ≤ {given.t1}. Show the direction of motion, the starting point and the ending point." }
+work = { en = "Evaluate the endpoints, eliminate the parameter if useful, and place an arrow in the direction of increasing t." }
+hints = { en = ["At t = 0, (x, y) = (1, −2).", "At t = 3, x = 7 and y = 7.", "The graph is a line segment and the arrow points from the t = 0 endpoint to the t = 3 endpoint."] }
+look_for = { en = ["Finds the starting point (1, −2) at t = 0 and the ending point ({kept.x1}, {kept.y1}) at t = 3.", "Sketches the line segment joining the endpoints.", "Places an arrow pointing in the direction of increasing t, from the start to the end."] }
+
+[[problem]]
+id = "param-circle"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { plane = [[-4, 4], [-4, 4]] }
+key_figure = { plane = [[-4, 4], [-4, 4]], curves = [{ x = "3 cos(t)", y = "3 sin(t)", t = [0, "2π"], arrows = true }], points = [[3, 0], [0, 3]] }
+check = '''
+keep("x", 3 * cos(PI / 2))
+keep("y", 3 * sin(PI / 2))
+'''
+text = { en = 'A student sketches x = 3 cos t, y = 3 sin t for 0 ≤ t ≤ 2π and gets a circle with clockwise arrows. Find the points at t = 0 and t = π/2. Use them to sketch the curve with the correct direction, and explain the mistake.' }
+work = { en = 'Plot the points in order of increasing t.' }
+hints = { en = ['At t = 0 the point is (3, 0).', 'cos(π/2) = 0 and sin(π/2) = 1.', 'See which way the point moves from t = 0 to t = π/2.'] }
+look_for = { en = ['Finds (3, 0) at t = 0 and ({kept.x}, {kept.y}) at t = π/2.', 'Sketches the full circle of radius 3 with counterclockwise arrows.', 'Explains that moving from (3, 0) up to (0, 3) as t increases is counterclockwise, so the student’s arrows are reversed.'] }
+
+[[problem]]
+id = "param-parabola"
+level = "stretch"
+form = "cases"
+open = true
+given = { t0 = -2, t1 = 2 }
+check = '''
+keep("y2", given.t1^2)
+keep("y0", given.t0^2)
+'''
+figure = { plane = [[-4, 4], [-1, 5]] }
+key_figure = { plane = [[-4, 4], [-1, 5]], curves = [{ x = "t", y = "t^2", t = [-2, 2], arrows = true }], points = [[-2, 4], [0, 0], [2, 4]] }
+text = { en = "Sketch the curve x = t, y = t² for {given.t0} ≤ t ≤ {given.t1}. State the direction of motion, the endpoint at t = 2, and whether the curve is the whole parabola or only part of it." }
+work = { en = "Evaluate at the endpoints and t = 0, then trace the curve in the direction of increasing t." }
+hints = { en = ["At t = −2 the point is (−2, 4); at t = 0 it is (0, 0); at t = 2 it is (2, 4).", "As t increases, the point moves down to the origin and then up the right side.", "The rectangular equation is y = x² restricted to −2 ≤ x ≤ 2."] }
+look_for = { en = ["Finds the endpoints (−2, {kept.y0}) and (2, {kept.y2}) and the vertex (0, 0).", "Sketches only the part of y = x² with x between −2 and 2.", "Places arrows showing motion toward the origin and then up the right side as t increases."] }

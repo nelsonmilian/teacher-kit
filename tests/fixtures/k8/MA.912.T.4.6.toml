@@ -1,0 +1,41 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.4.6"]
+
+[title]
+en = "Converting parametric and rectangular equations"
+
+[[problem]]
+id = "param-to-rect"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Convert the parametric equations x = t + 1 and y = t² to a rectangular equation. State any restriction on x or y and explain whether the restriction matters." }
+work = { en = "Solve one equation for the parameter and substitute into the other." }
+hints = { en = ["From x = t + 1, t = x − 1.", "Substitute t = x − 1 into y = t².", "The resulting equation is y = (x − 1)² with no extra restriction for all real t."] }
+look_for = { en = ["Solves x = t + 1 for t and substitutes to get y = (x − 1)².", "States that t is all real numbers, so x is all real numbers and no restriction is lost.", "Checks that the rectangular equation traces the same parabola as the parametric curve."] }
+
+[[problem]]
+id = "rect-to-param-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = "A student converts x² + y² = 9 to the parametric equations x = 3t and y = 3t and says they describe the same circle. Find the mistake, give a correct parametric representation of the circle, and explain why a parametric representation is not unique." }
+work = { en = "Check whether the proposed equations satisfy x² + y² = 9, then use sine and cosine." }
+hints = { en = ["Substitute x = 3t and y = 3t into x² + y².", "A circle of radius 3 uses x = 3 cos t and y = 3 sin t.", "Many different parameterizations can trace the same circle."] }
+look_for = { en = ["Shows that x = 3t, y = 3t gives x² + y² = 18t², which is 9 for only two values of t. These equations describe the line y = x, not the circle.", "Gives a correct representation such as x = 3 cos t, y = 3 sin t for 0 ≤ t ≤ 2π.", "Explains that a parametric representation is not unique, and that the interval and orientation must trace the whole circle."] }
+
+[[problem]]
+id = "param-restriction"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "Convert the parametric equations x = √t and y = t − 1 for t ≥ 0 to a rectangular equation. State the restriction on x or y that keeps the same set of points, and explain why it is needed." }
+work = { en = "Eliminate t using x = √t, then keep the domain forced by the parameter." }
+hints = { en = ["Square x = √t to get t = x².", "Substitute t = x² into y = t − 1.", "Because √t ≥ 0, x must be nonnegative."] }
+look_for = { en = ["Eliminates t to get y = x² − 1.", "States the restriction x ≥ 0 so that only the right half of the parabola is kept.", "Explains that squaring can extend the domain, so the original restriction from the radical must be kept."] }

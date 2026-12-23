@@ -6,11 +6,13 @@ who = "one"
 minutes = 45
 method = "socratic"
 
+cover = "assets/cover.png"
+
 [cite]
 "us-fl.best-math-2025" = ["MA.912.T.1.1", "MA.912.T.1.2", "MA.K12.MTR.4.1", "MA.K12.MTR.5.1"]
 
 [title]
-en = "A first look at trigonometry, one student, by questions"
+en = "Sine, cosine and tangent: a first look"
 
 [goal]
 en = 'Name the sides of a right triangle from an angle \(\theta\), and explain why \(\sin\theta\), \(\cos\theta\) and \(\tan\theta\) depend on the angle and not on the size of the triangle.'
@@ -55,63 +57,61 @@ target = 3
 [[step]]
 phase = "open"
 minutes = 3
-do.en = "Say what the session is: you will ask questions, one at a time, and they will do most of the thinking. Wrong answers are useful."
+do.en = "Say what the session is: you ask one question at a time; they do the thinking. Wrong answers are useful."
 
 [[step]]
 phase = "diagnose"
 minutes = 7
-do.en = "Four questions, easy to hard, one at a time. Teach nothing yet. Place each subskill on the map from the answers."
+do.en = "Three questions, easy to hard. Teach nothing yet; place each subskill on the map from the answers."
 ask.en = [
   "Here is a right triangle. Which side is longest? How can you tell without measuring?",
   "These two triangles have the same angles, and one is twice as big. What do you know about their sides?",
-  'Simplify \(\frac{6}{10}\).',
   'If \(\frac{h}{8} = \frac{3}{4}\), what is \(h\)?',
 ]
-listen.en = "Questions 2 and 4 show whether similar triangles and solving a proportion are secure. If not, spend the first minutes of questioning there."
+listen.en = "Questions 2 and 3 show whether similar triangles and proportions are secure; if not, start there."
 
 [[step]]
 phase = "questions"
 minutes = 22
-do.en = 'Work with the cut-out triangles. Have them mark \(\theta\) on the 3-4-5 triangle and name its sides; then stack the three triangles on that corner so the angle lines up. Before each move, ask for a prediction; after it, ask why. When an answer is wrong, ask a narrower question rather than giving the answer. Explain directly only after two or three tries, then come back to the same idea another way. Around minute 15, come back to the hypotenuse on a turned triangle without warning.'
+do.en = 'Work with the cut-out triangles. Have them mark \(\theta\) on the 3-4-5 triangle and name its sides, then stack the three on that corner. Ask for a prediction before each move and why after; when an answer is wrong, ask a narrower question. Around minute 15, return to the hypotenuse on a turned triangle.'
 ask.en = [
   'I have marked \(\theta\). Which side does not touch \(\theta\) at all?',
   'If I move \(\theta\) to the other corner, which names change, and which stays the same?',
-  "Before you measure the 6-8-10 triangle: it is twice as big, with the same angle. Will opposite over hypotenuse be bigger, smaller, or the same? Why?",
-  "Sam says the side next to the square corner is always the adjacent side. Draw a triangle that shows Sam is wrong.",
-  "Why would mathematicians give opposite over hypotenuse a name of its own?",
+  "Sam says the side next to the square corner is always adjacent. Draw a triangle that shows Sam wrong.",
   'You know the side next to \(\theta\) and want the side across from it. Which ratio has exactly those two sides?',
 ]
-listen.en = "A right answer is backed by a reason that mentions the angle. Push back on one right answer: are you sure? What if the triangle is turned over?"
+listen.en = "A right answer names the angle in its reason. Push back on one: what if the triangle is turned over?"
 
 [[step]]
 phase = "independent"
 minutes = 8
-do.en = 'The four practice triangles, alone: mark \(\theta\), label H, O and A, and write \(\sin\theta\), \(\cos\theta\) and \(\tan\theta\) for each. Watch without helping. Afterwards, ask them to explain one answer, and update the skill map.'
+do.en = 'The four practice triangles, alone: mark \(\theta\), label H, O and A, and write \(\sin\theta\), \(\cos\theta\) and \(\tan\theta\) for each. Watch without helping, then ask them to explain one answer and update the skill map.'
 
 [[step]]
 phase = "check"
 minutes = 5
-do.en = "The quick check on a fresh triangle they have not seen, drawn turned so the right angle is at the top."
+do.en = "The quick check on a fresh triangle they have not seen, turned so the right angle is at the top."
 
 [[mistake]]
-seen.en = 'Labels opposite and adjacent from the right angle, not from \(\theta\): calls the side next to the square corner adjacent, and does not swap the names when \(\theta\) moves.'
-move.en = 'Have them mark \(\theta\) first, every time. Opposite is across from \(\theta\); adjacent is next to \(\theta\) and is not the hypotenuse. Move \(\theta\) to the other corner and ask them to name the sides again.'
+seen.en = 'Labels opposite and adjacent from the right angle, not from \(\theta\): calls the side next to the square corner adjacent, and does not swap them when \(\theta\) moves.'
+move.en = 'Have them mark \(\theta\) first, every time. Opposite is across from \(\theta\); adjacent is next to \(\theta\) and is not the hypotenuse. Move \(\theta\) to another corner and name the sides again.'
 
 [[mistake]]
 seen.en = "Recites SOH CAH TOA but cannot say which ratio to use for a given pair of sides."
-move.en = "Ask which two sides the question is about, then which single ratio has exactly those two. Tie it back to the doubled triangle: the ratio is the same at any size."
+move.en = "Ask which two sides the question names, then which ratio has exactly those two. Tie it to the doubled triangle: the ratio is the same at any size."
 
 [[mistake]]
 seen.en = 'Sets up \(\frac{h}{8} = \frac{3}{4}\) but divides instead of multiplying to find \(h\).'
 move.en = "Ask what h would be if the fraction were 1/2, then 3/4. Treat it as undoing a division."
 
 [support]
-en = "Use the cut-out triangles: line them up on the angle and measure. Stay with one triangle shape until naming the sides is secure."
+en = "Use the cut-out triangles: line them up on the angle and measure. Stay with one shape until naming the sides is secure."
 
 [stretch]
-en = 'Ask why \(\sin\theta\) can never be more than 1, and what happens to \(\tan\theta\) as \(\theta\) gets close to 90 degrees.'
+en = 'Ask why \(\sin\theta\) can never be more than 1, and what happens to \(\tan\theta\) near 90 degrees.'
 
 [check]
+figure = { geometry = [{ triangle = "abc", sides = [17, 15, 8] }, { right = "acb" }, { angle = "abc", label = "θ" }, { segment = "ab", label = "17" }, { segment = "bc", label = "15" }, { segment = "ca", label = "8" }] }
 text.en = 'A right triangle has sides 8, 15 and 17. The angle \(\theta\) is across from the side of length 8. What is \(\sin\theta\)?'
 answer = "8/17"
 show_as = "fraction"
@@ -123,4 +123,4 @@ if edges[0] * edges[0] + edges[1] * edges[1] != edges[2] * edges[2] { "not a rig
 '''
 
 [next]
-en = "Finding an unknown side with sine, cosine and tangent (the rest of MA.912.T.1.2), then finding an angle from a ratio with the inverse functions."
+en = "Finding an unknown side with sine, cosine and tangent (the rest of MA.912.T.1.2), then an angle from a ratio with the inverse functions."

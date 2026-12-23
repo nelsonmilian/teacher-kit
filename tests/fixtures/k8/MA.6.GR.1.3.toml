@@ -37,7 +37,7 @@ solution = { en = ["AB and CD are 7 units long and BC and DA are 3 units long.",
 [[problem]]
 id = "area-fractions"
 level = "stretch"
-form = "compare"
+form = "direct"
 answer = "10"
 unit = { en = "square units" }
 given = { x1 = "-3/2", x2 = "5/2", y1 = -1, y2 = "3/2" }

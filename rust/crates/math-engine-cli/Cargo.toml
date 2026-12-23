@@ -9,6 +9,8 @@ name = "math-engine"
 path = "src/main.rs"
 
 [dependencies]
+math-engine-core = { path = "../math-engine-core" }
 math-engine-dsl = { path = "../math-engine-dsl" }
+math-engine-grader = { path = "../math-engine-grader" }
 math-engine-schema = { path = "../math-engine-schema" }
 serde_json.workspace = true

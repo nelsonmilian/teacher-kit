@@ -1,0 +1,113 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.3.4"]
+
+[title]
+en = "Writing a quadratic function from a graph, table or description"
+
+# Write a vertex-form quadratic from the vertex and a point.
+[[problem]]
+id = "vertex-point"
+level = "practice"
+form = "direct"
+answer = "y = 2(x - 2)^2 - 3"
+show_as = "math"
+given = { h = 2, k = -3, x0 = 0, y0 = 5 }
+check = '''
+let a = (given.y0 - given.k) / ((given.x0 - given.h) * (given.x0 - given.h))
+let p = a * (P("x") - given.h)^2 + given.k
+let roots = p.roots()
+let vx = (roots[0] + roots[1]) / 2
+if vx == given.h && p.at(given.x0) == given.y0 { Equation("y", p) } else { "no" }
+'''
+cross_check = '''
+let a = (given.y0 - given.k) / ((given.x0 - given.h) * (given.x0 - given.h))
+Equation("y", a * (P("x")^2 - 2 * given.h * P("x") + given.h * given.h) + given.k)
+'''
+trap = '''
+let a = (given.k - given.y0) / ((given.x0 - given.h) * (given.x0 - given.h))
+Equation("y", a * (P("x") - given.h)^2 + given.k)
+'''
+text = { en = 'A quadratic function has vertex \(({given.h}, {given.k})\) and passes through \(({given.x0}, {given.y0})\). Write its equation in vertex form \(y = a(x - h)^2 + k\).' }
+work = { en = 'Substitute the vertex and the extra point into \(y = a(x - h)^2 + k\), then solve for a.' }
+hints = { en = ['Start with y = a(x - 2)² - 3.', 'Substitute (0, 5) for x and y.', 'Solve 5 = a(0 - 2)² - 3 for a.'] }
+solution = { en = ['Substituting the point gives 5 = 4a - 3, so a = 2.', 'The equation is {}.'] }
+
+# Write a vertex-form quadratic from a table.
+[[problem]]
+id = "table-vertex"
+level = "practice"
+form = "missing"
+answer = "y = -(x - 1)^2 + 4"
+show_as = "math"
+given = { h = 1, k = 4, x1 = 0, y1 = 3, x2 = 2, y2 = 3 }
+figure = { table = [["x", "{given.x1}", "{given.h}", "{given.x2}"], ["y", "{given.y1}", "{given.k}", "{given.y2}"]], headers = "left" }
+check = '''
+let a = (given.y1 - given.k) / ((given.x1 - given.h) * (given.x1 - given.h))
+let p = a * (P("x") - given.h)^2 + given.k
+let roots = p.roots()
+let vx = (roots[0] + roots[1]) / 2
+if vx == given.h && p.at(given.x1) == given.y1 && p.at(given.x2) == given.y2 { Equation("y", p) } else { "no" }
+'''
+cross_check = '''
+let a = (given.y1 - given.k) / ((given.x1 - given.h) * (given.x1 - given.h))
+Equation("y", a * (P("x")^2 - 2 * given.h * P("x") + given.h * given.h) + given.k)
+'''
+trap = '''
+let a = (given.k - given.y1) / ((given.x1 - given.h) * (given.x1 - given.h))
+Equation("y", a * (P("x") - given.h)^2 + given.k)
+'''
+text = { en = 'The table shows values of a quadratic function. Fill in the blank with its equation in vertex form, \(y = a(x - h)^2 + k\): \(\square\).' }
+work = { en = 'Read the vertex from the table, then use another point to find a.' }
+hints = { en = ['The table is symmetric around x = 1, so the vertex is (1, 4).', 'Use the point (0, 3) to solve for a.', 'The parabola opens downward, so a is negative.'] }
+solution = { en = ['The vertex is (1, 4), and 3 = a(0 - 1)² + 4 gives a = -1.', 'The equation is {}.'] }
+
+# Diagnose using the vertical change as the leading coefficient.
+[[problem]]
+id = "graph-mistake"
+level = "stretch"
+form = "mistake"
+answer = "y = x^2 - 4"
+show_as = "math"
+given = { h = 0, k = -4, x0 = 2, y0 = 0 }
+check = '''
+let a = (given.y0 - given.k) / ((given.x0 - given.h) * (given.x0 - given.h))
+let p = a * (P("x") - given.h)^2 + given.k
+let roots = p.roots()
+let vx = (roots[0] + roots[1]) / 2
+if vx == given.h && p.at(given.x0) == given.y0 { Equation("y", p) } else { "no" }
+'''
+cross_check = 'Equation("y", (given.y0 - given.k) / ((given.x0 - given.h) * (given.x0 - given.h)) * P("x")^2 + given.k)'
+trap = 'Equation("y", (given.y0 - given.k) * P("x")^2 + given.k)'
+text = { en = 'A quadratic function has vertex \(({given.h}, {given.k})\) and passes through \(({given.x0}, {given.y0})\). A student writes \(y = 4x^2 - 4\) by using the vertical change 4 as the leading coefficient instead of first dividing it by the square of the horizontal change. Find the correct equation.' }
+work = { en = 'Use \(y = a(x - h)^2 + k\) and solve for a.' }
+hints = { en = ['The vertex is (0, -4), so y = ax² - 4.', 'Substitute (2, 0).', 'Divide 4 by 2².'] }
+solution = { en = ['Substituting gives 0 = 4a - 4, so a = 1.', 'The correct equation is {}.'] }
+
+# Write the equation of a graphed quadratic.
+[[problem]]
+id = "graph-write"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-1, 7], [-6, 6]], step = [1, 2], axes = ["x", "y"], curves = [{ poly = [14, -12, 2] }], points = [[3, -4], [5, 4]] }
+text = { en = 'The graph shows a quadratic function. Its vertex and one more point are marked. Write its equation in vertex form, and explain how you used each marked point.' }
+work = { en = 'Read both marked points, then find a.' }
+hints = { en = ['Read the vertex first. It gives h and k.', 'Put the other marked point in for x and y.', 'Solve for a.'] }
+look_for = { en = ['Reads the vertex (3, -4) and the point (5, 4) from the graph.', 'Puts the point into the vertex form to get 4 = a(5 - 3)² - 4, so a = 2.', 'Writes \(y = 2(x - 3)^2 - 4\) or an equation equal to it.'] }
+
+# Explain the three forms of a quadratic.
+[[problem]]
+id = "notation-explain"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain how the vertex form, standard form and factored form of a quadratic function are related. Show how to convert \(y = 3(x - 1)^2 - 12\) to standard form and to factored form, and explain why all three forms describe the same function.' }
+work = { en = 'Explain each form and convert the given equation to the other two forms.' }
+hints = { en = ['Vertex form shows the vertex and leading coefficient.', 'Standard form shows the y-intercept and factored form shows the x-intercepts.', 'Expand the square and distribute the leading coefficient to convert forms.'] }
+look_for = { en = ['Explains what each form reveals: the vertex from vertex form, the y-intercept from standard form and the x-intercepts from factored form.', 'Expands to standard form, \(y = 3x^2 - 6x - 9\), and factors it, \(y = 3(x + 1)(x - 3)\).', 'Explains that the forms are equivalent algebraic rewritings of the same function.'] }

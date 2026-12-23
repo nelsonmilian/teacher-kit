@@ -1,0 +1,93 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.F.4"]
+
+[title]
+en = "Showing, reading, and talking about data"
+
+[[problem]]
+id = "make-tally"
+level = "practice"
+form = "direct"
+open = true
+figure = { table = [["apple", 5], ["banana", 3], ["cookie", 2]] }
+[problem.text]
+en = "Show the counts in a tally chart."
+[problem.work]
+en = "Ask the child to draw tally marks for each row of the table."
+[problem.hints]
+en = ["Draw one mark for each thing.", "Make a group of five marks when you reach five.", "Check each row against the table."]
+[problem.key_figure]
+tally = [["apple", 5], ["banana", 3], ["cookie", 2]]
+[problem.look_for]
+en = ["Draws five marks for apples, three for bananas, and two for cookies.", "Groups five marks together in each row."]
+
+[[problem]]
+id = "fill-tally"
+level = "practice"
+form = "missing"
+open = true
+figure = { tally = [["apple", 5], ["banana", 0], ["cookie", 2]] }
+[problem.text]
+en = "There are 4 bananas. Finish the tally chart."
+[problem.work]
+en = "Ask the child to draw the missing tally marks for the bananas."
+[problem.hints]
+en = ["Count the marks in the apple row.", "Draw one mark for each banana.", "Count four marks in the banana row."]
+[problem.key_figure]
+tally = [["apple", 5], ["banana", 4], ["cookie", 2]]
+[problem.look_for]
+en = ["Draws four tally marks for the bananas.", "Checks the tally marks against the number four."]
+
+[[problem]]
+id = "draw-bar"
+level = "stretch"
+form = "missing"
+open = true
+figure = { bar_graph = [["red", 4], ["blue", 7], ["green", 2], ["yellow", 0]], axes = ["Color", "Children"] }
+[problem.text]
+en = "The yellow bar is missing. There are 5 children who like yellow. Draw the yellow bar."
+[problem.work]
+en = "Ask the child to draw the yellow bar up to five on the bar graph."
+[problem.hints]
+en = ["Find yellow on the graph.", "Find five on the number side.", "Draw the bar up to five."]
+[problem.key_figure]
+bar_graph = [["red", 4], ["blue", 7], ["green", 2], ["yellow", 5]]
+axes = ["Color", "Children"]
+[problem.look_for]
+en = ["Draws the yellow bar up to five.", "Makes the yellow bar the same height as the number five."]
+
+[[problem]]
+id = "read-bar"
+level = "stretch"
+form = "compare"
+open = true
+figure = { bar_graph = [["red", 4], ["blue", 7], ["green", 2]], axes = ["Color", "Children"] }
+[problem.text]
+en = "Look at the bar graph. Which color has more children, red or blue? How do you know?"
+[problem.work]
+en = "Ask the child to compare the red and blue bars and explain how they know."
+[problem.hints]
+en = ["Look at the red bar and the blue bar.", "Find which bar is taller.", "Say which color has more children."]
+[problem.look_for]
+en = ["Says blue has more children than red.", "Says the blue bar is taller than the red bar."]
+
+[[problem]]
+id = "talk-chart"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { pictograph = [["cats", 4], ["dogs", 6], ["fish", 2]], as = "circle" }
+[problem.text]
+en = "A child says there are more cats than dogs. Look at the pictograph and tell what you see."
+[problem.work]
+en = "Ask the child to read the pictograph and explain what it shows about cats and dogs."
+[problem.hints]
+en = ["Count the pictures in the cat row.", "Count the pictures in the dog row.", "Compare the two rows."]
+[problem.look_for]
+en = ["Says the dog row has more pictures than the cat row.", "Explains that the picture graph shows more dogs than cats."]

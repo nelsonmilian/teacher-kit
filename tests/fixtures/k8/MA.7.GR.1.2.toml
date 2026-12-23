@@ -57,7 +57,7 @@ look_for = { en = ["Shows the wall split into a rectangle and a triangle, using 
 [[problem]]
 id = "lot"
 level = "stretch"
-form = "compare"
+form = "direct"
 answer = "390"
 given = { top = 20, bottom = 32, h = 15 }
 figure = { shape = [[0, 0], [16, 0], [13, 8], [3, 8]], sides = ["32 m", "", "20 m", ""], dashed = [[3, 0, 3, 8, "15 m"], [13, 0, 13, 8]] }

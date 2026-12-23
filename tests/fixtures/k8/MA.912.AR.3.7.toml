@@ -1,0 +1,117 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.3.7"]
+
+[title]
+en = "Graphing a quadratic function and its key features"
+
+# Find the vertex.
+[[problem]]
+id = "vertex-feature"
+level = "practice"
+form = "direct"
+answer = "(3, -4)"
+show_as = "math"
+given = { b = 6, c = 5 }
+check = '''
+let roots = P(1, 0 - given.b, given.c).roots()
+let vx = (roots[0] + roots[1]) / 2
+let vy = vx * vx - given.b * vx + given.c
+Point(vx, vy)
+'''
+cross_check = '''
+let vx = given.b / 2
+Point(vx, vx * vx - given.b * vx + given.c)
+'''
+trap = '''
+let vx = given.b / 2
+Point(vx, 0 - (vx * vx - given.b * vx + given.c))
+'''
+text = { en = 'For the quadratic function \(f(x) = x^2 - {given.b}x + {given.c}\), find its vertex. Write it as an ordered pair.' }
+work = { en = 'Use the zeros or the vertex formula, then evaluate the function at the vertex x-coordinate.' }
+hints = { en = ['The x-coordinate of the vertex is halfway between the zeros.', 'Factor the function to find the zeros.', 'Substitute the vertex x-value into f(x).'] }
+solution = { en = ['The zeros are 1 and 5, so the vertex x-coordinate is 3.', 'The vertex is {}.'] }
+
+# Diagnose an axis of symmetry chosen from one zero.
+[[problem]]
+id = "axis-mistake"
+level = "practice"
+form = "mistake"
+answer = "x = 3"
+show_as = "math"
+given = { b = 6, c = 5 }
+check = '''
+let roots = P(1, 0 - given.b, given.c).roots()
+Equation("x", (roots[0] + roots[1]) / 2)
+'''
+cross_check = 'Equation("x", given.b / 2)'
+trap = 'Equation("x", P(1, 0 - given.b, given.c).roots()[1])'
+text = { en = 'A student says the axis of symmetry of \(f(x) = x^2 - {given.b}x + {given.c}\) is \(x = 5\) because 5 is the larger zero. Find the correct axis of symmetry.' }
+work = { en = 'The axis of symmetry is halfway between the two zeros.' }
+hints = { en = ['Find both zeros of the function.', 'The axis is midway between the zeros.', 'Average the two zero x-values.'] }
+solution = { en = ['The zeros are 1 and 5, and their midpoint is 3.', 'The axis of symmetry is {}.'] }
+
+# Find the zeros of a quadratic function.
+[[problem]]
+id = "zeros-missing"
+level = "practice"
+form = "missing"
+answer = "-1/2, 3"
+given = { a = 2, b = 5, c = 3 }
+check = 'P(given.a, 0 - given.b, 0 - given.c).roots()'
+cross_check = '''
+let d = given.b * given.b + 2 * 2 * given.a * given.c
+[(given.b - sqrt(d)) / (2 * given.a), (given.b + sqrt(d)) / (2 * given.a)]
+'''
+trap = '''
+let r = P(given.a, 0 - given.b, 0 - given.c).roots()
+[0 - r[1], 0 - r[0]]
+'''
+text = { en = 'Find the real zeros of \(f(x) = {given.a}x^2 - {given.b}x - {given.c}\). Fill in the blank with both zeros, separated by a comma: \(\square\).' }
+work = { en = 'Set the function equal to zero and factor or use the quadratic formula.' }
+hints = { en = ['Factor 2x² - 5x - 3.', 'The factors are (2x + 1) and (x - 3).', 'Set each factor equal to zero.'] }
+solution = { en = ['Factoring gives \((2x + 1)(x - 3) = 0\).', 'The zeros are {}.'] }
+
+# Find the x-intercepts from an equation.
+[[problem]]
+id = "intercept-backwards"
+level = "practice"
+form = "backwards"
+answer = "-3, 3"
+given = { k = 9 }
+check = 'P(1, 0, 0 - given.k).roots()'
+cross_check = '[0 - sqrt(given.k), sqrt(given.k)]'
+trap = 'sqrt(given.k)'
+text = { en = 'The graph of \(y = x^2 - {given.k}\) crosses the x-axis at two points. Find the x-coordinates of those intercepts, separated by a comma.' }
+work = { en = 'Set y = 0 and solve for x.' }
+hints = { en = ['Set x² - 9 = 0.', 'Take both square roots of 9.', 'Write both x-coordinates.'] }
+solution = { en = ['Setting y = 0 gives \(x^2 = {given.k}\).', 'The x-intercepts are {}.'] }
+
+# Graph and label key features.
+[[problem]]
+id = "graph-sketch"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-3, 5], [-5, 7]], step = [1, 1], axes = ["x", "y"] }
+check = 'keep("low", P(1, 0 - 2, 0 - 3).at(1))'
+text = { en = 'Graph the quadratic function \(f(x) = x^2 - 2x - 3\). Label the vertex, the axis of symmetry, the x-intercepts and the y-intercept. State the domain, range, intervals where the function increases and decreases, intervals where it is positive and negative, and its end behavior.' }
+work = { en = 'Sketch the parabola from its vertex and intercepts, then state all the listed features.' }
+hints = { en = ['Find the vertex and the intercepts first.', 'The parabola opens upward because the leading coefficient is positive.', 'Use the vertex and intercepts to determine where the function is positive, negative, increasing and decreasing.'] }
+look_for = { en = ['Draws an upward parabola with vertex (1, {kept.low}) and axis of symmetry x = 1.', 'Marks the x-intercepts (-1, 0) and (3, 0) and the y-intercept (0, -3).', 'States domain all real numbers and range y >= {kept.low}, decreasing for x < 1 and increasing for x > 1.', 'States positive for x < -1 or x > 3, negative for -1 < x < 3, and that both ends go up.'] }
+
+# Interpret features from a graph.
+[[problem]]
+id = "features-explain"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'The graph of a quadratic function opens downward with vertex (2, 4) and x-intercepts at 0 and 4. Explain how to find the domain, range, intervals where the function is increasing and decreasing, intervals where it is positive and negative, and its end behavior.' }
+work = { en = 'Use the vertex, intercepts and opening direction to state each feature.' }
+hints = { en = ['The vertex is the highest point because the parabola opens downward.', 'The x-intercepts divide the x-axis into intervals where the graph is above or below the axis.', 'The domain of every nonconstant quadratic is all real numbers, and the vertex gives the largest y-value.'] }
+look_for = { en = ['States that the domain is all real numbers and the range is y <= 4 because the vertex is the maximum.', 'Says the function increases to the left of x = 2 and decreases to the right of x = 2.', 'Says the function is positive between the x-intercepts 0 and 4 and negative outside them, and describes the end behavior as going downward on both sides.'] }

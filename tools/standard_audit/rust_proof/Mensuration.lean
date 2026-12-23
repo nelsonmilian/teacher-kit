@@ -871,6 +871,312 @@ theorem check_pyramid_volume_ok {base_area height volume : fraction.Ratio} {ok :
             rw [h3] at heq
             exact ⟨hba, hhei, hvol, hbap, hhp, heq⟩
 
+/-- Circle π-coefficient certificate: `radius > 0`, all fractions valid, `circ_pi = 2 * radius`,
+and `area_pi = radius * radius`. -/
+theorem check_circle_measure_ok {radius circ_pi area_pi : fraction.Ratio} {ok : Bool}
+    (h : mensuration.check_circle_measure radius circ_pi area_pi = .ok ok) :
+    ok = true → valid radius ∧ valid circ_pi ∧ valid area_pi ∧ 0 < val radius ∧
+      val circ_pi = 2 * val radius ∧ val area_pi = val radius * val radius := by
+  intro hok
+  subst hok
+  unfold mensuration.check_circle_measure at h
+  simp only at h
+  obtain ⟨z1, hz1, h⟩ := bind_ok h
+  have ez1 := is_zero_ok hz1
+  simp only [deref_val] at ez1
+  cases z1 with
+  | true => simp at h
+  | false =>
+    simp only [Bool.false_eq_true, ite_false] at h
+    have hrad : valid radius := fun z => by simpa using ez1.mpr z
+    obtain ⟨z2, hz2, h⟩ := bind_ok h
+    have ez2 := is_zero_ok hz2
+    simp only [deref_val] at ez2
+    cases z2 with
+    | true => simp at h
+    | false =>
+      simp only [Bool.false_eq_true, ite_false] at h
+      have hcirc : valid circ_pi := fun z => by simpa using ez2.mpr z
+      obtain ⟨z3, hz3, h⟩ := bind_ok h
+      have ez3 := is_zero_ok hz3
+      simp only [deref_val] at ez3
+      cases z3 with
+      | true => simp at h
+      | false =>
+        simp only [Bool.false_eq_true, ite_false] at h
+        have harea : valid area_pi := fun z => by simpa using ez3.mpr z
+        obtain ⟨bp, hbp, h⟩ := bind_ok h
+        cases bp with
+        | false => simp at h
+        | true =>
+          simp only [ite_true] at h
+          have hpos : 0 < val radius := ((pos_ok hbp).mp rfl).2
+          obtain ⟨two, htwo, h⟩ := bind_ok h
+          obtain ⟨vtwo, etwo⟩ := from_u128_pair_ok (by decide) htwo
+          obtain ⟨rr, hrr, h⟩ := bind_ok h
+          obtain ⟨vr, er⟩ := clone_ok hrad hrr
+          obtain ⟨p2r, hp2r, h⟩ := bind_ok h
+          obtain ⟨vp2r, ep2r⟩ := mul_ok vtwo vr hp2r
+          obtain ⟨bc, hbc, h⟩ := bind_ok h
+          obtain ⟨pr2, hpr2, h⟩ := bind_ok h
+          obtain ⟨vpr2, epr2⟩ := mul_ok vr vr hpr2
+          obtain ⟨ba, hba, h⟩ := bind_ok h
+          cases bc with
+          | false => simp at h
+          | true =>
+            simp only [ite_true, Result.ok.injEq] at h
+            subst h
+            have ec := same_ok vp2r hcirc hbc
+            have ea := same_ok vpr2 harea hba
+            have hcirc_eq : val p2r = val circ_pi := of_decide_eq_true ec.symm
+            have harea_eq : val pr2 = val area_pi := of_decide_eq_true ea.symm
+            rw [ep2r, etwo, er] at hcirc_eq
+            rw [epr2, er] at harea_eq
+            have h2 : ((2#u128).val : ℚ) / ((1#u128).val : ℚ) = 2 := by simp
+            rw [h2] at hcirc_eq
+            exact ⟨hrad, hcirc, harea, hpos, hcirc_eq.symm, harea_eq.symm⟩
+
+/-- Right-cylinder π-coefficient certificate: `radius > 0`, `height > 0`, all fractions valid,
+`vol_pi = radius^2 * height`, and `sa_pi = 2 * (radius^2 + radius * height)`. -/
+theorem check_cylinder_measure_ok {radius height vol_pi sa_pi : fraction.Ratio} {ok : Bool}
+    (h : mensuration.check_cylinder_measure radius height vol_pi sa_pi = .ok ok) :
+    ok = true → valid radius ∧ valid height ∧ valid vol_pi ∧ valid sa_pi ∧
+      0 < val radius ∧ 0 < val height ∧
+      val vol_pi = val radius * val radius * val height ∧
+      val sa_pi = 2 * (val radius * val radius + val radius * val height) := by
+  intro hok
+  subst hok
+  unfold mensuration.check_cylinder_measure at h
+  simp only at h
+  obtain ⟨z1, hz1, h⟩ := bind_ok h
+  have ez1 := is_zero_ok hz1
+  simp only [deref_val] at ez1
+  cases z1 with
+  | true => simp at h
+  | false =>
+    simp only [Bool.false_eq_true, ite_false] at h
+    have hrad : valid radius := fun z => by simpa using ez1.mpr z
+    obtain ⟨z2, hz2, h⟩ := bind_ok h
+    have ez2 := is_zero_ok hz2
+    simp only [deref_val] at ez2
+    cases z2 with
+    | true => simp at h
+    | false =>
+      simp only [Bool.false_eq_true, ite_false] at h
+      have hhei : valid height := fun z => by simpa using ez2.mpr z
+      obtain ⟨z3, hz3, h⟩ := bind_ok h
+      have ez3 := is_zero_ok hz3
+      simp only [deref_val] at ez3
+      cases z3 with
+      | true => simp at h
+      | false =>
+        simp only [Bool.false_eq_true, ite_false] at h
+        have hvol : valid vol_pi := fun z => by simpa using ez3.mpr z
+        obtain ⟨z4, hz4, h⟩ := bind_ok h
+        have ez4 := is_zero_ok hz4
+        simp only [deref_val] at ez4
+        cases z4 with
+        | true => simp at h
+        | false =>
+          simp only [Bool.false_eq_true, ite_false] at h
+          have hsa : valid sa_pi := fun z => by simpa using ez4.mpr z
+          obtain ⟨bp1, hbp1, h⟩ := bind_ok h
+          cases bp1 with
+          | false => simp at h
+          | true =>
+            simp only [ite_true] at h
+            have hrp : 0 < val radius := ((pos_ok hbp1).mp rfl).2
+            obtain ⟨bp2, hbp2, h⟩ := bind_ok h
+            cases bp2 with
+            | false => simp at h
+            | true =>
+              simp only [ite_true] at h
+              have hhp : 0 < val height := ((pos_ok hbp2).mp rfl).2
+              obtain ⟨rr, hrr, h⟩ := bind_ok h
+              obtain ⟨vr, er⟩ := clone_ok hrad hrr
+              obtain ⟨r2, hr2, h⟩ := bind_ok h
+              obtain ⟨vr2, er2⟩ := mul_ok vr vr hr2
+              obtain ⟨cr2, hcr2, h⟩ := bind_ok h
+              obtain ⟨vcr2, ecr2⟩ := clone_ok vr2 hcr2
+              obtain ⟨rh, hrh, h⟩ := bind_ok h
+              obtain ⟨vh, eh⟩ := clone_ok hhei hrh
+              obtain ⟨r2h, hr2h, h⟩ := bind_ok h
+              obtain ⟨vr2h, er2h⟩ := mul_ok vcr2 vh hr2h
+              obtain ⟨bv, hbv, h⟩ := bind_ok h
+              obtain ⟨two, htwo, h⟩ := bind_ok h
+              obtain ⟨vtwo, etwo⟩ := from_u128_pair_ok (by decide) htwo
+              obtain ⟨prh, hprh, h⟩ := bind_ok h
+              obtain ⟨vprh, eprh⟩ := mul_ok vr vh hprh
+              obtain ⟨sum_, hsum, h⟩ := bind_ok h
+              obtain ⟨vsum, esum⟩ := add_ok vr2 vprh hsum
+              obtain ⟨psa, hpsa, h⟩ := bind_ok h
+              obtain ⟨vpsa, epsa⟩ := mul_ok vtwo vsum hpsa
+              obtain ⟨bs, hbs, h⟩ := bind_ok h
+              cases bv with
+              | false => simp at h
+              | true =>
+                simp only [ite_true, Result.ok.injEq] at h
+                subst h
+                have ev := same_ok vr2h hvol hbv
+                have es := same_ok vpsa hsa hbs
+                have hvol_eq : val r2h = val vol_pi := of_decide_eq_true ev.symm
+                have hsa_eq : val psa = val sa_pi := of_decide_eq_true es.symm
+                rw [er2h, ecr2, er2, er, eh] at hvol_eq
+                rw [epsa, etwo, esum, er2, eprh, er, eh] at hsa_eq
+                have h2 : ((2#u128).val : ℚ) / ((1#u128).val : ℚ) = 2 := by simp
+                rw [h2] at hsa_eq
+                exact ⟨hrad, hhei, hvol, hsa, hrp, hhp, hvol_eq.symm, hsa_eq.symm⟩
+
+/-- Right-cone volume π-coefficient certificate: `radius > 0`, `height > 0`, all fractions valid,
+and `3 * vol_pi = radius^2 * height`. -/
+theorem check_cone_volume_pi_ok {radius height vol_pi : fraction.Ratio} {ok : Bool}
+    (h : mensuration.check_cone_volume_pi radius height vol_pi = .ok ok) :
+    ok = true → valid radius ∧ valid height ∧ valid vol_pi ∧
+      0 < val radius ∧ 0 < val height ∧
+      3 * val vol_pi = val radius * val radius * val height := by
+  intro hok
+  subst hok
+  unfold mensuration.check_cone_volume_pi at h
+  simp only at h
+  obtain ⟨z1, hz1, h⟩ := bind_ok h
+  have ez1 := is_zero_ok hz1
+  simp only [deref_val] at ez1
+  cases z1 with
+  | true => simp at h
+  | false =>
+    simp only [Bool.false_eq_true, ite_false] at h
+    have hrad : valid radius := fun z => by simpa using ez1.mpr z
+    obtain ⟨z2, hz2, h⟩ := bind_ok h
+    have ez2 := is_zero_ok hz2
+    simp only [deref_val] at ez2
+    cases z2 with
+    | true => simp at h
+    | false =>
+      simp only [Bool.false_eq_true, ite_false] at h
+      have hhei : valid height := fun z => by simpa using ez2.mpr z
+      obtain ⟨z3, hz3, h⟩ := bind_ok h
+      have ez3 := is_zero_ok hz3
+      simp only [deref_val] at ez3
+      cases z3 with
+      | true => simp at h
+      | false =>
+        simp only [Bool.false_eq_true, ite_false] at h
+        have hvol : valid vol_pi := fun z => by simpa using ez3.mpr z
+        obtain ⟨bp1, hbp1, h⟩ := bind_ok h
+        cases bp1 with
+        | false => simp at h
+        | true =>
+          simp only [ite_true] at h
+          have hrp : 0 < val radius := ((pos_ok hbp1).mp rfl).2
+          obtain ⟨bp2, hbp2, h⟩ := bind_ok h
+          cases bp2 with
+          | false => simp at h
+          | true =>
+            simp only [ite_true] at h
+            have hhp : 0 < val height := ((pos_ok hbp2).mp rfl).2
+            obtain ⟨three, hthree, h⟩ := bind_ok h
+            obtain ⟨vthree, ethree⟩ := from_u128_pair_ok (by decide) hthree
+            obtain ⟨rv, hrv, h⟩ := bind_ok h
+            obtain ⟨vv, ev⟩ := clone_ok hvol hrv
+            obtain ⟨lhs, hlhs, h⟩ := bind_ok h
+            obtain ⟨vlhs, elhs⟩ := mul_ok vthree vv hlhs
+            obtain ⟨rr, hrr, h⟩ := bind_ok h
+            obtain ⟨vr, er⟩ := clone_ok hrad hrr
+            obtain ⟨r2, hr2, h⟩ := bind_ok h
+            obtain ⟨vr2, er2⟩ := mul_ok vr vr hr2
+            obtain ⟨rh, hrh, h⟩ := bind_ok h
+            obtain ⟨vh, eh⟩ := clone_ok hhei hrh
+            obtain ⟨rhs, hrhs, h⟩ := bind_ok h
+            obtain ⟨vrhs, erhs⟩ := mul_ok vr2 vh hrhs
+            have eq := same_ok vlhs vrhs h
+            have heq : val lhs = val rhs := of_decide_eq_true eq.symm
+            rw [elhs, erhs, ethree, ev, er2, er, eh] at heq
+            have h3 : ((3#u128).val : ℚ) / ((1#u128).val : ℚ) = 3 := by simp
+            rw [h3] at heq
+            exact ⟨hrad, hhei, hvol, hrp, hhp, heq⟩
+
+/-- Sphere π-coefficient certificate: `radius > 0`, all fractions valid,
+`3 * vol_pi = 4 * radius^3`, and `sa_pi = 4 * radius^2`. -/
+theorem check_sphere_measure_ok {radius vol_pi sa_pi : fraction.Ratio} {ok : Bool}
+    (h : mensuration.check_sphere_measure radius vol_pi sa_pi = .ok ok) :
+    ok = true → valid radius ∧ valid vol_pi ∧ valid sa_pi ∧ 0 < val radius ∧
+      3 * val vol_pi = 4 * val radius * val radius * val radius ∧
+      val sa_pi = 4 * val radius * val radius := by
+  intro hok
+  subst hok
+  unfold mensuration.check_sphere_measure at h
+  simp only at h
+  obtain ⟨z1, hz1, h⟩ := bind_ok h
+  have ez1 := is_zero_ok hz1
+  simp only [deref_val] at ez1
+  cases z1 with
+  | true => simp at h
+  | false =>
+    simp only [Bool.false_eq_true, ite_false] at h
+    have hrad : valid radius := fun z => by simpa using ez1.mpr z
+    obtain ⟨z2, hz2, h⟩ := bind_ok h
+    have ez2 := is_zero_ok hz2
+    simp only [deref_val] at ez2
+    cases z2 with
+    | true => simp at h
+    | false =>
+      simp only [Bool.false_eq_true, ite_false] at h
+      have hvol : valid vol_pi := fun z => by simpa using ez2.mpr z
+      obtain ⟨z3, hz3, h⟩ := bind_ok h
+      have ez3 := is_zero_ok hz3
+      simp only [deref_val] at ez3
+      cases z3 with
+      | true => simp at h
+      | false =>
+        simp only [Bool.false_eq_true, ite_false] at h
+        have hsa : valid sa_pi := fun z => by simpa using ez3.mpr z
+        obtain ⟨bp, hbp, h⟩ := bind_ok h
+        cases bp with
+        | false => simp at h
+        | true =>
+          simp only [ite_true] at h
+          have hrp : 0 < val radius := ((pos_ok hbp).mp rfl).2
+          obtain ⟨rr, hrr, h⟩ := bind_ok h
+          obtain ⟨vr, er⟩ := clone_ok hrad hrr
+          obtain ⟨r2, hr2, h⟩ := bind_ok h
+          obtain ⟨vr2, er2⟩ := mul_ok vr vr hr2
+          obtain ⟨cr2, hcr2, h⟩ := bind_ok h
+          obtain ⟨vcr2, ecr2⟩ := clone_ok vr2 hcr2
+          obtain ⟨r3, hr3, h⟩ := bind_ok h
+          obtain ⟨vr3, er3⟩ := mul_ok vcr2 vr hr3
+          obtain ⟨three, hthree, h⟩ := bind_ok h
+          obtain ⟨vthree, ethree⟩ := from_u128_pair_ok (by decide) hthree
+          obtain ⟨rv, hrv, h⟩ := bind_ok h
+          obtain ⟨vv, ev⟩ := clone_ok hvol hrv
+          obtain ⟨lhs, hlhs, h⟩ := bind_ok h
+          obtain ⟨vlhs, elhs⟩ := mul_ok vthree vv hlhs
+          obtain ⟨four, hfour, h⟩ := bind_ok h
+          obtain ⟨vfour, efour⟩ := from_u128_pair_ok (by decide) hfour
+          obtain ⟨rhs, hrhs, h⟩ := bind_ok h
+          obtain ⟨vrhs, erhs⟩ := mul_ok vfour vr3 hrhs
+          obtain ⟨bv, hbv, h⟩ := bind_ok h
+          obtain ⟨psa, hpsa, h⟩ := bind_ok h
+          obtain ⟨vpsa, epsa⟩ := mul_ok vfour vr2 hpsa
+          obtain ⟨bs, hbs, h⟩ := bind_ok h
+          cases bv with
+          | false => simp at h
+          | true =>
+            simp only [ite_true, Result.ok.injEq] at h
+            subst h
+            have ev_ := same_ok vlhs vrhs hbv
+            have es_ := same_ok vpsa hsa hbs
+            have hvol_eq : val lhs = val rhs := of_decide_eq_true ev_.symm
+            have hsa_eq : val psa = val sa_pi := of_decide_eq_true es_.symm
+            rw [elhs, erhs, ethree, ev, efour, er3, ecr2, er2, er] at hvol_eq
+            rw [epsa, efour, er2, er] at hsa_eq
+            have h3 : ((3#u128).val : ℚ) / ((1#u128).val : ℚ) = 3 := by simp
+            have h4 : ((4#u128).val : ℚ) / ((1#u128).val : ℚ) = 4 := by simp
+            rw [h3, h4] at hvol_eq
+            rw [h4] at hsa_eq
+            refine ⟨hrad, hvol, hsa, hrp, ?_, ?_⟩
+            · linarith
+            · linarith
+
 #print axioms check_perimeter_ok
 #print axioms check_rect_area_ok
 #print axioms check_triangle_area_ok
@@ -879,4 +1185,8 @@ theorem check_pyramid_volume_ok {base_area height volume : fraction.Ratio} {ok :
 #print axioms check_prism_volume_ok
 #print axioms check_box_surface_area_ok
 #print axioms check_pyramid_volume_ok
+#print axioms check_circle_measure_ok
+#print axioms check_cylinder_measure_ok
+#print axioms check_cone_volume_pi_ok
+#print axioms check_sphere_measure_ok
 end TeacherKit.Mensuration

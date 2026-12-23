@@ -1,0 +1,92 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.6.4"]
+
+[title]
+en = "Graphing and describing polynomial functions of degree 3 or higher"
+
+# Determine end behavior from a polynomial.
+[[problem]]
+id = "end-behavior"
+level = "practice"
+form = "direct"
+answer = "down on both ends"
+show_as = "text"
+given = { x = 10 }
+check = '''
+let p = P(-2, 0, 3, 0, -1)
+if p.at(given.x) < 0 && p.at(0 - given.x) < 0 { "down on both ends" } else { "up on both ends" }
+'''
+cross_check = '''
+let p = P(-2, 0, 3, 0, -1)
+if p.at(2 * given.x) < 0 && p.at(0 - 2 * given.x) < 0 { "down on both ends" } else { "up on both ends" }
+'''
+trap = 'if P(-2, 0, 3, 0, -1).at(given.x) > 0 { "down on both ends" } else { "up on both ends" }'
+text = { en = 'The polynomial is \(f(x) = -2x^4 + 3x^2 - 1\). Determine its end behavior. Use x = {given.x} and x = -{given.x} to check the sign of the leading term. Answer up on both ends or down on both ends.' }
+work = { en = 'Use the degree and the sign of the leading coefficient.' }
+hints = { en = ['The leading term is \(-2x^{ 4 }\).', 'An even power has the same sign at both far ends.', 'A negative leading coefficient makes both ends go down.'] }
+solution = { en = ['The degree is even and the leading coefficient -2 is negative.', 'The end behavior is {}.'] }
+
+# Find the multiplicity of a repeated zero.
+[[problem]]
+id = "multiplicity-missing"
+level = "practice"
+form = "missing"
+answer = "2"
+given = { b = 4, c = 4, zero = 2 }
+check = 'P(1, 0 - given.b, given.c, 0).multiplicity(given.zero)'
+cross_check = 'if P(1, 0 - given.b, given.c, 0).at(given.zero) == 0 && P(1, 0 - given.b, given.c, 0).derivative().at(given.zero) == 0 { 2 } else { 1 }'
+trap = 'if P(1, 0 - given.b, given.c, 0).at(given.zero) == 0 { 1 } else { 0 }'
+text = { en = 'The polynomial is \(f(x) = x^3 - {given.b}x^2 + {given.c}x\). Find the multiplicity of the zero x = {given.zero}. Fill in the blank: \(\square\).' }
+work = { en = 'Factor the polynomial and count the repeated factor.' }
+hints = { en = ['Factor out x first.', '\(x^{ 3 }\) - \(4x^{ 2 }\) + 4x = \(x(x - 2)^{ 2 }\).', 'The factor x - 2 appears twice.'] }
+solution = { en = ['Factoring gives \(x(x - 2)^{ 2 }\).', 'The multiplicity of x = 2 is {}.'] }
+
+# Diagnose an input reported as the relative maximum.
+[[problem]]
+id = "relative-maximum"
+level = "stretch"
+form = "mistake"
+answer = "2"
+given = { x = -1 }
+figure = { table = [["x", "-2", "-1", "0", "1", "2"], ["y", "-2", "2", "0", "-2", "2"]], headers = "left" }
+check = '''
+let p = P(1, 0, -3, 0)
+let y = p.at(given.x)
+if p.derivative().at(given.x) == 0 && y > p.at(given.x - 1) && y > p.at(given.x + 1) { y } else { 0 }
+'''
+cross_check = 'given.x ^ 3 - 3 * given.x'
+trap = 'given.x'
+text = { en = 'The table shows values of \(f(x) = x^3 - 3x\), including both of its turning points. A student says that the relative maximum of the function is {given.x}, using the input instead of the output. Find the value of the relative maximum.' }
+work = { en = 'Find where the values change from increasing to decreasing, then read the output there.' }
+hints = { en = ['From x = -2 to x = -1 the values rise, and from x = -1 to x = 0 they fall.', 'The turning point is at x = -1.', 'The relative maximum is the y-value at that point.'] }
+solution = { en = ['The values rise until x = -1 and then fall, so the turning point is (-1, 2).', 'The relative maximum is {}.'] }
+
+# Graph the polynomial and describe its features.
+[[problem]]
+id = "graph-features"
+level = "stretch"
+form = "cases"
+open = true
+given = { b = 4, c = 4 }
+figure = { plane = [[-2, 6], [-4, 8]], step = [1, 2], axes = ["x", "y"] }
+text = { en = 'Graph \(f(x) = x^3 - {given.b}x^2 + {given.c}x\). Label the zeros and their multiplicities, the y-intercept, the end behavior, and estimate the relative maximum and minimum. State the domain, range and any symmetry.' }
+work = { en = 'Factor to find the zeros and multiplicities, plot the intercepts and turning points, and describe the end behavior.' }
+hints = { en = ['Factor f(x) = \(x(x - 2)^{ 2 }\).', 'The graph touches the x-axis at x = 2 and crosses at x = 0.', 'A cubic with positive leading coefficient goes down on the left and up on the right.'] }
+look_for = { en = ['Draws a cubic curve with zeros at x = 0 and a repeated zero at x = 2 where the graph touches the x-axis.', 'Marks the y-intercept at (0, 0), the end behavior down on the left and up on the right, and estimates the relative maximum and minimum.', 'States domain all real numbers, range all real numbers, and that the graph has no symmetry about the y-axis or origin.'] }
+
+# Explain the features of a polynomial graph.
+[[problem]]
+id = "features-explain"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Explain how the degree, leading coefficient, zeros and multiplicities determine the end behavior and the shape of a polynomial graph. Use f(x) = \(x^{ 3 }\) - \(4x^{ 2 }\) + 4x as an example.' }
+work = { en = 'Connect the leading term to end behavior and the factored form to the zeros and multiplicities.' }
+hints = { en = ['The leading term \(x^{ 3 }\) controls the end behavior.', 'The factor \((x - 2)^{ 2 }\) makes the graph touch the x-axis at 2.', 'A simple factor makes the graph cross the x-axis.'] }
+look_for = { en = ['Explains that the positive leading coefficient and odd degree make the graph go down on the left and up on the right.', 'Explains that x = 0 is a simple zero where the graph crosses and x = 2 has multiplicity 2 where the graph touches the x-axis.', 'Connects the degree to the possible number of turning points and describes the relative extrema.'] }

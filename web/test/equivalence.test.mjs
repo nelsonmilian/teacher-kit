@@ -2,9 +2,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-import {loadMathEngineWasm, reportToKitResults} from "../../src/math_engine.mjs";
-const K = createRequire(import.meta.url)("../core.js");
-const wasm = await loadMathEngineWasm();
+import { K, wasm, reportToKitResults } from "./helpers.mjs";
+const G = createRequire(import.meta.url)("../grader.js");
 
 function checkedPack(pack) { return reportToKitResults(wasm.checkPackJson(pack)); }
 // One line of the math engine's language worked out: { ok, formatted, latex, error }.
@@ -17,7 +16,7 @@ function key(check, answer, response, given, letters) {
   const [check0] = checkedPack({checker:"dsl", langs:["en"], problem:[item]});
   assert.ok(check0.ok, JSON.stringify(check0.notes));
   const result = JSON.parse(JSON.stringify(check0));
-  return text => K.gradeTyped(item, text, {language:"en", sourceLanguage:"en", result});
+  return text => G.gradeTyped(item, text, {language:"en", sourceLanguage:"en", result});
 }
 test("keys give credit for equivalent expressions without rounding or changing domains", () => {
   const correct=key('P("x")+P("x")+2','2x + 2');
@@ -60,10 +59,10 @@ test("plain algebra respects variables, rational holes and typed equation struct
     ["\\cos 2x",["cos(2x)","1-2sin^2(x)","cos^2(x) - sin^2(x)"],["cos(x)","sin(2x)","1+2sin^2(x)"]],
   ];
   for(const [answer,yes,no] of checks)for(const typed of [...yes,...no]) {
-    assert.equal(K.typedFits({answer,show_as:"math"},typed,{result:{ok:true}}),yes.includes(typed),answer+" from "+typed);
+    assert.equal(G.typedFits({answer,show_as:"math"},typed,{result:{ok:true}}),yes.includes(typed),answer+" from "+typed);
   }
   for(const item of [{answer:"2x + 2",show_as:"text"},{answer:"2x + 2",choices:["2x + 2","2x + 3"],show_as:"math"}]){
-    assert.equal(K.typedFits(item,"2(x+1)",{result:{ok:true}}),false);
+    assert.equal(G.typedFits(item,"2(x+1)",{result:{ok:true}}),false);
   }
 });
 
@@ -79,9 +78,9 @@ test("serialized reports keep the requested written denominator",()=>{
   const p={id:"over",text:{en:"Write 3/4 with denominator 12."},answer:"9/12",show_as:"fraction",check:"Fraction(3,4).over(12)"};
   const [result]=checkedPack({checker:"dsl",langs:["en"],problem:[p]});
   assert.ok(result.ok,JSON.stringify(result.notes));
-  assert.equal(K.gradeTyped(p,"9/12",{result}),"right");
-  assert.equal(K.gradeTyped(p,"3/4",{result}),"denominator");
-  assert.equal(K.gradeTyped(p,"10/12",{result}),"notYet");
+  assert.equal(G.gradeTyped(p,"9/12",{result}),"right");
+  assert.equal(G.gradeTyped(p,"3/4",{result}),"denominator");
+  assert.equal(G.gradeTyped(p,"10/12",{result}),"notYet");
 });
 
 test("a missing pattern slot needs evidence for that position",()=>{
@@ -94,9 +93,9 @@ test("ratios preserve the requested parts and allow customary separators", () =>
   const [r] = checkedPack({checker:"dsl",langs:["en"],problem:[item]});
   assert.ok(r.ok, JSON.stringify(r.notes));
   const result = JSON.parse(JSON.stringify(r));
-  for (const part of ["3:5","3 to 5","3 a 5","3/5"]) assert.equal(K.gradeTyped(item,part,{result}),"right",part);
-  for (const part of ["6:10","5:3","60%","3:5:1"]) assert.equal(K.gradeTyped(item,part,{result}),"notYet",part);
-  assert.equal(K.gradeTyped({...item,answer:"3:05"},"3 to 5"), "notYet");
+  for (const part of ["3:5","3 to 5","3 a 5","3/5"]) assert.equal(G.gradeTyped(item,part,{result}),"right",part);
+  for (const part of ["6:10","5:3","60%","3:5:1"]) assert.equal(G.gradeTyped(item,part,{result}),"notYet",part);
+  assert.equal(G.gradeTyped({...item,answer:"3:05"},"3 to 5"), "notYet");
 });
 
 test("keyboard pi is available when a math key uses the circle constant", () => {
@@ -105,8 +104,8 @@ test("keyboard pi is available when a math key uses the circle constant", () => 
     ["9π","9*pi","9*p*i"],["9\\pi","9pi","9P*i"],["πr²","pi*r^2","p*i*r^2"],["p*i","p*i","π"]
   ]) {
     const item = {answer,show_as:"math"};
-    assert.equal(K.gradeTyped(item,equivalent,options),"right",equivalent);
-    assert.equal(K.gradeTyped(item,wrong,options),"notYet",wrong);
+    assert.equal(G.gradeTyped(item,equivalent,options),"right",equivalent);
+    assert.equal(G.gradeTyped(item,wrong,options),"notYet",wrong);
   }
 });
 
@@ -201,7 +200,7 @@ test("adversarial identities, holes, proportions, and requested factorization", 
     ["2(x+15000)", "2(x+15000)", "right", "factored"],
   ]) {
     const problem={answer, show_as:"math", response:shape ? {kind:shape} : undefined};
-    assert.equal(K.gradeTyped(problem,student,{result:{ok:true}}),expected,student+" for "+answer);
+    assert.equal(G.gradeTyped(problem,student,{result:{ok:true}}),expected,student+" for "+answer);
   }
 });
 
@@ -264,7 +263,7 @@ test("scientific notation preserves significant trailing zeroes",()=>{
   }
   const result=check(item.answer);
   assert.equal(result.ok,true,JSON.stringify(result.notes));
-  const grade=text=>K.gradeTyped(item,text,{result});
+  const grade=text=>G.gradeTyped(item,text,{result});
   for(const text of ["3.0×10⁸","3.0*10^8","3.0 \\times 10^{8}"])assert.equal(grade(text),"right",text);
   for(const text of ["3×10^8","3.00×10^8","30×10^7","0.30×10^9","300000000"]){
     assert.equal(grade(text),"scientific",text);
@@ -297,7 +296,7 @@ test("recognizes a family after substitution and keeps the integration variable 
 });
 
 test("fractions respect order of operations in powers and chained division", () => {
-  const grade = (answer,s) => K.gradeTyped({answer,show_as:"math"},s);
+  const grade = (answer,s) => G.gradeTyped({answer,show_as:"math"},s);
   for (const [key,good,bad] of [
     ["x/6", "x/2/3", "x/(2/3)"],["3x/2", "x/(2/3)", "x/2/3"],
     ["3x/2", String.raw`x\div 2/3`, "x/6"],["2x/9","2/3^2*x","(2/3)^2*x"],
@@ -392,7 +391,7 @@ test("inequalities keep the sign of exact coefficients and every original restri
     ["(x+1)/(x-1)=3",["3=(x+1)/(x-1)","(x^2-1)/(x-1)^2=3"],["x=2","(x+1)/(x-1)=2"]],
     ["x+x=2x",["2x=x+x","x=x"],["y=y","x=1","0=0","x/x=1"]],
   ]){
-    const grade=s=>K.gradeTyped({answer,show_as:"math"},s,{result:{ok:true}});
+    const grade=s=>G.gradeTyped({answer,show_as:"math"},s,{result:{ok:true}});
     for(const s of [answer,...yes])assert.equal(grade(s),"right",answer+" from "+s);
     for(const s of no)assert.equal(grade(s),"notYet",answer+" from "+s);
   }

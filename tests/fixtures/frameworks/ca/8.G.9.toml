@@ -1,0 +1,74 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["8.G.9"]
+
+[title]
+en = "Volumes of cylinders, cones, and spheres"
+
+[[problem]]
+id = "cyl-vol"
+level = "practice"
+form = "direct"
+answer = "45π"
+show_as = "math"
+unit = { en = "cu cm" }
+figure = { solid = "cylinder", radius = 3, height = 5, unit = "cm", alt = { en = "A right cylinder with radius 3 cm and height 5 cm." } }
+check = 'cylinder_volume(figure.radius, figure.height)'
+cross_check = 'PI * figure.radius^2 * figure.height'
+trap = 'cylinder_surface_area(figure.radius, figure.height)'
+text = { en = "Find the exact volume of the cylinder shown in the diagram, in terms of π." }
+work = { en = "Use V = πr²h with the radius and height labeled on the cylinder." }
+hints = { en = ["Square the radius 3 cm to get 9 sq cm.", "Multiply 9π by the height 5 cm.", "Check that volume uses cubic centimeters."] }
+solution = { en = ["V = π × 3² × 5 = 45π.", "The exact volume is {} cu cm."] }
+
+[[problem]]
+id = "cone-vol"
+level = "practice"
+form = "mistake"
+answer = "15π"
+show_as = "math"
+unit = { en = "cu cm" }
+figure = { solid = "cone", radius = 3, height = 5, unit = "cm", alt = { en = "A right cone with radius 3 cm and height 5 cm." } }
+check = 'cone_volume(figure.radius, figure.height)'
+cross_check = 'F(1, 3) * PI * figure.radius^2 * figure.height'
+trap = 'cylinder_volume(figure.radius, figure.height)'
+text = { en = "A cone has the radius and height shown. Alex used πr²h and got 45π cu cm. Find the exact volume of the cone in terms of π." }
+work = { en = "Take one-third of the volume of the cylinder with the same base and height." }
+hints = { en = ["A cone holds one-third as much as a cylinder with the same radius and height.", "Compute (1/3) × π × 3² × 5.", "45π ÷ 3 = 15π."] }
+solution = { en = ["V = (1/3) × 45π = 15π.", "The cone's exact volume is {} cu cm."] }
+
+[[problem]]
+id = "sphere-vol"
+level = "stretch"
+form = "direct"
+answer = "36π"
+show_as = "math"
+unit = { en = "cu in" }
+figure = { solid = "sphere", radius = 3, unit = "in", alt = { en = "A sphere with radius 3 inches." } }
+check = 'sphere_volume(figure.radius)'
+cross_check = 'F(known(4), known(3)) * PI * figure.radius^3'
+trap = 'F(known(4), known(3)) * PI * figure.radius^2'
+text = { en = "Find the exact volume of the sphere shown, in terms of π." }
+work = { en = "Use V = (4/3)πr³ with r = 3 in." }
+hints = { en = ["Cube the radius: 3³ = 27.", "Multiply 27 by 4/3.", "(4 × 27) / 3 = 36."] }
+solution = { en = ["V = (4/3) × 27 × π = 36π.", "The sphere's exact volume is {} cu in."] }
+
+[[problem]]
+id = "solid-compare"
+level = "stretch"
+form = "compare"
+open = true
+given = { r = 3, h = 5 }
+check = '''
+keep("cyl", cylinder_volume(given.r, given.h))
+keep("cone", cone_volume(given.r, given.h))
+'''
+text = { en = "Compare the cylinder and cone with radius {given.r} cm and height {given.h} cm. Show that the cone's volume is exactly one-third of the cylinder's volume and explain why keeping π exact avoids rounding drift." }
+work = { en = "Compare the formulas and contrast exact π form with decimal approximation." }
+hints = { en = ["Compare V_cylinder = πr²h with V_cone = (1/3)πr²h.", "Note the exact ratio 45π to 15π.", "Think about what happens if you round π early in multi-step comparisons."] }
+look_for = { en = ["Shows the cylinder volume ({kept.cyl} cu cm) is exactly 3 times the cone volume ({kept.cone} cu cm) by comparing (1/3)πr²h with πr²h for the same radius and height.", "Explains that exact π expressions preserve exact ratios without introducing premature decimal rounding error."] }

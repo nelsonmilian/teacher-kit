@@ -81,4 +81,4 @@ figure = { bond = ["{given.total}", "{given.part}", "?"] }
 text = { en = 'Write \({given.total} - {given.part} = \square\) as an addition with a missing number. Tell how you know the new equation matches.' }
 work = { en = "Use the number bond to see the whole and the parts." }
 hints = { en = ["The whole is 13.", "Which two numbers are the parts?", "Write the parts added together to make the whole."] }
-look_for = { en = ["Writes an addition with the same three numbers and the unknown as an addend, such as \\({given.part} + \\square = {given.total}\\) or \\(\\square + {given.part} = {given.total}\\).", "Says that the total of the addition is the number the subtraction starts from.", "Accepts either order of the addends."] }
+look_for = { en = ['Writes an addition with the same three numbers and the unknown as an addend, such as \({given.part} + \square = {given.total}\) or \({given.total} = \square + {given.part}\). The addends may be in either order and the total on either side.', "Tells how the two match, such as the same whole and parts, the same three numbers, or the same missing number in both. No set words are needed."] }

@@ -1,0 +1,74 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 4
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.6(b)(5)(D)"]
+
+[title]
+en = "Perimeter and area of rectangles with whole-number dimensions"
+
+[[problem]]
+id = "g4-rect-area"
+level = "practice"
+form = "direct"
+answer = "56"
+show_as = "integer"
+unit = { en = "sq m" }
+given = { l = 8, w = 7 }
+check = 'rect_area(given.l, given.w)'
+cross_check = 'given.l * given.w'
+trap = 'given.l + given.w'
+text = { en = "A rectangular garden bed is {given.l} m long and {given.w} m wide. What is its area in square meters?" }
+work = { en = "Count the square meters that cover the garden bed in rows." }
+hints = { en = ["Area of a rectangle is length × width.", "Substitute 8 for length and 7 for width.", "Multiply 8 × 7."] }
+solution = { en = ["Area = 8 × 7 = 56.", "The garden bed has area {} sq m."] }
+
+[[problem]]
+id = "g4-rect-perimeter"
+level = "practice"
+form = "mistake"
+answer = "26"
+show_as = "integer"
+unit = { en = "m" }
+given = { l = 9, w = 4 }
+check = 'polygon_perimeter([given.l, given.w, given.l, given.w])'
+cross_check = '2 * (given.l + given.w)'
+trap = 'given.l * given.w'
+text = { en = "Nora multiplied 9 × 4 and got 36 m for the perimeter of a rectangle that is {given.l} m long and {given.w} m wide. Find the correct perimeter in meters." }
+work = { en = "Add the four side lengths around the rectangle." }
+hints = { en = ["A rectangle has two lengths and two widths.", "Add 9 + 4 + 9 + 4 or compute 2(9 + 4).", "Perimeter is measured in meters, not square meters."] }
+solution = { en = ["Perimeter = 2(9 + 4) = 2(13) = 26.", "The correct perimeter is {} m."] }
+
+[[problem]]
+id = "g4-rect-compare"
+level = "stretch"
+form = "compare"
+answer = "10"
+show_as = "integer"
+unit = { en = "sq cm" }
+given = { w1 = 6, h1 = 5, w2 = 4, h2 = 5 }
+check = 'rect_area(given.w1, given.h1) - rect_area(given.w2, given.h2)'
+cross_check = '(given.w1 * given.h1) - (given.w2 * given.h2)'
+trap = 'rect_area(given.w1, given.h1) + rect_area(given.w2, given.h2)'
+text = { en = "Rectangle P is {given.w1} cm by {given.h1} cm and Rectangle Q is {given.w2} cm by {given.h2} cm. How many more square centimeters is the area of Rectangle P than the area of Rectangle Q?" }
+work = { en = "Find both rectangle areas, then subtract the smaller area from the larger area." }
+hints = { en = ["Area of P is 6 × 5 = 30 sq cm.", "Area of Q is 4 × 5 = 20 sq cm.", "Subtract 30 − 20."] }
+solution = { en = ["Rectangle P has area 30 sq cm and Rectangle Q has area 20 sq cm.", "Rectangle P has {} sq cm more area."] }
+
+[[problem]]
+id = "g4-area-perimeter-explain"
+level = "stretch"
+form = "cases"
+open = true
+given = { l = 6, w = 4 }
+check = '''
+keep("area", rect_area(given.l, given.w))
+keep("perimeter", polygon_perimeter([given.l, given.w, given.l, given.w]))
+'''
+text = { en = "Consider two cases for a rectangle that is {given.l} cm by {given.w} cm: Case 1 computes its area and Case 2 computes its perimeter. Explain why the two calculations differ and why their units differ." }
+work = { en = "Connect area to rows of square units inside the rectangle and perimeter to the distance around its boundary." }
+hints = { en = ["Area multiplies length by width to count square centimeters.", "Perimeter adds all four side lengths to measure centimeters around the edge.", "Compare the square units inside with the linear units around the edge."] }
+look_for = { en = ["Explains that Case 1 multiplies 6 × 4 = {kept.area} to count square units inside, giving square centimeters.", "Explains that Case 2 adds 6 + 4 + 6 + 4 = {kept.perimeter} to measure distance around the boundary, giving linear centimeters."] }

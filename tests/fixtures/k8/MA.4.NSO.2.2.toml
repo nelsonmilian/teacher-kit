@@ -41,7 +41,7 @@ solution = { en = ['The tens contribute 2,040 and the ones contribute 1,632.', '
 [[problem]]
 id = 'near-hundred'
 level = 'practice'
-form = 'compare'
+form = 'direct'
 answer = '12375'
 given = { a = 125, b = 99 }
 check = 'given.a * given.b'

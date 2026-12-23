@@ -1,0 +1,66 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 7
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["7.G.6"]
+
+[title]
+en = "Area, volume, and surface area of polygons and right prisms"
+
+[[problem]]
+id = "trapezoid-garden"
+level = "practice"
+form = "direct"
+answer = "28"
+unit = { en = "sq m" }
+given = { b1 = 5, b2 = 9, h = 4 }
+check = 'trapezoid_area(given.b1, given.b2, given.h)'
+cross_check = '(given.b1 + given.b2) * given.h / 2'
+trap = '(given.b1 + given.b2) * given.h'
+text = { en = "A trapezoid garden bed has parallel bases of {given.b1} m and {given.b2} m and a height of {given.h} m. What is its area in square meters?" }
+work = { en = "Average the two bases and multiply by the height." }
+hints = { en = ["Add the two parallel bases first.", "Multiply the sum by the height.", "Divide by 2 because two copies of the trapezoid make a parallelogram."] }
+solution = { en = ["Average base is (5 + 9)/2 = 7 m; 7 × 4 = 28.", "The area is {} sq m."] }
+
+[[problem]]
+id = "prism-tank"
+level = "practice"
+form = "direct"
+answer = "120"
+unit = { en = "cu cm" }
+figure = { box = [6, 4, 5], unit = "cm", alt = { en = "A rectangular prism container measuring 6 cm by 4 cm by 5 cm." } }
+check = 'prism_volume(figure.box[0] * figure.box[1], figure.box[2])'
+cross_check = 'figure.box[0] * figure.box[1] * figure.box[2]'
+trap = 'figure.box[0] * figure.box[1] + figure.box[2]'
+text = { en = "A right rectangular prism container has the dimensions shown in the diagram. What is its volume in cubic centimeters?" }
+work = { en = "Find the base area from the bottom dimensions, then multiply by the height." }
+hints = { en = ["Find the area of the 6 cm by 4 cm base first.", "Multiply the base area by the height of 5 cm.", "24 × 5 = 120."] }
+solution = { en = ["Base area = 6 × 4 = 24 sq cm, and volume = 24 × 5 = 120.", "The volume is {} cu cm."] }
+
+[[problem]]
+id = "box-wrap"
+level = "stretch"
+form = "mistake"
+answer = "94"
+unit = { en = "sq in" }
+given = { l = 5, w = 4, h = 3 }
+check = 'box_surface_area(given.l, given.w, given.h)'
+cross_check = '2 * (given.l * given.w + given.l * given.h + given.w * given.h)'
+trap = 'given.l * given.w + given.l * given.h + given.w * given.h'
+text = { en = "A gift box measures {given.l} in by {given.w} in by {given.h} in. Eli added the areas of three faces and got 47 sq in. Find the full surface area of all six faces." }
+work = { en = "Find the area of each pair of opposite faces and add all six." }
+hints = { en = ["A rectangular prism has 6 faces in 3 congruent pairs.", "Find 5×4, 5×3, and 4×3.", "Double the sum of those three face areas."] }
+solution = { en = ["The three distinct face areas sum to 20 + 15 + 12 = 47 sq in; doubling gives 94.", "The surface area is {} sq in."] }
+
+[[problem]]
+id = "unit-explain"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = "Explain why wrapping the outside of a rectangular prism is measured in square units while filling its inside is measured in cubic units." }
+work = { en = "Contrast covering flat 2D faces with packing 3D unit cubes." }
+hints = { en = ["What shape covers a face of a box?", "What shape packs the space inside a box?", "How do the exponents on the units reflect dimensions?"] }
+look_for = { en = ["Explains that surface area counts flat unit squares covering the 2D outer faces.", "Explains that volume counts 3D unit cubes filling the interior space and distinguishes square units from cubic units."] }

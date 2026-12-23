@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-import Core from "../core.js";
-
-const kit = await loadMathEngineWasm();
+import { wasm as kit, reportToKitResults } from "./helpers.mjs";
+import Grader from "../grader.js";
 const reverse = {"<": ">", "<=": ">=", ">": "<", ">=": "<="};
 
 function verified(statement, prompt = "symbols") {
@@ -18,7 +16,7 @@ function verified(statement, prompt = "symbols") {
   assert.equal(rechecked.ok, true, JSON.stringify(rechecked));
   const result = JSON.parse(JSON.stringify(reportToKitResults(rechecked, pack)[0]));
   assert.deepEqual(result.derivation, derivation, statement);
-  const grade = (answer, extra) => Core.gradeTyped(problem, answer, {result, ...extra});
+  const grade = (answer, extra) => Grader.gradeTyped(problem, answer, {result, ...extra});
   return {derivation, lesson, grade, pack};
 }
 

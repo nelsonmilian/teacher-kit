@@ -16,6 +16,7 @@ level = 'practice'
 form = 'direct'
 answer = '6n = 24'
 show_as = 'math'
+response = { kind = "equation", form = "product", variable = "n" }
 given = { rows = 2, each = 12, d = 6 }
 check = 'Equation(P("n") * given.d, given.rows * given.each)'
 cross_check = 'Equation(P("n") * given.d, given.each + (given.rows - 1) * given.each)'
@@ -31,6 +32,7 @@ level = 'practice'
 form = 'backwards'
 answer = '5n = 30'
 show_as = 'math'
+response = { kind = "equation", form = "product", variable = "n", side = "left" }
 given = { rows = 3, each = 10, d = 5 }
 check = 'Equation(P("n") * given.d, given.rows * given.each)'
 cross_check = 'Equation(P("n") * given.d, given.each + (given.rows - 1) * given.each)'
@@ -46,6 +48,7 @@ level = 'practice'
 form = 'mistake'
 answer = '12n = 36'
 show_as = 'math'
+response = { kind = "equation", form = "product", variable = "n" }
 given = { rows = 4, each = 9, d = 12 }
 check = 'Equation(P("n") * given.d, given.rows * given.each)'
 cross_check = 'Equation(P("n") * given.d, given.each + (given.rows - 1) * given.each)'

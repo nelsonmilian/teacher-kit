@@ -16,11 +16,12 @@ id = "equation"
 level = "practice"
 form = "direct"
 open = true
-figure = { plane = [[-4, 6], [-4, 8]], step = [1, 1], axes = ["x", "y"] }
+figure = { plane = [[-4, 6], [-4, 8]], step = [1, 1], axes = ["x", "y"], alt = { en = "An empty grid. The x-axis goes from -4 to 6 and the y-axis from -4 to 8, both marked at every 1." } }
+check = 'keep("y", 2 * 1 + 1)'
 text = { en = 'Graph the equation \(y = 2x + 1\) on the grid. Mark the y-intercept and one more point, and draw the line through them.' }
 work = { en = "Start at the y-intercept, then use the slope to find another point." }
 hints = { en = ["The y-intercept is the value of y when x is 0.", "The slope 2 means up 2 for every 1 to the right.", "Check your second point by putting its coordinates in the equation."] }
-look_for = { en = ["Marks the y-intercept of the line y = 2x + 1 on the y-axis, at the right height.", "Marks a second point that satisfies the equation and draws a straight line through both, extended across the grid.", "Shows a slope of 2, going up as it moves right."] }
+look_for = { en = ["Marks the y-intercept at (0, 1).", "Marks a second point that fits the equation, such as (1, {kept.y}).", "Draws one straight line through both points, going up 2 for every 1 to the right."] }
 
 # From a table.
 [[problem]]
@@ -28,11 +29,15 @@ id = "table"
 level = "practice"
 form = "backwards"
 open = true
-figure = { plane = [[0, 6], [-2, 8]], step = [1, 1], axes = ["x", "y"] }
+figure = { plane = [[0, 6], [-2, 8]], step = [1, 1], axes = ["x", "y"], alt = { en = "An empty grid. The x-axis goes from 0 to 6 and the y-axis from -2 to 8, both marked at every 1." } }
+check = '''
+keep("m", (4 - 7) / (2 - 0))
+keep("b", 7)
+'''
 text = { en = 'A table shows x = 0, 2, 4 with y = 7, 4, 1. The relationship is linear. Plot the three points, draw the line, and say what the slope and the y-intercept are.' }
 work = { en = "Plot each pair, then check the points line up." }
 hints = { en = ["Each column of the table is one point (x, y).", "Do the three points lie on one straight line?", "Does the line go up or down as x increases?"] }
-look_for = { en = ["Plots the three points from the table correctly and draws one straight line through them.", "Says the line goes down as x increases, so the slope is negative.", "Reads the y-intercept at x = 0 from the table or the graph."] }
+look_for = { en = ["Plots (0, 7), (2, 4) and (4, 1) and draws one straight line through them.", "Says that the slope is {kept.m}. A slope with the wrong sign is not accepted.", "Says that the y-intercept is {kept.b}."] }
 
 # From a written description, with a limited domain.
 [[problem]]
@@ -40,11 +45,11 @@ id = "walk"
 level = "stretch"
 form = "cases"
 open = true
-figure = { plane = [[0, 10], [0, 50]], step = [1, 5], axes = ["Minutes", "Distance (m)"] }
-text = { en = 'A dog starts 10 meters from the gate and runs away from it at 4 meters each minute for 10 minutes. Graph the distance from the gate over those 10 minutes. Choose scales that fit, and say what part of the line you draw and why.' }
+figure = { plane = [[0, 10], [0, 50]], step = [1, 5], axes = ["Minutes", "Distance (m)"], alt = { en = "An empty grid. Minutes go across from 0 to 10, and distance in meters goes up from 0 to 50, marked at every 5." } }
+text = { en = "A dog starts 10 meters from the gate and walks slowly away from it, 4 meters each minute, for 10 minutes. Graph the distance from the gate over those 10 minutes. Say what part of the line you draw and why." }
 work = { en = "Find the starting point and the rate, then think about which times make sense." }
 hints = { en = ["What is the distance at 0 minutes?", "How much does the distance grow in 1 minute?", "Does the graph make sense before 0 minutes?"] }
-look_for = { en = ["Starts the graph at the point for 0 minutes, 10 meters away, and rises at 4 meters per minute.", "Draws only the part for 0 to 10 minutes, a segment, and says why the line stops there.", "Labels the axes with the quantities and units, with scales that fit the numbers."] }
+look_for = { en = ["Starts the graph at (0, 10) and rises 4 meters for every minute, to (10, 50).", "Draws only the segment from 0 to 10 minutes, and says why: the dog's walk starts at 0 minutes and stops at 10."] }
 
 # A decreasing real-world line.
 [[problem]]
@@ -52,8 +57,8 @@ id = "tank"
 level = "stretch"
 form = "mistake"
 open = true
-figure = { plane = [[0, 8], [0, 40]], step = [1, 5], axes = ["Hours", "Gallons"] }
+figure = { plane = [[0, 8], [0, 40]], step = [1, 5], axes = ["Hours", "Gallons"], alt = { en = "An empty grid. Hours go across from 0 to 8, and gallons go up from 0 to 40, marked at every 5." } }
 text = { en = 'A tank holds 40 gallons and a pump removes 5 gallons each hour. Lin graphs the line y = 5x + 40. Explain what is wrong, then graph the correct line y = 40 - 5x for the hours the tank has water.' }
 work = { en = "Check the direction of the line against the story." }
 hints = { en = ["Should the amount of water go up or down?", "What is the y-intercept in the story?", "When does the tank run out?"] }
-look_for = { en = ["Says the water decreases, so the slope must be negative and Lin’s line goes the wrong way.", "Graphs y = 40 - 5x starting at the y-intercept and going down at the rate in the story.", "Stops the line at the point where the tank is empty and explains that negative gallons make no sense."] }
+look_for = { en = ["Says what is wrong: the water goes down, so the slope must be negative, and Lin's line goes up.", "Graphs y = 40 - 5x from (0, 40), going down 5 gallons for each hour.", "Stops the line at (8, 0), where the tank is empty."] }

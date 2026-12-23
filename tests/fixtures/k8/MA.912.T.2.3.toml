@@ -1,0 +1,56 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.2.3"]
+
+[title]
+en = "Exact trigonometric values at special angles"
+
+[[problem]]
+id = "special-values"
+level = "practice"
+form = "direct"
+open = true
+check = '''
+keep("t", tan(45))
+keep("s", sec(60))
+keep("c", csc(30))
+keep("cot", cot(45))
+'''
+text = { en = "Give the exact values of tan 45°, sec 60°, csc 30° and cot 45°, in that order, using special triangles." }
+work = { en = "Use the 30°-60°-90° and 45°-45°-90° triangles and the reciprocal definitions." }
+hints = { en = ["tan 45° is opposite over adjacent in an isosceles right triangle.", "In a 30°-60°-90° triangle, sin 30° = 1/2 and cos 60° = 1/2.", "Take reciprocals for sec, csc and cot."] }
+look_for = { en = ["Gives tan 45° = {kept.t} and cot 45° = {kept.cot}.", "Gives sec 60° = {kept.s} and csc 30° = {kept.c}.", "Shows how the special-triangle ratios give the exact values in the requested order."] }
+
+[[problem]]
+id = "exact-radical"
+level = "stretch"
+form = "mistake"
+open = true
+check = '''
+keep("sin", sin(PI/3))
+keep("cos", cos(PI/3))
+'''
+text = { en = "A student says that sin(π/3) and cos(π/3) are both 1/2. Find the exact values of sin(π/3) and cos(π/3) using radicals, and explain the error." }
+work = { en = "Use a 30°-60°-90° triangle and keep the exact radical form." }
+hints = { en = ["π/3 radians is 60°.", "In a 30°-60°-90° triangle the side opposite 60° is √3 times the shorter side.", "sin 60° = √3/2 and cos 60° = 1/2."] }
+look_for = { en = ["Gives sin(π/3) = {kept.sin} and cos(π/3) = {kept.cos} in exact radical form.", "Explains that sine and cosine of π/3 are not equal because the opposite and adjacent sides differ.", "Leaves the radical in the answer and does not replace it with a decimal."] }
+
+[[problem]]
+id = "quadrant-value"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("sin", sin(7*PI/6))
+keep("cos", cos(7*PI/6))
+keep("tan", tan(7*PI/6))
+'''
+text = { en = "Find the exact values of all six trigonometric functions at θ = 7π/6, and state the sign of each value in Quadrant III." }
+work = { en = "Use the reference angle π/6 and the quadrant signs." }
+hints = { en = ["7π/6 is in Quadrant III with reference angle π/6.", "sin(7π/6) = −1/2 and cos(7π/6) = −√3/2.", "Use reciprocals for csc, sec and cot and simplify tan."] }
+look_for = { en = ["Finds sin(7π/6) = {kept.sin}, cos(7π/6) = {kept.cos} and tan(7π/6) = {kept.tan}.", "Finds csc(7π/6) = −2, sec(7π/6) = −2√3/3 and cot(7π/6) = √3.", "States that tangent and cotangent are positive in Quadrant III and that sine, cosine, secant and cosecant are negative."] }

@@ -11,7 +11,7 @@ use crate::DslError;
 fn typed_sign(side: &str) -> bool {
     let chars: Vec<char> = side.chars().collect();
     chars.iter().enumerate().any(|(i, c)| i > 0 && "+-−×·*÷/^²³".contains(*c))
-        || ["\\times", "\\cdot", "\\div", "\\frac", "\\dfrac", "\\tfrac", "\\sqrt", "\\ln", "\\log",
+        || ["\\times", "\\cdot", "\\div", "\\frac", "\\dfrac", "\\tfrac", "\\sqrt", "\\ln", "\\log_",
             "\\pi", "π", "√", "∛", "∜", "("].iter().any(|s| side.contains(s))
 }
 
@@ -353,9 +353,9 @@ fn eval_side(side: &str, math: bool) -> SideEval {
     {
         return SideEval::Unreadable;
     }
-    let mut s = drop_colour(s);
+    let mut s = ungroup_tex_thousands(&drop_colour(s));
     for (from, to) in [
-        ("\\displaystyle", " "), ("\\quad", " "), ("\\qquad", " "), ("\\,", ""), ("\\;", " "), ("\\:", " "),
+        ("\\displaystyle", " "), ("\\quad", " "), ("\\qquad", " "), ("\\,", " "), ("\\;", " "), ("\\:", " "),
         ("\\!", ""), ("\\ ", " "), ("\\bigg", ""), ("\\Bigg", ""), ("\\big", ""), ("\\Big", ""),
         ("^{\\circ}", " "), ("^\\circ", " "), ("°", " "), ("¢", " "), ("\\%", "%"),
     ] {
@@ -657,25 +657,136 @@ fn normalize_poly(src: &str) -> Option<String> {
     Some(out)
 }
 
-/// The real solutions of an equation in one letter, left = right, of degree 2 or more: None where it is not one.
+/// The real solutions of an equation in one letter, left = right, of degree 2 or more,
+/// a rational-exponent power equation `x^(p/q) = c`, or a simple radical equation `sqrt(poly) = poly`.
 pub fn solutions(left: &str, right: &str) -> Option<(String, Vec<Value>)> {
-    let (a, pa) = read_poly(left).or_else(|| side_value(left, true).and_then(|v| match v {
-        Value::Rational(r) => Some(('?', Poly::constant('x', r))),
-        _ => None,
-    }))?;
-    let (b, pb) = read_poly(right).or_else(|| side_value(right, true).and_then(|v| match v {
+    if let (Some((a, pa)), Some((b, pb))) = (
+        read_poly(left).or_else(|| side_value(left, true).and_then(|v| match v {
+            Value::Rational(r) => Some(('?', Poly::constant('x', r))),
+            _ => None,
+        })),
+        read_poly(right).or_else(|| side_value(right, true).and_then(|v| match v {
+            Value::Rational(r) => Some(('?', Poly::constant('x', r))),
+            _ => None,
+        })),
+    ) {
+        if a != '?' && b != '?' && a != b {
+            return None;
+        }
+        let zero = pa.sub(&pb).ok()?;
+        if zero.degree().is_none_or(|d| d < 2) {
+            return None;
+        }
+        let roots = math_engine_core::solver::solve_poly(&zero, false).ok()?;
+        return Some((if a != '?' { a } else { b }.to_string(), roots));
+    }
+    rational_exp_solutions(left, right)
+        .or_else(|| rational_exp_solutions(right, left))
+        .or_else(|| radical_solutions(left, right))
+        .or_else(|| radical_solutions(right, left))
+}
+
+fn rational_exp_solutions(power_side: &str, const_side: &str) -> Option<(String, Vec<Value>)> {
+    let s = power_side.trim().replace('−', "-").replace(' ', "");
+    let (var_str, exp_part) = s.split_once('^')?;
+    let mut chars = var_str.chars();
+    let var = chars.next()?;
+    if !var.is_ascii_alphabetic() || chars.next().is_some() {
+        return None;
+    }
+    let exp_inner = exp_part
+        .strip_prefix('(').and_then(|r| r.strip_suffix(')'))
+        .or_else(|| exp_part.strip_prefix('{').and_then(|r| r.strip_suffix('}')))?;
+    let (p_s, q_s) = exp_inner.split_once('/')?;
+    let p: i64 = p_s.parse().ok()?;
+    let q: i64 = q_s.parse().ok()?;
+    if p <= 0 || q <= 0 {
+        return None;
+    }
+    let reduced = Rational::from_ratio(p, q).ok()?;
+    let (rp, rq) = (
+        reduced.numer().to_string().parse::<i32>().ok()?,
+        reduced.denom().to_string().parse::<u32>().ok()?,
+    );
+    let c = match side_value(const_side, true)? {
+        Value::Rational(r) => r,
+        _ => return None,
+    };
+    if rp % 2 == 0 && rq % 2 != 0 {
+        if c.is_negative() {
+            return Some((var.to_string(), Vec::new()));
+        }
+        if c.is_zero() {
+            return Some((var.to_string(), vec![Value::Rational(Rational::zero())]));
+        }
+        let exact_c = math_engine_core::Exact::rational(c);
+        let pos = exact_c.pow(rq as i32).ok()?.root(rp as u32).ok()?;
+        let neg = pos.neg();
+        return Some((var.to_string(), vec![neg.into_value(), pos.into_value()]));
+    }
+    if rp % 2 != 0 && rq % 2 == 0 {
+        if c.is_negative() {
+            return Some((var.to_string(), Vec::new()));
+        }
+        if c.is_zero() {
+            return Some((var.to_string(), vec![Value::Rational(Rational::zero())]));
+        }
+        let exact_c = math_engine_core::Exact::rational(c);
+        let pos = exact_c.pow(rq as i32).ok()?.root(rp as u32).ok()?;
+        return Some((var.to_string(), vec![pos.into_value()]));
+    }
+    None
+}
+
+fn radical_solutions(rad_side: &str, other_side: &str) -> Option<(String, Vec<Value>)> {
+    let s = rad_side.trim().replace('−', "-");
+    let inner = if let Some(rest) = s.strip_prefix(r"\sqrt") {
+        let rest = rest.trim_start();
+        if rest.starts_with('[') {
+            return None;
+        }
+        rest.strip_prefix('{').and_then(|r| r.strip_suffix('}'))?
+    } else if let Some(rest) = s.strip_prefix("√") {
+        let rest = rest.trim_start();
+        if rest.starts_with('[') {
+            return None;
+        }
+        rest.strip_prefix('(').and_then(|r| r.strip_suffix(')'))
+            .or_else(|| rest.strip_prefix('{').and_then(|r| r.strip_suffix('}')))
+            .unwrap_or(rest)
+    } else if let Some(rest) = s.strip_prefix("sqrt") {
+        rest.trim_start().strip_prefix('(').and_then(|r| r.strip_suffix(')'))?
+    } else {
+        return None;
+    };
+    let (a, pa) = read_poly(inner)?;
+    let (b, pb) = read_poly(other_side).or_else(|| side_value(other_side, true).and_then(|v| match v {
         Value::Rational(r) => Some(('?', Poly::constant('x', r))),
         _ => None,
     }))?;
     if a != '?' && b != '?' && a != b {
         return None;
     }
-    let zero = pa.sub(&pb).ok()?;
-    if zero.degree().is_none_or(|d| d < 2) {
+    let var = if a != '?' { a } else { b };
+    if var == '?' {
         return None;
     }
-    let roots = math_engine_core::solver::solve_poly(&zero, false).ok()?;
-    Some((if a != '?' { a } else { b }.to_string(), roots))
+    let pa = if pa.var != var { Poly::new(var, pa.coeffs) } else { pa };
+    let pb = if pb.var != var { Poly::new(var, pb.coeffs) } else { pb };
+    let eq = pa.sub(&pb.mul(&pb).ok()?).ok()?;
+    let candidates = math_engine_core::solver::solve_poly(&eq, false).ok()?;
+    let zero = Value::Rational(Rational::zero());
+    let mut roots = Vec::new();
+    for x in candidates {
+        let rhs_v = crate::analysis::at(&Value::Poly(pb.clone()), &x).ok()?;
+        let rad_v = crate::analysis::at(&Value::Poly(pa.clone()), &x).ok()?;
+        let rhs_ok = !math_engine_core::approx::compare(&rhs_v, &zero).ok()?.is_lt();
+        let rad_ok = !math_engine_core::approx::compare(&rad_v, &zero).ok()?.is_lt();
+        if rhs_ok && rad_ok {
+            roots.push(x);
+        }
+    }
+    Some((var.to_string(), roots))
 }
 
 /// A number with no sign of working, as it reads: 15, 2.5, 5/12.
@@ -846,7 +957,7 @@ fn strip_unary_plus(s: &str) -> String {
 
 /// Rewrite numeric LaTeX, mixed numbers, school fractions and powers for the arithmetic parser.
 fn normalize_latex_arith(src: &str) -> Option<String> {
-    let mut s = replace_div_cmd(src)
+    let mut s = ungroup_tex_thousands(&replace_div_cmd(src))
         .replace("\\dfrac", "\\frac")
         .replace("\\tfrac", "\\frac")
         .replace("{,}", "")
@@ -917,7 +1028,8 @@ fn normalize_latex_arith(src: &str) -> Option<String> {
             let (inner, rest) = school_argument(arg)?;
             // An ungrouped log can claim a following power or factor.
             if !arg.trim_start().starts_with(['{', '('])
-                && rest.trim_start().starts_with(['^', '²', '³', 'π', '{', '('])
+                && (rest.trim_start().starts_with(['^', '²', '³', 'π', '{', '('])
+                    || rest.trim_start().starts_with(r"\pi"))
             {
                 return None;
             }
@@ -950,11 +1062,22 @@ fn normalize_latex_arith(src: &str) -> Option<String> {
     }
 
     // The rest of the lesson can contain variables. Only compare numbers.
-    let mut marks = trimmed.clone();
-    for token in ["sqrt", "root", "PI", "ln", "log"] {
-        marks = marks.replace(token, "");
+    if trimmed.contains('\\') {
+        return None;
     }
-    if marks.chars().any(|c| c.is_ascii_alphabetic() || c == '\\') {
+    const ALLOWED_IDENTS: &[&str] = &["sqrt", "root", "PI", "ln", "log"];
+    let mut ident = String::new();
+    for ch in trimmed.chars() {
+        if ch.is_alphabetic() {
+            ident.push(ch);
+        } else if !ident.is_empty() {
+            if !ALLOWED_IDENTS.contains(&ident.as_str()) {
+                return None;
+            }
+            ident.clear();
+        }
+    }
+    if !ident.is_empty() && !ALLOWED_IDENTS.contains(&ident.as_str()) {
         return None;
     }
     if trimmed.trim().is_empty() {
@@ -971,8 +1094,19 @@ fn school_argument(s: &str) -> Option<(String, &str)> {
     let s = s.trim_start();
     if s.starts_with('{') { return read_braced(s); }
     if s.starts_with('(') { return read_group(s, '(', ')'); }
-    let n = s.bytes().take_while(|c| c.is_ascii_digit() || *c == b'.').count();
-    (n != 0).then(|| (s[..n].to_string(), &s[n..]))
+    if let Some(after) = s.strip_prefix(r"\pi") {
+        if !after.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
+            return Some(("(PI)".to_string(), after));
+        }
+    }
+    if let Some(after) = s.strip_prefix('π') {
+        return Some(("(PI)".to_string(), after));
+    }
+    let sign_len = if s.starts_with('-') { 1 } else { 0 };
+    let rest = &s[sign_len..];
+    let n = rest.bytes().take_while(|c| c.is_ascii_digit() || *c == b'.').count();
+    (n != 0 && rest[..n].bytes().any(|c| c.is_ascii_digit()))
+        .then(|| (s[..sign_len + n].to_string(), &s[sign_len + n..]))
 }
 
 fn read_group(s: &str, open: char, close: char) -> Option<(String, &str)> {
@@ -1036,6 +1170,29 @@ fn rewrite_plain_mixed(s: &str) -> String {
         }
         out.push(chars[i]);
         i += 1;
+    }
+    out
+}
+
+/// `1\,250` is one number: `\,` between a digit and exactly three digits groups thousands.
+fn ungroup_tex_thousands(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'\\'
+            && bytes.get(i + 1) == Some(&b',')
+            && i > 0
+            && bytes[i - 1].is_ascii_digit()
+            && bytes.get(i + 2..i + 5).is_some_and(|r| r.iter().all(u8::is_ascii_digit))
+            && !bytes.get(i + 5).is_some_and(u8::is_ascii_digit)
+        {
+            i += 2;
+            continue;
+        }
+        let ch = s[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
     }
     out
 }
@@ -1130,6 +1287,45 @@ mod tests {
         let marks = NumberMarks { decimal: ",".into(), thousands: ".".into(), digits: None };
         assert!(typed_wrong(r"\(2,5 \times 3 = 7,5\)", Some(&marks)).is_empty());
         assert_eq!(typed_wrong(r"\(2,5 \times 3 = 8,5\)", Some(&marks)).len(), 1);
+        assert!(typed_wrong("2,5 + 2,5 = 5", Some(&marks)).is_empty());
+        assert!(typed_wrong("1.500 + 500 = 2.000", Some(&marks)).is_empty());
+        assert_eq!(typed_wrong("2,5 + 2,5 = 6", Some(&marks)).len(), 1);
+    }
+
+    #[test]
+    fn js_typed_test_cases_match_word_for_word() {
+        assert_eq!(wrong("So 3 × 6 = 15."), vec!["3 × 6 = 15, where 3 × 6 is 18"]);
+        assert_eq!(wrong("Hint: 5 + 5 + 5 = 16."), vec!["5 + 5 + 5 = 16, where 5 + 5 + 5 is 15"]);
+        assert_eq!(wrong(r"\(\frac{3}{6} + \frac{2}{6} = \frac{5}{12}\)"), vec!["3/6 + 2/6 = 5/12, where 3/6 + 2/6 is 5/6"]);
+        assert_eq!(wrong("The answer: 17 × 23 = 381"), vec!["17 × 23 = 381, where 17 × 23 is 391"]);
+        assert_eq!(wrong(r"\(3 \times 4 = 12 = 6 \times 3\)"), vec!["3 × 4 = 12 = 6 × 3, where 6 × 3 is 18"]);
+        assert_eq!(wrong("1,200 + 300 = 1,600"), vec!["1,200 + 300 = 1,600, where 1,200 + 300 is 1500"]);
+        assert!(wrong("1/3 = 0.33")[0].contains("rounded number is written with ≈"));
+        assert_eq!(wrong(r"\(12 \text{ cm} + 3 \text{ cm} = 16 \text{ cm}\)"), vec!["12 cm + 3 cm = 16 cm, where 12 cm + 3 cm is 15"]);
+        assert_eq!(wrong(r"\(\frac{\color{#2F8F46}{24}}{\color{#2C64A8}{18}} = \frac{4}{5}\)").len(), 1);
+        assert_eq!(wrong(r"\(2 \times (5 \times 3) = 31\text{ sq ft}\)"), vec!["2 × (5 × 3) = 31 sq ft, where 2 × (5 × 3) is 30"]);
+        assert_eq!(wrong(r"\(3 + 4 = 8\text{ apples}\)"), vec!["3 + 4 = 8 apples, where 3 + 4 is 7"]);
+
+        for line in [
+            "3 × 6 = 18", "Maya has 3 + 4 = 7 apples.", "3 × 4 = 12 eggs", "50% + 25% = 75%", "50% of 80 = 40", "half of 10 = 5",
+            "2:3 = 4:6", "1:30 = 90 minutes", "60 + 60 = 2 hours", "4 × 25 = 1 hundred", "4 x 3 + 1 = 13", "x + 3 = 7", r"\(2x + 3 = 11\)", "page 10 = 5",
+            "1/3 = 0.333...", "$3 + $4 = $7", "1 1/2 + 1/2 = 2", r"\(\frac{7}{5} = 1\frac{2}{5}\)", r"\(\sqrt{2} \cdot \sqrt{8} = 4\)", "6/12 = June 12",
+            r"\(10 - 3 = {}\)", r"\(60 \text{ min} = 1 \text{ h}\)", r"\(90^\circ + 45^\circ = 135^\circ\)", r"\(3 + 4 \neq 8\)",
+            r"\(60 + 60 = 2\text{ hours}\)", r"\(12 \times 12 = 1\text{ sq ft}\)", r"\(5 \times 6 = 30\text{ ft}^2\)", r"\(6 + 6 = 1\text{ dozen}\)",
+            r#"Sam wrote "3 × 6 = 15" on the board."#, r"Sam wrote “3 × 6 = 15” on the board.", r"\(\frac{\color{#2F8F46}{24}}{\color{#2C64A8}{18}} = \frac{4}{3}\)",
+        ] {
+            assert!(wrong(line).is_empty(), "flagged {line}: {:?}", wrong(line));
+        }
+
+        // Parity edge cases: unbraced pi / signed school_argument, word-boundary identifiers, narrow \, removal, bare \log.
+        assert!(wrong(r"\(\ln \pi = 5\)").len() == 1);
+        assert!(wrong(r"\(\ln \pi^2 = 5\)").is_empty());
+        assert!(wrong(r"\(\ln -1 = 0\)").is_empty());
+        assert!(wrong(r"\(\ln 2 + plant = 5\)").is_empty());
+        assert!(wrong(r"\(1\,2 + 3 = 15\)").is_empty());
+        assert!(wrong(r"\(1\,200 + 300 = 1\,600\)").len() == 1);
+        assert!(wrong(r"\(12\,\text{cm} + 3\,\text{cm} = 16\,\text{cm}\)").len() == 1);
+        assert!(wrong(r"\(\log 100 = 3\)").is_empty());
     }
 
     #[test]

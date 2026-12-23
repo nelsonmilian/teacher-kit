@@ -55,7 +55,7 @@ solution = { en = ['The multiples of 6 are 6, 12, 18 and of 9 are 9, 18.', 'The 
 [[problem]]
 id = "simplify"
 level = "stretch"
-form = "backwards"
+form = "direct"
 answer = "6"
 given = { n = 18, d = 30 }
 check = 'gcd(given.n, given.d)'
@@ -86,4 +86,4 @@ check = 'keep("groups", gcd(gcd(given.flute, given.clarinet), given.violin))'
 text = { en = 'A band has {given.flute} flute players, {given.clarinet} clarinet players and {given.violin} violin players. The leader forms concert groups with the same number of each instrument in every group and nobody left out. Find the greatest number of groups and explain how you found it for three numbers.' }
 work = { en = "Find a factor that all three numbers share." }
 hints = { en = ["The number of groups must divide all three counts.", "Find the factors of the smallest count.", "Test which of them divide the other two."] }
-look_for = { en = ["Finds that the greatest number of groups is {kept.groups}.", "Shows that the number of groups divides all three counts, such as by listing common factors or a factor tree.", "Says how many of each instrument are in every group."] }
+look_for = { en = ["Finds that the greatest number of groups is {kept.groups}.", "Explains how it was found: the number divides all three counts, and no greater number does. Lists of factors or factor trees can show this."] }

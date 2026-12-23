@@ -1,0 +1,94 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.1.6"]
+
+[title]
+en = "Polynomial operations in problems"
+
+# Multiply polynomial side lengths to find an area.
+[[problem]]
+id = "garden-area"
+level = "practice"
+form = "direct"
+answer = "2x^2 - x - 15"
+show_as = "math"
+response = { kind = "expanded" }
+given = { a = 2, b = 5, c = 1, d = 3 }
+check = '''
+let plot_area = (given.a * P("x") + given.b) * (given.c * P("x") - given.d)
+let expected = P(given.a * given.c, given.b * given.c - given.a * given.d, 0 - given.b * given.d)
+if poly_eval(plot_area, 0) == poly_eval(expected, 0) && poly_eval(plot_area, 1) == poly_eval(expected, 1) && poly_eval(plot_area, -1) == poly_eval(expected, -1) { expected } else { "no" }
+'''
+cross_check = '(given.a * given.c) * P("x")^2 + (given.b * given.c - given.a * given.d) * P("x") - given.b * given.d'
+trap = 'P(given.a * given.c, given.b * given.c + given.a * given.d, given.b * given.d)'
+text = { en = 'A rectangular garden has length \(({given.a}x + {given.b})\) meters and width \(({given.c}x - {given.d})\) meters. Write a polynomial in expanded form for its area in square meters.' }
+work = { en = 'Multiply the two binomials that represent the side lengths.' }
+hints = { en = ['Multiply 2x by x and by -3.', 'Multiply 5 by x and by -3.', 'Combine the two x-terms to write the area polynomial.'] }
+solution = { en = ['The area is the product \(({given.a}x + {given.b})({given.c}x - {given.d})\).', 'The expanded area is {} square meters.'] }
+
+# Divide an area polynomial by a monomial width to find the missing length.
+[[problem]]
+id = "patio-length"
+level = "practice"
+form = "missing"
+answer = "2x + 5"
+show_as = "math"
+response = { kind = "expanded" }
+given = { a = 6, b = 15, d = 3 }
+check = '''
+let plot_area = P(given.a, given.b, 0)
+let width = given.d * P("x")
+let length = (given.a / given.d) * P("x") + given.b / given.d
+if poly_eval(plot_area, 0) == poly_eval(width * length, 0) && poly_eval(plot_area, 1) == poly_eval(width * length, 1) && poly_eval(plot_area, -1) == poly_eval(width * length, -1) { length } else { "no" }
+'''
+cross_check = 'P(given.a, given.b, 0) / (given.d * P("x"))'
+trap = '(given.a / given.d) * P("x") - given.b / given.d'
+text = { en = 'A rectangular patio has area \(({given.a}x^2 + {given.b}x)\) square feet and width \({given.d}x\) feet. Find the missing length in feet as a polynomial in expanded form.' }
+work = { en = 'Divide the area polynomial by the monomial width.' }
+hints = { en = ['Divide 6x² by 3x.', 'Divide 15x by 3x.', 'Add the two quotient terms.'] }
+solution = { en = ['Divide each term of the area by \({given.d}x\): \(({given.a}/{given.d})x + {given.b}/{given.d}\).', 'The length is {} feet.'] }
+
+# Subtract cost from revenue to find a profit polynomial.
+[[problem]]
+id = "profit-mistake"
+level = "stretch"
+form = "mistake"
+answer = "3x^2 + 11x - 4"
+show_as = "math"
+response = { kind = "expanded" }
+given = { r2 = 5, r1 = 14, c2 = 2, c1 = 3, c0 = 4 }
+check = '''
+let revenue = P(given.r2, given.r1, 0)
+let cost = P(given.c2, given.c1, given.c0)
+let profit = revenue - cost
+if profit == P(given.r2 - given.c2, given.r1 - given.c1, 0 - given.c0) { profit } else { "no" }
+'''
+cross_check = '''
+let profit = P(given.r2, given.r1, 0) - P(given.c2, given.c1, given.c0)
+let c0 = poly_eval(profit, 0)
+let c1 = (poly_eval(profit, 1) - poly_eval(profit, -1)) / 2
+let c2 = (poly_eval(profit, 1) + poly_eval(profit, -1)) / 2 - c0
+P(c2, c1, c0)
+'''
+trap = 'P(given.r2 + given.c2, given.r1 + given.c1, given.c0)'
+text = { en = 'A company earns revenue \(({given.r2}x^2 + {given.r1}x)\) dollars and has cost \(({given.c2}x^2 + {given.c1}x + {given.c0})\) dollars for x items. Profit is revenue minus cost. A student adds the two polynomials and gets \(7x^2 + 17x + 4\). Find the correct profit polynomial in expanded form.' }
+work = { en = 'Subtract the cost polynomial from the revenue polynomial, distributing the minus sign to every cost term.' }
+hints = { en = ['Subtract the x² coefficients: 5 - 2.', 'Subtract the x coefficients: 14 - 3.', 'Subtract the constant: 0 - 4.'] }
+solution = { en = ['Profit is \(({given.r2} - {given.c2})x^2 + ({given.r1} - {given.c1})x - {given.c0}\).', 'The correct profit polynomial is {} dollars.'] }
+
+# Model a real situation with polynomial expressions and units.
+[[problem]]
+id = "sandbox-model"
+level = "stretch"
+form = "cases"
+open = true
+given = { a = 4, b = 2 }
+text = { en = 'A school is building a rectangular sandbox with length \(x + {given.a}\) meters and width \(x - {given.b}\) meters. Write polynomial expressions for the area of the sandbox and for its perimeter. Explain what the variable x and each expression mean, include the units, state which polynomial operation you used for each expression, and say which values of x make sense.' }
+work = { en = 'Write both expressions, expand or simplify them, and explain the meaning and units.' }
+hints = { en = ['Area is length times width, so multiply the two binomials.', 'Perimeter adds the sides, so combine like terms after adding length and width.', 'State that x is a length in meters, area is in square meters, and perimeter is in meters.'] }
+look_for = { en = ['Writes the area as the product \((x + 4)(x - 2)\) and expands it to \(x^2 + 2x - 8\) square meters.', 'Writes the perimeter as \(2((x + 4) + (x - 2)) = 4x + 4\) meters and explains that it uses addition and multiplication by 2.', 'Explains that x is a length in meters, the area expression measures square meters, and the perimeter expression measures meters.', 'Identifies multiplication for area and addition (with multiplication by 2) for perimeter, and notes that the width requires x greater than 2.'] }

@@ -1,0 +1,130 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.5.4"]
+
+[title]
+en = "Writing exponential functions from tables, descriptions and points"
+
+# Write an exponential function from a table.
+[[problem]]
+id = "table-rule"
+level = "practice"
+form = "direct"
+answer = "y = 2(3)^x"
+show_as = "math"
+given = { x0 = 0, x1 = 1, x2 = 2, x3 = 3, y0 = 2, y1 = 6, y2 = 18, y3 = 54 }
+figure = { table = [["x", "{given.x0}", "{given.x1}", "{given.x2}", "{given.x3}"], ["y", "{given.y0}", "{given.y1}", "{given.y2}", "{given.y3}"]], headers = "left" }
+check = '''
+let a = given.y0
+let b = given.y1 / given.y0
+let rel = Relation([[given.x0, given.y0], [given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3]])
+if rel.function() && a * b ^ (given.x1 - given.x0) == given.y1 && a * b ^ (given.x2 - given.x0) == given.y2 && a * b ^ (given.x3 - given.x0) == given.y3 { Equation("y", a * b ^ P("x")) } else { "no" }
+'''
+cross_check = 'Equation("y", given.y0 * (given.y1 / given.y0) ^ P("x"))'
+trap = 'Equation("y", given.y0 + (given.y1 - given.y0) * P("x"))'
+text = { en = 'The table shows an exponential function. Write an equation for the function in the form \(y = a(b)^x\).' }
+work = { en = 'Find the starting value a at x = 0 and the constant ratio b, then check the rule at every table value.' }
+hints = { en = ['At x = 0, the output 2 is the starting value a.', 'Each output is 3 times the previous output, so b = 3.', 'Check \(y = 2(3)^{ x }\) at x = 1, 2 and 3.'] }
+solution = { en = ['The starting value is 2 and the constant ratio is 6/2 = 3.', 'The equation is {}.'] }
+
+# Write an exponential function from a description.
+[[problem]]
+id = "description-rule"
+level = "practice"
+form = "missing"
+answer = "5(2)^x"
+show_as = "math"
+given = { a = 5, b = 2 }
+check = '''
+let y0 = given.a * given.b ^ 0
+let y1 = given.a * given.b ^ 1
+let y2 = given.a * given.b ^ 2
+if y0 == given.a && y1 == given.a * given.b && y2 == given.a * given.b * given.b { given.a * given.b ^ P("x") } else { "no" }
+'''
+cross_check = 'given.b ^ P("x") * given.a'
+trap = 'given.a + given.b * P("x")'
+text = { en = 'A quantity starts at {given.a} and grows by a factor of {given.b} each year. Write an exponential function for the quantity after x years. Fill in the blank: \(y = \square\).' }
+work = { en = 'Use the starting value as a and the doubling factor as b in \(y = a(b)^{ x }\).' }
+hints = { en = ['The starting value at x = 0 is 5.', 'Doubling means the base is 2.', 'Write \(y = 5(2)^{ x }\).'] }
+solution = { en = ['The starting value is 5 and the growth factor is 2.', 'The function is {}.'] }
+
+# Diagnose using the ratio instead of its root as the base.
+[[problem]]
+id = "two-points-mistake"
+level = "stretch"
+form = "mistake"
+answer = "y = 3(2)^x"
+show_as = "math"
+given = { x1 = 0, y1 = 3, x2 = 2, y2 = 12 }
+check = '''
+let a = given.y1
+let b = root(given.y2 / given.y1, given.x2 - given.x1)
+if a * b ^ (given.x1 - given.x1) == given.y1 && a * b ^ (given.x2 - given.x1) == given.y2 { Equation("y", a * b ^ P("x")) } else { "no" }
+'''
+cross_check = 'Equation("y", given.y1 * root(given.y2 / given.y1, given.x2 - given.x1) ^ P("x"))'
+trap = 'Equation("y", given.y1 * (given.y2 / given.y1) ^ P("x"))'
+text = { en = 'An exponential function passes through \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). A student writes \(y = 3 \cdot 4^x\) by using the ratio 12/3 = 4 as the base instead of taking its square root. Write the correct equation.' }
+work = { en = 'Use the y-intercept as a, then solve \(a(b)^{ 2 }\) = 12 for b.' }
+hints = { en = ['At x = 0, the starting value is 3.', 'The ratio over 2 units is 12/3 = 4, so \(b^{ 2 }\) = 4.', 'Take the positive square root to get b = 2.'] }
+solution = { en = ['The starting value is 3 and \(b^{ 2 }\) = 4, so b = 2.', 'The correct equation is {}.'] }
+
+# Write an exponential decay function from a table.
+[[problem]]
+id = "decay-table"
+level = "practice"
+form = "cases"
+answer = "y = 16(1/2)^x"
+show_as = "math"
+given = { x0 = 0, x1 = 1, x2 = 2, y0 = 16, y1 = 8, y2 = 4 }
+figure = { table = [["x", "{given.x0}", "{given.x1}", "{given.x2}"], ["y", "{given.y0}", "{given.y1}", "{given.y2}"]], headers = "left" }
+check = '''
+let a = given.y0
+let b = given.y1 / given.y0
+if a * b ^ (given.x1 - given.x0) == given.y1 && a * b ^ (given.x2 - given.x0) == given.y2 { Equation("y", a * b ^ P("x")) } else { "no" }
+'''
+cross_check = 'Equation("y", given.y0 * (given.y1 / given.y0) ^ P("x"))'
+trap = 'Equation("y", given.y0 + (given.y1 - given.y0) * P("x"))'
+text = { en = 'The table shows values of an exponential function. Write an equation for the function in the form \(y = a(b)^x\).' }
+work = { en = 'Read the starting value at x = 0 and find the constant ratio between successive outputs.' }
+hints = { en = ['At x = 0, the output is 16, so a = 16.', 'Each output is half the previous output, so b = 1/2.', 'Check \(y = 16(1/2)^{ x }\) at x = 1 and x = 2.'] }
+solution = { en = ['The starting value is 16 and the ratio is 8/16 = 1/2.', 'The equation is {}.'] }
+
+# Write an exponential function from a graph.
+[[problem]]
+id = "graph-rule"
+level = "stretch"
+form = "cases"
+open = true
+given = { x1 = 0, y1 = 4, x2 = 1, y2 = 8 }
+check = '''
+keep("a", given.y1)
+keep("b", given.y2 / given.y1)
+if given.y1 > 0 { given.y2 / given.y1 } else { 0 }
+'''
+figure = { plane = [[-2, 4], [0, 20]], curves = [{ fn = "4*2^x" }], points = [[0, 4], [1, 8]], step = [1, 4], axes = ["x", "y"] }
+text = { en = 'The graph shows an exponential function passing through \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). Write an equation for the function in the form \(y = a(b)^x\), and explain how the y-intercept and another point on the graph determine a and b.' }
+work = { en = 'Read the y-intercept for a and use another point to find the ratio b.' }
+hints = { en = ['The graph crosses the y-axis at 4, so a = 4.', 'At x = 1 the graph is at 8, so the ratio is 8/4 = 2.', 'Check the equation at another point on the graph.'] }
+look_for = { en = ['Reads the y-intercept as (0, {given.y1}) and states a = {kept.a}.', 'Uses the point ({given.x2}, {given.y2}) to find the base b = {kept.b}.', 'Writes \(y = {kept.a}({kept.b})^{ x }\) and checks it against another point on the graph.'] }
+
+# Explain why every table value must be checked.
+[[problem]]
+id = "explain-check-values"
+level = "challenge"
+form = "direct"
+open = true
+given = { y0 = 4, y1 = 12, y2 = 36, y3 = 100 }
+figure = { table = [["x", "0", "1", "2", "3"], ["y", "{given.y0}", "{given.y1}", "{given.y2}", "{given.y3}"]], headers = "left" }
+check = '''
+keep("b", given.y1 / given.y0)
+keep("last", given.y0 * (given.y1 / given.y0) ^ 3)
+'''
+text = { en = 'Use the first two columns of the table to write a rule in the form \(y = a(b)^x\). Check the rule against every value in the table. Explain what the check shows about this table and why two values are not enough.' }
+work = { en = 'Write the rule, find its value at each x, and compare with the table.' }
+hints = { en = ['The first value is a, and the ratio of the first two values is b.', 'Find the value of the rule at x = 2 and x = 3.', 'Compare the ratios between successive outputs.'] }
+look_for = { en = ['Writes \(y = {given.y0}({kept.b})^{ x }\) from the first two values.', 'Finds that the rule fits x = 2 but gives {kept.last} at x = 3, where the table has {given.y3}, so the table is not exponential.', 'Explains that an exponential function has the same ratio at every step, which two values cannot show.'] }

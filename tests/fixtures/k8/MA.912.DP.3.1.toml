@@ -1,0 +1,117 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.3.1"]
+
+[title]
+en = "Two-way frequency tables: joints, marginals and association"
+
+# Joint relative frequency read from a rendered two-way table.
+[[problem]]
+id = "joint"
+level = "practice"
+form = "direct"
+answer = "3/14"
+show_as = "fraction"
+figure = { table = [["", "Robotics", "Drama"], ["Grade 9", 18, 24], ["Grade 10", 26, 16]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).joint(0, 0)'
+cross_check = 'relative_freq(figure.table[1][1], TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).total())'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0)'
+text = { en = "The two-way table shows Grade 9 and Grade 10 students in robotics and drama. What is the joint relative frequency of a student being in Grade 9 and in robotics?" }
+work = { en = "Show how to find the joint relative frequency from the table." }
+hints = { en = ["Add all four cells to find the grand total.", "The Grade 9 robotics cell is 18.", "Divide 18 by the grand total and reduce."] }
+solution = { en = ["There are 18 Grade 9 robotics students out of 84 students in all.", "18/84 = 3/14, so the joint relative frequency is {}."] }
+
+# Marginal relative frequency: the mistake used the column total instead of the row total.
+[[problem]]
+id = "marginal-mistake"
+level = "stretch"
+form = "mistake"
+answer = "1/2"
+show_as = "fraction"
+figure = { table = [["", "Robotics", "Drama"], ["Grade 9", 18, 24], ["Grade 10", 26, 16]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowMarginal(0)'
+cross_check = '(figure.table[1][1] + figure.table[1][2]) / TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).total()'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).colCond(0, 0)'
+text = { en = "Maya says the marginal relative frequency of Grade 9 students is 18/44 because 18 Grade 9 students are in robotics out of 44 robotics students. Find the correct marginal relative frequency of Grade 9 students." }
+work = { en = "Show how to find the marginal relative frequency of Grade 9 students from the table." }
+hints = { en = ["The Grade 9 row has 18 robotics and 24 drama students.", "The Grade 9 row total is 42.", "Divide 42 by the grand total 84 and reduce."] }
+solution = { en = ["There are 42 Grade 9 students out of 84 students in all.", "42/84 = 1/2, so the marginal relative frequency is {}."] }
+
+# Column marginal relative frequency.
+[[problem]]
+id = "col-marginal"
+level = "practice"
+form = "direct"
+answer = "11/21"
+show_as = "fraction"
+figure = { table = [["", "Robotics", "Drama"], ["Grade 9", 18, 24], ["Grade 10", 26, 16]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).colMarginal(0)'
+cross_check = '(figure.table[1][1] + figure.table[2][1]) / TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).total()'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowMarginal(0)'
+text = { en = "Using the two-way table, what is the marginal relative frequency of students in robotics?" }
+work = { en = "Show how to find the marginal relative frequency of students in robotics from the table." }
+hints = { en = ["The robotics column has 18 Grade 9 and 26 Grade 10 students.", "The robotics column total is 44.", "Divide 44 by the grand total 84 and reduce."] }
+solution = { en = ["There are 44 robotics students out of 84 students in all.", "44/84 = 11/21, so the marginal relative frequency is {}."] }
+
+# Construct the full two-way frequency table from raw survey counts.
+[[problem]]
+id = "construct"
+level = "stretch"
+form = "cases"
+open = true
+given = { g9_robotics = 15, g9_drama = 21, g10_robotics = 27, g10_drama = 18 }
+check = '''
+let tw = TwoWay([[given.g9_robotics, given.g9_drama], [given.g10_robotics, given.g10_drama]])
+keep("g9", tw.rowTotals()[0])
+keep("g10", tw.rowTotals()[1])
+keep("robotics", tw.colTotals()[0])
+keep("drama", tw.colTotals()[1])
+keep("grand", tw.total())
+'''
+text = { en = "A school survey records {given.g9_robotics} Grade 9 robotics students, {given.g9_drama} Grade 9 drama students, {given.g10_robotics} Grade 10 robotics students, and {given.g10_drama} Grade 10 drama students. Construct a complete two-way frequency table with rows for Grade 9 and Grade 10, columns for robotics and drama, and all row, column, and grand totals." }
+work = { en = "Build a labeled two-way table from the survey counts and show all row, column, and grand totals." }
+hints = { en = ["Label the rows Grade 9 and Grade 10 and the columns Robotics and Drama.", "Add across each row and down each column for the marginal totals.", "The row and column totals must agree on the same grand total."] }
+look_for = { en = ["Builds a labeled two-way table with cells 15 and 21 for Grade 9 and 27 and 18 for Grade 10 in the correct robotics and drama columns.", "Gives the Grade 9 row total as {kept.g9} and the Grade 10 row total as {kept.g10}.", "Gives the robotics column total as {kept.robotics} and the drama column total as {kept.drama}, and states the grand total {kept.grand}."] }
+
+# Compare conditional proportions to judge association.
+[[problem]]
+id = "association"
+level = "challenge"
+form = "compare"
+open = true
+figure = { table = [["", "Robotics", "Drama"], ["Grade 9", 18, 24], ["Grade 10", 26, 16]], headers = "both" }
+check = '''
+let tw = TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]])
+keep("g9_robotics", tw.rowCond(0, 0))
+keep("g10_robotics", tw.rowCond(1, 0))
+'''
+text = { en = "Using the two-way table, compare the robotics participation rates of Grade 9 and Grade 10 students and determine whether grade level and activity appear associated. Explain using conditional relative frequencies." }
+work = { en = "Compare the robotics rates for the two grades and explain whether the variables appear associated." }
+hints = { en = ["The Grade 9 robotics rate is 18 divided by the Grade 9 row total.", "The Grade 10 robotics rate is 26 divided by the Grade 10 row total.", "Association appears when the conditional proportions differ, not merely because the raw counts differ."] }
+look_for = { en = ["Computes the Grade 9 robotics conditional relative frequency as {kept.g9_robotics} and the Grade 10 robotics conditional relative frequency as {kept.g10_robotics}.", "Compares the two conditional relative frequencies rather than the raw counts of 18 and 26.", "Concludes that grade level and activity appear associated because the two robotics participation rates differ, and explains the comparison in context."] }
+
+# Interpret joint and marginal relative frequencies in the survey context.
+[[problem]]
+id = "interpret-joint-marginal"
+level = "stretch"
+form = "direct"
+open = true
+figure = { table = [["", "Robotics", "Drama"], ["Grade 9", 20, 30], ["Grade 10", 15, 35]], headers = "both" }
+check = '''
+let tw = TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]])
+keep("total", tw.total())
+keep("g9", tw.rowTotals()[0])
+keep("rob", tw.colTotals()[0])
+keep("joint", tw.joint(0, 0))
+keep("g9_marg", tw.rowMarginal(0))
+keep("rob_marg", tw.colMarginal(0))
+'''
+text = { en = "A school survey of 100 students records each student's grade level and club. The two-way table shows Grade 9 and Grade 10 students in Robotics and Drama. Explain what the joint relative frequency of Grade 9 students in Robotics means in context, and explain what the marginal relative frequency of Grade 9 students and the marginal relative frequency of Robotics students each mean in context." }
+work = { en = "Find each relative frequency from the labeled table, then write its meaning in the survey context." }
+hints = { en = ["The grand total is 100 students; the Grade 9 Robotics cell is 20.", "The Grade 9 row total is 50, and the Robotics column total is 35.", "Name the group out of all 100 students that each fraction describes."] }
+look_for = { en = ["Finds the joint relative frequency {kept.joint} and explains that it is the share of all {kept.total} surveyed students who are Grade 9 students in Robotics.", "Finds the marginal relative frequency of Grade 9 students as {kept.g9_marg} and explains that it is the share of all surveyed students who are in Grade 9.", "Finds the marginal relative frequency of Robotics students as {kept.rob_marg} and explains that it is the share of all surveyed students who are in Robotics.", "Distinguishes joint from marginal relative frequencies in context and rejects giving only fractions with no meaning or using a conditional row or column proportion as a marginal relative frequency."] }

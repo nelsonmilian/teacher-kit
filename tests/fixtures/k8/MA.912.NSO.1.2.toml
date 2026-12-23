@@ -1,0 +1,66 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.1.2"]
+
+[title]
+en = "Properties of exponents"
+
+[[problem]]
+id = "product-power"
+level = "practice"
+form = "direct"
+answer = "x^6"
+show_as = "math"
+given = { a = 2, b = 4 }
+check = 'if P("x") ^ given.a * P("x") ^ given.b == P("x") ^ (given.a + given.b) { P("x") ^ (given.a + given.b) } else { "no" }'
+cross_check = 'P("x") ^ given.a * P("x") ^ given.b'
+trap = 'P("x") ^ (given.a * given.b)'
+text = { en = "Rewrite \\(x^{given.a} \\cdot x^{given.b}\\) as a single power of x." }
+work = { en = "Use the product-of-powers rule and add the exponents." }
+hints = { en = ["Keep the same base x.", "Add the exponents 2 and 4.", "Write one power of x."] }
+solution = { en = ["\\(x^2 \\cdot x^4 = x^{2+4} = x^6\\).", "The simplified expression is {}."] }
+
+[[problem]]
+id = "power-power"
+level = "practice"
+form = "direct"
+answer = "x^6"
+show_as = "math"
+given = { a = 2, b = 3 }
+check = 'if (P("x") ^ given.a) ^ given.b == P("x") ^ (given.a * given.b) { P("x") ^ (given.a * given.b) } else { "no" }'
+cross_check = '(P("x") ^ given.a) ^ given.b'
+trap = 'P("x") ^ (given.a + given.b)'
+text = { en = "Rewrite \\((x^{given.a})^{given.b}\\) as a single power of x." }
+work = { en = "Use the power-of-a-power rule and multiply the exponents." }
+hints = { en = ["Keep the base x.", "Multiply the inside exponent by the outside exponent.", "Write one power of x."] }
+solution = { en = ["\\((x^2)^3 = x^{2 \\cdot 3} = x^6\\).", "The simplified expression is {}."] }
+
+[[problem]]
+id = "coefficient-power"
+level = "stretch"
+form = "mistake"
+answer = "8x^3"
+show_as = "math"
+given = { a = 2, b = 3 }
+check = 'if (given.a * P("x")) ^ given.b == given.a ^ given.b * P("x") ^ given.b { given.a ^ given.b * P("x") ^ given.b } else { "no" }'
+cross_check = '(given.a * P("x")) ^ given.b'
+trap = 'given.a * P("x") ^ given.b'
+text = { en = "A student writes \\(({given.a}x)^{given.b}\\) as \\({given.a}x^{given.b}\\) by raising only x to the power. Find the correct expression." }
+work = { en = "Raise both the coefficient and the variable to the power." }
+hints = { en = ["Raise 2 to the third power as well as x.", "2 cubed is 8.", "Multiply the two factors."] }
+solution = { en = ["\\((2x)^3 = 2^3 x^3 = 8x^3\\).", "The correct expression is {}."] }
+
+[[problem]]
+id = "exponential-form"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = "Rewrite \\(1.5^{3t+2}\\) in the form \\(a \\cdot b^t\\). Explain how you split the exponent." }
+work = { en = "Split the exponent into a constant part and a part with t, then simplify each factor." }
+hints = { en = ["Use the product rule for exponents to split the exponent.", "Rewrite \\(1.5^{3t}\\) as \\((1.5^3)^t\\).", "Multiply the constant factors."] }
+look_for = { en = ["Rewrites the expression as \\(1.5^2 \\cdot (1.5^3)^t\\), or the same thing worked out, \\(2.25(3.375)^t\\).", "Explains that the constant factor is 1.5^2 and the base of the power of t is 1.5^3."] }

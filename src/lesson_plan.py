@@ -24,7 +24,7 @@ from pathlib import Path
 import pack_file
 import privacy_scan
 import lookup
-from shared import code_safe as _code_safe, is_high_school, is_kindergarten, is_pre_k, json_safe as _json_safe, strings
+from shared import PACK_RULES, code_safe as _code_safe, is_high_school, is_kindergarten, is_pre_k, json_safe as _json_safe, strings
 from lookup import check_standards, format_version, unknown_fields
 
 HERE = Path(__file__).resolve().parent
@@ -33,9 +33,9 @@ WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
 # What the page carries: its plan and its quick check were checked and drawn when it was built.
 PARTS = ("typeset.js", "plan.js")
 
-# Selectable zero-border print & screen layout templates.
-LAYOUTS = ("editorial", "guide", "edition")
-CHECKERS = ("dsl",)
+# Selectable zero-border print & screen layout templates (shared via src/pack_rules.json).
+LAYOUTS = tuple(PACK_RULES["plan"]["layouts"])
+CHECKERS = tuple(PACK_RULES["checkers"])
 LAYOUT_FONTS = {
     "editorial": "https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Instrument+Serif:ital@0;1&display=swap",
     "guide": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap",
@@ -180,7 +180,7 @@ def check(plan, base_dir=None):
     for img_field in ("cover", "preview"):
         if img_field in plan:
             try:
-                plan[img_field] = pack_file._resolve_image(plan[img_field], base_dir, img_field, pack_file.IMAGE_BANNER_MAX_BYTES)
+                plan[img_field] = pack_file.resolve_image(plan[img_field], base_dir, img_field, pack_file.IMAGE_BANNER_MAX_BYTES)
             except pack_file.PackError as error:
                 wrong.append(str(error))
 
@@ -199,12 +199,12 @@ def check(plan, base_dir=None):
                     wrong.append(f"Visual {number} needs either figure or image (not both or neither).")
                 elif has_fig:
                     try:
-                        pack_file._check_figure(vis["figure"], f"Visual {number}", langs)
+                        pack_file.check_figure(vis["figure"], f"Visual {number}", langs)
                     except pack_file.PackError as error:
                         wrong.append(str(error))
                 elif has_img:
                     try:
-                        vis["image"] = pack_file._resolve_image(vis["image"], base_dir, f"Visual {number} (image)", pack_file.IMAGE_BANNER_MAX_BYTES)
+                        vis["image"] = pack_file.resolve_image(vis["image"], base_dir, f"Visual {number} (image)", pack_file.IMAGE_BANNER_MAX_BYTES)
                     except pack_file.PackError as error:
                         wrong.append(str(error))
 
@@ -213,9 +213,9 @@ def check(plan, base_dir=None):
     for name in ("success", "materials"):
         text(plan.get(name), name, many=True)
 
-    if plan.get("method") not in METHODS:
+    if not isinstance(plan.get("method"), str) or plan.get("method") not in METHODS:
         wrong.append(f"method must be one of: {', '.join(METHODS)}.")
-    if plan.get("who") not in WHO:
+    if not isinstance(plan.get("who"), str) or plan.get("who") not in WHO:
         wrong.append(f"who must be one of: {', '.join(WHO)}.")
     cite, said = lookup.citations(plan)
     wrong += said
@@ -239,7 +239,10 @@ def check(plan, base_dir=None):
     if not steps:
         wrong.append("The plan has no steps.")
     for number, step in enumerate(steps, 1):
-        if step.get("phase") not in PHASES:
+        if not isinstance(step, dict):
+            wrong.append(f"Step {number} must be a table.")
+            continue
+        if not isinstance(step.get("phase"), str) or step.get("phase") not in PHASES:
             wrong.append(f"Step {number}: phase must be one of: {', '.join(PHASES)}.")
         if not isinstance(step.get("minutes"), int) or step["minutes"] < 1:
             wrong.append(f"Step {number}: minutes must be a whole number of at least 1.")
@@ -249,12 +252,12 @@ def check(plan, base_dir=None):
         if "listen" in step:
             text(step["listen"], f"Step {number} (listen)")
     total = plan.get("minutes")
-    added = sum(step.get("minutes", 0) for step in steps if isinstance(step.get("minutes"), int))
+    added = sum(step.get("minutes", 0) for step in steps if isinstance(step, dict) and isinstance(step.get("minutes"), int))
     if not isinstance(total, int) or not 10 <= total <= 120:
         wrong.append("minutes, the length of the lesson, must be a whole number from 10 to 120.")
     elif steps and added != total:
         wrong.append(f"The steps add up to {added} minutes, but the lesson is {total}.")
-    phases = [step.get("phase") for step in steps]
+    phases = [step.get("phase") for step in steps if isinstance(step, dict)]
     if steps and phases[-1] != "check":
         wrong.append("The lesson must end with the quick check: make the last step's phase \"check\".")
 
@@ -305,7 +308,7 @@ def check(plan, base_dir=None):
             wrong.append("The quick check needs a check: code that works the answer out, as in a pack.")
         if "letters" in quick:
             try:
-                pack_file._check_letters(quick, "The quick check")
+                pack_file.check_letters(quick, "The quick check")
             except pack_file.PackError as error:
                 wrong.append(str(error))
         # Its given numbers, its picture and its unit, read as a pack reads a problem's. A place in its text is read
@@ -313,26 +316,32 @@ def check(plan, base_dir=None):
         if isinstance(quick.get("text"), dict):
             problem = {**quick, "id": "check", "level": "practice"}
             try:
-                pack_file._check_unit(problem, "The quick check", langs)
-                given = pack_file._check_given(problem, "The quick check", langs, written=("text",), kept_in=(), stated_in=("text",))
-                pack_file._check_answer_places(problem, "The quick check", ())
-                pack_file._write_given(problem, given, "The quick check")
+                pack_file.check_unit(problem, "The quick check", langs)
+                given = pack_file.check_given(problem, "The quick check", langs, written=("text",), kept_in=(), stated_in=("text",))
+                pack_file.check_answer_places(problem, "The quick check", ())
+                pack_file.write_given(problem, given, "The quick check")
                 if "figure" in problem:
-                    pack_file._check_figure(problem["figure"], "The quick check", langs)
+                    pack_file.check_figure(problem["figure"], "The quick check", langs)
                     quick["figure"] = problem["figure"]
                     figure_template = problem.get("_figure_template")
             except pack_file.PackError as error:
                 wrong.append(str(error))
 
     # Only the quick check is filled in from what a check works out. A place anywhere else in the plan would print as
-    # it is written.
+    # it is written, and {math} is refused across every printed and accessible field (including words and LaTeX).
     for where, value in strings({key: plan[key] for key in plan if key not in ("check", "words")}):
-        found = re.search(r"\{\s*(given|kept|answer|math)\b[^{}]*\}", pack_file._LATEX.sub("", value))
+        found = re.search(r"\{\s*(given|kept|answer)\b[^{}]*\}", pack_file.strip_latex(value))
         if found:
-            wrong.append(f"{where.lstrip('.')} has {found[0]}, " + (
-                "which nothing fills in, so it would print as it is written. Write the math itself, in \\( \\)."
-                if found[1] == "math" else
-                "a place that only the quick check ([check]) has filled in. Write the number or the words themselves."))
+            wrong.append(f"{where.lstrip('.')} has {found[0]}, a place that only the quick check ([check]) has filled in. "
+                         "Write the number or the words themselves.")
+            break
+    for where, value in strings(plan):
+        if where in (".check.check", ".check.cross_check"):
+            continue
+        found = pack_file.find_math_placeholder(value)
+        if found:
+            wrong.append(f"{where.lstrip('.')} has {found}, which nothing fills in, so it would print as it is written. "
+                         "Write the math itself, in \\( \\).")
             break
     for _, value in strings(plan):
         if _CONTROL.search(value):
@@ -753,6 +762,7 @@ def _body_guide(plan, p):
     split = max(1, (len(p["steps"]) + 1) // 2)
     first_half, second_half = p["steps"][:split], p["steps"][split:]
 
+    skills_placed = False
     if len(p["visuals"]) >= 2:
         p2_body = (
             f'<div class="g-act-grid">'
@@ -773,12 +783,14 @@ def _body_guide(plan, p):
             f'</div>'
         )
     else:
+        # The skill map closes the second column, under the later steps, so a plan with many subskills keeps the sheet.
         p2_body = (
             f'<div class="g-act-grid g-two-col-steps">'
             f'<div>{_render_step_list(first_half, "guide")}</div>'
-            f'<div>{_render_step_list(second_half, "guide")}</div>'
+            f'<div>{_render_step_list(second_half, "guide")}{p["skills"]}</div>'
             f'</div>'
         )
+        skills_placed = True
 
     return f"""<div class="kit-wrap plan plan-layout-guide">
   <article class="plan-page g-cover{' g-has-art' if p['cover'] else ''}">
@@ -804,7 +816,7 @@ def _body_guide(plan, p):
     <div class="page-main">
       <div class="g-nav"><h2>{_words(plan, "flow")}</h2><span class="g-eyebrow">{p["total_min"]}</span></div>
       {p2_body}
-      {p["skills"]}
+      {'' if skills_placed else p["skills"]}
     </div>
     <footer class="page-foot"><span>{p["title"]}</span><span>2</span></footer>
   </article>
@@ -985,7 +997,7 @@ def build(path, fragment=False, layout=None):
         **quick,
     }
     data["drawn"] = _drawn(data)
-    pack_file._forget_figure_templates(data)
+    pack_file.forget_figure_templates(data)
     scripts = [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS]
     page_size = "11in 8.5in" if chosen == "guide" else "8.5in 11in"
     head = "\n".join([
@@ -1016,7 +1028,7 @@ def schema():
         "checkers": list(CHECKERS),
         "phases": list(PHASES),
         "format_versions": list(lookup.FORMAT_VERSIONS),
-        "cite": {"frameworks": pack_file._installed(), "example": {lookup.FLORIDA: ["MA.6.AR.1.1", "MA.K12.MTR.6.1"]},
+        "cite": {"frameworks": pack_file.installed_frameworks(), "example": {lookup.FLORIDA: ["MA.6.AR.1.1", "MA.K12.MTR.6.1"]},
                  "needs": "a content standard: a standard or access point in [cite], or a [[standard]] table"},
         "minutes": {"min": 10, "max": 120, "must_equal_sum_of_steps": True},
         "last_phase": "check",

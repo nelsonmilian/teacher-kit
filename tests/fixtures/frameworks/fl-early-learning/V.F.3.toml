@@ -1,0 +1,71 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.F.3"]
+
+[title]
+en = "Ordering by height and length"
+
+[[problem]]
+id = "order-tall"
+level = "practice"
+form = "direct"
+open = true
+figure = { pick = ["tree", "tree", "tree", "tree", "tree"], tall = [3, 1, 2, 1.5, 2.5] }
+[problem.text]
+en = "Put the trees in order from shortest to tallest. Say the order."
+[problem.work]
+en = "Ask the child to order the things by height from shortest to tallest."
+[problem.hints]
+en = ["Compare two things at a time.", "Find the shortest thing first.", "Keep going until you reach the tallest."]
+[problem.look_for]
+en = ["Orders the trees by height: second, fourth, third, fifth, first.", "Compares heights as they place each tree."]
+
+[[problem]]
+id = "order-long"
+level = "practice"
+form = "cases"
+open = true
+figure = { pick = ["crayon", "paperclip", "leaf", "fish"], long = [1.5, 1, 3, 2] }
+[problem.text]
+en = "Put the things in order from shortest to longest. Say the order."
+[problem.work]
+en = "Ask the child to order the things by length from shortest to longest."
+[problem.hints]
+en = ["Compare two things at a time.", "Find the shortest thing first.", "Keep going until you reach the longest."]
+[problem.look_for]
+en = ["Orders the things from shortest to longest: paperclip, crayon, fish, leaf.", "Compares lengths as they place each thing."]
+
+[[problem]]
+id = "order-mistake"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { pick = ["crayon", "paperclip", "leaf", "fish"], long = [1.5, 1, 3, 2] }
+[problem.text]
+en = "A child puts the fish first when ordering from shortest to longest. What is wrong?"
+[problem.work]
+en = "Ask the child to check the order and explain what should come first."
+[problem.hints]
+en = ["Look for the shortest thing.", "Compare the fish with the paperclip.", "Say which thing should come first."]
+[problem.look_for]
+en = ["Says the paperclip is shortest, not the fish.", "Orders paperclip, crayon, fish, leaf from shortest to longest."]
+
+[[problem]]
+id = "longer-than-crayon"
+level = "challenge"
+form = "compare"
+open = true
+figure = { pick = ["crayon", "paperclip", "leaf", "fish"], long = [1.5, 1, 3, 2] }
+[problem.text]
+en = "Find the two things that are longer than the crayon. Put all four in order from shortest to longest."
+[problem.work]
+en = "Ask the child to find which things are longer than the crayon, then order all four."
+[problem.hints]
+en = ["Compare each thing with the crayon.", "Look for the things that reach farther.", "Put all four in order from shortest to longest."]
+[problem.look_for]
+en = ["Finds the leaf and the fish as longer than the crayon.", "Orders paperclip, crayon, fish, leaf from shortest to longest."]

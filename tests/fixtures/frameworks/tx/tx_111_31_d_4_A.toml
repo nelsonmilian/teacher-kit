@@ -1,0 +1,62 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.31(d)(4)(A)"]
+
+[title]
+en = "Constructing scatterplots and describing bivariate association"
+
+[[problem]]
+id = "construct-scatter"
+level = "practice"
+form = "direct"
+open = true
+figure = { table = [["Hours studied", 1, 2, 3, 4, 5, 6], ["Quiz score", 52, 61, 68, 74, 83, 91]], headers = "left" }
+key_figure = { plane = [[0, 7], [40, 100]], step = [1, 10], axes = ["Hours studied", "Quiz score"], points = [[1, 52], [2, 61], [3, 68], [4, 74], [5, 83], [6, 91]], alt = { en = "Completed scatterplot plotting hours studied from 1 to 6 against quiz scores from 52 to 91 showing a positive linear trend." } }
+text = { en = "Use the table of six students' study hours and quiz scores to construct a scatterplot on labeled, evenly scaled axes. Then describe the direction and form of the association you observe." }
+work = { en = "Label the horizontal axis with hours studied and the vertical axis with quiz score, plot all six ordered pairs, and describe the overall trend." }
+hints = { en = ["Choose uniform axis scales that fit x from 0 to 7 and y from 40 to 100.", "Plot each column as an ordered pair (hours, score), starting with (1, 52).", "Describe whether the points rise along a line, curve, or scatter randomly."] }
+look_for = { en = ["Constructs a scatterplot with labeled, evenly scaled axes and all six ordered pairs plotted accurately.", "Describes a strong positive linear association: as hours studied increase, quiz scores increase at a nearly steady rate."] }
+
+[[problem]]
+id = "linear-vs-none"
+level = "practice"
+form = "compare"
+open = true
+figure = { plane = [[0, 10], [0, 20]], step = [2, 4], points = [[1, 3], [2, 5], [3, 8], [4, 9], [5, 12], [6, 14], [7, 15], [8, 18]], alt = { en = "Scatterplot of eight points rising closely along a straight line from (1, 3) to (8, 18)." } }
+text = { en = "Describe the association shown in this scatterplot, and contrast how its pattern differs from a bivariate scatterplot that shows no association." }
+work = { en = "Identify direction, linearity, and clustering along a straight trend, then contrast with random scatter." }
+hints = { en = ["Follow the points from left to right: do they follow a straight line or curve?", "How closely do the points cluster around a straight path?", "In a no-association plot, does knowing x help predict y?"] }
+look_for = { en = ["Describes the plotted data as showing a strong positive linear association clustering closely around a rising straight line.", "Contrasts this with no association, where points are spread randomly across the graph with no upward, downward, or curved trend."] }
+
+[[problem]]
+id = "nonlinear-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { plane = [[0, 6], [0, 30]], step = [1, 5], axes = ["Speed index", "Braking distance"], points = [[1, 1], [2, 4], [3, 9], [4, 16], [5, 25]], alt = { en = "Curved scatterplot plotting (1, 1), (2, 4), (3, 9), (4, 16), and (5, 25) bending steeply upward." } }
+check = '''
+keep("d1", figure.points[1][1] - figure.points[0][1])
+keep("d2", figure.points[2][1] - figure.points[1][1])
+keep("d3", figure.points[3][1] - figure.points[2][1])
+keep("d4", figure.points[4][1] - figure.points[3][1])
+'''
+text = { en = "Looking at this scatterplot of braking distance versus speed index, Devon wrote: \"The points show a linear association because y increases whenever x increases.\" Critique Devon's claim and accurately describe the observed association." }
+work = { en = "Compare the vertical jumps between consecutive x-values to check whether the points follow a straight line or a curve." }
+hints = { en = ["Compare how much y increases each time x increases by 1 from the plotted points.", "Does a straight line have a constant rate of increase or an accelerating one?", "Name the correct association type (positive non-linear)."] }
+look_for = { en = ["Explains that Devon is incorrect because increasing together does not imply a straight line: the consecutive vertical jumps grow (+{kept.d1}, +{kept.d2}, +{kept.d3}, +{kept.d4}), forming an upward curve.", "Classifies the observed pattern as a positive non-linear association."] }
+
+[[problem]]
+id = "no-assoc-cases"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[0, 10], [0, 10]], step = [2, 2], axes = ["Locker number", "Shoe size"], points = [[1, 8], [2, 2], [3, 6], [4, 9], [5, 3], [6, 7], [7, 2], [8, 8]], alt = { en = "Scatterplot of eight widely scattered points with no linear or curved trend." } }
+text = { en = "Consider the three association cases for bivariate data: linear association, non-linear association, and no association. Identify which case matches the plotted scatterplot of shoe size versus locker number, and explain how it differs from the other two cases." }
+work = { en = "Inspect whether y rises, falls, or curves predictably as x increases, and compare against all three association types." }
+hints = { en = ["As x moves from 1 to 8, do the y-values trend upward, downward, or stay scattered both high and low?", "Compare this scattered cloud to a straight-line pattern and to a smooth curved pattern.", "Connect the lack of pattern to the context (shoe size vs. locker number)."] }
+look_for = { en = ["Identifies the plotted scatterplot as showing no association because both high and low y-values occur across small and large x-values with no overall trend.", "Distinguishes no association from linear association (points following a straight line) and non-linear association (points following a consistent curve)."] }

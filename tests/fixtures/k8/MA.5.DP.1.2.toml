@@ -30,7 +30,7 @@ solution = { en = ["The seven amounts add to 6 inches, shared among 7 days.", "T
 [[problem]]
 id = "rain-median"
 level = "practice"
-form = "cases"
+form = "direct"
 answer = "1"
 unit = { en = "inch" }
 given = { a = 0, b = 0, c = 1, d = 3, e = 1, f = 0, g = 1 }

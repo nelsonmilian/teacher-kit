@@ -1,0 +1,132 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.2.3"]
+
+[title]
+en = "Identifying sequences of transformations"
+
+# Find the order of a reflection and a translation.
+[[problem]]
+id = "sequence-reflect-translate"
+level = "practice"
+form = "direct"
+answer = "reflect then translate"
+show_as = "text"
+given = { x1 = 1, y1 = 1, x2 = 2, y2 = 1, x3 = 1, y3 = 3, u1 = 3, v1 = 3, u2 = 2, v2 = 3, u3 = 3, v3 = 5 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let q3 = Point(given.u3, given.v3)
+if image(p1, "reflect over the y-axis", known("translate 4, 2")) == q1 && image(p2, "reflect over the y-axis", known("translate 4, 2")) == q2 && image(p3, "reflect over the y-axis", known("translate 4, 2")) == q3 { "reflect then translate" } else { "other" }
+'''
+cross_check = '''
+let dx = given.u1 + given.x1
+let dy = given.v1 - given.y1
+if given.u2 + given.x2 == dx && given.v2 - given.y2 == dy && given.u3 + given.x3 == dx && given.v3 - given.y3 == dy { "reflect then translate" } else { "other" }
+'''
+trap = 'if given.x1 < given.u1 { "translate then reflect" } else { "reflect then translate" }'
+text = { en = 'A preimage triangle has vertices \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), and \(({given.x3}, {given.y3})\). Its image has vertices \(({given.u1}, {given.v1})\), \(({given.u2}, {given.v2})\), and \(({given.u3}, {given.v3})\). The sequence has two steps: a reflection over the y-axis, and a translation 4 units right and 2 units up. Which step comes first? Answer reflect then translate or translate then reflect.' }
+work = { en = 'Apply the candidate sequences in order to all three vertices and compare with the image.' }
+hints = { en = ['Reflecting over the y-axis changes the sign of each x-coordinate.', 'The reflected triangle needs to move right 4 and up 2.', 'Test both orders to see which one matches all three image vertices.'] }
+solution = { en = ['Reflecting over the y-axis sends the vertices to (-1, 1), (-2, 1) and (-1, 3).', 'Translating that triangle 4 right and 2 up gives the image, so the sequence is {}.'] }
+
+# Find the scale factor in a similarity sequence.
+[[problem]]
+id = "similar-factor"
+level = "practice"
+form = "missing"
+answer = "2"
+given = { x1 = 0, y1 = 0, x2 = 3, y2 = 0, x3 = 0, y3 = 4, u1 = 1, v1 = 1, u2 = 7, v2 = 1, u3 = 1, v3 = 9 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let q1 = Point(given.u1, given.v1)
+let q2 = Point(given.u2, given.v2)
+let q3 = Point(given.u3, given.v3)
+let s1 = dist(p1, p2)
+let s2 = dist(p2, p3)
+let s3 = dist(p3, p1)
+let t1 = dist(q1, q2)
+let t2 = dist(q2, q3)
+let t3 = dist(q3, q1)
+let k = similar_sss([s1, s2, s3], [t1, t2, t3])
+let maps = image(p1, known("dilate 2"), known("translate 1, 1")) == q1 && image(p2, known("dilate 2"), known("translate 1, 1")) == q2 && image(p3, known("dilate 2"), known("translate 1, 1")) == q3
+if maps { k } else { 0 }
+'''
+cross_check = 'dist(Point(given.u1, given.v1), Point(given.u2, given.v2)) / dist(Point(given.x1, given.y1), Point(given.x2, given.y2))'
+trap = 'dist(Point(given.x1, given.y1), Point(given.x2, given.y2)) / dist(Point(given.u1, given.v1), Point(given.u2, given.v2))'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Its image A’B’C’ has vertices A’\(({given.u1}, {given.v1})\), B’\(({given.u2}, {given.v2})\) and C’\(({given.u3}, {given.v3})\). A sequence of a dilation about the origin, then a translation, maps ABC onto A’B’C’. Fill in the blank: the scale factor of the dilation is \(\square\).' }
+work = { en = 'Compare corresponding side lengths of the two triangles then find the translation that finishes the sequence.' }
+hints = { en = ['Find the lengths of the preimage sides: 3, 4 and 5.', 'Find the lengths of the image sides: 6, 8 and 10.', 'Divide an image side by its corresponding preimage side.'] }
+solution = { en = ['The image sides are twice the corresponding preimage sides, and a translation 1 right and 1 up finishes the sequence.', 'The scale factor is {}.'] }
+
+# Find the reflection that maps a figure onto itself.
+[[problem]]
+id = "self-reflection"
+level = "stretch"
+form = "mistake"
+answer = "y-axis"
+show_as = "text"
+given = { x1 = -2, y1 = 0, x2 = 2, y2 = 0, x3 = 0, y3 = 3 }
+check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let c = Point(given.x3, given.y3)
+if image(a, "reflect over the y-axis") == b && image(b, "reflect over the y-axis") == a && image(c, "reflect over the y-axis") == c { "y-axis" } else { "x-axis" }
+'''
+cross_check = 'if given.x1 == 0 - given.x2 && given.y1 == given.y2 && given.x3 == 0 && given.y3 > given.y1 { "y-axis" } else { "x-axis" }'
+trap = 'if given.y1 == given.y2 { "x-axis" } else { "y-axis" }'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). A student says the triangle maps onto itself by a translation. That is a mistake: a reflection does it. Over which line? Answer x-axis or y-axis.' }
+work = { en = 'Look for a line that exchanges two vertices and leaves the third vertex fixed.' }
+hints = { en = ['A translation would move the highest point of the triangle to a new place.', 'The y-axis is halfway between A and B.', 'Reflecting over the y-axis swaps A and B and leaves C fixed.'] }
+solution = { en = ['Reflecting over the y-axis maps A to B, B to A and C to itself, so the triangle maps onto itself.', 'The line of reflection is the {}.'] }
+
+# A reader judges a sequence found from a graph.
+[[problem]]
+id = "graph-sequence"
+level = "stretch"
+form = "cases"
+open = true
+given = { x1 = 1, y1 = 1, x2 = 3, y2 = 1, x3 = 1, y3 = 2 }
+figure = { plane = [[-4, 4], [-5, 3]], step = [1, 1], segments = [[1, 1, 3, 1], [3, 1, 1, 2], [1, 2, 1, 1], [-1, -4, -1, -2], [-1, -2, -2, -4], [-2, -4, -1, -4]], points = [[1, 1, "A"], [3, 1, "B"], [1, 2, "C"], [-1, -4, "A'"], [-1, -2, "B'"], [-2, -4, "C'"]], axes = ["x", "y"] }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let a = image(p1, "rotate 90", known("translate 0, -5"))
+let b = image(p2, "rotate 90", known("translate 0, -5"))
+let c = image(p3, "rotate 90", known("translate 0, -5"))
+keep("ax", a.x)
+keep("ay", a.y)
+keep("bx", b.x)
+keep("by", b.y)
+keep("cx", c.x)
+keep("cy", c.y)
+keep("turn", 90)
+keep("down", 5)
+'''
+text = { en = 'The graph shows triangle ABC with vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\) and a congruent triangle A’B’C’. Describe a sequence of transformations that maps ABC onto A’B’C’. Give every detail of each step, and show where A, B and C are after each step.' }
+work = { en = 'Match the direction of the triangles first, then move one onto the other.' }
+hints = { en = ['Side AB is horizontal and side A’B’ is vertical. What kind of step could change that?', 'Go around each triangle from A to B to C. Is the direction the same, or was it flipped?', 'After the first step, compare the position of A with A’.'] }
+look_for = { en = ['Gives a sequence that works, with the center and angle of each rotation, the line of each reflection, and the distance and direction of each translation.', 'One correct sequence is a rotation of {kept.turn}° counterclockwise about the origin, then a translation {kept.down} units down. Other correct sequences are accepted.', 'Shows that the sequence, in the order given, ends at A’({kept.ax}, {kept.ay}), B’({kept.bx}, {kept.by}) and C’({kept.cx}, {kept.cy}).'] }
+
+# A reader judges why several sequences can work.
+[[problem]]
+id = "explain-many"
+level = "challenge"
+form = "direct"
+open = true
+check = 'keep("half", 2 * 90)'
+text = { en = 'Explain why more than one sequence of transformations can map one figure to another, and why a reflection that maps a figure onto itself must be over a line of symmetry. Give an example of two different sequences that produce the same image.' }
+work = { en = 'Think about combining transformations and about what a figure looks like after a reflection.' }
+hints = { en = ['A reflection followed by another reflection can be a rotation or a translation.', 'A translation can be written as two reflections in parallel lines.', 'A figure that maps onto itself under a reflection is symmetric about that line.'] }
+look_for = { en = ['Explains that different combinations of transformations can produce the same final image, so many sequences can be correct.', 'Notes that a reflection maps a figure onto itself only when the reflection line is a line of symmetry of the figure.', 'Gives a correct example, such as two reflections in parallel lines giving a translation or reflections over the x-axis and then the y-axis giving the same image as a rotation of {kept.half}° about the origin.'] }

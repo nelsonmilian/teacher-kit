@@ -43,7 +43,15 @@ pub fn binary(op: BinOp, a: &Value, b: &Value) -> Result<Value> {
         Sub => "-",
         Mul => "*",
         Div => "/",
-        Eq | Ne => return Ok(Value::Bool(left.equivalent(&right) == (op == Eq))),
+        Eq | Ne => {
+            if !left.excluded.is_empty() || !right.excluded.is_empty() {
+                return Err(bad(
+                    "A quotient with an excluded value cannot be compared with == or !=. \
+                     Use .quotient(d) for polynomial division, or f.eq(g) to compare rational functions with their excluded points.",
+                ));
+            }
+            return Ok(Value::Bool(left.equivalent(&right) == (op == Eq)));
+        }
         _ => return Err(bad("Give values to the variables before comparing.")),
     };
     Ok(left.combine(op, right)?.into_value()?)

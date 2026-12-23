@@ -1,0 +1,76 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.A.7"]
+
+[title]
+en = "Reading and writing numerals"
+
+[[problem]]
+id = "read-card"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 6 }
+figure = { trace = "{given.n}" }
+[problem.text]
+en = "Say the number."
+[problem.work]
+en = "Show the numeral and ask the child to say it."
+[problem.hints]
+en = ["Look at the number.", "Count up from one to find it.", "Say the number name."]
+[problem.look_for]
+en = ["Says six for the numeral shown.", "Reads the numeral {given.n} correctly."]
+
+[[problem]]
+id = "read-cards"
+level = "stretch"
+form = "cases"
+open = true
+figure = { number_chart = [1, 10], across = 5 }
+[problem.text]
+en = "Point to the numbers you know on the chart. Say each one."
+[problem.work]
+en = "Point to numbers out of order and ask the child to say each one."
+[problem.hints]
+en = ["Start at the number you know best.", "Say each number name.", "Point to another number."]
+[problem.look_for]
+en = ["Says the number names for numerals on the chart.", "Reads some numerals from 1 to 10 correctly."]
+
+[[problem]]
+id = "write-missing"
+level = "practice"
+form = "missing"
+open = true
+figure = { path = 10, missing = [2, 5, 8] }
+[problem.text]
+en = "Write the missing numbers on the path."
+[problem.work]
+en = "Ask the child to write each missing numeral on the path."
+[problem.hints]
+en = ["Count along the path.", "Say the number before you write it.", "Check the number after the blank."]
+[problem.key_figure]
+path = 10
+[problem.look_for]
+en = ["Writes 2, 5, and 8 in the right boxes.", "Writes numerals that can be read."]
+
+[[problem]]
+id = "backward-numeral"
+level = "challenge"
+form = "mistake"
+open = true
+given = { n = 9 }
+[problem.text]
+en = "A child writes the number {given.n} as 6. Write the number {given.n} the right way."
+[problem.work]
+en = "Ask the child to write the numeral nine correctly and say how it differs from six."
+[problem.hints]
+en = ["Start at the top of the number.", "The loop of nine is at the top.", "The loop of six is at the bottom."]
+[problem.key_figure]
+card = "{given.n}"
+[problem.look_for]
+en = ["Writes the numeral 9, not 6.", "Says the loop of nine is at the top."]

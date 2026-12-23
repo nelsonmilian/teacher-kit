@@ -1,0 +1,77 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.D.4"]
+
+[title]
+en = "Building with solid shapes"
+
+[[problem]]
+id = "build-tower"
+level = "practice"
+form = "direct"
+open = true
+figure = { scene = [{ thing = "cube", at = [1.5, 1], size = 1.5 }, { thing = "cylinder", at = [4.5, 1], size = 1.5 }, { thing = "cone", at = [7.5, 1], size = 1.5 }, { thing = "sphere", at = [10.5, 1], size = 1.5 }], room = [12, 3] }
+[problem.text]
+en = "Build a tower with the solids. Tell which shapes you used."
+[problem.work]
+en = "Give the child real blocks like these. Ask the child to stack the solids into a tower and name the shapes."
+[problem.hints]
+en = ["Find the shapes with flat faces.", "Put a flat shape on the bottom.", "Stack another shape on top."]
+[problem.key_figure]
+scene = [{ thing = "cube", at = [2, 1], size = 2 }, { thing = "cylinder", at = [2, 3], size = 2 }, { thing = "cone", at = [2, 5], size = 2 }]
+room = [4, 7]
+[problem.look_for]
+en = ["Stacks the solids so the tower stands.", "Uses solids with flat faces on the bottom."]
+
+[[problem]]
+id = "build-bridge"
+level = "practice"
+form = "cases"
+open = true
+figure = { scene = [{ thing = "cube", at = [2, 1.2], size = 1.4 }, { thing = "cube", at = [5, 1.2], size = 1.4 }, { thing = "cylinder", at = [8, 1.2], size = 1.4 }, { thing = "sphere", at = [11, 1.2], size = 1.4 }], room = [13, 3] }
+[problem.text]
+en = "Build a bridge with the solids. Show one way."
+[problem.work]
+en = "Give the child real blocks like these. Ask the child to build a bridge with the solids and say which shapes hold it up."
+[problem.hints]
+en = ["Use two solids as supports.", "Put a shape across the top.", "Check that the bridge stands."]
+[problem.key_figure]
+scene = [{ thing = "cube", at = [2, 1], size = 2 }, { thing = "cube", at = [5, 1], size = 2 }, { thing = "cylinder", at = [3.5, 3.4], size = 3, turn = 90 }]
+room = [7, 5]
+[problem.look_for]
+en = ["Uses two solids as supports for the bridge.", "Places another solid across the top.", "Any bridge that stands is right."]
+
+[[problem]]
+id = "build-mistake"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { scene = [{ thing = "cube", at = [2, 1], size = 2 }, { thing = "sphere", at = [5, 1], size = 1.5 }, { thing = "cone", at = [8, 1], size = 2 }], room = [10, 3] }
+[problem.text]
+en = "A child puts a ball on top of a tower and it rolls off. What should the child use instead?"
+[problem.work]
+en = "Ask the child which shape would stay on top of the tower and why."
+[problem.hints]
+en = ["Think about which shapes roll.", "Find a shape with a flat face.", "A cube has flat faces and can stack."]
+[problem.look_for]
+en = ["Says to use a shape with a flat face, such as a cube.", "Says a ball rolls and cannot stack."]
+
+[[problem]]
+id = "compare-solids"
+level = "stretch"
+form = "compare"
+open = true
+figure = { scene = [{ thing = "sphere", at = [2, 1.5], size = 2 }, { thing = "cube", at = [5, 1.5], size = 2 }, { thing = "cone", at = [8, 1.5], size = 2 }], room = [10, 4] }
+[problem.text]
+en = "Try to build with the ball and with the cube. Which one works better? Why?"
+[problem.work]
+en = "Give the child real blocks like these. Ask the child to try building with the ball and with the cube and say which works better."
+[problem.hints]
+en = ["Look at the faces of each shape.", "A shape with flat faces can stack.", "A ball is round and rolls."]
+[problem.look_for]
+en = ["Says the cube works better for building and the ball rolls.", "Names the flat faces of the cube and the curved surface of the ball."]

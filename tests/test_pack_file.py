@@ -478,7 +478,7 @@ def test_a_picture_of_each_other_kind_is_accepted(tmp_path, figure, kind):
     ('{ strip = [{ parts = [[2, "2"]], colour = "red" }] }', "parts, name and total"),
     ('{ shaded = "3/0" }', "such as"),
     ('{ shaded = "30/5" }', "at most 4 wholes"),
-    ('{ shaded = "3/5", as = "star" }', "bar, circle, grid, triangle, square, pentagon, hexagon or octagon"),
+    ('{ shaded = "3/5", as = "star" }', "bar, strips, circle, grid, triangle, square, pentagon, hexagon or octagon"),
     ('{ table = [["x", 1]] }', "2 to 13 rows of 2 to 13 cells"),
     ('{ table = [["x", 1], ["y", 2, 3]] }', "the same number of cells"),
     ('{ table = [["x", 1], ["y", 2]], headers = "bottom" }', "left, top or both"),
@@ -772,10 +772,11 @@ def test_python_and_the_page_agree_on_the_pictures_a_pack_can_ask_for():
 
 
 def test_every_picture_a_pack_can_ask_for_is_checked():
+    import pack_figures
     # By the function named for it, as a tool that is read, or as a whole number from so many to so many.
-    unchecked = [kind for kind in pack_file.PICTURES if not pack_file._PICTURE_CHECKS[kind] and kind not in pack_file._WHOLE]
+    unchecked = [kind for kind in pack_figures.PICTURES if not pack_figures.PICTURE_CHECKS[kind] and kind not in pack_figures.WHOLE]
     assert not unchecked, unchecked
-    assert set(pack_file._WHOLE) <= set(pack_file.PICTURES)
+    assert set(pack_figures.WHOLE) <= set(pack_figures.PICTURES)
 
 
 # ---------- problems with no single answer, a sheet with no worked example, and a solution shown to study ----------
@@ -2436,17 +2437,66 @@ def test_python_and_the_page_agree_on_how_answers_show_and_the_engine_reads_ever
     schema = pack_file.schema()
     assert schema["show_as"] == list(pack_file.SHOW_AS) and schema["check_names"] == list(pack_file.CHECK_NAMES)
     assert set(schema["places"]) == {"{}", "{given.NAME}", "{kept.NAME}", "{answer.N}", "{answer.a}"}
-    assert schema["math"]["operations"] == ["isolate", "power_roots"]
+    assert schema["math"]["operations"] == ["isolate", "power_roots", "add_like_fractions"]
     # A generated lesson names no standard: what it works to is cited in [cite].
-    isolate, powers = schema["math"]["isolate"], schema["math"]["power_roots"]
-    for lesson in (isolate, powers):
+    isolate, powers, fracs = schema["math"]["isolate"], schema["math"]["power_roots"], schema["math"]["add_like_fractions"]
+    for lesson in (isolate, powers, fracs):
         assert "benchmark" not in lesson["optional"] and "legacy" not in lesson
-    assert isolate["optional"] == ["variable", "domain", "prompt", "graph", "steps"]
+    assert isolate["optional"] == ["variable", "domain", "prompt", "graph", "require_steps", "steps"]
     assert powers["required"] == ["statement"] and powers["forms"] == ["x^2=p", "x^3=q"]
     assert powers["max_magnitude"] == 2**32 - 1
-    assert set(schema["response"]["kinds"]) == {"fraction", "decimal", "money", "mixed", "scientific", "set", "list", "expanded", "factored", "isolated"}
+    assert set(schema["response"]["kinds"]) == {"integer", "fraction", "decimal", "money", "mixed", "scientific", "set", "list", "expanded", "factored", "isolated", "equation"}
+    assert schema["response"]["equation"] == ["form", "variable", "side"]
     for field in ("problem_fields", "part_fields"):
         assert {"math", "response"} <= set(schema[field])
+
+
+def test_equation_response_validation(tmp_path):
+    base = '''
+cite = { "us-fl.best-math-2025" = ["MA.3.AR.2.1"] }
+langs = ["en"]
+
+[example]
+answer = "5n = 30"
+check = 'Equation(P("n") * 5, 30)'
+[example.text]
+en = "Restate 30 / 5 = n."
+[example.steps]
+en = ["Divide 30 by 5.", "Write 5n = 30."]
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+answer = "6n = 24"
+show_as = "math"
+response = { kind = "equation", form = "product", variable = "n", side = "left" }
+check = 'Equation(P("n") * 6, 24)'
+[problem.text]
+en = "Restate 24 / 6 = n."
+[problem.hints]
+en = ["A.", "B.", "C."]
+[problem.solution]
+en = ["S1.", "Write {}."]
+[problem.work]
+en = "Show work."
+'''
+    pack = pack_file.load(write(tmp_path, base))
+    assert pack["problem"][0]["response"] == {"kind": "equation", "form": "product", "variable": "n", "side": "left"}
+    for form in ("slope_intercept", "proportional"):
+        ok_pack = pack_file.load(write(tmp_path, base.replace('form = "product"', f'form = "{form}"', 1)))
+        assert ok_pack["problem"][0]["response"]["form"] == form
+    bad_cases = [
+        ('form = "product"', 'form = "sum"', "response.form"),
+        ('side = "left"', 'side = "top"', "response.side"),
+        ('variable = "n"', 'variable = "nn"', "response.variable"),
+        ('variable = "n"', 'variable = 1', "response.variable"),
+        ('show_as = "math"\n', "", 'show_as = "math"'),
+        ('show_as = "math"\n', 'show_as = "math"\nwithin = 1\n', "without within"),
+    ]
+    for old, new, match in bad_cases:
+        with pytest.raises(pack_file.PackError, match=match):
+            pack_file.load(write(tmp_path, base.replace(old, new, 1)))
 
 
 # ---------- the key's picture, drawn from the answer ----------
@@ -2571,7 +2621,7 @@ def test_the_answer_checker_holds_the_words_the_picture_and_the_check_to_one_pro
     # are each refused: the key's picture has to show the answer. The ray's message names no problem, so each refusal
     # is held to the problem whose picture was changed. The line is the last thing this test asks.
     for old, new, problem, said in (
-            ('shade = [[3, "right", "open"]]', 'shade = [[3, "left", "open"]]', "ray", "The number-line answer must match the exact bound, direction and open or closed endpoint."),
+            ('shade = [[3, "right", "open"]]', 'shade = [[3, "left", "open"]]', "ray", "key_figure shades x < 3, and the answer is x > 3. The key's picture has to show the answer"),
             ('points = [[1, 3, "{}"]]', 'points = [[3, 1, "{}"]]', "meet", "key_figure plots (3, 1), and the answer is (1, 3).")):
         done = changed(old, new)
         assert done.returncode == 1 and f"FAIL  {problem}" in done.stdout and said in done.stdout, (new, done.stdout)
@@ -3764,8 +3814,8 @@ def test_the_answer_checker_confirms_answers_stated_the_way_the_key_is_to_print_
 def test_the_answer_checker_reads_a_pack_whose_language_writes_its_numbers_another_way(tmp_path):
     # A decimal comma with a point at the thousands, and a language with its own digits: answer and given are
     # written the language's way, its text is read that way, and every answer is confirmed.
-    for path, lines in ((NUMBERS_ES, ("  ok    pasos   (the gap gives 2,505)", "  ok    precio\n        keeps total = 3.75", "  ok    mitades", "  ok    recta")),
-                        (NUMBERS_AR, ("  ok    seats   (the gap gives 7)", "  ok    apples", "  ok    half   (the gap gives 30)", "  ok    pupils"))):
+    for path, lines in ((NUMBERS_ES, ("  ok    pasos   (the gap gives 2.505)", "  ok    precio\n        keeps total = 3.75", "  ok    mitades", "  ok    recta")),
+                        (NUMBERS_AR, ("  ok    seats   (the gap gives ٧)", "  ok    apples", "  ok    half   (the gap gives ٣٠)", "  ok    pupils"))):
         assert len(pack_file.load(path)["problem"]) == 4
         done = checked(path)
         assert done.returncode == 0, done.stdout + done.stderr
@@ -3776,11 +3826,11 @@ def test_the_answer_checker_reads_a_pack_whose_language_writes_its_numbers_anoth
     text = NUMBERS_ES.read_text(encoding="utf-8")
     assert text.count('answer = "12.500"') == 1
     done = checked(write(tmp_path, text.replace('answer = "12.500"', 'answer = "12.505"')))
-    assert done.returncode == 1 and "FAIL  pasos   (the gap gives 2,505)\n        The pack states 12.505 but check gives 12500." in done.stdout, done.stdout
+    assert done.returncode == 1 and "FAIL  pasos   (the gap gives 2.505)\n        The pack states 12.505 but check gives 12500." in done.stdout, done.stdout
     arabic = NUMBERS_AR.read_text(encoding="utf-8")
     assert arabic.count('answer = "١٢"') == 1
     done = checked(write(tmp_path, arabic.replace('answer = "١٢"', 'answer = "١٣"')))
-    assert done.returncode == 1 and "FAIL  seats   (the gap gives 7)\n        The pack states ١٣ but check gives 12." in done.stdout, done.stdout
+    assert done.returncode == 1 and "FAIL  seats   (the gap gives ٧)\n        The pack states ١٣ but check gives 12." in done.stdout, done.stdout
     # Without the table the same answers are not what the checks give, 12.500 is twelve and a half, and the pack
     # is told how to say that its language writes them so. This is the last thing this test asks.
     assert text.count('[numbers.es]\ndecimal = ","\n') == 1
@@ -5131,7 +5181,7 @@ def test_a_picture_for_the_younger_grades_is_accepted(tmp_path, figure):
     ('{ shaded = "5/6", as = "grid", across = 4 }', "across is how many columns the grid has, a whole number that the parts fill in whole rows"),
     ('{ shaded = "5/6", across = 2 }', 'across is how many columns a grid has, so it goes with as = "grid"'),
     ('{ shaded = "2/3", as = "square" }', "a square is cut from its middle to its corners and to the middles of its sides, into 1, 2, 4 or 8 equal parts. Not 3"),
-    ('{ shaded = "1/4", as = "star" }', "as is how the whole is cut: bar, circle, grid, triangle, square, pentagon, hexagon or octagon"),
+    ('{ shaded = "1/4", as = "star" }', "as is how the whole is cut: bar, strips, circle, grid, triangle, square, pentagon, hexagon or octagon"),
     ('{ shaded = "1/4", unequal = "yes" }', "unequal is true or false"),
     ('{ fraction_wall = [1] }', "It has 2 to 12 rows, each once"),
     ('{ fraction_wall = [1, 2, 2] }', "It has 2 to 12 rows, each once"),
@@ -6008,3 +6058,177 @@ def test_an_items_file_says_where_an_item_is_wrong(tmp_path):
     with pytest.raises(pack_file.PackError) as caught:
         pack_file.load_items(path)
     assert str(caught.value).startswith("item[retry].text: Item retry: text is what the item asks"), caught.value
+
+
+def test_legacy_math_placeholder_is_refused_in_every_printed_and_accessible_field(tmp_path):
+    # Exact reproduction on MA.K.NSO.1.1.toml: title.en and figure.alt.en.
+    root = Path(__file__).resolve().parent.parent
+    k8 = (root / "tests" / "fixtures" / "k8" / "MA.K.NSO.1.1.toml").read_text(encoding="utf-8")
+    for old, new, field in (
+        ('en = "Count a group and write the number"', 'en = "Count {math}"', "title.en"),
+        ('alt = { en = "Some frogs, spread about." }', 'alt = { en = "Some {math} frogs." }', "figure.alt"),
+    ):
+        with pytest.raises(pack_file.PackError, match=r"\{math\}.*nothing fills in") as caught:
+            pack_file.load(write(tmp_path, k8.replace(old, new, 1), versioned=False))
+        assert field in str(caught.value), (field, str(caught.value))
+
+    # Other printed/accessible fields: focus, figure table cell, inside LaTeX without macro, choices, trap.mistake.
+    cases = [
+        (GOOD.replace('langs = ["en", "es"]', 'langs = ["en", "es"]\nfocus = { en = "Adding {math}.", es = "Sumando." }'), "focus"),
+        (GOOD.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."',
+                      "en = 'Maya ran \\({math}\\) of a mile.'"), "text"),
+        (GOOD.replace('form = "direct"', 'form = "direct"\nfigure = { table = [["{math}", 1], ["b", 2]] }'), "figure"),
+        (GOOD.replace('form = "direct"', 'form = "direct"\nchoices = ["{math}", "1 2/5", "3/5", "4/5"]'), "choices"),
+        (GOOD.replace('form = "direct"', 'form = "direct"\ntrap = [{ gives = "F(7, 10)", mistake = { en = "Adds { math }.", es = "Suma." } }]'), "trap"),
+    ]
+    for body, field in cases:
+        assert body != GOOD, field
+        with pytest.raises(pack_file.PackError, match=r"\{\s*math\s*\}.*nothing fills in") as caught:
+            pack_file.load(write(tmp_path, body))
+        assert field in str(caught.value), (field, str(caught.value))
+
+    # Items file: figure.alt and lines.
+    with pytest.raises(pack_file.PackError, match=r"\{math\}"):
+        pack_file.check_items({"langs": ["en"], "item": [dict(ITEM, figure={"objects": 3, "as": "apple", "alt": {"en": "Three {math} apples."}})]})
+    with pytest.raises(pack_file.PackError, match=r"\{math\}"):
+        pack_file.check_items({"langs": ["en"], "item": [ITEM], "lines": ["Review {math} carefully."]})
+
+    # Positive controls: legitimate LaTeX macros (\text{math}, \frac{3}{5}) and supported placeholders still pass.
+    ok_latex = GOOD.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."',
+                            "en = 'Maya did \\(\\text{math}\\) with \\(\\frac{3}{5}\\).'")
+    assert pack_file.load(write(tmp_path, ok_latex))
+
+
+def test_custom_things_state_is_isolated_per_call_across_packs_items_and_plans(tmp_path):
+    import base64
+    import copy
+    import lesson_plan
+
+    # Minimal 1x1 PNG for an image-only custom thing (no outline).
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    )
+    (tmp_path / "gem.png").write_bytes(png)
+
+    sunflake_def = '\n[things.sunflake]\nmain = "yellow"\nparts = [["main", 0, 0, 6]]\n'
+    gem_img_def = '\n[things.gem]\nimage = "gem.png"\n'
+    gem_parts_def = '\n[things.gem]\nmain = "blue"\nparts = [["main", 0, 0, 6]]\n'
+
+    sunflake_item = {"langs": ["en"], "item": [dict(ITEM, figure={"objects": 3, "as": "sunflake"})]}
+
+    # 1. Before any custom pack: unknown thing fails in items.
+    with pytest.raises(pack_file.PackError, match="sunflake"):
+        pack_file.check_items(sunflake_item)
+
+    # 2. Valid pack defining sunflake (parts) and gem (image without outline) succeeds for legal uses (including scene, key_figure).
+    legal_pack = GOOD.replace(
+        'form = "direct"',
+        'form = "direct"\nfigure = { scene = [{ thing = "sunflake", at = [2, 2] }] }\nkey_figure = { objects = 3, as = "sunflake" }',
+    )
+    assert pack_file.load(write(tmp_path, legal_pack + sunflake_def + gem_img_def))
+
+    # Coloring image-only gem inside that pack fails for missing outline.
+    bad_color = (
+        'format_version = 2\nlangs = ["en"]\nsheet = "young"\ngrade = "K"\n'
+        '[cite]\n"us-fl.best-math-2025" = ["MA.K.NSO.1.1"]\n'
+        '[title]\nen = "Color gems"\n' + gem_img_def +
+        '[[problem]]\nid = "p1"\nanswer = "2"\ncheck = "2"\n'
+        'figure = { objects = 3, as = "gem", mark = "color", any = 2 }\n'
+        'text = { en = "Color 2 gems." }\n'
+    )
+    with pytest.raises(pack_file.PackError, match="no outline"):
+        pack_file.load(write(tmp_path, bad_color, versioned=False))
+
+    # 3. Rejected pack that defined [things.sunflake] before raising must not leak sunflake.
+    broken_pack = 'paper = "legal"\n' + GOOD + sunflake_def
+    with pytest.raises(pack_file.PackError):
+        pack_file.load(write(tmp_path, broken_pack))
+
+    # 4. Standalone items still refuses sunflake (no leak!).
+    with pytest.raises(pack_file.PackError, match="sunflake"):
+        pack_file.check_items(sunflake_item)
+
+    # 5. Lesson plan visual AND quick check figure still refuse sunflake (no leak!).
+    base_plan = {
+        "format_version": 2, "langs": ["en"], "grade": 4,
+        "cite": {"us-fl.best-math-2025": ["MA.4.FR.2.2"]},
+        "title": {"en": "Fractions"}, "goal": {"en": "Add fifths."},
+        "success": {"en": ["Add fractions."]}, "materials": {"en": ["Strips."]},
+        "method": "explicit", "who": "class", "minutes": 20, "start": {"en": "Review."},
+        "step": [
+            {"phase": "teach", "minutes": 5, "do": {"en": "Model."}},
+            {"phase": "guided", "minutes": 5, "do": {"en": "Practice together."}},
+            {"phase": "independent", "minutes": 5, "do": {"en": "Work alone."}},
+            {"phase": "check", "minutes": 5, "do": {"en": "Exit ticket."}},
+        ],
+        "mistake": [{"seen": {"en": "Adds denominators."}, "move": {"en": "Show bars."}}],
+        "support": {"en": "Use strips."}, "stretch": {"en": "Try mixed numbers."}, "next": {"en": "Subtract."},
+        "check": {"text": {"en": "Find 1/5 + 2/5."}, "answer": "3/5", "check": "F(1, 5) + F(2, 5)"},
+    }
+    plan_visual = copy.deepcopy(base_plan)
+    plan_visual["visual"] = [{"caption": {"en": "Three shapes."}, "figure": {"objects": 3, "as": "sunflake"}}]
+    with pytest.raises(lesson_plan.PlanError, match="sunflake"):
+        lesson_plan.check(plan_visual)
+
+    plan_quick = copy.deepcopy(base_plan)
+    plan_quick["check"]["figure"] = {"objects": 3, "as": "sunflake"}
+    with pytest.raises(lesson_plan.PlanError, match="sunflake"):
+        lesson_plan.check(plan_quick)
+
+    # 6. Another pack without [things.sunflake] still refuses sunflake.
+    with pytest.raises(pack_file.PackError, match="sunflake"):
+        pack_file.load(write(tmp_path, legal_pack))
+
+    # 7. Another pack defining [things.gem] WITH parts (outline available) allows coloring gem (no _no_outline leak!).
+    color_gem_young = (
+        'format_version = 2\nlangs = ["en"]\nsheet = "young"\ngrade = "K"\n'
+        '[cite]\n"us-fl.best-math-2025" = ["MA.K.NSO.1.1"]\n'
+        '[title]\nen = "Color gems"\n' + gem_parts_def +
+        '[[problem]]\nid = "p1"\nanswer = "2"\ncheck = "2"\n'
+        'figure = { objects = 3, as = "gem", mark = "color", any = 2 }\n'
+        'text = { en = "Color 2 gems." }\n'
+    )
+    assert pack_file.load(write(tmp_path, color_gem_young, versioned=False))
+
+
+def test_malformed_figure_lists_raise_pack_error_not_type_error():
+    import pack_figures
+    with pytest.raises(pack_file.PackError, match="currency"):
+        pack_figures.check_figure({"money": ["quarter"], "currency": ["dollar"]}, "Problem p1", ["en"])
+    with pytest.raises(pack_file.PackError, match="life_size"):
+        pack_figures.check_figure({"ruler": 5, "unit": "in", "life_size": ["in"]}, "Problem p1", ["en"])
+
+
+def test_picture_validator_registry_is_explicit_complete_and_matches_js_renderers():
+    import subprocess
+    import pack_figures
+    root = Path(__file__).resolve().parent.parent
+    # Every picture kind has an explicit validation path (either WHOLE_ONLY or a callable in PICTURE_CHECKS).
+    assert set(pack_figures.PICTURE_CHECKS) == set(pack_figures.PICTURES)
+    for kind in pack_figures.PICTURES:
+        if kind in pack_figures.WHOLE_ONLY:
+            assert kind in pack_figures.WHOLE and pack_figures.PICTURE_CHECKS[kind] is None
+        else:
+            assert callable(pack_figures.PICTURE_CHECKS[kind]), f"{kind} has no validator"
+    # Matches the 69 JS figure renderers plus the separate box renderer in web/pages.js.
+    done = subprocess.run(
+        ["node", "-e", "require('./web/core.js'); console.log(JSON.stringify(require('./web/figures.js').KINDS))"],
+        capture_output=True, text=True, cwd=root, check=True,
+    )
+    js_kinds = set(json.loads(done.stdout))
+    assert js_kinds | {"box"} == set(pack_file.PICTURES) and "box" not in js_kinds
+
+
+def test_work_rows_validates_bounds_sheet_kind_and_loads_decimals_sample(tmp_path):
+    root = Path(__file__).resolve().parent.parent
+    assert pack_file.load(root / "samples" / "decimals-first-look" / "pack.toml")["problem"][2]["work_rows"] == 12
+    for good in (4, 12, 24):
+        raw = GOOD.replace('level = "practice"\n', f'level = "practice"\nwork_rows = {good}\n', 1)
+        assert pack_file.load(write(tmp_path, raw))["problem"][0]["work_rows"] == good
+    for bad in (3, 25, 12.0, True, "12"):
+        raw = GOOD.replace('level = "practice"\n', f'level = "practice"\nwork_rows = {json.dumps(bad)}\n', 1)
+        with pytest.raises(pack_file.PackError, match="work_rows"):
+            pack_file.load(write(tmp_path, raw))
+    young = (root / "samples" / "counting-to-five" / "pack.toml").read_text(encoding="utf-8").replace('id = "frogs"\n', 'id = "frogs"\nwork_rows = 8\n', 1)
+    with pytest.raises(pack_file.PackError, match="work_rows"):
+        pack_file.load(write(tmp_path, young))

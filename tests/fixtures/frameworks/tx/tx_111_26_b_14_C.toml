@@ -1,0 +1,56 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 6
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.26(b)(14)(C)"]
+
+[title]
+en = "Balancing a check register"
+
+[[problem]]
+id = "reg-end"
+level = "practice"
+form = "direct"
+answer = "$279.50"
+show_as = "money"
+given = { start = "250.00", txs = ["-45.00", "100.00", "-25.50"] }
+check = 'money(register_balance(given.start, given.txs))'
+cross_check = 'given.start + sum(given.txs)'
+trap = 'given.start + abs(given.txs[0]) + given.txs[1] + given.txs[2]'
+text = { en = "A check register opens with ${given.start}. The next three entries are a withdrawal of $45.00, a deposit of $100.00, and a transfer of $25.50 to savings (recorded as {given.txs}). What is the ending balance?" }
+work = { en = "Subtract withdrawals and outgoing transfers and add deposits in order." }
+hints = { en = ["Start at $250.00 and subtract $45.00 to get $205.00.", "Add the $100.00 deposit to get $305.00.", "Subtract the $25.50 transfer to savings from $305.00."] }
+solution = { en = ["250.00 − 45.00 + 100.00 − 25.50 = 279.50.", "The ending balance is {}."] }
+
+[[problem]]
+id = "reg-mistake"
+level = "practice"
+form = "mistake"
+answer = "$162.25"
+show_as = "money"
+given = { start = "180.00", dep = "32.25", wd = "50.00" }
+check = 'money(register_balance(given.start, [given.dep, -given.wd]))'
+cross_check = 'given.start + given.dep - given.wd'
+trap = 'given.start + given.dep + given.wd'
+text = { en = "Luis started with ${given.start}, deposited ${given.dep}, and wrote a check for ${given.wd}. He added the check instead of subtracting it and recorded $262.25. Find his actual register balance." }
+work = { en = "Add deposits and subtract checks/withdrawals." }
+hints = { en = ["Writing a check removes money from the account.", "Compute 180.00 + 32.25 = 212.25.", "Subtract 50.00 from 212.25."] }
+solution = { en = ["180.00 + 32.25 − 50.00 = 162.25.", "His actual balance is {}."] }
+
+[[problem]]
+id = "reg-missing"
+level = "stretch"
+form = "missing"
+answer = "$35.00"
+show_as = "money"
+given = { start = "120.00", wd = "15.00", end = "140.00" }
+check = 'money(given.end - register_balance(given.start, [-given.wd]))'
+cross_check = 'given.end - given.start + given.wd'
+trap = 'given.end - given.start'
+text = { en = "A register starts at ${given.start}, shows a ${given.wd} withdrawal and one missing deposit, and ends at ${given.end}. How much was the missing deposit?" }
+work = { en = "Find the balance after the withdrawal, then see how much must be added to reach the ending balance." }
+hints = { en = ["After the $15.00 withdrawal, the balance is $105.00.", "How much brings $105.00 up to $140.00?", "140.00 − 105.00 = 35.00."] }
+solution = { en = ["After withdrawing $15.00 the balance is $105.00, so the deposit is $140.00 − $105.00 = $35.00.", "The missing deposit is {}."] }

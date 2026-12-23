@@ -1,0 +1,5 @@
+@media print {
+  .kit-sheet li.problem { padding-top: .13in; padding-bottom: .13in; }
+  .kit-sheet[data-kind=key] li.problem { padding-top: 0; padding-bottom: 0; }
+  .kit-sheet[data-kind=key] .look-for { gap: 0; }
+}

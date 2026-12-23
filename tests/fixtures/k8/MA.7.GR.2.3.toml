@@ -67,7 +67,7 @@ solution = { en = ['The base has an area of \(3.14 \times 25 = 78.5\) square cen
 [[problem]]
 id = "water-tank"
 level = "stretch"
-form = "cases"
+form = "direct"
 answer = "37680"
 given = { r = 2, h = 3, pi = "3.14" }
 figure = { solid = "cylinder", radius = 2, height = 3, unit = "m" }
@@ -103,7 +103,11 @@ id = "double-radius"
 level = "challenge"
 form = "always"
 open = true
+check = '''
+keep("a", PI * 2 ^ 2 * 5, "math")
+keep("b", PI * (2 * 2) ^ 2 * 5, "math")
+'''
 text = { en = "Cylinder A and cylinder B have the same height, but B's radius is twice A's radius. Without finding any volumes, predict how many times as large B's volume is as A's. Then test your prediction with a radius of 2 and a height of 5 for A." }
 work = { en = "Test your prediction with numbers and explain what you find." }
 hints = { en = ["Which measure is squared in the volume of a cylinder?", "What happens to a squared number when you double the number?", "Find both volumes with the test numbers and compare."] }
-look_for = { en = ["Predicts or finds that doubling the radius makes the volume four times as large, and gives a reason: the radius is squared.", "Tests the prediction by finding the volumes of the two cylinders and comparing them, with cubic units.", "Does not claim the volume only doubles."] }
+look_for = { en = ["Predicts, before finding any volume, that B's volume is four times A's, and not only twice.", "Tests it with numbers: \\({kept.a}\\) for A and \\({kept.b}\\) for B, or their decimal values, and compares the two. No unit is given, so none is needed.", "Explains the result: the radius is squared, so doubling it makes the volume four times as large."] }

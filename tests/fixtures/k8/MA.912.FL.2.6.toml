@@ -1,0 +1,108 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.2.6"]
+
+[title]
+en = "Calculating federal income tax from a stated table"
+
+# Subtract a deduction, then find tax in a single-bracket table.
+[[problem]]
+id = "tax-single"
+level = "practice"
+form = "direct"
+answer = "$3,600.00"
+show_as = "money"
+response = { kind = "money" }
+given = { gross = "$40,000.00", deduction = "$10,000.00", rate = 12 }
+check = '''
+let tax = (given.gross - given.deduction) * given.rate / 100
+keep("share", tax / given.gross, "percent")
+money(tax)
+'''
+cross_check = 'money(given.gross * given.rate / 100 - given.deduction * given.rate / 100)'
+trap = 'money(given.gross * given.rate / 100)'
+text = { en = 'A taxpayer has gross income {given.gross} and a deduction of {given.deduction}. A simplified tax table has one bracket: {given.rate}% of taxable income. Find the federal income tax.' }
+work = { en = 'Subtract the deduction to find the taxable income, then multiply by the tax rate.' }
+hints = { en = ['Taxable income is gross income minus the deduction.', 'The taxable income is $30,000.00.', 'Multiply $30,000.00 by 0.12.'] }
+solution = { en = ['The taxable income is $40,000.00 − $10,000.00 = $30,000.00. The tax is 0.12 × $30,000.00, which is {kept.share} of the gross income.', 'The federal income tax is {}.'] }
+
+# Correct a bracket applied to all income.
+[[problem]]
+id = "tax-brackets-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$4,000.00"
+show_as = "money"
+response = { kind = "money" }
+given = { income = "$25,000.00", b1 = "$10,000.00", rate1 = 10, rate2 = 20 }
+check = '''
+let tax = given.rate1 / 100 * given.b1 + given.rate2 / 100 * (given.income - given.b1)
+keep("average", tax / given.income, "percent")
+money(given.rate1 / 100 * given.b1 + given.rate2 / 100 * (given.income - given.b1))
+'''
+cross_check = 'money(given.income * given.rate2 / 100 - given.b1 * (given.rate2 - given.rate1) / 100)'
+trap = 'money(given.income * given.rate2 / 100)'
+text = { en = 'A simplified tax table has two brackets: {given.rate1}% on the first {given.b1} of taxable income and {given.rate2}% on taxable income above {given.b1}. The taxable income is {given.income}. A student applies {given.rate2}% to all the income and gets $5,000.00. Find the correct federal income tax.' }
+work = { en = 'Apply each rate only to the income in its bracket, then add the bracket taxes.' }
+hints = { en = ['The first $10,000.00 is taxed at 10%.', 'Only the income above $10,000.00 is taxed at 20%.', 'Add $1,000.00 and 20% of $15,000.00.'] }
+solution = { en = ['The first bracket gives 10% of $10,000.00 = $1,000.00. The second gives 20% of $15,000.00 = $3,000.00. The total is {kept.average} of the income, not 20%.', 'The correct federal income tax is {}.'] }
+
+# Compare the standard and itemized deductions.
+[[problem]]
+id = "tax-deduction-compare"
+level = "stretch"
+form = "compare"
+answer = "itemized"
+show_as = "text"
+given = { gross = "$50,000.00", standard = "$13,000.00", itemized = "$17,000.00", rate = 15 }
+check = '''
+let std = money((given.gross - given.standard) * given.rate / 100)
+let item = money((given.gross - given.itemized) * given.rate / 100)
+keep("std", std / given.gross, "percent")
+keep("item", item / given.gross, "percent")
+if std < item { "standard" } else { "itemized" }
+'''
+cross_check = 'if given.gross - given.standard < given.gross - given.itemized { "standard" } else { "itemized" }'
+trap = 'if given.standard < given.itemized { "standard" } else { "itemized" }'
+text = { en = 'A taxpayer has gross income {given.gross}. The standard deduction is {given.standard} and itemized deductions total {given.itemized}. A simplified table taxes all taxable income at {given.rate}%. Which deduction gives the lower tax? Answer standard or itemized.' }
+work = { en = 'Subtract each deduction from gross income, apply the tax rate, and compare the taxes.' }
+hints = { en = ['The standard deduction leaves $37,000.00 taxable.', 'The itemized deduction leaves $33,000.00 taxable.', 'The larger deduction gives the lower taxable income and lower tax.'] }
+solution = { en = ['The standard deduction gives a tax of $5,550.00, or {kept.std} of gross income. The itemized deduction gives a tax of $4,950.00, or {kept.item} of gross income.', 'The {} deduction gives the lower tax.'] }
+
+# A reader judges marginal rates and a tax model.
+[[problem]]
+id = "explain-marginal"
+level = "stretch"
+form = "direct"
+open = true
+given = { income = "$20,000.00", b1 = "$10,000.00", rate1 = 10, rate2 = 20 }
+check = '''
+let tax = given.b1 * given.rate1 / 100 + (given.income - given.b1) * given.rate2 / 100
+keep("first", given.b1 * given.rate1 / 100, "money")
+keep("tax", tax, "money")
+keep("top", given.rate2 / 100, "percent")
+keep("average", tax / given.income, "percent")
+'''
+text = { en = 'A tax table has two brackets: {given.rate1}% on the first {given.b1} and {given.rate2}% on income above {given.b1}. For a taxable income of {given.income}, find the marginal tax rate and the average tax rate, and explain the difference between them.' }
+work = { en = 'Define both rates and explain which income each applies to.' }
+hints = { en = ['The first bracket contributes {kept.first} in tax.', 'The marginal rate is the rate on the next dollar earned. This income is above the first bracket.', 'The average rate is the total tax divided by the taxable income.'] }
+look_for = { en = ['Explains that the marginal tax rate applies to the next dollar of income, here {kept.top}.', 'Finds a total tax of {kept.tax} and an average rate of {kept.average}, the total tax divided by the taxable income.', 'Explains that the average rate is below the marginal rate because the first $10,000.00 is taxed at only 10%, giving {kept.first}.'] }
+
+[[problem]]
+id = "model-tax"
+level = "challenge"
+form = "cases"
+open = true
+given = { gross = "$45,000.00", deduction = "$12,000.00" }
+check = '''
+keep("taxable", given.gross - given.deduction, "money")
+'''
+text = { en = 'Model a federal income tax calculation for a taxpayer with gross income {given.gross} and a standard deduction of {given.deduction}. Use a two-bracket table that you state, with a tax year, and explain why the bracket table and deduction must be stated before calculating.' }
+work = { en = 'State the tax year and brackets, subtract the deduction, apply each bracket, and explain the assumptions.' }
+hints = { en = ['Taxable income after the deduction is {kept.taxable}.', 'State the bracket boundary and rates used for the tax year.', 'Apply each rate only to the income in its bracket and add the results.'] }
+look_for = { en = ['States a tax year and a two-bracket table, then computes taxable income {kept.taxable} after the deduction.', 'Applies each bracket rate only to the income in that bracket and adds the bracket taxes.', 'Explains that the bracket table, deduction, and tax year must be stated because official methods and figures change.'] }

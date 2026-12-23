@@ -4,6 +4,8 @@ members = [
     "crates/math-engine-core",
     "crates/math-engine-dsl",
     "crates/math-engine-schema",
+    "crates/math-engine-grader",
+    "crates/math-engine-grader-wasm",
     "crates/math-engine-wasm",
     "crates/math-engine-cli",
 ]

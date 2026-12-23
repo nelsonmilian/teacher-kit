@@ -1,0 +1,53 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 6
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.26(b)(1)(A)"]
+
+[title]
+en = "Applying mathematics to everyday problems"
+
+[[problem]]
+id = "garden-budget"
+level = "practice"
+form = "direct"
+open = true
+given = { budget = 120, soil = 8, seed = 3 }
+text = { en = "Your class has ${given.budget} to buy soil bags (${given.soil} each) and seed packets (${given.seed} each) for a school garden. Describe a mathematical plan to decide how many of each item to buy without going over budget." }
+work = { en = "Define variables or a table for quantities, write a budget constraint, and pick one feasible combination." }
+hints = { en = ["Multiply ${given.soil} by the number of soil bags and ${given.seed} by the number of seed packets.", "Make sure the combined cost stays at or below ${given.budget}.", "Check your chosen combination by computing the exact total cost."] }
+look_for = { en = ["Sets up an accurate cost relationship such as {given.soil}b + {given.seed}s <= {given.budget} or an organized cost table.", "Selects a realistic non-negative whole-number combination whose total cost is accurately verified at or under ${given.budget}."] }
+
+[[problem]]
+id = "bus-estimate"
+level = "practice"
+form = "mistake"
+open = true
+given = { students = 130, seats = 48, ordered = 2 }
+check = '''
+keep("fit", given.ordered * given.seats)
+keep("left", given.students - given.ordered * given.seats)
+keep("needed", ceil(given.students / given.seats))
+'''
+text = { en = "For a field trip with {given.students} students and buses holding {given.seats} riders each, a planner dropped the remainder and ordered {given.ordered} buses. Explain why that mathematical assumption fails in real life and how to revise it." }
+work = { en = "Interpret the remainder in context and show how many seats {given.ordered} buses vs one more bus provide." }
+hints = { en = ["How many students fit on {given.ordered} buses of {given.seats} seats?", "How many students would be left without a seat?", "Should you round up or round down when ordering buses?"] }
+look_for = { en = ["Shows {given.ordered} buses hold only {kept.fit} students, leaving {kept.left} students behind.", "Explains that the quotient must be rounded up to {kept.needed} buses so every student has a seat."] }
+
+[[problem]]
+id = "schedule-tradeoff"
+level = "stretch"
+form = "compare"
+open = true
+given = { t1 = 18, d1 = 6, t2 = 15, d2 = 9 }
+check = '''
+keep("dt", given.t1 - given.t2)
+keep("dd", given.d2 - given.d1)
+'''
+text = { en = "Two delivery routes take either {given.t1} minutes at {given.d1} miles (city traffic) or {given.t2} minutes at {given.d2} miles (highway). Explain which quantities matter most for choosing a route for a school lunch van, and what extra real-world factor could change your decision." }
+work = { en = "Compare time, distance/fuel cost, and a practical workplace constraint." }
+hints = { en = ["Compare both travel time ({given.t2} vs {given.t1} minutes) and distance ({given.d1} vs {given.d2} miles).", "Which route saves time and which saves fuel?", "Consider traffic variability, tolls, or keeping hot food warm."] }
+look_for = { en = ["Compares both numerical tradeoffs explicitly ({kept.dt} minutes saved vs {kept.dd} fewer miles).", "Identifies a reasonable real-world factor (such as fuel cost, traffic reliability, or food temperature) and links it to the chosen route."] }

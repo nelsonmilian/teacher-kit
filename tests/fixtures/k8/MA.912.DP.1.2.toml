@@ -1,0 +1,116 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.1.2"]
+
+[title]
+en = "Reading data displays and describing the data"
+
+# Read a fraction from a circle graph.
+[[problem]]
+id = "circle-fraction"
+level = "practice"
+form = "direct"
+answer = "1/2"
+show_as = "fraction"
+figure = { circle_graph = [["walk", 10], ["bus", 15], ["car", 5]], title = "How students get to school" }
+check = 'relative_freq(figure.circle_graph[1][1], figure.circle_graph[0][1] + figure.circle_graph[1][1] + figure.circle_graph[2][1])'
+cross_check = 'figure.circle_graph[1][1] / (figure.circle_graph[0][1] + figure.circle_graph[1][1] + figure.circle_graph[2][1])'
+trap = 'relative_freq(figure.circle_graph[0][1], figure.circle_graph[0][1] + figure.circle_graph[1][1] + figure.circle_graph[2][1])'
+text = { en = 'The circle graph shows how students get to school, with each sector labeled by the number of students. What fraction of the students ride the bus?' }
+work = { en = 'Read the bus count and the total of all the sectors, then write the fraction.' }
+hints = { en = ['Read the number in the bus sector.', 'Add all the sector counts to find the total number of students.', 'Write the bus count over the total and simplify.'] }
+solution = { en = ['The bus sector has 15 students out of 30 students in all.', 'The fraction of students who ride the bus is {}.'] }
+
+# Read a fraction from a frequency table.
+[[problem]]
+id = "table-fraction"
+level = "practice"
+form = "missing"
+answer = "2/5"
+show_as = "fraction"
+figure = { table = [["Sport", "Students"], ["soccer", 12], ["basketball", 8], ["tennis", 5], ["swim", 5]], headers = "top" }
+check = 'relative_freq(figure.table[1][1], figure.table[1][1] + figure.table[2][1] + figure.table[3][1] + figure.table[4][1])'
+cross_check = 'figure.table[1][1] / (figure.table[1][1] + figure.table[2][1] + figure.table[3][1] + figure.table[4][1])'
+trap = 'relative_freq(figure.table[2][1], figure.table[1][1] + figure.table[2][1] + figure.table[3][1] + figure.table[4][1])'
+text = { en = 'The frequency table shows the sport each student chose. Fill in the blank with the fraction of students who chose soccer: \(\square\).' }
+work = { en = 'Find the total number of students in the frequency table, then write the soccer count over the total.' }
+hints = { en = ['Add the counts in the Students column.', 'The soccer count is the first count in the table.', 'Write 12 over the total and simplify.'] }
+solution = { en = ['There are 30 students in all, and 12 chose soccer.', 'The fraction who chose soccer is {}.'] }
+
+# Correct a fraction taken of the wrong total in a two-way table.
+[[problem]]
+id = "twoway-cond"
+level = "stretch"
+form = "mistake"
+answer = "3/7"
+show_as = "fraction"
+figure = { table = [["", "Robotics", "Drama"], ["Grade 9", 18, 24], ["Grade 10", 26, 16]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0)'
+cross_check = 'figure.table[1][1] / (figure.table[1][1] + figure.table[1][2])'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).joint(0, 0)'
+text = { en = 'The two-way table shows grade level and club. A student says the fraction of Grade 9 students in robotics is 3/14 because 18 out of all 84 students are in Grade 9 robotics. Find the correct fraction of Grade 9 students who are in robotics.' }
+work = { en = 'Decide which students the question is about, and find how many there are.' }
+hints = { en = ['Find the total number of Grade 9 students in the row.', 'The Grade 9 robotics cell is 18.', 'Write 18 over the Grade 9 row total and simplify.'] }
+solution = { en = ['There are 42 Grade 9 students, and 18 of them are in robotics.', 'The fraction of Grade 9 students in robotics is {}.'] }
+
+# Compare how often two values occur on a line plot.
+[[problem]]
+id = "lineplot-fraction"
+level = "stretch"
+form = "compare"
+answer = "3"
+figure = { line_plot = [1, 2, 2, 3, 3, 3, 4], scale = [0, 5] }
+check = 'if Data(figure.line_plot).relativeFrequency(3) > Data(figure.line_plot).relativeFrequency(2) { 3 } else { 2 }'
+cross_check = 'if Data(figure.line_plot).frequency(3) > Data(figure.line_plot).frequency(2) { 3 } else { 2 }'
+trap = 'if Data(figure.line_plot).frequency(2) > 0 { 2 } else { 3 }'
+text = { en = 'The line plot shows quiz scores for a class. Which score occurs more often, 2 or 3? Answer 2 or 3.' }
+work = { en = 'Count the X marks above each score and compare the counts.' }
+hints = { en = ['Count the X marks above 2.', 'Count the X marks above 3.', 'The score with more X marks occurs more often.'] }
+solution = { en = ['There are 2 marks above 2 and 3 marks above 3.', 'The score that occurs more often is {}.'] }
+
+# A reader judges a classification of two variables.
+[[problem]]
+id = "classify-display"
+level = "stretch"
+form = "cases"
+open = true
+given = { n = 40 }
+check = 'keep("n", given.n)'
+text = { en = 'A survey of {given.n} students records the favorite color of each student and whether they play a school sport. Classify each variable as numerical or categorical, say whether the data are univariate or bivariate, and explain which kind of display fits the data.' }
+work = { en = 'Name the type of each variable and count how many variables the survey records.' }
+hints = { en = ['Favorite color names a category, not a number.', 'Playing a sport is a yes-or-no category.', 'Two variables recorded for each student make the data bivariate.'] }
+look_for = { en = ['Classifies favorite color as categorical and playing a sport as categorical.', 'Says the data are bivariate because two variables are recorded for each of the {kept.n} students.', 'Chooses a display for two categorical variables, such as a two-way frequency table or a segmented bar graph, and explains why.'] }
+
+# A reader judges an interpretation of a bar graph.
+[[problem]]
+id = "interpret-bar"
+level = "stretch"
+form = "cases"
+open = true
+figure = { bar_graph = [["walk", 12], ["bus", 8], ["car", 4]], step = 4, top = 12, axes = ["Method", "Students"], title = "How students get to school" }
+check = '''
+keep("total", figure.bar_graph[0][1] + figure.bar_graph[1][1] + figure.bar_graph[2][1])
+keep("walk", figure.bar_graph[0][1])
+'''
+text = { en = 'The bar graph shows how students get to school. Explain what each bar represents, find the total number of students, and explain what the tallest bar means.' }
+work = { en = 'Read the title, axes, and bar heights, then add the counts.' }
+hints = { en = ['The horizontal axis names the method of travel.', 'The vertical axis counts students.', 'Add the heights of all three bars.'] }
+look_for = { en = ['Explains that each bar shows the number of students using one method of travel.', 'Finds the total number of students as {kept.total}.', 'Explains that the tallest bar is walking, with {kept.walk} students, the most common method.'] }
+
+# A reader judges an explanation of the parts of a histogram.
+[[problem]]
+id = "explain-parts"
+level = "challenge"
+form = "cases"
+open = true
+figure = { histogram = [2, 6, 8, 4], edges = [0, 10, 20, 30, 40], step = 2, axes = ["Minutes", "Students"] }
+check = 'keep("total", figure.histogram[0] + figure.histogram[1] + figure.histogram[2] + figure.histogram[3])'
+text = { en = 'The histogram shows minutes spent reading. Explain what the bars show, what each axis measures, and how many students are represented in all.' }
+work = { en = 'Read the axes and add the bar heights.' }
+hints = { en = ['Each bar covers a range of minutes.', 'The vertical axis gives the number of students in each range.', 'Add the heights of all the bars to find the total.'] }
+look_for = { en = ['Explains that each bar counts the students whose reading time falls in that interval of minutes.', 'Identifies the horizontal axis as minutes and the vertical axis as number of students.', 'Adds the bar heights to find {kept.total} students in all.'] }

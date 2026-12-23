@@ -1,6 +1,7 @@
 use super::{
-    check_box_surface_area, check_perimeter, check_prism_volume, check_pyramid_volume,
-    check_rect_area, check_shoelace_area, check_triangle_area, check_trapezoid_area,
+    check_box_surface_area, check_circle_measure, check_cone_volume_pi, check_cylinder_measure,
+    check_perimeter, check_prism_volume, check_pyramid_volume, check_rect_area,
+    check_shoelace_area, check_sphere_measure, check_trapezoid_area, check_triangle_area,
 };
 use crate::school::fraction::Ratio;
 
@@ -143,4 +144,49 @@ fn shoelace_rejects_bad_inputs() {
     assert!(!check_shoelace_area(&vec![n(0), f(4, 0), n(0)], &ys, &n(6)));
     assert!(!check_shoelace_area(&xs, &vec![n(0), n(0), f(3, 0)], &n(6)));
     assert!(!check_shoelace_area(&xs, &ys, &f(6, 0)));
+}
+
+#[test]
+fn circle_measure_ok_and_rejections() {
+    // r = 3 => C = 6*pi, A = 9*pi; r = 5/2 => C = 5*pi, A = 25/4*pi
+    assert!(check_circle_measure(&n(3), &n(6), &n(9)));
+    assert!(check_circle_measure(&f(5, 2), &n(5), &f(25, 4)));
+    assert!(!check_circle_measure(&n(3), &n(3), &n(9)));
+    assert!(!check_circle_measure(&n(3), &n(6), &n(6)));
+    assert!(!check_circle_measure(&zero(), &zero(), &zero()));
+    assert!(!check_circle_measure(&r(true, vec![3], vec![1]), &r(true, vec![6], vec![1]), &n(9)));
+    assert!(!check_circle_measure(&n(3), &f(6, 0), &n(9)));
+}
+
+#[test]
+fn cylinder_measure_ok_and_rejections() {
+    // r = 3, h = 5 => V = 45*pi, SA = 2*(9 + 15)*pi = 48*pi
+    assert!(check_cylinder_measure(&n(3), &n(5), &n(45), &n(48)));
+    assert!(!check_cylinder_measure(&n(3), &n(5), &n(15), &n(48)));
+    assert!(!check_cylinder_measure(&n(3), &n(5), &n(45), &n(30)));
+    assert!(!check_cylinder_measure(&zero(), &n(5), &zero(), &zero()));
+    assert!(!check_cylinder_measure(&n(3), &zero(), &zero(), &n(18)));
+    assert!(!check_cylinder_measure(&n(3), &n(5), &n(45), &f(48, 0)));
+}
+
+#[test]
+fn cone_volume_pi_ok_and_rejections() {
+    // r = 3, h = 5 => V = (1/3)*9*5*pi = 15*pi; r = 2, h = 5 => V = 20/3*pi
+    assert!(check_cone_volume_pi(&n(3), &n(5), &n(15)));
+    assert!(check_cone_volume_pi(&n(2), &n(5), &f(20, 3)));
+    assert!(!check_cone_volume_pi(&n(3), &n(5), &n(45)));
+    assert!(!check_cone_volume_pi(&zero(), &n(5), &zero()));
+    assert!(!check_cone_volume_pi(&n(3), &n(5), &f(15, 0)));
+}
+
+#[test]
+fn sphere_measure_ok_and_rejections() {
+    // r = 3 => V = (4/3)*27*pi = 36*pi, SA = 4*9*pi = 36*pi
+    // r = 2 => V = 32/3*pi, SA = 16*pi
+    assert!(check_sphere_measure(&n(3), &n(36), &n(36)));
+    assert!(check_sphere_measure(&n(2), &f(32, 3), &n(16)));
+    assert!(!check_sphere_measure(&n(3), &n(27), &n(36)));
+    assert!(!check_sphere_measure(&n(3), &n(36), &n(18)));
+    assert!(!check_sphere_measure(&zero(), &zero(), &zero()));
+    assert!(!check_sphere_measure(&n(3), &f(36, 0), &n(36)));
 }

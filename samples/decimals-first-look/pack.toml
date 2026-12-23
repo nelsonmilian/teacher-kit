@@ -16,6 +16,7 @@ en = "Connect counting equal parts of one whole to naming tenths, writing a frac
 answer = "0.2"
 show_as = "decimal"
 check = '1 / 10 * 2'
+figure = { shaded = "2/10", as = "strips" }
 [example.text]
 en = "One square is one whole. It has ten equal strips. Two are shaded. How much of the square is shaded? Write a decimal."
 [example.steps]
@@ -34,6 +35,7 @@ show_as = "decimal"
 response = { kind = "decimal" }
 check = '1 / 10 * 4'
 trap = '1 * 4'
+figure = { shaded = "4/10", as = "strips" }
 [problem.text]
 en = "Four of the ten equal strips in a square are shaded. What decimal tells how much of the square is shaded?"
 [problem.hints]
@@ -45,7 +47,7 @@ en = [
   "4 tenths is written {}.",
 ]
 [problem.work]
-en = "Draw the strips and write the fraction and decimal beside them."
+en = "Count the strips. Write the fraction, then the decimal."
 
 [[problem]]
 id = "p2"
@@ -71,6 +73,7 @@ en = "Make the drawing and count the strips you shaded."
 id = "p3"
 level = "practice"
 form = "direct"
+work_rows = 12
 answer = "0.5"
 show_as = "decimal"
 response = { kind = "decimal" }

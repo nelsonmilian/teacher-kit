@@ -5,17 +5,7 @@
 // Each test holds what its rule stops, and what the rule must still let through.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
-const wasm = await loadMathEngineWasm();
-
-// A pack through the math engine, with what its page draws checked beside the answers.
-function checked(pack) {
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  return K.withDrawn(results, K.drawnChecks(pack, results));
-}
+import { checkDrawn as checked } from "./helpers.mjs";
 // One problem through the checks: "ok", "look: " and what is to be looked at again, or its notes.
 function run(problem) {
   const result = checked({ checker: "dsl", problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] })[0];
@@ -323,8 +313,21 @@ test("a check that rounds to another place than its problem names is asked about
   // A percent is held as a fraction of the whole, and a place worked out in the check is not second-guessed.
   assert.equal(run({ text: "8 of 30 shots are goals. What percent, to the nearest tenth of a percent?", answer: "26.7%", check: "rounded(8 / 30, 0.001)" }), "ok");
   assert.equal(run({ text: "Round 37 to the nearest ten.", answer: "40", check: "let step = 2 * 5\nrounded(37, step)" }).replace(/^look: check uses 5.*/, "worked out"), "worked out");
+  // G3: compound multi-word and comma-grouped numeric places (TX/CA/MA).
+  assert.match(run({ text: "Round 38,472,915 to the nearest ten thousand.", answer: "38472920", check: "rounded(38472915, 10)" }), /asks to round to 10000, and check rounds to 10/);
+  assert.equal(run({ text: "Round 38,472,915 to the nearest ten thousand.", answer: "38470000", check: "rounded(38472915, 10000)" }), "ok");
+  assert.equal(run({ text: "Round 672,915 to the nearest hundred thousand.", answer: "700000", check: "rounded(672915, 100000)" }), "ok");
+  assert.equal(run({ text: "Round 38,472,915 to the nearest 10,000.", answer: "38470000", check: "rounded(38472915, 10000)" }), "ok");
+  assert.match(run({ text: "Round 672,915 to the nearest 100,000.", answer: "673000", check: "rounded(672915, 1000)" }), /asks to round to 100000, and check rounds to 1000/);
+  assert.equal(run({ text: "Which ten thousand is 38,472 nearest: 30,000 or 40,000?", answer: "40000", check: "rounded(38472, 10000)" }), "ok");
   // A trap may round wrong on purpose.
   assert.equal(run({ ...pi, answer: "3.1", check: "rounded(22 / 7, 0.1)", trap: "rounded(22 / 7, 0.01)" }), "ok");
+});
+
+test("G4: unrestricted solve flags a single equation root while keeping positive-only tasks clean", () => {
+  assert.match(run({ text: "Solve \\(x^2 = 25\\).", answer: "x = 5", show_as: "math", check: 'Equation(P("x")^2, 25).solvedFor("x")' }), /has 2 solutions, -5 and 5/);
+  assert.equal(run({ text: "Solve \\(x^2 = 25\\).", answer: "-5, 5", check: 'solve(P("x")^2 - 25)' }), "ok");
+  assert.equal(run({ text: "Solve \\(x^2 = 25\\).", answer: "x = 5", show_as: "math", letters: { x: "positive" }, check: 'Equation(P("x")^2, 25).solvedFor("x")' }), "ok");
 });
 
 /* ---------- the operation the words ask for (G170) ---------- */
@@ -362,8 +365,12 @@ test("the words are read only where they name the operation, so a right check of
     ["Ana has 4 stickers. Ben has 3 times as many. How many more does Ben have?", "8", "4 * 3 - 4"],
     ["A van has 4 rows of 6 seats. 5 seats are empty. How many seats are full?", "19", "4 * 6 - 5"],
     ["A tree is 18 m tall. A bush is 3 m tall. How many times as tall as the bush is the tree?", "6", "18 / 3"],
+    ["A tree is 48 feet tall. It is 6 times as tall as a bush. How tall is the bush?", "8", "48 / 6"],
+    ["A bush is 8 feet tall. A tree is 6 times as tall as the bush. How tall is the tree?", "48", "8 * 6"],
     ["24 students split into teams of 4. How many teams are there?", "6", "24 / 4"],
   ]) assert.equal(run({ text, answer, check }), "ok", text);
+  assert.match(run({ text: "A tree is 48 feet tall. It is 6 times as tall as a bush. How tall is the bush?", answer: "54", check: "48 + 6" }), /quotient/);
+  assert.match(run({ text: "A tree is 48 feet tall. It is 6 times as tall as a bush. How tall is the bush?", answer: "288", check: "48 * 6" }), /quotient/);
   for (const [text, answer, unit, check] of [
     ["A garden is 6 m long and 4 m wide. What is its area?", "24", "m²", "6 * 4"],
     ["A right triangle has legs of 6 cm and 4 cm. What is its area?", "12", "cm²", "6 * 4 / 2"],

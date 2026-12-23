@@ -4,6 +4,8 @@
 //! counts or factorials), then tests an exact cross-multiplied equality or relational chain.
 use super::fraction::{from_u128_pair, is_zero, Ratio};
 use super::order::{check_order, CmpOp};
+use super::Scalar;
+use core::cmp::Ordering;
 
 /// True when every fraction in `data` has a nonzero denominator.
 fn all_valid(data: &[Ratio]) -> bool {
@@ -233,6 +235,105 @@ pub fn check_perm_comb(
         Some(product) => product == perm,
         None => false,
     }
+}
+
+/// Sum of `|x - mean|` over `data`, added onto `acc`.
+fn sum_abs_dev(data: &[Ratio], mean: &Ratio, acc: Ratio) -> Option<Ratio> {
+    if data.is_empty() {
+        return Some(acc);
+    }
+    let diff = data[0].clone() - mean.clone();
+    // Mutation site: change `Ordering::Less => -diff,` to `Ordering::Less => diff,`
+    // to drop the sign flip and break the MAD proof.
+    let abs_diff = match diff.cmp_zero() {
+        Ordering::Less => -diff,
+        Ordering::Equal | Ordering::Greater => diff,
+    };
+    let next = acc + abs_diff;
+    sum_abs_dev(&data[1..], mean, next)
+}
+
+/// Exact mean absolute deviation certificate:
+/// True when `data` is non-empty, `mean` satisfies `check_mean(data, mean)`, `mad` is valid,
+/// and `(data.len() as u128) * mad == sum(|data[i] - mean|)`.
+pub fn check_mad(data: &[Ratio], mean: &Ratio, mad: &Ratio) -> bool {
+    if is_zero(&mad.bottom) || !check_mean(data, mean) {
+        return false;
+    }
+    let acc = match sum_abs_dev(data, mean, from_u128_pair(0, 1)) {
+        Some(total) => total,
+        None => return false,
+    };
+    let n = from_u128_pair(data.len() as u128, 1);
+    (n * mad.clone()) == acc
+}
+
+/// Subslice median certificate on `sorted[start..start + len]` (caller checks `is_sorted_valid`).
+fn check_subslice_median(sorted: &[Ratio], start: usize, len: usize, median: &Ratio) -> bool {
+    if len == 0 || start > sorted.len() || len > sorted.len() - start || is_zero(&median.bottom) {
+        return false;
+    }
+    let mid = len / 2;
+    let hi = start + mid;
+    if len % 2 == 1 {
+        sorted[hi] == *median
+    } else {
+        let lo = hi - 1;
+        (from_u128_pair(2, 1) * median.clone()) == (sorted[lo].clone() + sorted[hi].clone())
+    }
+}
+
+/// Sorted-slice quartile and IQR certificate for both exclusive and inclusive halves:
+/// True when `sorted.len() >= 2`, `sorted` is valid and non-decreasing, `q2` is its median,
+/// `q1` is the median of the lower half of length `half = if inclusive { n - n / 2 } else { n / 2 }`,
+/// `q3` is the median of the upper half starting at `n - half`, and `iqr == q3 - q1`.
+pub fn check_quartiles(
+    sorted: &[Ratio],
+    inclusive: bool,
+    q1: &Ratio,
+    q2: &Ratio,
+    q3: &Ratio,
+    iqr: &Ratio,
+) -> bool {
+    let n = sorted.len();
+    if n < 2 || is_zero(&iqr.bottom) {
+        return false;
+    }
+    if !check_sorted_median(sorted, q2) {
+        return false;
+    }
+    // Mutation site: change `if inclusive { n - n / 2 } else { n / 2 }` to `n / 2`
+    // to collapse inclusive quartiles onto exclusive halves.
+    let half = if inclusive { n - n / 2 } else { n / 2 };
+    if !check_subslice_median(sorted, 0, half, q1) {
+        return false;
+    }
+    if !check_subslice_median(sorted, n - half, half, q3) {
+        return false;
+    }
+    (q3.clone() - q1.clone()) == *iqr
+}
+
+/// Two-way contingency table cell certificate:
+/// True when `row_total <= grand_total`, `col_total <= grand_total`, and
+/// `joint == cell / grand_total`, `row_cond == cell / row_total`, `col_cond == cell / col_total`.
+pub fn check_two_way_cell(
+    cell: u128,
+    row_total: u128,
+    col_total: u128,
+    grand_total: u128,
+    joint: &Ratio,
+    row_cond: &Ratio,
+    col_cond: &Ratio,
+) -> bool {
+    // Mutation site: change `row_total > grand_total || col_total > grand_total` to `false`
+    // to accept row or column totals exceeding the grand total.
+    if row_total > grand_total || col_total > grand_total {
+        return false;
+    }
+    check_relative_freq(cell, grand_total, joint)
+        && check_relative_freq(cell, row_total, row_cond)
+        && check_relative_freq(cell, col_total, col_cond)
 }
 
 #[cfg(test)]

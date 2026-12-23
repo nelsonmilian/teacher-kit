@@ -56,7 +56,7 @@ solution = { en = ["The base is {given.base} cm and the height at a right angle 
 [[problem]]
 id = "obtuse"
 level = "stretch"
-form = "cases"
+form = "direct"
 answer = "24"
 unit = { en = "sq cm" }
 figure = { shape = [[0, 0], [6, 0], [8, 8]], sides = ["{given.base} cm", "", ""], dashed = [[6, 0, 8, 0], [8, 0, 8, 8, "{given.height} cm"]] }

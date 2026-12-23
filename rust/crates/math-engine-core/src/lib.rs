@@ -49,10 +49,11 @@ pub mod value;
 pub use complex::Complex;
 pub use exact::Exact;
 pub use geom::{
-    affine_model, angle_pair, arc_sector, avg_rate, box_surface_area, hypotenuse, line_relation,
-    point_on_circle, polygon_angle_sum, polygon_area, polygon_perimeter, prism_volume,
-    pyramid_volume, rect_area, similar_sss, trapezoid_area, triangle_area, triangle_class, Point,
-    Vector2,
+    affine_model, angle_pair, arc_sector, avg_rate, box_surface_area, circle_area,
+    circle_circumference, cone_volume, cylinder_surface_area, cylinder_volume, hypotenuse,
+    line_relation, point_on_circle, polygon_angle_sum, polygon_area, polygon_perimeter,
+    prism_volume, pyramid_volume, rect_area, similar_sss, sphere_surface_area, sphere_volume,
+    trapezoid_area, triangle_area, triangle_class, Point, Vector2,
 };
 pub use matrix::Matrix;
 pub use poly::Poly;
@@ -61,10 +62,11 @@ pub use radical::{simplify_radicand, RadicalSum};
 pub use rational::{from_local, NumberMarks, Rational, MAX_BITS, MAX_DIGITS};
 pub use solver::{solve_linear_inequality, solve_poly, Interval};
 pub use stats::{
-    are_independent, arith_seq, arrange, binomial_cdf, binomial_pmf, choose, cond_prob,
-    count_groups, equal_share, factorial, geom_seq, histogram, is_prime, linear_regression, mean,
-    median, modes, prime_factors, proportion, quartiles, relative_freq, sample_inference,
-    unit_rate, variance,
+    are_independent, arith_seq, arrange, binomial_cdf, binomial_pmf, choose, compound_interest,
+    cond_prob, count_groups, equal_share, factorial, geom_seq, histogram, is_prime,
+    linear_regression, mad, mean, median, modes, prime_factors, proportion, quartiles,
+    quartiles_with_mode, register_balance, relative_freq, sample_indices, sample_inference,
+    simple_interest, unit_rate, variance, TwoWayTable,
 };
 pub use trig::{
     exact_acos_rad, exact_asin_rad, exact_atan_rad, exact_cos_deg, exact_cot_deg, exact_csc_deg,
@@ -447,5 +449,60 @@ mod tests {
             ).unwrap(),
             std::cmp::Ordering::Less
         );
+
+        // Phase 5 K-8 certified capabilities: MAD, inclusive/exclusive quartiles, sampling, curved measures, finance, TwoWay.
+        let sample_vals: Vec<Rational> = [1, 2, 3, 4, 5].into_iter().map(Rational::from_i64).collect();
+        assert_eq!(mad(&sample_vals).unwrap(), Rational::from_ratio(6, 5).unwrap());
+        let (q1e, q2e, q3e, iqre) = quartiles_with_mode(&sample_vals, false).unwrap();
+        assert_eq!((q1e, q2e, q3e, iqre), (
+            Rational::from_ratio(3, 2).unwrap(),
+            Rational::from_i64(3),
+            Rational::from_ratio(9, 2).unwrap(),
+            Rational::from_i64(3),
+        ));
+        let (q1i, q2i, q3i, iqri) = quartiles_with_mode(&sample_vals, true).unwrap();
+        assert_eq!((q1i, q2i, q3i, iqri), (
+            Rational::from_i64(2),
+            Rational::from_i64(3),
+            Rational::from_i64(4),
+            Rational::from_i64(2),
+        ));
+
+        let draw_a = sample_indices(10, 4, 42, false).unwrap();
+        let draw_b = sample_indices(10, 4, 42, false).unwrap();
+        assert_eq!(draw_a, draw_b);
+        assert_eq!(draw_a.len(), 4);
+        assert!(sample_indices(3, 4, 1, false).is_err());
+        assert_eq!(sample_indices(3, 10, 99, true).unwrap().len(), 10);
+
+        assert_eq!(circle_circumference(&Rational::from_i64(3)).unwrap(), PiExpr::pi_multiple(Rational::from_i64(6)));
+        assert_eq!(circle_area(&Rational::from_i64(3)).unwrap(), PiExpr::pi_multiple(Rational::from_i64(9)));
+        assert_eq!(cylinder_volume(&Rational::from_i64(3), &Rational::from_i64(5)).unwrap(), PiExpr::pi_multiple(Rational::from_i64(45)));
+        assert_eq!(cylinder_surface_area(&Rational::from_i64(3), &Rational::from_i64(5)).unwrap(), PiExpr::pi_multiple(Rational::from_i64(48)));
+        assert_eq!(cone_volume(&Rational::from_i64(3), &Rational::from_i64(5)).unwrap(), PiExpr::pi_multiple(Rational::from_i64(15)));
+        assert_eq!(sphere_volume(&Rational::from_i64(3)).unwrap(), PiExpr::pi_multiple(Rational::from_i64(36)));
+        assert_eq!(sphere_surface_area(&Rational::from_i64(3)).unwrap(), PiExpr::pi_multiple(Rational::from_i64(36)));
+        assert!(circle_area(&Rational::zero()).is_err());
+
+        let (si, sa) = simple_interest(&Rational::from_i64(1000), &Rational::from_ratio(5, 100).unwrap(), &Rational::from_i64(3)).unwrap();
+        assert_eq!((si, sa), (Rational::from_i64(150), Rational::from_i64(1150)));
+        let (ci, ca) = compound_interest(&Rational::from_i64(1000), &Rational::from_ratio(10, 100).unwrap(), 1, 2).unwrap();
+        assert_eq!((ci, ca), (Rational::from_i64(210), Rational::from_i64(1210)));
+        assert_eq!(
+            register_balance(&Rational::from_i64(250), &[Rational::from_i64(-45), Rational::from_i64(100), Rational::from_ratio(-2550, 100).unwrap()]).unwrap(),
+            Rational::from_ratio(27950, 100).unwrap()
+        );
+
+        let tw = TwoWayTable::new(vec![vec![12, 18], vec![28, 42]]).unwrap();
+        assert_eq!(tw.grand_total, 100);
+        assert_eq!(tw.row_totals, vec![30, 70]);
+        assert_eq!(tw.col_totals, vec![40, 60]);
+        assert_eq!(tw.joint(0, 0).unwrap(), Rational::from_ratio(3, 25).unwrap());
+        assert_eq!(tw.row_cond(0, 0).unwrap(), Rational::from_ratio(2, 5).unwrap());
+        assert_eq!(tw.col_cond(0, 0).unwrap(), Rational::from_ratio(3, 10).unwrap());
+        assert_eq!(tw.row_marginal(1).unwrap(), Rational::from_ratio(7, 10).unwrap());
+        assert_eq!(tw.col_marginal(1).unwrap(), Rational::from_ratio(3, 5).unwrap());
+        assert!(TwoWayTable::new(vec![vec![0, 0], vec![0, 0]]).is_err());
+        assert!(TwoWayTable::new(vec![vec![1, 2], vec![3]]).is_err());
     }
 }

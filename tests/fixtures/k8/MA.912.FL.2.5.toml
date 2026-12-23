@@ -1,0 +1,90 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.2.5"]
+
+[title]
+en = "Developing and checking a budget"
+
+# Find the income remaining after spending and saving.
+[[problem]]
+id = "budget-remaining"
+level = "practice"
+form = "direct"
+answer = "$850.00"
+show_as = "money"
+response = { kind = "money" }
+given = { income = "$3,200.00", rent = "$1,100.00", food = "$450.00", utilities = "$180.00", transport = "$220.00", savings = "$400.00" }
+check = 'money(given.income - (given.rent + given.food + given.utilities + given.transport + given.savings))'
+cross_check = 'money(given.income - given.rent - given.food - given.utilities - given.transport - given.savings)'
+trap = 'money(given.income - given.rent - given.food - given.utilities - given.transport)'
+text = { en = 'A monthly budget has income {given.income}, rent {given.rent}, food {given.food}, utilities {given.utilities}, transport {given.transport}, and savings {given.savings}. How much income remains unassigned after spending and saving?' }
+work = { en = 'Add all spending and saving categories, then subtract the total from income.' }
+hints = { en = ['Add rent, food, utilities, transport, and savings.', 'The spending and saving total is $2,350.00.', 'Subtract $2,350.00 from $3,200.00.'] }
+solution = { en = ['The categories total $1,100.00 + $450.00 + $180.00 + $220.00 + $400.00 = $2,350.00.', 'The income remaining unassigned is {}.'] }
+
+# Correct a budget that forgets savings.
+[[problem]]
+id = "budget-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$800.00"
+show_as = "money"
+response = { kind = "money" }
+given = { income = "$2,400.00", rent = "$900.00", food = "$400.00", savings = "$300.00" }
+check = 'money(given.income - (given.rent + given.food + given.savings))'
+cross_check = 'money(given.income - given.rent - given.food - given.savings)'
+trap = 'money(given.income - given.rent - given.food)'
+text = { en = 'A monthly budget has income {given.income}, rent {given.rent}, food {given.food}, and savings {given.savings}. A student subtracts only rent and food and says $1,100.00 remains. Find the correct amount remaining after spending and saving.' }
+work = { en = 'Include savings as a category before subtracting from income.' }
+hints = { en = ['Add rent, food, and savings.', 'The spending and saving total is $1,600.00.', 'Subtract $1,600.00 from $2,400.00.'] }
+solution = { en = ['The categories total $900.00 + $400.00 + $300.00 = $1,600.00.', 'The correct amount remaining is {}.'] }
+
+# Compare two budgets.
+[[problem]]
+id = "budget-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { income = "$2,500.00", a_spend = "$2,200.00", a_save = "$200.00", b_spend = "$2,100.00", b_save = "$350.00" }
+check = '''
+let a = money(given.income - given.a_spend - given.a_save)
+let b = money(given.income - given.b_spend - given.b_save)
+if a > b { "A" } else { "B" }
+'''
+cross_check = 'if given.a_spend + given.a_save < given.b_spend + given.b_save { "A" } else { "B" }'
+trap = 'if given.a_spend < given.b_spend { "A" } else { "B" }'
+text = { en = 'Two budgets use the same monthly income {given.income}. Budget A spends {given.a_spend} and saves {given.a_save}. Budget B spends {given.b_spend} and saves {given.b_save}. Which budget leaves more income unassigned? Answer A or B.' }
+work = { en = 'Add spending and saving for each budget, then compare the amounts left.' }
+hints = { en = ['Budget A uses $2,200.00 + $200.00 = $2,400.00.', 'Budget B uses $2,100.00 + $350.00 = $2,450.00.', 'Compare the amounts left from $2,500.00.'] }
+solution = { en = ['Budget A leaves $100.00 and budget B leaves $50.00.', 'Budget {} leaves more income unassigned.'] }
+
+# A reader judges a budget design and the counting rule.
+[[problem]]
+id = "develop-budget"
+level = "challenge"
+form = "cases"
+open = true
+given = { income = "$3,000.00" }
+check = 'keep("income", given.income, "money")'
+text = { en = 'Develop a monthly budget for a person with income {given.income}. List categories for spending and saving, make sure the categories do not exceed the income, and explain how you decided the amounts.' }
+work = { en = 'Choose categories, assign money amounts, check that spending and saving fit income, and explain the choices.' }
+hints = { en = ['Include categories such as housing, food, transport, utilities, and savings.', 'Add the categories and compare the total with {kept.income}.', 'Explain why each category is counted once and why savings is part of the budget.'] }
+look_for = { en = ['Lists spending and saving categories with money amounts for the income {kept.income}.', 'Adds the categories and shows that spending and saving together do not exceed the income.', 'Counts each category once and explains why the amounts are reasonable for this income.'] }
+
+[[problem]]
+id = "explain-fit"
+level = "stretch"
+form = "direct"
+open = true
+given = { income = "$2,000.00" }
+check = 'keep("income", given.income, "money")'
+text = { en = 'Explain why spending and saving together must not exceed the income in a budget, and why each category must be counted once. Use a budget with income {given.income} as an example.' }
+work = { en = 'State the income constraint and explain the effect of counting a category twice.' }
+hints = { en = ['The total of all categories must be at most {kept.income}.', 'Counting a category twice makes the total larger than it really is.', 'A budget that fits leaves no category funded by money that is not there.'] }
+look_for = { en = ['Explains that spending and saving together must not exceed the income {kept.income}, or the budget is unbalanced.', 'Explains that counting a category twice overstates the total, so a budget that fits can look too expensive, and that leaving a category out does the opposite.', 'Connects the rule to a budget example with income {kept.income} and shows the total check.'] }

@@ -1,0 +1,89 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["8.SP.4"]
+
+[title]
+en = "Patterns of association in two-way tables"
+
+[[problem]]
+id = "joint-freq"
+level = "practice"
+form = "direct"
+answer = "3/25"
+show_as = "fraction"
+figure = { table = [["", "Bus", "Walk"], ["Grade 7", 12, 18], ["Grade 8", 28, 42]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).joint(0, 0)'
+cross_check = 'relative_freq(figure.table[1][1], TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).total())'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0)'
+text = { en = "The two-way table shows Grade 7 and Grade 8 bus and walk counts. What is the joint relative frequency of being in Grade 7 and taking the bus? Write as a reduced fraction." }
+work = { en = "Divide the Grade 7 bus count by the grand total of all surveyed students." }
+hints = { en = ["Add all four table cells to find the grand total.", "Divide 12 by 100.", "Reduce 12/100 by dividing top and bottom by 4."] }
+solution = { en = ["12 out of 100 students gives 12/100 = 3/25.", "The joint relative frequency is {}."] }
+
+[[problem]]
+id = "row-cond"
+level = "practice"
+form = "mistake"
+answer = "2/5"
+show_as = "fraction"
+figure = { table = [["", "Bus", "Walk"], ["Grade 7", 12, 18], ["Grade 8", 28, 42]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0)'
+cross_check = 'relative_freq(figure.table[1][1], figure.table[1][1] + figure.table[1][2])'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).colCond(0, 0)'
+text = { en = "Using the two-way table, Maya divided 12 by the bus column total 40 to find the proportion of Grade 7 students who take the bus. Find the correct row-conditional relative frequency." }
+work = { en = "Choose the total that matches the group being described, then divide." }
+hints = { en = ["\"Of Grade 7 students\" sets the denominator to the Grade 7 row total.", "The Grade 7 row total is 12 + 18 = 30.", "Simplify 12/30."] }
+solution = { en = ["12 out of 30 Grade 7 students gives 12/30 = 2/5.", "The row-conditional relative frequency is {}."] }
+
+[[problem]]
+id = "col-cond"
+level = "stretch"
+form = "direct"
+answer = "3/10"
+show_as = "fraction"
+figure = { table = [["", "Bus", "Walk"], ["Grade 7", 12, 18], ["Grade 8", 28, 42]], headers = "both" }
+check = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).colCond(0, 0)'
+cross_check = 'relative_freq(figure.table[1][1], figure.table[1][1] + figure.table[2][1])'
+trap = 'TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]]).rowCond(0, 0)'
+text = { en = "Using the two-way table, what fraction of the bus riders are in Grade 7?" }
+work = { en = "Divide the Grade 7 bus riders by the total number of bus riders (Bus column total)." }
+hints = { en = ["\"Of the bus riders\" sets the denominator to the bus column total.", "Bus column total is 12 + 28 = 40.", "Simplify 12/40."] }
+solution = { en = ["12 out of 40 bus riders gives 12/40 = 3/10.", "The column-conditional relative frequency is {}."] }
+
+[[problem]]
+id = "assoc-check"
+level = "stretch"
+form = "compare"
+open = true
+figure = { table = [["", "Bus", "Walk"], ["Grade 7", 12, 18], ["Grade 8", 28, 42]], headers = "both" }
+check = '''
+let tw = TwoWay([[figure.table[1][1], figure.table[1][2]], [figure.table[2][1], figure.table[2][2]]])
+keep("g7_bus", tw.rowCond(0, 0))
+keep("g8_bus", tw.rowCond(1, 0))
+'''
+text = { en = "Compare the row-conditional relative frequencies of taking the bus for Grade 7 and Grade 8 in the table. Explain whether the data suggest an association between grade level and taking the bus." }
+work = { en = "Compute both row-conditional fractions and compare whether they differ." }
+hints = { en = ["Grade 7 bus rate is 12/30.", "Grade 8 bus rate is 28/70.", "Reduce both fractions and compare them."] }
+look_for = { en = ["Computes both row-conditional relative frequencies as {kept.g7_bus} (Grade 7) and {kept.g8_bus} (Grade 8).", "Concludes there is no association between grade level and taking the bus because both grades take the bus at the exact same rate ({kept.g7_bus})."] }
+
+[[problem]]
+id = "construct-two-way"
+level = "stretch"
+form = "cases"
+open = true
+given = { c_yes = 18, c_no = 6, nc_yes = 4, nc_no = 12 }
+check = '''
+let tw = TwoWay([[given.c_yes, given.c_no], [given.nc_yes, given.nc_no]])
+keep("tot", tw.total())
+keep("r1", tw.rowCond(0, 0))
+keep("r2", tw.rowCond(1, 0))
+'''
+text = { en = "A class survey recorded two cases: among students with a school-night curfew, {given.c_yes} have assigned chores and {given.c_no} do not; among students without a curfew, {given.nc_yes} have assigned chores and {given.nc_no} do not. Construct a complete two-way frequency table with row, column, and grand totals, and use row relative frequencies to describe any association." }
+work = { en = "Organize the two categorical variables into rows and columns with marginal totals, then compare chore rates for both cases." }
+hints = { en = ["Place curfew status as rows and chore status as columns, then sum each row and column to find the grand total.", "Compute the fraction with chores in each row using its row total as the denominator.", "Compare the two row relative frequencies to judge association."] }
+look_for = { en = ["Constructs a labeled two-way table with cells ({given.c_yes}, {given.c_no}) and ({given.nc_yes}, {given.nc_no}), accurate row/column totals, and grand total {kept.tot}.", "Computes row-conditional chore rates ({kept.r1} with curfew vs {kept.r2} without) and concludes students with a curfew are substantially more likely to have chores."] }

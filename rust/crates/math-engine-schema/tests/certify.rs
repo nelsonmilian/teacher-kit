@@ -294,3 +294,70 @@ fn a_fraction_in_words_names_the_proved_word_form_check() {
         assert!(math_engine_dsl::run(source, None, None).is_err(), "{source}");
     }
 }
+
+#[test]
+fn proof_linear_combinations_record_check_dot_eq() {
+    use math_engine_core::{verify_algebraic_proof, ProofStep};
+    use math_engine_schema::proof::proof_check;
+    use serde_json::json;
+
+    // Direct core proof verifier records check_dot_eq.
+    let core_steps = vec![
+        ProofStep { statement: "2x + 3 = 11".into(), reason: "Given".into() },
+        ProofStep { statement: "2x = 8".into(), reason: "Subtraction Property of Equality".into() },
+        ProofStep { statement: "x = 4".into(), reason: "Division Property of Equality".into() },
+    ];
+    let (core_rep, core_cert) =
+        math_engine_core::certify::scope(|| verify_algebraic_proof(&core_steps, 'x'))
+            .expect("valid core proof should not refuse scope");
+    assert!(core_rep.ok, "{core_rep:?}");
+    assert!(names(&core_cert, "check_dot_eq"), "{core_cert:?}");
+
+    // Schema proof_check records check_dot_eq on valid linear-combination steps.
+    let schema_proof = json!([
+        ["2x + 3y = 10", "Given"],
+        ["x - y = 0", "Given"],
+        ["x = 2", "Algebra"],
+        ["y = 2", "Algebra"]
+    ]);
+    let ((notes, doubts), schema_cert) =
+        math_engine_core::certify::scope(|| proof_check(&schema_proof, Some(&json!("y = 2"))))
+            .expect("valid schema proof should not refuse scope");
+    assert!(notes.is_empty() && doubts.is_empty(), "{notes:?} {doubts:?}");
+    assert!(names(&schema_cert, "check_dot_eq"), "{schema_cert:?}");
+
+    // Invalid steps are rejected cleanly without panicking or refusing scope.
+    let bad_proof = json!([
+        ["2x + 3 = 11", "Given"],
+        ["2x = 14", "Subtraction Property of Equality"]
+    ]);
+    let ((bad_notes, _), _) =
+        math_engine_core::certify::scope(|| proof_check(&bad_proof, None))
+            .expect("invalid proof should fail cleanly without refusing scope");
+    assert!(!bad_notes.is_empty(), "expected rejection for invalid proof");
+
+    // End-to-end check_pack on a proof problem executes check_dot_eq.
+    // verify.rs:1485 wraps each problem (including prob.proof) in certify::scope so a failed
+    // check_dot_eq refuses the problem, while ItemCheckResult.certified is populated only by check_item.
+    let (report, pack_cert) = math_engine_core::certify::scope(|| {
+        check_toml(
+            r#"
+langs = ["en"]
+
+[[problem]]
+id = "alg_proof"
+text = { en = "Solve and justify each step." }
+prove = "x = 4"
+proof = [
+    ["2x + 3 = 11", "Given"],
+    ["2x = 8", "Subtraction Property of Equality"],
+    ["x = 4", "Division Property of Equality"],
+]
+"#,
+        )
+    })
+    .expect("valid proof pack should not refuse scope");
+    let item = one(&report, "alg_proof");
+    assert!(item.ok, "{:?}", item.errors);
+    assert!(names(&pack_cert, "check_dot_eq"), "{pack_cert:?}");
+}

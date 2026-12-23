@@ -1,0 +1,86 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.1.3"]
+
+[title]
+en = "Average rate of change and its meaning in context"
+
+# Average rate of change from a table.
+[[problem]]
+id = "table-rate"
+level = "practice"
+form = "direct"
+answer = "-3/2"
+unit = { en = "gallons per minute" }
+given = { t1 = 0, v1 = 20, t2 = 4, v2 = 14 }
+figure = { table = [["Time (min)", "{given.t1}", "{given.t2}"], ["Volume (gal)", "{given.v1}", "{given.v2}"]], headers = "left" }
+check = 'avg_rate(given.t1, given.v1, given.t2, given.v2)'
+cross_check = 'slope(Point(given.t1, given.v1), Point(given.t2, given.v2))'
+trap = '(given.v1 - given.v2) / given.t2'
+text = { en = 'A tank drains at a steady rate. The table gives the volume at two times. Find the average rate of change of the volume from t = {given.t1} to t = {given.t2} minutes.' }
+work = { en = 'Divide the change in volume by the change in time, keeping the sign.' }
+hints = { en = ['The volume changes from 20 to 14 gallons.', 'The time changes from 0 to 4 minutes.', 'Divide the change in volume by the change in time.'] }
+solution = { en = ['The volume changes by 14 - 20 = -6 gallons over 4 minutes.', 'The average rate of change is {} gallons per minute.'] }
+
+# Average rate of change from a rule.
+[[problem]]
+id = "equation-rate"
+level = "practice"
+form = "missing"
+answer = "7"
+given = { a = 1, b = 6 }
+check = 'avg_rate(given.a, given.a * given.a, given.b, given.b * given.b)'
+cross_check = '(given.b * given.b - given.a * given.a) / (given.b - given.a)'
+trap = 'given.b * given.b - given.a * given.a'
+text = { en = 'A ball rolls down a ramp. After x seconds it has rolled \(f(x) = x^2\) feet. Find its average rate of change from x = {given.a} to x = {given.b} seconds. Fill in the blank: \(\square\) feet per second.' }
+work = { en = 'Evaluate f at both inputs, subtract the outputs, and divide by the change in x.' }
+hints = { en = ['Find f(1) and f(6).', 'f(1) = 1 and f(6) = 36.', 'Divide 36 - 1 by 6 - 1.'] }
+solution = { en = ['The outputs change by 36 - 1 = 35 over an input change of 6 - 1 = 5.', 'The average rate of change is {} feet per second.'] }
+
+# Diagnose a missing division in a rate of change.
+[[problem]]
+id = "linear-rate"
+level = "practice"
+form = "mistake"
+answer = "4"
+given = { x1 = 1, y1 = 3, x2 = 4, y2 = 15 }
+figure = { table = [["Hours", "{given.x1}", "{given.x2}"], ["Miles", "{given.y1}", "{given.y2}"]], headers = "left" }
+check = 'slope(Point(given.x1, given.y1), Point(given.x2, given.y2))'
+cross_check = 'avg_rate(given.x1, given.y1, given.x2, given.y2)'
+trap = 'given.y2 - given.y1'
+text = { en = 'The table shows how far a hiker has walked. A student gives the average rate of change as 12, forgetting that it is a rate per hour. Find the correct average rate of change from {given.x1} hour to {given.x2} hours, in miles per hour.' }
+work = { en = 'Compare the change in miles with the change in hours.' }
+hints = { en = ['The distance changes from 3 to 15 miles.', 'The time changes from 1 to 4 hours.', 'Divide 12 by 3.'] }
+solution = { en = ['The distance changes by 12 miles in 3 hours.', 'The average rate of change is {} miles per hour.'] }
+
+# Interpret the rate and its sign in context.
+[[problem]]
+id = "interpret-rate"
+level = "stretch"
+form = "direct"
+open = true
+check = '''
+keep("end", 150 - 45 * 2)
+keep("rate", (150 - 45 * 2 - 150) / 2)
+'''
+text = { en = 'A car’s distance in miles from a town is modeled by \(D(t) = 150 - 45t\), where t is in hours. Find the average rate of change from t = 0 to t = 2 hours and explain what the sign and the units mean in the context of the car’s motion.' }
+work = { en = 'Evaluate the model at both times, compute the average rate, then explain its sign and units.' }
+hints = { en = ['D(0) = 150 and D(2) = 60.', 'Divide the change in distance by the change in time.', 'A negative rate means the distance from the town is decreasing.'] }
+look_for = { en = ['Finds D(0) = 150 and D(2) = {kept.end}, and the average rate of change {kept.rate} miles per hour.', 'Explains that the negative rate means the car is moving 45 miles closer to the town each hour.', 'Gives the units miles per hour and connects the sign to decreasing distance.'] }
+
+# Read an average rate from a graph.
+[[problem]]
+id = "graph-rate"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[0, 6], [0, 20]], curves = [{ fn = "x^2/3 + 4" }], points = [[0, 4], [6, 16]], step = [1, 4], axes = ["Hours", "Miles"] }
+text = { en = 'The graph shows how far a cyclist is from home, in miles, over 6 hours. Find the average rate of change from 0 to 6 hours. Then draw the segment that joins the two marked points, and explain what it shows about the average rate.' }
+work = { en = 'Read two points on the graph, compute the change in distance over the change in time, and explain the segment.' }
+hints = { en = ['Read the vertical intercept and the endpoint of the graph.', 'The graph passes through (0, 4) and (6, 16).', 'The average rate is the slope of the segment joining those two points.'] }
+look_for = { en = ['Reads two points on the graph, such as (0, 4) and (6, 16).', 'Computes the average rate of change as (16 - 4) / (6 - 0) = 2 miles per hour.', 'Draws the segment and explains that its slope is the average rate of change, although the actual rate changes along the curve.'] }

@@ -15,6 +15,7 @@ en = "Starting trigonometry: naming the sides of a right triangle from an angle,
 answer = "3/5"
 show_as = "fraction"
 check = '3 / 5'
+figure = { geometry = [{ triangle = "abc", sides = [4, 3, 5], fill = true }, { right = "abc" }, { angle = "bac", label = "θ" }, { segment = "ab", label = "A = 4" }, { segment = "bc", label = "O = 3" }, { segment = "ca", label = "H = 5" }] }
 [example.text]
 en = "A right triangle has sides 3, 4 and 5. The angle \\(\\theta\\) is across from the side of length 3. What is \\(\\sin\\theta\\)?"
 [example.steps]
@@ -27,6 +28,9 @@ form = "direct"
 answer = "10"
 show_as = "integer"
 check = 'max(6, 8, 10)'
+work_rows = 4
+figure = { geometry = [{ triangle = "abc", sides = [10, 6, 8] }, { right = "acb" }, { segment = "ab", label = "10" }, { segment = "bc", label = "6" }, { segment = "ca", label = "8" }] }
+key_figure = { geometry = [{ triangle = "abc", sides = [10, 6, 8] }, { right = "acb" }, { segment = "ab", label = "H = {}" }, { segment = "bc", label = "6" }, { segment = "ca", label = "8" }] }
 [problem.text]
 en = "A right triangle has sides 6, 8 and 10. How long is its hypotenuse?"
 [problem.hints]
@@ -37,7 +41,7 @@ en = [
   "The longest of 6, 8 and 10 is {}.",
 ]
 [problem.work]
-en = "Draw the triangle, mark the square corner, and label the hypotenuse H."
+en = "Mark the hypotenuse H on the triangle. How do you know?"
 
 [[problem]]
 id = "p2"
@@ -48,6 +52,8 @@ answer = "3/5"
 show_as = "fraction"
 response = { kind = "fraction", simplified = true }
 check = '6 / 10'
+figure = { geometry = [{ triangle = "abc", sides = [10, 6, 8] }, { right = "acb" }, { angle = "bac", label = "θ" }, { segment = "ab", label = "10" }, { segment = "bc", label = "6" }, { segment = "ca", label = "8" }] }
+key_figure = { geometry = [{ triangle = "abc", sides = [10, 6, 8] }, { right = "acb" }, { angle = "bac", label = "θ" }, { segment = "ab", label = "H = 10" }, { segment = "bc", label = "O = 6" }, { segment = "ca", label = "A = 8" }] }
 [problem.text]
 en = "In the same triangle, with sides 6, 8 and 10, \\(\\theta\\) is across from the side of length 6. What is \\(\\sin\\theta\\)? Simplify it."
 [problem.hints]
@@ -59,7 +65,7 @@ en = [
   'Divide the top and the bottom by 2: \(\sin\theta = {}\).',
 ]
 [problem.work]
-en = "Label O, A and H on your drawing, then write the fraction and simplify."
+en = "Write O, A and H on the triangle, then write the fraction and simplify."
 
 [[problem]]
 id = "p3"
@@ -70,8 +76,10 @@ answer = "4/5"
 show_as = "fraction"
 response = { kind = "fraction", simplified = true }
 check = '8 / 10'
+figure = { geometry = [{ triangle = "abc", sides = [10, 6, 8], turn = 180 }, { right = "acb" }, { angle = "bac", label = "θ" }, { segment = "ab", label = "10" }, { segment = "bc", label = "6" }, { segment = "ca", label = "8" }] }
+key_figure = { geometry = [{ triangle = "abc", sides = [10, 6, 8], turn = 180 }, { right = "acb" }, { angle = "bac", label = "θ" }, { segment = "ab", label = "H = 10" }, { segment = "bc", label = "O = 6" }, { segment = "ca", label = "A = 8" }] }
 [problem.text]
-en = "In the same triangle, with sides 6, 8 and 10, what is \\(\\cos\\theta\\)? Simplify it."
+en = "Here is the same triangle, turned. Its sides are still 6, 8 and 10. What is \\(\\cos\\theta\\)? Simplify it."
 [problem.hints]
 en = ["\\(\\cos\\theta = \\frac{A}{H}\\): adjacent over hypotenuse.", "The adjacent side is next to \\(\\theta\\) and is not the hypotenuse.", "It is 8, so \\(\\cos\\theta = \\frac{8}{10}\\)."]
 [problem.solution]
@@ -81,7 +89,7 @@ en = [
   'Divide the top and the bottom by 2: \(\cos\theta = {}\).',
 ]
 [problem.work]
-en = "Write the fraction from your labels and simplify."
+en = "Write O, A and H on the triangle again, then write the fraction and simplify."
 
 [[problem]]
 id = "p4"
@@ -91,6 +99,8 @@ trap = '12 / 5'   # swaps opposite and adjacent
 answer = "5/12"
 show_as = "fraction"
 check = '5 / 12'
+figure = { geometry = [{ triangle = "abc", sides = [12, 13, 5] }, { right = "bac" }, { angle = "abc", label = "θ" }, { segment = "ab", label = "12" }, { segment = "bc", label = "13" }, { segment = "ca", label = "5" }] }
+key_figure = { geometry = [{ triangle = "abc", sides = [12, 13, 5] }, { right = "bac" }, { angle = "abc", label = "θ" }, { segment = "ab", label = "A = 12" }, { segment = "bc", label = "H = 13" }, { segment = "ca", label = "O = 5" }] }
 [problem.text]
 en = "A right triangle has sides 5, 12 and 13. The angle \\(\\theta\\) is across from the side of length 5. What is \\(\\tan\\theta\\)?"
 [problem.hints]
@@ -102,7 +112,7 @@ en = [
   '\(\tan\theta = {}\).',
 ]
 [problem.work]
-en = "Draw the triangle, label O, A and H, then write \\(\\tan\\theta\\)."
+en = "Write O, A and H on the triangle, then write \\(\\tan\\theta\\)."
 
 [[problem]]
 id = "p5"
@@ -112,6 +122,8 @@ trap = '20 / (1 / 4)'   # divides by the tangent instead of multiplying
 answer = "5"
 show_as = "integer"
 check = '20 * (1 / 4)'
+figure = { geometry = [{ polygon = "abc", at = [[0, 0], [20, 0], [20, 5]], fill = true }, { right = "abc" }, { angle = "bac", label = "θ" }, { segment = "ab", label = "20 m" }, { segment = "bc", label = "?" }] }
+key_figure = { geometry = [{ polygon = "abc", at = [[0, 0], [20, 0], [20, 5]], fill = true }, { right = "abc" }, { angle = "bac", label = "θ" }, { segment = "ab", label = "20 m" }, { segment = "bc", label = "{} m" }] }
 [problem.unit]
 en = "m"
 [problem.text]
@@ -125,7 +137,7 @@ en = [
   'Multiply both sides by 20: \(h = 20 \times \frac{1}{4} = {}\) m.',
 ]
 [problem.work]
-en = "Sketch the ramp as a right triangle, mark \\(\\theta\\), and write the tangent equation."
+en = "Write the tangent equation, then solve it for the height."
 
 [[problem]]
 id = "p6"
@@ -151,6 +163,8 @@ cross_check = '''
 let small = max(solve(P("s") * P("s") + 3 * 3 - 5 * 5))   # the side is the positive root
 15 / 5 * small
 '''
+figure = { geometry = [{ triangle = "abc", sides = [12, 9, 15], flip = true }, { right = "abc" }, { angle = "bac", label = "θ" }, { segment = "ab", label = "?" }, { segment = "ca", label = "15 cm" }] }
+key_figure = { geometry = [{ triangle = "abc", sides = [12, 9, 15], flip = true }, { right = "abc" }, { angle = "bac", label = "θ" }, { segment = "ab", label = "{} cm" }, { segment = "bc", label = "{kept.opposite} cm" }, { segment = "ca", label = "15 cm" }] }
 [problem.unit]
 en = "cm"
 [problem.text]
@@ -164,4 +178,4 @@ en = [
   'The adjacent side is \(\sqrt{kept.difference} = {}\) cm.',
 ]
 [problem.work]
-en = "Find the opposite side first, then the adjacent side. Show both steps."
+en = "Which side can you find first? Show each step."

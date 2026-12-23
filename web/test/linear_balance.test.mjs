@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {loadMathEngineWasm, reportToKitResults} from "../../src/math_engine.mjs";
-import Core from "../core.js";
-
-const kit = await loadMathEngineWasm();
+import { wasm as kit, reportToKitResults } from "./helpers.mjs";
+import Grader from "../grader.js";
 
 function exercise(statement) {
   const math = {operation: "isolate", statement};
@@ -16,7 +14,7 @@ function exercise(statement) {
   assert.equal(recheck.ok, true, JSON.stringify(recheck));
   const result = JSON.parse(JSON.stringify(reportToKitResults(recheck,pack)[0]));
   assert.equal(Object.hasOwn(result.derivation, "benchmark"), false);
-  return {pack, problem, d:result.derivation, grade: text => Core.gradeTyped(problem,text,{result})};
+  return {pack, problem, d:result.derivation, grade: text => Grader.gradeTyped(problem,text,{result})};
 }
 
 test("multi-step equations include either sign, grouped or repeated terms, and exact fractions", () => {
@@ -112,6 +110,19 @@ test("equal coefficients teach and grade all values and no values without dividi
     assert.equal(grade(outcome==="all" ? "x<0 or x>=0" : "x<0 and x>=0"),"right");
     assert.equal(grade(outcome==="all" ? "all real numbers" : "no solution"),"right");
     assert.equal(grade(outcome==="all" ? "todos los números reales" : "sin solución"),"right");
+    if (outcome === "all") {
+      for (const ans of ["infinitely many", "infinitely many solutions", "infinite solutions", "infinitas", "infinitas soluciones", "todo número real", "todo numero real", "todos los numeros reales", "every real number"]) {
+        assert.equal(grade(ans), "right", `${statement}: ${ans}`);
+      }
+      assert.equal(grade("ninguna"), "notYet", statement);
+    } else {
+      for (const ans of ["no solutions", "none", "sin solucion", "ninguna", "ninguna solución", "ninguna solucion", "{}"]) {
+        assert.equal(grade(ans), "right", `${statement}: ${ans}`);
+      }
+      for (const ans of ["infinitely many", "infinitas"]) {
+        assert.equal(grade(ans), "notYet", `${statement}: ${ans}`);
+      }
+    }
     assert.match(problem.solution.en.join(" "),outcome==="all"?/every real number/:/no solution/i);
     assert.match(problem.solution.es.join(" "),outcome==="all"?/todo número real/:/sin solución/i);
     const bad = structuredClone(d);

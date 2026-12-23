@@ -52,28 +52,30 @@ const ARITY: &[(usize, Option<usize>, &[&str])] = &[
     ]),
     (1, Some(1), &[
         ".abs", "abs", "acos", "acos.all", ".always", ".anyForm", ".arg", "asin", "asin.all", "asymptotes", "atan",
-        "atan.all", ".borda", ".bottom", "bricks", "building", ".ceil", "ceil", "chiSquare", "coin", ".colors",
+        "atan.all", ".borda", ".bottom", "bricks", "building", ".ceil", "ceil", "chiSquare", "circle_area",
+        "circle_circumference", "coin", ".colors", ".colTotals",
         "Complex.root", ".complexRoots", ".condorcet", ".conj", "conj", ".connected", ".constant", ".contrapositive",
         ".converse", "corners", "cos", "cot", ".count", "count_groups", ".critical", "csc", ".decimal", "deg",
         "degrees", ".det", "det", ".domain", "Election", "exp", "expanded", "extra", "factorial", "fits", "flat",
         ".floor", "floor", "folds", ".function", "Groups", ".im", "im", ".improper", "in_degrees", ".inDegrees",
         "inDegrees", ".inflections", ".inputs", "inv", ".inverse", "is_prime", "isolate", ".isWhole", "lastWord",
-        ".leading", "len", ".length", ".letters", ".list", "ln", "Logic", ".mad", ".majority", "Matrix", ".max",
+        ".leading", "len", ".length", ".letters", ".list", "ln", "Logic", ".mad", "mad", ".majority", "Matrix", ".max",
         ".maxima", ".mean", "mean", ".median", "median", ".min", ".minima", ".mixed", ".mode", "mode", "money",
         ".neg", "Network", ".not", "number", ".odd", ".oneToOne", "pairing", ".pairwise", ".paths", "Pattern",
         ".places", ".plurality", "poly_anti", "poly_deriv", "polygon_angle_sum", "polygon_area", "polygon_perimeter",
-        "positionOfLargest", "positionOfSmallest", "power_roots", "primePowers", "primes", "prod", "quartiles",
-        ".range", ".rank", ".re", "re", "Relation", ".repeated", "roman", ".roots", ".runoff", "sample_variance",
-        "Schedule", "scientific", "sec", "Shape", "sides", ".sign", ".simplest", "sin", "solid", ".solutionType",
-        "solve_complex", "sort", ".sorted", "sqrt", ".standard", ".subsets", ".sum", "sum", ".table", "tan", "tDist",
-        ".termCount", ".tex", ".top", ".total", ".transpose", "transpose", ".tree", "Tree", ".turningPoints",
-        "variance", ".vertex", ".vertexForm", ".vertices", "voronoi"
+        "positionOfLargest", "positionOfSmallest", "power_roots", "primePowers", "primes", "prod",
+        ".range", ".rank", ".re", "re", "Relation", ".repeated", "roman", ".roots", ".rowTotals", ".runoff",
+        "sample_variance", "Schedule", "scientific", "sec", "Shape", "sides", ".sign", ".simplest", "sin", "solid",
+        ".solutionType", "solve_complex", "sort", ".sorted", "sphere_surface_area", "sphere_volume", "sqrt",
+        ".standard", ".subsets", ".sum", "sum", ".table", "tan", "tDist", ".termCount", ".tex", ".top", ".total",
+        ".transpose", "transpose", ".tree", "Tree", ".turningPoints", "TwoWay", "variance", ".vertex", ".vertexForm",
+        ".vertices", "voronoi"
     ]),
     (1, Some(2), &[
         ".antiderivative", "Complex", ".degree", ".derivative", "derivative", "divisors", ".equation", "F",
         ".factored", ".five", "Fraction", ".iqr", "known", ".name", "nthTerm", "ordinal", ".outliers", ".outputs",
-        "polygon", ".q1", ".q3", "root", "round", "sampling", ".sd", "study", ".value", ".variance", "weekday",
-        ".whiskers", ".words", "words"
+        "polygon", ".q1", ".q3", "quartiles", "root", "round", "sampling", ".sd", "study", ".value", ".variance",
+        "weekday", ".whiskers", ".words", "words"
     ]),
     (1, Some(3), &[
         "cut", "greatest", "least", "range", "rounded", "Time"
@@ -89,7 +91,8 @@ const ARITY: &[(usize, Option<usize>, &[&str])] = &[
     ]),
     (2, Some(2), &[
         ".above", ".and", "angle_pair", "arc_sector", "arrange", ".at", ".atLeast", ".atMost", ".below", ".beyond",
-        "binomial", "choose", ".cmp", ".coef", "Complex.polar", "cond_prob", "contains", ".cross", "cross", ".cutoff",
+        "binomial", "choose", ".cmp", ".coef", ".colMarginal", "Complex.polar", "cond_prob", "cone_volume",
+        "contains", ".cross", "cross", ".cutoff", "cylinder_surface_area", "cylinder_volume",
         "Difference", "dist", ".distance", ".div", "divide", ".dividedBy", ".dot", "dot", "endsWith", ".eq",
         "equal_share", "Equation", ".equivalent", ".exactly", "fDist", ".finish", ".first", "follows", ".frequency",
         ".ge", ".gt", ".has", "holes", "hypotenuse", ".iff", ".implies", ".in", ".intersect", "intersect", ".job",
@@ -97,9 +100,9 @@ const ARITY: &[(usize, Option<usize>, &[&str])] = &[
         ".matches", ".meets", ".midpoint", "midpoint", ".minus", ".mod", "mod", ".mul", ".multiplicity", ".named",
         ".nand", "nearest", ".nor", ".of", ".or", ".out", ".over", ".placed", "poly_eval", "poly_gcd", "positionOf",
         ".pow", "pow", "Power", "prism_volume", "pyramid_volume", "qty", ".quotient", "Quotient", ".r", "rational",
-        "rect_area", "relative_freq", ".relativeFrequency", ".remainder", ".share", "similar_sss", ".slack", ".slope",
-        "slope", "solve_linear", "split", ".start", "startsWith", ".times", ".to", "triangle_area", ".union", "unit",
-        "unit_rate", ".until", ".xor"
+        "rect_area", "register_balance", "relative_freq", ".relativeFrequency", ".remainder", ".rowMarginal",
+        ".share", "similar_sss", ".slack", ".slope", "slope", "solve_linear", "split", ".start", "startsWith",
+        ".times", ".to", "triangle_area", ".union", "unit", "unit_rate", ".until", ".xor"
     ]),
     (2, Some(3), &[
         ".add", "Every", "Inequality", "inference", ".is", "keep", "packed", ".points", "significant", "slice",
@@ -113,12 +116,13 @@ const ARITY: &[(usize, Option<usize>, &[&str])] = &[
     ]),
     (3, Some(3), &[
         "affine_model", "apportion", "arith_seq", ".between", "binomial_cdf", "binomial_pmf", "box_surface_area",
-        ".entry", "filter", "geom_seq", "integral", "is_independent", "map", "maximum", "minimum", "Mixed",
-        ".outside", "point_on_circle", "poly_int", "power", ".prefer", "proportion", ".shortest", "solve_ineq",
-        "trapezoid_area", "triangle_class", ".where", "zero", "zeros"
+        ".colCond", ".entry", "filter", "geom_seq", "integral", "is_independent", ".joint", "map", "maximum",
+        "minimum", "Mixed", ".outside", "point_on_circle", "poly_int", "power", ".prefer", "proportion", ".rowCond",
+        ".shortest", "simple_interest", "simulate", "solve_ineq", "trapezoid_area", "triangle_class", ".where",
+        "zero", "zeros"
     ]),
     (3, Some(4), &[
-        "claim_divisors", ".within"
+        "claim_divisors", "compound_interest", "sample", ".within"
     ]),
     (3, Some(5), &[
         "claim"
@@ -131,9 +135,9 @@ const ARITY: &[(usize, Option<usize>, &[&str])] = &[
 /// What the evaluator does first, for the functions and methods that need it.
 const FLAGS: &[(u16, &[&str])] = &[
     (CALCULUS, &[
-        "abs", "acos", ".antiderivative", "asin", "asymptotes", "atan", "cos", "cot", "csc", ".derivative",
-        "derivative", "exp", ".integral", "integral", "limit", "ln", "log", "maximum", "minimum", "poly_anti",
-        "poly_deriv", "pow", "root", "sec", "sigma", "sin", "solve", "sqrt", "tan", "zero", "zeros"
+        ".antiderivative", ".derivative", ".integral", ".where", "Equation", "Inequality", "abs", "acos", "asin", "asymptotes", "atan", "cos", "cot", "csc",
+        "derivative", "exp", "integral", "limit", "ln", "log", "maximum", "minimum", "poly_anti",
+        "poly_deriv", "pow", "root", "sec", "sigma", "sin", "solve", "solve_ineq", "sqrt", "tan", "zero", "zeros"
     ]),
     (ROUNDS, &[
         "round", "rounded", "significant"

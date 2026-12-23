@@ -18,11 +18,12 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
 SAMPLES = ROOT / "samples"
 
-# What answering on screen puts in a page: the engine that works an answer out as the page runs, the whole pack to
+# What answering on screen puts in a page: the minimal Rust/WASM grader binary and adapter, the whole pack to
 # read a typed answer against, a box to type in (drawn inside the page's data, so its quotes are escaped), what the
-# page says of a typed answer, and the code that reads the box.
+# page says of a typed answer, and the code that reads the box. No browser page carries web/core.js (kit-core).
 CARRIES = {
-    "the engine": 'id="kit-core"',
+    "the grader binary": 'id="kit-grader-wasm"',
+    "the grader adapter": 'id="kit-grader"',
     "the pack": 'id="kit-pack"',
     "a box to answer": 'class=\\"on-screen\\"',
     "the words of a box": '"checkTyped":',
@@ -41,7 +42,7 @@ ARTIFACTS = {
                                         story_path=SAMPLES / "fractions-dino-dig" / "story.js"),
 }
 
-# Steps 2 and 3 are done (docs/architecture-tiers.md): every artifact keeps to its tier.
+# Every artifact keeps to its tier: Rust is the sole typed grader, embedded only in opt-in --on-screen pages.
 NOT_YET = {}
 
 
@@ -52,22 +53,24 @@ def carried(html):
 @pytest.mark.parametrize("artifact", ARTIFACTS)
 def test_what_the_agent_hands_a_teacher_carries_no_engine_and_no_grader(artifact):
     expected = {name for (which, name) in NOT_YET if which == artifact}
-    assert carried(ARTIFACTS[artifact]()) == expected, (
+    html = ARTIFACTS[artifact]()
+    assert 'id="kit-core"' not in html and "math_grader.wasm" not in html and "math_engine.wasm" not in html
+    assert carried(html) == expected, (
         f"{artifact} carries what answering on screen needs; see docs/architecture-tiers.md. Known, with the step "
         f"that ends it: {sorted(expected) or 'nothing'}")
 
 
 def test_the_frozen_page_to_answer_on_screen_carries_all_of_it():
-    # The marks find what they look for: the one page built to answer on screen carries every one of them.
+    # The opt-in on-screen page carries the minimal Rust/WASM grader and adapter, and never carries web/core.js.
     html = build_page.build(FIXTURES / "versions_pack.toml", students=True, on_screen=True)
     assert carried(html) == set(CARRIES)
+    assert 'id="kit-core"' not in html and "root.KitCore" not in html
 
 
-GRADER = re.compile(r"\b(gradeTyped|gradeTypedIn|typedFits|structuredFits)\b")
-# Who reads a typed answer: the engine that defines the reading, the frozen box in web/onscreen.js, and two audits
-# that ask the box only when it is on (KIT_ANSWER_BOX=1, docs/architecture-tiers.md). The box's own tests in web/test
-# are the rest. The skills' copies of web/ are kept equal to it by tools/sync_skills.py.
-GRADER_CALLERS = {"web/core.js", "web/onscreen.js", "tools/standard_audit/example_report.mjs", "tools/verify_cases.mjs"}
+GRADER = re.compile(r"\b(gradeTyped|gradeTypedIn|typedFits|structuredFits|algebraFits)\b")
+# Who reads a typed answer: the Rust/WASM adapter (web/grader.js), the opt-in box in web/onscreen.js, and two audits
+# that ask the box only when it is on (KIT_ANSWER_BOX=1, docs/architecture-tiers.md). web/core.js has no grader.
+GRADER_CALLERS = {"web/grader.js", "web/onscreen.js", "tools/standard_audit/example_report.mjs", "tools/verify_cases.mjs"}
 
 
 def test_only_the_frozen_box_its_audits_and_its_tests_read_a_typed_answer():
@@ -77,15 +80,68 @@ def test_only_the_frozen_box_its_audits_and_its_tests_read_a_typed_answer():
             if path.suffix in (".py", ".js", ".mjs", ".rs") and path.is_file() and path != Path(__file__).resolve():
                 if GRADER.search(path.read_text(encoding="utf-8", errors="replace")):
                     found.add(path.relative_to(ROOT).as_posix())
-    assert {name for name in found if not name.startswith("web/test/")} == GRADER_CALLERS
+    assert {name for name in found if not name.startswith("web/test/") and name not in {"tests/test_engine_cli.py", "tests/test_grader_correctness.py"}} == GRADER_CALLERS
+    core_text = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
+    assert not GRADER.search(core_text), "web/core.js must not retain duplicate JS grading logic"
+    legacy_matcher = re.compile(
+        r"\b(sameOne|sameFactored|sameNumber|sameComplex|samePoly|sameItems|fnLeftToDo|fnMatches|"
+        r"sameNotation|readNotation|sturmRow)\b|\.prototype\.matches\b"
+    )
+    assert not legacy_matcher.search(core_text), "web/core.js must not retain dead legacy JS grading/matcher paths"
 
 
-# Answering on screen in its own files (step 3): the box, its styles and its words are drawn only in
-# web/onscreen_draw.js, which the build loads only for a pack built to answer on screen, and only web/onscreen.js,
-# which only that page carries, reads the box and the pack in the page. Taking it away is deleting the two.
+def test_dependency_direction_and_source_bundle_parity():
+    # Browser runtime files never depend on build-time web/core.js or window.KitCore.
+    runtime_js = ("app.js", "typeset.js", "lesson.js", "onscreen.js", "grader.js", "map.js", "plan.js")
+    for name in runtime_js:
+        text = (ROOT / "web" / name).read_text(encoding="utf-8")
+        assert "KitCore" not in text and "core.js" not in text, f"web/{name} must not depend on web/core.js"
+    stage_text = (ROOT / "web" / "stage.js").read_text(encoding="utf-8")
+    assert "window.KitCore" not in stage_text and 'require("./core.js")' not in stage_text
+
+    # Key runtime/build files and WASM binaries stay byte-identical between source and plugin bundle.
+    bundled_web = ROOT / "plugins" / "teacher-kit" / "scripts" / "web"
+    for rel in ("core.js", "grader.js", "onscreen.js", "onscreen_draw.js",
+                "wasm/math_engine.wasm", "wasm/math_grader.wasm"):
+        assert (ROOT / "web" / rel).read_bytes() == (bundled_web / rel).read_bytes(), f"bundle drift in web/{rel}"
+
+
+def test_grader_adapter_fails_closed_without_js_fallback_when_wasm_is_corrupt():
+    import subprocess
+    script = r"""
+const fs = require("node:fs");
+const vm = require("node:vm");
+const code = fs.readFileSync("web/grader.js", "utf8");
+const fakeDoc = {
+  getElementById(id) {
+    return id === "kit-grader-wasm" ? { textContent: "not-valid-wasm-bytes" } : null;
+  }
+};
+const ctx = {
+  document: fakeDoc,
+  atob: s => Buffer.from(s, "base64").toString("binary"),
+  Uint8Array, TextEncoder, TextDecoder, WebAssembly, Promise, Error, Object, Array, String, Number, Boolean, JSON,
+};
+ctx.window = ctx;
+ctx.globalThis = ctx;
+vm.runInNewContext(code, ctx);
+const out = ctx.KitGrader.gradeTyped({ answer: "4" }, "4", { result: { ok: true } });
+const ep = ctx.KitGrader.readEndpoint("3/4");
+if (ctx.KitGrader.ready !== false || !ctx.KitGrader.error || out !== null || ep !== null) {
+  throw new Error("Expected fail-closed null result, got: " + JSON.stringify({ ready: ctx.KitGrader.ready, err: String(ctx.KitGrader.error), out, ep }));
+}
+console.log("OK");
+"""
+    done = subprocess.run(["node", "-e", script], cwd=ROOT, text=True, capture_output=True)
+    assert done.returncode == 0 and done.stdout.strip() == "OK", done.stderr
+
+
+# Answering on screen in its own files: the box, its styles and its words are drawn only in web/onscreen_draw.js,
+# web/grader.js is the shared Rust/WASM grader adapter, and only web/onscreen.js reads the box and kit-pack in a page.
 OWN_FILES = {
     "web/onscreen_draw.js": ['class="on-screen', ".kit-sheet .on-screen", "onScreenNote", "checkTyped:", "linear-screen"],
     "web/onscreen.js": ['"kit-pack"', "function answerTyped", "function labelTyped", "function previewRay"],
+    "web/grader.js": ['"kit-grader-wasm"', "function gradeTyped", "function readEndpoint"],
 }
 
 
@@ -97,7 +153,8 @@ def test_answering_on_screen_is_in_files_of_its_own():
                 assert (mark in text) == (name == owner), f"{name} {'lacks' if name == owner else 'has'} {mark!r}"
     # Each is loaded once, and only for a page built to answer on screen.
     build = (ROOT / "src" / "build_page.py").read_text(encoding="utf-8")
-    assert build.count("'onscreen.js'") == 1 and "onscreen_draw" not in build
+    assert build.count("'onscreen.js'") == 1 and build.count('"grader.js"') == 1 and "onscreen_draw" not in build
+    assert 'core.js' not in build, "build_page.py must not embed web/core.js in browser pages"
     assert re.search(r"    if on_screen:\n        scripts\.append\(f\"<script>\{_code_safe\(\(WEB / 'onscreen\.js'\)", build)
     draw = (ROOT / "src" / "check_answers.mjs").read_text(encoding="utf-8")
     assert draw.count('"onscreen_draw.js"') == 2

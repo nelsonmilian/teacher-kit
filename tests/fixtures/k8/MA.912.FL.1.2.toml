@@ -1,0 +1,113 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.1.2"]
+
+[title]
+en = "Ratios and proportional relationships in business"
+
+# Find a unit price.
+[[problem]]
+id = "unit-price"
+level = "practice"
+form = "direct"
+answer = "$2.50"
+show_as = "money"
+response = { kind = "money" }
+given = { cost = "$12.50", pounds = 5 }
+check = 'money(unit_rate(given.cost, given.pounds))'
+cross_check = 'money(given.cost / given.pounds)'
+trap = 'money(unit_rate(given.pounds, given.cost))'
+text = { en = 'A {given.pounds}-pound bag of apples costs {given.cost}. What is the price per pound?' }
+work = { en = 'Divide the total cost by the number of pounds.' }
+hints = { en = ['The price per pound is dollars divided by pounds.', 'Divide $12.50 by 5.', 'The units of the answer are dollars per pound.'] }
+solution = { en = ['The cost is $12.50 for 5 pounds.', 'The price per pound is {}.'] }
+
+# Use a proportion to scale a cost.
+[[problem]]
+id = "proportion-cost"
+level = "practice"
+form = "direct"
+answer = "$20.00"
+show_as = "money"
+response = { kind = "money" }
+given = { pounds = 3, cost = "$7.50", want = 8 }
+check = 'money(proportion(given.pounds, given.cost, given.want))'
+cross_check = 'money(unit_rate(given.cost, given.pounds) * given.want)'
+trap = 'money(given.cost * given.want)'
+text = { en = '{given.pounds} pounds of coffee cost {given.cost}. At the same rate, how much do {given.want} pounds cost?' }
+work = { en = 'Find the cost per pound or set up a proportion with pounds in the same position on both sides.' }
+hints = { en = ['Find the cost of one pound first.', 'One pound costs $2.50.', 'Multiply $2.50 by 8.'] }
+solution = { en = ['The cost per pound is $2.50, and 8 pounds cost 8 times $2.50.', 'The cost of 8 pounds is {}.'] }
+
+# Compare two unit prices.
+[[problem]]
+id = "better-buy"
+level = "stretch"
+form = "compare"
+answer = "B"
+show_as = "text"
+given = { price_a = "$3.60", ounces_a = 12, price_b = "$4.40", ounces_b = 16 }
+check = '''
+let a = unit_rate(given.price_a, given.ounces_a)
+let b = unit_rate(given.price_b, given.ounces_b)
+if a < b { "A" } else { "B" }
+'''
+cross_check = 'if given.price_a * given.ounces_b < given.price_b * given.ounces_a { "A" } else { "B" }'
+trap = 'if given.price_a < given.price_b { "A" } else { "B" }'
+text = { en = 'Store A sells {given.ounces_a} ounces of cereal for {given.price_a}. Store B sells {given.ounces_b} ounces for {given.price_b}. Which store has the lower price per ounce? Answer A or B.' }
+work = { en = 'Find each price per ounce and compare the unit rates.' }
+hints = { en = ['Store A charges $3.60 for 12 ounces.', 'Store B charges $4.40 for 16 ounces.', 'Compare the price per ounce, not the total price.'] }
+solution = { en = ['Store A charges $0.30 per ounce and store B charges $0.275 per ounce.', 'Store {} has the lower price per ounce.'] }
+
+# Correct a proportion set up upside down.
+[[problem]]
+id = "salary-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$1,400.00"
+show_as = "money"
+response = { kind = "money" }
+given = { pay = "$840.00", weeks = 3, want = 5 }
+check = 'money(proportion(given.weeks, given.pay, given.want))'
+cross_check = 'money(unit_rate(given.pay, given.weeks) * given.want)'
+trap = 'money(given.pay * given.weeks / given.want)'
+text = { en = 'A worker earns {given.pay} in {given.weeks} weeks. A student says that in {given.want} weeks the worker earns $504.00. At the same weekly rate, find the correct pay for {given.want} weeks.' }
+work = { en = 'Find the weekly pay first, then multiply by the number of weeks.' }
+hints = { en = ['The weekly pay is $840.00 divided by 3.', 'The weekly pay is $280.00.', 'Multiply $280.00 by 5.'] }
+solution = { en = ['The weekly pay is $280.00, so 5 weeks pay 5 times $280.00.', 'The correct pay for 5 weeks is {}.'] }
+
+# A reader judges rate units and proportional modeling.
+[[problem]]
+id = "explain-rate-units"
+level = "stretch"
+form = "direct"
+open = true
+given = { cost = "$12.50", pounds = 5 }
+check = '''
+keep("per_pound", given.cost / given.pounds, "money")
+keep("pounds_per_dollar", given.pounds / given.cost, "decimal")
+'''
+text = { en = 'A {given.pounds}-pound bag costs {given.cost}. Explain why the units of a rate matter when comparing prices, and explain the difference between dollars per pound and pounds per dollar.' }
+work = { en = 'Name the units of each rate and explain what each rate tells you.' }
+hints = { en = ['Dollars per pound divides dollars by pounds: {kept.per_pound}.', 'Pounds per dollar divides pounds by dollars: {kept.pounds_per_dollar}.', 'A useful comparison keeps the same units in the numerator and denominator for every option.'] }
+look_for = { en = ['Explains that a rate compares two quantities with units and that the units must be stated.', 'Computes dollars per pound as {kept.per_pound} and pounds per dollar as {kept.pounds_per_dollar}, and says what each means.', 'Explains that comparing prices requires the same rate direction and units for every option, so dollars per pound and pounds per dollar are not interchangeable.'] }
+
+[[problem]]
+id = "model-proportional"
+level = "challenge"
+form = "cases"
+open = true
+given = { weeks = 3, pay = "$840.00" }
+check = '''
+keep("weekly", given.pay / given.weeks, "money")
+keep("year52", given.pay / given.weeks * 52, "money")
+'''
+text = { en = 'A worker earns {given.pay} in {given.weeks} weeks. Design a real-world proportional reasoning question about this worker’s pay, state any assumption such as 52 weeks per year, and solve it.' }
+work = { en = 'Write a question, state the rate and assumptions, and solve with units.' }
+hints = { en = ['The weekly pay is {kept.weekly}.', 'If the worker works 52 weeks at that rate, the yearly pay is {kept.year52}.', 'State whether the assumption of 52 weeks is realistic for the worker.'] }
+look_for = { en = ['Writes a proportional reasoning question using the pay rate and the worker’s hours or weeks.', 'States the rate with units, such as {kept.weekly} per week, and states any assumption such as 52 weeks per year.', 'Solves the question with the assumption applied, for example {kept.year52} for 52 weeks, and explains why the assumption matters.'] }

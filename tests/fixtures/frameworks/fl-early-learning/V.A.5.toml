@@ -1,0 +1,83 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.A.5"]
+
+[title]
+en = "Making and counting groups"
+
+[[problem]]
+id = "make-seven"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 7 }
+figure = { ten_frame = 0 }
+[problem.text]
+en = "Put {given.n} counters in the frame."
+[problem.work]
+en = "Give the child counters and an empty ten frame and ask for the number."
+[problem.hints]
+en = ["Count out loud as you put each counter in.", "Stop when you say seven.", "Count the counters again to check."]
+[problem.key_figure]
+ten_frame = "{given.n}"
+[problem.look_for]
+en = ["Makes a group of {given.n} counters.", "Counts the group to check it has {given.n}."]
+
+[[problem]]
+id = "make-ten"
+level = "practice"
+form = "missing"
+open = true
+given = { have = 6, need = 10 }
+figure = { ten_frame = "{given.have}" }
+[problem.text]
+en = "The frame shows {given.have} counters. How many more make {given.need}?"
+[problem.work]
+en = "Ask the child to add counters to the frame until it shows ten and say how many were added."
+[problem.hints]
+en = ["Count the empty spaces in the frame.", "Count on from six to ten.", "Check that the frame is full."]
+[problem.key_figure]
+ten_frame = "{given.need}"
+[problem.look_for]
+en = ["Adds four counters to make ten.", "Says four more counters are needed."]
+
+[[problem]]
+id = "make-beyond"
+level = "stretch"
+form = "cases"
+open = true
+given = { n = 12 }
+figure = { ten_frame = 0, frames = 2 }
+[problem.text]
+en = "Make a group of {given.n} counters. Count to check."
+[problem.work]
+en = "Ask the child to make the group in the ten frames and count it to check."
+[problem.hints]
+en = ["Fill the first frame.", "Keep counting as you start the second frame.", "Count the whole group again to check."]
+[problem.key_figure]
+ten_frame = "{given.n}"
+[problem.look_for]
+en = ["Makes a group of {given.n} counters: one full frame and two more.", "Counts the group to check it has {given.n}."]
+
+[[problem]]
+id = "child-counts-wrong"
+level = "challenge"
+form = "mistake"
+open = true
+given = { n = 9 }
+figure = { ten_frame = 10 }
+[problem.text]
+en = "A child makes 10 counters when asked for {given.n}. Move counters to show {given.n}."
+[problem.work]
+en = "Ask the child to remove counters until the group shows nine and count to check."
+[problem.hints]
+en = ["Count the counters in the frame.", "One counter is extra.", "Take one away and count again."]
+[problem.key_figure]
+ten_frame = "{given.n}"
+[problem.look_for]
+en = ["Makes a group of 9 by taking one counter away.", "Counts the new group to check it has 9."]

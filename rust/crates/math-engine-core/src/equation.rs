@@ -6,6 +6,10 @@ fn bad(s: &str) -> MathError {
     MathError::DomainError(s.into())
 }
 
+pub fn parse_label(s: &str) -> Option<String> {
+    label(s)
+}
+
 fn label(s: &str) -> Option<String> {
     if s.len() > 128 {
         return None;
@@ -68,9 +72,17 @@ fn side(v: &Value, left: bool) -> Result<Value> {
         | Value::Multi(_)
         | Value::Fraction(_)
         | Value::Algebraic(_)
+        | Value::Factored(_)
         | Value::Function(_) => Ok(v.clone()),
-        // A side written as a model writes it, Product(7, "n") for 7 × n, is kept as it is written.
-        Value::Structured(item) if matches!(item.as_ref(), Structured::Expression { .. }) => Ok(v.clone()),
+        // A side written as a model writes it, Product(7, "n") for 7 × n, or a vertex form, is kept as it is written.
+        Value::Structured(item)
+            if matches!(
+                item.as_ref(),
+                Structured::Expression { .. } | Structured::Vertex { .. }
+            ) =>
+        {
+            Ok(v.clone())
+        }
         x if x.is_number() => Ok(v.clone()),
         _ => Err(bad("Use a mathematical quantity on each side of Equation.")),
     }
@@ -102,9 +114,13 @@ pub(crate) fn matches(left: &Value, right: &Value, raw: &str) -> bool {
         };
         same && right.matches_answer(b.trim(), None, None).unwrap_or(false)
     };
+    let preserve_form = matches!(right, Value::Factored(_))
+        || matches!(right, Value::Structured(item) if matches!(item.as_ref(), Structured::Vertex { .. }));
     // The same equation with its sides the other way round, 6 sin θ = r for r = 6 sin θ. A name such as f(x) stays
-    // on the left.
-    both(a, b) || (!matches!(left, Value::Text(_)) && both(b, a)) || same_model(left, right, a, b) || cleared(left, right, a, b)
+    // on the left. Do not bypass vertex/factored form via cleared().
+    both(a, b)
+        || (!matches!(left, Value::Text(_)) && both(b, a))
+        || (!preserve_form && (same_model(left, right, a, b) || cleared(left, right, a, b)))
 }
 /// An equation with a letter below a line, x/y = 3 for 1/y = 3/x, is this one once each line is cleared.
 fn cleared(left: &Value, right: &Value, a: &str, b: &str) -> bool {

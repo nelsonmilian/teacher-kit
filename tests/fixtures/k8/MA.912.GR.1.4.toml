@@ -1,0 +1,72 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.1.4"]
+
+[title]
+en = "Proofs and problems about parallelograms"
+
+# Prove opposite sides of a parallelogram are congruent.
+[[problem]]
+id = "opposite-sides-proof"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "In parallelogram ABCD, lines AB and CD are parallel and lines AD and BC are parallel. Diagonal AC is drawn. Prove that segment AB is congruent to segment CD. Write a two-column proof with a statement and a reason on each line." }
+work = { en = "Write a statement and a reason on each line." }
+hints = { en = ["Which two triangles does diagonal AC form?", "Which alternate interior angle pairs come from the two pairs of parallel sides?", "What side do the two triangles share, and which congruence criterion uses two angles and that side?"] }
+look_for = { en = ["Uses the parallel sides AB and CD with transversal AC to get angle BAC congruent to angle DCA, and parallel sides AD and BC with transversal AC to get angle BCA congruent to angle DAC.", "Uses the reflexive side AC ≅ AC and ASA to prove triangle ABC congruent to triangle CDA, with corresponding vertices matched in order.", "Applies CPCTC to conclude AB ≅ CD and does not assume opposite sides are congruent merely because ABCD is a parallelogram.", "Accepts any valid alternate proof, such as using diagonal BD or another justified pair of congruent triangles, and rejects citing the opposite sides property as its own justification, using SSA, or matching the triangles in the wrong order."] }
+
+# Prove the diagonals of a parallelogram bisect each other.
+[[problem]]
+id = "diagonals-proof"
+level = "practice"
+form = "missing"
+open = true
+text = { en = """
+In parallelogram ABCD, lines AB and CD are parallel and lines AD and BC are parallel. Diagonals AC and BD meet at point M. Complete the two-column proof that segment AM is congruent to segment CM and segment BM is congruent to segment DM. Fill in each blank.
+
+Given: AB ∥ CD, AD ∥ BC, and diagonals AC and BD meet at M.
+Prove: AM ≅ CM and BM ≅ DM.
+
+1. AB ∥ CD and AD ∥ BC — Given
+2. AB ≅ CD — Blank 1
+3. angle BAM ≅ angle DCM and Blank 2 — Alternate interior angles, AB ∥ CD
+4. triangle ABM ≅ triangle CDM — Blank 3
+5. AM ≅ CM and BM ≅ DM — Blank 4
+""" }
+work = { en = "Fill in each blank in the two-column proof." }
+hints = { en = ["Which triangles contain segments AM and CM?", "What did you prove about opposite sides of a parallelogram?", "Which angles at M and at A, B, C, D are alternate interior or vertical, and which congruence criterion applies?"] }
+look_for = { en = ["Blank 1 cites that opposite sides of a parallelogram are congruent.", "Blank 2 writes angle ABM ≅ angle CDM (alternate interior angles, AB ∥ CD, transversal BD). If the student instead uses vertical angles angle AMB ≅ angle CMD, the fixed reason on line 3 must be corrected to name vertical angles instead of keeping only alternate interior angles.", "Blank 3 cites ASA when Blank 2 is angle ABM ≅ angle CDM, or AAS when the vertical angles at M are used with the corrected reason; Blank 4 cites CPCTC.", "Accepts another valid proof, such as proving AB ≅ CD with diagonal BD, and rejects assuming the diagonals bisect each other, SSA, using AB ≅ CD without proof, using vertical angles without correcting the line 3 reason, or citing ASA with vertical angles."] }
+
+# Use parallelogram angle properties to find all four angles in a real-world panel.
+[[problem]]
+id = "angles-solve"
+level = "practice"
+form = "backwards"
+open = true
+check = '''
+let b = 180 - 68
+keep("b", b)
+keep("sum", 360)
+'''
+text = { en = "A parallelogram-shaped solar panel ABCD has angle A measuring 68°. Find the measures of angles B, C, and D, and justify each answer using parallelogram properties." }
+work = { en = "Show the property used for each angle and the calculations." }
+hints = { en = ["Consecutive angles in a parallelogram are supplementary.", "Opposite angles in a parallelogram are congruent.", "Start with 180° − 68° = 112°."] }
+look_for = { en = ["Finds angle B = {kept.b}° by using consecutive angles supplementary with angle A.", "Finds angle D = {kept.b}° because it is opposite angle B, and angle C = 68° because it is opposite angle A or consecutive to angle B.", "Checks that the four angles sum to {kept.sum}° and states that opposite angles are congruent while consecutive angles are supplementary.", "Rejects marking all four angles 68°, treating opposite angles as supplementary, or using the same subtraction for every remaining angle."] }
+
+# Correct a rectangle diagonal misconception in a real-world frame.
+[[problem]]
+id = "rectangle-diagonal-mistake"
+level = "practice"
+form = "mistake"
+open = true
+check = 'keep("diag", hypotenuse(9, 12))'
+text = { en = "A rectangular wooden frame WXYZ has WX = 9 ft and XY = 12 ft. A diagonal brace WY is needed. A student says diagonal WY = 9 ft because diagonals equal the sides. Find the correct length of diagonal WY and explain what is true about the diagonals of a rectangle." }
+work = { en = "Show the right triangle and the calculation." }
+hints = { en = ["A rectangle has right angles, so triangle WXY is a right triangle.", "Use the Pythagorean theorem with legs 9 and 12.", "In a rectangle, the two diagonals are congruent to each other, not to the sides."] }
+look_for = { en = ["Identifies triangle WXY as a right triangle with legs 9 and 12 and computes WY = {kept.diag} ft.", "Explains that the diagonals of a rectangle are congruent to each other, so WY = XZ = {kept.diag} ft, but they are not equal to the sides.", "Optionally distinguishes rectangles from general parallelograms, whose diagonals need not be congruent; this comparison is not required.", "Rejects the answer 9 ft and rejects unsupported answers from adding or subtracting the legs."] }

@@ -54,6 +54,20 @@ fn leaf(x: &Value) -> Result<Expression> {
             return number(p.coeffs.first().cloned().unwrap_or_else(Q::zero), false)
         }
         Value::Multi(p) if p.degree() == 0 => return number(p.coefficient(""), false),
+        Value::Fraction(f) if f.bottom.degree() == 0 => {
+            let p = f.as_polynomial()?;
+            if p.degree() == 0 {
+                return number(p.coefficient(""), false);
+            }
+            let latex = Value::Multi(p).format_latex(None)?;
+            return Ok(Expression {
+                text: latex.clone(),
+                precedence: holds(&latex),
+                latex,
+                total: None,
+                digits: None,
+            });
+        }
         v if matches!(v, Value::Poly(_) | Value::Multi(_)) || v.is_number() => {
             let latex = v.format_latex(None)?;
             return Ok(Expression {

@@ -9,6 +9,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "dist" / "standard-audit"
 WASM = ROOT / "web/wasm/math_engine.wasm"
+GRADER = ROOT / "web/grader.js"
+GRADER_WASM = ROOT / "web/wasm/math_grader.wasm"
 
 
 def digest(path):

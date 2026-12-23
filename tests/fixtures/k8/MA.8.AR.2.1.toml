@@ -1,0 +1,65 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 8
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.8.AR.2.1"]
+
+[title]
+en = "Equations with the variable on both sides"
+
+[[problem]]
+id = "both-sides"
+level = "practice"
+form = "direct"
+answer = "-2"
+check = 'isolate("3x+2=5x+6").right'
+cross_check = '(6 - 2) / (3 - 5)'
+trap = '(6 + 2) / (3 - 5)'
+text = { en = "Solve \\(3x+2 = 5x+6\\)." }
+work = { en = "Collect the \\(x\\) terms on one side first, then check your answer in both sides." }
+hints = { en = ["Subtract \\(5x\\) from both sides.", "Then subtract 2 from both sides.", "Divide both sides by the number in front of \\(x\\). Watch its sign."] }
+solution = { en = ["Subtract \\(5x\\) and then 2 from both sides: \\(-2x = 4\\). Then divide both sides by \\(-2\\).", "The solution is \\(x = {}\\)."] }
+
+[[problem]]
+id = "rational"
+level = "stretch"
+form = "backwards"
+answer = "3"
+check = 'isolate("1/2x+3=2x-3/2").right'
+cross_check = '(3 + 3/2) / (2 - 1/2)'
+trap = '(3 - 3/2) / (2 - 1/2)'
+text = { en = "Solve \\(\\frac{1}{2}x+3 = 2x-\\frac{3}{2}\\)." }
+work = { en = "Collect the \\(x\\) terms on one side, and keep the fractions exact." }
+hints = { en = ["Subtract \\(\\frac{1}{2}x\\) from both sides.", "Add \\(\\frac{3}{2}\\) to both sides.", "How many times does \\(\\frac{3}{2}\\) go into \\(\\frac{9}{2}\\)?"] }
+solution = { en = ["Collect the terms: \\(\\frac{9}{2} = \\frac{3}{2}x\\). Then divide both sides by \\(\\frac{3}{2}\\).", "The solution is \\(x = {}\\)."] }
+
+[[problem]]
+id = "every"
+level = "practice"
+form = "always"
+answer = "all"
+show_as = "text"
+check = 'if isolate("2(x+1)=2x+2").has(0) { "all" } else { "none" }'
+cross_check = 'if P(1, 1) * 2 == P(2, 2) { "all" } else { "none" }'
+trap = 'if 1 == 2 { "all" } else { "none" }'
+text = { en = "Is \\(2(x+1) = 2x+2\\) true for one number, for no number or for all numbers? Write one, none or all." }
+work = { en = "Expand the left side, compare the two sides, and explain how you know." }
+hints = { en = ["Multiply both terms in the parentheses by 2.", "Compare the \\(x\\) terms, then compare the numbers.", "Try two different numbers for \\(x\\)."] }
+solution = { en = ["Expanding the left side gives \\(2x + 2\\), the same as the right side, so every number is a solution.", "The answer is {}."] }
+
+[[problem]]
+id = "none"
+level = "practice"
+form = "cases"
+answer = "none"
+show_as = "text"
+check = 'if isolate("2(x+1)=2x+3").has(0) { "all" } else { "none" }'
+cross_check = 'if P(1, 1) * 2 == P(2, 3) { "all" } else { "none" }'
+trap = 'if 2 == 2 { "all" } else { "none" }'
+text = { en = "An equation can be true for one number, for no number or for all numbers. Which is it for \\(2(x+1) = 2x+3\\)? Write one, none or all." }
+work = { en = "Expand the left side, then take the \\(x\\) terms away from both sides." }
+hints = { en = ["Multiply both terms in the parentheses by 2.", "Subtract \\(2x\\) from both sides.", "Is the statement that is left true or false?"] }
+solution = { en = ["Expanding the left side gives \\(2x + 2\\). Subtracting \\(2x\\) from both sides leaves 2 on the left and 3 on the right. These are never equal, so no number is a solution.", "The answer is {}."] }

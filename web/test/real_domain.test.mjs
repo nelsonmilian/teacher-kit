@@ -1,15 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const K = createRequire(import.meta.url)("../core.js");
-const wasm = await loadMathEngineWasm();
+import { K, checkDrawn } from "./helpers.mjs";
 
 // One problem checked as a pack is, by the math engine: "ok" or its notes.
 function run(problem) {
-  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem }] };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  const result = K.withDrawn(results, K.drawnChecks(pack, results))[0];
+  const result = checkDrawn({ checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem }] })[0];
   return result.ok ? "ok" : result.notes.join(" ");
 }
 

@@ -1,0 +1,104 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.1.5"]
+
+[title]
+en = "Dividing one polynomial by another"
+
+# Divide a cubic by a linear binomial with no remainder.
+[[problem]]
+id = "exact-division"
+level = "practice"
+form = "direct"
+answer = "x^2 - 1"
+show_as = "math"
+response = { kind = "expanded" }
+given = { b = 2, c = 1, d = 2, r = 2 }
+check = '''
+let q2 = 1
+let q1 = 0 - given.b + given.r * q2
+let q0 = 0 - given.c + given.r * q1
+let rem = given.d + given.r * q0
+let dividend = P(1, 0 - given.b, 0 - given.c, given.d)
+let divisor = P(1, 0 - given.r)
+let q = P(q2, q1, q0)
+if rem == 0 && poly_eval(dividend, 0) == poly_eval(divisor * q, 0) && poly_eval(dividend, 1) == poly_eval(divisor * q, 1) && poly_eval(dividend, -1) == poly_eval(divisor * q, -1) && poly_eval(dividend, 2) == poly_eval(divisor * q, 2) { q } else { "no" }
+'''
+cross_check = 'P(1, 0 - given.b, 0 - given.c, given.d) / P(1, 0 - given.r)'
+trap = 'P(1, given.b, given.r * given.r - given.c)'
+text = { en = 'Divide \(x^3 - {given.b}x^2 - {given.c}x + {given.d}\) by \(x - {given.r}\). Write the quotient in expanded form.' }
+work = { en = 'Use synthetic division with the coefficients 1, -2, -1 and 2 and root 2, or polynomial long division.' }
+hints = { en = ['Write the dividend coefficients 1, -2, -1, 2 in order.', 'Bring down 1 and multiply by the root 2 at each step.', 'The quotient coefficients are 1, 0, -1 with remainder 0.'] }
+solution = { en = ['Synthetic division with root {given.r} gives coefficients 1, 0, and -1 with remainder 0.', 'The quotient is {}.'] }
+
+# Diagnose omitting the zero placeholder in synthetic division.
+[[problem]]
+id = "zero-placeholder-mistake"
+level = "practice"
+form = "mistake"
+answer = "x^2 + 2x - 3"
+show_as = "math"
+response = { kind = "expanded" }
+given = { b = 7, c = 6, r = 2 }
+check = '''
+let dividend = P(1, 0, 0 - given.b, given.c)
+let divisor = P(1, 0 - given.r)
+let q = P(1, given.r, given.r * given.r - given.b)
+if poly_eval(dividend, 0) == poly_eval(divisor * q, 0) && poly_eval(dividend, 1) == poly_eval(divisor * q, 1) && poly_eval(dividend, -1) == poly_eval(divisor * q, -1) && poly_eval(dividend, 2) == poly_eval(divisor * q, 2) { q } else { "no" }
+'''
+cross_check = 'P(1, 0, 0 - given.b, given.c) / P(1, 0 - given.r)'
+trap = 'P(1, 0 - 5)'
+text = { en = 'A student uses synthetic division to divide \(x^3 - {given.b}x + {given.c}\) by \(x - {given.r}\), omits the \(0x^2\) placeholder, and writes the quotient \(x - 5\). Divide correctly and write the quotient in expanded form.' }
+work = { en = 'Write the coefficients 1, 0, -7, 6 with the zero placeholder, then use synthetic division with root 2.' }
+hints = { en = ['Insert 0 for the x² coefficient.', 'Bring down 1, multiply by 2, and add to 0 to get 2.', 'Continue with -7 and 6; the remainder should be 0.'] }
+solution = { en = ['The coefficients are 1, 0, -7, 6 with root \({given.r}\), giving quotient coefficients 1, \({given.r}\), and \({given.r}^2 - {given.b}\).', 'The correct quotient is {}.'] }
+
+# Divide with a nonzero remainder and give the quotient and remainder.
+[[problem]]
+id = "remainder-division"
+level = "stretch"
+form = "missing"
+answer = "x^2 + 2x + 3, 5"
+show_as = "math"
+given = { b = 1, c = 1, r = 2 }
+check = '''
+let q2 = 1
+let q1 = given.r
+let q0 = given.r * given.r - given.b
+let rem = given.r * q0 - given.c
+let dividend = P(1, 0, 0 - given.b, 0 - given.c)
+let divisor = P(1, 0 - given.r)
+let q = P(q2, q1, q0)
+if poly_eval(dividend, 0) == poly_eval(divisor * q + P(rem), 0) && poly_eval(dividend, 1) == poly_eval(divisor * q + P(rem), 1) && poly_eval(dividend, -1) == poly_eval(divisor * q + P(rem), -1) && poly_eval(dividend, 2) == poly_eval(divisor * q + P(rem), 2) { [q, rem] } else { "no" }
+'''
+cross_check = '''
+let dividend = P(1, 0, 0 - given.b, 0 - given.c)
+let rem = poly_eval(dividend, given.r)
+let q = P(1, given.r, given.r * given.r - given.b)
+[q, rem]
+'''
+trap = '''
+let q = P(1, given.r, given.r * given.r - given.b)
+let rem = 0 - (given.r * (given.r * given.r - given.b) - given.c)
+[q, rem]
+'''
+text = { en = 'Fill in the quotient and the remainder: \(x^3 - {given.b}x - {given.c} = (x - {given.r})(\square) + \square\). Write the quotient first, then the remainder, separated by a comma.' }
+work = { en = 'Use synthetic division with root 2 and the coefficients 1, 0, -1, -1; the final entry is the remainder.' }
+hints = { en = ['Write coefficients 1, 0, -1, -1 for x³ - x - 1.', 'Bring down 1 and multiply by 2, then add down the columns.', 'The last number is the remainder; the others give the quotient.'] }
+solution = { en = ['Synthetic division with root \({given.r}\) gives quotient \(x^2 + {given.r}x + {given.r}^2 - {given.b}\) and remainder \({given.r} \cdot ({given.r}^2 - {given.b}) - {given.c}\).', 'The quotient and remainder are {}.'] }
+
+# Explain synthetic division as a method.
+[[problem]]
+id = "method-explain"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain how synthetic division divides a polynomial by a binomial of the form \(x - r\). Describe how the coefficient list is set up, why a missing power gets a coefficient of 0, and why the remainder has degree less than the divisor. Compare it with long division.' }
+work = { en = 'Write a short explanation of the synthetic division steps and compare them with long division.' }
+hints = { en = ['List coefficients in descending powers, using 0 for any missing power.', 'Bring down the leading coefficient, multiply by r, and add down each column.', 'The final entry is the remainder; the earlier entries are quotient coefficients.'] }
+look_for = { en = ['Describes writing the coefficients in descending order with a 0 for every missing power, using r from x - r.', 'Explains the repeated bring-down, multiply-by-r, and add steps, and says the last entry is the remainder.', 'Explains that the remainder must have degree less than the divisor because the division stops when the remaining degree is smaller, and relates the method to long division.'] }

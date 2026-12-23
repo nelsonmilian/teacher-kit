@@ -15,7 +15,7 @@ The skills are grouped by what they are for, and [the skills map](docs/skills.md
 | Improve a teaching interview across subjects | Edit [the shared skills](components/shared/skills). Keep subject-specific examples and builders in their subject component when they need their own resources. |
 | Improve a math workflow | Edit its source instructions in [components/math/skills](components/math/skills). Put a runnable example in [samples](samples). |
 | Improve how checks are written in the math engine's language | Edit [the math-engine skill](components/math-engine/skills/math-engine/SKILL.md) and [its guide](reference/math-engine.md). The engine itself is in [rust](rust). |
-| Add a subject or standards framework | Describe one teacher request and the result it should produce. For a framework, include its subject, jurisdiction, edition, and official source. Math currently ships Florida B.E.S.T. |
+| Add a subject or standards framework | Describe one teacher request and the result it should produce. For a framework, include its subject, jurisdiction, edition, and official source. Math currently ships Florida’s B.E.S.T. and pre-K standards, California’s, Massachusetts’ and Texas’ frameworks ([the catalogs](reference/standards/README.md)). |
 | Fix a tool or generated page | Edit Python tools in [src](src) or browser code in [web](web). Keep to [the tiers](docs/architecture-tiers.md): what the agent hands a teacher works its math out when it is built and carries no engine or grader. For data and attribution, see [reference](reference) and its [notices](reference/NOTICE.md). |
 
 ## The math engine
@@ -65,6 +65,7 @@ To try a local checkout, use one of these commands from the repository root.
 - **Codex.** In a profile without the GitHub marketplace of the same name, run `codex plugin marketplace add .` and then `codex plugin add teacher-kit@teacher-kit`.
 - **Claude Code.** Run `claude --plugin-dir ./plugins/teacher-kit`.
 - **Sample pages.** Run `python3 tools/build_site.py --out _site` and open `_site/index.html` to browse the samples and Standards Map.
+- **Documentation website.** Run `python3 tools/build_docs.py --out _docs` and open `_docs/index.html` to read the documentation with its links, source files and images working offline. Add `--serve` to serve it at `http://127.0.0.1:8765/`.
 - **Sample pictures.** Each sample keeps its pictures in its own folder: `worksheet.png`, its lesson or story as `lesson.gif` or `story.gif`, and `plan.png` for a plan. After changing a sample, run `python3 tools/build_sample_pictures.py <sample>` to draw them again.
 
 Run `python3 tools/check.py --browser` before committing. The first command sets up the pinned browser once. The browser gate is a smoke test: one built page of each artifact and of each family of drawing, the tier boundary, a page with no network and the layout checks. `--sweep` adds the full sweep, every sample, fixture and reviewed pack one test each, and `--release` runs it. The answer box, the page students answer on screen, is off by default; add `--answer-box` to test it too ([the tiers](docs/architecture-tiers.md)).

@@ -8,6 +8,7 @@ from files import HERE, digest
 
 REGISTRY = HERE/"capabilities.tsv"
 ROUTES = HERE/"capability_routes.tsv"
+FRAMEWORKS = HERE/"frameworks"
 
 TAGS = {
     "construct": "Construct a representation or object", "data": "Collect data or conduct an experiment",
@@ -59,9 +60,11 @@ IMPLEMENTATION = {
     "area": ["own fractions exact", "checked rect area", "checked triangle area", "checked trapezoid area",
              "checked shoelace area"],
     "solid": ["own fractions exact", "checked prism volume", "checked box surface area",
-              "checked pyramid volume"],
+              "checked pyramid volume", "checked cylinder measure", "checked cone volume pi",
+              "checked sphere measure"],
     "shape": ["own fractions exact", "checked triangle class", "checked quad class"],
-    "circle": ["own fractions exact", "checked point on circle", "checked circle arc sector"],
+    "circle": ["own fractions exact", "checked point on circle", "checked circle arc sector",
+               "checked circle measure"],
     "transform": ["own fractions exact", "checked rigid transform", "checked translate", "checked dilation"],
     "similar": ["own fractions exact", "checked similar sss"],
     "power": ["own fractions exact", "checked int pow"],
@@ -69,8 +72,9 @@ IMPLEMENTATION = {
     "scientific": ["own fractions exact", "checked scientific"],
     "pythagoras": ["own fractions exact", "checked pythagoras"],
     "real.order": ["own fractions exact", "checked sqrt bracket", "checked sqrt order"],
-    "frequency": ["own fractions exact", "checked relative freq"],
-    "summary": ["own fractions exact", "checked mean", "checked variance", "checked sorted median"],
+    "frequency": ["own fractions exact", "checked relative freq", "checked two way cell"],
+    "summary": ["own fractions exact", "checked mean", "checked variance", "checked sorted median",
+                "checked mad", "checked quartiles"],
     "probability": ["own fractions exact", "checked prob event", "checked cond prob"],
     "enumerate": ["checked factorial", "checked perm comb"],
     "association": ["own fractions exact", "checked residual", "checked lsrl"],
@@ -85,18 +89,16 @@ IMPLEMENTATION = {
     "linear.row": ["affine row"],
     "linear.step": ["each step", "each step any number", "each step own fractions", "own fractions exact"],
     "linear.solve": ["linear dispatch", "grammar miss", "arithmetic refusal", "exact lesson", "one unknown",
-                     "answer any number", "answer own fractions", "own fractions exact", "lesson own fractions"],
-    "linear.balance": ["both sides"],
-    "linear.ray": ["exact ray"],
+                     "answer any number", "answer own fractions", "own fractions exact", "lesson own fractions",
+                     "grade seven", "compact grade seven", "undefined"],
+    "linear.balance": ["both sides", "two slopes", "compact two slopes"],
+    "linear.ray": ["exact ray", "inequality and ray", "compact inequality and ray"],
     "roots.read": ["power grammar", "power rejection"],
     "roots.solve": ["power dispatch", "integer extraction", "power solutions", "compact powers"],
 }
 
-# Capabilities whose distinctive proved checkers are not yet called on live production paths.
-# All 19 K-8 standalone capabilities are now strictly runtime-enforced; only 9-12 `finance` stays here.
-STANDALONE_LIBRARY = frozenset({
-    "finance",
-})
+# All 64 proved capabilities are runtime-enforced on live production paths (including `finance` via simple_interest/compound_interest).
+STANDALONE_LIBRARY = frozenset()
 RUNTIME_ENFORCED = frozenset(IMPLEMENTATION) - STANDALONE_LIBRARY
 
 
@@ -147,11 +149,16 @@ def closure(caps, keys):
     return list(ordered)
 
 
-def load(codes, proofs):
+def load(codes, proofs, *, routes_path=None, require_all_codes=True, kinds=None):
     caps = records(REGISTRY, ["id","name","scope","dependencies"])
-    routes = records(ROUTES, ["code","targets","review"])
-    if set(routes) != set(codes):
-        raise ValueError(f"Review benchmark catalog changes {set(codes) ^ set(routes)}")
+    source = ROUTES if routes_path is None else routes_path
+    routes = records(source, ["code","targets","review"]) if source.is_file() else {}
+    if require_all_codes:
+        if set(routes) != set(codes):
+            raise ValueError(f"Review benchmark catalog changes {set(codes) ^ set(routes)}")
+    else:
+        if extra := set(routes) - set(codes):
+            raise ValueError(f"Unknown codes in {source.name}: {sorted(extra)}")
     if set(IMPLEMENTATION) - caps.keys():
         raise ValueError("Unknown capability in the proof index")
     if STANDALONE_LIBRARY - IMPLEMENTATION.keys():
@@ -172,22 +179,35 @@ def load(codes, proofs):
     for code, row in routes.items():
         row["targets"] = names(row["targets"], caps, code)
         row["review"] = names(row["review"], TAGS, code)
-        if not row["targets"]:
+        is_practice = bool(kinds and kinds.get(code) == "practice")
+        if not row["targets"] and not (row["review"] and (is_practice or not require_all_codes)):
             raise ValueError(f"Missing candidate targets for {code}")
         row["needs"] = closure(caps, row["targets"])
         row["linked"] = []
+        if not require_all_codes:
+            row["routed"] = True
         for key in row["targets"]:
             caps[key]["targets"].append(code)
         for key in row["needs"]:
             caps[key]["uses"].append(code)
+    if not require_all_codes:
+        for code in codes:
+            if code not in routes:
+                routes[code] = dict(targets=[], review=[], needs=[], linked=[], routed=False)
     return caps, routes
 
 
-def link(caps, row, bound, extra):
-    """Expand a reviewed binding, keeping grade restrictions in the action index."""
+def link(caps, row, bound):
+    """Expand a reviewed binding, keeping grade restrictions in the action index.
+
+    Separates static capability dependencies (`static_proofs`) from exercised proof links
+    (computed later in check_examples from actually executed Rust checkers).
+    """
     plan, code = row["plan"], row["code"]
-    if (set(bound) - set(plan["targets"]) or bool(bound) != bool(row["examples"])
-            or (extra and not bound) or (bound and row["candidate"])):
+    is_fl = not row.get("framework") or row.get("framework") == "us-fl.best-math-2025"
+    bad_examples = bool(bound) != bool(row["examples"]) if is_fl else (bool(bound) and not bool(row["examples"]))
+    if (set(bound) - set(plan["targets"]) or bad_examples
+            or (bound and row["candidate"])):
         raise ValueError(f"Review the evidence for {code}")
     plan["linked"] = list(bound)
     proofs = {}
@@ -197,7 +217,10 @@ def link(caps, row, bound, extra):
             raise ValueError(f"Missing implementation proof for {key}")
         cap["linked"].append(code)
         proofs.update(dict.fromkeys(cap["proofs"]))
-    row["links"] = list(dict.fromkeys([*proofs,*extra]))
+    static_proofs = list(dict.fromkeys(proofs))
+    row["static_proofs"] = static_proofs
+    row["exercised_proofs"] = []
+    row["links"] = list(static_proofs)
 
 
 def work_plan(data, selectors):
@@ -218,8 +241,8 @@ def work_plan(data, selectors):
                 bound={key:v for key,v in bound.items() if v},
                 unproved=[k for k in needs if not caps[k]["proofs"]],
                 obligations={r["code"]:{k:r[k] for k in ("requires","scope","remaining")} for r in rows
-                             if r["reviewed"]},
-                needs_review=[r["code"] for r in rows if not r["reviewed"]],
+                             if r.get("requires")},
+                needs_review=[r["code"] for r in rows if not r.get("requires")],
                 rust_record=bool(data.get("implementation")))
 
 
@@ -254,8 +277,26 @@ def order(data):
     return result
 
 
-def fingerprints():
-    return {p.name:digest(p) for p in (REGISTRY, ROUTES, HERE/"standards.py", HERE/"capabilities.py")}
+def fingerprints(routes_path=None, *, layout=None):
+    files = [
+        REGISTRY,
+        ROUTES if routes_path is None else routes_path,
+        HERE / "standards.py",
+        HERE / "capabilities.py",
+        HERE / "examples.py",
+        HERE / "discovery.py",
+        HERE / "contract.py",
+        HERE / "dsl_ast.py",
+        HERE / "actions.py",
+        HERE / "semantics.py",
+        HERE / "validators.py",
+    ]
+    if layout is not None:
+        if layout.manifest_path and layout.manifest_path.is_file():
+            files.append(layout.manifest_path)
+        if layout.attestations_path and layout.attestations_path.is_file():
+            files.append(layout.attestations_path)
+    return {p.name: digest(p) for p in files if p.is_file()}
 
 
 def export(data, folder):
@@ -272,9 +313,21 @@ def export(data, folder):
         for key,c in data["capabilities"].items()
     ])
     write_csv(folder/"benchmark-plan.csv", [
-        dict(code=r["code"], standard=r["standard"], reviewed=r["reviewed"], targets=" ".join(r["plan"]["targets"]),
+        dict(code=r["code"], standard=r["standard"], reviewed=r["reviewed"],
+             evidence_kind=r.get("evidence_kind", ""),
+             targets=" ".join(r["plan"]["targets"]),
              needs=" ".join(r["plan"]["needs"]), review_flags=" ".join(r["plan"]["review"]),
              links=" ".join(r["plan"]["linked"]),
+             executed=bool(r.get("assignments")),
+             graded=bool(r.get("graded")),
+             exercised_proofs=len(r.get("exercised_proofs") or ()),
+             rubric_defined=bool(r.get("demonstrated") and r.get("rubric")),
+             automated_reviewed=bool(r.get("demonstrated") and (r.get("attestation") or {}).get("all_tasks_automated")),
+             human_reviewed=bool(r.get("demonstrated") and (r.get("attestation") or {}).get("all_tasks_approved")),
+             key_verified=bool(r.get("demonstrated") and r.get("key_verified")),
+             problem_form_verified=bool(r.get("demonstrated") and r.get("problem_form_verified")),
+             requested_form_verified=bool(r.get("demonstrated") and r.get("requested_form_verified")),
+             form_verified=bool(r.get("demonstrated") and r.get("form_verified")),
              required=" + ".join(" or ".join(options) for options in r.get("requires", [])),
              remaining=r.get("remaining","Review the benchmark and its clarifications."), source=r["source"])
         for r in data["rows"]

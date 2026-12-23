@@ -1,0 +1,112 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.2.8"]
+
+[title]
+en = "Quadratic models for bivariate data"
+
+# Find the later time at a height already seen in the data.
+[[problem]]
+id = "quad-target-early"
+level = "practice"
+form = "direct"
+answer = "7"
+given = { ys = [7, 12, 15, 16], target = 7 }
+check = 'max(solve(nthTerm(given.ys) - given.target))'
+cross_check = '''
+let a = (given.ys[2] - 2 * given.ys[1] + given.ys[0]) / 2
+let b = given.ys[1] - given.ys[0] - 3 * a
+max(solve(P(a, b, given.ys[0] - a - b - given.target)))
+'''
+trap = 'min(solve(nthTerm(given.ys) - given.target))'
+text = { en = 'The height in meters at times 1, 2, 3 and 4 seconds is {given.ys}. Fit a quadratic model to the data and find the later time when the height is {given.target} meters.' }
+work = { en = 'Fit a quadratic function to the data, set it equal to the target height, and solve.' }
+hints = { en = ['Check the second differences of the heights: they are constant.', 'The quadratic model is h(t) = \(-t^{ 2 }\) + 8t.', 'Set \(-t^{ 2 }\) + 8t = 7 and solve for the later time.'] }
+solution = { en = ['The quadratic model is h(t) = \(-t^{ 2 }\) + 8t.', 'The later time when the height is {given.target} meters is {}.'] }
+
+# Find a later time that is outside the data.
+[[problem]]
+id = "quad-target"
+level = "practice"
+form = "missing"
+answer = "5"
+given = { ys = [20, 26, 28, 26], target = 20 }
+check = 'max(solve(nthTerm(given.ys) - given.target))'
+cross_check = '''
+let a = (given.ys[2] - 2 * given.ys[1] + given.ys[0]) / 2
+let b = given.ys[1] - given.ys[0] - 3 * a
+max(solve(P(a, b, given.ys[0] - a - b - given.target)))
+'''
+trap = 'min(solve(nthTerm(given.ys) - given.target))'
+text = { en = 'The height of a ball in meters at times 1, 2, 3 and 4 seconds is {given.ys}. Fit a quadratic model and find the later time when the model gives a height of {given.target} meters. Fill in the blank, in seconds: \(\square\).' }
+work = { en = 'Fit the quadratic model, set it equal to the target height, and solve for the later time.' }
+hints = { en = ['The first differences are 6, 2 and -2, so the second differences are all -4.', 'The model is h(t) = \(-2t^{ 2 }\) + 12t + 10.', 'Set the model equal to 20 and move every term to one side.'] }
+solution = { en = ['Solving \(-2t^{ 2 }\) + 12t + 10 = {given.target} gives t = 1 and t = 5.', 'The later time is {}.'] }
+
+# Find the solution a student left out.
+[[problem]]
+id = "quad-mistake"
+level = "stretch"
+form = "mistake"
+answer = "7"
+given = { ys = [9, 16, 21, 24], target = 21 }
+check = 'max(solve(nthTerm(given.ys) - given.target))'
+cross_check = '''
+let a = (given.ys[2] - 2 * given.ys[1] + given.ys[0]) / 2
+let b = given.ys[1] - given.ys[0] - 3 * a
+max(solve(P(a, b, given.ys[0] - a - b - given.target)))
+'''
+trap = 'min(solve(nthTerm(given.ys) - given.target))'
+text = { en = 'The height of a ball in meters at times 1, 2, 3 and 4 seconds is {given.ys}. A student fits a quadratic model and says the height is {given.target} meters only at 3 seconds. That is a mistake. Find the later time when the model gives {given.target} meters.' }
+work = { en = 'Fit the quadratic model, set it equal to the target height, and find every solution.' }
+hints = { en = ['At 4 seconds the ball is still rising. What does it do later?', 'The model is h(t) = \(-t^{ 2 }\) + 10t.', 'Solve \(-t^{ 2 }\) + 10t - 21 = 0. It has two solutions.'] }
+solution = { en = ['The equation \(-t^{ 2 }\) + 10t - 21 = 0 has the solutions 3 and 7.', 'The later time when the height is {given.target} meters is {}.'] }
+
+# A reader judges the meaning of the vertex and the y-intercept.
+[[problem]]
+id = "quad-vertex-context"
+level = "stretch"
+form = "direct"
+open = true
+given = { ys = [21, 29, 29, 21] }
+check = '''
+let q = nthTerm(given.ys)
+keep("vx", q.vertex().x)
+keep("vy", q.vertex().y)
+'''
+text = { en = 'A drone altitude in meters at seconds 1, 2, 3 and 4 is {given.ys}. Fit a quadratic model and interpret its vertex and y-intercept in context.' }
+work = { en = 'Fit the quadratic, find the vertex and y-intercept, and explain what each means for the drone.' }
+hints = { en = ['The vertex of a downward-opening quadratic gives the maximum altitude.', 'The model is h(t) = \(-4t^{ 2 }\) + 20t + 5.', 'The vertex is at ({kept.vx}, {kept.vy}) and the y-intercept is 5.'] }
+look_for = { en = ['Fits the quadratic model h(t) = \(-4t^{ 2 }\) + 20t + 5.', 'Interprets the vertex at about ({kept.vx}, {kept.vy}) as the maximum altitude in meters reached at that time.', 'Interprets the y-intercept as the altitude the model gives at time 0, and notes that time 0 is before the first measurement, so the drone may not have been there.'] }
+
+# A reader judges a fitted curve and a prediction.
+[[problem]]
+id = "quad-graph"
+level = "stretch"
+form = "cases"
+open = true
+given = { ys = [2, 5, 10, 17] }
+figure = { plane = [[0, 6], [0, 30]], step = [1, 5], points = [[1, 2], [2, 5], [3, 10], [4, 17]], axes = ["day", "height"] }
+check = 'keep("at5", nthTerm(given.ys).at(5))'
+text = { en = 'The scatter plot shows heights {given.ys} at days 1, 2, 3 and 4. Fit a quadratic model, draw its curve on the plot, and predict the height at day 5.' }
+work = { en = 'Fit the quadratic curve, sketch it through the points, and extend it to day 5.' }
+hints = { en = ['The second differences are constant, so a quadratic fits.', 'The model is h(d) = \(d^{ 2 }\) + 1.', 'At day 5, the predicted height is {kept.at5}.'] }
+look_for = { en = ['Fits a quadratic model to the four points.', 'Draws a smooth upward-opening curve through the plotted points.', 'Predicts a height of {kept.at5} at day 5.'] }
+
+# A reader judges a prediction outside the data.
+[[problem]]
+id = "quad-extrapolate"
+level = "challenge"
+form = "cases"
+open = true
+given = { ys = [7, 12, 15, 16], x = 6 }
+check = 'keep("pred", nthTerm(given.ys).at(given.x))'
+text = { en = 'A ball height in meters at seconds 1, 2, 3 and 4 is {given.ys}. Fit a quadratic model, predict the height at second {given.x}, and explain whether extrapolating that far is reasonable.' }
+work = { en = 'Fit the quadratic, evaluate it at the given time, and discuss extrapolation.' }
+hints = { en = ['The model is h(t) = \(-t^{ 2 }\) + 8t.', 'Substitute t = 6 into the model.', 'The prediction is {kept.pred}, but second 6 is beyond the observed seconds 1 through 4.'] }
+look_for = { en = ['Fits the quadratic model h(t) = \(-t^{ 2 }\) + 8t.', 'Predicts a height of {kept.pred} at second {given.x}.', 'Explains that second {given.x} is beyond the observed data, so the extrapolation may be unreliable.'] }

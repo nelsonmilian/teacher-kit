@@ -35,13 +35,64 @@
     var page = typeof link === "string" ? "" : ", p. " + link[1];
     return '<a class="cite" href="' + esc(href(link)) + '" target="_blank" rel="noopener">' + esc(words || "Official text") + page + "</a>";
   }
-  // Hash names may only use letters, digits and hyphens, so MA.6.AR.3 is written MA-6-AR-3. A framework after the
-  // first is named by its place: #f2-C12.
-  function toHash(standard) { return (ALL.indexOf(D) ? "f" + ALL.indexOf(D) + "-" : "") + standard.replace(/\./g, "-"); }
-  function fromHash(hash) {
-    var named = /^f(\d+)-(.*)$/.exec(hash), key = named ? named[2] : hash;
-    if (named && ALL[Number(named[1])]) { pick(Number(named[1])); }
-    return key.replace(/-/g, ".");
+  // Stable lossless bookmarks: #<framework-id>/<cluster-or-first-member-key> (and #connections/<id>[/<key>]).
+  // Positional #fN-... hashes and missing/ambiguous targets stay safely closed.
+  function cardKey(s) { return (D.details[s] && D.details[s].key) || s; }
+  function encodeSeg(text) { return encodeURIComponent(String(text)); }
+  function decodeSeg(text) {
+    try { return decodeURIComponent(text); } catch (e) { return null; }
+  }
+  function toHash(standard) { return encodeSeg(D.id) + "/" + encodeSeg(cardKey(standard)); }
+  function findInFramework(fw, target) {
+    if (!fw || !target) { return ""; }
+    var byKey = Object.keys(fw.standards).filter(function (s) {
+      return ((fw.details[s] && fw.details[s].key) || s) === target;
+    });
+    if (byKey.length === 1) { return byKey[0]; }
+    if (byKey.length > 1) { return ""; }
+    if (fw.standards[target] && fw.details[target] && fw.details[target].authored) { return target; }
+    var byMember = {};
+    (fw.benchmarks || []).forEach(function (b) { if (b.code === target) { byMember[b.standard] = true; } });
+    var members = Object.keys(byMember);
+    return members.length === 1 ? members[0] : "";
+  }
+  function frameworkIndex(id) {
+    for (var i = 0; i < ALL.length; i++) { if (ALL[i].id === id) { return i; } }
+    return -1;
+  }
+  function parseHash(raw) {
+    var fallback = { at: 0, view: "cards", open: null, chosen: null };
+    var hash = (raw || "").replace(/^#/, "");
+    if (!hash) { return fallback; }
+    if (hash === "connections") {
+      var linked = ALL.findIndex(function (fw) { return !!fw.links; });
+      var at = linked >= 0 ? linked : 0;
+      return { at: at, view: ALL[at].links ? "connections" : "cards", open: null, chosen: null };
+    }
+    if (hash.indexOf("connections/") === 0) {
+      var cparts = hash.slice("connections/".length).split("/");
+      if (cparts.length < 1 || cparts.length > 2) { return fallback; }
+      var cfw = decodeSeg(cparts[0]);
+      var cat = cfw ? frameworkIndex(cfw) : -1;
+      if (cat < 0) { return fallback; }
+      var chosen = null;
+      if (cparts.length === 2) {
+        var ckey = decodeSeg(cparts[1]);
+        var cstd = ckey ? findInFramework(ALL[cat], ckey) : "";
+        if (ALL[cat].links && cstd) { chosen = cstd; }
+      }
+      return { at: cat, view: ALL[cat].links ? "connections" : "cards", open: null, chosen: chosen };
+    }
+    if (hash.indexOf("/") >= 0) {
+      var parts = hash.split("/");
+      if (parts.length !== 2) { return fallback; }
+      var fwId = decodeSeg(parts[0]), key = decodeSeg(parts[1]);
+      var idx = fwId ? frameworkIndex(fwId) : -1;
+      if (idx < 0) { return fallback; }
+      var std = key ? findInFramework(ALL[idx], key) : "";
+      return { at: idx, view: "cards", open: std || null, chosen: null };
+    }
+    return fallback;
   }
   function shortCode(s) {
     var code = D.details[s].code;
@@ -116,7 +167,7 @@
     });
     var nodes = Object.keys(pos).map(function (std) {
       var p = pos[std];
-      return '<g class="pn' + (std === s ? " sel" : "") + '" data-node="' + std + '" tabindex="0" role="button" style="--strand:' + strandColor(strandOf(std)) +
+      return '<g class="pn' + (std === s ? " sel" : "") + '" data-node="' + esc(std) + '" tabindex="0" role="button" style="--strand:' + strandColor(strandOf(std)) +
         '" aria-label="' + esc(std + ", " + D.standards[std]) + '"><rect x="' + p.x + '" y="' + p.y + '" width="' + NW + '" height="' + NH + '" rx="8"/>' +
         '<text class="pc" x="' + (p.x + 9) + '" y="' + (p.y + 18) + '">' + esc(shortCode(std)) + "</text>" +
         '<text class="pt" x="' + (p.x + 9) + '" y="' + (p.y + 35) + '">' + esc(clip(D.standards[std], 21)) + "</text></g>";
@@ -128,7 +179,7 @@
     function list(title, items, side) {
       if (!items.length) { return ""; }
       return '<p class="pl"><b>' + title + ":</b> " + items.map(function (l) {
-        return '<button type="button" class="pl-std" data-std="' + l[side] + '">' + esc(shortCode(l[side])) + " " + esc(D.standards[l[side]]) + "</button>";
+        return '<button type="button" class="pl-std" data-std="' + esc(l[side]) + '">' + esc(shortCode(l[side])) + " " + esc(D.standards[l[side]]) + "</button>";
       }).join(" ") + "</p>";
     }
     return '<section class="pathway"><h3>How it connects</h3><figure><div class="pw-scroll">' + svg + "</div>" +
@@ -275,7 +326,7 @@
       if (s === c) { cls += " sel"; } else if (up[s]) { cls += " up"; } else if (down[s]) { cls += " down"; }
       if (c && s !== c && ((BEFORE[c] || []).some(function (l) { return l[0] === s; }) || (AFTER[c] || []).some(function (l) { return l[1] === s; }))) { cls += " next"; }
       if (dimming && !passes(s)) { cls += " dim"; } else { shown++; }
-      parts.push('<g class="' + cls + '" data-gnode="' + s + '" tabindex="0" role="button" style="--strand:' + strandColor(strandOf(s)) + '" aria-label="' +
+      parts.push('<g class="' + cls + '" data-gnode="' + esc(s) + '" tabindex="0" role="button" style="--strand:' + strandColor(strandOf(s)) + '" aria-label="' +
         esc(s + ", " + D.standards[s]) + '"><rect x="' + p.x + '" y="' + p.y + '" width="' + NW + '" height="' + NH + '" rx="6"/>' +
         '<text class="gc" x="' + (p.x + 7) + '" y="' + (p.y + 14) + '">' + esc(shortCode(s)) + "</text>" +
         '<text class="gt" x="' + (p.x + 7) + '" y="' + (p.y + 27) + '">' + esc(clip(D.standards[s], 19)) + "</text></g>");
@@ -286,7 +337,7 @@
       var rests = nUp ? "rests on " + plural(nUp, "standard") + spanOf(up) : "is a starting point: the guides list nothing before it";
       var opens = nDown ? "opens up " + nDown + spanOf(down) : "the guides list nothing after it";
       bar = '<p><b>' + esc(shortCode(c)) + " " + esc(D.standards[c]) + "</b> " + rests + ", and " + opens + ". Its direct links are drawn strongest.</p>" +
-        '<button type="button" class="copy" data-std="' + c + '">Open ' + esc(shortCode(c)) + '</button><button type="button" class="copy plain" data-clear="1">Clear</button>';
+        '<button type="button" class="copy" data-std="' + esc(c) + '">Open ' + esc(shortCode(c)) + '</button><button type="button" class="copy plain" data-clear="1">Clear</button>';
     } else {
       bar = "<p>Choose a standard to light up everything it rests on, back to the first grade, and everything it opens up. Choose it again to open it.</p>";
     }
@@ -300,7 +351,9 @@
   }
   // Scroll the map sideways so the chosen standard is in the middle; the page itself does not move.
   function reveal(s) {
-    var node = document.querySelector('[data-gnode="' + s + '"]'), box = document.querySelector(".graph-scroll");
+    var node = Array.prototype.find.call(document.querySelectorAll("[data-gnode]"), function (el) {
+      return el.getAttribute("data-gnode") === s;
+    }), box = document.querySelector(".graph-scroll");
     if (node && box && node.getBBox) {
       var b = node.getBBox();
       box.scrollLeft = Math.max(0, b.x + b.width / 2 - box.clientWidth / 2);
@@ -318,7 +371,9 @@
   }
   function where() {
     if (state.open) { return "#" + toHash(state.open); }
-    if (state.view === "connections") { return "#connections" + (state.chosen ? "-" + toHash(state.chosen) : ""); }
+    if (state.view === "connections") {
+      return "#connections/" + encodeSeg(D.id) + (state.chosen ? "/" + encodeSeg(cardKey(state.chosen)) : "");
+    }
     return location.pathname + location.search;
   }
   function remember() { try { history.replaceState(null, "", where()); } catch (e) { /* not allowed here */ } }
@@ -395,10 +450,13 @@
       (mapped ? ' Lesson ideas come from <a href="https://github.com/withmarbleapp/os-taxonomy" target="_blank" rel="noopener">' +
         "Marble's os-taxonomy</a> (CC BY-SA 4.0), matched to " + mapped + " of the " + D.noun + "s. They were written by AI models and are " +
         "suggestions, not findings about any student." : "") + "</p>"];
-    // The practices of every level, and a level's own where the framework gives each level its practices.
+    // The practices of every level, and a level's own where the framework gives levels their own practices.
     var every = (D.practices || []).filter(function (p) { return !p.grade; }),
         own = (D.practices || []).filter(function (p) { return p.grade && p.grade === state.grade; }),
-        levels = (D.practices || []).some(function (p) { return p.grade; });
+        levelGrades = {};
+    (D.practices || []).forEach(function (p) { if (p.grade) { levelGrades[p.grade] = true; } });
+    var hasLevelPractices = Object.keys(levelGrades).length > 0,
+        allLevelsHavePractices = hasLevelPractices && D.grades.every(function (g) { return !!levelGrades[g]; });
     function listed(practices) {
       return practices.map(function (p) {
         return '<a href="' + esc(href(p.link)) + '" target="_blank" rel="noopener">' + esc(p.code) + "</a>" + (p.words ? " " + esc(p.words) : "");
@@ -407,8 +465,9 @@
     if (every.length) { parts.push("<p>Its practices, which a lesson cites beside a standard: " + listed(every) + "</p>"); }
     if (own.length) {
       parts.push('<p class="map-practices">The practices of ' + esc(contentName(state.grade)) + ", which a lesson cites beside a standard: " + listed(own) + "</p>");
-    } else if (levels) {
-      parts.push("<p>Each of its levels has its own practices, which a lesson cites beside a standard: choose a level to see them.</p>");
+    } else if (hasLevelPractices && state.grade === "all") {
+      parts.push("<p>" + (allLevelsHavePractices ? "Each of its levels has its own practices" : "Some levels have their own practices") +
+        ", which a lesson cites beside a standard: choose a level to see them.</p>");
     }
     if (Object.keys(D.access || {}).length) {
       parts.push("<p>A " + D.noun + "'s access points, for students taught on alternate standards, link to their page in their document.</p>");
@@ -468,11 +527,11 @@
     var t = event.target.closest("button");
     if (!t) { return; }
     if (t.id === "map-close") { close(); return; }
-    if (t.dataset.view) { state.view = t.dataset.view; drawView(); remember(); return; }
-    if (t.dataset.clear) { state.chosen = null; drawGraph(); remember(); return; }
-    if (t.dataset.grade) { state.grade = t.dataset.grade; state.strand = "all"; drawFilters(); drawView(); drawFoot(); return; }
-    if (t.dataset.strand) { state.strand = t.dataset.strand; drawFilters(); drawView(); return; }
-    if (t.dataset.std) { open(t.dataset.std); $("map-detail").scrollTop = 0; return; }
+    if (t.dataset.view !== undefined) { state.view = t.dataset.view; drawView(); remember(); return; }
+    if (t.dataset.clear !== undefined) { state.chosen = null; drawGraph(); remember(); return; }
+    if (t.dataset.grade !== undefined) { state.grade = t.dataset.grade; state.strand = "all"; drawFilters(); drawView(); drawFoot(); return; }
+    if (t.dataset.strand !== undefined) { state.strand = t.dataset.strand; drawFilters(); drawView(); return; }
+    if (t.dataset.std !== undefined) { open(t.dataset.std); $("map-detail").scrollTop = 0; return; }
     if (t.dataset.copy !== undefined) {
       var parts = t.dataset.copy.split("|"), b = D.benchmarks.find(function (x) { return x.code === parts[0]; });
       var gap = parts[1] ? D.topics[parts[1]].mistakes[Number(parts[2])].pattern.replace(/[.\s]+$/, "") : "";
@@ -493,18 +552,18 @@
     if (e.target.id === "map-lang") { state.lang = e.target.value; }
   });
 
-  // The address can ask for a standard (#MA-6-AR-3, or #f2-C12 in the third framework), the connections
-  // (#connections) or a chain (#connections-MA-6-AR-3).
-  pick(0);
-  var hash = (location.hash || "").replace(/^#/, "");
-  if (hash.indexOf("connections") === 0) {
-    state.view = "connections";
-    var picked = fromHash(hash.slice("connections-".length));
-    if (D.standards[picked]) { state.chosen = picked; }
+  // The address can ask for a standard (#<framework-id>/<key>), the connections
+  // (#connections or #connections/<framework-id>) or a chain (#connections/<framework-id>/<key>).
+  function applyHash() {
+    var target = parseHash(location.hash);
+    pick(target.at);
+    state.view = target.view;
+    state.chosen = target.chosen;
+    state.open = target.open;
+    drawFilters(); drawView(); drawFoot(); drawPanel();
+    if (state.view === "connections" && state.chosen) { reveal(state.chosen); }
   }
-  var asked = hash.indexOf("connections") === 0 ? "" : fromHash(hash);
-  drawFilters(); drawView(); drawFoot();
-  if (state.view === "connections" && state.chosen) { reveal(state.chosen); }
-  if (D.standards[asked]) { state.open = asked; drawPanel(); }
+  window.addEventListener("hashchange", applyHash);
+  applyHash();
   document.documentElement.dataset.map = "ready";
 })();

@@ -71,7 +71,7 @@ solution = { en = ["12 · 3.785 = 45.42.", "The tank holds {} liters."] }
 [[problem]]
 id = "exchange"
 level = "practice"
-form = "compare"
+form = "direct"
 answer = "€230"
 given = { dollars = 250, rate = "0.92" }
 check = 'proportion(1, given.rate, given.dollars)'
@@ -87,7 +87,8 @@ id = "why-squared"
 level = "challenge"
 form = "always"
 open = true
+check = 'keep("area", 2.54 * 2.54, "decimal")'
 text = { en = 'One inch is 2.54 centimeters. Explain, with a drawing or numbers, why 1 square inch is not 2.54 square centimeters. Then say how many square centimeters are in 1 square inch, and why a conversion between systems is only approximate when the factor is rounded.' }
 work = { en = "Draw a square 1 inch on a side and mark its sides in centimeters." }
 hints = { en = ["What are the side lengths of a square inch, in centimeters?", "Area is length times width.", "Is 2.54 the exact value for every unit, or a rounded one?"] }
-look_for = { en = ["Shows a square inch with both sides 2.54 centimeters, so its area is 2.54 times 2.54 square centimeters.", "States the area of a square inch in square centimeters as 2.54 times 2.54, or as that product worked out.", "Says a factor that is rounded gives an approximate answer, and that the rounding place must be stated."] }
+look_for = { en = ["Shows a square inch with both sides 2.54 centimeters, in a drawing or with numbers.", "Gives its area as 2.54 times 2.54 square centimeters, which is {kept.area}, and not 2.54.", "Says that a rounded factor gives an answer that is close and not exact."] }

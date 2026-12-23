@@ -645,6 +645,15 @@ pub fn modes(data: &[Rational]) -> Result<Vec<Rational>, MathError> {
 
 /// Exact `(Q1, median, Q3, IQR)` using exclusive-median split (standard K–12 / Florida B.E.S.T.).
 pub fn quartiles(data: &[Rational]) -> Result<(Rational, Rational, Rational, Rational), MathError> {
+    quartiles_with_mode(data, false)
+}
+
+/// Exact `(Q1, median, Q3, IQR)` supporting both exclusive (`inclusive = false`) and inclusive
+/// (`inclusive = true`) quartile conventions, certified by `school::stats::check_quartiles`.
+pub fn quartiles_with_mode(
+    data: &[Rational],
+    inclusive: bool,
+) -> Result<(Rational, Rational, Rational, Rational), MathError> {
     if data.len() < 2 {
         return Err(MathError::DomainError(
             "quartiles require at least 2 values".into(),
@@ -653,18 +662,354 @@ pub fn quartiles(data: &[Rational]) -> Result<(Rational, Rational, Rational, Rat
     let mut sorted = data.to_vec();
     sorted.sort();
     let n = sorted.len();
-    let mid = n / 2;
-    let lower = &sorted[..mid];
-    let upper = if n % 2 == 0 {
-        &sorted[mid..]
-    } else {
-        &sorted[mid + 1..]
-    };
+    let half = if inclusive { n - n / 2 } else { n / 2 };
+    let lower = &sorted[..half];
+    let upper = &sorted[n - half..];
     let q1 = median(lower)?;
     let q2 = median(&sorted)?;
     let q3 = median(upper)?;
     let iqr = q3.clone() - q1.clone();
+    let ss: Vec<_> = sorted.iter().map(Rational::to_ratio).collect();
+    crate::certified!(
+        crate::school::stats::check_quartiles(
+            &ss,
+            inclusive,
+            &q1.to_ratio(),
+            &q2.to_ratio(),
+            &q3.to_ratio(),
+            &iqr.to_ratio(),
+        ),
+        "quartiles failed proved check"
+    );
     Ok((q1, q2, q3, iqr))
+}
+
+/// Exact mean absolute deviation `mean(|x_i - mean(data)|)`, certified by `school::stats::check_mad`.
+pub fn mad(data: &[Rational]) -> Result<Rational, MathError> {
+    if data.is_empty() {
+        return Err(MathError::DomainError("mad requires at least 1 value".into()));
+    }
+    let avg = mean(data)?;
+    let mut total = Rational::zero();
+    for x in data {
+        total = total + (x.clone() - avg.clone()).abs();
+    }
+    let out = total.checked_div(&Rational::from_i64(data.len() as i64))?;
+    let ds: Vec<_> = data.iter().map(Rational::to_ratio).collect();
+    crate::certified!(
+        crate::school::stats::check_mad(&ds, &avg.to_ratio(), &out.to_ratio()),
+        "mad failed proved check"
+    );
+    Ok(out)
+}
+
+/// Deterministic portable SplitMix64 generator for reproducible K-8 sampling and simulation
+/// (produces bit-identical sequences on native 64-bit targets and wasm32).
+fn splitmix64_next(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9e3779b97f4a7c15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+    z ^ (z >> 31)
+}
+
+/// Unbiased uniform index in `0..bound` using rejection sampling on SplitMix64.
+fn uniform_below(state: &mut u64, bound: u64) -> u64 {
+    let threshold = bound.wrapping_neg() % bound;
+    loop {
+        let r = splitmix64_next(state);
+        if r >= threshold {
+            return r % bound;
+        }
+    }
+}
+
+/// Deterministic seeded sampling of `count` indices from `0..pool_len` (`1..=10_000`).
+/// When `replace` is false, draws without replacement via partial Fisher-Yates shuffle.
+/// When `replace` is true, draws independently with replacement.
+pub fn sample_indices(
+    pool_len: usize,
+    count: usize,
+    seed: u64,
+    replace: bool,
+) -> Result<Vec<usize>, MathError> {
+    if pool_len == 0 || pool_len > 10_000 {
+        return Err(MathError::DomainError(
+            "sampling requires a nonempty pool of at most 10000 items".into(),
+        ));
+    }
+    if count == 0 || count > 10_000 {
+        return Err(MathError::DomainError(
+            "sampling requires between 1 and 10000 draws".into(),
+        ));
+    }
+    if !replace && count > pool_len {
+        return Err(MathError::DomainError(format!(
+            "cannot sample {count} items without replacement from a pool of {pool_len}"
+        )));
+    }
+    let mut state = seed;
+    if replace {
+        let mut out = Vec::with_capacity(count);
+        for _ in 0..count {
+            out.push(uniform_below(&mut state, pool_len as u64) as usize);
+        }
+        return Ok(out);
+    }
+    let mut pool: Vec<usize> = (0..pool_len).collect();
+    for i in 0..count {
+        let offset = uniform_below(&mut state, (pool_len - i) as u64) as usize;
+        pool.swap(i, i + offset);
+    }
+    pool.truncate(count);
+    Ok(pool)
+}
+
+/// Exact simple interest `(interest, amount)` where `interest = principal * rate * time`
+/// and `amount = principal + interest`, certified by `school::series::check_simple_interest`.
+pub fn simple_interest(
+    principal: &Rational,
+    rate: &Rational,
+    time: &Rational,
+) -> Result<(Rational, Rational), MathError> {
+    if principal.is_negative() || rate.is_negative() || time.is_negative() {
+        return Err(MathError::DomainError(
+            "simple_interest requires non-negative principal, rate, and time".into(),
+        ));
+    }
+    let interest = principal.clone() * rate.clone() * time.clone();
+    let amount = principal.clone() + interest.clone();
+    crate::certified!(
+        crate::school::series::check_simple_interest(
+            &principal.to_ratio(),
+            &rate.to_ratio(),
+            &time.to_ratio(),
+            &interest.to_ratio(),
+            &amount.to_ratio(),
+        ),
+        "simple_interest failed proved check"
+    );
+    Ok((interest, amount))
+}
+
+/// Exact compound interest `(interest, amount)` where `amount = principal * (1 + rate / compounds_per_year)^periods`
+/// (`principal >= 0`, `compounds_per_year >= 1`, `1 + rate / compounds_per_year > 0`, `periods <= 256`),
+/// certified by `school::series::check_compound_interest`.
+pub fn compound_interest(
+    principal: &Rational,
+    rate: &Rational,
+    compounds_per_year: u32,
+    periods: u32,
+) -> Result<(Rational, Rational), MathError> {
+    if principal.is_negative() {
+        return Err(MathError::DomainError(
+            "compound_interest requires non-negative principal".into(),
+        ));
+    }
+    if compounds_per_year == 0 {
+        return Err(MathError::DomainError(
+            "compound_interest requires compounds_per_year >= 1".into(),
+        ));
+    }
+    if periods > 256 {
+        return Err(MathError::Overflow(
+            "compound_interest periods exceed 256".into(),
+        ));
+    }
+    let per_period_rate = rate.checked_div(&Rational::from_i64(i64::from(compounds_per_year)))?;
+    let factor = Rational::one() + per_period_rate;
+    if factor <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "compound_interest growth factor (1 + rate/n) must be positive".into(),
+        ));
+    }
+    let growth = factor.pow_i32(periods as i32)?;
+    let amount = principal.clone() * growth;
+    let interest = amount.clone() - principal.clone();
+    crate::certified!(
+        crate::school::series::check_compound_interest(
+            &principal.to_ratio(),
+            &factor.to_ratio(),
+            periods,
+            &amount.to_ratio(),
+        ),
+        "compound_interest failed proved check"
+    );
+    Ok((interest, amount))
+}
+
+/// Exact check-register running balance starting from `opening` with signed `transactions`
+/// (deposits positive, withdrawals negative). Every step uses certified Rational addition.
+pub fn register_balance(opening: &Rational, transactions: &[Rational]) -> Result<Rational, MathError> {
+    if transactions.len() > 10_000 {
+        return Err(MathError::DomainError(
+            "register_balance supports at most 10000 transactions".into(),
+        ));
+    }
+    let mut balance = opening.clone();
+    for tx in transactions {
+        balance = balance + tx.clone();
+    }
+    Ok(balance)
+}
+
+/// Exact two-way contingency table of nonnegative integer counts with proved totals and frequencies.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TwoWayTable {
+    pub rows: Vec<Vec<u128>>,
+    pub row_totals: Vec<u128>,
+    pub col_totals: Vec<u128>,
+    pub grand_total: u128,
+}
+
+impl TwoWayTable {
+    pub fn new(rows: Vec<Vec<u128>>) -> Result<Self, MathError> {
+        if rows.is_empty() || rows.len() > 64 {
+            return Err(MathError::DomainError(
+                "TwoWay table requires 1 to 64 rows".into(),
+            ));
+        }
+        let ncols = rows[0].len();
+        if ncols == 0 || ncols > 64 {
+            return Err(MathError::DomainError(
+                "TwoWay table requires 1 to 64 columns".into(),
+            ));
+        }
+        let mut row_totals = Vec::with_capacity(rows.len());
+        let mut col_totals = vec![0u128; ncols];
+        for row in &rows {
+            if row.len() != ncols {
+                return Err(MathError::DomainError(
+                    "TwoWay table rows must all have the same length".into(),
+                ));
+            }
+            let rtot = count_groups(row)?;
+            row_totals.push(rtot);
+            for (c, &val) in row.iter().enumerate() {
+                col_totals[c] = col_totals[c]
+                    .checked_add(val)
+                    .ok_or_else(|| MathError::Overflow("TwoWay column total overflow".into()))?;
+            }
+        }
+        for c in 0..ncols {
+            let col_slice: Vec<u128> = rows.iter().map(|r| r[c]).collect();
+            let check_ctot = count_groups(&col_slice)?;
+            if check_ctot != col_totals[c] {
+                return Err(MathError::DomainError("TwoWay column sum mismatch".into()));
+            }
+        }
+        let grand_total = count_groups(&row_totals)?;
+        let col_grand = count_groups(&col_totals)?;
+        if grand_total == 0 || grand_total != col_grand {
+            return Err(MathError::DomainError(
+                "TwoWay table must have a positive grand total".into(),
+            ));
+        }
+        Ok(Self {
+            rows,
+            row_totals,
+            col_totals,
+            grand_total,
+        })
+    }
+
+    /// Joint, row-conditional, and column-conditional relative frequencies for `(r, c)`,
+    /// certified by `school::stats::check_two_way_cell`.
+    pub fn cell_freqs(&self, r: usize, c: usize) -> Result<(Rational, Rational, Rational), MathError> {
+        if r >= self.rows.len() || c >= self.col_totals.len() {
+            return Err(MathError::DomainError(
+                "TwoWay cell index out of bounds".into(),
+            ));
+        }
+        let cell = self.rows[r][c];
+        let row_tot = self.row_totals[r];
+        let col_tot = self.col_totals[c];
+        if row_tot == 0 {
+            return Err(MathError::DivisionByZero);
+        }
+        if col_tot == 0 {
+            return Err(MathError::DivisionByZero);
+        }
+        let joint = Rational::new(BigInt::from(cell), BigInt::from(self.grand_total))?;
+        let row_cond = Rational::new(BigInt::from(cell), BigInt::from(row_tot))?;
+        let col_cond = Rational::new(BigInt::from(cell), BigInt::from(col_tot))?;
+        crate::certified!(
+            crate::school::stats::check_two_way_cell(
+                cell,
+                row_tot,
+                col_tot,
+                self.grand_total,
+                &joint.to_ratio(),
+                &row_cond.to_ratio(),
+                &col_cond.to_ratio(),
+            ),
+            "TwoWay cell_freqs failed proved check_two_way_cell check"
+        );
+        Ok((joint, row_cond, col_cond))
+    }
+
+    pub fn joint(&self, r: usize, c: usize) -> Result<Rational, MathError> {
+        if r >= self.rows.len() || c >= self.col_totals.len() {
+            return Err(MathError::DomainError("TwoWay cell index out of bounds".into()));
+        }
+        if self.row_totals[r] > 0 && self.col_totals[c] > 0 {
+            Ok(self.cell_freqs(r, c)?.0)
+        } else {
+            relative_freq(self.rows[r][c] as u64, self.grand_total as u64)
+        }
+    }
+
+    pub fn row_cond(&self, r: usize, c: usize) -> Result<Rational, MathError> {
+        if r >= self.rows.len() || c >= self.col_totals.len() {
+            return Err(MathError::DomainError("TwoWay cell index out of bounds".into()));
+        }
+        if self.row_totals[r] == 0 {
+            return Err(MathError::DivisionByZero);
+        }
+        if self.col_totals[c] > 0 {
+            Ok(self.cell_freqs(r, c)?.1)
+        } else {
+            relative_freq(self.rows[r][c] as u64, self.row_totals[r] as u64)
+        }
+    }
+
+    pub fn col_cond(&self, r: usize, c: usize) -> Result<Rational, MathError> {
+        if r >= self.rows.len() || c >= self.col_totals.len() {
+            return Err(MathError::DomainError("TwoWay cell index out of bounds".into()));
+        }
+        if self.col_totals[c] == 0 {
+            return Err(MathError::DivisionByZero);
+        }
+        if self.row_totals[r] > 0 {
+            Ok(self.cell_freqs(r, c)?.2)
+        } else {
+            relative_freq(self.rows[r][c] as u64, self.col_totals[c] as u64)
+        }
+    }
+
+    pub fn row_marginal(&self, r: usize) -> Result<Rational, MathError> {
+        if r >= self.row_totals.len() {
+            return Err(MathError::DomainError("TwoWay row index out of bounds".into()));
+        }
+        let out = Rational::new(BigInt::from(self.row_totals[r]), BigInt::from(self.grand_total))?;
+        crate::certified!(
+            crate::school::stats::check_relative_freq(self.row_totals[r], self.grand_total, &out.to_ratio()),
+            "TwoWay row_marginal failed proved check"
+        );
+        Ok(out)
+    }
+
+    pub fn col_marginal(&self, c: usize) -> Result<Rational, MathError> {
+        if c >= self.col_totals.len() {
+            return Err(MathError::DomainError("TwoWay column index out of bounds".into()));
+        }
+        let out = Rational::new(BigInt::from(self.col_totals[c]), BigInt::from(self.grand_total))?;
+        crate::certified!(
+            crate::school::stats::check_relative_freq(self.col_totals[c], self.grand_total, &out.to_ratio()),
+            "TwoWay col_marginal failed proved check"
+        );
+        Ok(out)
+    }
 }
 
 pub fn variance(data: &[Rational], sample: bool) -> Result<Rational, MathError> {

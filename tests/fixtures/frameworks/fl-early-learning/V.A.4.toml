@@ -1,0 +1,56 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.A.4"]
+
+[title]
+en = "The last number tells how many"
+
+[[problem]]
+id = "count-and-say"
+level = "practice"
+form = "direct"
+open = true
+figure = { objects = 7, as = "fish", row = 5 }
+[problem.text]
+en = "Count the fish. Tell how many there are."
+[problem.work]
+en = "Ask the child to count the fish, then say the total again without recounting."
+[problem.hints]
+en = ["Touch each fish as you count.", "The last number you say tells how many.", "Say the last number again."]
+[problem.look_for]
+en = ["Counts the fish one by one to seven.", "Says there are seven fish after counting."]
+
+[[problem]]
+id = "count-groups"
+level = "practice"
+form = "cases"
+open = true
+figure = { objects = [6, 9], as = ["ball", "ball"] }
+[problem.text]
+en = "Count each group. Tell how many balls are in each group."
+[problem.work]
+en = "Ask the child to count each group and say how many without counting again."
+[problem.hints]
+en = ["Count one group at a time.", "The last number you say is the total.", "Say the total for each group."]
+[problem.look_for]
+en = ["Counts each group one-to-one.", "Says six and nine for the two groups."]
+
+[[problem]]
+id = "child-recounts"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { objects = 8, as = "car", row = 4 }
+[problem.text]
+en = "A child counts 8 cars and then says there are 9. Tell how many cars there are."
+[problem.work]
+en = "Ask the child to count the cars and say the total, then explain the mistake."
+[problem.hints]
+en = ["Count each car once.", "The last number you say is how many.", "You do not add one after the last car."]
+[problem.look_for]
+en = ["Says there are eight cars.", "Explains that the last number counted is the total."]

@@ -1,0 +1,69 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.NSO.3.6"]
+
+[title]
+en = "Multiplying a vector by a scalar"
+
+[[problem]]
+id = "scale-positive"
+level = "practice"
+form = "direct"
+answer = "<6, 8>"
+show_as = "math"
+check = 'Vector(3, 4).times(2)'
+cross_check = 'Vector(3 * 2, 4 * 2)'
+trap = 'Vector(3 * 2, 4)'
+text = { en = "Multiply \\(\\langle 3, 4 \\rangle\\) by 2." }
+work = { en = "Multiply each component by 2." }
+hints = { en = ["Multiply the x-component by 2.", "Multiply the y-component by 2.", "Write the result in component form."] }
+solution = { en = ["\\(2\\langle 3, 4 \\rangle = \\langle 6, 8 \\rangle\\).", "The product is {}."] }
+
+[[problem]]
+id = "scale-negative"
+level = "practice"
+form = "missing"
+answer = "<-6, -8>"
+show_as = "math"
+check = 'Vector(3, 4).times(-2)'
+cross_check = 'Vector(3 * -2, 4 * -2)'
+trap = 'Vector(3 * 2, 4 * 2)'
+text = { en = "Multiply \\(\\langle 3, 4 \\rangle\\) by -2. Fill the blank: \\(\\square\\)." }
+work = { en = "Multiply each component by -2 and keep the signs." }
+hints = { en = ["Multiply the x-component by -2.", "Multiply the y-component by -2.", "Both components change sign."] }
+solution = { en = ["\\(-2\\langle 3, 4 \\rangle = \\langle -6, -8 \\rangle\\).", "The product is {}."] }
+
+[[problem]]
+id = "scale-zero"
+level = "practice"
+form = "mistake"
+answer = "<0, 0>"
+show_as = "math"
+check = 'Vector(3, 4).times(0)'
+cross_check = 'Vector(3, 4).sub(Vector(3, 4))'
+trap = 'Vector(3 * 0, 4)'
+text = { en = "A student says multiplying \\(\\langle 3, 4 \\rangle\\) by 0 gives \\(\\langle 0, 4 \\rangle\\). Find the correct product." }
+work = { en = "Multiply each component by 0." }
+hints = { en = ["Zero times the x-component is 0.", "Zero times the y-component is 0.", "Write the zero vector."] }
+solution = { en = ["\\(0\\langle 3, 4 \\rangle = \\langle 0, 0 \\rangle\\).", "The product is {}."] }
+
+[[problem]]
+id = "draw-scale"
+level = "stretch"
+form = "compare"
+open = true
+check = 'let v = Vector(3, 4).times(-2); keep("x", v.x); keep("y", v.y)'
+figure = { plane = [[-7, 4], [-9, 5]], step = [1, 1] }
+[problem.text]
+en = "Draw \\(\\langle 3, 4 \\rangle\\) and its image after multiplying by -2 on the coordinate plane. Explain how the picture shows the scaling and the direction change."
+[problem.work]
+en = "Draw both vectors from the origin, then explain the scaling and the direction change."
+[problem.hints]
+en = ["Draw \\(\\langle 3, 4 \\rangle\\) from the origin.", "Multiplying by -2 reverses the direction and doubles the length.", "Draw the image from the origin and compare it with the original."]
+[problem.look_for]
+en = ["Draws \\(\\langle 3, 4 \\rangle\\) from the origin to (3, 4).", "Draws the image from the origin to ({kept.x}, {kept.y}), pointing in the opposite direction and twice as long.", "Explains that multiplying by -2 doubles the length and reverses the direction."]

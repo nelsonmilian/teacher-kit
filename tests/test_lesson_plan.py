@@ -589,7 +589,35 @@ def test_a_plan_in_high_school_is_named_high_school_whether_written_hs_or_912():
         assert "High school content" in page and "Grade HS" not in page and "Grade 912" not in page
 
 
-def test_a_plan_page_says_the_language_it_opens_in(tmp_path):
-    path = tmp_path / "plan.toml"
-    path.write_text((ROOT / "samples" / "trig-first-look" / "plan.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    assert lesson_plan.build(str(path)).startswith('<!doctype html>\n<html lang="en">')
+def test_a_plan_page_says_the_language_it_opens_in():
+    # Built where it lives: its cover picture sits beside it, as a sample's assets do.
+    assert lesson_plan.build(str(ROOT / "samples" / "trig-first-look" / "plan.toml")).startswith(
+        '<!doctype html>\n<html lang="en">'
+    )
+
+
+def test_legacy_math_placeholder_is_refused_in_plan_words_check_figure_and_latex():
+    p = plan()
+    p["check"]["figure"] = {"objects": 3, "as": "apple", "alt": T("Three {math} apples.")}
+    refused(p, r"\{math\}")
+    p = plan()
+    p["check"]["figure"] = {"table": [["{math}", 1], ["b", 2]]}
+    refused(p, r"\{math\}")
+    p = plan()
+    p["goal"] = T("Find \\({math}\\) with strips.")
+    refused(p, r"goal\.en has \{math\}")
+    p = plan()
+    p["words"] = {"en": {"goal": "Goal {math}"}}
+    refused(p, r"words\.en\.goal has \{math\}")
+    # Legitimate LaTeX \text{math} still passes.
+    p = plan()
+    p["goal"] = T("Show \\(\\text{math}\\) with \\(\\frac{1}{2}\\).")
+    assert lesson_plan.check(p)
+
+
+def test_malformed_plan_list_fields_raise_plan_error_not_type_error():
+    refused(plan(method=["explicit"]), r"method must be one of")
+    refused(plan(who=["class"]), r"who must be one of")
+    p = plan()
+    p["step"][0]["phase"] = ["teach"]
+    refused(p, r"Step 1: phase must be one of")

@@ -606,7 +606,7 @@
 
   // What a story shows that is not true or will not print: each piece of its math (spec.math, LaTeX whole) and each
   // caption of each step, in each language, read for an equation of numbers that does not hold and for LaTeX that
-  // will not typeset. core: the kit's core (web/core.js), which the page's build reads with; the page has none.
+  // will not typeset. core: { typedWrong, texWrong } (Rust/WASM typedWrong + web/core.js texWrong); the page has neither.
   function storyNotes(spec, langs, core) {
     var out = [];
     if (!core || !core.typedWrong || !spec) { return out; }

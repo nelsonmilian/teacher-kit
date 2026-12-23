@@ -17,11 +17,11 @@ level = "practice"
 form = "direct"
 open = true
 check = 'keep("n", figure.span)'
-figure = { span = 6, of = "leaf", with = "paperclip", alt = { en = "A leaf with paper clips laid end to end below it." } }
+figure = { span = 6, of = "leaf", with = "paperclip", alt = { en = "A leaf. Under it, end to end from one tip to the other: clip, clip, clip, clip, clip, clip." } }
 text = { en = "The paper clips are laid end to end with no gaps and no overlaps along the leaf. How many paper clips long is the leaf?" }
 work = { en = "Touch each paper clip once as you count them." }
 hints = { en = ["Start at one end of the leaf.", "Touch each paper clip one time.", "The last number you say is how long the leaf is."] }
-look_for = { en = ["Counts each paper clip once and says the leaf is {kept.n} paper clips long.", "Gives the length as a whole number of paper clips, with the unit named.", "Notices that the clips touch with no gaps or overlaps, which is why counting them tells the length."] }
+look_for = { en = ["Says the leaf is {kept.n} paper clips long.", "Every paper clip is counted one time: an answer that is one more or one less means one was skipped or counted twice."] }
 
 # A longer one, with cubes.
 [[problem]]
@@ -30,11 +30,11 @@ level = "practice"
 form = "backwards"
 open = true
 check = 'keep("n", figure.span)'
-figure = { span = 12, of = "crayon", with = "cube", alt = { en = "A crayon with cubes laid end to end below it." } }
+figure = { span = 12, of = "crayon", with = "cube", alt = { en = "A crayon. Under it, end to end from one end to the other: cube, cube, cube, cube, cube, cube, cube, cube, cube, cube, cube, cube." } }
 text = { en = "The cubes are laid end to end with no gaps and no overlaps along the crayon. How many cubes long is the crayon?" }
 work = { en = "Count the cubes. Do not skip one or count one twice." }
 hints = { en = ["Count the cubes from the left end.", "Touch each cube one time.", "Stop at the last cube under the crayon."] }
-look_for = { en = ["Counts each cube once and says the crayon is {kept.n} cubes long.", "Gives the length as a whole number of cubes, with the unit named.", "Does not skip a cube or count one twice."] }
+look_for = { en = ["Says the crayon is {kept.n} cubes long.", "Every cube is counted one time: an answer that is one more or one less means one was skipped or counted twice."] }
 
 # A bar of 9 cubes.
 [[problem]]
@@ -43,11 +43,11 @@ level = "stretch"
 form = "compare"
 open = true
 check = 'keep("n", figure.span)'
-figure = { span = 9, alt = { en = "A bar with cubes laid end to end below it." } }
+figure = { span = 9, alt = { en = "A bar. Under it, end to end from one end to the other: cube, cube, cube, cube, cube, cube, cube, cube, cube." } }
 text = { en = "A bar is measured with cubes laid end to end with no gaps and no overlaps. How many cubes long is the bar?" }
 work = { en = "Touch each cube once as you count." }
 hints = { en = ["Start at one end of the bar.", "Touch each cube one time.", "Say the last number you counted."] }
-look_for = { en = ["Counts each cube once and says the bar is {kept.n} cubes long.", "Gives the length as a whole number of cubes, with the unit named.", "Does not skip a cube or count one twice."] }
+look_for = { en = ["Says the bar is {kept.n} cubes long.", "Every cube is counted one time: an answer that is one more or one less means one was skipped or counted twice."] }
 
 # Reader judges: laying real units without gaps or overlaps.
 [[problem]]
@@ -58,7 +58,7 @@ open = true
 text = { en = "Use paper clips or cubes. Lay them end to end along a pencil. Tell how long the pencil is in paper clips or cubes." }
 work = { en = "Start at the end of the pencil. Make sure the units touch, and none stick out past the end." }
 hints = { en = ["Start the first unit at the end of the pencil.", "Put the next unit right against the last one.", "Count all the units."] }
-look_for = { en = ["Lays identical units end to end along the object, touching, with no gaps or overlaps.", "States the length as a whole number of the unit, such as paper clips or cubes.", "Starts at one end of the object and stops at the other end."] }
+look_for = { en = ["Lays one kind of unit, all paper clips or all cubes, from one end of the pencil to the other, touching, with no gaps and no overlaps.", "Tells how long the pencil is as a whole number of paper clips or cubes, and the number matches what was laid."] }
 
 # Reader judges: spot the gap.
 [[problem]]
@@ -66,7 +66,9 @@ id = "gap"
 level = "challenge"
 form = "mistake"
 open = true
-text = { en = "Sam put paper clips along a crayon, but left a space between two clips. Tell Sam what to fix and how many clips long the crayon is when the clips touch." }
+given = { put = 5, more = 1 }
+check = 'keep("n", given.put + given.more)'
+text = { en = "Sam put {given.put} paper clips along a crayon, but left a space between two clips. When the clips are pushed together, there is room for {given.more} more clip at the end. Tell Sam what to fix. How many clips long is the crayon?" }
 work = { en = "Say what is wrong. Then say how long the crayon is." }
-hints = { en = ["Do all the clips touch?", "What would happen to the count if there is a gap?", "Move the clips together and count again."] }
-look_for = { en = ["Says the paper clips must touch end to end, with no gaps and no overlaps.", "Says that a gap lets the count be wrong, since the clips are no longer the same length as the object.", "Gives the length as a whole number of paper clips, counting each clip once."] }
+hints = { en = ["Do all the clips touch?", "Push the clips together. What is at the end now?", "Count Sam's clips, then count the one more that fits."] }
+look_for = { en = ["Tells Sam to push the clips together so that they touch, with no space between them.", "Says the crayon is {kept.n} paper clips long: the {given.put} clips Sam put down and the {given.more} more that fits."] }

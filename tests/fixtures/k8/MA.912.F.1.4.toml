@@ -1,0 +1,79 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.F.1.4"]
+
+[title]
+en = "Writing and calculating the difference quotient"
+
+# Difference quotient for a linear function.
+[[problem]]
+id = "linear-quotient"
+level = "practice"
+form = "direct"
+answer = "3"
+given = { m = 3, b = 2, x1 = 1, x2 = 5 }
+check = 'avg_rate(given.x1, given.m * given.x1 + given.b, given.x2, given.m * given.x2 + given.b)'
+cross_check = 'slope(Point(given.x1, given.m * given.x1 + given.b), Point(given.x2, given.m * given.x2 + given.b))'
+trap = '(given.m * given.x2 + given.b - (given.m * given.x1 + given.b)) / (given.x1 - given.x2)'
+text = { en = 'For the linear function \(f(x) = {given.m}x + {given.b}\), find the difference quotient \(\frac{f({given.x2}) - f({given.x1})}{{given.x2} - {given.x1}}\).' }
+work = { en = 'Evaluate f at both points, subtract the outputs, and divide by the difference in inputs.' }
+hints = { en = ['Find f(1) and f(5).', 'f(1) = 5 and f(5) = 17.', 'Divide 17 - 5 by 5 - 1.'] }
+solution = { en = ['The outputs change by 17 - 5 = 12 over an input change of 5 - 1 = 4.', 'The difference quotient is {}.'] }
+
+# Difference quotient for a quadratic function.
+[[problem]]
+id = "quadratic-quotient"
+level = "practice"
+form = "missing"
+answer = "7"
+given = { a = 2, b = 5 }
+check = 'avg_rate(given.a, given.a * given.a, given.b, given.b * given.b)'
+cross_check = '(given.b * given.b - given.a * given.a) / (given.b - given.a)'
+trap = 'given.b * given.b - given.a * given.a'
+text = { en = 'For \(f(x) = x^2\), find the difference quotient \(\frac{f({given.b}) - f({given.a})}{{given.b} - {given.a}}\). Fill in the blank: \(\square\).' }
+work = { en = 'Evaluate f at both points, subtract, then divide by the change in x.' }
+hints = { en = ['f(2) = 4 and f(5) = 25.', 'Subtract the outputs: 25 - 4 = 21.', 'Divide 21 by 5 - 2.'] }
+solution = { en = ['The outputs change by 25 - 4 = 21 over an input change of 5 - 2 = 3.', 'The difference quotient is {}.'] }
+
+# Diagnose dividing by the wrong input.
+[[problem]]
+id = "slope-quotient"
+level = "practice"
+form = "mistake"
+answer = "4"
+given = { m = 4, b = 1, x1 = 1, x2 = 4 }
+check = 'slope(Point(given.x1, given.m * given.x1 + given.b), Point(given.x2, given.m * given.x2 + given.b))'
+cross_check = 'avg_rate(given.x1, given.m * given.x1 + given.b, given.x2, given.m * given.x2 + given.b)'
+trap = '(given.m * given.x2 + given.b - (given.m * given.x1 + given.b)) / given.x2'
+text = { en = 'A student computes the difference quotient for \(f(x) = {given.m}x + {given.b}\) from x = {given.x1} to x = {given.x2} as 3, mistakenly dividing 12 by 4. Find the correct difference quotient.' }
+work = { en = 'Subtract the outputs, then decide what to divide by.' }
+hints = { en = ['f(1) = 5 and f(4) = 17.', 'The output difference is 12.', 'The input difference is 4 - 1 = 3, not 4.'] }
+solution = { en = ['The output change is 17 - 5 = 12 and the input change is 4 - 1 = 3.', 'The difference quotient is {}.'] }
+
+# Write the difference quotient as an expression.
+[[problem]]
+id = "write-expression"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'For the function \(f(x) = x^2 + 3x\), write the difference quotient \(\frac{f(x + h) - f(x)}{h}\) in simplified form. Which value of h is not allowed, and why?' }
+work = { en = 'Substitute x + h and x, expand, simplify, and state the restrictions on the denominator.' }
+hints = { en = ['Compute f(x + h) = \((x + h)^{ 2 }\) + 3(x + h).', 'Subtract \(x^{ 2 }\) + 3x to get 2xh + \(h^{ 2 }\) + 3h.', 'Divide each term by h, then note h cannot be 0.'] }
+look_for = { en = ['Writes the difference quotient as \((2x + h + 3)\) or an equivalent simplified expression in x and h.', 'Shows the substitution and simplification, such as \(((x + h)^2 + 3(x + h) - (x^2 + 3x))/h = (2xh + h^2 + 3h)/h = 2x + h + 3\).', 'Explains that h cannot be 0 because the quotient would divide by 0, even though the simplified expression has a value there.'] }
+
+# Explain what the difference quotient means.
+[[problem]]
+id = "explain-quotient"
+level = "challenge"
+form = "cases"
+open = true
+check = 'keep("q", (4 ^ 2 - 1 ^ 2) / (4 - 1))'
+text = { en = 'Calculate the difference quotient of \(f(x) = x^2\) from x = 1 to x = 4. Explain what the number tells you about the graph of f, and why the two inputs must be different.' }
+work = { en = 'Find the two points on the graph, then connect the quotient to the line through them.' }
+hints = { en = ['The quotient is the average rate of change of f over the interval.', 'The two function values give two points on the graph.', 'A slope needs a nonzero run, so the x-values must differ.'] }
+look_for = { en = ['Calculates the difference quotient as {kept.q}.', 'Explains that it is the slope of the secant line through the points of the graph at x = 1 and x = 4, which is the average rate of change.', 'Explains that equal inputs would make the denominator 0.'] }

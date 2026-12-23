@@ -1,0 +1,92 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.1.3"]
+
+[title]
+en = "Weighted averages in real-world decisions"
+
+# Find a weighted course average.
+[[problem]]
+id = "weighted-grade"
+level = "practice"
+form = "direct"
+answer = "80"
+show_as = "integer"
+given = { s1 = 80, w1 = 3, s2 = 90, w2 = 4, s3 = 60, w3 = 2 }
+check = 'mean([given.s1, given.s1, given.s1, given.s2, given.s2, given.s2, given.s2, given.s3, given.s3])'
+cross_check = '(given.s1 * given.w1 + given.s2 * given.w2 + given.s3 * given.w3) / (given.w1 + given.w2 + given.w3)'
+trap = '(given.s1 + given.s2 + given.s3) / 3'
+text = { en = 'In a course, the project has weight {given.w1}, the test has weight {given.w2}, and the quiz has weight {given.w3}. A student scores {given.s1} on the project, {given.s2} on the test, and {given.s3} on the quiz. Find the weighted average score.' }
+work = { en = 'Multiply each score by its weight, add the weighted scores, and divide by the total weight.' }
+hints = { en = ['The weights are 3, 4, and 2, so the total weight is 9.', 'The weighted total is 80 × 3 + 90 × 4 + 60 × 2 = 720.', 'Divide 720 by 9.'] }
+solution = { en = ['The weighted total is 240 + 360 + 120 = 720, and the total weight is 9.', 'The weighted average is {}.'] }
+
+# Correct an unweighted average.
+[[problem]]
+id = "weighted-mistake"
+level = "stretch"
+form = "mistake"
+answer = "82"
+show_as = "integer"
+given = { s1 = 70, w1 = 2, s2 = 90, w2 = 3 }
+check = 'mean([given.s1, given.s1, given.s2, given.s2, given.s2])'
+cross_check = '(given.s1 * given.w1 + given.s2 * given.w2) / (given.w1 + given.w2)'
+trap = '(given.s1 + given.s2) / 2'
+text = { en = 'A score of {given.s1} counts with weight {given.w1} and a score of {given.s2} counts with weight {given.w2}. A student averages the two scores and gets 80. Find the correct weighted average.' }
+work = { en = 'Use each score with its weight and divide by the total weight.' }
+hints = { en = ['The total weight is 2 + 3 = 5.', 'The weighted total is 70 × 2 + 90 × 3 = 410.', 'Divide 410 by 5.'] }
+solution = { en = ['The weighted total is 140 + 270 = 410 over 5 weight units.', 'The correct weighted average is {}.'] }
+
+# Compare two weighted scores.
+[[problem]]
+id = "weighted-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { a1 = 4, wa1 = 3, a2 = 2, wa2 = 1, b1 = 2, wb1 = 3, b2 = 5, wb2 = 1 }
+check = '''
+let a = mean([given.a1, given.a1, given.a1, given.a2])
+let b = mean([given.b1, given.b1, given.b1, given.b2])
+if a > b { "A" } else { "B" }
+'''
+cross_check = '''
+let a = (given.a1 * given.wa1 + given.a2 * given.wa2) / (given.wa1 + given.wa2)
+let b = (given.b1 * given.wb1 + given.b2 * given.wb2) / (given.wb1 + given.wb2)
+if a > b { "A" } else { "B" }
+'''
+trap = 'if given.a1 + given.a2 > given.b1 + given.b2 { "A" } else { "B" }'
+text = { en = 'Supplier A has scores {given.a1} with weight {given.wa1} and {given.a2} with weight {given.wa2}. Supplier B has scores {given.b1} with weight {given.wb1} and {given.b2} with weight {given.wb2}. Which supplier has the greater weighted average score? Answer A or B.' }
+work = { en = 'Find each weighted average, then compare.' }
+hints = { en = ['Supplier A has weighted average (4 × 3 + 2 × 1) / 4 = 3.5.', 'Supplier B has weighted average (2 × 3 + 5 × 1) / 4 = 2.75.', 'Compare 3.5 and 2.75.'] }
+solution = { en = ['Supplier A has weighted average 3.5 and supplier B has weighted average 2.75. Averages without the weights, 3 and 3.5, would point to the wrong supplier.', 'Supplier {} has the greater weighted average.'] }
+
+# A reader judges the weights and a weighted decision model.
+[[problem]]
+id = "explain-weights"
+level = "stretch"
+form = "direct"
+open = true
+given = { w1 = 3, w2 = 4, w3 = 2 }
+check = 'keep("total", given.w1 + given.w2 + given.w3)'
+text = { en = 'Three scores have weights {given.w1}, {given.w2}, and {given.w3}. Explain why a weighted average must divide by the total weight or use weights that sum to 1, and why an unweighted average can mislead.' }
+work = { en = 'Describe the role of the total weight and why unequal weights change the mean.' }
+hints = { en = ['The weights sum to {kept.total}.', 'Each score is multiplied by its weight before adding.', 'Dividing by the total weight {kept.total} keeps the average on the original score scale.'] }
+look_for = { en = ['Explains that a weighted average multiplies each score by its weight and divides by the total weight, here {kept.total}, or uses weights that sum to 1.', 'Explains that an unweighted average treats every score equally even when the weights differ.', 'Shows why an unweighted average can mislead when a heavily weighted score differs from a lightly weighted one.'] }
+
+[[problem]]
+id = "model-weighted"
+level = "challenge"
+form = "cases"
+open = true
+given = { n = 3 }
+check = 'keep("n", given.n)'
+text = { en = 'Design a weighted scoring system with {given.n} criteria to choose a supplier or a school. State the criteria, assign weights, explain how a spreadsheet would compute the weighted average, and say how you would check that the weights are fair.' }
+work = { en = 'Name the criteria, assign weights that sum to 1 or to a stated total, and describe the computation and fairness check.' }
+hints = { en = ['Choose three criteria and give each a weight.', 'Make the weights sum to 1 or divide by their total.', 'Describe entering the scores and weights in a spreadsheet and checking the total weight.'] }
+look_for = { en = ['Names {kept.n} criteria and assigns each a weight that sums to 1 or to a stated total.', 'Describes how a spreadsheet would multiply each score by its weight and divide by the total weight.', 'Explains how the weights reflect the relative importance of the criteria and how the group would check that the weights are fair.'] }

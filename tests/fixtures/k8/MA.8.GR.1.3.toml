@@ -10,7 +10,7 @@ langs = ["en"]
 [title]
 en = 'Triangle inequality and Pythagorean converse'
 
-# Valid triangle tested with triangle_class and the Triangle Inequality Theorem.
+# Valid triangle tested with general triangle validity and the Triangle Inequality Theorem.
 [[problem]]
 id = 'valid-triangle'
 level = 'practice'
@@ -18,13 +18,66 @@ form = 'direct'
 answer = 'yes'
 show_as = 'text'
 given = { a = 5, b = 8, c = 11 }
-check = 'if triangle_class(given.a, given.b, given.c) == "scalene" { "yes" } else { "no" }'
-cross_check = 'if given.a + given.b > given.c && given.a + given.c > given.b && given.b + given.c > given.a { "yes" } else { "no" }'
+check = '''
+let a_ok = given.a + given.b > given.c && given.a + given.c > given.b && given.b + given.c > given.a
+if a_ok { "yes" } else { "no" }
+'''
+cross_check = '''
+let long = max(given.a, max(given.b, given.c))
+let total = given.a + given.b + given.c
+if total - long > long { "yes" } else { "no" }
+'''
 trap = 'if given.a^2 + given.b^2 == given.c^2 { "yes" } else { "no" }'
 text = { en = 'Can segments of lengths {given.a} cm, {given.b} cm, and {given.c} cm form a triangle? Say yes or no.' }
 work = { en = 'Compare the sum of each pair of sides to the third side.' }
 hints = { en = ['By the Triangle Inequality Theorem, any two sides must add up to more than the third.', 'Add the two shorter sides: 5 + 8.', 'Compare 13 with the longest side, 11.'] }
 solution = { en = ['The two shorter sides add to 13 cm, which is strictly greater than 11 cm.', 'The answer is {}.'] }
+
+# Valid isosceles triangle (5 + 5 > 8), which the old scalene shortcut refused.
+[[problem]]
+id = 'isosceles-triangle'
+level = 'practice'
+form = 'direct'
+answer = 'yes'
+show_as = 'text'
+given = { a = 5, b = 5, c = 8 }
+check = '''
+let a_ok = given.a + given.b > given.c && given.a + given.c > given.b && given.b + given.c > given.a
+if a_ok { "yes" } else { "no" }
+'''
+cross_check = '''
+let long = max(given.a, max(given.b, given.c))
+let total = given.a + given.b + given.c
+if total - long > long { "yes" } else { "no" }
+'''
+trap = 'if given.a == given.b { "no" } else { "yes" }'
+text = { en = 'Can segments of lengths {given.a} cm, {given.b} cm, and {given.c} cm form a triangle? Say yes or no.' }
+work = { en = 'Compare the sum of each pair of sides to the third side.' }
+hints = { en = ['By the Triangle Inequality Theorem, any two sides must add up to more than the third.', 'Add the two equal sides: 5 + 5.', 'Compare 10 with the longest side, 8.'] }
+solution = { en = ['The two equal sides add to 10 cm, which is strictly greater than 8 cm.', 'The answer is {}.'] }
+
+# Standalone impossible case: 3 + 4 <= 8, so the segments cannot form a triangle.
+[[problem]]
+id = 'impossible-triangle'
+level = 'practice'
+form = 'direct'
+answer = 'no'
+show_as = 'text'
+given = { a = 3, b = 4, c = 8 }
+check = '''
+let a_ok = given.a + given.b > given.c && given.a + given.c > given.b && given.b + given.c > given.a
+if a_ok { "yes" } else { "no" }
+'''
+cross_check = '''
+let long = max(given.a, max(given.b, given.c))
+let total = given.a + given.b + given.c
+if total - long > long { "yes" } else { "no" }
+'''
+trap = 'if given.b + given.c > given.a { "yes" } else { "no" }'
+text = { en = 'Can segments of lengths {given.a} cm, {given.b} cm, and {given.c} cm form a triangle? Say yes or no.' }
+work = { en = 'Compare the sum of each pair of sides to the third side.' }
+hints = { en = ['By the Triangle Inequality Theorem, any two sides must add up to more than the third.', 'Add the two shorter sides: 3 + 4.', 'Compare 7 with the longest side, 8.'] }
+solution = { en = ['The two shorter sides add to 7 cm, which is not greater than 8 cm.', 'The answer is {}.'] }
 
 # Degenerate case (4 + 5 = 9) contrasted with a valid triangle (4, 5, 7).
 [[problem]]
@@ -36,7 +89,7 @@ show_as = 'text'
 given = { a1 = 4, b1 = 5, c1 = 9, a2 = 4, b2 = 5, c2 = 7 }
 check = '''
 let a_ok = given.a1 + given.b1 > given.c1 && given.a1 + given.c1 > given.b1 && given.b1 + given.c1 > given.a1
-let b_ok = triangle_class(given.a2, given.b2, given.c2) == "scalene"
+let b_ok = given.a2 + given.b2 > given.c2 && given.a2 + given.c2 > given.b2 && given.b2 + given.c2 > given.a2
 let a_n = if a_ok { 1 } else { 0 }
 let b_n = if b_ok { 1 } else { 0 }
 ["neither", "A", "B", "both"][a_n + b_n + b_n]

@@ -1,0 +1,54 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.39(c)(5)(A)"]
+
+[title]
+en = "Solving linear equations with variables on both sides"
+
+[[problem]]
+id = "lin-solve-direct"
+level = "practice"
+form = "direct"
+answer = "x = 11"
+show_as = "math"
+check = 'isolate("3(x - 2) = 2x + 5")'
+cross_check = 'isolate("3*x - 3*2 = 2*x + 5")'
+trap = 'isolate("3(x - 2) = 2x - 5")'
+text = { en = "Solve 3(x - 2) = 2x + 5 for x." }
+work = { en = "Apply inverse operations to both sides to isolate x." }
+hints = { en = ["Distribute: 3x − 6 = 2x + 5.", "Subtract 2x: x − 6 = 5.", "Add 6 to both sides to isolate x."] }
+solution = { en = ["3x − 6 = 2x + 5 gives x = 11.", "The solution is {}."] }
+
+[[problem]]
+id = "lin-solve-mistake"
+level = "practice"
+form = "mistake"
+answer = "x = 5"
+show_as = "math"
+check = 'isolate("5x + 3 = 2x + 18")'
+cross_check = 'isolate("5*x - 2*x = 18 - 3")'
+trap = '6'
+text = { en = "Owen solved 5x + 3 = 2x + 18. He subtracted 2x to get 3x + 3 = 18, then subtracted 3 from the left side only and wrote x = 6. Find the correct solution." }
+work = { en = "Check each step by applying the same operation to both sides, then solve for x." }
+hints = { en = ["5x + 3 = 2x + 18 becomes 3x + 3 = 18.", "Subtract 3 from both sides to get 3x = 15.", "Divide both sides by 3."] }
+solution = { en = ["3x = 15 gives x = 5.", "The correct solution is {}."] }
+
+[[problem]]
+id = "lin-solve-steps-explain"
+level = "stretch"
+form = "cases"
+open = true
+check = '''
+keep("solved", isolate("2(x + 3) = 14"))
+keep("rhs_div", 14 / 2)
+keep("const", 2 * 3)
+'''
+text = { en = "Consider two cases for solving 2(x + 3) = 14: Case 1 divides both sides by 2 first, and Case 2 distributes the 2 first. Explain why both cases give the same solution and show each step." }
+work = { en = "Show the valid sequence of operations for both cases and verify the final solution." }
+hints = { en = ["Dividing first gives x + 3 = {kept.rhs_div}.", "Distributing first gives 2x + {kept.const} = 14.", "Both routes simplify to {kept.solved}."] }
+look_for = { en = ["Shows Case 1: divide both sides by 2 to get x + 3 = {kept.rhs_div}, then {kept.solved}.", "Shows Case 2: distribute to get 2x + {kept.const} = 14, then subtract {kept.const} and divide by 2 to get {kept.solved}."] }

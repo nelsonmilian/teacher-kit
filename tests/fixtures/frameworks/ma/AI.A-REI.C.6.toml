@@ -1,0 +1,47 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-ma.frameworks-math-2017" = ["AI.A-REI.C.6"]
+
+[title]
+en = "Solving systems of two linear equations"
+
+[[problem]]
+id = "sys-tickets"
+level = "practice"
+form = "direct"
+answer = "(5, 7)"
+check = 'let sol = Matrix([[1, 1], [5, 3]]).inverse().mul(Matrix([[12], [46]])); Point(sol.entry(1, 1), sol.entry(2, 1))'
+cross_check = 'Equation(P("x + y"), 12).meets(Equation(P("5x + 3y"), 46))'
+trap = 'let sol = Matrix([[1, 1], [5, 3]]).inverse().mul(Matrix([[12], [46]])); Point(sol.entry(2, 1), sol.entry(1, 1))'
+text = { en = "A school club sold 12 tickets total: x adult tickets at $5 each and y student tickets at $3 each, collecting $46. Solve the system x + y = 12 and 5x + 3y = 46 and write the solution as (x, y)." }
+work = { en = "Use substitution or elimination to solve the system for x and y." }
+hints = { en = ["From x + y = 12, write y = 12 − x.", "Substitute into 5x + 3y = 46: 5x + 3(12 − x) = 46.", "Simplify 5x + 36 − 3x = 46 to get 2x = 10, so x = 5; then y = 12 − 5 = 7."] }
+solution = { en = ["Substituting y = 12 − x gives 5x + 3(12 − x) = 46, so 2x + 36 = 46 and x = 5.", "Then y = 12 − 5 = 7, so the solution is {}."] }
+
+[[problem]]
+id = "sys-mistake"
+level = "practice"
+form = "mistake"
+answer = "(2, 5)"
+check = 'let sol = Matrix([[2, 1], [1, -1]]).inverse().mul(Matrix([[9], [-3]])); Point(sol.entry(1, 1), sol.entry(2, 1))'
+cross_check = 'Equation(P("2x + y"), 9).meets(Equation(P("x - y"), -3))'
+trap = 'let sol = Matrix([[2, 1], [1, -1]]).inverse().mul(Matrix([[9], [3]])); Point(sol.entry(1, 1), sol.entry(2, 1))'
+text = { en = "For the system 2x + y = 9 and x − y = −3, Mateo added the equations, wrote 3x = 12, and answered (4, 1). Find the correct ordered pair (x, y)." }
+work = { en = "Add the equations to eliminate y, then solve for x and y." }
+hints = { en = ["Adding +y and −y eliminates y.", "On the right side, 9 + (−3) = 6, so 3x = 6.", "Substitute x = 2 into 2x + y = 9 to find y."] }
+solution = { en = ["3x = 6 gives x = 2, and 2(2) + y = 9 gives y = 5.", "The correct solution is {}."] }
+
+[[problem]]
+id = "sys-cases"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "How many solutions can a system of two linear equations have? Name each case and describe how the graphs of the two equations look in that case. Then classify the system x + y = 7 and 2x + 2y = 14." }
+work = { en = "Compare the two equations and describe how their graphs are related." }
+hints = { en = ["Multiplying x + y = 7 by 2 gives 2x + 2y = 14.", "Both equations describe the same line.", "Consider intersecting lines, parallel distinct lines, and identical lines."] }
+look_for = { en = ["Names all three cases: one solution when the lines intersect, no solution when the lines are parallel and distinct, and infinitely many solutions when the lines coincide.", "Classifies x + y = 7 and 2x + 2y = 14 as infinitely many solutions because the two equations are equivalent and graph as the same line."] }

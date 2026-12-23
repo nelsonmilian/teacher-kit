@@ -1,0 +1,50 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 6
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["MP.1"]
+
+[title]
+en = "Making sense of problems and persevering"
+
+[[problem]]
+id = "plan-entry"
+level = "practice"
+form = "direct"
+open = true
+given = { p = 36 }
+text = { en = "A school garden needs {given.p} feet of edging around a rectangular plot whose length is twice its width. Before calculating, write an entry plan showing what is given, what is unknown, and how a diagram or table can help you start." }
+work = { en = "Sketch the plot, label unknown lengths, and state your first step." }
+hints = { en = ["Draw a rectangle and mark two opposite sides twice as long as the other two.", "Perimeter adds all four sides.", "Decide whether a guess-and-check table or an equation fits best."] }
+look_for = { en = ["Identifies the perimeter of {given.p} feet and the twice-as-long length-to-width relationship from the prompt.", "Proposes a valid entry strategy such as labeling width w and length 2w or testing organized pairs in a table."] }
+
+[[problem]]
+id = "reasonableness-check"
+level = "practice"
+form = "mistake"
+open = true
+given = { p = 36, w = 12, l = 24 }
+check = 'keep("claimed", 2 * (given.w + given.l))'
+text = { en = "For the {given.p}-foot perimeter garden with length twice the width, a student says the width is {given.w} feet and the length is {given.l} feet. Explain how to test whether that answer makes sense without re-solving from scratch." }
+work = { en = "Substitute the proposed dimensions back into the perimeter condition." }
+hints = { en = ["Add all four side lengths of the proposed rectangle.", "Compare your total with the given perimeter.", "Notice what the student forgot when splitting the perimeter."] }
+look_for = { en = ["Checks {given.w} + {given.l} + {given.w} + {given.l} = {kept.claimed} feet and shows {kept.claimed} feet exceeds the given {given.p} feet.", "Identifies that the student used only half the perimeter (length plus width) instead of all four sides."] }
+
+[[problem]]
+id = "two-methods"
+level = "stretch"
+form = "compare"
+open = true
+given = { p = 36 }
+check = '''
+let w = given.p / 6
+keep("w", w)
+keep("l", 2 * w)
+'''
+text = { en = "Solve the {given.p}-foot garden problem (length twice the width) using two different strategies (for example, a bar diagram and an equation), then explain how the two methods match each other." }
+work = { en = "Show both methods step by step and link the equal parts." }
+hints = { en = ["How many width-sized pieces make the full perimeter?", "Write an equation for the total perimeter in terms of the width.", "Point out where the equal parts appear in both representations."] }
+look_for = { en = ["Finds width {kept.w} feet and length {kept.l} feet using two distinct valid representations.", "Explicitly connects the six equal width units in the diagram or table to the equation 6w = {given.p}."] }

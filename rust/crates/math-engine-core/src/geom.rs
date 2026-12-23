@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{MathError, Poly, RadicalSum, Rational};
+use crate::{MathError, PiExpr, Poly, RadicalSum, Rational};
 
 /// Exact 2D Cartesian point over Q.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -805,4 +805,121 @@ pub fn affine_model(rate: &Rational, x: &Rational, base: &Rational) -> Rational 
         "affine_model failed proved check"
     );
     total
+}
+
+/// Exact circle circumference `2 * r * pi` and area `r^2 * pi` for positive radius `r`,
+/// certified by `school::mensuration::check_circle_measure`.
+fn circle_measures(radius: &Rational) -> Result<(Rational, Rational), MathError> {
+    if *radius <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "circle measurement requires a positive radius".into(),
+        ));
+    }
+    let circ_pi = Rational::from_i64(2) * radius.clone();
+    let area_pi = radius.clone() * radius.clone();
+    crate::certified!(
+        crate::school::mensuration::check_circle_measure(
+            &radius.to_ratio(),
+            &circ_pi.to_ratio(),
+            &area_pi.to_ratio(),
+        ),
+        "circle measurement failed proved check_circle_measure check"
+    );
+    Ok((circ_pi, area_pi))
+}
+
+pub fn circle_circumference(radius: &Rational) -> Result<PiExpr, MathError> {
+    let (circ_pi, _) = circle_measures(radius)?;
+    Ok(PiExpr::pi_multiple(circ_pi))
+}
+
+pub fn circle_area(radius: &Rational) -> Result<PiExpr, MathError> {
+    let (_, area_pi) = circle_measures(radius)?;
+    Ok(PiExpr::pi_multiple(area_pi))
+}
+
+/// Exact right-cylinder volume `r^2 * h * pi` and surface area `2 * (r^2 + r * h) * pi`,
+/// certified by `school::mensuration::check_cylinder_measure`.
+fn cylinder_measures(radius: &Rational, height: &Rational) -> Result<(Rational, Rational), MathError> {
+    if *radius <= Rational::zero() || *height <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "cylinder measurement requires positive radius and height".into(),
+        ));
+    }
+    let r2 = radius.clone() * radius.clone();
+    let vol_pi = r2.clone() * height.clone();
+    let sa_pi = Rational::from_i64(2) * (r2 + radius.clone() * height.clone());
+    crate::certified!(
+        crate::school::mensuration::check_cylinder_measure(
+            &radius.to_ratio(),
+            &height.to_ratio(),
+            &vol_pi.to_ratio(),
+            &sa_pi.to_ratio(),
+        ),
+        "cylinder measurement failed proved check_cylinder_measure check"
+    );
+    Ok((vol_pi, sa_pi))
+}
+
+pub fn cylinder_volume(radius: &Rational, height: &Rational) -> Result<PiExpr, MathError> {
+    let (vol_pi, _) = cylinder_measures(radius, height)?;
+    Ok(PiExpr::pi_multiple(vol_pi))
+}
+
+pub fn cylinder_surface_area(radius: &Rational, height: &Rational) -> Result<PiExpr, MathError> {
+    let (_, sa_pi) = cylinder_measures(radius, height)?;
+    Ok(PiExpr::pi_multiple(sa_pi))
+}
+
+/// Exact right-cone volume `(1/3) * r^2 * h * pi`, certified by `school::mensuration::check_cone_volume_pi`.
+pub fn cone_volume(radius: &Rational, height: &Rational) -> Result<PiExpr, MathError> {
+    if *radius <= Rational::zero() || *height <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "cone_volume requires positive radius and height".into(),
+        ));
+    }
+    let vol_pi = (radius.clone() * radius.clone() * height.clone())
+        .checked_div(&Rational::from_i64(3))?;
+    crate::certified!(
+        crate::school::mensuration::check_cone_volume_pi(
+            &radius.to_ratio(),
+            &height.to_ratio(),
+            &vol_pi.to_ratio(),
+        ),
+        "cone_volume failed proved check_cone_volume_pi check"
+    );
+    Ok(PiExpr::pi_multiple(vol_pi))
+}
+
+/// Exact sphere volume `(4/3) * r^3 * pi` and surface area `4 * r^2 * pi`,
+/// certified by `school::mensuration::check_sphere_measure`.
+fn sphere_measures(radius: &Rational) -> Result<(Rational, Rational), MathError> {
+    if *radius <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "sphere measurement requires a positive radius".into(),
+        ));
+    }
+    let r2 = radius.clone() * radius.clone();
+    let r3 = r2.clone() * radius.clone();
+    let vol_pi = (Rational::from_i64(4) * r3).checked_div(&Rational::from_i64(3))?;
+    let sa_pi = Rational::from_i64(4) * r2;
+    crate::certified!(
+        crate::school::mensuration::check_sphere_measure(
+            &radius.to_ratio(),
+            &vol_pi.to_ratio(),
+            &sa_pi.to_ratio(),
+        ),
+        "sphere measurement failed proved check_sphere_measure check"
+    );
+    Ok((vol_pi, sa_pi))
+}
+
+pub fn sphere_volume(radius: &Rational) -> Result<PiExpr, MathError> {
+    let (vol_pi, _) = sphere_measures(radius)?;
+    Ok(PiExpr::pi_multiple(vol_pi))
+}
+
+pub fn sphere_surface_area(radius: &Rational) -> Result<PiExpr, MathError> {
+    let (_, sa_pi) = sphere_measures(radius)?;
+    Ok(PiExpr::pi_multiple(sa_pi))
 }

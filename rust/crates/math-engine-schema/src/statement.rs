@@ -7,4 +7,5 @@ use serde::{Deserialize, Serialize};
 pub enum Statement {
     Isolate(crate::linear::Lesson),
     PowerRoots(crate::power::Lesson),
+    AddLikeFractions(crate::fractions::Lesson),
 }

@@ -1,0 +1,112 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.GR.2.7"]
+
+[title]
+en = "Triangle congruence criteria from rigid transformations"
+
+# The step in the SSS argument that finds the third vertex.
+[[problem]]
+id = "sss-third-vertex"
+level = "practice"
+form = "direct"
+answer = "2, 4"
+show_as = "text"
+given = { x1 = 0, y1 = 0, x2 = 5, y2 = 0, x3 = 2, y3 = -4 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let c = image(p3, "reflect over the x-axis")
+if dist(p1, c) == dist(p1, p3) && dist(p2, c) == dist(p2, p3) { [c.x, c.y] } else { "other" }
+'''
+cross_check = '[given.x3, 0 - given.y3]'
+trap = '[0 - given.x3, given.y3]'
+text = { en = 'Triangles ABC and DEF have three pairs of congruent sides. A rigid motion has placed D on A\(({given.x1}, {given.y1})\), E on B\(({given.x2}, {given.y2})\) and F at \(({given.x3}, {given.y3})\), but F is not on C. Only one other point has the same distances from A and from B as F, so C must be there. Find the coordinates of C. Write x, then y, with a comma between them.' }
+work = { en = 'Sketch A, B and F, and mark every point that is the right distance from A and from B.' }
+hints = { en = ['The points at a fixed distance from A make a circle. So do the points at a fixed distance from B.', 'The two circles meet in two points, on opposite sides of AB.', 'AB lies on the x-axis. Reflect F over it.'] }
+solution = { en = ['The circles around A and B meet at F and at its reflection over AB. C is not at F, so it is at the reflection.', 'C is at {}. One reflection over AB puts F on C and leaves A and B in place, so a rigid motion maps DEF onto ABC.'] }
+
+# The step in the SAS argument that places the third vertex.
+[[problem]]
+id = "sas-image"
+level = "practice"
+form = "missing"
+answer = "-1, 2"
+show_as = "text"
+given = { x1 = 0, y1 = 0, x2 = 4, y2 = 0, x3 = 1, y3 = 3, u1 = 2, v1 = 1, u2 = 2, v2 = 5 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let d = Point(given.u1, given.v1)
+let e = Point(given.u2, given.v2)
+let m = image(p3, known("rotate 90"), known("translate 2, 1"))
+if image(p1, known("rotate 90"), known("translate 2, 1")) == d && image(p2, known("rotate 90"), known("translate 2, 1")) == e { [m.x, m.y] } else { "other" }
+'''
+cross_check = '[given.u1 - given.y3, given.v1 + given.x3]'
+trap = '[given.u1 + given.y3, given.v1 - given.x3]'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). Triangle DEF has D\(({given.u1}, {given.v1})\) and E\(({given.u2}, {given.v2})\). Sides AB and DE are congruent, sides AC and DF are congruent, and angles A and D are congruent. F is to the left of side DE. A 90° counterclockwise rotation about the origin, then a translation, maps A to D and B to E. Fill in the blank with the point where this sequence sends C, which is F. Write x, then y, with a comma between them: \(\square\).' }
+work = { en = 'Rotate A, B and C first, then find the translation that puts A on D.' }
+hints = { en = ['A 90° counterclockwise rotation follows the rule \((x, y) \to (-y, x)\).', 'A stays at the origin in the rotation. What translation then sends it to D?', 'Check your translation on B before you use it on C.'] }
+solution = { en = ['The rotation sends C to (-3, 1), and the translation 2 right and 1 up finishes the sequence.', 'C lands at {}. The angle at A lands on the angle at D and AC is as long as DF, so C lands on F and the whole triangles match.'] }
+
+# The step that shows SSA does not fix a triangle.
+[[problem]]
+id = "ssa-second-point"
+level = "stretch"
+form = "mistake"
+answer = "5, 0"
+show_as = "text"
+given = { x1 = 0, y1 = 0, x2 = 4, y2 = 3, x3 = 3, y3 = 0 }
+check = '''
+let p1 = Point(given.x1, given.y1)
+let p2 = Point(given.x2, given.y2)
+let p3 = Point(given.x3, given.y3)
+let d = image(p3, known("rotate 180 about (4, 0)"))
+if dist(p2, d) == dist(p2, p3) && d.y == p1.y { [d.x, d.y] } else { "other" }
+'''
+cross_check = '[2 * given.x2 - given.x3, given.y3]'
+trap = '[given.x2, given.y3]'
+text = { en = 'Triangle ABC has vertices A\(({given.x1}, {given.y1})\), B\(({given.x2}, {given.y2})\) and C\(({given.x3}, {given.y3})\). A student says that angle A and the lengths of AB and BC allow only one triangle. That is a mistake. A different point D is on the ray from A through C, and BD is as long as BC. Find the coordinates of D. Write x, then y, with a comma between them.' }
+work = { en = 'Sketch the triangle, then swing side BC around B until it meets the ray again.' }
+hints = { en = ['The ray from A through C is the positive x-axis.', 'The point of the ray closest to B is straight below B.', 'C and D are the same distance from that closest point.'] }
+solution = { en = ['The closest point is (4, 0). C is 1 unit to its left, so D is 1 unit to its right.', 'D is at {}. Triangles ABC and ABD share angle A, side AB and equal sides BC and BD, but they are not congruent.'] }
+
+# A reader judges the general argument for SSS.
+[[problem]]
+id = "justify-sss"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain why SSS is a congruence criterion using the definition of congruence in terms of rigid transformations. Given two triangles whose three pairs of corresponding sides are congruent, describe how to build a rigid motion that maps one triangle onto the other.' }
+work = { en = 'Place one side on the other, then use the two remaining side lengths to locate the third vertex.' }
+hints = { en = ['Translate one triangle so a pair of corresponding vertices match.', 'Rotate so the matching sides lie on top of each other.', 'The third vertex is determined by the two remaining side lengths, so it can be in only two places. What fixes it if it is in the wrong one?'] }
+look_for = { en = ['Translates the first triangle so one vertex matches its corresponding vertex, then rotates so one side matches its corresponding side.', 'Explains that the third vertex lies at the intersection of the two circles with radii equal to the remaining two side lengths, so it is in one of two positions, and a reflection over the matched side is used if it is in the other one.', 'Concludes that a rigid motion maps all three vertices onto the other triangle, so SSS guarantees congruence.'] }
+
+# A reader judges the general arguments for SAS and ASA.
+[[problem]]
+id = "justify-sas-asa"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = 'Explain why SAS and ASA are congruence criteria using rigid transformations. For each criterion, describe how the given congruent parts force the whole triangle to match after a rigid motion.' }
+work = { en = 'Explain how each set of given parts fixes the triangle, then connect that to a rigid motion.' }
+hints = { en = ['For SAS, move one angle onto the other and align the two sides that form it.', 'For ASA, move one side onto the other and align the two angles at its endpoints.', 'The remaining sides or angles are then forced to match.'] }
+look_for = { en = ['For SAS, maps one angle onto the other and aligns the two pairs of adjacent sides, showing the third side and the other two angles are forced to match.', 'For ASA, maps one side onto the other and aligns the two pairs of angles at its endpoints, showing the third angle and the other two sides are forced to match.', 'Concludes that in each case a rigid motion maps the entire triangle onto the other, so SAS and ASA are congruence criteria.'] }
+
+# A reader judges a counterexample for SSA.
+[[problem]]
+id = "explain-ssa"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Explain why SSA is not a congruence criterion by describing a counterexample with two different triangles that have two pairs of congruent sides and a non-included congruent angle.' }
+work = { en = 'Draw or describe two triangles with the same SSA data but different shapes.' }
+hints = { en = ['Fix an angle and the two sides that give SSA, with the side opposite the angle shorter than the other given side.', 'The opposite side can swing to two different positions, giving two triangles.', 'The two triangles have the same SSA data but are not congruent.'] }
+look_for = { en = ['Describes two different triangles that share two pairs of congruent sides and a congruent non-included angle.', 'Explains that the side opposite the given angle can meet the other ray in two different places, producing an ambiguous case.', 'Concludes that SSA does not force a single triangle, so no rigid motion need map one triangle onto the other.'] }

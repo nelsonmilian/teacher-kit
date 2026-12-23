@@ -1,0 +1,110 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.3.2"]
+
+[title]
+en = "Quadratic equations with complex solutions"
+
+# Solve a quadratic with pure imaginary roots.
+[[problem]]
+id = "pure-imaginary"
+level = "practice"
+form = "direct"
+answer = "-2i, 2i"
+show_as = "math"
+given = { c = 4 }
+check = 'P(1, 0, given.c).complexRoots()'
+cross_check = '[Complex(0, 0 - sqrt(given.c)), Complex(0, sqrt(given.c))]'
+trap = '[0 - sqrt(given.c), sqrt(given.c)]'
+text = { en = 'Solve \(x^2 + {given.c} = 0\) over the complex numbers. Write both solutions, in increasing order of imaginary part, separated by a comma.' }
+work = { en = 'Take square roots and write the square root of the negative number with i.' }
+hints = { en = ['Move the constant to the right: x² = -4.', 'The square roots of -4 are 2i and -2i.', 'List both imaginary solutions.'] }
+solution = { en = ['\(x^2 = -{given.c}\), so \(x = \pm 2i\).', 'The solutions are {}.'] }
+
+# Write a quadratic equation from its complex roots.
+[[problem]]
+id = "complex-write-equation"
+level = "practice"
+form = "missing"
+answer = "x^2 - 6x + 13 = 0"
+show_as = "math"
+given = { re = 3, im = 2 }
+check = '''
+let z1 = Complex(given.re, 0 - given.im)
+let z2 = Complex(given.re, given.im)
+let s = z1 + z2
+let p = z1 * z2
+Equation(P("x")^2 - re(s) * P("x") + re(p), 0)
+'''
+cross_check = '''
+let b = 0 - (given.re + given.re)
+let c = given.re * given.re + given.im * given.im
+Equation(P("x")^2 + b * P("x") + c, 0)
+'''
+trap = 'Equation(P("x")^2 + (given.re + given.re) * P("x") + (given.re * given.re + given.im * given.im), 0)'
+text = { en = 'A quadratic equation with leading coefficient 1 has complex solutions \({given.re} + {given.im}i\) and \({given.re} - {given.im}i\). Fill in the blank with the equation in the form \(x^2 + bx + c = 0\): \(\square\).' }
+work = { en = 'Use the sum and product of the roots to build \(x^2 - (\text{sum})x + (\text{product}) = 0\).' }
+hints = { en = ['Add the two complex roots to get the sum.', 'Multiply the conjugate roots to get the product.', 'Write x² - sum x + product = 0.'] }
+solution = { en = ['The sum of the roots is 6 and the product is 13.', 'The equation is {}.'] }
+
+# Diagnose dropping the imaginary part.
+[[problem]]
+id = "drop-imaginary"
+level = "stretch"
+form = "mistake"
+answer = "-1 - 2i, -1 + 2i"
+show_as = "math"
+given = { a = 1, b = 2, c = 5 }
+check = 'P(given.a, given.b, given.c).complexRoots()'
+cross_check = '''
+let h = (0 - given.b) / (2 * given.a)
+let k = given.c - given.b * given.b / (2 * 2 * given.a)
+[Complex(h, 0 - sqrt(k)), Complex(h, sqrt(k))]
+'''
+trap = 'Complex(0 - given.b / (2 * given.a), 0)'
+text = { en = 'A student solves \({given.a}x^2 + {given.b}x + {given.c} = 0\) and writes -1 as the only solution by dropping the imaginary part. Find all complex solutions, in increasing order of imaginary part, separated by a comma.' }
+work = { en = 'Use the quadratic formula and write the square root of the negative discriminant with i.' }
+hints = { en = ['The discriminant is 4 - 20 = -16.', 'The square root of -16 is 4i.', 'Simplify (-2 ± 4i) / 2.'] }
+solution = { en = ['The quadratic formula gives \((-2 \pm 4i)/2 = -1 \pm 2i\).', 'The solutions are {}.'] }
+
+# A repeated real root is also a complex solution.
+[[problem]]
+id = "repeated-root"
+level = "practice"
+form = "cases"
+answer = "4"
+given = { a = 1, b = 8, c = 16 }
+check = 'P(given.a, 0 - given.b, given.c).roots()[0]'
+cross_check = 'given.b / (2 * given.a)'
+trap = '0 - given.b / (2 * given.a)'
+text = { en = 'Solve \({given.a}x^2 - {given.b}x + {given.c} = 0\) over the complex numbers. Give each distinct solution once.' }
+work = { en = 'Factor the perfect square or use the quadratic formula.' }
+hints = { en = ['The discriminant is 64 - 64 = 0.', 'A zero discriminant gives one repeated real root.', 'Factor (x - 4)² = 0.'] }
+solution = { en = ['The quadratic is \((x - 4)^2 = 0\).', 'The solution is {}.'] }
+
+# Explain why complex solutions may be rejected in context.
+[[problem]]
+id = "context-complex"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'A quadratic equation models a real quantity, such as the height of an object or the area of a garden, and its solutions turn out to be complex numbers. Explain why those complex solutions are not admissible answers for the real situation, and what the graph of the quadratic tells you about the number of real solutions.' }
+work = { en = 'Explain what complex solutions mean and what the graph shows.' }
+hints = { en = ['Complex numbers have an imaginary part and do not lie on the real number line.', 'A real-world quantity such as height or area must be a real number.', 'A parabola with no real solutions does not cross the horizontal axis.'] }
+look_for = { en = ['Explains that complex solutions are not real numbers and so cannot represent a real height, area or other real quantity.', 'Connects the absence of real solutions to the graph not crossing the horizontal axis, or to a negative discriminant.', 'States that the real situation has no valid solution in that model.'] }
+
+# Explain the complex-number method.
+[[problem]]
+id = "methods-explain"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain how to solve \(x^2 - 4x + 13 = 0\) by completing the square and by the quadratic formula, and explain why the two solutions are complex conjugates.' }
+work = { en = 'Show both methods and explain the conjugate pair.' }
+hints = { en = ['Completing the square gives a negative number on the right side.', 'Take the square root of the negative number with i.', 'The quadratic formula gives the same conjugate pair.'] }
+look_for = { en = ['Completes the square to get \((x - 2)^2 = -9\) and takes square roots with i.', 'Applies the quadratic formula and gets the same solutions, \(2 + 3i\) and \(2 - 3i\).', 'Explains that the roots are conjugates because the coefficients are real and the square root of a negative number appears with both signs.'] }

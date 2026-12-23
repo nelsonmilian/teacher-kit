@@ -2,10 +2,25 @@
 page's <script> element. One copy, so a pack, a plan, a page and the standards map read each of them the same way."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
 import re
 
 # A picture carried in a file as its bytes: data, never text to read.
 DATA_IMAGE = re.compile(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$")
+HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+PLACE = re.compile(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}")
+ANSWER_PLACE = re.compile(r"\{answer\.([a-h]|[1-9][0-9]*)\}")
+PACK_RULES = json.loads((Path(__file__).resolve().parent / "pack_rules.json").read_text(encoding="utf-8"))
+
+
+class PackError(Exception):
+    """Something in the pack file itself is wrong. at: where, as the path of the field in the file, such as
+    problem[p1].hints.en, said first; none where it is the pack as a whole, or the place is not known."""
+
+    def __init__(self, message, at=None):
+        super().__init__(f"{at}: {message}" if at else message)
+        self.at = at
 
 
 def is_pre_k(grade):
@@ -40,6 +55,15 @@ def strings(value, where=""):
 def json_safe(text):
     """JSON inside a <script> element: escape every "</" (a valid JSON escape), so nothing can close the element."""
     return text.replace("</", "<\\/").replace("<!--", "<\\u0021--")
+
+
+def listed(names, last="and"):
+    return f" {last} ".join([", ".join(names[:-1]), names[-1]]) if len(names) > 1 else names[0]
+
+
+def whole(value, low, high):
+    """Whether a value is a whole number from low to high. True and False are not numbers here."""
+    return type(value) is int and low <= value <= high
 
 
 def code_safe(text):

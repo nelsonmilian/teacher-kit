@@ -62,14 +62,14 @@ solution = { en = ['There are 5 squares in each of 3 rows.', 'The area is {} squ
 id = 'edge'
 level = 'practice'
 form = 'compare'
-answer = '8'
+answer = '4'
 unit = { en = 'square centimeters' }
-given = { w = 4, h = 2 }
-check = 'rect_area(given.w, given.h)'
-cross_check = 'given.w + (given.h - 1) * given.w'
-trap = '2 * (given.w + given.h)'
-text = { en = 'Which is the area of this rectangle, 8 or 12 square centimeters? Each of the {given.h} rows is {given.w} squares long. Write the area in square centimeters.' }
+given = { w = 4, h = 2, w2 = 4, h2 = 3 }
+check = 'rect_area(given.w2, given.h2) - rect_area(given.w, given.h)'
+cross_check = 'abs(given.w2 * given.h2 - given.w * given.h)'
+trap = '2 * (given.w2 + given.h2) - 2 * (given.w + given.h)'
+text = { en = 'Rectangle A (shown) has {given.h} rows of {given.w} square centimeters. Rectangle B has {given.h2} rows of {given.w2} square centimeters. How many more square centimeters is the area of Rectangle B than the area of Rectangle A?' }
 figure = { shape = [[0, 0], ['{given.w}', 0], ['{given.w}', '{given.h}'], [0, '{given.h}']], grid = true }
-work = { en = 'Mark each unit square as you count it.' }
-hints = { en = ['Count the squares inside the rectangle.', 'Each row contains 4 squares.', 'Combine the two rows.'] }
-solution = { en = ['The two rows each have 4 unit squares.', 'The area is {} square centimeters.'] }
+work = { en = 'Find the area of each rectangle by counting unit squares, then subtract.' }
+hints = { en = ['Rectangle A has 2 rows of 4 unit squares, or 8 square centimeters.', 'Rectangle B has 3 rows of 4 unit squares, or 12 square centimeters.', 'Subtract the smaller area from the larger area.'] }
+solution = { en = ['Rectangle A has area 8 square centimeters and Rectangle B has area 12 square centimeters.', 'The difference is {} square centimeters.'] }

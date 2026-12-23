@@ -14,6 +14,31 @@ from dataclasses import dataclass
 
 I = re.IGNORECASE
 
+_MONTH = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?"
+    r"|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+    r"|enero|ene|febrero|marzo|abril|abr|mayo|junio|julio|agosto|ago"
+    r"|septiembre|setiembre|octubre|noviembre|diciembre|dic)"
+)
+_NON_MAY_MONTH = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|jun(?:e)?|jul(?:y)?"
+    r"|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+    r"|enero|ene|febrero|marzo|abril|abr|mayo|junio|julio|agosto|ago"
+    r"|septiembre|setiembre|octubre|noviembre|diciembre|dic)"
+)
+_DATE_CLUE = (
+    rf"(?:\b(?:19|20)\d{{2}}[-/.]\d{{1,2}}[-/.]\d{{1,2}}\b"
+    rf"|\b\d{{1,2}}[/-]\d{{1,2}}(?:[/-]\d{{2,4}})?\b"
+    rf"|\b\d{{1,2}}(?:st|nd|rd|th)?(?:\s+de)?\s+{_MONTH}\b"
+    rf"|\b{_MONTH}\.?\s+\d{{1,2}}(?:st|nd|rd|th)?\b"
+    rf"|(?-i:\bMay\b)"
+    rf"|\b{_NON_MAY_MONTH}\b"
+    rf"|\b(?:19|20)\d{{2}}\b)"
+)
+_BDAY = r"(?:birthday|cumplea[nñ]os)"
+_BDAY_SEP = r"(?:\s*[:\-]\s*|\s+(?:(?:is|was|on|in|the|es|fue|el|en|de)\s+){0,3})"
+_BDAY_REV_SEP = r"(?:\s+(?:(?:is|was|es|fue)\s+)?(?:(?:my|his|her|their|the|mi|su|el)\s+)?|\s*[:\-]\s*)"
+
 # Must be removed before the work is read.
 STOP = [
     ("name", re.compile(r"^\s*(?:name|nombre|student|estudiante|alumn[oa])\s*[:\-]\s*[^\W\d_]", I)),
@@ -22,8 +47,8 @@ STOP = [
     ("phone", re.compile(r"(?<!\d)(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?!\d)")),
     ("id number", re.compile(r"\b(?:student\s*(?:id|number|no\.?|#)|id\s*(?:number|no\.?|#|:)|matr[ií]cula"
                              r"|n[uú]mero de (?:estudiante|alumn[oa]))", I)),
-    ("date of birth", re.compile(r"\b(?:dob|d\.o\.b\.?|date of birth|born on|birthday|fecha de nacimiento"
-                                 r"|cumplea[nñ]os)\b", I)),
+    ("date of birth", re.compile(r"\b(?:dob|d\.o\.b\.?|date of birth|born on|fecha de nacimiento)\b", I)),
+    ("date of birth", re.compile(rf"\b{_BDAY}{_BDAY_SEP}{_DATE_CLUE}|{_DATE_CLUE}{_BDAY_REV_SEP}{_BDAY}\b", I)),
 ]
 # Often harmless in math work, so the teacher is asked to look and decide.
 LOOK = [

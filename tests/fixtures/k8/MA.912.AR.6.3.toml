@@ -1,0 +1,87 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.6.3"]
+
+[title]
+en = "The Factor Theorem and polynomial roots"
+
+# Check whether a linear expression is a factor.
+[[problem]]
+id = "factor-check"
+level = "practice"
+form = "compare"
+answer = "yes"
+show_as = "text"
+given = { c = 2 }
+check = 'if P(1, -2, -3, 6).at(given.c) == 0 { "yes" } else { "no" }'
+cross_check = 'if P(1, -2, -3, 6) == (P("x") - given.c) * P(1, 0, -3) { "yes" } else { "no" }'
+trap = 'if P(1, -2, -3, 6).at(0 - given.c) == 0 { "yes" } else { "no" }'
+text = { en = 'Is \(x - {given.c}\) a factor of \(x^3 - 2x^2 - 3x + 6\)? Answer yes or no.' }
+work = { en = 'By the Factor Theorem, x - c is a factor exactly when P(c) = 0.' }
+hints = { en = ['Evaluate the polynomial at x = 2.', 'P(2) = 8 - 8 - 6 + 6.', 'Since P(2) = 0, x - 2 is a factor.'] }
+solution = { en = ['P(2) = 0, so by the Factor Theorem x - 2 is a factor.', 'The answer is {}.'] }
+
+# Find a missing coefficient using the Factor Theorem.
+[[problem]]
+id = "factor-missing"
+level = "stretch"
+form = "missing"
+answer = "-1"
+given = { c = 2, b = 3, d = 2 }
+check = '''
+let k = (0 - (given.c ^ 3 - given.b * given.c + given.d)) / (given.c * given.c)
+if P(1, k, 0 - given.b, given.d).at(given.c) == 0 { k } else { 0 }
+'''
+cross_check = '(given.b * given.c - given.c ^ 3 - given.d) / (given.c * given.c)'
+trap = '(given.c ^ 3 - given.b * given.c + given.d) / (given.c * given.c)'
+text = { en = 'Find k so that \(x - {given.c}\) is a factor of \(x^3 + kx^2 - {given.b}x + {given.d}\). Fill in the blank: \(k = \square\).' }
+work = { en = 'Set the polynomial equal to 0 at x = 2 and solve for k.' }
+hints = { en = ['By the Factor Theorem, P(2) must equal 0.', 'Substitute 2: 8 + 4k - 6 + 2 = 0.', 'Solve 4 + 4k = 0 for k.'] }
+solution = { en = ['Substituting x = 2 gives 4 + 4k = 0.', 'The value is {}.'] }
+
+# Solve a cubic using its factored form.
+[[problem]]
+id = "roots-factor"
+level = "practice"
+form = "direct"
+answer = "1, 2, 3"
+given = { r1 = 1, r2 = 2, r3 = 3 }
+check = '''
+let s1 = given.r1 + given.r2 + given.r3
+let s2 = given.r1 * given.r2 + given.r1 * given.r3 + given.r2 * given.r3
+let s3 = given.r1 * given.r2 * given.r3
+P(1, 0 - s1, s2, 0 - s3).roots()
+'''
+cross_check = '[given.r1, given.r2, given.r3]'
+trap = '[given.r1, given.r2]'
+text = { en = 'Solve \((x - {given.r1})(x - {given.r2})(x - {given.r3}) = 0\). List all solutions in increasing order, separated by a comma.' }
+work = { en = 'Use the Factor Theorem: each linear factor gives a zero.' }
+hints = { en = ['Set each factor equal to zero.', 'The factors give x = 1, x = 2 and x = 3.', 'List all three solutions.'] }
+solution = { en = ['Each factor gives a zero of the polynomial.', 'The solutions are {}.'] }
+
+# Explain the Factor Theorem and conjugate pairs.
+[[problem]]
+id = "explain-factor"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'Explain the Factor Theorem and how it follows from the Remainder Theorem. Then explain why a polynomial with real coefficients that has a zero 2 + i must also have the zero 2 - i.' }
+work = { en = 'State the Factor Theorem, connect it to a zero remainder, and explain the conjugate pair rule for real coefficients.' }
+hints = { en = ['A zero remainder means the divisor is a factor.', 'The Factor Theorem says P(c) = 0 exactly when x - c is a factor.', 'Take the conjugate of both sides of P(2 + i) = 0. Real coefficients do not change.'] }
+look_for = { en = ['States that x - c is a factor of P(x) exactly when P(c) = 0.', 'Connects the Factor Theorem to the Remainder Theorem because a zero remainder means P(c) = 0.', 'Explains that taking the conjugate of P(2 + i) = 0 leaves real coefficients unchanged, so P(2 - i) = 0.'] }
+
+# Explain the Fundamental Theorem of Algebra in a context.
+[[problem]]
+id = "conjugate-story"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = 'A polynomial has degree 4 and real coefficients. Two of its zeros are 5 and 3 - 2i. How many zeros does it have in all, counted with multiplicity? Find every zero you can, and explain what the remaining zero must be like.' }
+work = { en = 'Use the degree to count the zeros, then use what you know about real coefficients.' }
+hints = { en = ['A degree-4 polynomial has 4 zeros counted with multiplicity over the complex numbers.', 'The conjugate of 3 - 2i is 3 + 2i.', 'Three zeros are known. A nonreal zero would need a partner.'] }
+look_for = { en = ['States from the Fundamental Theorem of Algebra that there are 4 zeros, counted with multiplicity.', 'States that 3 + 2i is also a zero because the coefficients are real.', 'Explains that the one remaining zero must be real, because a nonreal zero would bring its conjugate and make five.'] }

@@ -21,7 +21,7 @@ check = 'keep("deg", figure.protractor)'
 text = { en = 'The protractor shows an angle. Read its measure in degrees, and say which scale you used.' }
 work = { en = "Start at the 0 on the side that lies along the baseline." }
 hints = { en = ["Which side of the angle lies along the baseline?", "Read the scale that starts at 0 on that side.", "Is the angle less than a right angle?"] }
-look_for = { en = ["Reads {kept.deg} degrees, within about 2 degrees of it.", "Uses the scale that starts at 0 on the side along the baseline, and does not read the other scale.", "Says whether the angle is less or more than a right angle as a check."] }
+look_for = { en = ["Reads {kept.deg} degrees, within about 2 degrees of it.", "Says which scale was used, and it is the one that starts at 0 on the side along the baseline."] }
 
 # Additive: two parts of a larger angle.
 [[problem]]
@@ -34,7 +34,8 @@ given = { a = 30, b = 45 }
 check = "given.a + given.b"
 cross_check = "given.b + given.a"
 trap = "given.b - given.a"
-text = { en = 'An angle is cut into two angles that do not overlap. One measures \({given.a}^\circ\) and the other \({given.b}^\circ\). What does the whole angle measure?' }
+text = { en = 'Angle AOC is split by ray OB into two non-overlapping angles shown in the diagram: angle AOB measures \({given.a}^\circ\) and angle BOC measures \({given.b}^\circ\). What does angle AOC measure?' }
+figure = { geometry = [{ point = "O", at = [0, 0] }, { point = "A", at = [5, 0] }, { point = "B", from = "O", turn = 30, far = 5 }, { point = "C", from = "O", turn = 75, far = 5 }, { segment = "OA" }, { segment = "OB" }, { segment = "OC" }, { angle = "AOB", label = "{given.a}°" }, { angle = "BOC", label = "{given.b}°", arcs = 2 }] }
 work = { en = "Add the measures of the two parts." }
 hints = { en = ["The whole angle is made of the two parts.", "Do the parts overlap?", "Add 30 and 45."] }
 solution = { en = ['The measures of the parts add: \({given.a} + {given.b} = {}\).', "The whole angle measures {} degrees."] }
@@ -79,3 +80,17 @@ work = { en = "Draw a ray, line up the protractor, and mark the point." }
 hints = { en = ["Put the center of the protractor on the end of the ray.", "Line up the ray with 0.", "Mark where the scale shows the measure and draw the second ray."] }
 look_for = { en = ["Draws two rays from one point that open to {given.a} degrees, within about 2 degrees.", "Uses the scale that starts at 0 on the ray that lies along the baseline.", "Labels the angle with its measure."] }
 check = 'keep("shown", given.a)'
+
+# The reader judges showing that angle measures add together.
+[[problem]]
+id = "show-additive"
+level = "stretch"
+form = "compare"
+open = true
+given = { w = 110 }
+figure = { protractor = 110 }
+check = 'keep("whole", given.w)'
+text = { en = 'The protractor shows a \({given.w}^\circ\) angle. Draw a ray inside it to split it into two non-overlapping angles, measure both parts with a protractor, and write an addition equation showing that the parts add to the whole angle.' }
+work = { en = "Draw one ray inside the angle, measure each smaller angle in whole degrees, and add them." }
+hints = { en = ["Start the new ray at the vertex of the angle.", "Measure each smaller angle using the scale that starts at 0 on one of its sides.", "Add the two measures and compare the sum to the whole angle."] }
+look_for = { en = ["Draws a ray inside the angle that creates two non-overlapping angles.", "Measures both parts within about 2 degrees of the true split.", "Writes an addition equation showing the two part measures sum to {kept.whole} degrees."] }

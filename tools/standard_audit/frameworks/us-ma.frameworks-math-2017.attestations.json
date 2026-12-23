@@ -1,0 +1,715 @@
+{
+  "schema_version": 2,
+  "framework": "us-ma.frameworks-math-2017",
+  "edition": "2017",
+  "decisions": {
+    "PK.CC.A.1": {
+      "shells-aloud": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "4b8130765887afc6741428d0c5aca8c667f21fb82a2f5b13e0bbff4428c5154c",
+        "requirement_hash": "4aa6649e3b23353f2d8a4bada7a367a683251d49d24700a58297b82955d3d2a5",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "say number names",
+          "verdict": "match",
+          "prompt_quote": "Point to each star and say the number names aloud in order from 1 to 5.",
+          "rubric_quote": "Says the number sequence one, two, three, four, five clearly in the standard order."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "snacks-table": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "2a58b4bc1b6d89b9bda18840c6865308923f3ef9d454680a273a05096bafa18e",
+        "requirement_hash": "4aa6649e3b23353f2d8a4bada7a367a683251d49d24700a58297b82955d3d2a5",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "count aloud in context",
+          "verdict": "match",
+          "prompt_quote": "Four friends are sitting at the snack table. Count the apples aloud to check if there is one apple for each friend, then say which number name comes next if one more friend joins the table.",
+          "rubric_quote": "Counts aloud from one to four in order while pointing to the apples, matching the four friends."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "skipped-four": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "d0a152c2d2b1d80f220fce3c4c6347f13454e59246db4ea7f6c37c24f4b91167",
+        "requirement_hash": "4aa6649e3b23353f2d8a4bada7a367a683251d49d24700a58297b82955d3d2a5",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "spot a counting slip",
+          "verdict": "match",
+          "prompt_quote": "Bear counted the ducks aloud and said: \"one, two, three, five!\" Help Bear count the ducks again and say which number name Bear skipped.",
+          "rubric_quote": "Identifies that Bear skipped the number name four between three and five."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      }
+    },
+    "6.SP.B.5.c": {
+      "quiz-mean": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "aae5994986c7a6e2325f87f9e0fa077a68a110f8f13ab54bba7f442c467d2768",
+        "requirement_hash": "e06a46b11ad761d8e0bb98832b521b42b58e46d7186a4088ba84533f162f3545",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "compute center",
+          "verdict": "match",
+          "prompt_quote": "Find the mean score."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "step-median": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "7217519d43dc524ec8327f0a0a4f0429ccf95d16bc3b5f6bb22faa02faf40f80",
+        "requirement_hash": "e06a46b11ad761d8e0bb98832b521b42b58e46d7186a4088ba84533f162f3545",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "compute center",
+          "verdict": "match",
+          "prompt_quote": "Find the exact median."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "iqr-spread": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "5a07808aecf7e1d57831a0a309d2b4f8637a9ca5a281c6712848ebb681687c9e",
+        "requirement_hash": "e06a46b11ad761d8e0bb98832b521b42b58e46d7186a4088ba84533f162f3545",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "compute spread",
+          "verdict": "match",
+          "prompt_quote": "Find the interquartile range (IQR) using the exclusive quartile method."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "extreme-shift": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "8b8b778ee53f8a7f43e22be11f2f843b466af2c184104ecfed232c5b3952675b",
+        "requirement_hash": "e06a46b11ad761d8e0bb98832b521b42b58e46d7186a4088ba84533f162f3545",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "compare measures",
+          "verdict": "match",
+          "prompt_quote": "Which is larger for this data set, the mean or the median?"
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "variability-note": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "cdec3eee9e8b30e16b00f06ee18107b02db984b4fb826d5fb8b913d5454ef8a5",
+        "requirement_hash": "e06a46b11ad761d8e0bb98832b521b42b58e46d7186a4088ba84533f162f3545",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "interpret variability",
+          "verdict": "match",
+          "prompt_quote": "Describe the overall pattern and striking deviation (42), and explain which case better represents a typical book in the stack.",
+          "rubric_quote": "Identifies the striking deviation at 42 chapters that inflates the mean"
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      }
+    },
+    "7.G.B.6": {
+      "triangle-banner": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "f3c2aaa95817955d62d782cb12d0e98483d1e16e78af4579ec0237278ad78539",
+        "requirement_hash": "96d58f0905607b12114e012ea51ca0ab5ffddd859aeb4abfbc36f0cf03c43972",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find polygon area",
+          "verdict": "match",
+          "prompt_quote": "A triangular school banner has a base of 7 ft and a height of 6 ft. What is its area in square feet?"
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "prism-bin": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "9af75fd65d6b8c1b3f6b19c28a15a62e44410cc6510d1ad5ca04a9c61a161541",
+        "requirement_hash": "96d58f0905607b12114e012ea51ca0ab5ffddd859aeb4abfbc36f0cf03c43972",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find prism volume",
+          "verdict": "match",
+          "prompt_quote": "A right prism storage bin has a base area of 18 sq in and a height of 8 in. What is its volume in cubic inches?"
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "box-paint": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "b17bc90a4bb8f3a3f01af49eedfe0e8e916166581d20ce34e869e93f5b92de9d",
+        "requirement_hash": "96d58f0905607b12114e012ea51ca0ab5ffddd859aeb4abfbc36f0cf03c43972",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find surface area",
+          "verdict": "match",
+          "prompt_quote": "A wooden block is 5 cm by 3 cm by 2 cm. Sam multiplied 5 × 3 × 2 = 30 to find how much paint covers the outside. Find the true surface area in square centimeters."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "surface-vs-volume": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "2773e082db2b017a264e58078449a89411dcd2abc08a4d61cf13e666f5fc8dce",
+        "requirement_hash": "96d58f0905607b12114e012ea51ca0ab5ffddd859aeb4abfbc36f0cf03c43972",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "check units",
+          "verdict": "match",
+          "prompt_quote": "Say which one is in square centimeters, which one is in cubic centimeters, and why.",
+          "rubric_quote": "Explains that the outer faces are covered with flat unit squares, so surface area is in square centimeters, and that the inside is filled with unit cubes, so volume is in cubic centimeters."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      }
+    },
+    "MP.3": {
+      "justify-even": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "c13400808ac90638a8c6cc5b8c6ea06b961e457df63645c592417c729573988d",
+        "requirement_hash": "4d113bf42cb130ccebba8fbd4d9f6e163ccb1cc9b5a90d6b80b8e0be438b265e",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "state a claim with evidence",
+          "verdict": "match",
+          "prompt_quote": "Make a mathematical argument explaining why the sum of any two odd whole numbers is always even. Use a diagram, pairs, or algebra to support your claim.",
+          "rubric_quote": "Represents two arbitrary odd numbers (using pairs plus one leftover or algebraic form), not just one numeric example."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "flawed-fraction": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "b81a1422298465537eb224de1df025677de68af7fc7810c1289452ddc81a1d70",
+        "requirement_hash": "4d113bf42cb130ccebba8fbd4d9f6e163ccb1cc9b5a90d6b80b8e0be438b265e",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "critique a flawed argument",
+          "verdict": "match",
+          "prompt_quote": "Lia claims that 2/3 + 3/4 = 5/7 because \"you add the tops and add the bottoms.\" Critique Lia's reasoning with a clear mathematical explanation and a size comparison.",
+          "rubric_quote": "Shows 2/3 + 3/4 must exceed one whole (since both exceed half), whereas 5/7 is less than one whole, disproving Lia's sum."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "always-bigger": {
+        "reviewer": "curriculum-alignment-audit-2026-12-20",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "6d52a73ffd66ee7baa36e00f626be6789693aae72347705efad7ff6db57c9ab4",
+        "requirement_hash": "4d113bf42cb130ccebba8fbd4d9f6e163ccb1cc9b5a90d6b80b8e0be438b265e",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "test with a counterexample",
+          "verdict": "match",
+          "prompt_quote": "Devon says, \"Multiplying a positive number by another number always makes a larger product.\" Test the claim by multiplying 8 by different numbers. Decide whether Devon's claim is true or false, and support your decision with a specific example and reasoning.",
+          "rubric_quote": "States that Devon's claim is false and gives a concrete counterexample such as 8 × 1/2"
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      }
+    },
+    "3.MD.C.7.b": {
+      "rect-compare": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "e724189d26b83f1d4fa204731a9c81a17b17505d65dbed6fd0c0d23ed3657b99",
+        "requirement_hash": "999c5a7247def17c4c9b5d5c4388be0c338fec6b7aa83c71621efb0bc24987d0",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find rectangle area",
+          "verdict": "match",
+          "prompt_quote": "A 7 cm by 4 cm rectangle and a 5 cm by 5 cm square are drawn. How many more square centimeters does the rectangle cover than the square?"
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "rect-garden": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "c6d61a78f76f4758542f96532a459ee6f2b19adab44107d82af4dec39a9a26d8",
+        "requirement_hash": "999c5a7247def17c4c9b5d5c4388be0c338fec6b7aa83c71621efb0bc24987d0",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find rectangle area",
+          "verdict": "match",
+          "prompt_quote": "A rectangular garden bed is 8 ft long and 6 ft wide. What is its area in square feet?"
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "rect-mistake": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "e21a2aed86c6912d7afd8512951501a1ac798a2a76245ffd3a83883dcbbc937c",
+        "requirement_hash": "999c5a7247def17c4c9b5d5c4388be0c338fec6b7aa83c71621efb0bc24987d0",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find rectangle area",
+          "verdict": "match",
+          "prompt_quote": "Mia says a rectangular tabletop 9 m long and 4 m wide has an area of 9 + 4 = 13 square meters. Find the true area in square meters."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      }
+    },
+    "AI.A-REI.C.6": {
+      "sys-cases": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "2d15be190fc78dfa52da9e938a46aa74628b7e43d6f02d9e339290bfc6f4877d",
+        "requirement_hash": "cf7b15a59ec1ca71ca08dda99709d57e90d2d7e35943c89a14c7556aa62ebbb7",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "classify solution cases",
+          "verdict": "match",
+          "prompt_quote": "How many solutions can a system of two linear equations have? Name each case and describe how the graphs of the two equations look in that case. Then classify the system x + y = 7 and 2x + 2y = 14.",
+          "rubric_quote": "Names all three cases: one solution when the lines intersect, no solution when the lines are parallel and distinct, and infinitely many solutions when the lines coincide."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "sys-mistake": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "4694b394ede3b08a0c2282bdc2fcdc17a7e6ab35e56a3222a1ccf68a4daad612",
+        "requirement_hash": "cf7b15a59ec1ca71ca08dda99709d57e90d2d7e35943c89a14c7556aa62ebbb7",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "solve linear system",
+          "verdict": "match",
+          "prompt_quote": "For the system 2x + y = 9 and x − y = −3, Mateo added the equations, wrote 3x = 12, and answered (4, 1). Find the correct ordered pair (x, y)."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "sys-tickets": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "ee8449c66705e53d28986361a12014440a6779f852da0163392ba9ebf451235c",
+        "requirement_hash": "cf7b15a59ec1ca71ca08dda99709d57e90d2d7e35943c89a14c7556aa62ebbb7",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "solve linear system",
+          "verdict": "match",
+          "prompt_quote": "A school club sold 12 tickets total: x adult tickets at $5 each and y student tickets at $3 each, collecting $46. Solve the system x + y = 12 and 5x + 3y = 46 and write the solution as (x, y)."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      }
+    },
+    "4.MD.A.3": {
+      "rect-area": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "e0a27d20da3bb8d6ae56a3b9e808bf7a20696c9b4a6afaf60b721eecd951cbb6",
+        "requirement_hash": "b81ea63e361bd6e12c96f12f9c7a6cd4ceb646d03203806fe87d6b65a330f847",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find area",
+          "verdict": "match",
+          "prompt_quote": "A rectangular classroom rug is 12 ft long and 5 ft wide. What is its area in square feet?"
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "rect-perimeter": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "303e9a7c143aaeb8c38faae594eb08b69e0605a85073f8e42037ec1ab90d2af6",
+        "requirement_hash": "b81ea63e361bd6e12c96f12f9c7a6cd4ceb646d03203806fe87d6b65a330f847",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find perimeter",
+          "verdict": "match",
+          "prompt_quote": "A rectangular pen is 14 m long and 9 m wide. Ana added only two sides and got 14 + 9 = 23 m for the distance around it. Find the true perimeter in meters."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "rect-missing-width": {
+        "reviewer": "curriculum-alignment-audit-2026-12-22",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "2cf2636a87cabf4c2da05f79f497c0e5501b1eb4f57c9042a91a0e7ae9bcef57",
+        "requirement_hash": "b81ea63e361bd6e12c96f12f9c7a6cd4ceb646d03203806fe87d6b65a330f847",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find missing width",
+          "verdict": "match",
+          "prompt_quote": "Write a multiplication equation with an unknown factor for the missing width, find the width in centimeters, and justify your answer by multiplying back.",
+          "rubric_quote": "cm with linear units (cm, not sq cm)."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      }
+    },
+    "AI.A-REI.B.3": {
+      "lin-backwards": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "975ed202409f0271151e080b5a91a425f507b06ea0ad919ee2a7f7b51883555f",
+        "requirement_hash": "e5b62a8322a504d0568e1eedbb830d8020204a127bd370a84182d35b861b2c9a",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "solve linear equation",
+          "verdict": "match",
+          "prompt_quote": "The equation 2x + b = 14 has the solution x = 4. Substitute 4 for x to write a linear equation in b, then solve that equation for b."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "lin-direct": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "9343f7f411e95d55010a08ba11df404b843b1929539112cab8775391a531aae5",
+        "requirement_hash": "e5b62a8322a504d0568e1eedbb830d8020204a127bd370a84182d35b861b2c9a",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "solve linear equation",
+          "verdict": "match",
+          "prompt_quote": "Solve 4x − 3 = 2x + 7 for x."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "lin-mistake": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "63bcc643054e0907c351029b2f8924af65867c2f27d493f7f8b9cdecc30cccb5",
+        "requirement_hash": "e5b62a8322a504d0568e1eedbb830d8020204a127bd370a84182d35b861b2c9a",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "solve linear equation",
+          "verdict": "match",
+          "prompt_quote": "Ben solved 5x + 2 = 3x + 12 by subtracting 3x to get 2x + 2 = 12, then added 2 instead of subtracting 2 to get 2x = 14 and x = 7. Find the correct solution for x."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      }
+    },
+    "AI.S-ID.A.2": {
+      "data-compare": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "2c22092a78d3a18576baaf0dfa86381a29a34d00407cde18290408ea05e2f68f",
+        "requirement_hash": "a111316046581a938c93b2a5d162891ad4762d7be50db7b80f028fe63263ca4d",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "compare spreads",
+          "verdict": "match",
+          "prompt_quote": "how much larger is Set A's IQR?"
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "data-interpret": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "bdc1e22e72cd2f421b63ed0d4d1f2bbffac608cd4c39634bb5ab242da4407193",
+        "requirement_hash": "a111316046581a938c93b2a5d162891ad4762d7be50db7b80f028fe63263ca4d",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt",
+          "rubric_criteria"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "interpret distributions",
+          "verdict": "match",
+          "prompt_quote": "Describe how the extreme score in Class A affects its mean compared with its median and IQR, and explain which center-and-spread pair better compares typical performance.",
+          "rubric_quote": "Identifies the extreme Class A score (45) and explains that it pulls Class A's mean"
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "data-iqr": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "dae048437957d21837406a8bc091a5420ae57e6167a4c141d4577b2f57f777ae",
+        "requirement_hash": "a111316046581a938c93b2a5d162891ad4762d7be50db7b80f028fe63263ca4d",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "compute spread",
+          "verdict": "match",
+          "prompt_quote": "Find the interquartile range (IQR) using the exclusive quartile method."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "data-mean": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "9c764148fe7458c8bad4a0684c1d36f82e46b28803c23462a456545f302f96f5",
+        "requirement_hash": "a111316046581a938c93b2a5d162891ad4762d7be50db7b80f028fe63263ca4d",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "compute center",
+          "verdict": "match",
+          "prompt_quote": "Find the mean score."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "data-median": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "a2f8236ce918ce59d6851e4d5d0ec3073ce84f99f87a0fc591cbe66375bd5a8e",
+        "requirement_hash": "a111316046581a938c93b2a5d162891ad4762d7be50db7b80f028fe63263ca4d",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "compute center",
+          "verdict": "match",
+          "prompt_quote": "Find the true median."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      }
+    },
+    "GEO.G-GMD.A.3": {
+      "cone-mistake": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "4e49ef486bb7dd95436f2c25c60e017ed08d1f8bf5be7b6e95f7634d3fca8531",
+        "requirement_hash": "ccf9c86269a0228c190a7c81694a464bc7fa34e6a0e3d08803bbacb3da926a6d",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find cone volume",
+          "verdict": "match",
+          "prompt_quote": "Alex used πr²h = 96π for a cone of radius 4 cm and height 6 cm. Find the exact cone volume in terms of pi."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "cyl-volume": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "38057dd80a7fca454150c0f7eb9e2bdd40409dfd3c631e6a45a9a6625a3e1ce4",
+        "requirement_hash": "ccf9c86269a0228c190a7c81694a464bc7fa34e6a0e3d08803bbacb3da926a6d",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find cylinder volume",
+          "verdict": "match",
+          "prompt_quote": "Find the exact volume of a cylinder with radius 3 cm and height 5 cm."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "pyramid-volume": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "841e0fba60377f612ef945c329e92a2bccb28772089290e5d59d2479b440f48c",
+        "requirement_hash": "ccf9c86269a0228c190a7c81694a464bc7fa34e6a0e3d08803bbacb3da926a6d",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find pyramid volume",
+          "verdict": "match",
+          "prompt_quote": "A pyramid has a base area of 24 sq cm and a height of 7 cm. Find its volume in cubic centimeters."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "sphere-volume": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "6d5edd362e85ccb410f0f126d8bf5681f8884ac72330666eb7283da448d2ea3c",
+        "requirement_hash": "ccf9c86269a0228c190a7c81694a464bc7fa34e6a0e3d08803bbacb3da926a6d",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "find sphere volume",
+          "verdict": "match",
+          "prompt_quote": "Find the exact volume of a sphere with radius 3 in using V = (4/3)πr³."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      },
+      "volume-compare": {
+        "reviewer": "curriculum-alignment-audit-2026-12-21",
+        "reviewer_kind": "automated",
+        "decision": "pending_human",
+        "content_hash": "36721a9d33de97476ee4cdd2e5d72c58753a4b4785ff9871372c4763925b0e4e",
+        "requirement_hash": "ccf9c86269a0228c190a7c81694a464bc7fa34e6a0e3d08803bbacb3da926a6d",
+        "verified_aspects": [
+          "prompt_matches_action",
+          "form_matches_prompt"
+        ],
+        "note": "Automated alignment audit record only; pending independent human review.",
+        "finding": {
+          "action": "compare volumes",
+          "verdict": "match",
+          "prompt_quote": "Compare a cylinder (radius 3 cm, height 5 cm) and a sphere (radius 3 cm): how much greater is the cylinder's exact volume? Use V = (4/3)πr³ for the sphere."
+        },
+        "evidence_source": "Automated audit 2026-12-22: per-task prompt/rubric reading recorded in curation.json (verdict, live mapped action, reason); pending independent human review."
+      }
+    }
+  }
+}

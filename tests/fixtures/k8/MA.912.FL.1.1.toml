@@ -1,0 +1,124 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.1.1"]
+
+[title]
+en = "Percent and money in business problems"
+
+# Find a sale price after a discount.
+[[problem]]
+id = "discount-price"
+level = "practice"
+form = "direct"
+answer = "$60.00"
+show_as = "money"
+response = { kind = "money" }
+given = { price = "$80.00", discount = 25 }
+check = '''
+keep("left", 1 - given.discount / 100, "percent")
+money(given.price * (1 - given.discount / 100))
+'''
+cross_check = 'money(given.price - given.price * given.discount / 100)'
+trap = 'money(given.price * given.discount / 100)'
+text = { en = 'A jacket costs {given.price} and is on sale for {given.discount}% off. What is the sale price?' }
+work = { en = 'Find the discount amount and subtract it from the original price, or multiply the price by the percent that remains.' }
+hints = { en = ['The discount is 25% of $80.00.', 'The customer pays 75% of the original price.', 'Multiply $80.00 by 0.75.'] }
+solution = { en = ['The customer pays {kept.left} of the price, because 100% − 25% = {kept.left}. That is 0.75 × $80.00.', 'The sale price is {}.'] }
+
+# Correct a markup followed by a discount.
+[[problem]]
+id = "markup-discount"
+level = "stretch"
+form = "mistake"
+answer = "$76.80"
+show_as = "money"
+response = { kind = "money" }
+given = { price = "$80.00", markup = 20, discount = 20 }
+check = '''
+keep("overall", (1 + given.markup / 100) * (1 - given.discount / 100), "percent")
+money(given.price * (1 + given.markup / 100) * (1 - given.discount / 100))
+'''
+cross_check = '''
+let marked = money(given.price * (1 + given.markup / 100))
+money(marked - marked * given.discount / 100)
+'''
+trap = 'money(given.price)'
+text = { en = 'A store buys an item for {given.price}, marks it up by {given.markup}%, and later discounts the marked price by {given.discount}%. A student says the final price is back to $80.00. Find the correct final price.' }
+work = { en = 'Apply the markup to the original price first, then apply the discount to the marked price.' }
+hints = { en = ['The marked price is 120% of $80.00.', 'The discount applies to the marked price, not the original price.', 'Multiply $96.00 by 0.80.'] }
+solution = { en = ['The marked price is 1.20 × $80.00 = $96.00. The final price is 0.80 × $96.00, which is {kept.overall} of the original price.', 'The correct final price is {}.'] }
+
+# Compare two percent errors.
+[[problem]]
+id = "percent-error-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { ma = 48, aa = 50, mb = 195, ab = 200 }
+check = '''
+let ea = abs(given.ma - given.aa) / given.aa
+let eb = abs(given.mb - given.ab) / given.ab
+keep("ea", ea, "percent")
+keep("eb", eb, "percent")
+if ea > eb { "A" } else { "B" }
+'''
+cross_check = 'if abs(given.ma - given.aa) * given.ab > abs(given.mb - given.ab) * given.aa { "A" } else { "B" }'
+trap = 'if abs(given.ma - given.aa) > abs(given.mb - given.ab) { "A" } else { "B" }'
+text = { en = 'Measurement A is {given.ma} cm when the actual length is {given.aa} cm. Measurement B is {given.mb} cm when the actual length is {given.ab} cm. Which measurement has the greater percent error, using the actual value as the reference? Answer A or B.' }
+work = { en = 'Find each percent error as the absolute difference divided by the actual value, then compare.' }
+hints = { en = ['Measurement A is off by 2 cm from 50 cm.', 'Measurement B is off by 5 cm from 200 cm.', 'Compute 2/50 and 5/200 as percents and compare.'] }
+solution = { en = ['Measurement A has percent error 2 ÷ 50 = {kept.ea}. Measurement B has percent error 5 ÷ 200 = {kept.eb}.', 'Measurement {} has the greater percent error, even though its error in centimeters is smaller.'] }
+
+# Find simple interest.
+[[problem]]
+id = "simple-interest"
+level = "practice"
+form = "direct"
+answer = "$150.00"
+show_as = "money"
+response = { kind = "money" }
+given = { principal = 1000, rate = 5, years = 3 }
+check = '''
+keep("growth", given.rate * given.years / 100, "percent")
+money(simple_interest(given.principal, given.rate / 100, given.years).interest)
+'''
+cross_check = 'money(given.principal * given.rate / 100 * given.years)'
+trap = 'money(simple_interest(given.principal, given.rate / 100, given.years).amount)'
+text = { en = 'A bank pays simple interest at an annual rate of {given.rate}% on a deposit of ${given.principal} for {given.years} years. Find the simple interest earned.' }
+work = { en = 'Use the simple interest formula, principal times annual rate times time.' }
+hints = { en = ['The annual rate as a decimal is 0.05.', 'Multiply $1,000 by 0.05 by 3.', 'The interest is the amount earned, not the ending balance.'] }
+solution = { en = ['Simple interest is $1,000 × 0.05 × 3, which is {kept.growth} of the deposit in 3 years.', 'The simple interest earned is {}.'] }
+
+# A reader judges a pricing chain and percent error.
+[[problem]]
+id = "model-percent-chain"
+level = "challenge"
+form = "cases"
+open = true
+given = { wholesale = 100, markup = 30, discount = 25 }
+check = '''
+keep("final", given.wholesale * (1 + given.markup / 100) * (1 - given.discount / 100), "money")
+keep("change", (1 + given.markup / 100) * (1 - given.discount / 100) - 1, "percent")
+'''
+text = { en = 'A store buys an item at a wholesale price of ${given.wholesale}, marks it up by {given.markup}%, and later discounts the marked price by {given.discount}%. Explain why the final price is not the wholesale price, and describe how to compute the final price and the overall percent change.' }
+work = { en = 'Apply each percent to its own base and describe the overall change.' }
+hints = { en = ['The markup uses the wholesale price as its base.', 'The discount uses the marked price as its base.', 'For a $100 wholesale price the final price is {kept.final}, an overall change of {kept.change}.'] }
+look_for = { en = ['Explains that the markup and the discount use different bases, so the change is not 30% − 25% = 5%.', 'Computes the final price from the wholesale price by applying the markup and then the discount, getting {kept.final} for a $100 wholesale price.', 'Finds the overall percent change {kept.change} rather than assuming the final price equals the starting price.'] }
+
+[[problem]]
+id = "explain-percent-error"
+level = "stretch"
+form = "direct"
+open = true
+given = { measured = 48, actual = 50 }
+check = 'keep("error", abs(given.measured - given.actual) / given.actual, "percent")'
+text = { en = 'A student measures a length as {given.measured} cm, but the actual length is {given.actual} cm. Explain why percent error uses the actual value as the reference and why the sign of the difference is dropped.' }
+work = { en = 'State the reference quantity for percent error and explain why absolute value is used.' }
+hints = { en = ['Percent error compares the error with the actual value.', 'The error here is 2 cm, and 2/50 = {kept.error}.', 'A measurement can be too high or too low, so the sign is dropped to report the size of the error.'] }
+look_for = { en = ['Explains that percent error uses the actual value as the reference because the error is measured relative to the true amount.', 'Computes the percent error as {kept.error}.', 'Explains that the absolute value is used so an overestimate and an underestimate of the same size have the same percent error.'] }

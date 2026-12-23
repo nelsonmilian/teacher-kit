@@ -1,0 +1,79 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "HS"
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["A-REI.6"]
+
+[title]
+en = "Solving systems of two linear equations"
+
+[[problem]]
+id = "cafe-order"
+level = "practice"
+form = "direct"
+answer = "(5, 4)"
+check = 'let sol = Matrix([[1, 1], [5, 3]]).inverse().mul(Matrix([[9], [37]])); Point(sol.entry(1, 1), sol.entry(2, 1))'
+cross_check = 'Equation(P("x + y"), 9).meets(Equation(P("5x + 3y"), 37))'
+trap = 'let sol = Matrix([[1, 1], [5, 3]]).inverse().mul(Matrix([[9], [37]])); Point(sol.entry(2, 1), sol.entry(1, 1))'
+text = { en = "A café sold 9 items total: x sandwiches at $5 each and y drinks at $3 each, collecting $37. Solve the system x + y = 9 and 5x + 3y = 37 and write the solution as (x, y)." }
+work = { en = "Solve the system for x and y, then write the ordered pair (x, y)." }
+hints = { en = ["From x + y = 9, subtract x from both sides: y = 9 − x.", "Substitute into 5x + 3y = 37: 5x + 3(9 − x) = 37.", "Simplify 5x + 27 − 3x = 37 to get 2x + 27 = 37, so x = 5; then y = 9 − 5 = 4."] }
+solution = { en = ["Substituting y = 9 − x gives 5x + 3(9 − x) = 37, so 5x + 27 − 3x = 37 and 2x = 10, so x = 5.", "Then y = 9 − 5 = 4, so the solution is {}."] }
+
+[[problem]]
+id = "membership-compare"
+level = "practice"
+form = "compare"
+answer = "(6, 26)"
+check = 'let sol = Matrix([[-3, 1], [-1, 1]]).inverse().mul(Matrix([[8], [20]])); Point(sol.entry(1, 1), sol.entry(2, 1))'
+cross_check = 'Equation(P("-3x + y"), 8).meets(Equation(P("-x + y"), 20))'
+trap = 'let sol = Matrix([[-3, 1], [-1, 1]]).inverse().mul(Matrix([[8], [20]])); Point(sol.entry(2, 1), sol.entry(1, 1))'
+text = { en = "Compare two gym plans for x months and total cost y dollars: Plan A costs y = 3x + 8 and Plan B costs y = x + 20. Find the ordered pair (x, y) where both plans have the same cost." }
+work = { en = "Find where the two cost plans are equal and write the ordered pair." }
+hints = { en = ["Set 3x + 8 = x + 20, then subtract x from both sides to get 2x + 8 = 20.", "Subtract 8 from both sides: 2x = 12, so x = 6 months.", "Substitute x = 6 into y = x + 20 to get y = 26 dollars."] }
+solution = { en = ["3x + 8 = x + 20 gives 2x + 8 = 20 after subtracting x, so x = 6 months.", "Then y = 6 + 20 = 26, so both plans cost $26 at 6 months; the break-even ordered pair is {}."] }
+
+[[problem]]
+id = "mistake-substitute"
+level = "stretch"
+form = "mistake"
+answer = "(3, 2)"
+check = 'let sol = Matrix([[2, 3], [1, -1]]).inverse().mul(Matrix([[12], [1]])); Point(sol.entry(1, 1), sol.entry(2, 1))'
+cross_check = 'Equation(P("2x + 3y"), 12).meets(Equation(P("x - y"), 1))'
+trap = 'Point(9 / 5, 14 / 5)'
+text = { en = "For the system 2x + 3y = 12 and x − y = 1, Nora solved the second equation as x = y − 1 and substituted it into the first, getting (9/5, 14/5). Find the correct ordered pair (x, y)." }
+work = { en = "Solve the system and write the ordered pair in (x, y) order." }
+hints = { en = ["Nora's error is in solving x − y = 1: adding y to both sides gives x = y + 1, not y − 1.", "Substitute x = y + 1 into 2x + 3y = 12: 2(y + 1) + 3y = 12.", "Simplify 5y + 2 = 12, solve for y, then use x = y + 1 to find x."] }
+solution = { en = ["2(y + 1) + 3y = 12 simplifies to 5y + 2 = 12, so 5y = 10 and y = 2.", "Then x = y + 1 = 3, so the correct solution is {}."] }
+
+[[problem]]
+id = "graph-estimate"
+level = "stretch"
+form = "compare"
+open = true
+given = { m1 = 2, b1 = 1, b2 = 6 }
+check = '''
+let x = (given.b2 - given.b1) / (given.m1 + 1)
+let y = given.m1 * x + given.b1
+keep("x", x)
+keep("y", y)
+keep("line1", given.m1 * x + given.b1)
+keep("line2", -1 * x + given.b2)
+'''
+text = { en = "Graph the lines y = {given.m1}x + {given.b1} and y = −x + {given.b2} on the same axes. Estimate the intersection point from your graph, then check it algebraically and explain how the graph supports your estimate." }
+work = { en = "Plot both lines, estimate the intersection point, and check it in both equations." }
+hints = { en = ["The first line has slope {given.m1} and y-intercept {given.b1}; the second has slope −1 and y-intercept {given.b2}.", "Plot each line and read the coordinates where they cross; estimate between grid lines if necessary.", "Substitute your estimated x and y into both equations to verify the intersection."] }
+look_for = { en = ["Draws both lines on the same axes with correct slopes and y-intercepts, and estimates the intersection point from the graph.", "Checks the estimate algebraically: {given.m1}({kept.x}) + {given.b1} = {kept.line1} and −({kept.x}) + {given.b2} = {kept.line2}, so the exact intersection is ({kept.x}, {kept.y})."] }
+
+[[problem]]
+id = "check-both"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "Consider the system x + y = 5 and x + y = 8. How many solutions can a system of two linear equations have, and what do the graphs look like in each case? Use this system as an example in your explanation." }
+work = { en = "Describe each possible number of solutions and how the two lines look, then classify the given system." }
+hints = { en = ["Think about two lines that cross once, never cross, or are the same line.", "Compare the slopes and y-intercepts of x + y = 5 and x + y = 8.", "What does it mean when two different equations have the same left side?"] }
+look_for = { en = ["Explains all three cases: intersecting lines give one solution, parallel distinct lines give no solution, and coincident lines give infinitely many solutions.", "Identifies x + y = 5 and x + y = 8 as parallel distinct lines, so this system has no solution."] }

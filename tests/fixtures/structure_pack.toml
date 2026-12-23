@@ -33,9 +33,9 @@ trap = 'Tree(figure.tree).chance("R", "B")'   # one of the two ways only
 figure = { tree = [{ to = "R", p = "4/6", then = [{ to = "R", p = "3/5" }, { to = "B", p = "2/5" }] }, { to = "B", p = "2/6", then = [{ to = "R", p = "4/5" }, { to = "B", p = "1/5" }] }] }
 key_figure = { tree = [{ to = "R", p = "4/6", then = [{ to = "R", p = "3/5" }, { to = "B", p = "2/5" }] }, { to = "B", p = "2/6", then = [{ to = "R", p = "4/5" }, { to = "B", p = "1/5" }] }], ends = true }
 [problem.text]
-en = 'Two marbles are drawn from a bag of 4 red and 2 blue, and not put back. The tree shows the chances. What is the chance that the two marbles are of different colours?'
+en = 'Two marbles are drawn from a bag of 4 red and 2 blue, and not put back. The tree shows the chances. What is the chance that the two marbles are of different colors?'
 [problem.hints]
-en = ["Which ways through the tree end with one marble of each colour?", "Multiply the chances along each of those ways.", "Add the chances of the ways."]
+en = ["Which ways through the tree end with one marble of each color?", "Multiply the chances along each of those ways.", "Add the chances of the ways."]
 [problem.solution]
 en = ['Red then blue: \(\frac{4}{6} \times \frac{2}{5} = \frac{8}{30}\).', 'Blue then red: \(\frac{2}{6} \times \frac{4}{5} = \frac{8}{30}\).', 'Together: \(\frac{8}{30} + \frac{8}{30} = {}\).']
 [problem.work]
@@ -104,7 +104,7 @@ min(map(trees, "some", Network(some).total()))'''
 figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"] }
 key_figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"], highlight = "tree" }
 [problem.text]
-en = 'Six towns are joined by roads, and the network shows the length of each road in kilometres. Cable is to be laid along some of the roads so that every town is joined to every other. What is the least length of cable, in kilometres?'
+en = 'Six towns are joined by roads, and the network shows the length of each road in kilometers. Cable is to be laid along some of the roads so that every town is joined to every other. What is the least length of cable, in kilometers?'
 [problem.hints]
 en = ["Start with the shortest road.", "Take the next shortest road, unless both its ends are already joined.", "Stop when every town is reached, and add the roads you took."]
 [problem.solution]
@@ -122,7 +122,7 @@ trap = 'known(14) + known(9)'   # the way with the fewest roads, A to F to E
 figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"] }
 key_figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"], shortest = ["A", "E"] }
 [problem.text]
-en = 'The network shows the length of each road between six towns, in kilometres. How long is the shortest way from A to E?'
+en = 'The network shows the length of each road between six towns, in kilometers. How long is the shortest way from A to E?'
 [problem.hints]
 en = ["The way with the fewest roads is not always the shortest.", "Try the way through C.", "Add the roads along each way and compare."]
 [problem.solution]

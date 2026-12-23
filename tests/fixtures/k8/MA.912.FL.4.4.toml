@@ -1,0 +1,58 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.4.4"]
+
+[title]
+en = "Collecting and interpreting retirement savings data"
+
+[[problem]]
+id = "collect-organize"
+level = "practice"
+form = "direct"
+open = true
+given = { returns = [4, 6, 5, 10, 5, 3] }
+check = '''
+keep("mean", mean(given.returns) / 100, "percent")
+keep("median", median(given.returns) / 100, "percent")
+'''
+text = { en = 'A student researches annual returns for six retirement funds and records {given.returns} percent. Organize the data in a table, state the source and date the data would come from, and find the mean and median return.' }
+work = { en = 'Put the data in a table with labels, state a source and date, and compute the mean and median.' }
+hints = { en = ['List the six returns with their fund labels and the source date.', 'The mean return is {kept.mean}.', 'The median return is {kept.median}.'] }
+look_for = { en = ['Organizes the six returns in a labeled table and states a source and date for the data.', 'Computes the mean return {kept.mean}.', 'Computes the median return {kept.median}.'] }
+
+[[problem]]
+id = "interpret-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+given = { best = 10, mean_return = "5.5" }
+check = '''
+keep("best", given.best / 100, "percent")
+keep("mean", given.mean_return / 100, "percent")
+'''
+text = { en = 'A student sees a fund with a {given.best}% historical return and says it will certainly earn {given.best}% every year. The average return across the funds is {given.mean_return}%. Explain what is wrong with the student’s interpretation and how the data should be used to interpret the fund.' }
+work = { en = 'Explain the difference between a historical return and a guaranteed future return, and use the average to put the best fund in context.' }
+hints = { en = ['The {kept.best} return is historical, not guaranteed.', 'The average return is {kept.mean}, so the best fund is above average.', 'Past returns vary and do not promise future results.'] }
+look_for = { en = ['Explains that the {kept.best} return is historical and is not guaranteed for future years.', 'Compares the best return with the average return {kept.mean} and interprets the difference.', 'Explains that past performance and variability must be considered, and that the data source and date matter.'] }
+
+[[problem]]
+id = "savings-plan"
+level = "stretch"
+form = "cases"
+open = true
+given = { income = "$5,000", goal = "$200,000", years = 25 }
+check = '''
+keep("income", given.income, "money")
+keep("goal", given.goal, "money")
+keep("month", rounded(given.goal / (given.years * 12), 0.01), "money")
+keep("share", rounded(given.goal / (given.years * 12) / given.income, 0.001), "percent")
+'''
+text = { en = 'A worker has monthly income {given.income} and wants to have {given.goal} for retirement in {given.years} years. Using researched data on retirement options with a stated source and date, determine a savings plan that fits the worker’s income and meets the goal, and explain how the plan follows from the organized data.' }
+work = { en = 'Organize the researched options, choose contributions that fit income, and explain how the plan follows from the data.' }
+hints = { en = ['The monthly income is {kept.income} and the goal is {kept.goal}.', 'State the source and date of the retirement option data.', 'With no growth at all, the worker would need about {kept.month} a month. Growth lowers the amount.'] }
+look_for = { en = ['Organizes researched retirement options with a source and date.', 'Determines a savings plan with contributions that fit within the income {kept.income} and reach the goal {kept.goal} in the time given. With no growth, that takes about {kept.month} a month, or {kept.share} of income, so a smaller contribution must be backed by a stated rate of growth.', 'Explains how the plan follows from the organized data and why the chosen mix suits the worker’s goals.'] }

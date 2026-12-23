@@ -28,7 +28,7 @@ h1 {font-size:clamp(1.6rem,2.5vw,2.2rem); line-height:1.25; letter-spacing:-.04e
 h2 {font-size:1.25rem; line-height:1.3}
 h3 {font-size:1.04rem}
 p {color:var(--muted); margin-top:.35rem}
-.stats {display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--line); border-radius:12px; background:white; margin:1.15rem 0}
+.stats {display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); border:1px solid var(--line); border-radius:12px; background:white; margin:1.15rem 0}
 .stats div {padding:.9rem 1.2rem; font-weight:540; font-size:.93rem; color:var(--muted)}
 .stats div+div {border-left:1px solid var(--line)}
 .stats strong {display:block; color:var(--ink); font-size:1.75rem; line-height:1.22; font-variant-numeric:tabular-nums; letter-spacing:-.025em}
@@ -118,7 +118,7 @@ dialog::backdrop {background:#0e263871}
   .stats {grid-template-columns:1fr 1fr}
   .stats div {font-size:.82rem}
   .stats strong {font-size:1.45rem}
-  .stats div:nth-child(3) {border-left:none}
+  .stats div:nth-child(odd) {border-left:none}
   .stats div:nth-child(n+3) {border-top:1px solid var(--line)}
   label:first-child {flex-basis:100%}
   label:nth-child(3) {flex:2}
@@ -163,12 +163,13 @@ dialog::backdrop {background:#0e263871}
 </header>
 <main>
   <h1>Math verification matrix</h1>
-  <p>Each cell shows how the math engine graded examples of one problem form. A pass covers the scored steps. Proofs, drawings and explanations can still need a teacher.</p>
+  <p>Each cell separates key confirmation by the math engine, optional on-screen answer-box response checks, benchmark alignment, and teacher review. Key confirmation covers the scored key alone; proofs, drawings, explanations, and requested student response forms can still need a grader check or a teacher.</p>
   <section class="stats" aria-label="Full catalog totals">
-    <div><strong id="passing"></strong>Benchmarks with a passing example</div>
+    <div><strong id="passing"></strong>Benchmarks with a key-confirmed example</div>
     <div><strong id="rubric"></strong>Benchmarks with teacher review</div>
-    <div><strong id="passed"></strong>Applicable cells passing</div>
+    <div><strong id="passed"></strong>Applicable cells key-confirmed</div>
     <div><strong id="gaps"></strong>Untested applicable cells</div>
+    <div><strong id="aligned"></strong>Examples with verified alignment</div>
   </section>
   <form class="filters" role="search">
     <label>Search<input type="search" id="search" placeholder="Code, skill or problem text" autocomplete="off"></label>
@@ -199,15 +200,15 @@ dialog::backdrop {background:#0e263871}
     <details>
       <summary>How to read the results</summary>
       <p id="parents"></p>
-      <p>Passes means the math engine, Rust run as WebAssembly, confirmed the key of every scored example in the cell,
+      <p>Key confirmed means the math engine, Rust run as WebAssembly, confirmed the key of every scored example in the cell,
         raised no doubt and rejected a wrong key. When the matrix is built with the answer box on, each example also passed
-        the student response tests, graded by the browser grader from the engine’s serialized result. The tests share a hand-authored answer.</p>
-      <p>A check with a T means the engine passed a scored answer and a teacher still reviews part of the task.
+        its optional student response checks, graded by the browser grader from the engine’s serialized result. Key confirmation and answer-box grading are distinct from benchmark alignment and human teacher review.</p>
+      <p>A check with a T means the engine confirmed a scored key and a teacher still reviews part of the task.
         For example, the engine can verify a midpoint while a teacher inspects a perpendicular bisector construction.
         The matrix CSV lists these forms and all other human checks under reviewForms.</p>
       <p>Teacher review means the cell contains only tasks for human evaluation. A scored task may also include a part to discuss.
         Untested means there is no example yet for an applicable combination. Not applicable marks combinations where the form does not naturally fit the benchmark, with a per-cell justification.</p>
-      <p>Failed means at least one scored example in the cell did not pass.</p>
+      <p>Failed means at least one scored example in the cell did not confirm its key or failed a required response or alignment check.</p>
       <p id="catalog"></p>
       <div id="hashes"></div>
     </details>
@@ -223,7 +224,7 @@ const data = <!-- DATA -->;
 const byId = id => document.getElementById(id);
 const {rows, forms, cases} = data;
 byId("framework").textContent = data.source.name;
-const labels = {...data.labels, mixed:"Pass + review", rubric:"Any teacher review"};
+const labels = {...data.labels, mixed:"Key confirmed + review", rubric:"Any teacher review"};
 const isMixed = (r,f) => r.cells[f] === "pass" && r.reviewForms.includes(f);
 const displayState = (r,f) => isMixed(r,f) ? "mixed" : r.cells[f];
 const matches = (r,f,status) => !status || r.cells[f] === status ||
@@ -255,6 +256,7 @@ meter("passing", rows.filter(r => Object.values(r.cells).includes("pass")).lengt
 meter("rubric", rows.filter(r => r.reviewForms.length).length);
 meter("passed", data.totals.reduce((total, item) => total + item.pass, 0), applicableCells);
 meter("gaps", data.totals.reduce((total, item) => total + item.untested, 0), applicableCells);
+meter("aligned", data.alignmentSummary ? data.alignmentSummary.aligned : 0, cases.filter(c => c.state !== "review").length);
 function badge(parent, state) {
   add(parent,"i",icons[state],"badge " + state).setAttribute("aria-hidden","true");
   parent.append(" " + labels[state]);
@@ -285,7 +287,11 @@ byId("parents").textContent = number(data.standards.filter(s => s.passed > 0).le
   number(cases.filter(c => c.state === "review").length) + " tasks rely entirely on a teacher rubric. " +
   number(data.totals.reduce((total, item) => total + item.review, 0)) + " cells contain only those tasks. " +
   number(naCells) + " of " + number(totalCells) + " cells are classified as not applicable (" +
-  number(applicableCells) + " applicable cells).";
+  number(applicableCells) + " applicable cells)." +
+  (data.alignmentSummary ? " Alignment evidence: " + number(data.alignmentSummary.aligned) + " aligned (" +
+    number(data.alignmentSummary.structured) + " structured, " + number(data.alignmentSummary.human_reviewed) +
+    " human-reviewed), " + number(data.alignmentSummary.unverified) + " unverified free-text, " +
+    number(data.alignmentSummary.failed) + " failed." : "");
 const helpers = data.operations.filter(e => e.group === "math"), methods = data.methods;
 const countPassed = group => group.filter(e => e.passed).length + "/" + group.length;
 byId("helpers").textContent = "Passing examples · " + countPassed(helpers) + " helpers · " + countPassed(methods) + " methods";
@@ -318,7 +324,7 @@ helperExample();
 byId("catalog").append((rows.some(r => r.summary) ? "Summaries are Teacher Kit’s abridgments. " : "") + "Consult ");
 link(byId("catalog"), data.source.document, data.source.url);
 byId("catalog").append(" for the complete requirements. Catalog read on " + data.source.read_on + ".");
-add(byId("hashes"), "p", "SHA-256 fingerprints");
+add(byId("hashes"), "p", "SHA-256 fingerprints · Answer-box grading: " + (data.answerBox ? "on" : "off"));
 for (const [key, hash] of Object.entries(data.fingerprints)) {
   add(add(byId("hashes"),"div"), "code", key + "  " + hash);
 }
@@ -473,6 +479,10 @@ function inspect() {
       if (c.rule) labeled(box,"Required form",c.rule);
       if (c.given) labeled(box,"Inputs",c.given);
       checks(box,"Rust / WASM",c.rust,c.dsl);
+    }
+    if (c.alignment) {
+      const a = c.alignment;
+      labeled(box,"Alignment", a.status + (a.credit ? " (credited via " + a.method + ")" : " (not credited)") + (a.action ? " · " + a.action : ""));
     }
     if (c.review) labeled(box,"Teacher review",c.review,"rubric");
     add(box,"p",c.source,"source");

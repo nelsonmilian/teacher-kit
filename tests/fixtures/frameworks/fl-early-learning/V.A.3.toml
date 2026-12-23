@@ -1,0 +1,71 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.A.3"]
+
+[title]
+en = "Counting objects one by one"
+
+[[problem]]
+id = "count-row"
+level = "practice"
+form = "direct"
+open = true
+figure = { objects = 15, as = "apple", row = 10 }
+[problem.text]
+en = "Count the apples. Say one number for each apple."
+[problem.work]
+en = "Ask the child to touch each apple and say one number for each, then say the total."
+[problem.hints]
+en = ["Touch each apple as you say a number.", "Say the numbers in order.", "Say the last number again to tell how many."]
+[problem.look_for]
+en = ["Counts each apple once with one number for each.", "Says the total is 15."]
+
+[[problem]]
+id = "count-beyond"
+level = "stretch"
+form = "cases"
+open = true
+figure = { objects = [12, 16], as = ["cookie", "cookie"] }
+[problem.text]
+en = "Count each group. Tell how many are in each group."
+[problem.work]
+en = "Ask the child to count each group one object at a time and say how many."
+[problem.hints]
+en = ["Count one group at a time.", "Touch each cookie once.", "The last number you say is how many."]
+[problem.look_for]
+en = ["Counts both groups one-to-one.", "Says 12 and 16 for the two groups."]
+
+[[problem]]
+id = "skip-mistake"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { objects = 11, as = "duck", row = 6 }
+[problem.text]
+en = "A child counts 10 ducks. One duck was missed. Count them and tell how many."
+[problem.work]
+en = "Ask the child to count each duck once and find how many there are."
+[problem.hints]
+en = ["Touch each duck as you count.", "Check that every duck gets one number.", "Say the last number again."]
+[problem.look_for]
+en = ["Counts all 11 ducks once each.", "Says 11 ducks, not 10."]
+
+[[problem]]
+id = "most-group"
+level = "challenge"
+form = "compare"
+open = true
+figure = { objects = [14, 17], as = ["bug", "bug"] }
+[problem.text]
+en = "Count each group. Which group has more?"
+[problem.work]
+en = "Ask the child to count each group and say which group has more."
+[problem.hints]
+en = ["Count one group at a time.", "Say the total for each group.", "Compare the two totals."]
+[problem.look_for]
+en = ["Counts both groups one-to-one.", "Says the group of 17 has more."]

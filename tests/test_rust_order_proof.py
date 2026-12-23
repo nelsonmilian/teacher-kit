@@ -246,7 +246,7 @@ def test_each_claim_is_stated_once_left_unproved_in_the_challenge_and_proved_fro
     here = verify.HERE
     claims, challenge, proved = ((here / f"{m}.lean").read_text() for m in verify.CLAIM_MODULES)
     assert verify.CLAIM_MODULES == ("Claims", "Challenge", "Proved")
-    assert len(verify.CLAIMS) == 145
+    assert len(verify.CLAIMS) == 152
     # These claims hold for every exact implementation of numbers.
     assert verify.CLAIMS["each_step_any_number"] == ("AnyNumber", "checks_any")
     assert verify.CLAIMS["answer_any_number"] == ("AnyNumber", "eliminate_any")
@@ -434,7 +434,7 @@ def test_tier1_checkers_and_subst_evaluator_are_claimed_and_controlled():
     assert {"rust/crates/math-engine-core/src/approx.rs", "rust/crates/math-engine-core/src/clock.rs",
             "rust/crates/math-engine-core/src/unit.rs", "rust/crates/math-engine-dsl/src/eval.rs"} <= set(
         verify.runtime_fingerprints())
-    assert len(verify.CONTROLS) == 44
+    assert len(verify.CONTROLS) == 48
 
 
 def test_tier2_k8_checkers_are_claimed_and_controlled():
@@ -477,7 +477,7 @@ def test_control_subset_selection_and_provenance_report_guard():
 
     by_src, is_full = verify.select_controls(modules=["complex.rs,stats"])
     assert not is_full
-    assert [m for _, _, _, m, _ in by_src] == ["Complex", "Stats"]
+    assert [m for _, _, _, m, _ in by_src] == ["Complex", "Stats", "Stats", "Stats", "Stats"]
 
     with pytest.raises(verify.VerificationError, match="No mutation control"):
         verify.select_controls(modules=["NonExistentModule"])
@@ -594,3 +594,100 @@ def test_default_workers_caps_at_4_on_16gb_and_scales_on_larger_machines(monkeyp
     monkeypatch.setenv("KIT_PROOF_WORKERS", "0")
     with pytest.raises(verify.VerificationError):
         verify.default_workers()
+
+
+def test_proof_modules_and_runtime_edits_invalidate_synthetic_record(tmp_path, monkeypatch):
+    added = (
+        "rust/crates/math-engine-core/src/algebra.rs",
+        "rust/crates/math-engine-core/src/exact.rs",
+        "rust/crates/math-engine-core/src/expression.rs",
+        "rust/crates/math-engine-core/src/proof.rs",
+        "rust/crates/math-engine-core/src/trig.rs",
+        "rust/crates/math-engine-dsl/src/fractions.rs",
+        "rust/crates/math-engine-dsl/src/steps.rs",
+        "rust/crates/math-engine-schema/src/generated.rs",
+        "rust/crates/math-engine-schema/src/lib.rs",
+        "rust/crates/math-engine-schema/src/power.rs",
+        "rust/crates/math-engine-schema/src/proof.rs",
+        "rust/crates/math-engine-schema/src/stated.rs",
+        "rust/crates/math-engine-schema/src/statement.rs",
+        "rust/crates/math-engine-schema/src/types.rs",
+        "rust/crates/math-engine-schema/src/words.rs",
+        "rust/crates/math-engine-cli/src/main.rs",
+        "src/check_answers.mjs",
+        "src/pack_file.py",
+    )
+    runtime_set = set(verify.RUNTIME)
+    sources_rel = {str(p.relative_to(verify.ROOT)) for p in verify.SOURCES.values()}
+    assert len(verify.RUNTIME) == 71
+    assert len(runtime_set) == 71
+    assert runtime_set.isdisjoint(sources_rel)
+    assert "rust/crates/math-engine-core/src/proof.rs" in runtime_set
+    assert "rust/crates/math-engine-schema/src/proof.rs" in runtime_set
+    for rel in added:
+        assert rel in runtime_set
+        assert (verify.ROOT / rel).is_file()
+
+    record = dict(
+        inputs=verify.fingerprints(), runtime=verify.runtime_fingerprints(),
+        rejected=verify.controls(), charon=verify.CHARON,
+        lean="Lean (version 4.36.0, test)", mathlib="fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+        aeneas="a" * 64, backend_manifest="b" * 64, translation="c" * 64,
+        axioms={m: {f"{ns}.{name}": "propext, Quot.sound" for name in names}
+                for m, (ns, names) in verify.THEOREMS.items()},
+        claims=dict(theorems=verify.config()["theorem_names"], accepted=list(verify.CHECKERS), sandbox=False,
+                    rests_on={"translated Rust": 473, "specification": 68, "proof files": 289}),
+    )
+    record_path = tmp_path / "rust-proof.json"
+    record_path.write_text(json.dumps(record))
+    verify.validate_record(record)
+    assert verify.is_record_fresh(record_path) is True
+
+    real_sha = verify.sha
+    targets = (
+        "rust/crates/math-engine-core/src/expression.rs",
+        "rust/crates/math-engine-core/src/proof.rs",
+        "rust/crates/math-engine-schema/src/proof.rs",
+        "rust/crates/math-engine-cli/src/main.rs",
+        "src/check_answers.mjs",
+        "src/pack_file.py",
+    )
+    for rel in targets:
+        target = (verify.ROOT / rel).resolve()
+        mutated = tmp_path / rel.replace("/", "__")
+        mutated.write_bytes(target.read_bytes() + b"\n")
+        with monkeypatch.context() as mp:
+            mp.setattr(verify, "sha", lambda path, _t=target, _m=mutated: real_sha(_m if Path(path).resolve() == _t else path))
+            with pytest.raises(verify.VerificationError):
+                verify.validate_record(record)
+            assert verify.is_record_fresh(record_path) is False
+
+    assert verify.is_record_fresh(record_path) is True
+
+
+def test_local_proof_inference_candidate_is_clean_and_not_claimed():
+    candidate = verify.ROOT / "docs/proof-candidates/ProofInference.lean"
+    readme = verify.ROOT / "docs/proof-candidates/README.md"
+    assert candidate.is_file() and readme.is_file()
+    assert not candidate.is_relative_to(verify.HERE.parent)
+
+    text = candidate.read_text(encoding="utf-8")
+    assert "import LinAlg" in text
+    assert "check_dot_eq_ok" in text
+    assert "linear_combination_residual_sound" in text
+
+    # Strip Lean block comments (/- ... -/) and line comments (-- ...) before checking forbidden tokens.
+    stripped = re.sub(r"/-.*?-/", "", text, flags=re.S)
+    stripped = re.sub(r"--[^\n]*", "", stripped)
+    assert not re.search(r"\b(?:sorry|axiom|opaque|admit)\b", stripped)
+
+    assert "ProofInference" not in verify.THEOREMS
+    assert not any(mod == "ProofInference" for mod, _ in verify.CLAIMS.values())
+    claims_lean = (verify.HERE / "Claims.lean").read_text(encoding="utf-8")
+    assert "ProofInference" not in claims_lean
+    sys.path.insert(0, str(verify.HERE.parent))
+    try:
+        import standards
+    finally:
+        sys.path.pop(0)
+    assert not any(mod == "ProofInference" for mod, _ in standards.PROOFS.values())

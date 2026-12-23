@@ -266,11 +266,11 @@ pub fn same_math(stated: &str, worked: &str) -> bool {
 pub(crate) const WRAPS: &[&str] = &["text", "textrm", "mathrm", "mathit", "operatorname"];
 /// What LaTeX sets as words, with the room between them: \mathrm and \operatorname set letters and leave the room
 /// out, so \mathrm{no solution} reads nosolution, and it is not taken for the words.
-pub(crate) const WORDS: &[&str] = &["text", "textrm"];
+pub const WORDS: &[&str] = &["text", "textrm"];
 
 /// A stated answer with what LaTeX wraps round words taken off, where nothing is wrapped inside it: with "text",
 /// \text{does not exist} is does not exist, and \textbf{no} stays as it is.
-pub(crate) fn unwrapped(stated: &str, commands: &[&str]) -> String {
+pub fn unwrapped(stated: &str, commands: &[&str]) -> String {
     let mut out = String::new();
     let mut rest = stated;
     while let Some(at) = rest.find('\\') {

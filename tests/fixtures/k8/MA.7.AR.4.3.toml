@@ -10,17 +10,17 @@ langs = ["en"]
 [title]
 en = "Graphing proportional relationships"
 
-# A table of a continuous quantity: the points are joined, and the line passes through the origin.
+# A table of a continuous quantity: the points are joined.
 [[problem]]
 id = "table-run"
 level = "practice"
 form = "direct"
 open = true
-figure = { table = [["minutes (x)", 1, 2, 3, 4], ["kilometers (y)", 3, 6, 9, 12]], headers = "left" }
-text = { en = "A runner keeps a steady pace. The table shows how far the runner has gone after each number of minutes. Graph the relationship with minutes on the horizontal axis and kilometers on the vertical axis." }
+figure = { table = [["hours (x)", 1, 2, 3, 4], ["kilometers (y)", 3, 6, 9, 12]], headers = "left" }
+text = { en = "A walker keeps a steady pace. The table shows how far the walker has gone after each number of hours: 3 kilometers after 1 hour, 6 after 2 hours, 9 after 3 hours and 12 after 4 hours. Graph the relationship with hours on the horizontal axis and kilometers on the vertical axis. Label both axes, and decide whether to join the points." }
 work = { en = "Label both axes with their quantity and choose a scale that fits all four pairs." }
-hints = { en = ["Each pair in the table is one point: the first number across, the second number up.", "Does the runner's distance change smoothly as time passes, or only at certain moments?", "What distance goes with 0 minutes?"] }
-look_for = { en = ["Plots all four points (1, 3), (2, 6), (3, 9) and (4, 12) with the minutes across and the kilometers up.", "Joins the points in one straight line that passes through the origin, since time and distance are continuous here.", "Labels both axes with the quantity (and its unit) and uses an even scale."] }
+hints = { en = ["Each pair in the table is one point: the first number across, the second number up.", "Does the walker's distance change smoothly as time passes, or only at certain moments?", "What distance goes with 0 hours?"] }
+look_for = { en = ["Plots the four points (1, 3), (2, 6), (3, 9) and (4, 12), with the hours across and the kilometers up.", "Joins the points in one straight line, since time and distance change smoothly. A line from the first point to the last is enough, and the origin need not be named. A line drawn back to 0 hours has to reach 0 kilometers there.", "Labels both axes with the quantity and its unit, and counts evenly along each one."] }
 
 # An equation y = px where only whole numbers make sense: the points stay separate.
 [[problem]]
@@ -28,11 +28,11 @@ id = "equation-tickets"
 level = "practice"
 form = "cases"
 open = true
-figure = { plane = [[0, 6], [0, 30]], step = [1, 5], axes = ["tickets", "cost ($)"] }
+figure = { plane = [[0, 6], [0, 30]], step = [1, 5], axes = ["tickets", "cost ($)"], alt = { en = "An empty grid. Tickets go across from 0 to 6, and cost in dollars goes up from 0 to 30, marked at every 5." } }
 text = { en = "Tickets to a school play cost \\(y = 5x\\) dollars for \\(x\\) tickets. Graph this relationship for 0 to 5 tickets, and say whether you joined the points and why." }
 work = { en = "Make a short table of values first, then plot each pair on the grid." }
 hints = { en = ["Find y for x = 1, 2, 3, 4 and 5.", "What is y when x = 0?", "Can anyone buy 2 and a half tickets?"] }
-look_for = { en = ["Plots one point for each whole number of tickets from 0 to 5, at the cost that \\(y = 5x\\) gives.", "Leaves the points separate, or draws the line and says only whole tickets count, because a fraction of a ticket cannot be bought.", "Notes that the points lie on a straight line through the origin and that the cost rises by 5 dollars for each ticket."] }
+look_for = { en = ["Plots one point for each whole number of tickets from 0 to 5, at the cost that \\(y = 5x\\) gives, starting at (0, 0).", "Leaves the points separate because part of a ticket cannot be bought, or draws the line and says that only the whole tickets on it count. Joining the points with no word about whole tickets is not enough."] }
 
 # A written description whose constant of proportionality is a fraction.
 [[problem]]
@@ -40,11 +40,11 @@ id = "description-hose"
 level = "stretch"
 form = "missing"
 open = true
-figure = { plane = [[0, 10], [0, 20]], step = [1, 2], axes = ["minutes", "liters"] }
+figure = { plane = [[0, 10], [0, 20]], step = [1, 2], axes = ["minutes", "liters"], alt = { en = "An empty grid. Minutes go across from 0 to 10, and liters go up from 0 to 20, marked at every 2." } }
 text = { en = "A garden hose fills a bucket at a steady rate of 2 liters every 1 minute and 30 seconds, which is 4 liters in every 3 minutes. Graph how many liters are in the bucket from 0 to 9 minutes if the bucket starts empty." }
 work = { en = "Find how many liters flow in 1 minute, then plot at least three points and draw the graph." }
 hints = { en = ["Find the liters in 1 minute: a number that may not be whole.", "Where does the graph start when the bucket is empty?", "Check one of your points against the rate: does 4 liters in 3 minutes match it?"] }
-look_for = { en = ["Finds the rate of 4 liters in every 3 minutes (a unit rate of \\(\\frac{4}{3}\\) liters per minute) and plots points that match it, together with the origin.", "Draws a straight line through the origin as far as 9 minutes, since the water flows continuously.", "Labels the axes with minutes and liters and does not start the line at a point above 0 liters."] }
+look_for = { en = ["Plots points that match 4 liters in every 3 minutes, a rate of \\(\\frac{4}{3}\\) liters per minute.", "Draws one straight line from the origin as far as 9 minutes, and does not start it above 0 liters."] }
 
 # A common mistake: the line misses the origin.
 [[problem]]
@@ -52,8 +52,8 @@ id = "mistake-start"
 level = "stretch"
 form = "mistake"
 open = true
-figure = { plane = [[0, 6], [0, 18]], step = [1, 3], axes = ["hours", "dollars"], lines = [[0, 3, 1, 6, "y = 3x + 3"]] }
+figure = { plane = [[0, 6], [0, 18]], step = [1, 3], axes = ["hours", "dollars"], lines = [[0, 3, 1, 6, "y = 3x + 3"]], alt = { en = "A grid with hours across from 0 to 6 and dollars up from 0 to 18, marked at every 3. Pia's line, labeled y = 3x + 3, starts at 3 dollars for 0 hours and passes through 6 dollars at 1 hour." } }
 text = { en = "Pia was asked to graph \\(y = 3x\\), the dollars earned in x hours, and she drew the line \\(y = 3x + 3\\) shown below. Explain what is wrong with her graph and draw a correct graph of \\(y = 3x\\) on a new grid." }
 work = { en = "Test one point of her line in the equation, then draw the graph that is correct." }
 hints = { en = ["Put x = 1 into y = 3x and into her line. Do they agree?", "What should y be when x = 0 for a proportional relationship?", "How far up should the graph go for each hour across?"] }
-look_for = { en = ["Says her line does not pass through the origin, so it is not the graph of \\(y = 3x\\): every point on it is 3 dollars too high.", "Draws a straight line through the origin that rises 3 dollars for each hour.", "Labels the axes and explains that in a proportional relationship zero hours earn zero dollars."] }
+look_for = { en = ["Says what is wrong with her line: it does not pass through the origin, or every point on it is 3 dollars too high.", "Draws a straight line through the origin that rises 3 dollars for each hour."] }

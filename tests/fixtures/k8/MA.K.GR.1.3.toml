@@ -16,11 +16,11 @@ id = "alike"
 level = "practice"
 form = "compare"
 open = true
-figure = { scene = [{ thing = "red cone", at = [2, 1.4], size = 2.4 }, { thing = "blue cylinder", at = [5.5, 1.2], size = 2 }], room = [7.5, 3] }
-text = { en = "Look at the cone and the cylinder. Tell one way they are alike and one way they are different." }
+figure = { scene = [{ thing = "red cone", at = [2, 1.4], size = 2.4 }, { thing = "blue cylinder", at = [5.5, 1.2], size = 2 }], room = [7.5, 3], alt = { en = "A red cone and a blue cylinder stand side by side, the cone with its point at the top." } }
+text = { en = "Look at the cone and the cylinder. Tell one way their shapes are alike and one way their shapes are different." }
 work = { en = "Point to each shape and say your answer." }
 hints = { en = ["Look at the bottom of each shape.", "Can each one roll?", "Look at the top of each shape."] }
-look_for = { en = ["Names a way they are alike, such as both have a flat round face or both can roll.", "Names a way they differ, such as the cone has a point and the cylinder has two flat faces.", "Uses everyday words for the shapes; the names cone and cylinder are not required."] }
+look_for = { en = ["Names a way the shapes are alike that is true of both, such as both have a flat round face or both can roll.", "Names a way the shapes are different, such as the cone has a point and the cylinder has two flat round faces. Everyday words are fine; the names cone and cylinder are not needed."] }
 
 # Describe a position.
 [[problem]]
@@ -28,11 +28,11 @@ id = "where"
 level = "practice"
 form = "direct"
 open = true
-figure = { scene = [{ thing = "green cube", at = [1.5, 1.2], size = 2 }, { thing = "red sphere", at = [4, 1.2], size = 2 }, { thing = "yellow cone", at = [6.5, 1.2], size = 2 }], room = [8, 2.6], alt = { en = "A cube, a ball and a cone stand in a row, from left to right." } }
+figure = { scene = [{ thing = "green cube", at = [1.5, 1.2], size = 2 }, { thing = "red sphere", at = [4, 1.2], size = 2 }, { thing = "yellow cone", at = [6.5, 1.2], size = 2 }], room = [8, 2.6], alt = { en = "Three shapes stand in a row on the ground. From left to right: a green box, a red ball, a yellow cone." } }
 text = { en = "The ball is next to the box. Tell where the cone is. Use words like next to, beside, above or below." }
 work = { en = "Say where the cone is." }
 hints = { en = ["Find the cone first.", "What is the cone next to?", "Is it on the left or the right?"] }
-look_for = { en = ["Uses a position word, such as next to, beside or after, to tell where the cone is.", "Names the shape it is beside, such as next to the ball.", "Accepts any position word that fits the picture as drawn."] }
+look_for = { en = ["Uses a position word that is true of the picture, such as next to, beside or on the right.", "Tells which shape the cone is next to or beside: the ball."] }
 
 # Sort by a rule the child states.
 [[problem]]
@@ -40,8 +40,8 @@ id = "sort"
 level = "stretch"
 form = "cases"
 open = true
-figure = { objects = [2, 2, 2, 2], as = ["small red sphere", "big blue cube", "big green cone", "small yellow cylinder"] }
-text = { en = "Sort the shapes into two groups. Tell the rule you used." }
+figure = { objects = [2, 2, 2, 2], as = ["small red sphere", "big blue cube", "big green cone", "small yellow cylinder"], alt = { en = "Four kinds of solid shapes, two of each: small red balls, big blue cubes, big green cones and small yellow cylinders." } }
+text = { en = "Sort the shapes into two groups. Use a rule about their shape or their size, not their color. Tell the rule you used." }
 work = { en = "Circle one group, then say your rule." }
 hints = { en = ["Try rolling each shape in your mind.", "Which shapes have flat faces?", "Which shapes have a point?"] }
-look_for = { en = ["States a rule, such as shapes that roll and shapes that do not, or shapes with a point and shapes without.", "Every shape lands in the group its rule says, whatever its size or color.", "Sorts by shape, not by color or size, unless the child names color or size as the rule."] }
+look_for = { en = ["Tells one rule about shape or size that is true of every shape in one group and of no shape in the other, such as rolls and does not roll, or big and small.", "Every shape is in the group where the rule puts it. With a rule about rolling, the ball, the cone and the cylinder all roll and the cube does not.", "The rule is not a color, and it is not only the names of the shapes in each group."] }

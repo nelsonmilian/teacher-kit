@@ -1,0 +1,87 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 6
+quartiles = "exclusive"
+langs = ["en"]
+
+[cite]
+"us-tx.teks-math-2025" = ["§111.26(b)(12)(C)"]
+
+[title]
+en = "Summarizing numeric data with center, spread, and shape"
+
+[[problem]]
+id = "rainfall-mean"
+level = "practice"
+form = "direct"
+answer = "4.5"
+show_as = "decimal"
+given = { rain = [2, 4, 5, 7] }
+check = 'mean(given.rain)'
+cross_check = 'sum(given.rain) / len(given.rain)'
+trap = 'sum(given.rain)'
+text = { en = "Monthly rainfall totals in inches were {given.rain}. What is the mean monthly rainfall?" }
+work = { en = "Add the four rainfall amounts and divide by 4." }
+hints = { en = ["Add 2 + 4 + 5 + 7.", "Divide the sum by 4 months.", "Write 18 ÷ 4 as a decimal."] }
+solution = { en = ["The sum is 18 inches and 18 ÷ 4 = 4.5.", "The mean monthly rainfall is {} inches."] }
+
+[[problem]]
+id = "iqr-spread"
+level = "practice"
+form = "direct"
+answer = "8"
+given = { vals = [2, 4, 6, 8, 10, 12, 14] }
+check = 'Data(given.vals).iqr()'
+cross_check = 'Data(given.vals).q3() - Data(given.vals).q1()'
+trap = 'Data(given.vals).range()'
+text = { en = "Seven daily reading times in minutes were {given.vals}. Find the interquartile range (IQR) using the exclusive quartile method." }
+work = { en = "Exclude the median 8, find the medians of the lower and upper halves, and subtract Q3 − Q1." }
+hints = { en = ["Lower half is 2, 4, 6 so Q1 = 4.", "Upper half is 10, 12, 14 so Q3 = 12.", "Subtract Q3 − Q1 = 12 − 4."] }
+solution = { en = ["Q1 = 4 and Q3 = 12, so IQR = 12 − 4 = 8.", "The interquartile range is {} minutes."] }
+
+[[problem]]
+id = "books-median"
+level = "practice"
+form = "mistake"
+answer = "8"
+given = { books = [12, 4, 14, 7, 9, 5] }
+check = 'median(given.books)'
+cross_check = 'Data(given.books).median()'
+trap = '(given.books[2] + given.books[3]) / 2'
+text = { en = "Six students read {given.books} books over the summer. Diego averaged the middle two numbers as written (14 and 7) and got 10.5. Find the true median." }
+work = { en = "Order the six numbers from least to greatest first, then average the two middle numbers." }
+hints = { en = ["Sort the list: 4, 5, 7, 9, 12, 14.", "The two middle values are 7 and 9.", "Find the average of 7 and 9."] }
+solution = { en = ["Sorted, the two middle values are 7 and 9.", "The median is {} books."] }
+
+[[problem]]
+id = "skew-compare"
+level = "stretch"
+form = "compare"
+answer = "mean"
+show_as = "text"
+given = { pts = [4, 5, 5, 6, 30] }
+check = 'if mean(given.pts) > median(given.pts) { "mean" } else { "median" }'
+cross_check = 'if Data(given.pts).mean() > Data(given.pts).median() { "mean" } else { "median" }'
+trap = 'if mean(given.pts) < median(given.pts) { "mean" } else { "median" }'
+text = { en = "Five players scored {given.pts} points. Which measure of center is greater, the mean or the median? Write mean or median." }
+work = { en = "Calculate both the mean and median and compare." }
+hints = { en = ["The median of the sorted list is 5.", "The sum is 50; divide by 5 for the mean.", "Compare 10 and 5."] }
+solution = { en = ["The mean is 10 and the median is 5.", "The {} is greater."] }
+
+[[problem]]
+id = "summary-choice"
+level = "stretch"
+form = "cases"
+open = true
+given = { pts = [4, 5, 5, 6, 6, 7, 30] }
+check = '''
+keep("mean", Data(given.pts).mean())
+keep("median", Data(given.pts).median())
+keep("iqr", Data(given.pts).iqr())
+keep("range", Data(given.pts).range())
+'''
+text = { en = "Consider two cases for the player scores {given.pts}: summarizing center and spread with mean and range versus median and IQR. Describe the shape of the distribution and explain which pair of summaries better represents a typical player." }
+work = { en = "Describe the shape of the data, then contrast both center/spread pairs." }
+hints = { en = ["Six of seven players scored tightly between 4 and 7 while one scored 30 (skewed right).", "Compare range {kept.range} with IQR {kept.iqr}, and mean {kept.mean} with median {kept.median}.", "State which pair is less distorted by the skewed shape."] }
+look_for = { en = ["Describes the distribution shape as skewed right with a cluster from 4 to 7 and an outlier at 30.", "Compares center and spread pairs (median {kept.median} and IQR {kept.iqr} vs mean {kept.mean} and range {kept.range}) and explains why median and IQR better summarize a typical player."] }

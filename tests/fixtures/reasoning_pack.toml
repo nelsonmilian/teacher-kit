@@ -44,7 +44,7 @@ en = "Write a reason beside each statement."
 id = "kite"
 level = "challenge"
 form = "backwards"
-figure = { geometry = [{ point = "A", at = [0, 3] }, { point = "B", at = [2, 6] }, { point = "C", at = [4, 3] }, { point = "D", at = [2, 0] }, { segment = "AB", ticks = 1 }, { segment = "BC", ticks = 1 }, { segment = "CD", ticks = 2 }, { segment = "DA", ticks = 2 }, { segment = "BD", as = "dashed" }] }
+figure = { geometry = [{ point = "A", at = [0, 3] }, { point = "B", at = [2, 6] }, { point = "C", at = [4, 3] }, { point = "D", at = [2, -2] }, { segment = "AB", ticks = 1 }, { segment = "BC", ticks = 1 }, { segment = "CD", ticks = 2 }, { segment = "DA", ticks = 2 }, { segment = "BD", as = "dashed" }] }
 prove = '\(\triangle ABD \cong \triangle CBD\)'
 proof = [
   ['\(AB = CB\)', "Given"],

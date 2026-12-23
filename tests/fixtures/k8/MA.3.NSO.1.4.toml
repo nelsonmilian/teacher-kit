@@ -28,15 +28,15 @@ solution = { en = ['775 is between 770 and 780.', 'It is exactly halfway, so tak
 id = 'same-number'
 level = 'practice'
 form = 'compare'
-answer = '800'
+answer = '20'
 given = { n = 775 }
-check = 'rounded(given.n, 100)'
-cross_check = 'floor(given.n / (100) + 1 / 2) * (100)'
-trap = 'floor(given.n / (100)) * (100)'
-text = { en = 'Which hundred is closer to {given.n}, 700 or 800?' }
-work = { en = 'Show the two neighboring multiples of one hundred.' }
-hints = { en = ['Find the nearest hundred on each side.', '775 is 75 above 700 and 25 below 800.', 'The shorter distance is 25.'] }
-solution = { en = ['775 is 75 above 700 and 25 below 800.', 'The shorter distance is 25. The rounded number is {}.'] }
+check = 'rounded(given.n, 100) - rounded(given.n, 10)'
+cross_check = 'floor(given.n / (100) + 1 / 2) * (100) - floor(given.n / (10) + 1 / 2) * (10)'
+trap = 'floor(given.n / (100) + 1 / 2) * (100) - floor(given.n / (10)) * (10)'
+text = { en = 'Round {given.n} to the nearest hundred and to the nearest ten. How much greater is the result rounded to the nearest hundred than the result rounded to the nearest ten?' }
+work = { en = 'Round {given.n} to the nearest hundred and to the nearest ten, then compare the two results.' }
+hints = { en = ['775 is between 700 and 800, closer to 800.', '775 is halfway between 770 and 780, so round up to 780.', 'Find the difference between 800 and 780.'] }
+solution = { en = ['{given.n} rounds to 800 to the nearest hundred and to 780 to the nearest ten.', 'The difference is \(800 - 780 = {}\).'] }
 
 [[problem]]
 id = 'carry'

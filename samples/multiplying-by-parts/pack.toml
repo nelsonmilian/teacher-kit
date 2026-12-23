@@ -32,6 +32,7 @@ en = "Multiplies each digit by the one-digit number and writes the answers side 
 answer = "84"
 show_as = "integer"
 check = '20 * 3 + 8 * 3'
+figure = { area_model = [28, 3], products = true }
 [example.text]
 en = "Find \\(28 \\times 3\\)."
 [example.steps]
@@ -45,6 +46,7 @@ trap = '1 * 5 * 100 + 7 * 5'   # writes 5 and 35 side by side
 answer = "85"
 show_as = "integer"
 check = '10 * 5 + 7 * 5'
+figure = { area_model = [17, 5] }
 [problem.text]
 en = "Find \\(17 \\times 5\\)."
 [problem.hints]
@@ -56,7 +58,7 @@ en = [
   'Add the two parts: \(50 + 35 = {}\).',
 ]
 [problem.work]
-en = "Draw an area model with a part for the tens and a part for the ones."
+en = "Write the product in each part of the area model, then add the parts."
 
 [[problem]]
 id = "p2"

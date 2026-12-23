@@ -1,0 +1,50 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.T.2.2"]
+
+[title]
+en = "Defining the six trigonometric functions on the unit circle"
+
+[[problem]]
+id = "unit-circle-def"
+level = "practice"
+form = "direct"
+open = true
+given = { x = "-3/5", y = "4/5" }
+figure = { plane = [[-2, 2], [-2, 2]], curves = [{ relation = "x^2 + y^2 = 1" }], segments = [[0, 0, "-3/5", "4/5"]], points = [["-3/5", "4/5"]] }
+check = '''
+keep("r2", given.x^2 + given.y^2)
+keep("tan", given.y / given.x)
+keep("csc", 1 / given.y)
+keep("sec", 1 / given.x)
+keep("cot", given.x / given.y)
+'''
+text = { en = 'The terminal side of an angle θ meets the unit circle at P(x, y). Define all six trigonometric functions of θ using x and y. Then give their values for P({given.x}, {given.y}), and explain why the definitions still work when the terminal side lies on an axis.' }
+work = { en = 'Write each function with x and y first. Then put in the coordinates of P.' }
+hints = { en = ['On the unit circle, x is the cosine and y is the sine.', 'Tangent is y/x. The other three are reciprocals.', 'On an axis there is no right triangle, but the point still has coordinates.'] }
+look_for = { en = ['Defines sin θ = y, cos θ = x, tan θ = y/x, csc θ = 1/y, sec θ = 1/x and cot θ = x/y, each where its denominator is not zero.', 'Gives sin θ = {given.y}, cos θ = {given.x}, tan θ = {kept.tan}, csc θ = {kept.csc}, sec θ = {kept.sec} and cot θ = {kept.cot}. P is on the unit circle because x² + y² = {kept.r2}.', 'Explains that the coordinates exist for every angle, so no triangle is needed on an axis, and that a function with a zero denominator is undefined there.'] }
+
+[[problem]]
+id = "undefined-reciprocal"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = "A student says csc θ, sec θ and cot θ are defined for every real angle θ because sine and cosine are defined for every real angle. Explain the mistake and state where each reciprocal function is undefined." }
+work = { en = "Write each reciprocal function as a ratio and identify where its denominator is zero." }
+hints = { en = ["csc θ = 1/sin θ, sec θ = 1/cos θ and cot θ = cos θ/sin θ.", "A reciprocal is undefined when its denominator is zero.", "sin θ = 0 at integer multiples of π; cos θ = 0 at odd multiples of π/2."] }
+look_for = { en = ["Explains that a reciprocal function is undefined where its denominator is zero even though sine and cosine are defined.", "States that csc θ and cot θ are undefined at integer multiples of π where sin θ = 0.", "States that sec θ is undefined at odd multiples of π/2 where cos θ = 0."] }
+
+[[problem]]
+id = "quadrant-signs"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "Explain how the signs of all six trigonometric functions are determined in each quadrant on the unit circle, and explain why tangent is undefined at angles whose terminal side lies on the y-axis." }
+work = { en = "Use the signs of x and y in each quadrant and the coordinate definitions." }
+hints = { en = ["Sine follows y, cosine follows x, and tangent is y/x.", "In Quadrant II x is negative and y is positive, so sine is positive and cosine and tangent are negative.", "On the y-axis x = 0, so y/x is undefined."] }
+look_for = { en = ["Uses the signs of x and y in each quadrant to give the signs of sine, cosine and tangent.", "Gives the corresponding signs of cosecant, secant and cotangent from their reciprocals.", "Explains that tangent and secant are undefined on the y-axis because x = 0, and cotangent and cosecant are undefined on the x-axis because y = 0."] }

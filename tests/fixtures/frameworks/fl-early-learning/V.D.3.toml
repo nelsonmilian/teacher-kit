@@ -1,0 +1,59 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = "PK"
+langs = ["en"]
+
+[cite]
+"us-fl.early-learning-math-2017" = ["V.D.3"]
+
+[title]
+en = "Making new shapes"
+
+[[problem]]
+id = "two-squares"
+level = "practice"
+form = "direct"
+open = true
+figure = { pick = ["big blue square", "big blue square"] }
+key_figure = { scene = [{ polygon = [[1, 1], [5, 1], [5, 3], [1, 3]] }, { line = [3, 1, 3, 3] }], room = [6, 4] }
+[problem.text]
+en = "Put the two squares together. What shape do you make?"
+[problem.work]
+en = "Let the child slide the two squares together and name the new shape."
+[problem.hints]
+en = ["Put one side of a square against a side of the other.", "Count the sides of the new shape.", "Two squares side by side make a rectangle."]
+[problem.look_for]
+en = ["Joins the two squares along one full side.", "Names the new shape as a rectangle."]
+
+[[problem]]
+id = "two-triangles"
+level = "stretch"
+form = "cases"
+open = true
+figure = { scene = [{ polygon = [[1, 1], [4, 1], [1, 4]], fill = "red" }, { polygon = [[6, 1], [9, 1], [9, 4]], fill = "red" }], room = [10, 5] }
+key_figure = { scene = [{ polygon = [[1, 1], [5, 1], [5, 5], [1, 5]] }, { line = [1, 1, 5, 5] }], room = [6, 6] }
+[problem.text]
+en = "Put the two triangles together. Make a new shape."
+[problem.work]
+en = "Let the child turn and join the two triangles and say what new shape they make."
+[problem.hints]
+en = ["Put two matching sides together.", "Line up the long sides of the triangles.", "Two triangles can make a square."]
+[problem.look_for]
+en = ["Joins the two triangles along a matching side.", "Shows a new shape, such as a square or a bigger triangle."]
+
+[[problem]]
+id = "two-rectangles"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { scene = [{ polygon = [[1, 1], [4, 1], [4, 3], [1, 3]], fill = "yellow" }, { polygon = [[5, 1], [8, 1], [8, 3], [5, 3]], fill = "yellow" }], room = [9, 4] }
+key_figure = { scene = [{ polygon = [[1, 1], [7, 1], [7, 3], [1, 3]] }, { line = [4, 1, 4, 3] }], room = [8, 4] }
+[problem.text]
+en = "A child puts the short sides of these two rectangles together and says, \"I made a square.\" Show what the child made."
+[problem.work]
+en = "Ask the child to join the two rectangles and say what shape the child made."
+[problem.hints]
+en = ["Put the two short sides together.", "Count the sides and compare their lengths.", "Two long rectangles make a longer rectangle."]
+[problem.look_for]
+en = ["Joins the two rectangles along a short side.", "Shows a rectangle and says it is not a square."]

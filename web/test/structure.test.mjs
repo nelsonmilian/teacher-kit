@@ -5,30 +5,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
-const Figures = require("../figures.js");
-const wasm = await loadMathEngineWasm();
+import { K, wasm, evalValue as value, runDrawnProblem as run, svgAll as all, svgTexts as texts } from "./helpers.mjs";
+const Figures = createRequire(import.meta.url)("../figures.js");
 
 const draw = (figure, answer) => Figures.draw(figure, null, ["en"], answer).html;
-const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-const all = (html, name, css) => [...html.matchAll(new RegExp("<" + name + "\\b[^>]*>", "g"))].map((m) => attrs(m[0]))
-  .filter((a) => css.split(" ").every((word) => (a.class || "").split(" ").includes(word)));
-const texts = (html) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
 const count = (list, item) => list.filter((one) => one === item).length;
 const SVG = /^<svg class="figure figure-\w+" viewBox="[-\d. ]+" width="[\d.]+in" role="img" aria-label="[^"]*">[\s\S]*<\/svg>$/;
 const notes = (figure) => K.plot.notes(figure, "The picture");
-// One line of the language, reading a picture's values or a problem's givens: the value as the key prints it, or why
-// it is refused.
-const value = (code, figure, given) => { const out = wasm.evalDsl(code, { ...(figure ? { figure } : {}), ...(given ? { given } : {}) }); return out.ok ? out.formatted : "ERROR " + out.error; };
-function said(result) { return !result.ok ? result.notes.join(" ") : result.doubts.length ? "look: " + result.doubts.join(" ") : "ok"; }
-// A problem checked as a pack is: its answer by the math engine, and what its pictures draw beside it.
-function run(problem) {
-  const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", ...problem, text: typeof problem.text === "string" ? { en: problem.text } : problem.text }] };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  return said(K.withDrawn(results, K.drawnChecks(pack, results))[0]);
-}
 
 const TOWNS = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"];
 const DRAWS = [{ to: "R", p: "3/5", then: [{ to: "R", p: "2/4" }, { to: "B", p: "2/4" }] }, { to: "B", p: "2/5", then: [{ to: "R", p: "3/4" }, { to: "B", p: "1/4" }] }];
@@ -257,11 +240,13 @@ test("the key's tree writes the chance of each whole way at its end, multiplied 
   const html = draw({ tree: DRAWS, ends: true });
   assert.equal(all(html, "line", "bar").length, 10);
   assert.equal(count(texts(html), "10"), 4);
-  assert.equal(all(html, "line", "dashed").length, 4);
+  assert.equal(all(html, "line", "dashed").length, 0);
+  assert.ok(texts(html).includes("R:") && texts(html).includes("B:"));
   // Chances in decimals stay decimals, and a way with a chance to find has none written.
   const rain = draw({ tree: [{ to: "rain", p: "0.3", then: [{ to: "late", p: "0.5" }, { to: "on time", p: "?" }] }, { to: "dry", p: "0.7" }], ends: true });
   assert.ok(texts(rain).includes("0.15") && texts(rain).includes("0.7") && texts(rain).includes("?"));
-  assert.equal(all(rain, "line", "dashed").length, 2);
+  assert.ok(texts(rain).includes("late:") && texts(rain).includes("dry:") && texts(rain).includes("on time"));
+  assert.equal(all(rain, "line", "dashed").length, 0);
 });
 
 test("Tree gives the chance of a way through, of several ways, and how many ways there are", () => {

@@ -1,0 +1,112 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.DP.4.8"]
+
+[title]
+en = "The general multiplication rule in context"
+
+# Find a joint probability with the general rule.
+[[problem]]
+id = "multiplication-dependent"
+level = "practice"
+form = "direct"
+answer = "3/10"
+show_as = "fraction"
+given = { a = "2/5", b_given_a = "3/4" }
+check = '''
+let tree = Tree([record("to", "A", "p", given.a, "then", [record("to", "B", "p", given.b_given_a), record("to", "not B", "p", 1 - given.b_given_a)]), record("to", "not A", "p", 1 - given.a)])
+tree.chance("A", "B")
+'''
+cross_check = 'given.a * given.b_given_a'
+trap = 'given.b_given_a'
+text = { en = 'A student is chosen at random from a class. A is the event that the student has a pet and B is the event that the student has a dog. P(A) = {given.a} and P(B | A) = {given.b_given_a}. Find P(A and B).' }
+work = { en = 'Multiply the probability of A by the conditional probability of B given A.' }
+hints = { en = ['Use the general multiplication rule P(A and B) = P(A) times P(B | A).', 'Substitute 2/5 for P(A) and 3/4 for P(B | A).', 'Multiply 2/5 by 3/4 and simplify.'] }
+solution = { en = ['By the general multiplication rule, P(A and B) = P(A) times P(B | A).', 'P(A and B) = (2/5)(3/4) = {}.'] }
+
+# Correct a product that treats dependent events as independent.
+[[problem]]
+id = "multiplication-mistake"
+level = "stretch"
+form = "mistake"
+answer = "0.24"
+show_as = "decimal"
+given = { a = "0.6", b = "0.5", b_given_a = "0.4" }
+check = '''
+extra(given.b)
+let tree = Tree([record("to", "A", "p", given.a, "then", [record("to", "B", "p", given.b_given_a), record("to", "not B", "p", 1 - given.b_given_a)]), record("to", "not A", "p", 1 - given.a)])
+tree.chance("A", "B")
+'''
+cross_check = 'given.a * given.b_given_a'
+trap = 'given.a * given.b'
+text = { en = 'Events A and B have P(A) = {given.a}, P(B) = {given.b}, and P(B | A) = {given.b_given_a}. A student multiplies 0.6 by 0.5 and gets 0.30 for P(A and B). Find the correct value of P(A and B).' }
+work = { en = 'Decide which probability of B belongs in the product.' }
+hints = { en = ['The general multiplication rule uses P(B | A), not P(B).', 'Substitute 0.6 for P(A) and 0.4 for P(B | A).', 'Multiply 0.6 by 0.4.'] }
+solution = { en = ['P(B | A) = 0.4, so P(A and B) = P(A) times P(B | A) = 0.6 × 0.4.', 'The correct probability P(A and B) is {}.'] }
+
+# Find the conditional probability in the rule.
+[[problem]]
+id = "multiplication-reverse"
+level = "stretch"
+form = "missing"
+answer = "0.36"
+show_as = "decimal"
+given = { ab = "0.18", a = "0.5" }
+check = 'cond_prob(given.ab, given.a)'
+cross_check = 'given.ab / given.a'
+trap = 'given.ab * given.a'
+text = { en = 'Events A and B have P(A and B) = {given.ab} and P(A) = {given.a}. Fill in the blank with P(B | A): \(\square\).' }
+work = { en = 'Rearrange P(A and B) = P(A) times P(B | A) to solve for P(B | A).' }
+hints = { en = ['The general multiplication rule gives P(A and B) = P(A) times P(B | A).', 'Divide P(A and B) by P(A).', 'Divide 0.18 by 0.5.'] }
+solution = { en = ['P(B | A) = P(A and B) / P(A) = 0.18 / 0.5.', 'The conditional probability P(B | A) is {}.'] }
+
+# A reader judges the meaning of a joint probability in context.
+[[problem]]
+id = "interpret-multiplication"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = "1/4", b_given_a = "2/5" }
+check = 'keep("product", given.a * given.b_given_a)'
+text = { en = 'A is the event that it rains on a game day and B is the event that the game is canceled. P(A) = {given.a} and P(B | A) = {given.b_given_a}. Compute P(A and B) and explain in context what P(B | A) and P(A and B) mean.' }
+work = { en = 'Apply the general multiplication rule and describe the event A and B in words.' }
+hints = { en = ['The general multiplication rule is P(A and B) = P(A) times P(B | A).', 'Multiply 1/4 by 2/5.', 'P(B | A) looks only at rainy game days. P(A and B) looks at all game days.'] }
+look_for = { en = ['Computes P(A and B) as {kept.product}.', 'States the general multiplication rule P(A and B) = P(A) times P(B | A).', 'Explains that P(A and B) is the probability that it rains and the game is canceled, out of all game days, while P(B | A) is the probability of a canceled game on a rainy day.'] }
+
+# A reader judges a comparison of the two products.
+[[problem]]
+id = "compare-independent-dependent"
+level = "stretch"
+form = "cases"
+open = true
+given = { a = "1/2", b = "2/5", b_given_a = "3/4" }
+check = '''
+keep("product", given.a * given.b)
+keep("conditional_product", given.a * given.b_given_a)
+'''
+text = { en = 'Two events A and B have P(A) = {given.a}, P(B) = {given.b}, and P(B | A) = {given.b_given_a}. Explain the difference between multiplying P(A) by P(B) and multiplying P(A) by P(B | A), and say when the two products are equal.' }
+work = { en = 'Compare the two products and relate equality to independence.' }
+hints = { en = ['The general multiplication rule always uses P(B | A).', 'The product P(A) times P(B) equals P(A and B) only when the events are independent.', 'Compare the two products for the given probabilities.'] }
+look_for = { en = ['Explains that P(A) times P(B | A) is always P(A and B), while P(A) times P(B) is valid only for independent events.', 'Gives the two products {kept.product} and {kept.conditional_product}.', 'States that the products are equal when P(B | A) = P(B), which is the condition for independence.'] }
+
+# A reader judges a plan for two draws without replacement.
+[[problem]]
+id = "model-without-replacement"
+level = "challenge"
+form = "cases"
+open = true
+given = { red = 7, blue = 5 }
+check = '''
+keep("total", given.red + given.blue)
+keep("after_red", given.red - 1)
+keep("after_total", given.red + given.blue - 1)
+'''
+text = { en = 'A bag has {given.red} red marbles and {given.blue} blue marbles. Two marbles are drawn without replacement. Describe how you would use the general multiplication rule to find the probability that both marbles are red, and explain why the second probability is conditional.' }
+work = { en = 'Write the general multiplication rule for the two draws and explain why the second factor changes after the first draw.' }
+hints = { en = ['The first draw has 7 red out of 12 marbles.', 'After a red marble is removed, the second draw has 6 red out of 11 marbles.', 'Multiply the first probability by the conditional second probability.'] }
+look_for = { en = ['Identifies the first probability as {given.red}/{kept.total} and the conditional second probability as {kept.after_red}/{kept.after_total} for the {kept.total} marbles.', 'Writes P(both red) = P(first red) times P(second red | first red).', 'Explains that the second draw is conditional because the first marble is not replaced, so the total and the number of red marbles both decrease.'] }

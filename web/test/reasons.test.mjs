@@ -5,24 +5,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
+import { K, wasm, checkDrawn } from "./helpers.mjs";
 const require = createRequire(import.meta.url);
-const K = require("../core.js");
 require("../themes.js");
 const Figures = require("../figures.js");
 const P = require("../pages.js");
-const wasm = await loadMathEngineWasm();
 
 // A pack checked as src/check_answers.mjs checks one: its answers by the Rust engine, and what its page draws by the
 // code that draws it.
 function checked(pack) {
-  const full = { checker: "dsl", ...pack };
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(full)), full);
-  return K.withDrawn(results, K.drawnChecks(full, results));
+  return checkDrawn({ checker: "dsl", ...pack });
 }
 // One line of the language: the value as the key prints it, or why it is refused.
 const run = (code) => { const r = wasm.evalDsl(code, {}); return r.ok ? r.formatted : "error: " + r.error; };
-const proved = (proof, prove) => checked({ problem: [{ id: "p", level: "practice", text: { en: "Write the proof." }, prove, proof }] })[0];
+const proved = (proof, prove, extra = {}) => checked({ problem: [{ id: "p", level: "practice", text: { en: "Write the proof." }, prove, proof, ...extra }] })[0];
 const draw = (figure, answer) => Figures.draw(figure, null, ["en"], answer).html;
 const count = (html, css) => (html.match(new RegExp('class="' + css + '[ "]', "g")) || []).length;
 
@@ -108,21 +104,42 @@ const VERTICAL = [["m∠1 + m∠2 = 180", "Linear pair"], ["m∠2 + m∠3 = 180"
 const SAS = [["AM = MB", "Given"], ["CM = MD", "Given"], ["∠AMC ≅ ∠BMD", "Vertical angles"], ["△AMC ≅ △BMD", "SAS"], ["AC = BD", "CPCTC"]];
 
 test("a proof that follows line by line is confirmed, in plain writing or in LaTeX", () => {
-  for (const [proof, prove] of [[VERTICAL, "∠1 ≅ ∠3"], [VERTICAL.map(([s, r]) => [s.replace(/∠/g, "\\angle "), r]), "\\(\\angle 1 \\cong \\angle 3\\)"], [SAS, "AC ≅ BD"],
-    [[["AB = CB", "Given"], ["AD = CD", "Given"], ["BD = BD", "Reflexive property"], ["△ABD ≅ △CBD", "SSS"]], "△ABD ≅ △CBD"],
-    [[["m∠B = 90", "Given"], ["m∠E = 90", "Given"], ["AC = DF", "Given"], ["AB = DE", "Given"], ["△ABC ≅ △DEF", "HL"]], "△ABC ≅ △DEF"],
-    [[["∠A ≅ ∠D", "Given"], ["∠B ≅ ∠E", "Given"], ["△ABC ∼ △DEF", "AA similarity"]], "△ABC ∼ △DEF"],
-    [[["m∠A = 60", "Given"], ["m∠B = 70", "Given"], ["m∠A + m∠B + m∠C = 180", "Triangle sum theorem"], ["m∠C = 50", "Substitution"]], "m∠C = 50"],
-    [[["m∠ABD = 30", "Given"], ["m∠DBC = 50", "Given"], ["m∠ABD + m∠DBC = m∠ABC", "Angle addition postulate"], ["m∠ABC = 80", "Substitution"]], "m∠ABC = 80"],
-    [[["3x + 5 = 17", { en: "Given", es: "Dado" }], ["3x = 12", { en: "Subtraction property", es: "Propiedad de la resta" }], ["x = 4", "Division property of equality"]], "x = 4"],
-    [[["P is on the perpendicular bisector of AB", "Given"], ["PA = PB", "Perpendicular bisector theorem"]], "PA = PB"],
+  const verticalFig = { geometry: [
+    { point: "A", at: [0, 0] }, { point: "B", at: [6, 4] }, { point: "C", at: [0, 4] }, { point: "D", at: [6, 0] }, { point: "O", at: [3, 2] },
+    { line: "AB" }, { line: "CD" }, { angle: "AOC", name: "1" }, { angle: "COB", name: "2" }, { angle: "BOD", name: "3" },
+  ] };
+  const sasExtra = {
+    text: { en: "Given AM = MB and CM = MD." },
+    figure: { geometry: [
+      { point: "A", at: [0, 0] }, { point: "B", at: [4, 2] }, { point: "C", at: [0, 2] }, { point: "D", at: [4, 0] }, { point: "M", at: [2, 1] },
+      { line: "AB" }, { line: "CD" }, { segment: "AC" }, { segment: "BD" },
+    ] },
+  };
+  for (const [proof, prove, extra] of [
+    [VERTICAL, "∠1 ≅ ∠3", { figure: verticalFig }],
+    [VERTICAL.map(([s, r]) => [s.replace(/∠/g, "\\angle "), r]), "\\(\\angle 1 \\cong \\angle 3\\)", { figure: verticalFig }],
+    [SAS, "AC ≅ BD", sasExtra],
+    [[["AB = CB", "Given"], ["AD = CD", "Given"], ["BD = BD", "Reflexive property"], ["△ABD ≅ △CBD", "SSS"]], "△ABD ≅ △CBD", { text: { en: "Given AB = CB and AD = CD." } }],
+    [[["m∠B = 90", "Given"], ["m∠E = 90", "Given"], ["AC = DF", "Given"], ["AB = DE", "Given"], ["△ABC ≅ △DEF", "HL"]], "△ABC ≅ △DEF", { text: { en: "Given m∠B = 90, m∠E = 90, AC = DF, and AB = DE." } }],
+    [[["∠A ≅ ∠D", "Given"], ["∠B ≅ ∠E", "Given"], ["△ABC ∼ △DEF", "AA similarity"]], "△ABC ∼ △DEF", { text: { en: "Given ∠A ≅ ∠D and ∠B ≅ ∠E." } }],
+    [[["3x + 5 = 17", { en: "Given", es: "Dado" }], ["3x = 12", { en: "Subtraction property", es: "Propiedad de la resta" }], ["x = 4", "Division property of equality"]], "x = 4", { text: { en: "Solve 3x + 5 = 17." } }],
     // The step of an induction, the sum so far written s, and an identity proved as it is stated.
     [[["s = k^2", "Inductive hypothesis"], ["s + 2k + 1 = k^2 + 2k + 1", "Addition property of equality"], ["k^2 + 2k + 1 = (k + 1)^2", "Factor"],
       ["s + 2k + 1 = (k + 1)^2", "Transitive property"]], "s + 2k + 1 = (k + 1)^2"],
     [[["(k + 1)^2 = (k + 1)(k + 1)", "Substitution"], ["(k + 1)(k + 1) = k^2 + 2k + 1", "Distributive property"], ["(k + 1)^2 = k^2 + 2k + 1", "Transitive property"]],
-      "k^2 + 2k + 1 = (k + 1)^2"]]) {
-    const r = proved(proof, prove);
+      "k^2 + 2k + 1 = (k + 1)^2"],
+  ]) {
+    const r = proved(proof, prove, extra);
     assert.ok(r.ok && r.proof && r.doubts.length === 0, JSON.stringify(r));
+  }
+  // Figure-dependent facts without figure geometry remain valid algebraically but carry a figure-verification doubt.
+  for (const [proof, prove, extra] of [
+    [[["m∠A = 60", "Given"], ["m∠B = 70", "Given"], ["m∠A + m∠B + m∠C = 180", "Triangle sum theorem"], ["m∠C = 50", "Substitution"]], "m∠C = 50", { text: { en: "Given m∠A = 60 and m∠B = 70." } }],
+    [[["m∠ABD = 30", "Given"], ["m∠DBC = 50", "Given"], ["m∠ABD + m∠DBC = m∠ABC", "Angle addition postulate"], ["m∠ABC = 80", "Substitution"]], "m∠ABC = 80", { text: { en: "Given m∠ABD = 30 and m∠DBC = 50." } }],
+    [[["P is on the perpendicular bisector of AB", "Given"], ["PA = PB", "Perpendicular bisector theorem"]], "PA = PB"],
+  ]) {
+    const r = proved(proof, prove, extra);
+    assert.ok(r.ok && r.proof && r.doubts.some((d) => /figure geometry/.test(d)), JSON.stringify(r));
   }
 });
 
@@ -149,7 +166,7 @@ test("a proof is refused at the line that does not follow, and where it ends on 
 test("a reason the kit does not know, a statement in words and similarity by sides are sent back to be read", () => {
   for (const [proof, prove, said] of [
     [[VERTICAL[0], VERTICAL[1], ["m∠1 = m∠3", "Because I said so"]], "m∠1 = m∠3", /does not know the reason on line 3/],
-    [[["AB ∥ CD", "Corresponding angles"], ["m∠1 = m∠2", "Given"]], "m∠1 = m∠2", /Line 1 .* does not read/],
+    [[["AB ∥ CD", "Corresponding angles"], ["m∠1 = m∠2", "Corresponding angles"]], "m∠1 = m∠2", /Line 1 .* does not read/],
     [[["AB = 2DE", "Given"], ["AC = 2DF", "Given"], ["∠A ≅ ∠D", "Given"], ["△ABC ∼ △DEF", "SAS similarity"]], "△ABC ∼ △DEF", /sides in proportion/]]) {
     const r = proved(proof, prove);
     assert.ok(r.ok && r.doubts.some((d) => said.test(d)), JSON.stringify(r));
@@ -157,15 +174,35 @@ test("a reason the kit does not know, a statement in words and similarity by sid
 });
 
 test("a reason is read in English or Spanish, without the words that only say what kind of fact it is", () => {
+  const verticalFig = { geometry: [
+    { point: "A", at: [0, 0] }, { point: "B", at: [6, 4] }, { point: "C", at: [0, 4] }, { point: "D", at: [6, 0] }, { point: "O", at: [3, 2] },
+    { line: "AB" }, { line: "CD" }, { angle: "AOC", name: "1" }, { angle: "COB", name: "2" }, { angle: "BOD", name: "3" },
+  ] };
+  const sasExtra = {
+    text: { en: "Given AM = MB and CM = MD." },
+    figure: { geometry: [
+      { point: "A", at: [0, 0] }, { point: "B", at: [4, 2] }, { point: "C", at: [0, 2] }, { point: "D", at: [4, 0] }, { point: "M", at: [2, 1] },
+      { line: "AB" }, { line: "CD" }, { segment: "AC" }, { segment: "BD" },
+    ] },
+  };
   const vertical = (pair, take) => [["m∠1 + m∠2 = 180", pair], ["m∠2 + m∠3 = 180", pair], ["m∠1 + m∠2 = m∠2 + m∠3", "Substitution"], ["m∠1 = m∠3", take]];
   const sas = (angles, triangles) => [["AM = MB", "Given"], ["CM = MD", "Given"], ["∠AMC ≅ ∠BMD", angles], ["△AMC ≅ △BMD", triangles], ["AC = BD", "CPCTC"]];
-  for (const [proof, prove] of [[vertical("Linear Pair Postulate", "Subtraction Property of Equality"), "m∠1 = m∠3"],
-    [vertical("Definition of Supplementary Angles", "Propiedad de la resta"), "m∠1 = m∠3"], [vertical("Same-Side Interior Angles Theorem", "Subtraction property"), "m∠1 = m∠3"],
-    [sas("Vertical Angles Theorem", "SAS Congruence Postulate"), "AC = BD"], [sas("Ángulos opuestos por el vértice", "Postulado LAL"), "AC = BD"],
-    [[["m∠B = 90", "Given"], ["m∠E = 90", "Given"], ["AC = DF", "Given"], ["AB = DE", "Given"], ["△ABC ≅ △DEF", "Hypotenuse-Leg Theorem"]], "△ABC ≅ △DEF"],
-    [[["M is the midpoint of AB", "Given"], ["AM = MB", "Def. of midpoint"]], "AM = MB"]]) {
-    const r = proved(proof, prove);
+  for (const [proof, prove, extra] of [
+    [vertical("Linear Pair Postulate", "Subtraction Property of Equality"), "m∠1 = m∠3", { figure: verticalFig }],
+    [sas("Vertical Angles Theorem", "SAS Congruence Postulate"), "AC = BD", sasExtra],
+    [sas("Ángulos opuestos por el vértice", "Postulado LAL"), "AC = BD", sasExtra],
+    [[["m∠B = 90", "Given"], ["m∠E = 90", "Given"], ["AC = DF", "Given"], ["AB = DE", "Given"], ["△ABC ≅ △DEF", "Hypotenuse-Leg Theorem"]], "△ABC ≅ △DEF", { text: { en: "Given m∠B = 90, m∠E = 90, AC = DF, and AB = DE." } }],
+  ]) {
+    const r = proved(proof, prove, extra);
     assert.ok(r.ok && r.proof && r.doubts.length === 0, JSON.stringify(r));
+  }
+  for (const [proof, prove, extra] of [
+    [vertical("Definition of Supplementary Angles", "Propiedad de la resta"), "m∠1 = m∠3", { figure: verticalFig }],
+    [vertical("Same-Side Interior Angles Theorem", "Subtraction property"), "m∠1 = m∠3", { figure: verticalFig }],
+    [[["M is the midpoint of AB", "Given"], ["AM = MB", "Def. of midpoint"]], "AM = MB", {}],
+  ]) {
+    const r = proved(proof, prove, extra);
+    assert.ok(r.ok && r.proof && r.doubts.some((d) => /figure geometry/.test(d)), JSON.stringify(r));
   }
   // Each is read as the kind of fact it names, and held to the form that kind gives.
   assert.match(proved([["m∠1 = m∠2", "Linear Pair Postulate"]], "m∠1 = m∠2").notes.join(" "), /does not have the form that reason gives: two angles that add to 180/);

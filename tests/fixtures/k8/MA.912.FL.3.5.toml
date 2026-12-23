@@ -1,0 +1,58 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.3.5"]
+
+[title]
+en = "Comparing cash and personal financing options"
+
+[[problem]]
+id = "options-direct"
+level = "practice"
+form = "direct"
+open = true
+given = { price = 600, apr = 18, months = 2 }
+check = '''
+let monthly = given.apr / 12 / 100
+keep("charge", simple_interest(given.price, monthly, given.months).interest, "money")
+keep("total", given.price + simple_interest(given.price, monthly, given.months).interest, "money")
+'''
+text = { en = 'A purchase costs ${given.price}. Compare paying cash, using a debit card, paying by credit card with a {given.apr}% annual rate over {given.months} months, and taking an installment loan. Describe one advantage and one disadvantage of each option for an individual, and compute the interest cost of the credit card. Assume that the card charges its monthly rate on ${given.price} each month and that the whole amount is paid at the end.' }
+work = { en = 'Compare the immediate payment, the interest cost, and the risks of each option, then compute the credit card interest.' }
+hints = { en = ['Cash and debit pay now; credit and loans pay over time.', 'The monthly credit card rate is the annual rate divided by 12.', 'The credit card interest is {kept.charge} and the total paid is {kept.total}.'] }
+look_for = { en = ['States an advantage and a disadvantage of each. Examples: cash has no interest but must be saved first; debit is quick but can overdraw the account; credit delays payment but charges interest; an installment loan has a fixed payment but adds interest and a debt.', 'Computes the credit card interest as {kept.charge} and the total paid as {kept.total}.', 'Explains that paying over time can build a credit history or provide cash flow, but it adds interest cost and risk of debt.'] }
+
+[[problem]]
+id = "cost-mistake"
+level = "stretch"
+form = "mistake"
+open = true
+given = { price = 500, apr = 24, months = 3 }
+check = '''
+let monthly = given.apr / 12 / 100
+keep("charge", simple_interest(given.price, monthly, given.months).interest, "money")
+keep("total", given.price + simple_interest(given.price, monthly, given.months).interest, "money")
+'''
+text = { en = 'A student compares paying ${given.price} in cash with a credit card at {given.apr}% annual interest over {given.months} months and says the credit card costs the same as cash because the monthly payment fits the budget. Explain the error and compare the costs, including the interest. Assume that the card charges its monthly rate on ${given.price} each month and that the whole amount is paid at the end.' }
+work = { en = 'Compute the interest and total cost, then explain why fitting a monthly budget does not make the options equal.' }
+hints = { en = ['The monthly rate is the annual rate divided by 12.', 'The interest over the stated months is {kept.charge}.', 'The credit card total is {kept.total}, which is more than the cash price.'] }
+look_for = { en = ['Explains that the credit card costs more than cash because interest is charged.', 'Computes the interest {kept.charge} and the total credit card cost {kept.total}.', 'Explains that a monthly payment fitting the budget does not mean the total cost equals the cash price.'] }
+
+[[problem]]
+id = "business-cases"
+level = "stretch"
+form = "cases"
+open = true
+given = { price = 1200, apr = 12, months = 6 }
+check = '''
+let monthly = given.apr / 12 / 100
+keep("charge", simple_interest(given.price, monthly, given.months).interest, "money")
+'''
+text = { en = 'A business needs a ${given.price} piece of equipment. Compare paying cash, using a credit card at {given.apr}% annual interest over {given.months} months, and taking an installment loan. Describe an advantage and a disadvantage of each option for the business, and compute the credit card interest. Assume that the card charges its monthly rate on ${given.price} each month and that the whole amount is paid at the end.' }
+work = { en = 'Compare cash flow, interest cost, and risk for the business, then compute the credit card interest.' }
+hints = { en = ['Cash avoids interest but uses cash the business may need for operations.', 'Credit and loans preserve cash now but add interest and monthly obligations.', 'The credit card interest is {kept.charge}.'] }
+look_for = { en = ['Describes an advantage and a disadvantage of each for the business. Examples: cash avoids interest but leaves less for running the business; credit is quick but costs interest; an installment loan has fixed payments but must be paid even in slow months.', 'Computes the credit card interest as {kept.charge}.', 'Explains that the business must weigh cash flow and flexibility against interest cost and risk.'] }

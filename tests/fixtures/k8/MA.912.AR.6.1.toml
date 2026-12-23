@@ -1,0 +1,85 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.AR.6.1"]
+
+[title]
+en = "Solving polynomial equations of degree 3 or higher"
+
+# Solve a factored cubic equation.
+[[problem]]
+id = "factored-roots"
+level = "practice"
+form = "direct"
+answer = "-2, 1, 3"
+given = { r1 = 2, r2 = 1, r3 = 3 }
+check = '''
+let s1 = (0 - given.r1) + given.r2 + given.r3
+let s2 = (0 - given.r1) * given.r2 + (0 - given.r1) * given.r3 + given.r2 * given.r3
+let s3 = (0 - given.r1) * given.r2 * given.r3
+P(1, 0 - s1, s2, 0 - s3).roots()
+'''
+cross_check = '[(0 - given.r1), given.r2, given.r3]'
+trap = '[(0 - given.r1), given.r2]'
+text = { en = 'Solve \((x + {given.r1})(x - {given.r2})(x - {given.r3}) = 0\) over the real numbers. List all solutions in increasing order, separated by a comma.' }
+work = { en = 'Set each factor equal to zero and solve for x.' }
+hints = { en = ['Set x + 2 = 0, x - 1 = 0 and x - 3 = 0.', 'Solve each linear factor separately.', 'List all three solutions in increasing order.'] }
+solution = { en = ['The factors give x = -2, x = 1 and x = 3.', 'The solutions are {}.'] }
+
+# Solve a cubic equation with complex roots.
+[[problem]]
+id = "complex-roots"
+level = "stretch"
+form = "missing"
+answer = "1, -2i, 2i"
+show_as = "math"
+given = { b = 1, c = 4, d = 4 }
+check = 'P(1, 0 - given.b, given.c, 0 - given.d).complexRoots()'
+cross_check = '[given.b, Complex(0, 0 - root(given.c, 2)), Complex(0, root(given.c, 2))]'
+trap = 'given.b'
+text = { en = 'Solve \(x^3 - {given.b}x^2 + {given.c}x - {given.d} = 0\) over the complex numbers. List all roots, separated by a comma: \(\square\).' }
+work = { en = 'Factor by grouping, then solve the quadratic factor over the complex numbers.' }
+hints = { en = ['Group \(x^{ 3 }\) - \(x^{ 2 }\) and 4x - 4.', 'Factor out \(x^{ 2 }\) and 4 to get (x - 1)(\(x^{ 2 }\) + 4).', 'Solve \(x^{ 2 }\) + 4 = 0 to get x = 2i and x = -2i.'] }
+solution = { en = ['Factoring gives (x - 1)(\(x^{ 2 }\) + 4) = 0.', 'The roots are {}.'] }
+
+# Find the multiplicity of a repeated zero.
+[[problem]]
+id = "multiplicity"
+level = "stretch"
+form = "mistake"
+answer = "2"
+given = { b = 5, c = 3, d = 9, zero = 3 }
+check = 'P(1, 0 - given.b, given.c, given.d).multiplicity(given.zero)'
+cross_check = 'if P(1, 0 - given.b, given.c, given.d).at(given.zero) == 0 && P(1, 0 - given.b, given.c, given.d).derivative().at(given.zero) == 0 { 2 } else { 1 }'
+trap = 'if P(1, 0 - given.b, given.c, given.d).at(given.zero) == 0 { 1 } else { 0 }'
+text = { en = 'A student solves \(x^3 - {given.b}x^2 + {given.c}x + {given.d} = 0\) and mistakenly lists the solution x = {given.zero} with multiplicity 1. Find its actual multiplicity.' }
+work = { en = 'Factor the polynomial completely and count how many times the factor x - 3 appears.' }
+hints = { en = ['Divide by x - 3 using synthetic division.', 'The quotient still has x = 3 as a zero.', 'Factor the polynomial as \((x - 3)^{ 2 }\)(x + 1).'] }
+solution = { en = ['Factoring gives \((x - 3)^{ 2 }\)(x + 1).', 'The multiplicity of x = 3 is {}.'] }
+
+# Solve a polynomial equation in a context.
+[[problem]]
+id = "context-solve"
+level = "stretch"
+form = "cases"
+open = true
+check = 'keep("side", P(1, -2, 0, -32).roots()[0])'
+text = { en = 'A box has a square base with side x inches. Its height is 2 inches less than the side, and its volume is 32 cubic inches, so \(x^2(x - 2) = 32\). Find all real and complex solutions. Explain which of them can be the side of the box.' }
+work = { en = 'Expand and solve the cubic equation, then check each solution against the box dimensions.' }
+hints = { en = ['Write the equation as \(x^{ 3 }\) - \(2x^{ 2 }\) - 32 = 0.', 'x = 4 works because 16(2) = 32.', 'Divide by x - 4 and solve \(x^{ 2 }\) + 2x + 8 = 0.'] }
+look_for = { en = ['Rewrites the equation as \(x^{ 3 }\) - \(2x^{ 2 }\) - 32 = 0 and finds the solution x = {kept.side}.', 'Factors out x - {kept.side} and finds that the quadratic factor has no real solutions.', 'Explains that only x = {kept.side} can be a length, and that it also gives a positive height.'] }
+
+# Explain multiplicity and complex roots.
+[[problem]]
+id = "explain-multiplicity"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Solve \((x + 1)^2(x - 5) = 0\) and \((x - 2)(x^2 + 9) = 0\) over the complex numbers. Give the multiplicity of each solution, and explain why each equation has three solutions when they are counted this way.' }
+work = { en = 'Set each factor equal to zero, and count how many times each factor appears.' }
+hints = { en = ['Multiplicity is the number of times the corresponding factor appears.', 'A factor squared counts its zero twice.', 'A quadratic factor with no real roots gives a complex conjugate pair.'] }
+look_for = { en = ['Solves the first equation: x = -1 with multiplicity 2 and x = 5 with multiplicity 1.', 'Solves the second equation: x = 2, 3i and -3i, each with multiplicity 1.', 'Explains that multiplicity counts how many times a factor appears, so each degree-3 equation has three solutions.'] }

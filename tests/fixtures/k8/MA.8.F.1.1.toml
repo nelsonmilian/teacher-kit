@@ -32,7 +32,7 @@ solution = { en = ['Input 1 goes to two outputs, so the answer is {}.'] }
 [[problem]]
 id = "repeat"
 level = "practice"
-form = "compare"
+form = "direct"
 answer = "yes"
 given = { x1 = 1, y1 = 4, x2 = 2, y2 = 4, x3 = 3, y3 = 5 }
 check = 'if Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3]]).function() { "yes" } else { "no" }'
@@ -63,7 +63,7 @@ solution = { en = ['The input {given.x1} has two outputs, so the answer is {}.']
 [[problem]]
 id = "range"
 level = "stretch"
-form = "missing"
+form = "cases"
 answer = "3, 5, 7"
 given = { x1 = 0, y1 = 3, x2 = 1, y2 = 5, x3 = 2, y3 = 7, x4 = 3, y4 = 5 }
 check = '''

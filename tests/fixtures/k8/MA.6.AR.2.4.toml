@@ -45,13 +45,13 @@ solution = { en = ['Taking 1.25 from 3.40 leaves 2.15.', 'The missing decimal is
 [[problem]]
 id = 'subtrahend-decimal'
 level = 'practice'
-form = 'compare'
+form = 'missing'
 answer = '1.75'
 given = { start = '2.5', left = '0.75' }
 check = 'Machine("+ 0.75").in(given.start)'
 cross_check = 'given.start - given.left'
 trap = 'given.start + given.left'
-text = { en = 'Compare both sides of \({given.start} - y = {given.left}\). Find the positive number \(y\).' }
+text = { en = 'Find the positive number \(y\) so that \({given.start} - y = {given.left}\).' }
 work = { en = 'Relate the subtraction to an addition equation with the same three numbers.' }
 hints = { en = ['If 2.5 take away y leaves 0.75, then y + 0.75 = 2.5.', 'Subtract 0.75 from 2.50.', 'Check that 2.5 minus your value equals 0.75.'] }
 solution = { en = ['Taking 0.75 from 2.50 leaves 1.75.', 'The missing number is {}.'] }

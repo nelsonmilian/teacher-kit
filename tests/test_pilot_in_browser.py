@@ -93,7 +93,8 @@ def test_the_page_grades_right_wrong_and_misconception_answers(tmp_path, code):
             # Wrong values show a hint; form prompts ask for the requested form without showing a hint; right answers clear hints.
             assert said and hint == (grade == "notYet"), (problem, text, grade, said)
             if grade in examples.FORMS:
-                assert ("alone" if grade == "isolated" else "right value") in said, (problem, text, grade, said)
+                expected_phrase = {"isolated": "alone", "equation": "equivalent equation"}.get(grade, "right value")
+                assert expected_phrase in said, (problem, text, grade, said)
     assert results.keys() == typed.keys()
     # A problem a reader judges has no answer to type: the page draws it no box.
     boxes = json.loads(html.unescape(re.search(r'data-boxes="([^"]+)"', dom)[1]))

@@ -70,3 +70,18 @@ text = { en = 'A display has {given.a} cards on day 1. Add {given.d} cards each 
 work = { en = 'Write the day beside each count.' }
 hints = { en = ['Day 1 already has 15 cards.', 'From day 1 to day 6 there are five changes.', 'Count five jumps of 8.'] }
 solution = { en = ['Days 4 and 5 have 39 and 47 cards.', 'Day 6 has {} cards.'] }
+
+[[problem]]
+id = 'describe-own'
+level = 'stretch'
+form = 'pattern'
+open = true
+given = { a = 4, d = 5 }
+check = '''
+keep("t2", arith_seq(given.a, given.d, 1).term)
+keep("t5", arith_seq(given.a, given.d, 4).term)
+'''
+text = { en = 'Start at {given.a} and add {given.d} each time. List the first five terms, then describe two features of the pattern in your own words that are not stated in the rule.' }
+work = { en = 'List the terms and look at their ones digits, parity or how far apart non-adjacent terms are.' }
+hints = { en = ['Start with 4 and add 5 four times to write five terms.', 'Look at whether each term is even or odd.', 'Look at the ones digits as the pattern continues.'] }
+look_for = { en = ['Lists the first five terms starting at {given.a}, second term {kept.t2}, ending at {kept.t5}.', 'States two true features in their own words, such as alternating even and odd terms, alternating ones digits, or jumping by ten every two places.'] }

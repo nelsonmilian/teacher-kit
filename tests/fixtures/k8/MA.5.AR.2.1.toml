@@ -19,7 +19,7 @@ open = true
 text = { en = "Write the expression \\(4.5 + (3 \\times 2)\\) in words. Do not work out its value." }
 work = { en = "Say each part in order, and name the part in parentheses." }
 hints = { en = ["Read the first number, then the sign.", "What is inside the parentheses?", "Say that part as one quantity."] }
-look_for = { en = ["The words name the sum of four and five tenths and the quantity 3 times 2, for example four and five tenths plus the quantity 3 times 2.", "The parentheses show up in the words, as in the quantity, so the product is not read as part of the first number.", "The expression is described in words and is not replaced by its value."] }
+look_for = { en = ["The words name the sum of four and five tenths and the quantity 3 times 2, for example four and five tenths plus the quantity 3 times 2.", "The words keep 3 times 2 together as one quantity, so the product is not read as part of the first number.", "The answer stays in words, and the value is not worked out."] }
 
 # From a story to the expression.
 [[problem]]
@@ -30,7 +30,7 @@ open = true
 text = { en = "A ribbon is 2.5 meters long. Ali cuts off 3 pieces that are each 0.4 meters long. Write one numerical expression for the length of ribbon that is left. Do not work out its value." }
 work = { en = "Write the expression with a minus sign and use parentheses where a group belongs together." }
 hints = { en = ["What is the whole length at the start?", "How much does Ali cut off in all?", "Put the amount cut off in parentheses so it is taken away as one quantity."] }
-look_for = { en = ["The expression takes the total cut off away from 2.5, for example \\(2.5 - (3 \\times 0.4)\\).", "The parentheses or the order of operations keep 3 times 0.4 together as one amount, and an expression like \\((2.5 - 3) \\times 0.4\\) is not accepted.", "The answer is an expression and is not just the single number that is left."] }
+look_for = { en = ["The expression takes the total cut off away from 2.5, for example \\(2.5 - (3 \\times 0.4)\\).", "The parentheses or the order of operations keep 3 times 0.4 together as one amount, and an expression like \\((2.5 - 3) \\times 0.4\\) is not accepted.", "The answer stops at the expression. Working out the length that is left goes against the directions."] }
 
 # A whole-number and fraction description, with grouping that has to survive.
 [[problem]]
@@ -41,7 +41,7 @@ open = true
 text = { en = "Pat writes the words \"the quantity 8 plus 4, times one half\" as \\(8 + 4 \\times \\frac{1}{2}\\). Write an expression that matches the words, and say what Pat's expression means in words." }
 work = { en = "Write the expression that matches the words, then read Pat's out loud." }
 hints = { en = ["Which two numbers are added first in the words?", "What mark makes 8 plus 4 act as one number?", "In Pat's expression, which two numbers are multiplied first?"] }
-look_for = { en = ["The expression is \\((8 + 4) \\times \\frac{1}{2}\\), with parentheses around the sum.", "Pat's expression is described as 8 plus the quantity 4 times one half, because the multiplication happens before the addition.", "The student shows the two expressions are different in meaning, with or without finding their values."] }
+look_for = { en = ["The expression is \\((8 + 4) \\times \\frac{1}{2}\\), with parentheses around the sum.", "Says that Pat's expression means 8 plus the quantity 4 times one half."] }
 
 # Two directions with one expression.
 [[problem]]
@@ -52,4 +52,4 @@ open = true
 text = { en = "Write the expression \\((12.5 - 2) \\div 3\\) in words. Then make up a short story in which that expression gives the answer." }
 work = { en = "Say the expression in words, then write a story and check that the story's numbers go in the same order." }
 hints = { en = ["What happens to the 12.5 before the dividing?", "Who or what is being shared into 3 equal parts?", "Say what the 2 stands for in your story."] }
-look_for = { en = ["The words say the quantity 12.5 minus 2, divided by 3, and name the quantity that is subtracted first.", "The story takes 2 away from 12.5 first and then shares the result into 3 equal parts, so it matches the grouping.", "Accept any correct wording and any sensible context."] }
+look_for = { en = ["The words say that 12.5 minus 2 is one quantity and that it is divided by 3, such as the quantity 12.5 minus 2, divided by 3.", "The story takes 2 away from 12.5 first and then shares what is left into 3 equal parts. Any situation where that makes sense is fine."] }

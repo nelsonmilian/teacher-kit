@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 use math_engine_dsl::{Kept, bare, pieces, plain_math, read_poly, segments, solutions, typed_holding, typed_wrong, unquoted, Piece};
 use math_engine_core::rational::written_unit;
 use math_engine_core::unit::Unit;
-use math_engine_core::{from_local, NumberMarks, Poly, Rational, ShowAs, Value};
+use math_engine_core::{from_local, Exact, NumberMarks, Poly, Rational, ShowAs, Structured, Value};
 use regex_lite::Regex;
 use serde_json::Value as JsonValue;
 
@@ -1009,6 +1009,7 @@ struct Asks {
     difference: Vec<&'static Regex>,
     all: &'static Regex,
     product: Vec<&'static Regex>,
+    scaling: Vec<&'static Regex>,
     each: &'static Regex,
     groups: &'static Regex,
     how_many: &'static str,
@@ -1031,7 +1032,8 @@ fn asks(language: &str) -> Option<Asks> {
                 regex!(r"\bdifference\b"),
             ],
             all: regex!(r"\b(?:in all|altogether|all together|in total|total|combined|are there|is there)\b"),
-            product: vec![regex!(r"\b\d+(?:\.\d+)? [a-z]+s of \d"), regex!(r"\btimes as (?:many|much|long|tall|far|heavy|old|big|wide|high)\b")],
+            product: vec![regex!(r"\b\d+(?:\.\d+)? [a-z]+s of \d")],
+            scaling: vec![regex!(r"\btimes as (?:many|much|long|tall|far|heavy|old|big|wide|high)\b")],
             each: regex!(r"\b(?:each|every)\b"),
             groups: regex!(r"\b(?:in|into) ([a-z]+s) of \d"),
             how_many: r"\bhow many ",
@@ -1047,7 +1049,8 @@ fn asks(language: &str) -> Option<Asks> {
             ],
             difference: vec![regex!(r"\bcuant[oa]s? (?:[a-z]+ )?(?:mas|menos)\b"), regex!(r"\b(?:quedan|queda|sobran|sobra|restan)\b"), regex!(r"\bdiferencia\b")],
             all: regex!(r"\b(?:en total|en todo|juntos|juntas|hay)\b"),
-            product: vec![regex!(r"\b\d+(?:\.\d+)? [a-z]+s de \d"), regex!(r"\bveces (?:mas|tantos|tantas)\b")],
+            product: vec![regex!(r"\b\d+(?:\.\d+)? [a-z]+s de \d")],
+            scaling: vec![regex!(r"\bveces (?:mas|tantos|tantas)\b")],
             each: regex!(r"\bcada\b"),
             groups: regex!(r"\b(?:en) ([a-z]+s) de \d"),
             how_many: r"\bcuant[oa]s ",
@@ -1085,6 +1088,32 @@ fn question_in(words: &str, cut: &str) -> String {
     inner.replace(&q, "").into_owned()
 }
 
+fn reference_after_comparison(text: &str) -> Option<(String, bool, bool)> {
+    // Detect multiplicative or additive comparison sentences:
+    //   "<S> ... times as <adj> [noun] as [a/an/the] <O>"
+    //   "<S> ... twice as <adj> [noun] as [a/an/the] <O>"
+    //   "<S> ... times more [noun] than [a/an/the] <O>"
+    //   "<S> ... <k> [unit] taller/longer/more/... than [a/an/the] <O>"
+    // Returns (reference_noun, is_multiplicative, larger_is_subject).
+    let mult_as = regex!(r"\b(?:times|twice)\s+as\s+(?:many|much|long|tall|far|heavy|old|big|wide|high|fast|expensive|great|large|small|short)(?:\s+[a-z]+)?\s+as\s+(?:(?:a|an|the)\s+)?([a-z]+)");
+    if let Some(c) = mult_as.captures(text) {
+        return Some((c[1].to_string(), true, true));
+    }
+    let mult_more = regex!(r"\b(?:times|twice)\s+(?:more|greater|larger|bigger|taller|longer|older|heavier|higher|wider|farther|further)(?:\s+[a-z]+)?\s+than\s+(?:(?:a|an|the)\s+)?([a-z]+)");
+    if let Some(c) = mult_more.captures(text) {
+        return Some((c[1].to_string(), true, true));
+    }
+    let add_more = regex!(r"\b(?:more|taller|longer|older|heavier|farther|further|higher|wider|bigger|larger|greater|faster|warmer|deeper)(?:\s+[a-z]+)?\s+than\s+(?:(?:a|an|the)\s+)?([a-z]+)");
+    if let Some(c) = add_more.captures(text) {
+        return Some((c[1].to_string(), false, true));
+    }
+    let add_less = regex!(r"\b(?:fewer|less|shorter|younger|lighter|lower|smaller|slower|colder|narrower)(?:\s+[a-z]+)?\s+than\s+(?:(?:a|an|the)\s+)?([a-z]+)");
+    if let Some(c) = add_less.captures(text) {
+        return Some((c[1].to_string(), false, false));
+    }
+    None
+}
+
 fn operation_asked(words: &str, language: &str) -> Option<(&'static str, String)> {
     let reading = asks(language)?;
     let question = question_in(words, reading.cut);
@@ -1108,8 +1137,35 @@ fn operation_asked(words: &str, language: &str) -> Option<(&'static str, String)
             return Some(("quotient", grouped[0].to_string()));
         }
     }
+    let has_scaling_stmt = language == "en"
+        && regex!(r"\b(?:times|twice)\s+(?:as\s+(?:many|much|long|tall|far|heavy|old|big|wide|high)|more\b)").is_match(statement);
     if let Some(hit) = first(&reading.difference, &question) {
+        // Two-step comparison: multiplicative statement followed by a "how much taller/more" question.
+        if has_scaling_stmt && regex!(r"\bhow\s+(?:much|many)\s+(?:[a-z]+\s+)?(?:more|fewer|less|longer|shorter|taller|older|younger|heavier|lighter|farther|further|higher|lower|bigger|smaller|greater)\b").is_match(&question) {
+            return Some(("two_step_diff", hit));
+        }
         return Some(("difference", hit));
+    }
+    if language == "en" {
+        if let Some((ref_noun, is_mult, larger_is_subj)) = reference_after_comparison(statement) {
+            let asks_ref = re(&format!(r"\b{}\b", regex_lite::escape(&ref_noun))).is_match(&question);
+            if is_mult {
+                let hit = regex!(r"\b(?:times|twice)\s+(?:as\s+[a-z]+|more)").find(statement).map(|m| m.as_str().to_string()).unwrap_or_else(|| "times".into());
+                return Some((if asks_ref { "quotient" } else { "product" }, hit));
+            }
+            let hit = regex!(r"\b(?:more|fewer|less|taller|shorter|longer|older|younger|heavier|lighter|higher|lower|bigger|smaller|larger|greater|farther|further|wider|faster|slower|warmer|colder|deeper)\b[^.,?!]*\bthan\b")
+                .find(statement)
+                .map(|m| m.as_str().to_string())
+                .unwrap_or_else(|| "than".into());
+            let op = match (larger_is_subj, asks_ref) {
+                (true, true) | (false, false) => "difference",
+                (true, false) | (false, true) => "sum",
+            };
+            return Some((op, hit));
+        }
+    }
+    if let Some(hit) = first(&reading.scaling, words) {
+        return Some(("scaling", hit));
     }
     if let Some(hit) = first(&reading.product, words) {
         return Some(("product", hit));
@@ -1124,7 +1180,8 @@ fn operation_asked(words: &str, language: &str) -> Option<(&'static str, String)
 
 fn operation_doubts(read: &[Reading], worked: &Value) -> Vec<String> {
     let Value::Rational(answered) = worked else { return Vec::new() };
-    let (mut asked, mut numbers, mut language, mut clash, mut decimal) = (None::<(&str, String)>, None::<Vec<Rational>>, String::new(), false, false);
+    let (mut asked, mut numbers, mut language, mut clash, mut decimal, mut twice) =
+        (None::<(&str, String)>, None::<Vec<Rational>>, String::new(), false, false, false);
     for one in read {
         let code = one.language.clone();
         if asks(&code).is_none() {
@@ -1134,8 +1191,8 @@ fn operation_doubts(read: &[Reading], worked: &Value) -> Vec<String> {
             continue;
         }
         let written = one.filled.join(" ");
-        let read = regex!(r"(\d),(\d{3})").replace_all(&bare(&written), "$1$2").into_owned();
-        let Some(found) = operation_asked(&read, &code) else { continue };
+        let read_txt = regex!(r"(\d),(\d{3})").replace_all(&bare(&written), "$1$2").into_owned();
+        let Some(found) = operation_asked(&read_txt, &code) else { continue };
         match &asked {
             Some(a) if a.0 != found.0 => {
                 clash = true;
@@ -1146,11 +1203,15 @@ fn operation_doubts(read: &[Reading], worked: &Value) -> Vec<String> {
         }
         asked = Some(found);
         language = code.clone();
+        twice = code == "en" && regex!(r"\btwice\b").is_match(&read_txt);
         let stated = numbers_on_text(&written);
         decimal = stated.iter().any(|n| n.text.contains('.'));
         numbers = Some(stated.into_iter().map(|n| n.value).collect());
     }
-    let (Some((name, said_words)), Some(numbers)) = (asked, numbers) else { return Vec::new() };
+    let (Some((name, said_words)), Some(mut numbers)) = (asked, numbers) else { return Vec::new() };
+    if twice && numbers.len() == 1 {
+        numbers.push(Rational::from_i64(2));
+    }
     let zero = Rational::from_i64(0);
     if clash || numbers.len() != 2 || numbers.iter().any(|n| *n == zero) {
         return Vec::new();
@@ -1158,6 +1219,26 @@ fn operation_doubts(read: &[Reading], worked: &Value) -> Vec<String> {
     let (a, b) = (numbers[0].clone(), numbers[1].clone());
     let (big, small) = if a >= b { (a.clone(), b.clone()) } else { (b.clone(), a.clone()) };
     let two = Rational::from_i64(2);
+    let said = |v: &Rational| {
+        let value = Value::Rational(v.clone());
+        value.format_as(if decimal { Some(ShowAs::Decimal) } else { None }).unwrap_or_else(|_| value.to_string())
+    };
+    if name == "two_step_diff" {
+        let prod = a.clone() * b.clone();
+        if *answered == prod {
+            let expected = (prod.clone() - big.clone()).abs();
+            return vec![format!(
+                "The {language} words ask a two-step comparison (\"{said_words}\"), and the check's answer, {}, stops at the product {} × {}. \
+                 Subtract the smaller quantity {} to find the difference: {}.",
+                said(answered),
+                said(&a),
+                said(&b),
+                said(&big),
+                said(&expected)
+            )];
+        }
+        return Vec::new();
+    }
     let mut results: Vec<(&str, Rational)> = vec![
         ("sum", a.clone() + b.clone()),
         ("difference", big.clone() - small.clone()),
@@ -1177,16 +1258,13 @@ fn operation_doubts(read: &[Reading], worked: &Value) -> Vec<String> {
     let right: &[&str] = match name {
         "area" => &["product", "half"],
         "perimeter" => &["perimeter"],
+        "scaling" => &["product", "quotient"],
         other => &[if other == "sum" { "sum" } else { other }],
     };
     let gives: Vec<&str> = results.iter().filter(|(_, v)| v == answered).map(|(n, _)| *n).collect();
     if gives.is_empty() || gives.iter().any(|g| right.contains(g)) {
         return Vec::new();
     }
-    let said = |v: &Rational| {
-        let value = Value::Rational(v.clone());
-        value.format_as(if decimal { Some(ShowAs::Decimal) } else { None }).unwrap_or_else(|_| value.to_string())
-    };
     let get = |n: &str| results.iter().find(|(k, _)| *k == n).map(|(_, v)| v.clone()).unwrap_or_else(|| zero.clone());
     let named = |n: &str| match n {
         "sum" => "the sum",
@@ -1205,12 +1283,19 @@ fn operation_doubts(read: &[Reading], worked: &Value) -> Vec<String> {
             said(&get("half"))
         ),
         "perimeter" => format!("The perimeter of a rectangle {} by {} is {}.", said(&a), said(&b), said(&get("perimeter"))),
+        "scaling" => format!("Their product is {} and their quotient is {}.", said(&get("product")), said(&get("quotient"))),
         other => format!("Their {other} is {}.", said(&get(other))),
     };
     vec![format!(
-        "The {language} words ask for {}{name} (\"{said_words}\"), and the check's answer, {}, is {} of {} and {}. {should} A \
+        "The {language} words ask for {} (\"{said_words}\"), and the check's answer, {}, is {} of {} and {}. {should} A \
          check works out the problem its words ask: read the question, then what the check returns.",
-        if measured_ask { "the " } else { "a " },
+        if measured_ask {
+            format!("the {name}")
+        } else if name == "scaling" {
+            "a comparison by multiplication or division".to_string()
+        } else {
+            format!("a {name}")
+        },
         said(answered),
         named(gives[0]),
         said(&a),
@@ -1534,31 +1619,381 @@ fn equations_in(text: &str) -> Vec<(String, String, String)> {
     found
 }
 
-fn dropped_solution(read: &[Reading], worked: &Value) -> Option<String> {
-    if !worked.is_number() {
-        return None;
+fn single_equation_solution(worked: &Value) -> Option<(Option<String>, Value)> {
+    let is_scalar = |v: &Value| v.is_number() || Exact::from_value(v).is_ok();
+    if is_scalar(worked) {
+        return Some((None, worked.clone()));
     }
+    let extract_var = |v: &Value| -> Option<String> {
+        match v {
+            Value::Text(s) if s.len() == 1 && s.chars().all(|c| c.is_ascii_alphabetic()) => Some(s.clone()),
+            Value::Poly(p) if p.degree() == Some(1) && p.coeffs.len() == 2 && p.coeffs[0].is_zero() && p.coeffs[1] == Rational::one() => {
+                Some(p.var.to_string())
+            }
+            _ => None,
+        }
+    };
+    match worked {
+        Value::Structured(item) => {
+            let Structured::Equation { left, right } = item.as_ref() else { return None };
+            if let (Some(var), true) = (extract_var(left), is_scalar(right)) {
+                return Some((Some(var), right.clone()));
+            }
+            if let (Some(var), true) = (extract_var(right), is_scalar(left)) {
+                return Some((Some(var), left.clone()));
+            }
+            None
+        }
+        Value::Comparison(c) if c.op == "=" => {
+            let as_scalar = |v: Value| match v {
+                Value::Poly(ref p) if p.degree().unwrap_or(0) == 0 => {
+                    Value::Rational(p.coeffs.first().cloned().unwrap_or_else(Rational::zero))
+                }
+                other => other,
+            };
+            let lv = as_scalar(c.left.clone().into_value('x'));
+            let rv = as_scalar(c.right.clone().into_value('x'));
+            if let (Some(var), true) = (extract_var(&lv), is_scalar(&rv)) {
+                return Some((Some(var), rv));
+            }
+            if let (Some(var), true) = (extract_var(&rv), is_scalar(&lv)) {
+                return Some((Some(var), lv));
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+struct RootFilter {
+    allowed: Vec<Value>,
+    explicit_sign: Option<&'static str>,
+    narrowed_explicitly: bool,
+    any_one: bool,
+}
+
+fn exact_cmp_val(a: &Value, b: &Value) -> Option<std::cmp::Ordering> {
+    let ea = Exact::from_value(a).ok()?;
+    let eb = Exact::from_value(b).ok()?;
+    ea.add(&eb.neg()).ok()?.sign().ok()
+}
+
+fn filter_root_cmp(roots: Vec<Value>, op: &str, bound: &Rational) -> Vec<Value> {
+    let bval = Value::Rational(bound.clone());
+    roots
+        .into_iter()
+        .filter(|r| match exact_cmp_val(r, &bval) {
+            Some(std::cmp::Ordering::Less) => matches!(op, "<" | "<=" | "!="),
+            Some(std::cmp::Ordering::Equal) => matches!(op, "<=" | ">="),
+            Some(std::cmp::Ordering::Greater) => matches!(op, ">" | ">=" | "!="),
+            None => true,
+        })
+        .collect()
+}
+
+fn filter_roots_for_prompt(
+    words: &str,
+    eq_var: &str,
+    raw_constraint: Option<&str>,
+    roots: &[Value],
+) -> RootFilter {
+    let mut allowed = roots.to_vec();
+    let mut explicit_sign: Option<&'static str> = None;
+    let mut narrowed_explicitly = false;
+    let mut any_one = false;
+
+    if let Some(c) = raw_constraint {
+        match c {
+            "positive" => {
+                allowed = filter_root_cmp(allowed, ">", &Rational::zero());
+                explicit_sign = Some("positive");
+                narrowed_explicitly = true;
+            }
+            "nonnegative" => {
+                allowed = filter_root_cmp(allowed, ">=", &Rational::zero());
+                explicit_sign = Some("nonnegative");
+                narrowed_explicitly = true;
+            }
+            "negative" => {
+                allowed = filter_root_cmp(allowed, "<", &Rational::zero());
+                explicit_sign = Some("negative");
+                narrowed_explicitly = true;
+            }
+            _ => {}
+        }
+    }
+
+    // Drop attributed sentences ("Sam says ...", "Ana claims ...") so someone else's claim does not filter roots.
+    let attrib = regex!(r"(?i)\b(?:says|said|claims|claimed|thinks|thought|argues|argued|believes|believed|dice|afirma|cree)\b");
+    let non_attrib_sentences: Vec<String> = regex!(r"[.?!;\n]+")
+        .split(words)
+        .filter(|s| !s.trim().is_empty() && !attrib.is_match(s))
+        .map(|s| s.to_string())
+        .collect();
+    let non_attrib = non_attrib_sentences.join(". ");
+    let norm = non_attrib
+        .replace(r"\(", " ")
+        .replace(r"\)", " ")
+        .replace(r"\geq", ">=")
+        .replace(r"\ge", ">=")
+        .replace('≥', ">=")
+        .replace(r"\leq", "<=")
+        .replace(r"\le", "<=")
+        .replace('≤', "<=")
+        .replace(r"\neq", "!=")
+        .replace(r"\ne", "!=")
+        .replace('≠', "!=")
+        .replace(r"\lt", "<")
+        .replace(r"\gt", ">")
+        .replace(['−', '–'], "-");
+
+    let v = regex_lite::escape(eq_var);
+    let num_pat = r"-?\d+(?:\.\d+)?(?:/\d+)?";
+    let re_left = re(&format!(r"(?i)(?:^|[^A-Za-z]){v}\s*(>=|<=|!=|<|>)\s*({num_pat})(?:$|[^0-9A-Za-z/])"));
+    for caps in re_left.captures_iter(&norm) {
+        if let Ok(q) = Rational::parse(&caps[2]) {
+            allowed = filter_root_cmp(allowed, &caps[1], &q);
+            narrowed_explicitly = true;
+        }
+    }
+    let re_right = re(&format!(r"(?i)(?:^|[^0-9A-Za-z/])({num_pat})\s*(>=|<=|!=|<|>)\s*{v}(?:$|[^A-Za-z])"));
+    for caps in re_right.captures_iter(&norm) {
+        if let Ok(q) = Rational::parse(&caps[1]) {
+            let flipped = match &caps[2] {
+                "<" => ">",
+                "<=" => ">=",
+                ">" => "<",
+                ">=" => "<=",
+                other => other,
+            };
+            allowed = filter_root_cmp(allowed, flipped, &q);
+            narrowed_explicitly = true;
+        }
+    }
+    let re_neq_words = re(&format!(r"(?i)\b{v}\s+(?:is\s+not|not\s+equal\s+to|no\s+es|distint[oa]\s+de)\s+({num_pat})"));
+    for caps in re_neq_words.captures_iter(&norm) {
+        if let Ok(q) = Rational::parse(&caps[1]) {
+            allowed = filter_root_cmp(allowed, "!=", &q);
+            narrowed_explicitly = true;
+        }
+    }
+    if re(&format!(r"(?i)(?:\b{v}\s+is\s+non-?zero\b|\bnon-?zero\s+{v}\b)")).is_match(&norm) {
+        allowed = filter_root_cmp(allowed, "!=", &Rational::zero());
+        narrowed_explicitly = true;
+    }
+    if re(&format!(r"(?i)(?:\b{v}\s+is\s+non-?negative\b|\bnon-?negative\s+{v}\b)")).is_match(&norm) {
+        allowed = filter_root_cmp(allowed, ">=", &Rational::zero());
+        if explicit_sign.is_none() {
+            explicit_sign = Some("nonnegative");
+        }
+        narrowed_explicitly = true;
+    }
+    if re(&format!(r"(?i)\b{v}\s+is\s+positive\b")).is_match(&norm) {
+        allowed = filter_root_cmp(allowed, ">", &Rational::zero());
+        explicit_sign = Some("positive");
+        narrowed_explicitly = true;
+    }
+    if re(&format!(r"(?i)\b{v}\s+is\s+negative\b")).is_match(&norm) {
+        allowed = filter_root_cmp(allowed, "<", &Rational::zero());
+        explicit_sign = Some("negative");
+        narrowed_explicitly = true;
+    }
+
+    // Prose sign restrictions tied to a solution/root/value/number/variable (not "positive attitude").
+    let target_noun = r"(?:solutions?|roots?|values?|numbers?|answers?|soluci[oó]n(?:es)?|ra[ií]ces|ra[ií]z|valor(?:es)?|n[uú]meros?)";
+    let nonneg_tied = re(&format!(r"(?i)(?:\bnon-?negative\s+{target_noun}\b|\b{target_noun}\s+no\s+negativ[oa]s?\b|\bnon-?negative\s+{v}\b)"));
+    let pos_tied = re(&format!(r"(?i)(?:\bpositiv[eoa]s?\s+{target_noun}\b|\b{target_noun}\s+positiv[eoa]s?\b)"));
+    let neg_tied = re(&format!(r"(?i)(?:\bnegativ[eoa]s?\s+{target_noun}\b|\b{target_noun}\s+negativ[eoa]s?\b)"));
+    let both_pos_neg = regex!(r"(?i)\b(?:positive\s+and\s+(?:the\s+)?negative|negative\s+and\s+(?:the\s+)?positive|positiv[oa]s?\s+y\s+(?:la\s+|el\s+)?negativ[oa]s?)\b");
+    let inclusive_neg = regex!(r"(?i)\b(?:not\s+forget|don'?t\s+forget|remember|include|including|also|all)\b");
+
+    let has_pos_tied = pos_tied.is_match(&non_attrib);
+    let has_neg_tied = neg_tied.is_match(&non_attrib);
+    let has_both = both_pos_neg.is_match(&non_attrib) || (has_pos_tied && has_neg_tied);
+
+    if !has_both {
+        if nonneg_tied.is_match(&non_attrib) {
+            allowed = filter_root_cmp(allowed, ">=", &Rational::zero());
+            if explicit_sign.is_none() {
+                explicit_sign = Some("nonnegative");
+            }
+            narrowed_explicitly = true;
+        } else if has_pos_tied && explicit_sign.is_none() {
+            allowed = filter_root_cmp(allowed, ">", &Rational::zero());
+            explicit_sign = Some("positive");
+            narrowed_explicitly = true;
+        } else if has_neg_tied && explicit_sign.is_none() {
+            let neg_suppressed = non_attrib_sentences
+                .iter()
+                .any(|s| neg_tied.is_match(s) && inclusive_neg.is_match(s));
+            if !neg_suppressed {
+                allowed = filter_root_cmp(allowed, "<", &Rational::zero());
+                explicit_sign = Some("negative");
+                narrowed_explicitly = true;
+            }
+        }
+    }
+
+    // Physical non-negative context: only when the prompt asks for the quantity or binds `eq_var` directly to it.
+    if explicit_sign.is_none() && !has_both {
+        let phys_noun = r"(?:side(?:\s+length)?|length|width|height|radius|diameter|distance|perimeter|area|volume|time)";
+        let asks_phys = re(&format!(r"(?i)\b(?:how\s+(?:long|tall|wide|far)|how\s+many\s+(?:seconds|meters|feet|inches|cm|hours|minutes)|(?:find|solve\s+for)\s+(?:the\s+)?{phys_noun})\b"));
+        let binds_var = re(&format!(
+            r"(?i)(?:\b{phys_noun}\s+{v}\b|\b{v}\s+(?:seconds|meters|feet|inches|cm|km|mi|hours|minutes|units)\b|\b{v}\s+is\s+(?:the\s+|a\s+)?{phys_noun}\b)"
+        ));
+        if asks_phys.is_match(&non_attrib) || binds_var.is_match(&non_attrib) {
+            allowed = filter_root_cmp(allowed, ">=", &Rational::zero());
+        }
+    }
+
+    // Extremum and "one solution" prose.
+    if regex!(r"(?i)\b(?:largest|greatest|larger|mayor)\b").is_match(&non_attrib) && allowed.len() >= 2 {
+        if let Some(max_r) = allowed
+            .iter()
+            .max_by(|a, b| exact_cmp_val(a, b).unwrap_or(std::cmp::Ordering::Equal))
+            .cloned()
+        {
+            allowed = vec![max_r];
+            narrowed_explicitly = true;
+        }
+    } else if regex!(r"(?i)\b(?:smallest|least|smaller|menor)\b").is_match(&non_attrib) && allowed.len() >= 2 {
+        if let Some(min_r) = allowed
+            .iter()
+            .min_by(|a, b| exact_cmp_val(a, b).unwrap_or(std::cmp::Ordering::Equal))
+            .cloned()
+        {
+            allowed = vec![min_r];
+            narrowed_explicitly = true;
+        }
+    }
+    if regex!(r"(?i)\b(?:find|give|name|state)\s+one\s+solution\b|\bone\s+solution\b|\buna\s+soluci[oó]n\b").is_match(&non_attrib) {
+        any_one = true;
+    }
+
+    RootFilter { allowed, explicit_sign, narrowed_explicitly, any_one }
+}
+
+fn dropped_solution(raw: &JsonValue, read: &[Reading], worked: &Value) -> Option<String> {
     let solve = regex!(r"(?i)\b(?:solve|solutions?|roots|zeros|resuelve|resuelva|resolver|soluci[oó]n(?:es)?|ra[ií]ces|ceros)\b");
-    let for_one = regex!(r"(?i)[<>≤≥≠]|\\(?:le|ge|lt|gt|neq?)\b|\b(?:positiv[eoa]s?|negativ[eoa]s?|greater|larger|smaller|less|least|greatest|mayor|menor|one solution|una soluci[oó]n|is not|not equal|non-?zero|no es|distint[oa]s? de)\b");
+    let complex_ask = regex!(r"(?i)\b(?:complex|imaginary|complej[oa]s?|imaginari[oa]s?)\b");
+    let list_or_pair = regex!(r"(?i)\b(?:classify|order|compare|pair|pairs|both|list|rational|irrational|polar)\b");
+    let letters = raw.get("letters").and_then(JsonValue::as_object);
+    let set_items: Option<&[Value]> = match worked {
+        Value::Set(items) | Value::List(items) => Some(items.as_slice()),
+        _ => None,
+    };
+    let single = single_equation_solution(worked);
+
     for one in read {
         let words = fill(&one.lines.join(" "), one.given.as_ref(), &Kept::new(), None);
-        if !solve.is_match(&words) || for_one.is_match(&words) {
+        if complex_ask.is_match(&words) {
             continue;
         }
-        for (written, left, right) in equations_in(&words) {
-            let Some((_, roots)) = solutions(&left, &right) else { continue };
-            if roots.len() < 2 || !roots.iter().any(|r| math_engine_dsl::eval::values_equal(r, worked).unwrap_or(false)) {
+        if let Some(items) = set_items {
+            if items.iter().any(|x| {
+                matches!(x, Value::Complex(c) if !c.is_real())
+                    || matches!(x, Value::Exact(e) if !e.is_real())
+                    || Exact::from_value(x).is_ok_and(|e| !e.is_real())
+            }) {
                 continue;
             }
-            let others: Vec<String> = roots.iter().map(|r| r.to_string()).collect();
-            return Some(format!(
-                "The problem asks to solve {written}, which has {} solutions, {}, and the answer gives one. For every \
-                 solution the check returns them all, as solve(P(...)) does, and the pack states them all: {}. Where one \
-                 is wanted, the problem's words say which, as \"the positive solution\" does.",
-                roots.len(),
-                others.join(" and "),
-                others.join(", ")
-            ));
+        }
+        let eqs = equations_in(&words);
+        // Principal square-root guard: fire only when a prompt requests a single square-root radical
+        // (not a list/classification/comparison/polar pair) and the worked result is an exact opposite ± pair.
+        if eqs.is_empty() && !solve.is_match(&words) {
+            if let Some(items) = set_items {
+                if items.len() == 2 && !list_or_pair.is_match(&words) {
+                    if let (Ok(e0), Ok(e1)) = (Exact::from_value(&items[0]), Exact::from_value(&items[1])) {
+                        let opposite_pair = e0.is_real()
+                            && e1.is_real()
+                            && !e0.is_zero()
+                            && e0.add(&e1).is_ok_and(|s| s.is_zero());
+                        let sq_root_count = regex!(r"(?:\\sqrt\s*\{|√\s*(?:[0-9(]|\{))")
+                            .find_iter(&words)
+                            .count();
+                        if opposite_pair && sq_root_count == 1 {
+                            return Some(
+                                "A radical sign asks for the single principal (nonnegative) root, not a set of multiple values.".into(),
+                            );
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        if !solve.is_match(&words) {
+            continue;
+        }
+        for (written, left, right) in eqs {
+            let Some((eq_var, roots)) = solutions(&left, &right) else { continue };
+            let raw_constraint = letters.and_then(|m| m.get(&eq_var)).and_then(JsonValue::as_str);
+            let rf = filter_roots_for_prompt(&words, &eq_var, raw_constraint, &roots);
+            let allowed = rf.allowed;
+            let matches_any = |list: &[Value], v: &Value| list.iter().any(|r| math_engine_dsl::eval::values_equal(r, v).unwrap_or(false));
+            if let Some((ref var_opt, ref single_val)) = single {
+                if let Some(v) = var_opt {
+                    if v != &eq_var {
+                        continue;
+                    }
+                }
+                if roots.is_empty() {
+                    return Some(format!(
+                        "The problem asks to solve {written}, which has no real solution, and the answer gives {single_val}."
+                    ));
+                }
+                if rf.any_one {
+                    if !matches_any(&allowed, single_val) {
+                        let all_s: Vec<String> = allowed.iter().map(|r| r.to_string()).collect();
+                        return Some(format!(
+                            "The problem asks for one solution of {written} ({}), and the answer gives {single_val}.",
+                            all_s.join(" or ")
+                        ));
+                    }
+                } else if allowed.len() == 1 && !matches_any(&allowed, single_val) && matches_any(&roots, single_val) {
+                    let kind = rf.explicit_sign.unwrap_or("restricted");
+                    return Some(format!(
+                        "The problem asks for a {kind} solution of {written}, and the answer gives {single_val}, which violates that restriction. Expected {}.",
+                        allowed[0]
+                    ));
+                } else if allowed.len() >= 2 && matches_any(&allowed, single_val) {
+                    let others: Vec<String> = allowed.iter().map(|r| r.to_string()).collect();
+                    return Some(format!(
+                        "The problem asks to solve {written}, which has {} solutions, {}, and the answer gives one. For every \
+                         solution the check returns them all, as solve(P(...)) does, and the pack states them all: {}. Where one \
+                         is wanted, the problem's words say which, as \"the positive solution\" does.",
+                        allowed.len(),
+                        others.join(" and "),
+                        others.join(", ")
+                    ));
+                }
+            } else if let Some(items) = set_items {
+                if rf.narrowed_explicitly && allowed.len() < roots.len() && allowed.len() == 1 {
+                    if items.len() > 1 || items.iter().any(|x| !matches_any(&allowed, x)) {
+                        let kind = rf.explicit_sign.unwrap_or("restricted");
+                        return Some(format!(
+                            "The problem asks for the {kind} solution of {written}, which is {} alone, not a set containing other values.",
+                            allowed[0]
+                        ));
+                    }
+                } else if rf.narrowed_explicitly && allowed.len() < roots.len() {
+                    if let Some(bad) = items.iter().find(|x| !matches_any(&allowed, x)) {
+                        let valid_s: Vec<String> = allowed.iter().map(|r| r.to_string()).collect();
+                        return Some(format!(
+                            "The answer for {written} includes {bad}, which violates the problem's restriction (valid solution{}: {}).",
+                            if valid_s.len() == 1 { "" } else { "s" },
+                            if valid_s.is_empty() { "none".into() } else { valid_s.join(", ") }
+                        ));
+                    }
+                } else if let Some(bad) = items.iter().find(|x| !matches_any(&roots, x)) {
+                    let valid_s: Vec<String> = roots.iter().map(|r| r.to_string()).collect();
+                    return Some(format!(
+                        "The answer for {written} includes {bad}, which is not a real solution of the original equation (valid solution{}: {}).",
+                        if valid_s.len() == 1 { "" } else { "s" },
+                        if valid_s.is_empty() { "none".into() } else { valid_s.join(", ") }
+                    ));
+                }
+            }
         }
     }
     None
@@ -1659,15 +2094,67 @@ fn count_out_note(problem: &JsonValue, read: &[Reading], check: &str, numbers: O
 
 /* ---------- the place a problem rounds to ---------- */
 
+fn place_phrase(phrase: &str) -> Option<(&'static str, usize)> {
+    const PHRASES: &[(&[&str], &str)] = &[
+        (&["hundred", "million"], "100000000"),
+        (&["hundred", "millions"], "100000000"),
+        (&["ten", "million"], "10000000"),
+        (&["ten", "millions"], "10000000"),
+        (&["hundred", "thousandth"], "0.00001"),
+        (&["hundred", "thousandths"], "0.00001"),
+        (&["ten", "thousandth"], "0.0001"),
+        (&["ten", "thousandths"], "0.0001"),
+        (&["hundred", "thousand"], "100000"),
+        (&["hundred", "thousands"], "100000"),
+        (&["ten", "thousand"], "10000"),
+        (&["ten", "thousands"], "10000"),
+        (&["centena", "de", "millon"], "100000000"),
+        (&["centenas", "de", "millon"], "100000000"),
+        (&["decena", "de", "millon"], "10000000"),
+        (&["decenas", "de", "millon"], "10000000"),
+        (&["unidad", "de", "millon"], "1000000"),
+        (&["unidades", "de", "millon"], "1000000"),
+        (&["centena", "de", "millar"], "100000"),
+        (&["centenas", "de", "millar"], "100000"),
+        (&["centena", "de", "mil"], "100000"),
+        (&["centenas", "de", "mil"], "100000"),
+        (&["decena", "de", "millar"], "10000"),
+        (&["decenas", "de", "millar"], "10000"),
+        (&["decena", "de", "mil"], "10000"),
+        (&["decenas", "de", "mil"], "10000"),
+        (&["unidad", "de", "millar"], "1000"),
+        (&["unidades", "de", "millar"], "1000"),
+        (&["unidad", "de", "mil"], "1000"),
+        (&["unidades", "de", "mil"], "1000"),
+        (&["diez", "milesima"], "0.0001"),
+        (&["diez", "milesimas"], "0.0001"),
+        (&["cien", "milesima"], "0.00001"),
+        (&["cien", "milesimas"], "0.00001"),
+    ];
+    let words: Vec<&str> = phrase.split_whitespace().collect();
+    for (pat, step) in PHRASES {
+        if words.len() >= pat.len() && &words[..pat.len()] == *pat {
+            return Some((step, pat.join(" ").len()));
+        }
+    }
+    let first = words.first()?;
+    place_word(first).map(|step| (step, first.len()))
+}
+
 fn place_word(word: &str) -> Option<&'static str> {
     Some(match word {
-        "tenth" | "tenths" | "decima" => "0.1",
-        "hundredth" | "hundredths" | "cent" | "penny" | "centesima" | "centavo" | "centimo" => "0.01",
-        "thousandth" | "thousandths" | "milesima" => "0.001",
-        "whole" | "integer" | "one" | "ones" | "unit" | "dollar" | "unidad" | "entero" => "1",
-        "ten" | "tens" | "decena" => "10",
-        "hundred" | "hundreds" | "centena" => "100",
-        "thousand" | "thousands" | "millar" => "1000",
+        "millionth" | "millionths" | "millonesima" | "millonesimas" => "0.000001",
+        "cienmilesima" | "cienmilesimas" => "0.00001",
+        "diezmilesima" | "diezmilesimas" => "0.0001",
+        "thousandth" | "thousandths" | "milesima" | "milesimas" => "0.001",
+        "hundredth" | "hundredths" | "cent" | "penny" | "centesima" | "centesimas" | "centavo" | "centimo" => "0.01",
+        "tenth" | "tenths" | "decima" | "decimas" => "0.1",
+        "whole" | "integer" | "one" | "ones" | "unit" | "dollar" | "unidad" | "unidades" | "entero" | "enteros" => "1",
+        "ten" | "tens" | "decena" | "decenas" => "10",
+        "hundred" | "hundreds" | "centena" | "centenas" => "100",
+        "thousand" | "thousands" | "millar" | "millares" => "1000",
+        "million" | "millions" | "millon" | "millones" => "1000000",
+        "billion" | "billions" => "1000000000",
         _ => return None,
     })
 }
@@ -1676,22 +2163,60 @@ fn places_named(problem: &JsonValue) -> Vec<String> {
     let mut out = Vec::new();
     for language in text_langs(problem) {
         let text = format!(" {} ", regex!(r"[^a-z0-9.,]+").replace_all(&bare(&text_in(problem, &language).join(" ")), " "));
-        for c in regex!(r" (?:nearest|closest) (\d+(?:\.\d+)?|[a-z]+)").captures_iter(&text) {
-            let w = &c[1];
-            // "Which ten is 3 nearest: 0 or 10?" offers two answers and names no place, and nothing is rounded to 0.
-            let choice = text[c.get(0).unwrap().end()..].strip_prefix(" or ").is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
-            let step = if w.starts_with(|c: char| c.is_ascii_digit()) {
-                Some(plain(w.trim_end_matches('.'))).filter(|step| !choice && step.chars().any(|c| ('1'..='9').contains(&c)))
+        for c in regex!(r" (?:nearest|closest) (\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|[a-z]+(?: [a-z]+){0,2})").captures_iter(&text) {
+            let m = c.get(1).unwrap();
+            let w = m.as_str();
+            let (step, matched_end) = if w.starts_with(|ch: char| ch.is_ascii_digit()) {
+                let cleaned = plain(&w.replace(',', "").trim_end_matches('.'));
+                (Some(cleaned).filter(|s| s.chars().any(|ch| ('1'..='9').contains(&ch))), m.end())
+            } else if let Some((s, len)) = place_phrase(w) {
+                let end = m.start() + len;
+                // Guard "nearest one park" so an ordinary noun after "one" is not read as rounding to 1.
+                if s == "1" && w.split_whitespace().next() == Some("one") {
+                    let tail = text[end..].trim_start();
+                    let next_word = tail.split_whitespace().next().unwrap_or("");
+                    if !next_word.is_empty()
+                        && next_word.chars().all(|ch| ch.is_ascii_alphabetic())
+                        && !matches!(next_word, "place" | "whole" | "integer" | "unit" | "or")
+                    {
+                        continue;
+                    }
+                }
+                (Some(s.to_string()), end)
             } else {
-                place_word(w).map(str::to_string)
+                continue;
+            };
+            // "Which ten is 3 nearest: 0 or 10?" offers two answers and names no place, and nothing is rounded to 0.
+            let choice = text[matched_end..].strip_prefix(" or ").is_some_and(|rest| rest.starts_with(|ch: char| ch.is_ascii_digit()));
+            if let Some(s) = step.filter(|_| !choice) {
+                push_once(&mut out, s);
+            }
+        }
+        // "Round ... to the ten thousands place." / "to the 10,000 place" without the word "nearest".
+        for c in regex!(r" to the (\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|[a-z]+(?: [a-z]+){0,2}) place\b").captures_iter(&text) {
+            let w = &c[1];
+            let step = if w.starts_with(|ch: char| ch.is_ascii_digit()) {
+                let cleaned = plain(&w.replace(',', "").trim_end_matches('.'));
+                Some(cleaned).filter(|s| s.chars().any(|ch| ('1'..='9').contains(&ch)))
+            } else {
+                place_phrase(w).map(|(s, _)| s.to_string())
             };
             if let Some(s) = step {
                 push_once(&mut out, s);
             }
         }
-        for c in regex!(r" ([a-z]+) mas (?:cercan[oa]|proxim[oa]) ").captures_iter(&text) {
-            if let Some(s) = place_word(&c[1]) {
-                push_once(&mut out, s.to_string());
+        for c in regex!(r" (\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|(?:centenas?|decenas?|unidades?) de (?:millar|mil|millon)|[a-z]+ [a-z]+|[a-z]+) mas (?:cercan[oa]|proxim[oa]) ").captures_iter(&text) {
+            let w = &c[1];
+            let step = if w.starts_with(|ch: char| ch.is_ascii_digit()) {
+                let cleaned = plain(&w.replace(',', "").trim_end_matches('.'));
+                Some(cleaned).filter(|s| s.chars().any(|ch| ('1'..='9').contains(&ch)))
+            } else if let Some((s, _)) = place_phrase(w) {
+                Some(s.to_string())
+            } else {
+                w.split_whitespace().last().and_then(place_word).map(str::to_string)
+            };
+            if let Some(s) = step {
+                push_once(&mut out, s);
             }
         }
         for c in regex!(r" (\d|[a-z]+) (?:decimal places?|decimals|decimales|cifras decimales|lugares decimales) ").captures_iter(&text) {
@@ -2112,6 +2637,32 @@ fn named_fact_notes(codes: &[(String, String)]) -> Vec<String> {
 const WRITTEN: &[&str] = &["text", "work", "hints", "solution", "steps", "key_steps", "look_for"];
 const KEPT_IN: &[&str] = &["hints", "solution", "steps", "key_steps"];
 
+pub(crate) fn picture_place_notes(
+    figure: Option<&JsonValue>,
+    given: Option<&JsonValue>,
+    is_key: bool,
+    check_kept: impl Fn(&str) -> Option<String>,
+    out: &mut Vec<String>,
+) {
+    let has_given = |name: &str| given.and_then(|g| g.get(name)).is_some();
+    let where_ = if is_key { "key_figure" } else { "figure" };
+    for (kind, name) in places_in_picture(figure) {
+        let written = format!("{{{kind}.{name}}}");
+        if kind == "given" {
+            if !has_given(&name) {
+                push_once(out, format!("{written} is written in the problem's {where_}, and the problem's given has no {name}."));
+            }
+        } else if !is_key {
+            push_once(
+                out,
+                format!("{written} is written in the problem's figure. A value a check kept is printed on the key: write it in key_figure."),
+            );
+        } else if let Some(msg) = check_kept(&name) {
+            push_once(out, msg);
+        }
+    }
+}
+
 pub fn place_notes(problem: &JsonValue, kept: Option<&Kept>) -> Vec<String> {
     let mut out = Vec::new();
     let open = problem.get("open").and_then(JsonValue::as_bool) == Some(true);
@@ -2174,47 +2725,29 @@ pub fn place_notes(problem: &JsonValue, kept: Option<&Kept>) -> Vec<String> {
             }
         }
     }
-    for (kind, name) in places_in_picture(problem.get("figure")) {
-        let written = format!("{{{kind}.{name}}}");
-        if kind == "given" {
-            if !has_given(&name) {
-                push_once(&mut out, format!("{written} is written in the problem's figure, and the problem's given has no {name}."));
-            }
-        } else {
-            push_once(
-                &mut out,
-                format!("{written} is written in the problem's figure. A value a check kept is printed on the key: write it in key_figure."),
-            );
-        }
-    }
+    picture_place_notes(problem.get("figure"), given, false, |_| None, &mut out);
     // The key's picture may print a given and a value the check kept, as a number or words.
-    for (kind, name) in places_in_picture(problem.get("key_figure")) {
-        let written = format!("{{{kind}.{name}}}");
-        if kind == "given" {
-            if !has_given(&name) {
-                push_once(&mut out, format!("{written} is written in the problem's key_figure, and the problem's given has no {name}."));
+    picture_place_notes(
+        problem.get("key_figure"),
+        given,
+        true,
+        |name| {
+            let kept = kept?;
+            match kept.get(name) {
+                None => Some(format!(
+                    "{{kept.{name}}} is written in the problem's key_figure, and check keeps no value by that name. In check, \
+                     write keep(\"{name}\", value)."
+                )),
+                Some(entry) if entry.math => Some(format!(
+                    "{{kept.{name}}} is written in the problem's key_figure, and {} is math. A picture's label prints a number \
+                     or words: keep a number for it.",
+                    entry.formatted
+                )),
+                Some(_) => None,
             }
-        } else if let Some(kept) = kept {
-            match kept.get(&name) {
-                None => push_once(
-                    &mut out,
-                    format!(
-                        "{written} is written in the problem's key_figure, and check keeps no value by that name. In check, \
-                         write keep(\"{name}\", value)."
-                    ),
-                ),
-                Some(entry) if entry.math => push_once(
-                    &mut out,
-                    format!(
-                        "{written} is written in the problem's key_figure, and {} is math. A picture's label prints a number \
-                         or words: keep a number for it.",
-                        entry.formatted
-                    ),
-                ),
-                Some(_) => {}
-            }
-        }
-    }
+        },
+        &mut out,
+    );
     out
 }
 
@@ -2416,7 +2949,7 @@ pub fn problem_words(seen: &Seen) -> Said {
             said.doubts.extend(shared_ties(raw, &working, &seen.picture, &answers, seen.told_without_figure, seen.numbers, seen.number_words, seen.example));
         }
         if let Some(worked) = seen.worked {
-            for doubt in [dropped_solution(&read, worked), typed_sign(check, worked), verdict_doubt(worked)].into_iter().flatten() {
+            for doubt in [dropped_solution(raw, &read, worked), typed_sign(check, worked), verdict_doubt(worked)].into_iter().flatten() {
                 said.doubts.push(doubt);
             }
         }
@@ -2484,7 +3017,13 @@ mod tests {
         let found = Regex::new(r#"(?:regex!|re)\((?:&format!\()?r"((?:[^"\\]|\\.)*)""#).unwrap();
         let mut count = 0;
         for caps in found.captures_iter(source) {
-            let pattern = caps[1].replace("{cut}", "if").replace("{}", "x");
+            let pattern = caps[1]
+                .replace("{cut}", "if")
+                .replace("{v}", "x")
+                .replace("{num_pat}", r"-?\d+(?:\.\d+)?(?:/\d+)?")
+                .replace("{target_noun}", r"(?:solutions?|roots?|values?|numbers?|answers?)")
+                .replace("{phys_noun}", r"(?:length|width|height|radius|time)")
+                .replace("{}", "x");
             if pattern.contains("(?:regex!") {
                 continue;
             }
@@ -2525,5 +3064,135 @@ mod tests {
             Some("The problem asks to round to 5, and check rounds to 10. Round to the place the problem names: rounded(value, 5)."));
         assert_eq!(doubt("Round 38 to the nearest ten.", "rounded(given.n, 10)"), None);
         assert_eq!(doubt("Which ten is 3 nearest: 0 or 10?", "rounded(given.n, 10)"), None);
+
+        // G3: compound multi-word and comma-grouped numeric places (TX/CA/MA).
+        assert_eq!(named("Round 38,472,915 to the nearest ten thousand."), ["10000"]);
+        assert_eq!(named("Round 672,915 to the nearest hundred thousand."), ["100000"]);
+        assert_eq!(named("Round 38,472,915 to the nearest 10,000."), ["10000"]);
+        assert_eq!(named("Round 672,915 to the nearest 100,000."), ["100000"]);
+        assert_eq!(named("Round 672,915 to the nearest 1,000."), ["1000"]);
+        assert_eq!(named("Round 1.23456 to the nearest ten thousandth."), ["0.0001"]);
+        assert_eq!(named("Round 1.234567 to the nearest hundred thousandth."), ["0.00001"]);
+        assert_eq!(named("Round 38,472,915 to the nearest ten million."), ["10000000"]);
+        assert_eq!(named("Round 672,915 to the nearest hundred thousandth."), ["0.00001"]);
+        assert_eq!(named("Which ten thousand is 38,472 nearest: 30,000 or 40,000?"), [] as [&str; 0]);
+        assert_eq!(named("Which 10,000 is 38,472 nearest: 30,000 or 40,000?"), [] as [&str; 0]);
+        let named_es = |text: &str| places_named(&serde_json::json!({"text": {"es": text}}));
+        assert_eq!(named_es("Redondea 38 472 915 a la decena de millar más cercana."), ["10000"]);
+        assert_eq!(named_es("Redondea 672 915 a la centena de mil más cercana."), ["100000"]);
+        assert_eq!(named_es("Redondea 38 472 915 al 10,000 más cercano."), ["10000"]);
+        assert!(doubt("Round 38,472,915 to the nearest ten thousand.", "rounded(given.n, 10)").is_some_and(|d| d.contains("10000")));
+        assert_eq!(doubt("Round 38,472,915 to the nearest ten thousand.", "rounded(given.n, 10000)"), None);
+    }
+
+    #[test]
+    fn g4_dropped_solution_catches_equations_and_respects_domain_constraints() {
+        let raw_unrestricted = serde_json::json!({"text": {"en": "Solve \\(x^2 = 25\\)."}});
+        let read_unrestricted = readings(&raw_unrestricted);
+        let eq_val = Value::Structured(Box::new(Structured::Equation {
+            left: Value::Text("x".into()),
+            right: Value::Rational(Rational::from_i64(5)),
+        }));
+        let d = dropped_solution(&raw_unrestricted, &read_unrestricted, &eq_val);
+        assert!(d.as_deref().is_some_and(|s| s.contains("-5 and 5")), "{d:?}");
+
+        // Constrained positive-only task must stay silent.
+        let raw_pos = serde_json::json!({"text": {"en": "Solve \\(x^2 = 25\\)."}, "letters": {"x": "positive"}});
+        let read_pos = readings(&raw_pos);
+        assert_eq!(dropped_solution(&raw_pos, &read_pos, &eq_val), None);
+
+        // Rational-exponent equation x^(2/3) = 4 has two real roots (-8 and 8).
+        let raw_rat = serde_json::json!({"text": {"en": "Solve \\(x^{2/3} = 4\\)."}});
+        let read_rat = readings(&raw_rat);
+        let eq8 = Value::Structured(Box::new(Structured::Equation {
+            left: Value::Text("x".into()),
+            right: Value::Rational(Rational::from_i64(8)),
+        }));
+        let d_rat = dropped_solution(&raw_rat, &read_rat, &eq8);
+        assert!(d_rat.as_deref().is_some_and(|s| s.contains("-8 and 8")), "{d_rat:?}");
+
+        // Principal square-root guard: reject ± values for single radical evaluation, preserve lists & pairs.
+        let raw_sqrt = serde_json::json!({"text": {"en": "What is \\(\\sqrt{25}\\)?"}});
+        let read_sqrt = readings(&raw_sqrt);
+        let pm_items = vec![Value::Rational(Rational::from_i64(-5)), Value::Rational(Rational::from_i64(5))];
+        assert!(dropped_solution(&raw_sqrt, &read_sqrt, &Value::Set(pm_items.clone())).is_some());
+        assert!(dropped_solution(&raw_sqrt, &read_sqrt, &Value::List(pm_items)).is_some());
+        assert_eq!(dropped_solution(&raw_sqrt, &read_sqrt, &Value::Rational(Rational::from_i64(5))), None);
+
+        let raw_classify = serde_json::json!({"text": {"en": "Is each number rational? Write true or false for each, in order: \\(\\sqrt{36}\\), \\(\\sqrt{40}\\), \\(\\sqrt{49}\\), \\(\\sqrt{50}\\)."}});
+        assert_eq!(
+            dropped_solution(&raw_classify, &readings(&raw_classify), &Value::List(vec![
+                Value::Bool(true), Value::Bool(false), Value::Bool(true), Value::Bool(false),
+            ])),
+            None
+        );
+
+        let raw_ties = serde_json::json!({"text": {"en": "Write <, > or = for each pair, in order: \\(\\sqrt{16}\\) and 4; \\(\\sqrt{2}\\) and 1.5; \\(\\sqrt[3]{-27}\\) and -3."}});
+        assert_eq!(
+            dropped_solution(&raw_ties, &readings(&raw_ties), &Value::List(vec![
+                Value::Text("=".into()), Value::Text("<".into()), Value::Text("=".into()),
+            ])),
+            None
+        );
+
+        let raw_polar = serde_json::json!({"text": {"en": "A point has Cartesian coordinates (2\\(\\sqrt{3}\\), 2). Give both polar coordinate pairs (r, \\(\\theta\\)) that represent this same point with 0 ≤ \\(\\theta\\) < 2\\(\\pi\\) (one with r > 0 and one with r < 0), as a set."}});
+        assert_eq!(
+            dropped_solution(&raw_polar, &readings(&raw_polar), &Value::List(vec![
+                Value::Text("(4, pi/6)".into()), Value::Text("(-4, 7pi/6)".into()),
+            ])),
+            None
+        );
+
+        // Contract-check root/radical/complex controls.
+        let five = Value::Rational(Rational::from_i64(5));
+        let zero_five = Value::Set(vec![Value::Rational(Rational::from_i64(0)), five.clone()]);
+        let neg3_3 = Value::Set(vec![Value::Rational(Rational::from_i64(-3)), Value::Rational(Rational::from_i64(3))]);
+        let check_d = |text: &str, worked: &Value| {
+            let r = serde_json::json!({"text": {"en": text}});
+            dropped_solution(&r, &readings(&r), worked)
+        };
+        assert_eq!(check_d("Solve \\(x^2 = 5x\\) for \\(x \\ge 0\\).", &zero_five), None);
+        assert_eq!(check_d("Solve \\(x^2 = 25\\) for \\(x \\ge 0\\).", &five), None);
+        assert!(check_d("Solve \\(x^2 = 25\\), where \\(x > -6\\).", &five).is_some());
+        assert!(check_d("Solve \\(x^2 = 25\\), where x is not 0.", &five).is_some());
+        assert_eq!(check_d("Solve \\(x^2 = 5x\\), where x is not 0.", &five), None);
+        assert_eq!(check_d("Solve \\(x^2 = 25\\), where x is nonnegative.", &five), None);
+        assert_eq!(check_d("Halla la solución positiva de \\(x^2 = 25\\).", &five), None);
+        assert!(check_d("Keep a positive attitude. Solve \\(x^2 = 25\\).", &five).is_some());
+        assert!(check_d("Sam says the positive solution is enough. Is he right? Solve \\(x^2 = 25\\).", &five).is_some());
+        assert_eq!(check_d("A ball falls for t seconds and \\(t^2 = 25\\). Solve for the time t.", &five), None);
+        assert_eq!(check_d("Solve \\(x^2 = 9\\). Give the positive and the negative solution.", &neg3_3), None);
+        assert_eq!(check_d("Solve \\(x^2 = 9\\). Do not forget negative solutions.", &neg3_3), None);
+        assert_eq!(check_d("After a lesson on distance, Ana sees \\(x^2 = 9\\). Solve the equation.", &neg3_3), None);
+        assert_eq!(
+            check_d(
+                "Find \\(\\sqrt{25}\\) and \\(\\sqrt{49}\\), in order.",
+                &Value::List(vec![five.clone(), Value::Rational(Rational::from_i64(7))]),
+            ),
+            None
+        );
+        assert_eq!(
+            check_d(
+                "Find all 3 complex solutions of \\(x^3 = 8\\).",
+                &Value::List(vec![
+                    Value::Rational(Rational::from_i64(2)),
+                    Value::Text("-1 - i\\sqrt{3}".into()),
+                    Value::Text("-1 + i\\sqrt{3}".into()),
+                ]),
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn g12_inverse_multiplicative_comparison_requires_quotient_and_flags_multiply_or_add() {
+        let text = "A tree is 48 feet tall. It is 6 times as tall as a bush. How tall is the bush?";
+        let raw = serde_json::json!({"text": {"en": text}});
+        let read = readings(&raw);
+        assert!(operation_doubts(&read, &Value::Rational(Rational::from_i64(8))).is_empty());
+        let bad_mul = operation_doubts(&read, &Value::Rational(Rational::from_i64(288)));
+        assert!(!bad_mul.is_empty() && bad_mul[0].contains("quotient"), "{bad_mul:?}");
+        let bad_sum = operation_doubts(&read, &Value::Rational(Rational::from_i64(54)));
+        assert!(!bad_sum.is_empty() && bad_sum[0].contains("quotient"), "{bad_sum:?}");
     }
 }

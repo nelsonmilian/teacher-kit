@@ -1,0 +1,98 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 912
+langs = ["en"]
+
+[cite]
+"us-fl.best-math-2025" = ["MA.912.FL.4.2"]
+
+[title]
+en = "Protection plans and expected repair costs"
+
+# Find the expected repair cost.
+[[problem]]
+id = "expected-repair"
+level = "practice"
+form = "direct"
+answer = "$100.00"
+show_as = "money"
+response = { kind = "money" }
+given = { prob = "0.2", repair = 500 }
+check = 'money(given.prob * given.repair)'
+cross_check = 'money(given.repair * given.prob)'
+trap = 'money(given.repair)'
+text = { en = 'A protection plan covers a device whose chance of needing a repair is {given.prob}. If a repair is needed, it costs ${given.repair}. What is the expected repair cost?' }
+work = { en = 'Multiply the probability of a repair by the cost of the repair.' }
+hints = { en = ['The probability of a repair is 0.2.', 'Multiply 0.2 by $500.', 'The expected repair cost is not the full repair price.'] }
+solution = { en = ['The expected repair cost is 0.2 × $500 = $100.00.', 'The expected repair cost is {}.'] }
+
+# Correct a comparison that ignores the probability.
+[[problem]]
+id = "warranty-mistake"
+level = "stretch"
+form = "mistake"
+answer = "$120.00"
+show_as = "money"
+response = { kind = "money" }
+given = { prob = "0.3", repair = 400 }
+check = 'money(given.prob * given.repair)'
+cross_check = 'money(given.repair * given.prob)'
+trap = 'money(given.repair)'
+text = { en = 'A store sells a $150 warranty for a device. The chance the device needs a repair is {given.prob}, and the repair would cost ${given.repair}. A student compares the $150 warranty with one $400 repair and says the warranty is cheaper. The student forgets that a repair may never be needed. Find the expected repair cost.' }
+work = { en = 'Find the expected repair cost by weighting the repair price by its probability.' }
+hints = { en = ['The repair price must be weighted by the chance of needing it.', 'Multiply 0.3 by $400.', 'Compare the expected repair cost with the $150 warranty price.'] }
+solution = { en = ['The expected repair cost is 0.3 × $400 = $120.00, which is less than the $150 warranty.', 'The expected repair cost is {}.'] }
+
+# Compare two protection plans by net expected cost.
+[[problem]]
+id = "plan-compare"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { wa = 180, pa = "0.3", ra = 600, wb = 120, pb = "0.2", rb = 500 }
+check = '''
+let a = money(given.wa - given.pa * given.ra)
+let b = money(given.wb - given.pb * given.rb)
+if a < b { "A" } else { "B" }
+'''
+cross_check = 'if given.wa - given.pa * given.ra < given.wb - given.pb * given.rb { "A" } else { "B" }'
+trap = 'if given.wa < given.wb { "A" } else { "B" }'
+text = { en = 'Plan A is for a laptop. It costs ${given.wa} and covers a ${given.ra} repair that is needed with probability {given.pa}. Plan B is for a tablet. It costs ${given.wb} and covers a ${given.rb} repair that is needed with probability {given.pb}. The net expected cost is the plan price minus the expected repair cost. Which plan has the lower net expected cost? Answer A or B.' }
+work = { en = 'Compute each expected repair cost, subtract it from the plan price, and compare the net costs.' }
+hints = { en = ['Plan A expected repair cost is 0.3 × $600 = $180, so its net cost is $0.', 'Plan B expected repair cost is 0.2 × $500 = $100, so its net cost is $20.', 'Compare $0 with $20.'] }
+solution = { en = ['Plan A has net expected cost $0.00 and plan B has net expected cost $20.00.', 'Plan {} has the lower net expected cost.'] }
+
+# A reader judges the risk and advantages of a protection plan.
+[[problem]]
+id = "risk-advantages"
+level = "challenge"
+form = "cases"
+open = true
+given = { warranty = 150, prob = "0.25", repair = 400 }
+check = '''
+keep("expected", given.prob * given.repair, "money")
+keep("gap", given.warranty - given.prob * given.repair, "money")
+'''
+text = { en = 'A ${given.warranty} protection plan covers a repair with probability {given.prob} and cost ${given.repair}. Explain one advantage and one disadvantage of buying the plan for an individual and for a business, using the expected repair cost.' }
+work = { en = 'Compare the warranty price with the expected repair cost, then explain the risk and benefit for an individual and a business.' }
+hints = { en = ['The expected repair cost is {kept.expected}.', 'The warranty costs {kept.gap} more than the expected repair cost.', 'The plan reduces the risk of a large unexpected bill, which may matter more to one buyer than to another.'] }
+look_for = { en = ['Computes the expected repair cost {kept.expected} and compares it with the warranty price.', 'Explains an advantage such as protection from a large repair bill and a disadvantage such as paying more than the expected repair cost ({kept.gap}).', 'Explains that the choice depends on risk tolerance and differs for an individual and a business.'] }
+
+[[problem]]
+id = "model-protection"
+level = "stretch"
+form = "direct"
+open = true
+given = { price = 900, warranty = 150, prob = "0.2", repair = 600 }
+check = '''
+keep("expected", given.prob * given.repair, "money")
+keep("with_plan", given.price + given.warranty, "money")
+keep("without", given.price + given.prob * given.repair, "money")
+keep("bad", given.price + given.repair, "money")
+'''
+text = { en = 'A ${given.price} device can be bought with a ${given.warranty} protection plan. The device has probability {given.prob} of needing a ${given.repair} repair. Model the total expected cost, device and protection or repair, with and without the plan, and explain which choice you would recommend.' }
+work = { en = 'Add the expected repair cost, or the plan price, to the price of the device. Then make a recommendation with reasons.' }
+hints = { en = ['Without the plan, the expected repair cost is {kept.expected}.', 'With the plan, the total is {kept.with_plan} whether or not a repair is needed.', 'State whether the recommendation depends on risk tolerance.'] }
+look_for = { en = ['Finds an expected repair cost of {kept.expected}, so an expected total of {kept.without} without the plan and {kept.with_plan} with it.', 'States that buying no plan costs less on average, but costs {kept.bad} if the repair is needed.', 'Makes a recommendation and explains how risk tolerance could change it.'] }

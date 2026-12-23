@@ -1,0 +1,71 @@
+format_version = 2
+checker = "dsl"
+example = false
+grade = 7
+langs = ["en"]
+
+[cite]
+"us-ca.ccssm-2013" = ["7.SP.8.a"]
+
+[title]
+en = "Probabilities of compound events"
+
+[[problem]]
+id = "two-coins"
+level = "practice"
+form = "direct"
+answer = "1/4"
+show_as = "fraction"
+given = { tosses = 2, sides = 2 }
+check = 'binomial_pmf(given.tosses, given.tosses, F(1, given.sides))'
+cross_check = 'F(1, given.sides) * F(1, given.sides)'
+trap = 'F(1, given.sides) + F(1, given.sides)'
+text = { en = "A fair {given.sides}-sided coin is tossed {given.tosses} times. What is the probability of getting heads on all {given.tosses} tosses?" }
+work = { en = "List the equally likely outcomes and take the fraction of favorable outcomes." }
+hints = { en = ["There are 4 equally likely ordered outcomes.", "Only HH has heads on both tosses.", "1/2 × 1/2 = 1/4."] }
+solution = { en = ["One of the four equally likely outcomes is HH, so P(HH) = 1/4.", "The probability is {}."] }
+
+[[problem]]
+id = "coin-die-cases"
+level = "practice"
+form = "cases"
+answer = "1/4"
+show_as = "fraction"
+given = { coin = 2, die = 6, even = 3 }
+check = 'binomial_pmf(1, 1, F(1, given.coin)) * F(given.even, given.die)'
+cross_check = 'relative_freq(given.even, given.coin * given.die)'
+trap = 'F(1, given.coin) + F(given.even, given.die)'
+text = { en = "Use an organized list or table of all compound outcomes for tossing a fair {given.coin}-sided coin and rolling a {given.die}-sided die (which has {given.even} even numbers). What is the probability of getting heads and an even roll?" }
+work = { en = "Count the favorable outcomes in the sample space and simplify the fraction." }
+hints = { en = ["There are 2 × 6 = 12 equally likely compound outcomes.", "List the favorable cases: (H, 2), (H, 4), and (H, 6).", "Reduce 3/12 to lowest terms."] }
+solution = { en = ["3 favorable outcomes out of 12 total outcomes gives 3/12 = 1/4.", "The compound probability is {}."] }
+
+[[problem]]
+id = "compound-add-mistake"
+level = "stretch"
+form = "mistake"
+answer = "1/6"
+show_as = "fraction"
+given = { coin = 2, spinner = 3 }
+check = 'binomial_pmf(1, 1, F(1, given.coin)) * binomial_pmf(1, 1, F(1, given.spinner))'
+cross_check = 'relative_freq(1, given.coin * given.spinner)'
+trap = 'F(1, given.coin) + F(1, given.spinner)'
+text = { en = "A fair {given.coin}-sided coin is tossed and a fair {given.spinner}-section spinner (red, blue, green) is spun. Sam added 1/2 + 1/3 = 5/6 to find the probability of getting heads and spinning blue. Using the sample space of all compound outcomes, find the exact probability." }
+work = { en = "List all the equally likely outcomes and find the fraction that match heads and blue." }
+hints = { en = ["Count the total outcomes in the sample space: 2 × 3 = 6.", "Only 1 outcome (heads and blue) satisfies both events.", "Multiply independent probabilities 1/2 × 1/3 instead of adding them."] }
+solution = { en = ["1 favorable outcome out of 6 equally likely outcomes gives 1/6.", "The exact compound probability is {}."] }
+
+[[problem]]
+id = "tree-compare"
+level = "stretch"
+form = "compare"
+open = true
+given = { tosses = 2, sides = 2 }
+check = '''
+keep("both_h", binomial_pmf(given.tosses, given.tosses, F(1, given.sides)))
+keep("at_least_one", 1 - binomial_pmf(given.tosses, 0, F(1, given.sides)))
+'''
+text = { en = "Using a tree diagram or organized list for tossing a fair {given.sides}-sided coin {given.tosses} times, compare the probability of getting at least one head with the probability of getting heads on both tosses. Explain which event is more likely and why." }
+work = { en = "Draw the tree or list, then compare the favorable paths for each compound event." }
+hints = { en = ["List all four equally likely paths in the tree: HH, HT, TH, TT.", "Count how many paths have at least one head versus two heads.", "Compare 3/4 and 1/4."] }
+look_for = { en = ["Shows all four equally likely outcomes (HH, HT, TH, TT) on a tree diagram or list and finds P(at least one head) = {kept.at_least_one} versus P(two heads) = {kept.both_h}.", "Explains that getting at least one head is three times as likely because three paths (HH, HT, TH) satisfy it while only HH gives two heads."] }

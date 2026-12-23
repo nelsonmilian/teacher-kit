@@ -298,3 +298,85 @@ test("math_engine.wasm names the proved checkers each check passed, and answers 
   assert.equal(kit.evalDsl("floor(7 / 2) + ceil(7 / 2) + mod(7, 2)").formatted, "8");
   assert.equal(kit.evalDsl("-(3 / 4) - 1 / 4").formatted, "-1");
 });
+
+test("JS pack and engine boundaries fail closed on unsafe integers, non-finite values, BigInt, and cycles", async () => {
+  const kit = await loadMathEngineWasm();
+  const raw = JSON.stringify({
+    checker: "dsl",
+    langs: ["en"],
+    problem: [{
+      id: "big",
+      level: "practice",
+      form: "direct",
+      given: { a: 1, b: 2, d: 9007199254740991 },
+      math: { operation: "add_like_fractions", left: ["a", "d"], right: ["b", "d"], form: "reduced" },
+    }],
+  }).replace("9007199254740991", "9007199254740993");
+
+  // Raw JSON stays exact.
+  const exactReport = kit.checkPackJson(raw);
+  assert.equal(exactReport.ok, true, JSON.stringify(exactReport));
+  assert.equal(exactReport.results[0].computed, "1/3002399751580331");
+
+  // Parsed object rounded 9007199254740993 -> 9007199254740992 must fail closed with path.
+  const parsedReport = kit.checkPackJson(JSON.parse(raw));
+  assert.equal(parsedReport.ok, false);
+  assert.match(parsedReport.schema_errors[0], /problem\[0\]\.given\.d/);
+
+  // Nested unsafe values across table.
+  const badCases = [
+    ["positive boundary", { problem: [{ given: { d: 9007199254740992 } }] }, /problem\[0\]\.given\.d/],
+    ["negative boundary", { problem: [{ given: { d: -9007199254740992 } }] }, /problem\[0\]\.given\.d/],
+    ["rounded float integer", { problem: [{ given: { d: Number("9007199254740993.5") } }] }, /problem\[0\]\.given\.d/],
+    ["scientific 1e21", { problem: [{ given: { d: 1e21 } }] }, /problem\[0\]\.given\.d/],
+    ["nested array point", { example: [{ figure: { points: [[0, 9007199254740992]] } }] }, /example\[0\]\.figure\.points\[0\]\[1\]/],
+    ["bigint", { problem: [{ given: { d: 9007199254740993n } }] }, /problem\[0\]\.given\.d/],
+    ["NaN", { problem: [{ given: { d: Number.NaN } }] }, /problem\[0\]\.given\.d/],
+    ["Infinity", { problem: [{ given: { d: Number.POSITIVE_INFINITY } }] }, /problem\[0\]\.given\.d/],
+    ["-Infinity", { problem: [{ given: { d: Number.NEGATIVE_INFINITY } }] }, /problem\[0\]\.given\.d/],
+  ];
+  for (const [label, pack, pattern] of badCases) {
+    const out = kit.checkPackJson(pack);
+    assert.equal(out.ok, false, label);
+    assert.match(out.schema_errors[0] || "", pattern, label);
+  }
+
+  // Circular reference fails closed with path instead of throwing TypeError.
+  const cycle = { problem: [{ given: {} }] };
+  cycle.problem[0].given.self = cycle.problem[0].given;
+  const cycleOut = kit.checkPackJson(cycle);
+  assert.equal(cycleOut.ok, false);
+  assert.match(cycleOut.schema_errors[0] || "", /circular|cycle/i);
+
+  // Safe boundaries, -0, shared non-circular object, and legitimate finite floats still work.
+  const shared = { a: 1 };
+  const safePack = {
+    checker: "dsl",
+    langs: ["en"],
+    problem: [{
+      id: "safe",
+      level: "practice",
+      form: "direct",
+      answer: "3.5",
+      given: { lo: -9007199254740991, hi: 9007199254740991, z: -0, rate: 2.5, x: shared, y: shared },
+      check: "extra(given.lo)\nextra(given.hi)\nextra(given.z)\ngiven.rate + given.x.a",
+      text: { en: "Add 2.5 and 1." },
+    }],
+  };
+  const safeOut = kit.checkPackJson(safePack);
+  assert.equal(safeOut.ok, true, JSON.stringify(safeOut));
+
+  // Nested unsafe integer rejected in fractionLesson, while float 1.5 remains rejected.
+  const nestedFrac = kit.fractionLesson(
+    { left: ["a", "d"], right: ["b", "d"], form: "reduced" },
+    { a: 1, b: 2, d: 5, rows: [{ n: 9007199254740992 }] },
+  );
+  assert.equal(nestedFrac.ok, false);
+  assert.match(nestedFrac.error, /given\.rows\[0\]\.n/);
+
+  // evalDsl, verifyLinear, verifyProof, typedWrong fail closed on unsafe JS numbers.
+  assert.equal(kit.evalDsl("given.d", { given: { d: 9007199254740992 } }).ok, false);
+  assert.equal(kit.verifyLinear("x = 1", { bad: 9007199254740992 }).ok, false);
+  assert.equal(kit.verifyProof([{ statement: "x = 1", reason: "Given", extra: 9007199254740992 }]).ok, false);
+  assert.match(kit.typedWrong("1 = 1", { n: 9007199254740992 }).join(" "), /safe/i);
+});

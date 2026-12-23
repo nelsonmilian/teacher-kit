@@ -3,20 +3,15 @@
 // words, and the exact roots and π the answer box works with. Every pack's answers are worked out by the math engine.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
-const require = createRequire(import.meta.url);
-const K = require("../core.js");
+import { K, wasm, checkDrawn, reportToKitResults } from "./helpers.mjs";
 const { F } = K;
-const wasm = await loadMathEngineWasm();
 
 // One problem checked as a pack is, its answers by the math engine and what its page draws by the code that draws it:
 // "ok", "look" when a number in it is to be looked at again, or its notes.
 function run(problem) {
   const pack = { checker: "dsl", langs: ["en"], problem: [{ id: "p", level: "practice", text: { en: problem.words || "" }, ...problem }] };
   delete pack.problem[0].words;
-  const results = reportToKitResults(wasm.checkPackJson(JSON.stringify(pack)), pack);
-  const result = K.withDrawn(results, K.drawnChecks(pack, results))[0];
+  const result = checkDrawn(pack)[0];
   return !result.ok ? result.notes.join(" ") : result.doubts.length ? "look" : "ok";
 }
 // Every way of stating an answer that is right, and every way that is wrong.
