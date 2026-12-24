@@ -1501,19 +1501,6 @@ def test_equation_form_and_remediated_k8_packs_cli_wasm_and_bundle_parity(engine
         )
         assert cli_out["grade"] == expected, (name, typed, cli_out, expected)
 
-    # 3. Matrix label & alignment summary honesty check (D6).
-    sys.path.insert(0, str(ROOT / "tools"))
-    try:
-        import verification_matrix as vm
-    finally:
-        sys.path.pop(0)
-    assert vm.LABELS["pass"] == "Key confirmed"
-    tpl = (ROOT / "tools/verification_matrix.html").read_text(encoding="utf-8")
-    assert "Benchmarks with a key-confirmed example" in tpl
-    assert "Applicable cells key-confirmed" in tpl
-    assert "Examples with verified alignment" in tpl
-    assert "Key confirmed + review" in tpl
-
 
 def test_region_match_and_equation_key_tie_cli_wasm_and_bundle_parity(engine_cli, tmp_path):
     """S1 & Redteam F1: exact Rust region_match parity (CLI == WASM) + strict-boundary mutant caught by source & bundled check_answers.mjs; altered equation keys refused."""

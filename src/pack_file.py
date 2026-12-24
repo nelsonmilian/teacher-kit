@@ -82,8 +82,8 @@ CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "r
                "Shape", "always", "claim", "divides", "Pattern", "image", "inference", "follows", "study", "sampling",
                "figure", "given", "keep", "known")
 # Complete classification of every additional builtin registered in rust/crates/math-engine-dsl/src/builtins.rs
-# outside CHECK_NAMES (the 125 matrix-indexed core/context surface). Kept explicit so support, lexical mentions,
-# execution and matrix pass evidence stay distinct; bidirectional tests hold this partition to builtins.rs.
+# outside CHECK_NAMES (the 125 core/context helpers). Kept explicit so support, lexical mentions, and
+# execution evidence stay distinct; bidirectional tests hold this partition to builtins.rs.
 DSL_UTILITY_HELPERS = (
     "contains", "endsWith", "filter", "fits", "flat", "join", "lastWord", "len", "map",
     "money", "positionOf", "positionOfLargest", "positionOfSmallest", "prod", "qty",
@@ -109,7 +109,7 @@ DSL_ALIASES = {
     "re": "Complex.re", "slope": "Point.slope", "sqrt": "root", "transpose": "Matrix.transpose",
 }
 DSL_STATIC_METHODS = ("asin.all", "acos.all", "atan.all", "Complex.polar", "Complex.root")
-# Method spellings registered in builtins.rs not yet tracked in verification_matrix.METHOD_GROUPS (supported, not matrix-credited).
+# Method spellings registered in builtins.rs outside the primary method list (supported and kept explicit).
 DSL_EXTRA_METHODS = {
     "colCond": "TwoWay", "colMarginal": "TwoWay", "colTotals": "TwoWay",
     "count": "Data", "decimal": "Fraction", "equation": "Regression", "is": "Shape",

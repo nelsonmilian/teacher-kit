@@ -1,5 +1,5 @@
 """A review earns credit only for the action it names, both on worksheet packs (standards.check_examples)
-and on the verification matrix (verification_matrix.build).
+and via contract.attestation_detail for structured-semantics tasks.
 Where nothing says which action a task shows, a review stays pending and says why."""
 import json
 import shutil
@@ -19,7 +19,6 @@ import discovery  # noqa: E402
 import examples  # noqa: E402
 import lookup  # noqa: E402
 import standards  # noqa: E402
-import verification_matrix as matrix  # noqa: E402
 
 FL, CA = lookup.FLORIDA, "us-ca.ccssm-2013"
 
@@ -87,51 +86,21 @@ def test_migrated_pack_review_is_bound_to_its_mapped_action(tmp_path, code, acti
         assert got.get("pending_reasons"), got
 
 
-def test_matrix_review_without_a_mapped_action_stays_pending(tmp_path):
-    """No open matrix row records its action: neither a made-up one, nor another action of its standard,
-    nor the one its prompt seems to ask for can earn credit."""
-    live = discovery.resolve(CA)
-    for path in (live.manifest_path, live.routes_path, live.review_path):
-        (tmp_path / path.relative_to(live.root)).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, tmp_path / path.relative_to(live.root))
-    for folder in (live.verification_dir, live.applicability_dir):
-        shutil.copytree(folder, tmp_path / folder.relative_to(live.root))
-    layout = discovery.resolve(CA, root=tmp_path, standards_dir=lookup.STANDARDS)
-    named = {
-        ("4.MD.3", "A rectangle is 11 ft long"): "zzz",
-        ("5.MD.5.b", "A right rectangular prism has edges 7"): "explain base area volume relationship",
-        ("G-GMD.3", "A square pyramid has base area 54"): "find pyramid volume",
+def test_matrix_review_with_semantics_action_binds_authoritatively():
+    """A task with structured semantics binds finding.action authoritatively to semantics.action."""
+    requirement = {row["code"]: row.get("requirement_hash") for row in standards.build(CA)["rows"]}
+    rect_case = {
+        "code": "4.MD.3",
+        "form": "direct",
+        "family": "Rectangle area",
+        "prompt": "Find the area of a rectangle with width 9 ft and length 6 ft.",
+        "answer": "54",
+        "reject": "30",
+        "dsl": "rect_area(9, 6)",
+        "source": "inline:4.MD.3",
+        "semantics": {"action": "polygon.area", "form": "direct", "lang": "en", "operands": {"shape": "rectangle", "width": 9, "length": 6, "unit": "ft"}},
     }
-    requirement = {row["code"]: row.get("requirement_hash") for row in standards.build(CA)["rows"]}
-    decisions, reviewed = {}, set()
-    for case in matrix.load_cases(layout.verification_dir, set(requirement)):
-        action = next((a for (code, start), a in named.items() if case["code"] == code and case["prompt"].startswith(start)), None)
-        if action:
-            task = contract.task_from_matrix_case(framework=CA, edition=layout.edition, case=case)
-            assert task.open, task.task_id
-            decisions.setdefault(task.code, {})[task.task_id] = _approval(task, action, requirement[task.code])
-            reviewed.add((task.code, task.primary_prompt()))
-    assert len(reviewed) == len(named)
-    _save(layout, decisions)
-
-    data = matrix.build(CA, root=tmp_path, standards_dir=lookup.STANDARDS)
-
-    got = [case["alignment"] for case in data["cases"] if (case["code"], case["prompt"]) in reviewed]
-    assert len(got) == len(named)
-    assert [(a["status"], a["credit"]) for a in got] == [("rubric", False)] * len(named), got
-    assert all(any("reason" in key and why for key, why in a.items()) for a in got), got
-
-
-def test_matrix_review_with_semantics_action_binds_authoritatively(tmp_path):
-    """A matrix row with structured semantics binds finding.action authoritatively to semantics.action."""
-    live = discovery.resolve(CA)
-    layout = live
-    requirement = {row["code"]: row.get("requirement_hash") for row in standards.build(CA)["rows"]}
-    rect_case = next(
-        case for case in matrix.load_cases(layout.verification_dir, set(requirement))
-        if case["code"] == "4.MD.3" and case["prompt"].startswith("Find the area of a rectangle with width 9")
-    )
-    task = contract.task_from_matrix_case(framework=CA, edition=layout.edition, case=rect_case)
+    task = contract.task_from_matrix_case(framework=CA, edition="2013", case=rect_case)
     assert (task.semantics or {}).get("action") == "polygon.area"
     sem_act = task.semantics["action"]
     for wrong_act in ("zzz", "geometry.perimeter"):

@@ -2,9 +2,9 @@
 
 These tests check live curriculum evidence. The release gate separately validates the Lean report.
 
-1. Blocker 1 — Stop false matrix passes (circle area/circumference mismatch, row-conditional/joint
-   mismatch, plain-arithmetic prism missing height on 6.SP.5.c, operand mismatch, stripped/free-text
-   alignment credit, held-out variants/translations/different numbers & codes/equivalent calcs).
+1. Blocker 1 — Multilingual/equivalent-AST alignment validation (held-out variants/translations,
+   different numbers & codes, equivalent calculations, and wrong-action refusals) verified directly
+   through semantics + validators.
 2. Blocker 2 — Remove false human sign-off (90 generated curriculum-alignment-audit approvals must
    preserve automated provenance without claiming human approval; human_reviewed == 0 without real
    human evidence; real human attestations bound to BOTH task AND catalog/review requirements).
@@ -34,8 +34,6 @@ import examples  # noqa: E402
 import lookup  # noqa: E402
 import standards  # noqa: E402
 from signoffs import signed  # noqa: E402
-import verification_matrix as matrix  # noqa: E402
-from test_evidence_bypasses import _run_mutated_ca_matrix  # noqa: E402
 
 
 def _copy_framework_root(tmp_path: Path, fw: str) -> Path:
@@ -51,140 +49,22 @@ def _copy_framework_root(tmp_path: Path, fw: str) -> Path:
             dst = data_root / rel.relative_to(ROOT)
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(rel, dst)
-    for folder in (lay.packs_dir, lay.verification_dir, lay.applicability_dir):
-        if folder and folder.is_dir():
-            dst = data_root / folder.relative_to(ROOT)
-            shutil.copytree(folder, dst, dirs_exist_ok=True)
+    if lay.packs_dir and lay.packs_dir.is_dir():
+        dst = data_root / lay.packs_dir.relative_to(ROOT)
+        shutil.copytree(folder := lay.packs_dir, dst, dirs_exist_ok=True)
     return data_root
 
 
 # ===========================================================================
-# BLOCKER 1: Stop False Matrix Passes
+# BLOCKER 1: Held-Out Multilingual & Equivalent-AST Alignment Validation
 # ===========================================================================
-
-
-def test_blocker1_ca_circle_area_prompt_with_circumference_answer_rejected(tmp_path):
-    """Circle area question with circumference calculation 12pi instead of 36pi MUST NOT pass."""
-    def mutate(lines):
-        out = []
-        for l in lines:
-            a = l.split("\t")
-            if len(a) > 3 and a[2] == "Circle circumference":
-                a[3] = "Find the exact area of a circle with radius 6 cm in terms of pi."
-            out.append("\t".join(a))
-        return out
-
-    data, cf, _ = _run_mutated_ca_matrix(tmp_path, None, mutate)
-    row = next(c for c in data["cases"] if c["family"] == "Circle circumference")
-    assert row["state"] == "failed", f"false pass survived: {row}"
-    assert row.get("validation"), f"expected diagnostic, got {row}"
-    assert not row.get("aligned", True), f"false pass earned aligned credit: {row}"
-    assert any("Circle" in m or "7.G.4" in m for m in cf), cf
-
-
-def test_blocker1_ca_row_conditional_prompt_with_joint_answer_rejected(tmp_path):
-    """Row-conditional prompt with joint calculation 3/25 instead of 2/5 MUST NOT pass."""
-    def mutate(lines):
-        out = []
-        for l in lines:
-            a = l.split("\t")
-            if len(a) > 3 and a[2] == "Two-way joint frequency":
-                a[3] = "For table [[12,18],[28,42]], find the row conditional relative frequency of cell (0,0)."
-            out.append("\t".join(a))
-        return out
-
-    data, cf, _ = _run_mutated_ca_matrix(tmp_path, None, mutate)
-    row = next(c for c in data["cases"] if c["family"] == "Two-way joint frequency")
-    assert row["state"] == "failed", f"false pass survived: {row}"
-    assert row.get("validation"), f"expected diagnostic, got {row}"
-    assert not row.get("aligned", True), f"false pass earned aligned credit: {row}"
-    assert any("8.SP.4" in m for m in cf), cf
-
-
-def test_blocker1_ca_prism_missing_height_plain_arith_on_stats_code_rejected(tmp_path):
-    """Prism missing height 180/24 assigned to statistics code 6.SP.5.c MUST NOT pass."""
-    def mutate(lines):
-        out = []
-        for l in lines:
-            a = l.split("\t")
-            if len(a) > 3 and a[2] == "Prism missing height":
-                a[0] = "6.SP.5.c"
-            out.append("\t".join(a))
-        return out
-
-    data, cf, _ = _run_mutated_ca_matrix(tmp_path, None, mutate)
-    row = next(c for c in data["cases"] if c["family"] == "Prism missing height")
-    assert row["state"] == "failed", f"false pass survived: {row}"
-    assert row.get("validation"), f"expected diagnostic, got {row}"
-    assert not row.get("aligned", True), f"false pass earned aligned credit: {row}"
-    assert any("6.SP.5.c" in m for m in cf), cf
-
-
-def test_blocker1_combined_survive_mutations_and_operand_mismatch_all_caught(tmp_path):
-    """Exact survive.py combined mutations PLUS operand mismatch must ALL fail simultaneously."""
-    def mutate(lines):
-        out = []
-        for l in lines:
-            a = l.split("\t")
-            if len(a) > 3:
-                if a[2] == "Summary center":
-                    a[3] = "Find the mean of 10, 20, 30, 40."
-                elif a[2] == "Circle circumference":
-                    a[3] = "Find the exact area of a circle with radius 6 cm in terms of pi."
-                elif a[2] == "Prism missing height":
-                    a[0] = "6.SP.5.c"
-                elif a[2] == "Two-way joint frequency":
-                    a[3] = "For table [[12,18],[28,42]], find the row conditional relative frequency of cell (0,0)."
-            out.append("\t".join(a))
-        return out
-
-    data, cf, _ = _run_mutated_ca_matrix(tmp_path, None, mutate)
-    by_fam = {c["family"]: c for c in data["cases"]}
-    for fam in ("Summary center", "Circle circumference", "Prism missing height", "Two-way joint frequency"):
-        c = by_fam[fam]
-        assert c["state"] == "failed", f"{fam} survived combined mutation: {c}"
-        assert c.get("validation"), f"{fam} missing validation diagnostic"
-        assert not c.get("aligned", True), f"{fam} earned alignment credit"
-    # Unmutated positive control must still pass cleanly!
-    trap = by_fam["Trapezoid area"]
-    assert trap["state"] == "pass" and trap.get("aligned") is True, trap
-    assert len(cf) >= 4, cf
-
-
-def test_blocker1_stripped_semantics_and_plain_arith_cannot_bypass_alignment(tmp_path):
-    """Stripping structured semantics on reviewed standards (or using unverifiable free text
-    without verified human review) MUST NOT earn automatic alignment credit or false pass."""
-    def strip_and_corrupt(lines):
-        header = lines[0].split("\t")
-        sem_idx = header.index("semantics") if "semantics" in header else None
-        out = []
-        for idx, l in enumerate(lines):
-            a = l.split("\t")
-            if idx > 0 and sem_idx is not None and len(a) > sem_idx:
-                a[sem_idx] = ""
-            if idx > 0 and len(a) > 3:
-                if a[2] == "Circle circumference":
-                    a[3] = "Find the exact area of a circle with radius 6 cm in terms of pi."
-                elif a[2] == "Two-way joint frequency":
-                    a[3] = "For table [[12,18],[28,42]], find the row conditional relative frequency of cell (0,0)."
-                elif a[2] == "Prism missing height":
-                    a[0] = "6.SP.5.c"
-            out.append("\t".join(a))
-        return out
-
-    data, cf, _ = _run_mutated_ca_matrix(tmp_path, None, strip_and_corrupt)
-    by_fam = {c["family"]: c for c in data["cases"]}
-    for fam in ("Circle circumference", "Two-way joint frequency", "Prism missing height"):
-        c = by_fam[fam]
-        assert c["state"] == "failed", f"stripped semantics bypassed validation for {fam}: {c}"
-        assert not c.get("aligned", True), f"stripped semantics earned aligned credit for {fam}: {c}"
-    assert len(cf) >= 3, cf
 
 
 def test_blocker1_held_out_translations_different_numbers_codes_and_equivalent_calcs(tmp_path):
     """Held-out synthetic framework testing Spanish/French translations, unfamiliar codes,
-    new numbers, equivalent AST calculations, exports, and negative controls."""
+    new numbers, equivalent AST calculations, and wrong-action negative controls."""
     import semantics as sem_mod
+    import validators
 
     fw = "us-zz.heldout-2026"
     std_dir = tmp_path / "standards"
@@ -214,18 +94,12 @@ def test_blocker1_held_out_translations_different_numbers_codes_and_equivalent_c
     (std_dir / "index.json").write_text(json.dumps({"schema_version": 1, "frameworks": [fw]}), encoding="utf-8")
 
     fw_dir = tmp_path / "tools" / "standard_audit" / "frameworks"
-    v_dir = tmp_path / "tests" / "verification" / "zz"
-    a_dir = tmp_path / "tests" / "applicability" / "zz"
     fw_dir.mkdir(parents=True)
-    v_dir.mkdir(parents=True)
-    a_dir.mkdir(parents=True)
     (fw_dir / f"{fw}.manifest.json").write_text(json.dumps({
         "schema_version": 1, "framework": fw, "edition": "2026",
         "routes": f"tools/standard_audit/frameworks/{fw}.routes.tsv",
         "review": f"tools/standard_audit/frameworks/{fw}.review.json",
         "attestations": f"tools/standard_audit/frameworks/{fw}.attestations.json",
-        "verification_dir": "tests/verification/zz",
-        "applicability_dir": "tests/applicability/zz",
     }), encoding="utf-8")
     (fw_dir / f"{fw}.routes.tsv").write_text(
         "code\ttargets\treview\n"
@@ -237,40 +111,50 @@ def test_blocker1_held_out_translations_different_numbers_codes_and_equivalent_c
     )
     (fw_dir / f"{fw}.review.json").write_text("{}\n", encoding="utf-8")
 
+    built = standards.build(fw, root=tmp_path, standards_dir=std_dir)
+    entries = lookup.catalog(fw, std_dir).by_code
+    rows_by_code = {r["code"]: r for r in built["rows"]}
+
     spec_es_area = {"action": "circle.area", "form": "direct", "lang": "es", "operands": {"radius": 9, "unit": "m", "exact_pi": True}}
     spec_fr_cond = {"action": "twoway.row_cond", "form": "direct", "lang": "fr", "operands": {"table": [[15, 35], [20, 30]], "row": 0, "col": 0}}
     spec_es_prism = {"action": "solid.prism_missing_height", "form": "missing", "lang": "es", "operands": {"volume": 240, "base_area": 30, "unit": "cm"}}
     spec_en_mean = {"action": "stats.mean", "form": "direct", "lang": "en", "operands": {"data": [11, 13, 17, 19]}}
 
     # Positive controls using EQUIVALENT calculations (PI*9^2, 15/50, 240/30, (11+13+17+19)/4)
-    header = "\t".join((*matrix.FIELDS, "given", "semantics"))
-    rows_ok = [
-        f"ZZ.CIRC.1\tdirect\tCircle area ES\t{sem_mod.render_prompt(spec_es_area)}\t81π\t18π\tPI * 9 ^ 2\tmath\t81*pi\t\t\t\t\t{json.dumps(spec_es_area)}",
-        f"ZZ.TW.1\tdirect\tRow cond FR\t{sem_mod.render_prompt(spec_fr_cond)}\t3/10\t3/20\t15 / (15 + 35)\tfraction\t0.3\t\t\t\t\t{json.dumps(spec_fr_cond)}",
-        f"ZZ.PRISM.1\tmissing\tPrism height ES\t{sem_mod.render_prompt(spec_es_prism)}\t8\t210\t240 / 30\t\t\t\t\t\t\t{json.dumps(spec_es_prism)}",
-        f"ZZ.STAT.1\tdirect\tMean equiv EN\t{sem_mod.render_prompt(spec_en_mean)}\t15\t60\t(11 + 13 + 17 + 19) / known(4)\t\t\t\t\t\t\t{json.dumps(spec_en_mean)}",
+    cases_ok = [
+        {"code": "ZZ.CIRC.1", "form": "direct", "family": "Circle area ES", "prompt": sem_mod.render_prompt(spec_es_area),
+         "answer": "81π", "reject": "18π", "dsl": "PI * 9 ^ 2", "show": "math", "also": "81*pi", "source": "zz:ok1", "semantics": spec_es_area},
+        {"code": "ZZ.TW.1", "form": "direct", "family": "Row cond FR", "prompt": sem_mod.render_prompt(spec_fr_cond),
+         "answer": "3/10", "reject": "3/20", "dsl": "15 / (15 + 35)", "show": "fraction", "also": "0.3", "source": "zz:ok2", "semantics": spec_fr_cond},
+        {"code": "ZZ.PRISM.1", "form": "missing", "family": "Prism height ES", "prompt": sem_mod.render_prompt(spec_es_prism),
+         "answer": "8", "reject": "210", "dsl": "240 / 30", "source": "zz:ok3", "semantics": spec_es_prism},
+        {"code": "ZZ.STAT.1", "form": "direct", "family": "Mean equiv EN", "prompt": sem_mod.render_prompt(spec_en_mean),
+         "answer": "15", "reject": "60", "dsl": "(11 + 13 + 17 + 19) / known(4)", "source": "zz:ok4", "semantics": spec_en_mean},
     ]
-    (v_dir / "zz.tsv").write_text(header + "\n" + "\n".join(rows_ok) + "\n", encoding="utf-8")
-    data_ok = matrix.build(fw, root=tmp_path, standards_dir=std_dir)
-    assert not list(matrix.case_failures(data_ok["cases"], data_ok["controls"], answer_box=data_ok["answerBox"]))
-    assert not list(matrix.mismatches(data_ok))
-    assert all(c["state"] == "pass" and c.get("aligned") is True for c in data_ok["cases"])
-    assert data_ok["alignmentSummary"]["aligned"] == 4
-    assert data_ok["alignmentSummary"]["unverified"] == 0
-    out_dir = tmp_path / "export"
-    matrix.export(data_ok, out_dir)
-    assert "alignment" in (out_dir / "cases.csv").read_text(encoding="utf-8-sig").splitlines()[0]
+    for case in cases_ok:
+        task = contract.task_from_matrix_case(framework=fw, edition="2026", case=case)
+        _, align, diags = validators.validate_matrix_case_with_alignment(
+            task, catalog_entries=entries, caps_registry=built["capabilities"],
+            route_row=rows_by_code[case["code"]]["plan"], review_rec=None,
+        )
+        assert not diags and align["credit"] is True, (case["family"], align, diags)
 
     # Negative controls: wrong-action equivalent (2*PI*9 for area, 15/100 for row_cond, prism on ZZ.STAT.1)
-    rows_bad = [
-        f"ZZ.CIRC.1\tdirect\tCircle area ES wrong\t{sem_mod.render_prompt(spec_es_area)}\t18π\t81π\t2 * PI * 9\tmath\t18*pi\t\t\t\t\t{json.dumps(spec_es_area)}",
-        f"ZZ.TW.1\tdirect\tRow cond FR wrong\t{sem_mod.render_prompt(spec_fr_cond)}\t3/20\t3/10\t15 / 100\tfraction\t0.15\t\t\t\t\t{json.dumps(spec_fr_cond)}",
-        f"ZZ.STAT.1\tmissing\tPrism on stat\t{sem_mod.render_prompt(spec_es_prism)}\t8\t210\t240 / 30\t\t\t\t\t\t\t{json.dumps(spec_es_prism)}",
+    cases_bad = [
+        {"code": "ZZ.CIRC.1", "form": "direct", "family": "Circle area ES wrong", "prompt": sem_mod.render_prompt(spec_es_area),
+         "answer": "18π", "reject": "81π", "dsl": "2 * PI * 9", "show": "math", "also": "18*pi", "source": "zz:bad1", "semantics": spec_es_area},
+        {"code": "ZZ.TW.1", "form": "direct", "family": "Row cond FR wrong", "prompt": sem_mod.render_prompt(spec_fr_cond),
+         "answer": "3/20", "reject": "3/10", "dsl": "15 / 100", "show": "fraction", "also": "0.15", "source": "zz:bad2", "semantics": spec_fr_cond},
+        {"code": "ZZ.STAT.1", "form": "missing", "family": "Prism on stat", "prompt": sem_mod.render_prompt(spec_es_prism),
+         "answer": "8", "reject": "210", "dsl": "240 / 30", "source": "zz:bad3", "semantics": spec_es_prism},
     ]
-    (v_dir / "zz.tsv").write_text(header + "\n" + "\n".join(rows_bad) + "\n", encoding="utf-8")
-    data_bad = matrix.build(fw, root=tmp_path, standards_dir=std_dir)
-    assert all(c["state"] == "failed" and not c.get("aligned", True) for c in data_bad["cases"]), data_bad["cases"]
-    assert data_bad["alignmentSummary"]["aligned"] == 0
+    for case in cases_bad:
+        task = contract.task_from_matrix_case(framework=fw, edition="2026", case=case)
+        _, align, diags = validators.validate_matrix_case_with_alignment(
+            task, catalog_entries=entries, caps_registry=built["capabilities"],
+            route_row=rows_by_code[case["code"]]["plan"], review_rec=None,
+        )
+        assert diags and align["credit"] is False, (case["family"], align, diags)
 
 
 # ===========================================================================

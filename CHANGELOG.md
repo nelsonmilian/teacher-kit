@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Removed the verification matrix and classroom oracle** (`tools/verification_matrix.py`, `tools/verification_matrix.html`, `tools/oracle_classroom.py`, `tests/test_verification_matrix.py`, `tests/test_classroom_oracle.py`, and their `tests/verification/`, `tests/applicability/`, and `tests/operations/` fixtures; backed up locally before removal). The standards audit (`tools/standard_audit/`) and reviewed worksheet packs carry the live evidence.
 - **Removed working notes from `docs/`** (backed up locally before removal) and updated references so documentation links resolve cleanly.
 - **Dropped the HTML standards-map page builder from the plugin bundle.** The `standards-map` skill ships the documented data (`reference/data.json`, `reference/DATA.md`, `reference/schemas/`) and `lookup.py`; `src/build_map.py`, `web/map.js` and `web/map.css` stay in the repository for anyone who wants a standalone static page.
 

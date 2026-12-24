@@ -6232,3 +6232,30 @@ def test_work_rows_validates_bounds_sheet_kind_and_loads_decimals_sample(tmp_pat
     young = (root / "samples" / "counting-to-five" / "pack.toml").read_text(encoding="utf-8").replace('id = "frogs"\n', 'id = "frogs"\nwork_rows = 8\n', 1)
     with pytest.raises(pack_file.PackError, match="work_rows"):
         pack_file.load(write(tmp_path, young))
+
+
+def test_dsl_registry_matches_rust_builtins_bidirectionally():
+    root = Path(__file__).resolve().parent.parent
+    builtins_rs = (root / "rust" / "crates" / "math-engine-dsl" / "src" / "builtins.rs").read_text(encoding="utf-8")
+    arity_block = builtins_rs.split("const ARITY")[1].split("const FLAGS")[0]
+    all_names = sorted(set(re.findall(r'"([^"]+)"', arity_block)))
+    rust_plain = {n for n in all_names if "." not in n}
+    rust_static = {n for n in all_names if "." in n and not n.startswith(".")}
+    rust_methods = {n[1:] for n in all_names if n.startswith(".")}
+
+    reg = pack_file.schema()["dsl_registry"]
+    constants = set(reg["constants"])
+    context_objs = {"figure", "given"}
+    context_fns = set(reg["context"]) - context_objs
+    core = set(reg["core_verified"])
+    utilities = set(reg["public_utilities"])
+    school = set(reg["public_school_helpers"])
+    aliases = set(reg["aliases"])
+    buckets = [core, context_fns, utilities, school, aliases]
+    for i, a in enumerate(buckets):
+        for b in buckets[i + 1:]:
+            assert not (a & b), f"duplicate registry classification: {a & b}"
+    assert core | context_fns | utilities | school | aliases == rust_plain
+    assert core | constants | context_objs | context_fns == set(pack_file.CHECK_NAMES)
+    assert set(reg["static_methods"]) == rust_static
+    assert set(reg["unindexed_methods"]) <= rust_methods

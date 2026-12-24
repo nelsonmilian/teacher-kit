@@ -4,7 +4,7 @@ Design principles (framework-neutral, non-tautological):
   1. Frameworks are discovered dynamically from installed catalogs and manifests via
      `discovery.discover_frameworks()` — zero hardcoded framework tables.
   2. All checks reuse the real production validators (`dsl_ast`, `actions`, `validators`,
-     `contract`, `standards`, `verification_matrix`) — zero state-specific validator
+     `contract`, `standards`) — zero state-specific validator
      functions, zero student-name lists, zero DSL substring allowlists.
   3. Phase 5 generalization tests verify positive and negative controls across Spanish
      translations, renamed actors, paraphrases, unfamiliar synthetic codes (`ZZ.9.X.1`),
@@ -39,7 +39,6 @@ import pack_file
 import standards as audit_standards
 from signoffs import signed
 import validators
-import verification_matrix as vm
 
 # Explicitly deferred per owner scope — quarantined honestly with zero coverage credit.
 QUARANTINED_PACKS = frozenset({("us-ca.ccssm-2013", "7.SP.2")})
@@ -144,12 +143,6 @@ def _copy_framework_root(tmp_path: Path, fw: str) -> Path:
     if lay.packs_dir.is_dir():
         dst_packs = root / lay.packs_dir.relative_to(ROOT)
         shutil.copytree(lay.packs_dir, dst_packs)
-    if lay.verification_dir.is_dir():
-        dst_ver = root / lay.verification_dir.relative_to(ROOT)
-        shutil.copytree(lay.verification_dir, dst_ver)
-    if lay.applicability_dir.is_dir():
-        dst_na = root / lay.applicability_dir.relative_to(ROOT)
-        shutil.copytree(lay.applicability_dir, dst_na)
     return root
 
 
@@ -186,36 +179,6 @@ def test_no_header_codes_or_unearned_credit_across_all_discovered_frameworks():
                 )
             if entries[code]["kind"] == "practice":
                 assert not plan.get("targets"), f"{lay.framework} practice {code} must not claim automated targets"
-        if lay.verification_dir.is_dir() and lay.verification_files():
-            for vrow in vm.load_cases(lay.verification_dir, set(entries)):
-                assert not validators.is_header_code(entries, vrow["code"]), (
-                    f"{lay.framework}: matrix code {vrow['code']} is a non-leaf header"
-                )
-
-
-def test_all_discovered_framework_matrix_rows_pass_shared_validators():
-    failures: list[str] = []
-    for lay in discovery.discover_frameworks():
-        if not lay.verification_files():
-            continue
-        book = lookup.catalog(lay.framework, lay.standards_dir)
-        built = audit_standards.build(lay.framework)
-        rows_by_code = {r["code"]: r for r in built["rows"]}
-        review_map = contract.load_framework_review(lay, book.by_code)
-        cases = vm.load_cases(lay.verification_dir, set(book.by_code))
-        for case in cases:
-            code = case["code"]
-            task = contract.task_from_matrix_case(framework=lay.framework, edition=lay.edition, case=case)
-            _, diags = validators.validate_matrix_case(
-                task,
-                catalog_entries=book.by_code,
-                caps_registry=built["capabilities"],
-                route_row=rows_by_code[code]["plan"],
-                review_rec=review_map.get(code),
-            )
-            for d in diags:
-                failures.append(f"{lay.framework} {case['source']} ({code}) [{d.code}]: {d.message}")
-    assert not failures, "\n".join(failures)
 
 
 def test_all_discovered_framework_packs_pass_checked_index_and_quarantine_contract():
@@ -818,9 +781,7 @@ def test_floridas_manifest_names_each_pack_on_disk_and_the_old_naming_switch_is_
 
 
 def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
-    """Patch 3a plumbing checks: Decisions A, C, D and both latent FL non-legacy bugs."""
-    import verification_matrix as vm
-
+    """Patch 3a plumbing checks: Decisions A, C, D and FL catalog_entries metadata."""
     # Latent bug 1: catalog_entries(FL) populates entry_id, levels, course while preserving integer grades.
     fl_cat = audit_standards.catalog_entries(lookup.FLORIDA)
     assert len(fl_cat["benchmarks"]) == 635
@@ -836,8 +797,6 @@ def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
         fw_dir.mkdir(parents=True)
         shutil.copytree(ROOT / "reference/standards", root / "reference/standards")
         shutil.copyfile(ROOT / "tools/standard_audit/capability_routes.tsv", root / "tools/standard_audit/capability_routes.tsv")
-        shutil.copytree(ROOT / "tests/applicability", root / "tests/applicability")
-        (root / "tests/verification").mkdir(parents=True)
         shutil.copytree(ROOT / "tests/fixtures/k8", root / "tests/fixtures/k8")
         manifest = {
             "schema_version": 1,
@@ -848,8 +807,6 @@ def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
             "attestations": "tools/standard_audit/frameworks/us-fl.best-math-2025.attestations.json",
             "packs_dir": "tests/fixtures/k8",
             "responses": "tests/fixtures/k8/responses.tsv",
-            "verification_dir": "tests/verification",
-            "applicability_dir": "tests/applicability",
             "pack_files": discovery.resolve(lookup.FLORIDA).pack_files,
             "require_all_routes": True,
         }
@@ -921,10 +878,6 @@ def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
     assert by_code["MA.7.AR.2.1"]["reviewed"] is True and by_code["MA.7.AR.2.1"]["evidence_kind"] == "proof_linked"
     assert by_code["MA.7.AR.2.1"]["exercised_proofs"]
     assert by_code["MA.912.AR.2.1"]["reviewed"] is False and by_code["MA.912.AR.2.1"]["demonstrated"] is False
-    # Latent bug 2: verification_matrix.build succeeds with FL JSON review against 635-row routes (not 1,126).
-    m = vm.build(lookup.FLORIDA, root=fl_root, standards_dir=lookup.STANDARDS)
-    assert len(m["rows"]) == 635 and m["notApplicable"] == []
-    assert not list(vm.mismatches(m)) and not list(vm.case_failures(m["cases"], m["controls"], answer_box=m["answerBox"]))
 
     # Decision C negative controls: rubric_only refuses "full", "planning", and "quarantined".
     for bad_cov in ("full", "planning", "quarantined"):

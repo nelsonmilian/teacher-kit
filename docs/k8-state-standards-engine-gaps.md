@@ -8,17 +8,16 @@ versioned task contracts, dual task+requirement bound attestations with
 zero Florida exemption, separated `static_proofs` vs `exercised_proofs`, and
 `graded` derived strictly from recorded positive and negative response checks),
 and representative CA/MA/TX packs are landed; full per-standard catalog review
-across CA, MA, and TX, actual human sign-off (`human_reviewed=0` across
+across CA, MA, and TX, and actual human sign-off (`human_reviewed=0` across
 all frameworks; Florida and Florida Early Learning carry empty v2 attestations
 skeletons with `decisions: {}`, and the offline human sign-off tool
 `tools/standard_audit/signoff.py` + `signoff_page.html` is landed with
 `tests/signoffs.py` comparing live counts against the attestations files —
 see `tools/standard_audit/README.md#human-sign-off` for what a signature means,
-what gets published, withdrawal, and the freeze rule during signing), and
-structured matrix cases for Florida (legacy free-text rows removed, `cases=0`,
-`unverified=0`) remain open. Last reconciled against live outputs from
-`tools/standard_audit/standards.py` (`checked_index`, `status_summary`) and
-`tools/verification_matrix.py` (`build`, `case_failures`, `mismatches`) in both
+what gets published, withdrawal, and the freeze rule during signing) remain
+open. The former verification matrix and classroom oracle scripts and fixtures
+were removed on 2026-12-23. Last reconciled against live outputs from
+`tools/standard_audit/standards.py` (`checked_index`, `status_summary`) in both
 `KIT_ANSWER_BOX=0` and `KIT_ANSWER_BOX=1` (152 Lean claims / 48 controls; 64/64
 proved capabilities runtime-enforced, 0 standalone-only; 20 unproved
 capabilities). A4 (`TX §111.39(c)(8)(A)`, narrowed execute + compare method
@@ -38,10 +37,10 @@ Related documents:
 ## Scope
 
 Catalogs installed in `reference/standards/` (verified directly against
-`reference/standards/*.json`, `standards.checked_index`,
-`standards.status_summary`, and `verification_matrix.build`):
+`reference/standards/*.json`, `standards.checked_index`, and
+`standards.status_summary`):
 
-| Framework | Edition | `text_on_pages` | Catalog composition | Matrix rows | Current status note |
+| Framework | Edition | `text_on_pages` | Catalog composition | Audited standards | Current status note |
 | --- | --- | --- | --- | --- | --- |
 | `us-fl.best-math-2025` | `2025` | `true` | 1,126 citable (635 benchmarks: 298 K-8 + 337 HS; 484 access points; 7 MTR practices) | 635 | All 635 routed/supported: 454 reviewed/demonstrated (298 K-8 + 156 HS; `problem_form_verified=454`, 0 diagnostics) + 181 HS planning-only (`unreviewed=181`); JSON review + empty v2 attestations (`automated_reviewed=0`, `human_reviewed=0`) |
 | `us-fl.early-learning-math-2017` | `2017` | `true` | 23 citable Pre-K standards (4yo to K) | 23 | 23 routed (20 supported); all 23 reviewed/demonstrated as `rubric_only` (92 open tasks, `problem_form_verified=23`, 0 proof-linked/executed/graded, `human_reviewed=0`) |
@@ -129,24 +128,6 @@ and no generic multiplication or tautological `polygon.area` proof credit,
 guarded in production by mandatory `action_specs` (A1), restricted
 `validate_units` 1D-vs-2D exemptions, and tautological sentinel-branch `IfExpr`
 detection (A2).
-
-Exact outputs from `verification_matrix.build(framework=...)` (identical counts
-in both `KIT_ANSWER_BOX=0` and `KIT_ANSWER_BOX=1`):
-
-| Matrix metric | `us-fl.best-math-2025` | `us-fl.early-learning-math-2017` | `us-ca.ccssm-2013` | `us-ma.frameworks-math-2017` | `us-tx.teks-math-2025` |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `rows` | 635 | 23 | 498 | 815 | 949 |
-| `cases` | 0 | 0 | 47 | 29 | 50 |
-| `alignmentSummary.aligned` | 0 | 0 | 37 | 24 | 33 |
-| `alignmentSummary.structured` | 0 | 0 | 37 | 24 | 33 |
-| `alignmentSummary.human_reviewed` | 0 | 0 | 0 | 0 | 0 |
-| `alignmentSummary.rubric` | 0 | 0 | 10 | 5 | 17 |
-| `alignmentSummary.unverified` | 0 | 0 | 0 | 0 | 0 |
-| `alignmentSummary.failed` | 0 | 0 | 0 | 0 | 0 |
-| `controls` | 199 | 199 | 199 | 199 | 199 |
-| `notApplicable` (`na` records) | 0 | 0 | 2 | 2 | 2 |
-| `case_failures` (`box=0` / `box=1`) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `mismatches` (`box=0` / `box=1`) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 
 ### Generalized evidence architecture
 
@@ -244,20 +225,7 @@ The standards audit pipeline is now data-driven and framework-neutral:
   - **181 high school planning-only records** (`evidence_kind="planning"`):
     routed and supported for planning only (`reviewed=False`, `unreviewed=181`);
     zero demonstrated, executed, graded, or proof-linked credit.
-- **Matrix breakdown:** `0` cases across `635` rows (63 legacy free-text
-  top-level `tests/verification/*.tsv` files and 8 `tests/applicability/*.tsv`
-  files removed; `199` shared controls, `0` N/A records, `0` case failures, `0` mismatches in both `box=0` and
-  `box=1`; `alignmentSummary`: `aligned=0`, `structured=0`, `human_reviewed=0`,
-  `rubric=0`, `unverified=0`, `failed=0`):
-  - `direct`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
-  - `missing`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
-  - `backwards`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
-  - `compare`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
-  - `mistake`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
-  - `always`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
-  - `cases`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
-  - `most`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
-  - `pattern`: 0 cases (0 pass, 0 failed, 0 review, 635 untested, 0 na)
+- **Verification matrix removed (2026-12-23):** The former matrix runner, classroom oracle, and matrix/applicability/control fixtures were removed; reviewed worksheet packs and `tools/standard_audit/` carry the live evidence.
 - **Human attestation status:** `human_reviewed=0`, `automated_reviewed=0`,
   `pending_human_review=454`, `stale_reviews=0` (`us-fl.best-math-2025` carries
   an empty v2 `attestations.json` skeleton; `rubric_defined=362` reflects defined rubrics only).
@@ -322,8 +290,7 @@ finance helpers & full TX catalog review open).**
   `tests/fixtures/frameworks/tx/tx_111_27_b_13_E.toml` (simple & compound
   interest), `tests/fixtures/frameworks/tx/tx_111_26_b_14_C.toml` (check
   register), `tests/fixtures/frameworks/tx/tx_111_28_b_12_E.toml` (qualitative
-  payment methods rubric-only), `tests/verification/tx/k8.tsv`, and
-  `tests/test_k8_capabilities.py`.
+  payment methods rubric-only), and `tests/test_k8_capabilities.py`.
 
 **Remaining limits:**
 
@@ -354,8 +321,8 @@ recorded in HTML; mode/outlier/whisker proofs open).**
   in `kit-page` JSON in `src/build_page.py` when declared.
 - DSL helpers `mad(xs)`, `quartiles(xs[, mode])`, and `Data.mad()`/`.q1()`/`.q3()`/`.iqr()`/`.five()`.
 - Representative packs & tests: `tests/fixtures/frameworks/ca/6.SP.5.c.toml`,
-  `tests/fixtures/frameworks/tx/tx_111_28_b_11_B.toml`,
-  `tests/verification/{ca,ma,tx}/k8.tsv`, and `tests/test_k8_capabilities.py`.
+  `tests/fixtures/frameworks/tx/tx_111_28_b_11_B.toml`, and
+  `tests/test_k8_capabilities.py`.
 
 **Remaining limits:**
 
@@ -420,8 +387,8 @@ open).**
   SVG diagrams with radius/height/unit labels.
 - Representative packs & tests: `tests/fixtures/frameworks/ca/7.G.4.toml`,
   `tests/fixtures/frameworks/ca/8.G.9.toml`,
-  `tests/fixtures/frameworks/tx/tx_111_28_b_7_B.toml`,
-  `tests/verification/{ca,ma,tx}/k8.tsv`, and `tests/test_k8_capabilities.py`.
+  `tests/fixtures/frameworks/tx/tx_111_28_b_7_B.toml`, and
+  `tests/test_k8_capabilities.py`.
 
 **Remaining limits:**
 
@@ -465,7 +432,7 @@ per-entry review across CA/MA/TX practices and Pre-K remains open).**
 
 **Landed:**
 
-- `tools/standard_audit/{standards,examples}.py` and `tools/verification_matrix.py`:
+- `tools/standard_audit/{standards,examples}.py`:
   explicit `rubric_only` classification separating `citable`, `routed`,
   `reviewed`, `executed`, `graded`, `proof_linked`, and `rubric_only`. Practice
   and process entries (`kind == "practice"`) and qualitative/Pre-K rubric
@@ -505,8 +472,7 @@ and compound-event packs landed; `.r()` and general sample-space proofs open).**
   probability via `binomial_pmf` and `relative_freq`),
   `tests/fixtures/frameworks/tx/tx_111_31_d_4_A.toml` (rubric-only scatterplot
   construction and linear/non-linear/no-association plots),
-  `tests/verification/{ca,ma,tx}/k8.tsv`, `tests/test_k8_capabilities.py`, and
-  `tests/test_standards_alignment.py`.
+  `tests/test_k8_capabilities.py`, and `tests/test_standards_alignment.py`.
 
 **Remaining limits:**
 
@@ -523,13 +489,12 @@ per-standard catalog review across CA, MA, and TX remains open).**
 **Landed:**
 
 - `tools/standard_audit/{discovery,contract,semantics,dsl_ast,actions,validators,standards,examples,capabilities,files}.py`,
-  `tools/verification_matrix.py`, `src/build_map.py`, `web/map.js`:
+  `src/build_map.py`, `web/map.js`:
   framework- and edition-scoped identity `(framework, code)` with data-driven
-  manifests and artifacts in `tools/standard_audit/frameworks/<fw>.{manifest.json,routes.tsv,review.json,attestations.json}`,
-  `tests/fixtures/frameworks/{fl-early-learning,ca,ma,tx}/`, `tests/verification/{ca,ma,tx}/`, and
-  `tests/applicability/{ca,ma,tx}/`.
-- Strict licensing & honesty invariants tested in `tests/test_framework_evidence.py`,
-  `tests/test_verification_matrix.py`, and `tests/test_codex_blockers.py`:
+  manifests and artifacts in `tools/standard_audit/frameworks/<fw>.{manifest.json,routes.tsv,review.json,attestations.json}` and
+  `tests/fixtures/frameworks/{fl-early-learning,ca,ma,tx}/`.
+- Strict licensing & honesty invariants tested in `tests/test_framework_evidence.py` and
+  `tests/test_codex_blockers.py`:
   `text_on_pages=False` keeps CA and MA verbatim text off exported HTML/JSON/CSV;
   reordered catalogs, duplicate codes across frameworks, bookmarks, missing
   grades, and empty/reused exports all verified; Florida baseline (`454`
@@ -546,9 +511,7 @@ per-standard catalog review across CA, MA, and TX remains open).**
   across all five frameworks (`us-fl.best-math-2025` carries an empty v2
   `attestations.json` skeleton). Authoring and reviewing routes and packs for the
   remaining K-8 entries in each state catalog — plus adding verified human
-  attestations and structured Florida matrix cases (the 63 legacy free-text
-  top-level `tests/verification/*.tsv` files were removed; `cases=0`,
-  `unverified=0`) — is ongoing content/review work.
+  attestations — is ongoing content/review work.
 - A4 (`TX §111.39(c)(8)(A)`: 4 method-execution rubrics + compare rubric,
   narrowed claims — all `18` of `18` TX demonstrated standards now carry
   curated automated `pending_human` findings, `78/78` tasks, `0` missing), A5 (`FL MA.912.DP.3.1`:

@@ -1,7 +1,7 @@
 """Phase 1 fail-first regression tests reproducing concrete evidence bypasses.
 
 Every test operates on isolated copies in tmp_path and invokes the real production
-loaders, checked_index, verification_matrix build/validation, and exports. Positive
+loaders, checked_index, validators, and exports. Positive
 controls sit beside negative controls, and every failure asserts the intended
 diagnostic rather than accepting an unrelated exception.
 """
@@ -26,7 +26,6 @@ import dsl_ast
 import lookup
 import standards as audit_standards
 import validators
-import verification_matrix as matrix
 
 CA = "us-ca.ccssm-2013"
 TX = "us-tx.teks-math-2025"
@@ -185,116 +184,6 @@ def test_bypass_2b_empty_partial_review_is_refused_while_planning_gets_zero_cred
 
 
 # ---------------------------------------------------------------------------
-# Bypass 3: Swapped CA matrix codes, fake mistake prompt, fake compare prompt
-# ---------------------------------------------------------------------------
-
-
-def _run_mutated_ca_matrix(tmp_path: Path, monkeypatch, mutator):
-    # Isolated data-only root with ZERO production-registry monkeypatching!
-    root = tmp_path / "data_root"
-    shutil.copytree(ROOT / "reference/standards", root / "reference/standards")
-    fw_dir = root / "tools/standard_audit/frameworks"
-    fw_dir.mkdir(parents=True, exist_ok=True)
-    for name in (
-        "us-ca.ccssm-2013.manifest.json",
-        "us-ca.ccssm-2013.routes.tsv",
-        "us-ca.ccssm-2013.review.json",
-        "us-ca.ccssm-2013.attestations.json",
-    ):
-        src_file = ROOT / "tools/standard_audit/frameworks" / name
-        if src_file.is_file():
-            shutil.copyfile(src_file, fw_dir / name)
-    cases_dir = root / "tests/verification/ca"
-    na_dir = root / "tests/applicability/ca"
-    cases_dir.mkdir(parents=True, exist_ok=True)
-    na_dir.mkdir(parents=True, exist_ok=True)
-    src_cases = ROOT / "tests/verification/ca/k8.tsv"
-    src_na = ROOT / "tests/applicability/ca/k8.tsv"
-    lines = src_cases.read_text(encoding="utf-8").splitlines()
-    mutated = mutator(lines)
-    (cases_dir / "k8.tsv").write_text("\n".join(mutated) + "\n", encoding="utf-8")
-    shutil.copyfile(src_na, na_dir / "k8.tsv")
-    data = matrix.build(CA, root=root)
-    return data, list(matrix.case_failures(data["cases"], data["controls"], answer_box=data["answerBox"])), list(matrix.failures(data))
-
-
-def _swap_mean_and_circumference(lines: list[str]) -> list[str]:
-    out = []
-    for line in lines:
-        if line.startswith("6.SP.5.c\tdirect\tSummary center\t"):
-            out.append("7.G.4" + line[len("6.SP.5.c"):])
-        elif line.startswith("7.G.4\tdirect\tCircle circumference\t"):
-            out.append("6.SP.5.c" + line[len("7.G.4"):])
-        else:
-            out.append(line)
-    return out
-
-
-def _fake_mistake_prompt(lines: list[str]) -> list[str]:
-    out = []
-    for line in lines:
-        if line.startswith("6.SP.5.c\tmistake\t"):
-            parts = line.split("\t")
-            parts[3] = "A student recorded 15, 8, 17, 10, 6, 12. Find the median."
-            out.append("\t".join(parts))
-        else:
-            out.append(line)
-    return out
-
-
-def _fake_compare_equation(lines: list[str]) -> list[str]:
-    out = []
-    for line in lines:
-        if line.startswith("8.EE.7.b\tdirect\tLinear equation\t"):
-            parts = line.split("\t")
-            parts[1] = "compare"
-            parts[3] = "Solve 3x + 2 = 5x + 6 for x. Compare your answer with your notes."
-            out.append("\t".join(parts))
-        else:
-            out.append(line)
-    return out
-
-
-def test_bypass_3a_swapped_ca_mean_and_circumference_matrix_codes_caught(tmp_path, monkeypatch):
-    data, cf, fl = _run_mutated_ca_matrix(tmp_path, monkeypatch, _swap_mean_and_circumference)
-    all_msgs = "\n".join(cf + fl)
-    assert any("6.SP.5.c" in m and ("circle" in m.lower() or "action" in m.lower() or "alignment" in m.lower()) for m in cf + fl), all_msgs
-    assert any("7.G.4" in m and ("summary" in m.lower() or "mean" in m.lower() or "action" in m.lower() or "alignment" in m.lower()) for m in cf + fl), all_msgs
-    # Swapped rows must lose pass credit.
-    swapped_cases = [c for c in data["cases"] if (c["code"] == "6.SP.5.c" and "circle_circumference" in c["dsl"])
-                     or (c["code"] == "7.G.4" and "mean(" in c["dsl"])]
-    assert len(swapped_cases) == 2 and all(c["state"] == "failed" for c in swapped_cases)
-
-
-def test_bypass_3b_fake_mistake_prompt_caught_with_valid_arithmetic(tmp_path, monkeypatch):
-    data, cf, fl = _run_mutated_ca_matrix(tmp_path, monkeypatch, _fake_mistake_prompt)
-    target = next(c for c in data["cases"] if c["code"] == "6.SP.5.c" and c["form"] == "mistake")
-    assert target["rust"]["key"] is True and target["rust"]["wrongKey"] is True, "arithmetic must remain valid"
-    assert target["state"] == "failed"
-    assert any("mistake" in m.lower() for m in cf + fl), cf + fl
-
-
-def test_bypass_3c_fake_compare_equation_caught_with_valid_arithmetic(tmp_path, monkeypatch):
-    data, cf, fl = _run_mutated_ca_matrix(tmp_path, monkeypatch, _fake_compare_equation)
-    target = next(c for c in data["cases"] if c["code"] == "8.EE.7.b" and c["form"] == "compare")
-    assert target["rust"]["key"] is True and target["rust"]["wrongKey"] is True, "arithmetic must remain valid"
-    assert target["state"] == "failed"
-    assert any("compare" in m.lower() for m in cf + fl), cf + fl
-
-
-def test_bypass_3d_combined_matrix_mutations_all_caught_simultaneously(tmp_path, monkeypatch):
-    def combine(lines):
-        return _fake_compare_equation(_fake_mistake_prompt(_swap_mean_and_circumference(lines)))
-
-    data, cf, fl = _run_mutated_ca_matrix(tmp_path, monkeypatch, combine)
-    msgs = cf + fl
-    assert any("6.SP.5.c" in m and ("circle" in m.lower() or "action" in m.lower() or "alignment" in m.lower()) for m in msgs), msgs
-    assert any("7.G.4" in m and ("summary" in m.lower() or "mean" in m.lower() or "action" in m.lower() or "alignment" in m.lower()) for m in msgs), msgs
-    assert any("mistake" in m.lower() for m in msgs), msgs
-    assert any("compare" in m.lower() for m in msgs), msgs
-
-
-# ---------------------------------------------------------------------------
 # Bypass 4: TX non-construction prompt & parabola zero-correlation figure
 # ---------------------------------------------------------------------------
 
@@ -359,8 +248,6 @@ def _copy_ca_isolated_root(tmp_path: Path, *, include_attestations: bool = True)
     for name in names:
         shutil.copyfile(ROOT / "tools/standard_audit/frameworks" / name, fw_dir / name)
     shutil.copytree(ROOT / "tests/fixtures/frameworks/ca", root / "tests/fixtures/frameworks/ca")
-    shutil.copytree(ROOT / "tests/verification/ca", root / "tests/verification/ca")
-    shutil.copytree(ROOT / "tests/applicability/ca", root / "tests/applicability/ca")
     return root
 
 
@@ -689,7 +576,7 @@ def test_quarantined_ca_7_sp_2_earns_zero_credit_and_unquarantine_refused(tmp_pa
     assert "seeded-sample-prop" in msg and "unsolvable_hidden_random_draw" in msg, msg
 
 
-def test_na_validation_refuses_generic_header_conflict_and_direct_on_automated(tmp_path):
+def test_na_validation_refuses_generic_header_conflict_and_direct_on_automated():
     ca_entries = lookup.catalog(CA).by_code
     ma_entries = lookup.catalog("us-ma.frameworks-math-2017").by_code
 
@@ -724,17 +611,6 @@ def test_na_validation_refuses_generic_header_conflict_and_direct_on_automated(t
     )
     assert any(d.code == "na_contradicts_review" for d in diags_contra), diags_contra
 
-    # 5. Conflicting N/A + existing example cell refused by load_not_applicable.
-    na_dir = tmp_path / "na_conflict"
-    na_dir.mkdir()
-    (na_dir / "k8.tsv").write_text(
-        "code\tform\treason\n"
-        "7.G.4\tdirect\tConflicting cell that already has an authored example.\n",
-        encoding="utf-8",
-    )
-    with pytest.raises(ValueError, match="already has an example"):
-        matrix.load_not_applicable(na_dir, set(ca_entries), covered={("7.G.4", "direct")}, catalog_entries=ca_entries)
-
     # Positive control: specific valid N/A reason on a non-header, non-conflicting cell passes cleanly.
     ok_entry = {
         "code": "6.SP.5.c",
@@ -746,11 +622,3 @@ def test_na_validation_refuses_generic_header_conflict_and_direct_on_automated(t
         catalog_entries=ca_entries,
         route_row={"targets": ["summary"]},
     ) == []
-    ok_dir = tmp_path / "na_ok"
-    ok_dir.mkdir()
-    (ok_dir / "k8.tsv").write_text(
-        f"code\tform\treason\n{ok_entry['code']}\t{ok_entry['form']}\t{ok_entry['reason']}\n",
-        encoding="utf-8",
-    )
-    loaded = matrix.load_not_applicable(ok_dir, set(ca_entries), covered={("7.G.4", "direct")}, catalog_entries=ca_entries)
-    assert len(loaded) == 1 and loaded[0]["code"] == "6.SP.5.c"

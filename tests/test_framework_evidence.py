@@ -2,7 +2,7 @@
 
 Verifies:
 - Florida baseline preserved (635 benchmarks: 454 reviewed/demonstrated, 181 planning unreviewed; K-8 298 / 277 proof-linked / 21 rubric-only).
-- Real CA, MA, and TX routes, reviewed requirements, checked packs, rubric-only practices/Pre-K, and matrix cases.
+- Real CA, MA, and TX routes, reviewed requirements, checked packs, and rubric-only practices/Pre-K.
 - Strict separation of citable, routed, unrouted, reviewed, unreviewed, executed, graded, proof-linked, and rubric-only.
 - text_on_pages licensing boundary (CA and MA wording never written into exported maps/JSON/CSV/HTML).
 - Duplicate codes across frameworks never cross-credit; practices cannot fabricate automatic proof links.
@@ -29,7 +29,6 @@ import build_page
 import examples as audit_examples
 import lookup
 import standards as audit_standards
-import verification_matrix as matrix
 
 FL, EARLY, CA, MA, TX = (
     "us-fl.best-math-2025",
@@ -158,15 +157,3 @@ def test_ca_ma_and_tx_reviewed_packs_render_clean_tier1_pages_without_florida_or
         assert expected_heading in html, (fw, path.name)
         assert "Florida" not in html and "B.E.S.T." not in html, (fw, path.name)
         assert "kit-grader-wasm" not in html and "kit-core" not in html, "ordinary Tier 1 page must carry zero runtime WASM/grader"
-
-
-def test_ca_ma_tx_matrices_pass_all_cases_and_keep_uncovered_standards_untested(monkeypatch):
-    monkeypatch.setenv("KIT_ANSWER_BOX", "1")
-    for fw in (CA, MA, TX):
-        data = matrix.build(fw)
-        assert data["cases"] and data["notApplicable"], fw
-        assert not list(matrix.case_failures(data["cases"], data["controls"], answer_box=True)), fw
-        assert not list(matrix.mismatches(data)), fw
-        assert not list(matrix.stale_reasons(data, fw, answer_box=True)), fw
-        # Uncovered standards remain honestly reported as untested by failures().
-        assert any("has no examples" in msg for msg in matrix.failures(data)), fw

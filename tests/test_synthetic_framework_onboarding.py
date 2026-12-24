@@ -9,15 +9,13 @@ Verifies without touching any production files or monkeypatching any framework r
    `Pre-Calculus` `PC:1`, and non-English `Cálculo I` `CL:1`):
    - Stage 1: catalog JSON + index.json only (no evidence, licensing, fresh & reused exports).
    - Stage 2: pure convention data files only (no manifest) — real build_page (Tier 1 & --on-screen),
-     standards.checked_index in both KIT_ANSWER_BOX modes, verification_matrix build/export in fresh
-     and reused folders switching between 2026 and 2027.
+     and standards.checked_index in both KIT_ANSWER_BOX modes switching between 2026 and 2027.
    - Stage 3: complete second-edition isolation + edition mismatch refusal in manifest.
-3. Per-framework fingerprinting isolation vs shared control / grader asset invalidation.
+3. Per-framework fingerprinting isolation vs shared grader asset invalidation.
 """
 from __future__ import annotations
 
 import copy
-import csv
 import json
 import os
 import subprocess
@@ -38,7 +36,6 @@ import discovery  # noqa: E402
 import examples as audit_examples  # noqa: E402
 import lookup  # noqa: E402
 import standards as audit_standards  # noqa: E402
-import verification_matrix as matrix  # noqa: E402
 
 FW26 = "us-zz.synth-math-2026"
 FW27 = "us-zz.synth-math-2027"
@@ -46,19 +43,6 @@ FW_OTHER = "us-yy.other-math-2026"
 
 TRICKY_CODES = ("A:B", "A/B", "A_B", "β", "É/α")
 NFD_E_ALPHA = "E\u0301/α"
-
-MATRIX_CSV_FILES = {
-    "matrix.csv": ("code", "grade", "strand", "standard", "summary", "page", "topicCount",
-                   *matrix.FORMS, "reviewForms"),
-    "grades.csv": ("grade", *matrix.COUNTS, *matrix.FORMS),
-    "standards.csv": ("standard", "grade", "strand", "summary", *matrix.COUNTS, *matrix.FORMS),
-    "operations.csv": ("helper", "group", "examples", "passed", *matrix.SAMPLE),
-    "methods.csv": ("helper", "group", "examples", "passed", *matrix.SAMPLE),
-    "forms.csv": ("form", "cases", "applicable", *matrix.LABELS),
-    "not_applicable.csv": ("source", *matrix.NA_FIELDS),
-    "cases.csv": ("source", *matrix.FIELDS, "given", "state", "alignment", "aligned", *(f"rust.{n}" for n in matrix.RUST)),
-    "controls.csv": ("source", *matrix.FIELDS, "given", "state", "alignment", "aligned", *(f"rust.{n}" for n in matrix.RUST)),
-}
 
 
 def _synth_catalog(
@@ -328,17 +312,12 @@ def _load_pack_json(path: Path, std_dir: Path) -> dict:
     return json.loads(proc.stdout)
 
 
-def _write_framework_data(root: Path, std_dir: Path, framework: str, edition: str, *, include_na: bool = True) -> dict[str, Path]:
+def _write_framework_data(root: Path, std_dir: Path, framework: str, edition: str) -> dict[str, Path]:
     """Write pure convention data files (no manifest) for a synthetic framework."""
     fw_dir = root / "tools" / "standard_audit" / "frameworks"
     fw_dir.mkdir(parents=True, exist_ok=True)
     packs_dir = root / "tests" / "fixtures" / "frameworks" / framework
     packs_dir.mkdir(parents=True, exist_ok=True)
-    ver_dir = root / "tests" / "verification" / framework
-    ver_dir.mkdir(parents=True, exist_ok=True)
-    na_dir = root / "tests" / "applicability" / framework
-    if include_na:
-        na_dir.mkdir(parents=True, exist_ok=True)
 
     routes_path = fw_dir / f"{framework}.routes.tsv"
     routes_path.write_text(
@@ -504,32 +483,6 @@ def _write_framework_data(root: Path, std_dir: Path, framework: str, edition: st
         encoding="utf-8",
     )
 
-    rad = 6 if edition == "2026" else 8
-    circ_ans, circ_rej = ("12π", "36π") if rad == 6 else ("16π", "64π")
-    circ_also = f"{2 * rad}*pi¦{2 * rad}\\pi"
-    mean_data = [4, 6, 7, 9] if edition == "2026" else [10, 12, 14, 16]
-    mean_ans, mean_rej = ("6.5", "26") if edition == "2026" else ("13", "52")
-    mean_also = "13/2¦6 1/2" if edition == "2026" else "13.0"
-    sem_circ = json.dumps({"action": "circle.circumference", "form": "direct", "lang": "en", "operands": {"radius": rad, "unit": "cm", "exact_pi": True}})
-    sem_mean = json.dumps({"action": "stats.mean", "form": "direct", "lang": "en", "operands": {"data": mean_data}})
-    cases_path = ver_dir / "cases.tsv"
-    cases_path.write_text(
-        "\t".join((*matrix.FIELDS, "given", "semantics")) + "\n"
-        f"A:B\tdirect\tCircle circumference\tFind the exact circumference of a circle with radius {rad} cm in terms of pi.\t{circ_ans}\t{circ_rej}\tcircle_circumference({rad})\tmath\t{circ_also}\t\t\t\t\t{sem_circ}\n"
-        f"A/B\tdirect\tRectangle area\t[{edition}] Find the area of a rectangle with length 7 cm and width 4 cm.\t28\t22\t7 * 4\t\t\t\t\t\t\t\n"
-        f"β\tdirect\tSummary center\tFind the mean of {', '.join(str(x) for x in mean_data)}.\t{mean_ans}\t{mean_rej}\tmean({json.dumps(mean_data, separators=(',', ':'))})\tdecimal\t{mean_also}\t\t\t\t\t{sem_mean}\n",
-        encoding="utf-8",
-    )
-
-    na_path = na_dir / "na.tsv"
-    if include_na:
-        na_path.write_text(
-            "code\tform\treason\n"
-            f"A:B\tpattern\t[{edition}] Circle circumference and area calculations do not ask for a continuing rule or sequence pattern.\n"
-            f"β\tpattern\t[{edition}] Numeric data summary measures do not ask for generating a continuing rule or pattern.\n",
-            encoding="utf-8",
-        )
-
     return {
         "routes": routes_path,
         "review": review_path,
@@ -537,25 +490,7 @@ def _write_framework_data(root: Path, std_dir: Path, framework: str, edition: st
         "ab_pack": ab_pack,
         "pr_pack": pr_pack,
         "responses": responses_path,
-        "cases": cases_path,
-        "na": na_path,
     }
-
-
-def _read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
-        return list(reader.fieldnames or ()), list(reader)
-
-
-def _assert_all_matrix_csvs(folder: Path, *, expected_case_count: int) -> None:
-    for fname, expected_cols in MATRIX_CSV_FILES.items():
-        path = folder / fname
-        assert path.is_file(), f"Missing exported CSV {fname}"
-        cols, rows = _read_csv(path)
-        assert tuple(cols) == expected_cols, f"{fname} headers mismatch: {cols} != {expected_cols}"
-        if fname == "cases.csv":
-            assert len(rows) == expected_case_count, f"cases.csv expected {expected_case_count} rows, got {len(rows)}"
 
 
 # ---------------------------------------------------------------------------
@@ -739,37 +674,6 @@ def test_stage1_catalog_only_onboarding_and_licensing(tmp_path):
     for fname in ("standards.json", "capabilities.html", "benchmark-plan.csv"):
         assert "SYNTH26_SECRET_" not in (audit_out / fname).read_text(encoding="utf-8")
 
-    # Stage 1 matrix: fresh export AND reused export pre-populated with another framework.
-    data26 = matrix.build(FW26, root=root)
-    assert data26["cases"] == []
-    by_code = {r["code"]: r for r in data26["rows"]}
-    assert by_code["PC:1"]["grade"] == "Pre-Calculus"
-    assert by_code["NG:1"]["grade"] == "Standards"
-    assert by_code["CL:1"]["grade"] == "Cálculo I"
-
-    fresh_dir = tmp_path / "matrix_fresh"
-    matrix.export(data26, fresh_dir)
-    _assert_all_matrix_csvs(fresh_dir, expected_case_count=0)
-    for fname in ("evidence.json", "index.html", "matrix.csv", "standards.csv"):
-        assert "SYNTH26_SECRET_" not in (fresh_dir / fname).read_text(encoding="utf-8")
-
-    # Reused folder pre-populated with another framework's CSVs must be cleanly overwritten.
-    reused_dir = tmp_path / "matrix_reused"
-    other_data = matrix.build(FW_OTHER, root=root)
-    other_data["cases"].append({
-        "source": "stale.tsv#2", "code": "A:B", "form": "direct", "family": "Other",
-        "prompt": "STALE_OTHER_FRAMEWORK_PROMPT", "answer": "1", "reject": "2",
-        "dsl": "1", "show": "", "also": "", "rule": "", "avoid": "", "review": "",
-        "given": "", "state": "pass", "rust": {"pass": True},
-    })
-    matrix.export(other_data, reused_dir)
-    assert "STALE_OTHER_FRAMEWORK_PROMPT" in (reused_dir / "cases.csv").read_text(encoding="utf-8")
-
-    matrix.export(data26, reused_dir)
-    _assert_all_matrix_csvs(reused_dir, expected_case_count=0)
-    assert "STALE_OTHER_FRAMEWORK_PROMPT" not in (reused_dir / "cases.csv").read_text(encoding="utf-8")
-    assert "SYNTH26_SECRET_" not in (reused_dir / "matrix.csv").read_text(encoding="utf-8")
-
 
 def test_stage2_and_stage3_data_only_onboarding_isolation_and_manifest_guard(tmp_path, monkeypatch):
     root = tmp_path / "repo"
@@ -777,7 +681,7 @@ def test_stage2_and_stage3_data_only_onboarding_isolation_and_manifest_guard(tmp
         _synth_catalog(FW26, "2026", text_on_pages=False, marker="SYNTH26_SECRET"),
         _synth_catalog(FW27, "2027", text_on_pages=True, marker="SYNTH27_VISIBLE"),
     ])
-    files26 = _write_framework_data(root, std_dir, FW26, "2026", include_na=True)
+    files26 = _write_framework_data(root, std_dir, FW26, "2026")
 
     # Pure convention discovery (NO manifest file required).
     lay26 = discovery.resolve(FW26, root=root)
@@ -835,30 +739,6 @@ def test_stage2_and_stage3_data_only_onboarding_isolation_and_manifest_guard(tmp
     assert s27_empty["proof_linked"] == 0
     assert s27_empty["rubric_only"] == 0
 
-    m27_empty = matrix.build(FW27, root=root)
-    assert m27_empty["cases"] == []
-    assert m27_empty["notApplicable"] == []
-
-    # Stage 2/3 matrix build & export switching 2026 <-> 2027 in both fresh & reused folders.
-    m26 = matrix.build(FW26, root=root)
-    assert list(matrix.case_failures(m26["cases"], m26["controls"], answer_box=m26["answerBox"])) == []
-    assert list(matrix.mismatches(m26)) == []
-    assert len(m26["cases"]) == 3
-    assert len(m26["notApplicable"]) == 2
-    assert {c["code"] for c in m26["cases"]} == {"A:B", "A/B", "β"}
-
-    out_shared = tmp_path / "matrix_shared"
-    matrix.export(m26, out_shared)
-    _assert_all_matrix_csvs(out_shared, expected_case_count=3)
-    assert "[2026]" in (out_shared / "cases.csv").read_text(encoding="utf-8")
-    assert "SYNTH26_SECRET_" not in (out_shared / "index.html").read_text(encoding="utf-8")
-
-    # Overwrite with 2027 (empty): zero leakage from 2026.
-    matrix.export(m27_empty, out_shared)
-    _assert_all_matrix_csvs(out_shared, expected_case_count=0)
-    assert "[2026]" not in (out_shared / "cases.csv").read_text(encoding="utf-8")
-    assert "SYNTH27_VISIBLE_COLON" in (out_shared / "matrix.csv").read_text(encoding="utf-8")
-
     # Manifest edition mismatch refused for 2027.
     fw_dir = root / "tools" / "standard_audit" / "frameworks"
     manifest27 = fw_dir / f"{FW27}.manifest.json"
@@ -874,24 +754,12 @@ def test_stage2_and_stage3_data_only_onboarding_isolation_and_manifest_guard(tmp
         json.dumps({"schema_version": 1, "framework": FW27, "edition": "2027"}, indent=2) + "\n",
         encoding="utf-8",
     )
-    _write_framework_data(root, std_dir, FW27, "2027", include_na=True)
-    m27 = matrix.build(FW27, root=root)
-    assert list(matrix.case_failures(m27["cases"], m27["controls"], answer_box=m27["answerBox"])) == []
-    assert list(matrix.mismatches(m27)) == []
-    assert any("[2027]" in c["prompt"] for c in m27["cases"])
-    assert any("radius 8 cm" in c["prompt"] and c["aligned"] is True for c in m27["cases"])
-    assert all("[2026]" not in c["prompt"] and "radius 6 cm" not in c["prompt"] for c in m27["cases"])
-    assert m27["alignmentSummary"]["structured"] == 2 and m27["alignmentSummary"]["unverified"] == 1
-
-    matrix.export(m27, out_shared)
-    _assert_all_matrix_csvs(out_shared, expected_case_count=3)
-    cases_txt = (out_shared / "cases.csv").read_text(encoding="utf-8")
-    assert "[2027]" in cases_txt and "radius 8 cm" in cases_txt and "[2026]" not in cases_txt and "radius 6 cm" not in cases_txt
-
-    matrix.export(m26, out_shared)
-    _assert_all_matrix_csvs(out_shared, expected_case_count=3)
-    cases_txt = (out_shared / "cases.csv").read_text(encoding="utf-8")
-    assert "[2026]" in cases_txt and "radius 6 cm" in cases_txt and "[2027]" not in cases_txt and "radius 8 cm" not in cases_txt
+    _write_framework_data(root, std_dir, FW27, "2027")
+    idx27 = audit_standards.checked_index(framework=FW27, root=root)
+    s27 = audit_standards.status_summary(idx27, standards_dir=std_dir)
+    assert s27["reviewed"] == 2
+    assert s27["human_reviewed"] == 2
+    assert s27["stale_reviews"] == 0
 
 
 # ---------------------------------------------------------------------------
@@ -906,9 +774,9 @@ def test_fingerprinting_isolation_and_shared_asset_invalidation(tmp_path, monkey
         _synth_catalog(FW27, "2027", text_on_pages=True, marker="SYNTH27"),
         _synth_catalog(FW_OTHER, "2026", text_on_pages=True, marker="OTHER26"),
     ])
-    files26 = _write_framework_data(root, std_dir, FW26, "2026", include_na=True)
-    _write_framework_data(root, std_dir, FW27, "2027", include_na=True)
-    _write_framework_data(root, std_dir, FW_OTHER, "2026", include_na=True)
+    files26 = _write_framework_data(root, std_dir, FW26, "2026")
+    _write_framework_data(root, std_dir, FW27, "2027")
+    _write_framework_data(root, std_dir, FW_OTHER, "2026")
 
     fw_dir = root / "tools" / "standard_audit" / "frameworks"
     manifests = {}
@@ -918,17 +786,9 @@ def test_fingerprinting_isolation_and_shared_asset_invalidation(tmp_path, monkey
         manifests[fw] = mp
 
     monkeypatch.setenv("KIT_ANSWER_BOX", "0")
-    base_matrix = {fw: matrix.build(fw, root=root) for fw in (FW26, FW27, FW_OTHER)}
     base_idx = {fw: audit_standards.checked_index(framework=fw, root=root) for fw in (FW26, FW27, FW_OTHER)}
 
-    def _check_only_2026_changed(expected_stale_key: str, *, check_mapping: bool, check_runtime_fixture: bool) -> None:
-        reasons26 = list(matrix.stale_reasons(base_matrix[FW26], FW26, root=root))
-        reasons27 = list(matrix.stale_reasons(base_matrix[FW27], FW27, root=root))
-        reasons_other = list(matrix.stale_reasons(base_matrix[FW_OTHER], FW_OTHER, root=root))
-        assert expected_stale_key in " ".join(reasons26), f"Expected {expected_stale_key} in {reasons26}"
-        assert reasons27 == [], f"FW27 poisoned: {reasons27}"
-        assert reasons_other == [], f"FW_OTHER poisoned: {reasons_other}"
-
+    def _check_only_2026_changed(*, check_mapping: bool, check_runtime_fixture: bool) -> None:
         live26 = audit_standards.checked_index(framework=FW26, root=root)
         live27 = audit_standards.checked_index(framework=FW27, root=root)
         live_other = audit_standards.checked_index(framework=FW_OTHER, root=root)
@@ -942,44 +802,24 @@ def test_fingerprinting_isolation_and_shared_asset_invalidation(tmp_path, monkey
             assert live26["runtime"]["fixtures"] != base_idx[FW26]["runtime"]["fixtures"]
 
     mutations = [
-        ("manifest", manifests[FW26], lambda s: json.dumps({**json.loads(s), "require_all_routes": False}, indent=2) + "\n", True, True),
-        ("routes", files26["routes"], lambda s: s + "NG:1\t-\texplain\n", True, False),
-        ("review", files26["review"], lambda s: s + "\n", False, True),
-        ("attestations", files26["attestations"], lambda s: s + "\n", True, True),
-        ("fixtures", files26["cases"], lambda s: s + "\n", False, False),
-        ("applicability", files26["na"], lambda s: s + "\n", False, False),
+        (manifests[FW26], lambda s: json.dumps({**json.loads(s), "require_all_routes": False}, indent=2) + "\n", True, True),
+        (files26["routes"], lambda s: s + "NG:1\t-\texplain\n", True, False),
+        (files26["review"], lambda s: s + "\n", False, True),
+        (files26["attestations"], lambda s: s + "\n", True, True),
     ]
-    for stale_key, target_path, mutate, chk_map, chk_fix in mutations:
+    for target_path, mutate, chk_map, chk_fix in mutations:
         original = target_path.read_text(encoding="utf-8")
         try:
             target_path.write_text(mutate(original), encoding="utf-8")
-            _check_only_2026_changed(stale_key, check_mapping=chk_map, check_runtime_fixture=chk_fix)
+            _check_only_2026_changed(check_mapping=chk_map, check_runtime_fixture=chk_fix)
         finally:
             target_path.write_text(original, encoding="utf-8")
-
-    # Mutate a shared control file in a temp copy -> ALL frameworks become stale.
-    tmp_controls = tmp_path / "operations"
-    tmp_controls.mkdir()
-    orig_control = sorted((ROOT / "tests" / "operations").glob("*.tsv"))[0]
-    copied_control = tmp_controls / orig_control.name
-    copied_control.write_bytes(orig_control.read_bytes())
-    with monkeypatch.context() as patch:
-        patch.setattr(matrix, "CONTROLS", tmp_controls)
-        # Re-baseline against tmp_controls, then mutate the copy.
-        fresh_matrix = {fw: matrix.build(fw, root=root) for fw in (FW26, FW27, FW_OTHER)}
-        copied_control.write_text(copied_control.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-        for fw in (FW26, FW27, FW_OTHER):
-            reasons = list(matrix.stale_reasons(fresh_matrix[fw], fw, root=root))
-            assert "stale fingerprint for fixtures" in reasons, f"{fw} missed shared control mutation: {reasons}"
 
     # Mutate a shared grader asset in a temp copy -> ALL frameworks become stale.
     tmp_grader = tmp_path / "grader.js"
     tmp_grader.write_bytes((ROOT / "web" / "grader.js").read_bytes() + b"\n// mutated\n")
     with monkeypatch.context() as patch:
-        patch.setattr(matrix, "GRADER", tmp_grader)
         patch.setattr(audit_standards, "GRADER", tmp_grader)
         for fw in (FW26, FW27, FW_OTHER):
-            reasons = list(matrix.stale_reasons(base_matrix[fw], fw, root=root))
-            assert "stale fingerprint for grader" in reasons, f"{fw} missed shared grader mutation: {reasons}"
             live_idx = audit_standards.checked_index(framework=fw, root=root)
             assert live_idx["runtime"]["grader"] != base_idx[fw]["runtime"]["grader"]
