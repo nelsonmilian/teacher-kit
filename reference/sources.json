@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "name": "teacher-kit-sources",
+  "packs": [
+    {
+      "id": "standards:us-fl.best-math-2025",
+      "kind": "standards",
+      "edition": "2025",
+      "version": 1,
+      "framework": "us-fl.best-math-2025",
+      "data_file": "catalog.json",
+      "joins": [],
+      "licence": {
+        "name": "MIT (the kit's one-line summaries); codes and names are the Florida Department of Education's",
+        "url": "https://github.com/nelsonmilian/teacher-kit/blob/main/LICENSE",
+        "share_alike": false,
+        "credit": null
+      },
+      "official_url": "https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics",
+      "download_url": "https://raw.githubusercontent.com/nelsonmilian/teacher-kit-data/9e0bb1f01b0ecf822c5f2456d7ccb857b459ef88/packs/standards/us-fl.best-math-2025/catalog.json",
+      "pack_url": "https://raw.githubusercontent.com/nelsonmilian/teacher-kit-data/9e0bb1f01b0ecf822c5f2456d7ccb857b459ef88/packs/standards/us-fl.best-math-2025/pack.json",
+      "sha256": "bc66cace2eb09aec0f20ef182ff426732b79ed005bdfa6888af533de9649656a",
+      "pack_sha256": "18818b4eb8ef2d5c9f55c8baade55142f60eb66d555ead366b76223924ee1899",
+      "size": 638879,
+      "text_on_pages": true,
+      "status": "maintained"
+    },
+    {
+      "id": "standards:us-fl.early-learning-math-2017",
+      "kind": "standards",
+      "edition": "2017",
+      "version": 1,
+      "framework": "us-fl.early-learning-math-2017",
+      "data_file": "catalog.json",
+      "joins": [],
+      "licence": {
+        "name": "MIT (the kit's one-line summaries); codes are Florida's Division of Early Learning's",
+        "url": "https://github.com/nelsonmilian/teacher-kit/blob/main/LICENSE",
+        "share_alike": false,
+        "credit": null
+      },
+      "official_url": "https://flbt5.floridaearlylearning.com/standards.html",
+      "download_url": "https://raw.githubusercontent.com/nelsonmilian/teacher-kit-data/9e0bb1f01b0ecf822c5f2456d7ccb857b459ef88/packs/standards/us-fl.early-learning-math-2017/catalog.json",
+      "pack_url": "https://raw.githubusercontent.com/nelsonmilian/teacher-kit-data/9e0bb1f01b0ecf822c5f2456d7ccb857b459ef88/packs/standards/us-fl.early-learning-math-2017/pack.json",
+      "sha256": "b637ba6eb7d34441439c9b55977968ba9a5bbe9dee2a4c7d5ff41f7ad4adfdcc",
+      "pack_sha256": "f222fec423d8faa087ebaaca131e962654726837c35d1283b070332641ace689",
+      "size": 7639,
+      "text_on_pages": true,
+      "status": "maintained"
+    },
+    {
+      "id": "alignment:us-fl.best-math-2025",
+      "kind": "alignment",
+      "edition": "2025",
+      "version": 1,
+      "framework": "us-fl.best-math-2025",
+      "data_file": "alignment.json",
+      "joins": [
+        "standards:us-fl.best-math-2025"
+      ],
+      "licence": {
+        "name": "Codes only, from Florida's B1G-M instructional guides",
+        "url": null,
+        "share_alike": false,
+        "credit": "Florida Department of Education"
+      },
+      "official_url": "https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics/bestmath.stml",
+      "download_url": "https://raw.githubusercontent.com/nelsonmilian/teacher-kit-data/9e0bb1f01b0ecf822c5f2456d7ccb857b459ef88/packs/alignment/us-fl.best-math-2025/alignment.json",
+      "pack_url": "https://raw.githubusercontent.com/nelsonmilian/teacher-kit-data/9e0bb1f01b0ecf822c5f2456d7ccb857b459ef88/packs/alignment/us-fl.best-math-2025/pack.json",
+      "sha256": "2521282cfba860a75cb4f593600bd2c7862c9e17d67e280f4c05a46de51afa4f",
+      "pack_sha256": "253adb6e0c82566dad859abee541f3539eba97d95dafc0ae9fae53f0a223c92b",
+      "size": 60113,
+      "text_on_pages": true,
+      "status": "maintained"
+    },
+    {
+      "id": "prerequisites:us-fl.early-learning-math-2017",
+      "kind": "prerequisites",
+      "edition": "2017",
+      "version": 1,
+      "framework": "us-fl.early-learning-math-2017",
+      "data_file": "prerequisites.json",
+      "joins": [
+        "standards:us-fl.early-learning-math-2017"
+      ],
+      "licence": {
+        "name": "MIT (project-authored prerequisite graph, not an official Florida alignment)",
+        "url": "https://github.com/nelsonmilian/teacher-kit/blob/main/LICENSE",
+        "share_alike": false,
+        "credit": null
+      },
+      "official_url": "https://github.com/nelsonmilian/teacher-kit",
+      "download_url": "https://raw.githubusercontent.com/nelsonmilian/teacher-kit-data/9e0bb1f01b0ecf822c5f2456d7ccb857b459ef88/packs/prerequisites/us-fl.early-learning-math-2017/prerequisites.json",
+      "pack_url": "https://raw.githubusercontent.com/nelsonmilian/teacher-kit-data/9e0bb1f01b0ecf822c5f2456d7ccb857b459ef88/packs/prerequisites/us-fl.early-learning-math-2017/pack.json",
+      "sha256": "b59e28806bda40ab08b2abea36bf98f8a68c6ce0e869602e712d9f89f0c5bb96",
+      "pack_sha256": "0e835741f931e87c69a6be6596d08c97c8fb44bf0e00e150a576a019f2fd6691",
+      "size": 6381,
+      "text_on_pages": true,
+      "status": "maintained"
+    },
+    {
+      "id": "standards:us-ca.ccssm-2013",
+      "kind": "standards",
+      "edition": "2013",
+      "version": 1,
+      "framework": "us-ca.ccssm-2013",
+      "data_file": "catalog.json",
+      "joins": [],
+      "licence": {
+        "name": "All rights reserved by the California Department of Education; no reproduction for resale. Reuse terms not settled: show codes and links, not wording",
+        "url": null,
+        "share_alike": false,
+        "credit": "© 2013, 2014 by the California Department of Education"
+      },
+      "official_url": "https://www.cde.ca.gov/be/st/ss/",
+      "download_url": null,
+      "pack_url": null,
+      "sha256": null,
+      "pack_sha256": null,
+      "size": null,
+      "text_on_pages": false,
+      "status": "local-only",
+      "note": "Not hosted by Teacher Kit. Supply the official file locally via kit_data.py install --from PATH."
+    },
+    {
+      "id": "standards:us-ma.frameworks-math-2017",
+      "kind": "standards",
+      "edition": "2017",
+      "version": 1,
+      "framework": "us-ma.frameworks-math-2017",
+      "data_file": "catalog.json",
+      "joins": [],
+      "licence": {
+        "name": "Copying permitted for non-commercial educational purposes with credit. Reuse terms not settled: show codes and links, not wording",
+        "url": null,
+        "share_alike": false,
+        "credit": "Massachusetts Department of Elementary and Secondary Education"
+      },
+      "official_url": "https://www.doe.mass.edu/frameworks/current.html",
+      "download_url": null,
+      "pack_url": null,
+      "sha256": null,
+      "pack_sha256": null,
+      "size": null,
+      "text_on_pages": false,
+      "status": "local-only",
+      "note": "Not hosted by Teacher Kit. Supply the official file locally via kit_data.py install --from PATH."
+    },
+    {
+      "id": "standards:us-tx.teks-math-2025",
+      "kind": "standards",
+      "edition": "2025",
+      "version": 1,
+      "framework": "us-tx.teks-math-2025",
+      "data_file": "catalog.json",
+      "joins": [],
+      "licence": {
+        "name": "Texas state agency rules; no usage restriction noted",
+        "url": null,
+        "share_alike": false,
+        "credit": "Texas Education Agency"
+      },
+      "official_url": "https://tea.texas.gov/laws-and-rules/texas-administrative-code/19-tac-chapter-111",
+      "download_url": null,
+      "pack_url": null,
+      "sha256": null,
+      "pack_sha256": null,
+      "size": null,
+      "text_on_pages": true,
+      "status": "local-only",
+      "note": "Not hosted by Teacher Kit. Supply the official file locally via kit_data.py install --from PATH."
+    },
+    {
+      "id": "topics:marble",
+      "kind": "topics",
+      "edition": "acac33d2a23bef7d60c462da2cd8ef124c7faa2a",
+      "version": 1,
+      "framework": null,
+      "data_file": "graph.json",
+      "joins": [],
+      "licence": {
+        "name": "ODbL 1.0 (topics and links) and CC BY-SA 4.0 (text)",
+        "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+        "urls": [
+          "https://opendatacommons.org/licenses/odbl/1-0/",
+          "https://creativecommons.org/licenses/by-sa/4.0/"
+        ],
+        "share_alike": true,
+        "credit": "Marble os-taxonomy"
+      },
+      "official_url": "https://github.com/withmarbleapp/os-taxonomy",
+      "download_url": null,
+      "pack_url": null,
+      "sha256": null,
+      "pack_sha256": null,
+      "size": null,
+      "text_on_pages": true,
+      "status": "local-only",
+      "note": "Not hosted by Teacher Kit. Optional local topics pack; AI-written and not empirically validated."
+    }
+  ]
+}

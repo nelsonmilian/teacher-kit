@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teacher-kit.local/reference/pack.schema.json",
+  "title": "A Teacher Kit data pack record (pack.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "kind",
+    "version",
+    "framework",
+    "edition",
+    "data_file",
+    "joins",
+    "licence",
+    "official_url",
+    "text_on_pages"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "standards",
+        "alignment",
+        "prerequisites",
+        "topics",
+        "topics-map"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "framework": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "edition": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "joins": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "licence": {
+      "$ref": "#/$defs/licence"
+    },
+    "official_url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^https://"
+    },
+    "text_on_pages": {
+      "type": "boolean"
+    },
+    "origin": {
+      "enum": [
+        "hosted",
+        "local",
+        "synthetic"
+      ]
+    }
+  },
+  "$defs": {
+    "licence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "url",
+        "share_alike",
+        "credit"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https://"
+        },
+        "urls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "minItems": 1
+        },
+        "share_alike": {
+          "type": "boolean"
+        },
+        "credit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

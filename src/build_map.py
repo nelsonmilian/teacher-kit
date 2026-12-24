@@ -13,13 +13,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import kit_data  # noqa: E402
 import lookup
 from shared import code_safe, json_safe
 
-HERE = Path(__file__).resolve().parent
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
 REFERENCE = HERE.parent / "reference"
 MISTAKES_PER_TOPIC = 4
@@ -35,13 +39,33 @@ class MapError(Exception):
 
 def _topics():
     found = {}
-    for path in sorted((REFERENCE / "topics").glob("*.json")):
+    pack = kit_data.scan_profile().get("topics")
+    if pack:
+        tdir = pack["pack_dir"] / "topics"
+    elif kit_data.repo_fallback_enabled():
+        tdir = REFERENCE / "topics"
+    else:
+        return found
+    if not tdir.is_dir():
+        return found
+    for path in sorted(tdir.glob("*.json")):
         for topic in json.loads(path.read_text(encoding="utf-8")):
             found[topic["id"]] = topic
     return found
 
 
 def _sidecar(framework, kind, empty):
+    scan = kit_data.scan_profile()
+    if kind == "alignment":
+        pack = scan["alignment"].get(framework)
+        if pack:
+            return json.loads(pack["data_path"].read_text(encoding="utf-8"))
+    elif kind == "topics":
+        pack = scan["topics_map"].get(framework)
+        if pack:
+            return json.loads(pack["data_path"].read_text(encoding="utf-8"))
+    if not kit_data.repo_fallback_enabled():
+        return empty
     name = SIDECARS.get(framework, {}).get(kind)
     path = REFERENCE / name if name else None
     return json.loads(path.read_text(encoding="utf-8")) if path and path.exists() else empty
@@ -312,10 +336,29 @@ def main(arguments):
     parser.add_argument("--out", default="standards-map.html")
     parser.add_argument("--fragment", action="store_true", help="write the page as an artifact: no <html>, <head> or <body>")
     parser.add_argument("--framework", action="append", help="the framework to map, by its id (lookup.py frameworks lists "
-                                                             "them); give it more than once for several. Every one when left out.")
+                                                             "them); give it more than once for several.")
+    parser.add_argument("--all", action="store_true", help="map every installed framework")
+    parser.add_argument("--profile", help="data profile directory (default: KIT_PROFILE or ~/.teacher-kit)")
     options = parser.parse_args(arguments)
+    if options.profile:
+        os.environ["KIT_PROFILE"] = options.profile
+    selected = options.framework
+    if not selected and not options.all:
+        known = lookup.installed()
+        if not known:
+            print("MAP NOT BUILT. No standards packs are installed. Run `python3 scripts/kit_data.py install --framework ID`.")
+            return 1
+        if len(known) == 1:
+            selected = known
+        else:
+            active = kit_data.active_framework()
+            if active and active in known:
+                selected = [active]
+            else:
+                print(f"MAP NOT BUILT. Specify --framework ID (or --all). Installed: {', '.join(known)}.")
+                return 1
     try:
-        page = build(fragment=options.fragment, frameworks=options.framework)
+        page = build(fragment=options.fragment, frameworks=selected)
     except (MapError, OSError, KeyError, lookup.CatalogError) as error:
         print(f"MAP NOT BUILT. {error}")
         return 1

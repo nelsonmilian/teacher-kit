@@ -253,8 +253,9 @@ def resolve(
 ) -> FrameworkLayout:
     """Discover a framework's exact data layout from its installed catalog and optional manifest."""
     base_root = data_root(root)
+    explicit = standards_dir is not None or root is not None or bool(os.environ.get("KIT_STANDARDS_DIR")) or bool(os.environ.get("KIT_DATA_ROOT"))
     std_dir = standards_folder(root, standards_dir)
-    book = lookup.catalog(framework, std_dir)
+    book = lookup.catalog(framework, std_dir if explicit else None)
     edition = str(book.data["edition"])
     catalog_path = std_dir / f"{framework}.json"
     valid_codes = set(book.by_code)
@@ -361,6 +362,18 @@ def discover_frameworks(
     root: Path | None = None,
     standards_dir: Path | None = None,
 ) -> list[FrameworkLayout]:
-    """Discover every installed framework in catalog index order via data alone."""
-    std_dir = standards_folder(root, standards_dir)
-    return [resolve(fw, root=root, standards_dir=std_dir) for fw in lookup.installed(std_dir)]
+    """Discover audited frameworks: repo manifests in default mode (ignoring user-only profile packs),
+    or every catalog in an explicit standards_dir / KIT_STANDARDS_DIR / root."""
+    explicit = standards_dir is not None or root is not None or bool(os.environ.get("KIT_STANDARDS_DIR")) or bool(os.environ.get("KIT_DATA_ROOT"))
+    if explicit:
+        std_dir = standards_folder(root, standards_dir)
+        return [resolve(fw, root=root, standards_dir=std_dir) for fw in lookup.installed(std_dir)]
+    fw_dir = data_root(root) / "tools" / "standard_audit" / "frameworks"
+    manifest_ids = sorted(
+        p.name[: -len(".manifest.json")]
+        for p in fw_dir.glob("*.manifest.json")
+        if p.is_file()
+    )
+    installed = lookup.installed()
+    ordered = [fw for fw in installed if fw in manifest_ids] + [fw for fw in manifest_ids if fw not in installed]
+    return [resolve(fw, root=root) for fw in ordered]

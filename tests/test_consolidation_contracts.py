@@ -251,7 +251,7 @@ def test_installed_plugin_reads_pack_rules_without_repo_access(tmp_path):
 def test_mutating_pack_rules_propagates_to_python_js_and_rust(tmp_path):
     iso_src, iso_web = tmp_path / "src", tmp_path / "web"
     iso_src.mkdir(); iso_web.mkdir()
-    for name in ("pack_file.py", "shared.py", "lookup.py", "privacy_scan.py"):
+    for name in ("pack_file.py", "shared.py", "lookup.py", "kit_data.py", "privacy_scan.py"):
         shutil.copy2(ROOT / "src" / name, iso_src / name)
     shutil.copytree(ROOT / "src" / "pack_figures", iso_src / "pack_figures")
     for name in ("core.js", "themes.js", "figures.js", "pages.js", "view.js"):

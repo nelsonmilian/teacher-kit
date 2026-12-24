@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "us-wa.local-2026",
+  "name": "Washington Local Sample Standards",
+  "short_name": "WA Sample",
+  "jurisdiction": "US-WA",
+  "edition": "2026",
+  "headings": {
+    "standards": {
+      "en": "Washington standards"
+    }
+  },
+  "source": {
+    "document": "Washington Sample Standards (synthetic test file)",
+    "url": "https://example.org/wa-standards",
+    "retrieved": "2026-12-24"
+  },
+  "entries": [
+    {
+      "code": "4.NF.B.3.a",
+      "kind": "standard",
+      "text": "Understand addition and subtraction of fractions as joining and separating parts.",
+      "levels": ["4"],
+      "domain": "NF",
+      "cluster": "Build fractions"
+    }
+  ]
+}

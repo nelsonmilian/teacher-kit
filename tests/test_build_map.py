@@ -102,7 +102,7 @@ def test_the_page_says_where_the_ideas_come_from():
 
 def test_command_line_uses_the_mapping_in_the_reference_folder(tmp_path):
     out = tmp_path / "map.html"
-    done = subprocess.run([sys.executable, str(SCRIPT), "--out", str(out)], capture_output=True, text=True)
+    done = subprocess.run([sys.executable, str(SCRIPT), "--framework", lookup.FLORIDA, "--out", str(out)], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
     assert 'id="map-data"' in out.read_text(encoding="utf-8")
 

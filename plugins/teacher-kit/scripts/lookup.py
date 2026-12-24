@@ -35,7 +35,12 @@ import sys
 import unicodedata
 from pathlib import Path
 
-REFERENCE = Path(__file__).resolve().parent.parent / "reference"
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import kit_data  # noqa: E402
+
+REFERENCE = HERE.parent / "reference"
 # The standards catalogs: one JSON file for each framework and edition, named by its id, and index.json, which lists
 # the frameworks the kit has in the order a page prints them. reference/standards/schema.json is their schema.
 STANDARDS = REFERENCE / "standards"
@@ -56,9 +61,37 @@ def unknown_fields(table, known, whose):
     return lines
 
 
+def _using_explicit_standards(folder=None):
+    return folder is not None or bool(os.environ.get("KIT_STANDARDS_DIR"))
+
+
+def _profile_scan():
+    return kit_data.scan_profile()
+
+
+def _topics_dir(folder=REFERENCE):
+    if Path(folder).resolve() == REFERENCE.resolve():
+        pack = _profile_scan().get("topics")
+        if pack:
+            tdir = pack["pack_dir"] / "topics"
+            return tdir if tdir.is_dir() else None
+        if not kit_data.repo_fallback_enabled():
+            return None
+    tdir = Path(folder) / "topics"
+    return tdir if tdir.is_dir() else None
+
+
+def topics_available(folder=REFERENCE):
+    tdir = _topics_dir(folder)
+    return bool(tdir and any(tdir.glob("*.json")))
+
+
 def load_topics(folder=REFERENCE):
+    tdir = _topics_dir(folder)
+    if not tdir:
+        return []
     topics = []
-    for path in sorted((Path(folder) / "topics").glob("*.json")):
+    for path in sorted(tdir.glob("*.json")):
         topics += json.loads(path.read_text(encoding="utf-8"))
     return topics
 
@@ -76,13 +109,22 @@ PRACTICE_WORDS = {
 _LITTLE = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "is", "of", "on", "or", "the", "to", "with"}
 
 
-def _alignment_file(folder=REFERENCE):
-    path = Path(folder) / "best-alignment.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+def _alignment_file(folder=REFERENCE, framework=None):
+    fw = framework or FLORIDA
+    if Path(folder).resolve() == REFERENCE.resolve():
+        pack = _profile_scan()["alignment"].get(fw)
+        if pack:
+            return json.loads(pack["data_path"].read_text(encoding="utf-8"))
+        if not kit_data.repo_fallback_enabled():
+            return {}
+    if fw == FLORIDA:
+        path = Path(folder) / "best-alignment.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return {}
 
 
-def load_alignment(folder=REFERENCE):
-    return _alignment_file(folder).get("benchmarks", {})
+def load_alignment(folder=REFERENCE, framework=None):
+    return _alignment_file(folder, framework).get("benchmarks", {})
 
 
 def _grade_bounds(code, book):
@@ -120,8 +162,19 @@ def _split_links(code, alignment, book):
 
 
 def _topic_attribution(folder=REFERENCE):
-    """Source and licence metadata for Marble topics, read from reference/data.json when present."""
+    """Source and licence metadata for the installed topics pack, or reference/data.json when present."""
     note = "AI-written and not empirically validated: suggestions for a teacher to weigh, never a verdict on a child."
+    if Path(folder).resolve() == REFERENCE.resolve():
+        pack = _profile_scan().get("topics")
+        if pack:
+            meta = pack["meta"]
+            source = {
+                "name": meta["licence"].get("credit") or meta["id"],
+                "url": meta.get("official_url") or "",
+                **({"edition": meta["edition"]} if meta.get("edition") else {}),
+                "note": note,
+            }
+            return source, meta["licence"]
     manifest = Path(folder) / "data.json"
     if manifest.is_file():
         data = json.loads(manifest.read_text(encoding="utf-8"))
@@ -129,23 +182,12 @@ def _topic_attribution(folder=REFERENCE):
         if entry:
             source = {**entry["source"], **({"edition": entry["edition"]} if entry.get("edition") else {}), "note": note}
             return source, entry["licence"]
-    return (
-        {
-            "name": "Marble os-taxonomy",
-            "url": "https://github.com/withmarbleapp/os-taxonomy",
-            "note": note,
-        },
-        {
-            "name": "ODbL 1.0 (topics and links) and CC BY-SA 4.0 (text)",
-            "url": "https://opendatacommons.org/licenses/odbl/1-0/",
-            "urls": [
-                "https://opendatacommons.org/licenses/odbl/1-0/",
-                "https://creativecommons.org/licenses/by-sa/4.0/",
-            ],
-            "share_alike": True,
-            "credit": "Marble os-taxonomy",
-        },
-    )
+    return {"name": "local topics pack", "url": "", "note": note}, {
+        "name": "See installed topics pack",
+        "url": None,
+        "share_alike": False,
+        "credit": None,
+    }
 
 
 def links(code, alignment, book):
@@ -162,17 +204,58 @@ STRENGTHS = ("hard", "soft")
 def load_prerequisites(framework, folder=REFERENCE):
     """The prerequisite links this project wrote for a framework's standards, checked, or None where it has none.
     Unlike Florida's own lists, which are taken as printed, a slip in these is ours, so it is refused."""
+    if Path(folder).resolve() == REFERENCE.resolve():
+        pack = _profile_scan()["prerequisites"].get(framework)
+        if pack:
+            data = json.loads(pack["data_path"].read_text(encoding="utf-8"))
+            wrong = prerequisite_problems(data, catalog(framework))
+            if wrong:
+                raise CatalogError(f"{pack['data_path'].name} is not usable: {wrong[0]}")
+            return data
+        if not kit_data.repo_fallback_enabled():
+            return None
     name = PREREQUISITES.get(framework)
     if not name:
         return None
     path = Path(folder) / name
     if not path.is_file():
-        raise CatalogError(f"The kit's prerequisite links for {framework} are missing: {name}. Reinstall the kit.")
+        raise CatalogError(f"The kit's prerequisite links for {framework} are missing: {name}. Run `python3 scripts/kit_data.py install prerequisites:{framework}`.")
     data = json.loads(path.read_text(encoding="utf-8"))
     wrong = prerequisite_problems(data, catalog(framework))
     if wrong:
         raise CatalogError(f"{name} is not usable: {wrong[0]}")
     return data
+
+
+def _has_prerequisites(framework):
+    if framework in _profile_scan()["prerequisites"]:
+        return True
+    if kit_data.repo_fallback_enabled() and framework in PREREQUISITES:
+        return (REFERENCE / PREREQUISITES[framework]).is_file()
+    return False
+
+
+def _has_alignment(framework):
+    if framework in _profile_scan()["alignment"]:
+        return True
+    if kit_data.repo_fallback_enabled() and framework == FLORIDA:
+        return (REFERENCE / "best-alignment.json").is_file()
+    return False
+
+
+def _frameworks_with_links():
+    ids = []
+    scan = _profile_scan()
+    for fw in list(scan["alignment"]) + list(scan["prerequisites"]):
+        if fw not in ids:
+            ids.append(fw)
+    if kit_data.repo_fallback_enabled():
+        if FLORIDA not in ids and (REFERENCE / "best-alignment.json").is_file():
+            ids.append(FLORIDA)
+        for fw, name in PREREQUISITES.items():
+            if fw not in ids and (REFERENCE / name).is_file():
+                ids.append(fw)
+    return ids
 
 
 def prerequisite_problems(data, book):
@@ -349,25 +432,97 @@ def standards_dir(folder=None):
     return Path(override) if override else STANDARDS
 
 
+def _repo_frameworks():
+    if not kit_data.repo_fallback_enabled():
+        return []
+    path = STANDARDS / "index.json"
+    if not path.is_file():
+        return []
+    try:
+        return list(_index(str(STANDARDS)))
+    except CatalogError:
+        return []
+
+
 def installed(folder=None):
-    """The frameworks the kit has, by id, in the order a page prints them. folder is where the catalogs are; left out,
-    the kit's own (STANDARDS), read when it is called, so a framework is added with its file and index.json alone."""
-    return list(_index(str(standards_dir(folder))))
+    """The frameworks available, by id, in the order a page prints them.
+    Explicit folder or KIT_STANDARDS_DIR overrides profile and repository fallback strictly (for tests/audit)."""
+    if _using_explicit_standards(folder):
+        return list(_index(str(standards_dir(folder))))
+    order = []
+    scan = _profile_scan()
+    active = kit_data.active_framework()
+    if active and active in scan["standards"]:
+        order.append(active)
+    for fw in sorted(scan["standards"]):
+        if fw not in order:
+            order.append(fw)
+    for fw in _repo_frameworks():
+        if fw not in order:
+            order.append(fw)
+    return order
+
+
+@functools.lru_cache(maxsize=None)
+def _catalog_versioned(path, framework, mtime_ns, text_default):
+    path = Path(path)
+    if not path.is_file():
+        raise CatalogError(f"The kit's catalog for {framework} is missing: {path.name} is not in {path.parent}. "
+                           f"{kit_data.missing_pack_message(f'standards:{framework}')}")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise CatalogError(f"The kit's catalog for {framework}, {path.name}, is not usable: {error}.") from None
+    wrong = catalog_problems(data, framework)
+    if wrong:
+        more = f" ({len(wrong) - 1} more like it)" if len(wrong) > 1 else ""
+        raise CatalogError(f"The kit's catalog for {framework}, {path.name}, is not usable: {wrong[0]}{more}")
+    if "text_on_pages" not in data and text_default is not None:
+        data = dict(data, text_on_pages=text_default)
+    return Catalog(data)
 
 
 def catalog(framework, folder=None):
     """One framework's catalog, checked. Raise CatalogError where the kit does not have it, or its file is missing or
     unusable: a citation is never let through unchecked."""
-    base = standards_dir(folder)
-    known = installed(base)
-    if framework not in known:
-        editions = [one for one in known if _edition_free(one) == _edition_free(framework)]
-        if editions:
-            raise CatalogError(f"{framework} is not an edition the kit has: it has {', '.join(editions)}. Cite the edition "
-                               f"the work is written to; another edition needs a kit that has it.")
-        raise CatalogError(f"{framework} is not a framework the kit has. It has {', '.join(known)}: lookup.py frameworks "
-                           f"lists them. {OTHER_STANDARDS}")
-    return _catalog(str(base / f"{framework}.json"), framework)
+    if _using_explicit_standards(folder):
+        base = standards_dir(folder)
+        known = installed(base)
+        if framework not in known:
+            editions = [one for one in known if _edition_free(one) == _edition_free(framework)]
+            if editions:
+                raise CatalogError(f"{framework} is not an edition the kit has: it has {', '.join(editions)}. Cite the edition "
+                                   f"the work is written to; another edition needs a kit that has it.")
+            raise CatalogError(f"{framework} is not a framework the kit has. It has {', '.join(known)}: lookup.py frameworks "
+                               f"lists them. {OTHER_STANDARDS}")
+        return _catalog(str(base / f"{framework}.json"), framework)
+
+    scan = _profile_scan()
+    if framework in scan["standards"]:
+        info = scan["standards"][framework]
+        path = info["data_path"]
+        text_default = info["meta"].get("text_on_pages", False) if info.get("origin") == "local" else None
+        return _catalog_versioned(str(path), framework, path.stat().st_mtime_ns, text_default)
+
+    repo_known = _repo_frameworks()
+    if framework in repo_known:
+        path = STANDARDS / f"{framework}.json"
+        if path.is_file():
+            return _catalog_versioned(str(path), framework, path.stat().st_mtime_ns, True)
+
+    known = installed()
+    editions = [one for one in known if _edition_free(one) == _edition_free(framework)]
+    if editions:
+        raise CatalogError(f"{framework} is not an edition the kit has: it has {', '.join(editions)}. Cite the edition "
+                           f"the work is written to; another edition needs a kit that has it.")
+    if known:
+        raise CatalogError(f"{framework} is not a framework the kit has (standards:{framework} is not installed). "
+                           f"It has {', '.join(known)}: lookup.py frameworks lists them. "
+                           f"Run `python3 scripts/kit_data.py install standards:{framework}`, or use a [[standard]] table. "
+                           f"{OTHER_STANDARDS}")
+    raise CatalogError(f"{framework} is not installed (no standards frameworks are installed). "
+                       f"Run `python3 scripts/kit_data.py install standards:{framework}`, or use a [[standard]] table. "
+                       f"{OTHER_STANDARDS}")
 
 
 @functools.lru_cache(maxsize=None)
@@ -875,19 +1030,26 @@ def _frameworks_data():
             "edition": book.data["edition"],
             "text_on_pages": book.text_on_pages,
             "counts": {kind: sum(entry["kind"] == kind for entry in book.entries) for kind in KINDS},
-            "has_links": framework == FLORIDA or framework in PREREQUISITES,
+            "has_links": _has_alignment(framework) or _has_prerequisites(framework),
             "source": {"document": book.data["source"]["document"], "url": book.data["source"]["url"]},
         })
     return {"json_version": JSON_VERSION, "command": "frameworks", "pack_format_version": FORMAT_VERSION, "frameworks": rows}
 
 
 def _print_frameworks():
-    for framework in installed():
+    known = installed()
+    if not known:
+        print("None installed. Run `python3 scripts/kit_data.py list` to see available packs, "
+              "`kit_data.py install --framework ID` to install one, or paste standards in `[[standard]]`.")
+        return
+    for framework in known:
         book = catalog(framework)
         kinds = {kind: sum(entry["kind"] == kind for entry in book.entries) for kind in KINDS}
         counted = ", ".join(f"{number} {kind.replace('_', ' ')}{'s' if number != 1 else ''}" for kind, number in kinds.items() if number)
         print(f"{framework}  {book.name} ({counted})")
-    print(f"A file cites from these by id, with format_version = {FORMAT_VERSION}: {cite_line(FLORIDA, 'MA.6.AR.1.1')}, or the "
+    example_fw = FLORIDA if FLORIDA in known else known[0]
+    example_code = "MA.6.AR.1.1" if example_fw == FLORIDA else catalog(example_fw).entries[0]["code"]
+    print(f"A file cites from these by id, with format_version = {FORMAT_VERSION}: {cite_line(example_fw, example_code)}, or the "
           f"same in a [cite] table. lookup.py benchmark WORDS --framework ID finds a code. A standard from anywhere else "
           f"goes in a [[standard]] table, with its wording.")
 
@@ -1022,6 +1184,11 @@ def _error_print(message, as_json):
 
 
 def _links_command(raw_code, framework, as_json):
+    known = installed()
+    if not known and not framework:
+        _error_print("No standards packs are installed. Run `python3 scripts/kit_data.py install --framework ID`, "
+                     "or paste the standard in `[[standard]]`.", as_json)
+        return 1
     try:
         matches = _find_code(raw_code, framework)
     except CatalogError as error:
@@ -1032,8 +1199,8 @@ def _links_command(raw_code, framework, as_json):
                    else f"{raw_code} is not a code in any framework the kit has. lookup.py benchmark WORDS finds a code by its words.")
         _error_print(message, as_json)
         return 1
-    linked = next(((book, entry) for book, entry in matches if book.id in PREREQUISITES or book.id == FLORIDA), None)
-    if linked and linked[0].id in PREREQUISITES:
+    linked = next(((book, entry) for book, entry in matches if _has_prerequisites(book.id) or _has_alignment(book.id)), None)
+    if linked and _has_prerequisites(linked[0].id):
         book, entry = linked
         code = entry["code"]
         early = load_prerequisites(book.id)
@@ -1069,10 +1236,10 @@ def _links_command(raw_code, framework, as_json):
                 print(f"      {'Needed first' if link['strength'] == 'hard' else 'Helps'}: {link['why']}")
         print(f"{early['source']['name']}. {early['source']['note']}")
         return 0
-    if linked and linked[0].id == FLORIDA:
+    if linked and _has_alignment(linked[0].id):
         book, entry = linked
         code = entry["code"]
-        raw_alignment = _alignment_file()
+        raw_alignment = _alignment_file(framework=book.id)
         alignment = raw_alignment.get("benchmarks", {})
         source = raw_alignment.get("source", {})
         own_before, other_before, own_after, other_after = _split_links(code, alignment, book)
@@ -1114,10 +1281,12 @@ def _links_command(raw_code, framework, as_json):
                         print(f"  {benchmark['code']}  {benchmark['text']}".rstrip())
         print("From Florida's B.E.S.T. instructional guides (B1G-M). Florida says these lists are not complete.")
         return 0
-    linked_frameworks = [FLORIDA, *PREREQUISITES]
+    linked_frameworks = _frameworks_with_links()
+    links_note = (f"Links are available for {' and '.join(linked_frameworks)}." if linked_frameworks
+                  else "No alignment or prerequisites link pack is installed.")
     if len(matches) == 1:
         book, entry = matches[0]
-        message = f"The kit has no links between standards for {book.id} ({book.name}). Links are available for {' and '.join(linked_frameworks)}."
+        message = f"The kit has no links between standards for {book.id} ({book.name}). {links_note}"
         payload = {
             "json_version": JSON_VERSION,
             "command": "links",
@@ -1133,7 +1302,7 @@ def _links_command(raw_code, framework, as_json):
     else:
         ids = [book.id for book, _ in matches]
         code = matches[0][1]["code"]
-        message = f"{code} is in {' and '.join(ids)}; the kit has no links between standards for those frameworks. Links are available for {' and '.join(linked_frameworks)}."
+        message = f"{code} is in {' and '.join(ids)}; the kit has no links between standards for those frameworks. {links_note}"
         payload = {
             "json_version": JSON_VERSION,
             "command": "links",
@@ -1153,16 +1322,41 @@ def _links_command(raw_code, framework, as_json):
     return 0
 
 
+def _pick_benchmark_framework(options):
+    if options.framework:
+        return options.framework, None
+    known = installed()
+    if not known:
+        return None, (f"No standards packs are installed. Run `python3 scripts/kit_data.py install --framework ID`, "
+                      f"or paste the standard in `[[standard]]`.")
+    if len(known) == 1:
+        return known[0], None
+    if options.grade == PRE_K and EARLY in known:
+        return EARLY, None
+    active = kit_data.active_framework()
+    if active and active in known:
+        return active, None
+    if FLORIDA in known:
+        return FLORIDA, None
+    return None, f"Specify --framework ID (installed: {', '.join(known)})."
+
+
 def main(arguments):
     parser = argparse.ArgumentParser(description="Find a topic or a standard in the reference.")
     parser.add_argument("kind", choices=("topic", "benchmark", "links", "frameworks"))
     parser.add_argument("words", nargs="*")
     parser.add_argument("--grade", type=grade_of, help="benchmarks only: keep one grade: PK, K, 1 to 8, or 912 for high school")
     parser.add_argument("--framework", help=f"benchmark and links: the framework to use, by its id (lookup.py frameworks "
-                                            f"lists them): for benchmark, {FLORIDA} when not given and {EARLY} for --grade PK")
+                                            f"lists them): for benchmark, active or sole installed framework when set")
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--profile", help="data profile directory (default: KIT_PROFILE or ~/.teacher-kit)")
     parser.add_argument("--json", action="store_true", dest="as_json", help="print structured JSON to stdout instead of text")
     options = parser.parse_args(arguments)
+    if options.profile:
+        os.environ["KIT_PROFILE"] = options.profile
+    if not _using_explicit_standards():
+        for path, err in _profile_scan()["broken"]:
+            print(f"Warning: skipped broken data pack {path}: {err}", file=sys.stderr)
     query = " ".join(options.words)
     if options.kind == "frameworks":
         if options.as_json:
@@ -1173,6 +1367,9 @@ def main(arguments):
     if not options.words:
         parser.error(f"{options.kind} needs words to look for")
     if options.kind == "topic":
+        if not topics_available():
+            _error_print("topics:marble is not installed (no topics pack found). Run `python3 scripts/kit_data.py install --from PATH` for a local topics pack.", options.as_json)
+            return 1
         found = find_topics(query, load_topics(), options.limit or 3)
         if options.as_json:
             source, licence = _topic_attribution()
@@ -1185,7 +1382,10 @@ def main(arguments):
     elif options.kind == "links":
         return _links_command(query.strip(), options.framework, options.as_json)
     else:
-        framework = options.framework or (EARLY if options.grade == PRE_K else FLORIDA)
+        framework, pick_error = _pick_benchmark_framework(options)
+        if pick_error:
+            _error_print(pick_error, options.as_json)
+            return 1
         try:
             if options.as_json:
                 print(json.dumps(_catalog_data(query, framework, options.grade, options.limit), indent=2, ensure_ascii=False))

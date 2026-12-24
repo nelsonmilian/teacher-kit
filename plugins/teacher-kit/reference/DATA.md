@@ -74,6 +74,15 @@ version) and `command`:
 | `topic` | `json_version`, `command`, `query`, `source` (`name`, `url`, `edition`, `note`), `licence` (`name`, `url`, `urls`, `share_alike`, `credit`), `topics[]` (raw records from `topics`) |
 | `links` | `json_version`, `command`, `code`, `framework`, `framework_name`, `has_links`, `before[]`, `after[]`. Florida B.E.S.T. adds `source` (and `parent` for access points), with `listed_by` (`"own"` or `"other"`) on each link. Pre-K adds `source`, with `strength`, `why`, and `basis` on each link. Frameworks without links set `has_links: false` and add `frameworks[]` and `message`. |
 
+## Data packs and profile (`kit_data.py`)
+
+[`sources.json`](sources.json) lists known data packs (hosted Florida packs with pinned download URLs and SHA-256 digests,
+plus local-only packs for California, Massachusetts, Texas, and Marble topics). Run `python3 scripts/kit_data.py list` to
+see what is installed in the profile (`--profile`, `KIT_PROFILE`, or `~/.teacher-kit`), `install --framework ID` or
+`install --all` to download hosted packs after printing their licence and source, `install --from PATH` for local packs
+or a teacher's own catalog JSON, `check [PATH]` to validate, `use ID` to set the default framework, and `remove ID` to
+uninstall. Only `kit_data.py` downloads data, and only when asked.
+
 ## A program that reads it
 
 `src/build_map.py` in the repository draws a standards map from these files, as one example. Nothing here depends on it, and the data

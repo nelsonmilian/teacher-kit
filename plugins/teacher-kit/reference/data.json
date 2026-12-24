@@ -347,6 +347,30 @@
           "key": "[].id"
         }
       ]
+    },
+    {
+      "id": "sources",
+      "title": "Known data pack sources",
+      "description": "Metadata-only index of hosted Florida data packs (pinned download URLs, SHA-256 digests, sizes, licences) and local-only data packs.",
+      "files": [
+        "sources.json"
+      ],
+      "schema": "schemas/sources.schema.json",
+      "version": 1,
+      "edition": null,
+      "framework": null,
+      "origin": "project",
+      "source": {
+        "name": "Teacher Kit",
+        "url": "https://github.com/nelsonmilian/teacher-kit"
+      },
+      "licence": {
+        "name": "MIT",
+        "url": "https://github.com/nelsonmilian/teacher-kit/blob/main/LICENSE",
+        "share_alike": false,
+        "credit": null
+      },
+      "joins": []
     }
   ]
 }

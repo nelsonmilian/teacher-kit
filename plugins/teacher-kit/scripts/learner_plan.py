@@ -15,11 +15,17 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
-REFERENCE = Path(__file__).resolve().parent.parent / "reference"
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import kit_data  # noqa: E402
+
+REFERENCE = HERE.parent / "reference"
 STATUSES = ("not-started", "working", "secure")
 # A code has a digit in it, which a name does not: S07, B-12, K4.
 _CODE = re.compile(r"^(?=.*\d)[A-Za-z0-9-]{2,12}$")
@@ -122,9 +128,33 @@ def _line(topic, extra=""):
     return f"  {topic['id']}  {topic['name']}  (ages {topic['ages'][0]} to {topic['ages'][1]}){extra}"
 
 
+def _default_graph_path() -> Path | None:
+    pack = kit_data.scan_profile().get("topics")
+    if pack and pack["data_path"].is_file():
+        return pack["data_path"]
+    if kit_data.repo_fallback_enabled():
+        repo_graph = REFERENCE / "graph.json"
+        if repo_graph.is_file():
+            return repo_graph
+    return None
+
+
+def _load_graph(graph_arg: str | None) -> dict:
+    if graph_arg is not None:
+        path = Path(graph_arg)
+        if not path.is_file():
+            raise PlanError(f"Topics graph not found: {path}.")
+        return _read(path)["topics"]
+    path = _default_graph_path()
+    if path is None:
+        raise PlanError("topics:marble is not installed (no topics pack found). Run `python3 scripts/kit_data.py install --from PATH` for a local topics pack.")
+    return _read(path)["topics"]
+
+
 def main(arguments):
     parser = argparse.ArgumentParser(description="Keep a record of where one learner is.")
-    parser.add_argument("--graph", default=str(REFERENCE / "graph.json"))
+    parser.add_argument("--graph", default=None)
+    parser.add_argument("--profile", help="data profile directory (default: KIT_PROFILE or ~/.teacher-kit)")
     commands = parser.add_subparsers(dest="command", required=True)
     new = commands.add_parser("new"); new.add_argument("code"); new.add_argument("file")
     marking = commands.add_parser("mark"); marking.add_argument("file"); marking.add_argument("topic")
@@ -134,39 +164,52 @@ def main(arguments):
     showing = commands.add_parser("show"); showing.add_argument("file")
     liking = commands.add_parser("likes"); liking.add_argument("file"); liking.add_argument("thing", nargs="+")
     options = parser.parse_args(arguments)
-    graph = _read(options.graph)["topics"]
+    if options.profile:
+        os.environ["KIT_PROFILE"] = options.profile
     try:
         if options.command == "new":
             if Path(options.file).exists():
                 raise PlanError(f"{options.file} already exists. It was left alone.")
             _write(options.file, new_plan(options.code))
             print(f"Made {options.file}. Keep this file: it is the only record of the plan.")
-        elif options.command == "mark":
-            plan = mark(_read(options.file), options.topic, options.status, graph, and_before=options.and_before)
-            _write(options.file, plan)
-            print(f"{graph[options.topic]['name']} is now marked {options.status}.")
-        elif options.command == "next":
-            ready = next_topics(_read(options.file), graph, options.limit)
-            print("Ready for next:" if ready else "Nothing to suggest yet. Mark what the learner already has secure first.")
-            for topic in ready:
-                print(_line(topic, "  in progress" if topic["status"] == "working" else ""))
         elif options.command == "likes":
             plan = like(_read(options.file), " ".join(options.thing))
             _write(options.file, plan)
             print("Likes: " + ", ".join(plan["likes"]))
-        elif options.command == "before":
-            print(f"{graph[options.topic]['name'] if options.topic in graph else options.topic} builds on:")
-            for topic in before(options.topic, graph):
-                print(_line(topic, "" if topic["strength"] == "hard" else "  (helps, not required)"))
-        else:
+        elif options.command == "show":
             plan = _read(options.file)
             print(f"Plan {plan['learner']}")
             if plan.get("likes"):
                 print("Likes: " + ", ".join(plan["likes"]))
+            graph = None
+            try:
+                graph = _load_graph(options.graph)
+            except PlanError:
+                if plan.get("topics"):
+                    print("(No topics pack installed; showing saved topic ids only.)")
             for status in ("working", "secure"):
                 for topic, entry in plan["topics"].items():
-                    if entry["status"] == status and topic in graph:
-                        print(_line({"id": topic, **graph[topic]}, f"  {status} since {entry['since']}"))
+                    if entry["status"] == status:
+                        if graph and topic in graph:
+                            print(_line({"id": topic, **graph[topic]}, f"  {status} since {entry['since']}"))
+                        else:
+                            print(f"  {topic}  {status} since {entry['since']}")
+        elif options.command == "mark":
+            graph = _load_graph(options.graph)
+            plan = mark(_read(options.file), options.topic, options.status, graph, and_before=options.and_before)
+            _write(options.file, plan)
+            print(f"{graph[options.topic]['name']} is now marked {options.status}.")
+        elif options.command == "next":
+            graph = _load_graph(options.graph)
+            ready = next_topics(_read(options.file), graph, options.limit)
+            print("Ready for next:" if ready else "Nothing to suggest yet. Mark what the learner already has secure first.")
+            for topic in ready:
+                print(_line(topic, "  in progress" if topic["status"] == "working" else ""))
+        elif options.command == "before":
+            graph = _load_graph(options.graph)
+            print(f"{graph[options.topic]['name'] if options.topic in graph else options.topic} builds on:")
+            for topic in before(options.topic, graph):
+                print(_line(topic, "" if topic["strength"] == "hard" else "  (helps, not required)"))
     except (PlanError, OSError, ValueError) as error:
         print(error)
         return 1

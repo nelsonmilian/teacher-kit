@@ -91,7 +91,7 @@ def test_every_dataset_is_there_and_holds_to_its_schema(folder):
 
 def test_every_data_file_is_in_the_manifest(folder):
     listed = {name for one in datasets(folder).values() for name in one["files"]}
-    schemas = {one["schema"] for one in datasets(folder).values()} | {"schemas/data.schema.json"}
+    schemas = {one["schema"] for one in datasets(folder).values()} | {"schemas/data.schema.json", "schemas/pack.schema.json"}
     there = {path.relative_to(folder).as_posix() for path in folder.rglob("*.json")}
     assert there == listed | schemas | {"data.json"}
 

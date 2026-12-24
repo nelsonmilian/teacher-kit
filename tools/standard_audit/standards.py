@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import sys
 from pathlib import Path
 
 import actions as action_mod
@@ -24,7 +25,7 @@ from rust_proof.verify import BRIDGES, CLAIMS, THEOREMS, validate_record
 
 SOURCE = lookup.STANDARDS / f"{lookup.FLORIDA}.json"
 STATED = HERE / "rust_proof/Claims.lean"
-PDF = json.loads(SOURCE.read_text())["source"]["pdf"]
+PDF = json.loads(SOURCE.read_text())["source"]["pdf"] if SOURCE.is_file() else ""
 
 # The claims of the statement list, as the map names them. The runner has Lean's comparator judge each one.
 PROOFS = {name.replace("_", " "): pair for name, pair in CLAIMS.items()}
@@ -73,6 +74,7 @@ def catalog_entries(framework=lookup.FLORIDA, *, standards_dir=None):
     edition = str(book.data["edition"])
     if framework == lookup.FLORIDA:
         fl = florida(standards_dir)
+        pdf = book.data["source"].get("pdf", PDF)
         return dict(
             book=book,
             benchmarks=[
@@ -84,7 +86,7 @@ def catalog_entries(framework=lookup.FLORIDA, *, standards_dir=None):
                     kind="standard",
                     levels=list(book.by_code[b["code"]].get("levels") or ()),
                     course=book.by_code[b["code"]].get("course"),
-                    source=f"{PDF}#page={b['page']}",
+                    source=f"{pdf}#page={b['page']}",
                 )
                 for b in fl["benchmarks"]
             ],
@@ -463,9 +465,17 @@ def status_summary(data, *, standards_dir=None):
 
 
 def frameworks_summary(rust_report=None, frameworks=None, *, root=None, standards_dir=None):
-    """Compute honest per-framework evidence summaries across installed catalogs without cross-crediting."""
-    std_dir = discovery.standards_folder(root, standards_dir)
-    names = list(frameworks or lookup.installed(std_dir))
+    """Compute honest per-framework evidence summaries across audited frameworks without cross-crediting."""
+    explicit = standards_dir is not None or root is not None
+    if frameworks is not None:
+        names = list(frameworks)
+        std_dir = discovery.standards_folder(root, standards_dir) if explicit else None
+    elif explicit:
+        std_dir = discovery.standards_folder(root, standards_dir)
+        names = list(lookup.installed(std_dir))
+    else:
+        names = [lay.framework for lay in discovery.discover_frameworks(root=root)]
+        std_dir = None
     return [
         status_summary(checked_index(rust_report, framework=fw, root=root, standards_dir=std_dir), standards_dir=std_dir)
         for fw in names
@@ -501,14 +511,18 @@ if __name__ == "__main__":
                       help="print separated evidence summaries for every installed framework")
     mode.add_argument("--export", type=Path, metavar="DIR", help="write a standalone HTML, CSV and JSON map")
     args = parser.parse_args()
-    if args.all_frameworks:
-        print(json.dumps(frameworks_summary(args.rust_report), ensure_ascii=False, indent=2))
-        raise SystemExit(0)
-    if args.export:
-        export_map(args.export, args.rust_report, framework=args.framework)
-        print(args.export / "capabilities.html")
-        raise SystemExit(0)
-    data = checked_index(args.rust_report, framework=args.framework)
+    try:
+        if args.all_frameworks:
+            print(json.dumps(frameworks_summary(args.rust_report), ensure_ascii=False, indent=2))
+            raise SystemExit(0)
+        if args.export:
+            export_map(args.export, args.rust_report, framework=args.framework)
+            print(args.export / "capabilities.html")
+            raise SystemExit(0)
+        data = checked_index(args.rust_report, framework=args.framework)
+    except lookup.CatalogError as error:
+        print(f"AUDIT NOT RUN: {error}", file=sys.stderr)
+        raise SystemExit(1) from None
     if args.summary:
         print(json.dumps(status_summary(data), ensure_ascii=False, indent=2))
         raise SystemExit(0)
