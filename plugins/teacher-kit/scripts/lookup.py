@@ -11,6 +11,8 @@
     python3 lookup.py frameworks
     python3 lookup.py benchmark ratio --grade 6 --framework us-ca.ccssm-2013
 
+Add --json to any command for structured JSON on stdout.
+
 A topic comes with what it builds on and the mistakes children commonly make with it.
 frameworks lists the standards frameworks the kit has, by the id a file cites them under in [cite]. benchmark searches
 one of them, --framework, by its words or the start of a code: Florida's B.E.S.T. when it is not given, and Florida's
@@ -74,17 +76,35 @@ PRACTICE_WORDS = {
 _LITTLE = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "is", "of", "on", "or", "the", "to", "with"}
 
 
-def load_alignment(folder=REFERENCE):
+def _alignment_file(folder=REFERENCE):
     path = Path(folder) / "best-alignment.json"
-    return json.loads(path.read_text(encoding="utf-8"))["benchmarks"] if path.exists() else {}
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def load_alignment(folder=REFERENCE):
+    return _alignment_file(folder).get("benchmarks", {})
+
+
+def _split_links(code, alignment, book):
+    """Split a benchmark's links into those listed by its own guide and those listed only by the other benchmark's
+    guide: (own_before, other_before, own_after, other_after), each a list of catalog entries."""
+    lists = alignment.get(code, {"previous": [], "next": []})
+    own_before_codes = list(dict.fromkeys(lists["previous"]))
+    own_after_codes = list(dict.fromkeys(lists["next"]))
+    own_before_set, own_after_set = set(own_before_codes), set(own_after_codes)
+    other_before_codes = sorted(other for other, other_lists in alignment.items()
+                                if code in other_lists["next"] and other not in own_before_set)
+    other_after_codes = sorted(other for other, other_lists in alignment.items()
+                               if code in other_lists["previous"] and other not in own_after_set)
+    named = lambda codes: [book.by_code.get(c, {"code": c, "text": ""}) for c in codes]
+    return named(own_before_codes), named(other_before_codes), named(own_after_codes), named(other_after_codes)
 
 
 def links(code, alignment, book):
-    """What a benchmark builds on and what it leads to, as Florida's guides list them: (before, after), each a list of
-    the catalog's entries. A code the catalog does not have is kept, with no text, rather than dropped."""
-    lists = alignment.get(code, {"previous": [], "next": []})
-    named = lambda codes: [book.by_code.get(c, {"code": c, "text": ""}) for c in codes]
-    return named(lists["previous"]), named(lists["next"])
+    """What a benchmark builds on and what it leads to, combining both directions of Florida's guides: (before, after),
+    each a list of the catalog's entries. A code the catalog does not have is kept, with no text, rather than dropped."""
+    own_before, other_before, own_after, other_after = _split_links(code, alignment, book)
+    return own_before + other_before, own_after + other_after
 
 
 PREREQUISITES = {}
@@ -776,6 +796,41 @@ def cite_line(framework, code="CODE"):
     return f'cite = {{ "{framework}" = ["{code}"] }}'
 
 
+def _find_code(raw_code, framework=None):
+    """Resolve a standard code across one framework or every installed framework, preserving its canonical casing."""
+    books = [catalog(framework)] if framework else [catalog(fw) for fw in installed()]
+    norm = unicodedata.normalize("NFC", raw_code).casefold()
+    found = []
+    for book in books:
+        if raw_code in book.by_code:
+            found.append((book, book.by_code[raw_code]))
+            continue
+        for code, entry in book.by_code.items():
+            if unicodedata.normalize("NFC", code).casefold() == norm:
+                found.append((book, entry))
+                break
+    return found
+
+
+def _frameworks_data():
+    """Structured metadata for every installed framework."""
+    rows = []
+    for framework in installed():
+        book = catalog(framework)
+        rows.append({
+            "id": framework,
+            "name": book.name,
+            "short_name": book.data["short_name"],
+            "jurisdiction": book.data["jurisdiction"],
+            "edition": book.data["edition"],
+            "text_on_pages": book.text_on_pages,
+            "counts": {kind: sum(entry["kind"] == kind for entry in book.entries) for kind in KINDS},
+            "has_links": framework == FLORIDA or framework in PREREQUISITES,
+            "source": {"document": book.data["source"]["document"], "url": book.data["source"]["url"]},
+        })
+    return {"command": "frameworks", "format_version": FORMAT_VERSION, "frameworks": rows}
+
+
 def _print_frameworks():
     for framework in installed():
         book = catalog(framework)
@@ -791,6 +846,62 @@ def _page(entry):
     """Where an entry's own wording is, in short: its page in its document, or its link."""
     page = re.search(r"#page=(\d+)$", entry.get("url", ""))
     return f"page {page.group(1)}" if page else entry.get("url", "")
+
+
+def _catalog_data(query, framework, grade, limit):
+    """Structured search results for a framework catalog."""
+    book = catalog(framework)
+    cap = limit or 12
+    found = find_in_catalog(query, book, grade, cap)
+    points = {}
+    for entry in book.entries:
+        if entry["kind"] == "access_point" and entry.get("parent"):
+            points.setdefault(entry["parent"], []).append(entry)
+    matches = []
+    for entry in found:
+        item = {
+            "code": entry["code"],
+            "kind": entry["kind"],
+            "text": entry["text"],
+            "link": book.link(entry),
+            "where": lookup_where(entry),
+        }
+        for field in ("levels", "course", "domain", "cluster"):
+            if field in entry:
+                item[field] = entry[field]
+        item["access_points"] = [
+            {"code": point["code"], "text": point["text"], "link": book.link(point), "page": _page(point)}
+            for point in points.get(entry["code"], [])
+        ]
+        parent = book.by_code.get(entry.get("parent"))
+        if entry["kind"] == "access_point" and parent:
+            item["parent"] = parent["code"]
+            item["parent_text"] = parent["text"]
+        matches.append(item)
+    practice_items = []
+    for entry in find_practices(query, book, grade)[:cap]:
+        item = {
+            "code": entry["code"],
+            "kind": entry["kind"],
+            "text": entry["text"],
+            "link": book.link(entry),
+            "where": lookup_where(entry),
+        }
+        for field in ("levels", "course", "domain"):
+            if field in entry:
+                item[field] = entry[field]
+        practice_items.append(item)
+    return {
+        "command": "benchmark",
+        "query": query,
+        "framework": framework,
+        "framework_name": book.name,
+        "grade": None if grade is None else ("K" if grade == 0 else str(grade)),
+        "text_on_pages": book.text_on_pages,
+        "source": {"document": book.data["source"]["document"], "url": book.data["source"]["url"]},
+        "matches": matches,
+        "practices": practice_items,
+    }
 
 
 def _print_catalog(query, framework, grade, limit):
@@ -854,55 +965,175 @@ def _print_topic(topic):
     print()
 
 
+def _error_print(message, as_json):
+    print(message, file=sys.stderr if as_json else sys.stdout)
+
+
+def _links_command(raw_code, framework, as_json):
+    try:
+        matches = _find_code(raw_code, framework)
+    except CatalogError as error:
+        _error_print(error, as_json)
+        return 1
+    if not matches:
+        message = (unknown_code(raw_code, catalog(framework)) if framework
+                   else f"{raw_code} is not a code in any framework the kit has. lookup.py benchmark WORDS finds a code by its words.")
+        _error_print(message, as_json)
+        return 1
+    linked = next(((book, entry) for book, entry in matches if book.id in PREREQUISITES or book.id == FLORIDA), None)
+    if linked and linked[0].id in PREREQUISITES:
+        book, entry = linked
+        code = entry["code"]
+        early = load_prerequisites(book.id)
+        texts = book.by_code
+        if as_json:
+            payload = {
+                "command": "links",
+                "code": code,
+                "framework": book.id,
+                "framework_name": book.name,
+                "has_links": True,
+                "before": [
+                    {"code": link["from"], "text": texts[link["from"]]["text"], "link": book.link(texts[link["from"]]),
+                     "strength": link["strength"], "why": link["why"], "basis": link["basis"]}
+                    for link in early["links"] if link["to"] == code
+                ],
+                "after": [
+                    {"code": link["to"], "text": texts[link["to"]]["text"], "link": book.link(texts[link["to"]]),
+                     "strength": link["strength"], "why": link["why"], "basis": link["basis"]}
+                    for link in early["links"] if link["from"] == code
+                ],
+                "source": early["source"],
+            }
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            return 0
+        for heading, mine, other in (("Builds on:", "to", "from"), ("Leads to:", "from", "to")):
+            found = [link for link in early["links"] if link[mine] == code]
+            if found:
+                print(heading)
+            for link in found:
+                print(f"  {link[other]}  {texts[link[other]]['text']}")
+                print(f"      {'Needed first' if link['strength'] == 'hard' else 'Helps'}: {link['why']}")
+        print(f"{early['source']['name']}. {early['source']['note']}")
+        return 0
+    if linked and linked[0].id == FLORIDA:
+        book, entry = linked
+        code = entry["code"]
+        raw_alignment = _alignment_file()
+        alignment = raw_alignment.get("benchmarks", {})
+        source = raw_alignment.get("source", {})
+        own_before, other_before, own_after, other_after = _split_links(code, alignment, book)
+        if as_json:
+            item = lambda b, who: {
+                "code": b["code"],
+                "text": b["text"],
+                "link": book.link(b) if b["code"] in book.by_code else "",
+                "listed_by": who,
+            }
+            payload = {
+                "command": "links",
+                "code": code,
+                "framework": book.id,
+                "framework_name": book.name,
+                "has_links": True,
+                "before": [item(b, "own") for b in own_before] + [item(b, "other") for b in other_before],
+                "after": [item(b, "own") for b in own_after] + [item(b, "other") for b in other_after],
+                "source": source,
+            }
+            if entry["kind"] == "access_point" and entry.get("parent"):
+                payload["parent"] = entry["parent"]
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            return 0
+        if not (own_before or other_before or own_after or other_after):
+            if entry["kind"] == "access_point" and entry.get("parent"):
+                print(f"Florida's guides list no benchmarks before or after {code} (an access point of {entry['parent']}; run links on {entry['parent']} for its benchmark links).")
+            else:
+                print(f"Florida's guides list no benchmarks before or after {code}.")
+        for heading, own_list, other_list in (("Builds on:", own_before, other_before), ("Leads to:", own_after, other_after)):
+            if own_list or other_list:
+                print(heading)
+                for benchmark in own_list:
+                    print(f"  {benchmark['code']}  {benchmark['text']}".rstrip())
+                if other_list:
+                    print("  Listed only in the other benchmark's guide:")
+                    for benchmark in other_list:
+                        print(f"  {benchmark['code']}  {benchmark['text']}".rstrip())
+        print("From Florida's B.E.S.T. instructional guides (B1G-M). Florida says these lists are not complete.")
+        return 0
+    linked_frameworks = [FLORIDA, *PREREQUISITES]
+    if len(matches) == 1:
+        book, entry = matches[0]
+        message = f"The kit has no links between standards for {book.id} ({book.name}). Links are available for {' and '.join(linked_frameworks)}."
+        payload = {
+            "command": "links",
+            "code": entry["code"],
+            "framework": book.id,
+            "framework_name": book.name,
+            "frameworks": [book.id],
+            "has_links": False,
+            "before": [],
+            "after": [],
+            "message": message,
+        }
+    else:
+        ids = [book.id for book, _ in matches]
+        code = matches[0][1]["code"]
+        message = f"{code} is in {' and '.join(ids)}; the kit has no links between standards for those frameworks. Links are available for {' and '.join(linked_frameworks)}."
+        payload = {
+            "command": "links",
+            "code": code,
+            "framework": None,
+            "framework_name": None,
+            "frameworks": ids,
+            "has_links": False,
+            "before": [],
+            "after": [],
+            "message": message,
+        }
+    if as_json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+    else:
+        print(message)
+    return 0
+
+
 def main(arguments):
     parser = argparse.ArgumentParser(description="Find a topic or a standard in the reference.")
     parser.add_argument("kind", choices=("topic", "benchmark", "links", "frameworks"))
     parser.add_argument("words", nargs="*")
     parser.add_argument("--grade", type=grade_of, help="benchmarks only: keep one grade: PK, K, 1 to 8, or 912 for high school")
-    parser.add_argument("--framework", help=f"benchmarks only: the framework to search, by its id (lookup.py frameworks "
-                                            f"lists them): {FLORIDA} when not given, and {EARLY} for --grade PK")
+    parser.add_argument("--framework", help=f"benchmark and links: the framework to use, by its id (lookup.py frameworks "
+                                            f"lists them): for benchmark, {FLORIDA} when not given and {EARLY} for --grade PK")
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--json", action="store_true", dest="as_json", help="print structured JSON to stdout instead of text")
     options = parser.parse_args(arguments)
     query = " ".join(options.words)
     if options.kind == "frameworks":
-        _print_frameworks()
+        if options.as_json:
+            print(json.dumps(_frameworks_data(), indent=2, ensure_ascii=False))
+        else:
+            _print_frameworks()
         return 0
     if not options.words:
         parser.error(f"{options.kind} needs words to look for")
     if options.kind == "topic":
         found = find_topics(query, load_topics(), options.limit or 3)
+        if options.as_json:
+            print(json.dumps({"command": "topic", "query": query, "topics": found}, indent=2, ensure_ascii=False))
+            return 0
         for topic in found:
             _print_topic(topic)
     elif options.kind == "links":
-        code = options.words[0].upper()
-        early = load_prerequisites(EARLY)
-        if code in early["names"]:
-            texts = catalog(EARLY).by_code
-            for heading, mine, other in (("Builds on:", "to", "from"), ("Leads to:", "from", "to")):
-                found = [link for link in early["links"] if link[mine] == code]
-                if found:
-                    print(heading)
-                for link in found:
-                    print(f"  {link[other]}  {texts[link[other]]['text']}")
-                    print(f"      {'Needed first' if link['strength'] == 'hard' else 'Helps'}: {link['why']}")
-            print(f"{early['source']['name']}. {early['source']['note']}")
-            return 0
-        before, after = links(code, load_alignment(), catalog(FLORIDA))
-        if not before and not after:
-            print(f"Florida's guides list no benchmarks before or after {code}.")
-        for heading, found in (("Builds on:", before), ("Leads to:", after)):
-            if found:
-                print(heading)
-                for benchmark in found:
-                    print(f"  {benchmark['code']}  {benchmark['text']}".rstrip())
-        print("From Florida's B.E.S.T. instructional guides (B1G-M). Florida says these lists are not complete.")
-        return 0
+        return _links_command(query.strip(), options.framework, options.as_json)
     else:
         framework = options.framework or (EARLY if options.grade == PRE_K else FLORIDA)
         try:
+            if options.as_json:
+                print(json.dumps(_catalog_data(query, framework, options.grade, options.limit), indent=2, ensure_ascii=False))
+                return 0
             found = _print_catalog(query, framework, options.grade, options.limit)
         except CatalogError as error:
-            print(error)
+            _error_print(error, options.as_json)
             return 1
         if not found:
             print(f"Nothing found for {query!r} in {framework}. Try fewer or different words.")

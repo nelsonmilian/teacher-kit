@@ -1,4 +1,5 @@
 """Find a topic or a benchmark by a few words, so nobody has to read the whole reference."""
+import json
 import re
 import subprocess
 import sys
@@ -112,7 +113,142 @@ def test_links_name_what_a_benchmark_builds_on_and_leads_to_from_floridas_guides
 
 
 def test_a_benchmark_florida_lists_no_links_for_has_none():
-    assert lookup.links("MA.7.AR.4.1", ALIGNMENT, FLORIDA) == ([], [])
+    assert lookup.links("MA.7.AR.4.1", ALIGNMENT, FLORIDA) == ([FLORIDA.by_code["MA.6.AR.3.2"]], [])
+    assert lookup.links("MA.6.AR.3.1", ALIGNMENT, FLORIDA) == ([], [FLORIDA.by_code["MA.6.AR.3.2"]])
+    assert lookup.links("MA.8.AR.1.1", ALIGNMENT, FLORIDA) == ([], [])
+
+
+def test_florida_links_match_both_directions_of_best_alignment():
+    alignment = lookup.load_alignment()
+    standards = [entry["code"] for entry in FLORIDA.entries if entry["kind"] == "standard"]
+    for code in standards:
+        before, after = lookup.links(code, alignment, FLORIDA)
+        before_codes, after_codes = codes(before), codes(after)
+        assert len(before_codes) == len(set(before_codes)), code
+        assert len(after_codes) == len(set(after_codes)), code
+        expected_before = set(alignment.get(code, {}).get("previous", [])) | {
+            other for other, lists in alignment.items() if code in lists["next"]
+        }
+        expected_after = set(alignment.get(code, {}).get("next", [])) | {
+            other for other, lists in alignment.items() if code in lists["previous"]
+        }
+        assert set(before_codes) == expected_before, code
+        assert set(after_codes) == expected_after, code
+    before, after = lookup.links("MA.6.NSO.3.5", alignment, FLORIDA)
+    assert codes(before) == ["MA.4.FR.1.2"]
+    assert codes(after) == ["MA.7.DP.2.2", "MA.7.DP.2.3", "MA.7.DP.2.4", "MA.7.NSO.1.2"]
+    out = subprocess.run([sys.executable, str(SCRIPT), "links", "MA.6.NSO.3.5"], capture_output=True, text=True, check=True).stdout
+    assert "list no benchmarks" not in out
+    assert "Listed only in the other benchmark's guide:" in out
+    assert "MA.4.FR.1.2" in out and "MA.7.NSO.1.2" in out
+    mixed = subprocess.run([sys.executable, str(SCRIPT), "links", "MA.6.AR.3.2"], capture_output=True, text=True, check=True).stdout
+    leads = mixed[mixed.index("Leads to:"):]
+    marker = leads.index("Listed only in the other benchmark's guide:")
+    assert leads.index("MA.7.AR.4.2") < marker
+    for other in ("MA.7.AR.3.1", "MA.7.AR.4.4", "MA.912.FL.2.4"):
+        assert leads.index(other) > marker
+
+
+def test_links_for_frameworks_without_links_unknown_codes_casing_and_early_learning():
+    ca = subprocess.run([sys.executable, str(SCRIPT), "links", "K.CC.1"], capture_output=True, text=True)
+    assert ca.returncode == 0 and "us-ca.ccssm-2013" in ca.stdout and "California" in ca.stdout
+    assert "Florida's guides" not in ca.stdout
+
+    lower = subprocess.run([sys.executable, str(SCRIPT), "links", "4.NF.3.a"], capture_output=True, text=True)
+    assert lower.returncode == 0 and "us-ca.ccssm-2013" in lower.stdout
+
+    shared = subprocess.run([sys.executable, str(SCRIPT), "links", "MP.1"], capture_output=True, text=True)
+    assert shared.returncode == 0 and "us-ca.ccssm-2013" in shared.stdout and "us-ma.frameworks-math-2017" in shared.stdout
+
+    scoped = subprocess.run([sys.executable, str(SCRIPT), "links", "MP.1", "--framework", "us-ca.ccssm-2013"],
+                            capture_output=True, text=True)
+    assert scoped.returncode == 0 and "us-ca.ccssm-2013" in scoped.stdout and "us-ma.frameworks-math-2017" not in scoped.stdout
+
+    empty_fl = subprocess.run([sys.executable, str(SCRIPT), "links", "MA.K.M.1.3"], capture_output=True, text=True)
+    assert empty_fl.returncode == 0 and "Florida's guides list no benchmarks before or after MA.K.M.1.3." in empty_fl.stdout
+
+    ap = subprocess.run([sys.executable, str(SCRIPT), "links", "MA.5.FR.2.AP.1a"], capture_output=True, text=True)
+    assert ap.returncode == 0 and "MA.5.FR.2.AP.1a" in ap.stdout and "MA.5.FR.2.1" in ap.stdout
+
+    unknown = subprocess.run([sys.executable, str(SCRIPT), "links", "NOT.A.CODE"], capture_output=True, text=True)
+    assert unknown.returncode == 1 and "not a code in any framework" in unknown.stdout
+
+    unknown_ca = subprocess.run([sys.executable, str(SCRIPT), "links", "NOT.A.CODE", "--framework", "us-ca.ccssm-2013"],
+                                capture_output=True, text=True)
+    assert unknown_ca.returncode == 1 and "is not a code of us-ca.ccssm-2013" in unknown_ca.stdout
+
+    early = subprocess.run([sys.executable, str(SCRIPT), "links", "V.A.4"], capture_output=True, text=True)
+    assert early.returncode == 0
+    for expected in ("Builds on:", "Leads to:", "Needed first", "Helps", "V.A.3", "V.A.5", "not an official Florida alignment"):
+        assert expected in early.stdout
+    assert "B1G-M" not in early.stdout
+
+
+def test_json_output_for_all_commands_and_error_cases():
+    def run_json(*args):
+        done = subprocess.run([sys.executable, str(SCRIPT), *args, "--json"], capture_output=True, text=True)
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert done.stderr == ""
+        return json.loads(done.stdout)
+
+    fw = run_json("frameworks")
+    assert fw["command"] == "frameworks"
+    assert [row["id"] for row in fw["frameworks"]] == lookup.installed()
+    for row in fw["frameworks"]:
+        assert {"id", "name", "short_name", "jurisdiction", "edition", "text_on_pages", "counts", "has_links", "source"} <= set(row)
+        assert row["has_links"] is (row["id"] in (lookup.FLORIDA, lookup.EARLY))
+
+    bm = run_json("benchmark", "ratio", "--grade", "6")
+    assert bm["command"] == "benchmark" and bm["framework"] == lookup.FLORIDA and bm["grade"] == "6"
+    assert bm["text_on_pages"] is True and bm["matches"] and "MA.6.AR.3.2" in [m["code"] for m in bm["matches"]]
+    assert {"code", "kind", "text", "link", "where", "access_points"} <= set(bm["matches"][0])
+
+    bm_ap = run_json("benchmark", "MA.5.NSO.2.AP.1")
+    ap_match = bm_ap["matches"][0]
+    assert ap_match["code"] == "MA.5.NSO.2.AP.1" and ap_match["parent"] == "MA.5.NSO.2.1" and ap_match["parent_text"]
+
+    bm_ca = run_json("benchmark", "ratio", "--grade", "6", "--framework", "us-ca.ccssm-2013")
+    assert bm_ca["framework"] == "us-ca.ccssm-2013" and bm_ca["text_on_pages"] is False and bm_ca["matches"]
+
+    bm_none = run_json("benchmark", "zzznomatch")
+    assert bm_none["matches"] == [] and bm_none["practices"] == []
+
+    tp = run_json("topic", "ratio", "problems")
+    assert tp["command"] == "topic" and tp["topics"]
+    assert {"id", "name", "domain", "ages", "description", "evidence", "needs", "mistakes"} <= set(tp["topics"][0])
+
+    fl_mixed = run_json("links", "MA.6.AR.3.2")
+    assert fl_mixed["command"] == "links" and fl_mixed["has_links"] is True and fl_mixed["framework"] == lookup.FLORIDA
+    assert [b["listed_by"] for b in fl_mixed["after"] if b["code"] == "MA.7.AR.4.2"] == ["own"]
+    assert [b["listed_by"] for b in fl_mixed["after"] if b["code"] == "MA.7.AR.3.1"] == ["other"]
+
+    fl_other = run_json("links", "MA.6.NSO.3.5")
+    assert [b["code"] for b in fl_other["before"]] == ["MA.4.FR.1.2"]
+    assert all(b["listed_by"] == "other" for b in fl_other["before"] + fl_other["after"])
+
+    el = run_json("links", "V.A.4")
+    assert el["framework"] == lookup.EARLY and el["has_links"] is True and el["source"]["project"] is True
+    assert el["before"] and el["after"]
+    assert {"code", "text", "link", "strength", "why", "basis"} <= set(el["before"][0])
+
+    ca = run_json("links", "K.CC.1")
+    assert ca["framework"] == "us-ca.ccssm-2013" and ca["has_links"] is False
+    assert ca["before"] == [] and ca["after"] == [] and "California" in ca["message"]
+
+    for args, snippet in (
+        (("benchmark", "ratio", "--framework", "us-ny.math-2017", "--json"), "not a framework"),
+        (("links", "NOT.A.CODE", "--json"), "not a code"),
+    ):
+        bad = subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True)
+        assert bad.returncode == 1 and bad.stdout == "" and snippet in bad.stderr
+
+    for args in (
+        ("benchmark", "count", "--grade", "first", "--json"),
+        ("benchmark", "--json"),
+        ("links", "--json"),
+    ):
+        bad = subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True)
+        assert bad.returncode == 2 and bad.stderr
 
 
 def test_the_links_command_prints_both_directions_for_a_real_benchmark():

@@ -4,6 +4,10 @@ This folder is for a program to read as much as for an assistant: a teacher's ap
 on it, and how it looks is up to whoever builds it. [`data.json`](data.json) lists every dataset. Start there, and
 reach files by the paths it gives, which are from this folder.
 
+An app reads these files directly. An assistant answering one question should run `scripts/lookup.py`, which reads the
+same files and follows the rules below (pass `--json` for structured output instead of text); where it cannot run,
+search the files using `data.json` and the schemas rather than reading a whole catalog.
+
 ## The manifest
 
 | Field | What it says |
