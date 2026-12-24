@@ -131,7 +131,7 @@ def order():
 
 
 def test_only_a_framework_with_links_between_its_standards_has_them():
-    assert [one["id"] for one in every(build_map.build()) if "links" in one] == [lookup.FLORIDA]
+    assert [one["id"] for one in every(build_map.build()) if "links" in one] == [lookup.FLORIDA, lookup.EARLY]
 
 
 def test_links_between_standards_come_from_floridas_vertical_alignment():
@@ -275,3 +275,64 @@ def test_outline_reserves_authored_codes_keeps_hyphenated_courses_and_handles_mi
     key_for = lambda fw, code: fw["details"][next(b["standard"] for b in fw["benchmarks"] if b["code"] == code)]["key"]
     for code in ("K.CC.1", "A-APR.1", "4.NF.3.a"):
         assert key_for(normal, code) == key_for(reordered, code), code
+
+
+def early():
+    return next(one for one in every(build_map.build()) if one["id"] == lookup.EARLY)
+
+
+def prerequisites():
+    return json.loads((ROOT / "reference" / "early-learning-prerequisites.json").read_text(encoding="utf-8"))
+
+
+def test_each_early_learning_standard_is_a_card_of_its_own_under_its_component():
+    found, codes = early(), [entry["code"] for entry in lookup.catalog(lookup.EARLY).entries]
+    assert list(found["standards"]) == codes and [b["standard"] for b in found["benchmarks"]] == codes
+    assert list(found["strands"].values()) == ["Number Sense", "Number and Operations", "Patterns", "Geometry",
+                                               "Spatial Relations", "Measurement and Data"]
+    assert all(found["details"][code]["key"] == code for code in codes)
+
+
+def test_every_early_learning_link_is_drawn_with_its_strength_and_reason_and_goes_forward():
+    found, source = early(), prerequisites()
+    assert found["links"] == sorted([one["from"], one["to"], one["strength"], one["why"], one["basis"]] for one in source["links"])
+    assert all(found["order"][a] < found["order"][b] for a, b, *_ in found["links"])
+    assert found["alignment"]["dropped"] == 0 and found["spread"] == ["PK"]
+    assert "not an official Florida alignment" in found["alignment"]["name"]
+    assert {code for link in found["links"] for code in link[:2]} == set(found["standards"]), "every standard is linked"
+
+
+def test_no_early_learning_link_repeats_what_needed_links_already_say():
+    needed = {(one["from"], one["to"]) for one in prerequisites()["links"] if one["strength"] == "hard"}
+
+    def reaches(a, b, without):
+        return any(y == b or reaches(y, b, without) for x, y in needed - {without} if x == a)
+
+    for one in prerequisites()["links"]:
+        pair = (one["from"], one["to"])
+        assert not reaches(*pair, pair), pair
+
+
+def test_a_slip_in_the_prerequisite_links_is_refused():
+    book, good = lookup.catalog(lookup.EARLY), prerequisites()
+    assert lookup.prerequisite_problems(good, book) == []
+    first = good["links"][0]
+    for change, said in (({"to": "V.A.9"}, "not a standard"), ({"to": first["from"]}, "to itself"), ({"strength": "firm"}, "strength"),
+                         ({"why": ""}, "no why"), ({"basis": " "}, "no basis")):
+        bad = {**good, "links": [{**first, **change}, *good["links"][1:]]}
+        assert any(said in line for line in lookup.prerequisite_problems(bad, book)), change
+    assert any("listed twice" in line for line in lookup.prerequisite_problems({**good, "links": good["links"] + [first]}, book))
+    back = {**first, "from": "V.F.5", "to": "V.A.2"}
+    assert any("in a circle" in line for line in lookup.prerequisite_problems({**good, "links": good["links"] + [back]}, book))
+    assert lookup.prerequisite_problems({**good, "framework": lookup.FLORIDA}, book)
+    assert lookup.prerequisite_problems({key: value for key, value in good.items() if key != "links"}, book)
+    unsaid = {key: value for key, value in good["source"].items() if key != "project"}
+    assert lookup.prerequisite_problems({**good, "source": unsaid}, book), "whose links they are is always said"
+    assert lookup.prerequisite_problems({**good, "names": {"V.A.1": "See"}}, book)
+
+
+def test_lookup_says_what_an_early_learning_standard_builds_on_and_whose_links_they_are(capsys):
+    assert lookup.main(["links", "V.A.4"]) == 0
+    out = capsys.readouterr().out
+    assert "Needed first" in out and "Helps" in out and "V.A.3" in out and "V.A.5" in out
+    assert "not an official Florida alignment" in out and "B1G-M" not in out

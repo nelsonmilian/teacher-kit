@@ -111,6 +111,7 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-
 .pw .ph { font: 600 11px "Lexend", system-ui, sans-serif; fill: var(--muted); letter-spacing: .04em; }
 .pw .pm { font: 500 11px "Lexend", system-ui, sans-serif; fill: var(--muted); }
 .pw .pe { fill: none; stroke: currentColor; stroke-opacity: .5; stroke-width: 1.5; }
+.pw .pe.soft, .gr .ge.soft { stroke-dasharray: 5 4; }
 .pw .pn { cursor: pointer; }
 .pw .pn rect { fill: var(--surface); stroke: color-mix(in srgb, var(--strand) 55%, var(--line)); stroke-width: 1.5; }
 .pw .pn:hover rect, .pw .pn:focus rect { stroke: var(--strand); stroke-width: 2.5; }
@@ -122,6 +123,9 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-
 .pl { margin: 0; font-size: .88rem; display: flex; flex-wrap: wrap; gap: .3rem .4rem; align-items: baseline; }
 .pl-std { font: 500 .8rem "Lexend", system-ui, sans-serif; color: var(--fg); background: var(--bg); border: 1px solid var(--line);
   border-radius: 999px; padding: .2rem .6rem; cursor: pointer; }
+/* A reason's source, after it. */
+.pl-why span { color: var(--muted); }
+.pl-why { margin: 0; padding-left: 1.1rem; font-size: .88rem; display: flex; flex-direction: column; gap: .4rem; }
 
 /* Connections: every standard by grade and strand, with the links between them. */
 .views { align-self: flex-start; }

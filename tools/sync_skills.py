@@ -47,9 +47,9 @@ NEEDS = {
     "story-lesson": (PAGE, [STANDARDS, "topics", "NOTICE.md", "pack-format.md", "math-engine.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], [STANDARDS, "topics", "graph.json", "NOTICE.md"]),
     "lesson-plan": (["lesson_plan.py", "pack_file.py", "pack_figures", "pack_rules.json", "shared.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "play_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "web", "web/wasm/math_engine.wasm"],
-                    [STANDARDS, "topics", "graph.json", "best-alignment.json", "NOTICE.md", "from-a-standard.md",
+                    [STANDARDS, "topics", "graph.json", "best-alignment.json", "early-learning-prerequisites.json", "NOTICE.md", "from-a-standard.md",
                      "pack-format.md"]),
-    "standards-map": (["build_map.py", "shared.py", "lookup.py", "web/map.js", "web/map.css"], [STANDARDS, "topics", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
+    "standards-map": (["build_map.py", "shared.py", "lookup.py", "web/map.js", "web/map.css"], [STANDARDS, "topics", "best-topics.json", "best-alignment.json", "early-learning-prerequisites.json", "NOTICE.md"]),
 }
 
 

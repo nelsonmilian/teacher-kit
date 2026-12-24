@@ -116,9 +116,11 @@
   function clip(text, n) { return text.length > n ? text.slice(0, n - 1).trim() + "…" : text; }
   function sourceNote() {
     var a = D.alignment || {};
-    return "Links come from " + (a.name || "the framework's guides") + ". " + (a.note || "");
+    return (a.project ? a.name : "Links come from " + (a.name || "the framework's guides")) + ". " + (a.note || "");
   }
 
+  // Who lists the links: the framework's guides, or this project where the framework publishes none.
+  function lister() { return (D.alignment || {}).project ? "this map lists" : "the guides list"; }
   // The standards one and two steps before and after this one.
   function neighbourhood(s) {
     var place = {}, cols = { "-2": [], "-1": [], "0": [s], "1": [], "2": [] };
@@ -139,7 +141,7 @@
     if (!D.links) { return ""; }
     var before = (BEFORE[s] || []).length, after = (AFTER[s] || []).length;
     if (!before && !after) {
-      return '<section class="pathway"><h3>How it connects</h3><p class="none">The guides list no previous or next ' +
+      return '<section class="pathway"><h3>How it connects</h3><p class="none">' + upper(lister()) + ' no previous or next ' +
         D.noun + "s for this standard.</p></section>";
     }
     var n = neighbourhood(s), CAP = 6, W = 780, NW = 136, NH = 46, GAP = 12, TOP = 26;
@@ -162,7 +164,7 @@
       var a = pos[l[0]], b = pos[l[1]];
       if (!a || !b || n.place[l[1]] !== n.place[l[0]] + 1) { return; }
       var x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x - 4, y2 = b.y + NH / 2, mid = (x1 + x2) / 2;
-      edges.push('<path class="pe" d="M' + x1 + " " + y1 + " C" + mid + " " + y1 + " " + mid + " " + y2 + " " + x2 + " " + y2 +
+      edges.push('<path class="pe' + (l[2] === "soft" ? " soft" : "") + '" d="M' + x1 + " " + y1 + " C" + mid + " " + y1 + " " + mid + " " + y2 + " " + x2 + " " + y2 +
         '" marker-end="url(#pw-arrow)"/>');
     });
     var nodes = Object.keys(pos).map(function (std) {
@@ -178,12 +180,20 @@
       '<path d="M0 0 L8 4 L0 8 Z" fill="currentColor"/></marker></defs>' + edges.join("") + parts.join("") + nodes.join("") + "</svg>";
     function list(title, items, side) {
       if (!items.length) { return ""; }
+      // Links that come with a reason give it, and say whether the earlier standard is needed or only helps.
+      if (items[0][3]) {
+        return '<p class="pl"><b>' + title + ':</b></p><ul class="pl-why">' + items.map(function (l) {
+          return '<li><button type="button" class="pl-std" data-std="' + esc(l[side]) + '">' + esc(shortCode(l[side])) + " " + esc(D.standards[l[side]]) +
+            "</button> <b>" + (l[2] === "hard" ? "Needed first." : "Helps.") + "</b> " + esc(l[3]) + " <span>(" + esc(l[4]) + ")</span></li>";
+        }).join("") + "</ul>";
+      }
       return '<p class="pl"><b>' + title + ":</b> " + items.map(function (l) {
         return '<button type="button" class="pl-std" data-std="' + esc(l[side]) + '">' + esc(shortCode(l[side])) + " " + esc(D.standards[l[side]]) + "</button>";
       }).join(" ") + "</p>";
     }
     return '<section class="pathway"><h3>How it connects</h3><figure><div class="pw-scroll">' + svg + "</div>" +
       "<figcaption>Read left to right: each arrow runs from a standard to one that builds on it. Click a standard to open it. " +
+      ((D.alignment || {}).project ? "A solid arrow means needed first; a dashed arrow means it helps. " : "") +
       sourceNote() + "</figcaption></figure>" + list("Builds on", BEFORE[s] || [], 0) + list("Leads to", AFTER[s] || [], 1) + "</section>";
   }
 
@@ -275,7 +285,7 @@
     var cols = 0, firstBand = Infinity;
     Object.keys(D.order).forEach(function (s) {
       cols = Math.max(cols, D.order[s] + 1);
-      if (gradeOf(s).indexOf("-") >= 0) { firstBand = Math.min(firstBand, D.order[s]); }
+      if ((D.spread || []).indexOf(gradeOf(s)) >= 0) { firstBand = Math.min(firstBand, D.order[s]); }
     });
     var W = cols * STEP - CG, cells = {};
     Object.keys(D.standards).forEach(function (s) { var k = strandOf(s) + "|" + column(s); (cells[k] = cells[k] || []).push(s); });
@@ -301,7 +311,7 @@
     bands.forEach(function (b) {
       parts.push('<rect class="gband" x="-6" y="' + b.y + '" width="' + (W + 12) + '" height="' + b.h + '" rx="8" style="--strand:' + strandColor(b.strand) + '"/>' +
         '<text class="glabel" x="2" y="' + (b.y + 14) + '" style="--strand:' + strandColor(b.strand) + '">' + esc(D.strands[b.strand]) + "</text>");
-      if (firstBand < cols) {
+      if (firstBand > 0 && firstBand < cols) {
         parts.push('<text class="glabel" x="' + (firstBand * STEP + 2) + '" y="' + (b.y + 14) + '" style="--strand:' + strandColor(b.strand) + '">' + esc(D.strands[b.strand]) + "</text>");
       }
     });
@@ -309,7 +319,7 @@
       parts.push('<text class="ghead" x="' + (g * STEP + NW / 2) + '" y="26" text-anchor="middle">' + esc(gradeName(D.grades[g])) + "</text>");
     }
     if (firstBand < cols) {
-      var x1 = firstBand * STEP, x2 = W, banded = D.grades.filter(function (key) { return key.indexOf("-") >= 0; })[0];
+      var x1 = firstBand * STEP, x2 = W, banded = D.spread[0];
       parts.push('<text class="ghead" x="' + ((x1 + x2) / 2) + '" y="14" text-anchor="middle">' + esc(chipName(banded)) + ", in the order the links give</text>" +
         '<path class="gbracket" d="M' + x1 + " 30 V24 H" + x2 + ' V30"/>');
     }
@@ -319,7 +329,11 @@
       var on = c && ((up[l[0]] && (up[l[1]] || l[1] === c)) || ((l[0] === c || down[l[0]]) && down[l[1]]));
       var direct = c && (l[0] === c || l[1] === c);
       var xa = a.x + NW, ya = a.y + NH / 2, xb = b.x, yb = b.y + NH / 2, bend = Math.max(28, (xb - xa) / 2);
-      parts.push('<path class="ge ' + (direct ? "on direct" : on ? "on" : "") + '" d="M' + xa + " " + ya + " C" + (xa + bend) + " " + ya + " " + (xb - bend) + " " + yb + " " + xb + " " + yb + '"/>');
+      // A link this project wrote bends under a box that stands between its ends: a line behind the box reads as two links.
+      var under = (D.alignment || {}).project && ya === yb && Object.keys(pos).some(function (s) {
+        return pos[s].y === a.y && pos[s].x > a.x && pos[s].x < b.x;
+      }) ? NH - 6 : 0;
+      parts.push('<path class="ge ' + (l[2] === "soft" ? "soft " : "") + (direct ? "on direct" : on ? "on" : "") + '" d="M' + xa + " " + ya + " C" + (xa + bend) + " " + (ya + under) + " " + (xb - bend) + " " + (yb + under) + " " + xb + " " + yb + '"/>');
     });
     Object.keys(pos).forEach(function (s) {
       var p = pos[s], cls = "gn";
@@ -334,18 +348,19 @@
     parts.push("</svg>");
     var nUp = Object.keys(up).length, nDown = Object.keys(down).length, bar;
     if (c) {
-      var rests = nUp ? "rests on " + plural(nUp, "standard") + spanOf(up) : "is a starting point: the guides list nothing before it";
-      var opens = nDown ? "opens up " + nDown + spanOf(down) : "the guides list nothing after it";
+      var rests = nUp ? "rests on " + plural(nUp, "standard") + spanOf(up) : "is a starting point: " + lister() + " nothing before it";
+      var opens = nDown ? "opens up " + nDown + spanOf(down) : lister() + " nothing after it";
       bar = '<p><b>' + esc(shortCode(c)) + " " + esc(D.standards[c]) + "</b> " + rests + ", and " + opens + ". Its direct links are drawn strongest.</p>" +
         '<button type="button" class="copy" data-std="' + esc(c) + '">Open ' + esc(shortCode(c)) + '</button><button type="button" class="copy plain" data-clear="1">Clear</button>';
     } else {
-      bar = "<p>Choose a standard to light up everything it rests on, back to the first grade, and everything it opens up. Choose it again to open it.</p>";
+      bar = "<p>Choose a standard to light up everything it rests on" + (D.grades.length > 1 ? ", back to the first grade," : "") + " and everything it opens up. Choose it again to open it.</p>";
     }
     var dropped = (D.alignment || {}).dropped || 0;
     $("map-graph").innerHTML = '<div class="chain-bar" data-chain-up="' + nUp + '" data-chain-down="' + nDown + '">' + bar + "</div>" +
       '<figure class="graph"><div class="graph-scroll">' + parts.join("") + "</div><figcaption>Each line runs from a standard to one that builds on it, " +
-      "left to right. " + sourceNote() + " Each grade has a column; a band of grades is spread over columns in the order the links " +
-      "give. " + dropped + " of the links between standards are left out because they ran backward, stayed within one grade, or contradicted another link." +
+      "left to right. " + sourceNote() + ((D.alignment || {}).project ? " A solid line means needed first; a dashed line means it helps. The columns are the order the links give, not ages or weeks."
+        : " Each grade has a column; a band of grades is spread over columns in the order the links " +
+      "give. " + dropped + " of the links between standards are left out because they ran backward, stayed within one grade, or contradicted another link.") +
       "</figcaption></figure>";
     document.documentElement.dataset.mapStandards = String(shown);
   }
@@ -445,7 +460,9 @@
       'Codes link to <a href="' + esc(D.source.url) + '" target="_blank" rel="noopener">' + esc(D.source.document) + "</a>. " +
       (D.text ? "The text beside a code is the catalog's; the official text is the standard."
               : "Its wording is not printed on this page: follow a code's link to read it.") +
-      (a ? " Links between standards come from the lists in " + '<a href="' + esc(a.url || "") + '" target="_blank" rel="noopener">' + esc(a.name || "") +
+      (a && a.project ? " " + esc(sourceNote()) + " Page numbers after a reason are in " + (a.references || []).map(function (r) {
+        return '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.document) + "</a>";
+      }).join(" and ") + "." : a ? " Links between standards come from the lists in " + '<a href="' + esc(a.url || "") + '" target="_blank" rel="noopener">' + esc(a.name || "") +
            "</a>, from " + plural((a.guides || []).length, "guide") + "." : "") +
       (mapped ? ' Lesson ideas come from <a href="https://github.com/withmarbleapp/os-taxonomy" target="_blank" rel="noopener">' +
         "Marble's os-taxonomy</a> (CC BY-SA 4.0), matched to " + mapped + " of the " + D.noun + "s. They were written by AI models and are " +

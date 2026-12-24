@@ -128,6 +128,15 @@ def links(benchmarks, alignment, rank, banded):
     return [[a, b] for a, b in sorted(kept)], order, dropped
 
 
+def _each_alone(clusters, rows, names):
+    """The outline with each standard a card of its own, under its component: the links this project wrote are between
+    single standards, and a card of several would hide most of them. Returns (domains, clusters, rows)."""
+    domains = {code: one["name"] for code, one in clusters.items()}
+    alone = {row["code"]: {"name": names[row["code"]], "band": row["band"], "domain": row["cluster"], "text": "", "url": ""}
+             for row in rows}
+    return domains, alone, [{**row, "domain": row["cluster"], "cluster": row["code"]} for row in rows]
+
+
 def _ideas(benchmarks, mapping):
     """Each benchmark's topics from the mapping, and the topics used, with their first few mistakes."""
     topics, used = _topics(), {}
@@ -176,6 +185,9 @@ def framework(book, mapping=None):
     the framework's practices, and what the kit holds beside its catalog. A framework whose terms keep its wording off a
     page (text_on_pages) has its codes and links on the map and not its words."""
     bands, domains, clusters, rows = lookup.outline(book)
+    prerequisites = lookup.load_prerequisites(book.id, REFERENCE)
+    if prerequisites:
+        domains, clusters, rows = _each_alone(clusters, rows, prerequisites["names"])
     text, link = book.text_on_pages, _Links()
     benchmarks = [{"code": row["code"], "grade": row["band"], "strand": row["domain"], "standard": row["cluster"],
                    "summary": row["text"] if text else "", "link": link(row["url"])} for row in rows]
@@ -217,7 +229,19 @@ def framework(book, mapping=None):
     if alignment:
         place = {code: list(bands).index(one["band"]) for code, one in clusters.items()}
         linked, order, dropped = links(benchmarks, alignment["benchmarks"], place.get, lambda code: "-" in clusters[code]["band"])
-        out.update(links=linked, order=order, alignment={**alignment["source"], "dropped": dropped})
+        out.update(links=linked, order=order, spread=[key for key in bands if "-" in key],
+                   alignment={**alignment["source"], "dropped": dropped})
+    if prerequisites:
+        # One band, so its standards are put in order by the links themselves, as Florida's high school is.
+        listed = {code: {"previous": [], "next": []} for code in clusters}
+        for one in prerequisites["links"]:
+            listed[one["to"]]["previous"].append(one["from"])
+        linked, order, dropped = links(benchmarks, listed, lambda code: 0, lambda code: True)
+        if dropped:
+            raise MapError(f"{dropped} of the prerequisite links of {book.id} contradict another.")
+        said = {(one["from"], one["to"]): one for one in prerequisites["links"]}
+        out.update(links=[[a, b, said[a, b]["strength"], said[a, b]["why"], said[a, b]["basis"]] for a, b in linked], order=order,
+                   spread=list(bands), alignment={**prerequisites["source"], "dropped": 0})
     return out
 
 

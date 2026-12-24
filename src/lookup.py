@@ -17,7 +17,8 @@ one of them, --framework, by its words or the start of a code: Florida's B.E.S.T
 standards for four-year-olds with --grade PK. A standard comes with its access points where its framework has them
 (Florida writes them for students taught on its alternate standards: a code with .AP in it finds those), and a search
 finds the framework's practices too, such as Florida's thinking and reasoning practices (MA.K12.MTR), which a file cites
-beside a standard. links gives the benchmarks Florida's instructional guides list before and after a benchmark.
+beside a standard. links gives the benchmarks Florida's instructional guides list before and after a benchmark, and for one of
+Florida's standards for four-year-olds (V.A.4) the links this project wrote, with a reason for each.
 Ages are the usual ages for the topic: kindergarten is about ages 5 to 6, grade 3 about 8 to 9, grade 8 about 13 to 14.
 """
 from __future__ import annotations
@@ -86,6 +87,57 @@ def links(code, alignment, book):
     return named(lists["previous"]), named(lists["next"])
 
 
+PREREQUISITES = {}
+STRENGTHS = ("hard", "soft")
+
+
+def load_prerequisites(framework, folder=REFERENCE):
+    """The prerequisite links this project wrote for a framework's standards, checked, or None where it has none.
+    Unlike Florida's own lists, which are taken as printed, a slip in these is ours, so it is refused."""
+    name = PREREQUISITES.get(framework)
+    if not name:
+        return None
+    path = Path(folder) / name
+    if not path.is_file():
+        raise CatalogError(f"The kit's prerequisite links for {framework} are missing: {name}. Reinstall the kit.")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    wrong = prerequisite_problems(data, catalog(framework))
+    if wrong:
+        raise CatalogError(f"{name} is not usable: {wrong[0]}")
+    return data
+
+
+def prerequisite_problems(data, book):
+    """What is wrong with a file of prerequisite links: a line for each, none when it is right."""
+    codes = [entry["code"] for entry in book.entries if entry["kind"] == "standard"]
+    wrong = [] if data.get("framework") == book.id else [f"it is for {data.get('framework')}, not {book.id}."]
+    if list(data.get("names", {})) != codes or not all(_text(name) for name in data["names"].values()):
+        wrong.append("names has a short name for each standard, in the catalog's order.")
+    source = data.get("source", {})
+    if source.get("project") is not True or not (_text(source.get("name")) and _text(source.get("note"))) or not data.get("links"):
+        wrong.append("it has links, and a source with project = true and a name and note that say whose they are.")
+    seen, before = set(), {}
+    for link in data.get("links", []):
+        pair = (link.get("from"), link.get("to"))
+        who = f"the link {pair[0]} to {pair[1]}"
+        wrong += [f"{who} names {code}, which is not a standard of {book.id}." for code in pair if code not in codes]
+        if pair[0] == pair[1] or pair in seen:
+            wrong.append(f"{who} is from a standard to itself, or is listed twice.")
+        if link.get("strength") not in STRENGTHS:
+            wrong.append(f"{who} has strength {link.get('strength')!r}: it is one of {', '.join(STRENGTHS)}.")
+        wrong += [f"{who} has no {name}." for name in ("why", "basis") if not _text(link.get(name))]
+        seen.add(pair)
+        before.setdefault(pair[1], set()).add(pair[0])
+    left = {code for pair in seen for code in pair}
+    while left:
+        ready = {code for code in left if not before.get(code, set()) & left}
+        if not ready:
+            wrong.append(f"its links run in a circle among {', '.join(sorted(map(str, left)))}.")
+            break
+        left -= ready
+    return wrong
+
+
 OTHER_STANDARDS = ('A standard from anywhere else goes in a [[standard]] table, with its wording: another state\'s, '
                    'Common Core, a pre-K framework, a school\'s own. The format guide shows one under "Standards".')
 
@@ -122,6 +174,7 @@ def check_standards(standards):
 # accepts or how it works. Whether the work covers the standard is for the audit (tools/standard_audit) to say.
 FLORIDA = "us-fl.best-math-2025"
 EARLY = "us-fl.early-learning-math-2017"
+PREREQUISITES[EARLY] = "early-learning-prerequisites.json"
 # The versions of the content format the kit reads. 2 cites standards in [cite]; 1, which cited Florida's codes in
 # benchmarks and practices, is no longer read.
 FORMAT_VERSIONS = (2,)
@@ -822,6 +875,18 @@ def main(arguments):
             _print_topic(topic)
     elif options.kind == "links":
         code = options.words[0].upper()
+        early = load_prerequisites(EARLY)
+        if code in early["names"]:
+            texts = catalog(EARLY).by_code
+            for heading, mine, other in (("Builds on:", "to", "from"), ("Leads to:", "from", "to")):
+                found = [link for link in early["links"] if link[mine] == code]
+                if found:
+                    print(heading)
+                for link in found:
+                    print(f"  {link[other]}  {texts[link[other]]['text']}")
+                    print(f"      {'Needed first' if link['strength'] == 'hard' else 'Helps'}: {link['why']}")
+            print(f"{early['source']['name']}. {early['source']['note']}")
+            return 0
         before, after = links(code, load_alignment(), catalog(FLORIDA))
         if not before and not after:
             print(f"Florida's guides list no benchmarks before or after {code}.")

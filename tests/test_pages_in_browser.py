@@ -837,6 +837,20 @@ def test_a_crowded_standard_keeps_its_diagram_to_one_step_each_way(server):
     assert "Two steps" not in panel
 
 
+@pytest.mark.sweep
+def test_the_connections_view_draws_the_early_learning_links_and_says_they_are_the_projects(server):
+    _, errors, dom = open_page(f"{server}/standards-map.html#connections/us-fl.early-learning-math-2017/V.A.4")
+    assert errors == [], errors
+    graph = graph_of(dom)
+    assert graph.count("data-gnode=") == 23 and graph.count('class="ge ') == 24 and graph.count('class="ge soft') == 14
+    assert graph.count('class="glabel"') == 6, "each component is named once"
+    assert 'data-chain-up="3"' in graph and 'data-chain-down="8"' in graph
+    assert "not an official Florida alignment" in graph and "the guides list" not in graph
+    _, errors, dom = open_page(f"{server}/standards-map.html#us-fl.early-learning-math-2017/V.A.4")
+    panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
+    assert errors == [] and "Needed first." in panel and "(Guide p. 13 and 17)" in panel and "Helps." in panel and "V.A.4" in panel and "V.A.7" not in panel.split("bench-head")[1]
+
+
 def graph_of(dom):
     return dom.split('id="map-graph"')[1].split('id="map-foot"')[0]
 

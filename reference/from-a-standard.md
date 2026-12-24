@@ -23,7 +23,8 @@ id; the kit checks each code against the catalog and links it to its source on t
   the same id; a practice is cited beside a standard.
 - **Florida's standards for four-year-olds** (`us-fl.early-learning-math-2017`): `lookup.py benchmark WORDS
   --grade PK` prints the 23 Mathematical Thinking standards for age 4 to kindergarten (Florida Division of Early
-  Learning 2017).
+  Learning 2017). `lookup.py links CODE` gives what each builds on, as this project judges it: Florida publishes no
+  links between them.
 - **California, Massachusetts and Texas** (`us-ca.ccssm-2013`, `us-ma.frameworks-math-2017`,
   `us-tx.teks-math-2025`): `lookup.py benchmark WORDS --framework ID --grade N` prints the codes with their wording.
   A page prints California's and Massachusetts' codes and links and not their wording, whose terms are not settled.

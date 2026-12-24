@@ -1,6 +1,6 @@
 ---
 name: standards-map
-description: Show the math standards of every framework the kit has (Florida’s B.E.S.T. and pre-K standards, California’s, Massachusetts’ and Texas’) by grade and domain, each linked to its source, with how Florida’s benchmarks connect across the grades and suggested lesson ideas for them. Use when a teacher asks to browse math standards, see what a standard is in one of those frameworks, or see what a Florida math benchmark builds on or leads to.
+description: Show the math standards of every framework the kit has (Florida’s B.E.S.T. and pre-K standards, California’s, Massachusetts’ and Texas’) by grade and domain, each linked to its source, with how Florida’s benchmarks connect across the grades, how its pre-K standards build on one another (this project’s own links, not Florida’s) and suggested lesson ideas for them. Use when a teacher asks to browse math standards, see what a standard is in one of those frameworks, or see what a Florida math benchmark builds on or leads to.
 license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 

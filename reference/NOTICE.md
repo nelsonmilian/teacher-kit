@@ -66,8 +66,16 @@ of the Florida Department of Education (https://flbt5.floridaearlylearning.com/s
 site listed them on 4 December 2026. A code is the domain, component and number as that site gives them (V.A.1).
 Each one-line description was written for this project in our own words and is under the repository's MIT licence.
 A description is a pointer, not the standard: read the Division's site for the standard and its examples. These
-are not B.E.S.T. benchmarks, and no guide links them to kindergarten's, so the kit only finds them
-(`lookup.py benchmark WORDS --grade PK`) and lets a pack or a plan cite one.
+are not B.E.S.T. benchmarks, and no guide links them to kindergarten's: Florida's kindergarten guide gives "VPK" as
+what comes before each benchmark, and names no standard. The kit finds them (`lookup.py benchmark WORDS --grade PK`)
+and lets a pack or a plan cite one.
+
+`early-learning-prerequisites.json` is a project-authored prerequisite graph for these 23 standards, not an official
+Florida alignment: Florida publishes no links between them. The links, their reasons and the short names were written
+for this project and are under the repository's MIT licence. No early childhood specialist has reviewed them. A
+reason with a page number draws on Frye and others, "Teaching Math to Young Children" (NCEE 2014-4005, 2013,
+https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/early_math_pg_111313.pdf), whose authors say they found no evidence for
+any one order of teaching over another. The other reasons are this project's judgement. None is taken from Marble's topics.
 
 ## Benchmarks matched to topics
 
