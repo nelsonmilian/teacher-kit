@@ -68,9 +68,9 @@ def test_the_frozen_page_to_answer_on_screen_carries_all_of_it():
 
 
 GRADER = re.compile(r"\b(gradeTyped|gradeTypedIn|typedFits|structuredFits|algebraFits)\b")
-# Who reads a typed answer: the Rust/WASM adapter (web/grader.js), the opt-in box in web/onscreen.js, and two audits
-# that ask the box only when it is on (KIT_ANSWER_BOX=1, docs/architecture-tiers.md). web/core.js has no grader.
-GRADER_CALLERS = {"web/grader.js", "web/onscreen.js", "tools/standard_audit/example_report.mjs", "tools/verify_cases.mjs"}
+# Who reads a typed answer: the Rust/WASM adapter (web/grader.js), the opt-in box in web/onscreen.js, and the standards
+# audit that asks the box only when it is on (KIT_ANSWER_BOX=1, docs/architecture-tiers.md). web/core.js has no grader.
+GRADER_CALLERS = {"web/grader.js", "web/onscreen.js", "tools/standard_audit/example_report.mjs"}
 
 
 def test_only_the_frozen_box_its_audits_and_its_tests_read_a_typed_answer():

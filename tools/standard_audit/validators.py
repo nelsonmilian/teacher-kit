@@ -1,4 +1,4 @@
-"""Reusable production validators shared by packs, verification matrix cases, and audit exports.
+"""Reusable production validators shared by packs and audit exports.
 
 No state-specific validator functions, no student-name lists, no DSL substring scans, and
 no code-specific allowlists. All mathematical evaluation stays in Rust; Python inspects

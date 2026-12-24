@@ -6258,4 +6258,7 @@ def test_dsl_registry_matches_rust_builtins_bidirectionally():
     assert core | context_fns | utilities | school | aliases == rust_plain
     assert core | constants | context_objs | context_fns == set(pack_file.CHECK_NAMES)
     assert set(reg["static_methods"]) == rust_static
-    assert set(reg["unindexed_methods"]) <= rust_methods
+    primary_methods = set(reg["methods"])
+    unindexed_methods = set(reg["unindexed_methods"])
+    assert not (primary_methods & unindexed_methods)
+    assert primary_methods | unindexed_methods == rust_methods

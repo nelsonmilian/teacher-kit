@@ -630,7 +630,7 @@ def band(entry):
 
 
 def band_label(key):
-    """Compact band label shared across the map and verification matrix: formats numeric/level ranges like 9-12 as
+    """Compact band label shared across the map and audit: formats numeric/level ranges like 9-12 as
     9–12, preserves hyphenated course names like Pre-Calculus, and labels an empty band as 'Standards'."""
     if not key:
         return "Standards"
@@ -657,7 +657,7 @@ def band_name(key):
 
 
 def outline(book):
-    """A catalog's standards laid out as the map, the verification matrix and the audit read them: (bands, domains,
+    """A catalog's standards laid out as the map and the audit read them: (bands, domains,
     clusters, rows). bands: each level or course a standard is of, {key: name}, levels first in their order, then
     courses as the catalog gives them; a single level before a band of them. domains: {code: name}, the catalog's own codes in its order where it lists them,
     else D1, D2 in the order they come. clusters: {code: {name, band, domain, text, url}}, the catalog's own where it

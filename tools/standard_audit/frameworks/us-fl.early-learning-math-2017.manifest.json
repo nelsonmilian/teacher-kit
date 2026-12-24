@@ -7,8 +7,6 @@
   "attestations": "tools/standard_audit/frameworks/us-fl.early-learning-math-2017.attestations.json",
   "packs_dir": "tests/fixtures/frameworks/fl-early-learning",
   "responses": "tests/fixtures/frameworks/fl-early-learning/responses.tsv",
-  "verification_dir": "tests/verification/fl-early-learning",
-  "applicability_dir": "tests/applicability/fl-early-learning",
   "pack_files": {
     "V.A.1": "V.A.1.toml",
     "V.A.2": "V.A.2.toml",

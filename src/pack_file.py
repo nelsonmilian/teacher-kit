@@ -109,6 +109,25 @@ DSL_ALIASES = {
     "re": "Complex.re", "slope": "Point.slope", "sqrt": "root", "transpose": "Matrix.transpose",
 }
 DSL_STATIC_METHODS = ("asin.all", "acos.all", "atan.all", "Complex.polar", "Complex.root")
+DSL_METHODS = (
+    "above", "abs", "add", "always", "and", "antiderivative", "anyForm", "arg", "as", "at",
+    "atLeast", "atMost", "below", "between", "beyond", "borda", "bottom", "ceil", "chance", "cmp",
+    "coef", "colors", "complexRoots", "condorcet", "conj", "connected", "constant", "contrapositive", "converse", "critical",
+    "cross", "cutoff", "degree", "derivative", "det", "distance", "div", "dividedBy", "domain", "dot",
+    "entry", "eq", "equivalent", "exactly", "except", "factored", "finish", "first", "five", "floor",
+    "frequency", "function", "ge", "gt", "has", "iff", "im", "implies", "improper", "in",
+    "inDegrees", "inflections", "inputs", "integral", "intersect", "inverse", "iqr", "isWhole", "job", "late",
+    "le", "leading", "length", "letter", "letters", "line", "list", "lt", "mad", "majority",
+    "max", "maxima", "mean", "median", "meets", "midpoint", "min", "minima", "minus", "mixed",
+    "mod", "mode", "mul", "multiplicity", "name", "named", "nand", "neg", "nor", "not",
+    "odd", "of", "oneToOne", "or", "out", "outliers", "outputs", "outside", "over", "pairwise",
+    "paths", "placed", "places", "plurality", "points", "pow", "prefer", "q1", "q3", "quotient",
+    "r", "range", "rank", "re", "remainder", "repeated", "roots", "runoff", "sd", "share",
+    "shortest", "sign", "simplest", "slack", "slope", "solutionType", "solvedFor", "sorted", "standard", "start",
+    "sub", "subsets", "sum", "table", "termCount", "times", "to", "top", "total", "transpose",
+    "tree", "turningPoints", "union", "until", "value", "variance", "vertex", "vertexForm", "vertices", "where",
+    "whiskers", "within", "xor",
+)
 # Method spellings registered in builtins.rs outside the primary method list (supported and kept explicit).
 DSL_EXTRA_METHODS = {
     "colCond": "TwoWay", "colMarginal": "TwoWay", "colTotals": "TwoWay",
@@ -2582,6 +2601,7 @@ def schema():
             "public_school_helpers": list(DSL_SCHOOL_HELPERS),
             "aliases": dict(DSL_ALIASES),
             "static_methods": list(DSL_STATIC_METHODS),
+            "methods": list(DSL_METHODS),
             "unindexed_methods": dict(DSL_EXTRA_METHODS),
         },
         "pack_fields": list(PACK_FIELDS),

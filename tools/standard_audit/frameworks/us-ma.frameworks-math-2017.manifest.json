@@ -7,8 +7,6 @@
   "attestations": "tools/standard_audit/frameworks/us-ma.frameworks-math-2017.attestations.json",
   "packs_dir": "tests/fixtures/frameworks/ma",
   "responses": "tests/fixtures/frameworks/ma/responses.tsv",
-  "verification_dir": "tests/verification/ma",
-  "applicability_dir": "tests/applicability/ma",
   "pack_files": {
     "6.SP.B.5.c": "6.SP.B.5.c.toml",
     "7.G.B.6": "7.G.B.6.toml",

@@ -1,7 +1,7 @@
 """Reusable canonical mathematical action registry, AST action derivation, unit dimensionality,
 and explicit Rust-checker-to-Lean-claim tracing.
 
-Shared across packs, verification matrix rows, and audit exports. Never trusts copied labels
+Shared across packs and audit exports. Never trusts copied labels
 between layers — derives mathematical actions directly from live DSL ASTs, executed Rust
 reports (worked.kind, certified), visible figures, and declared units.
 """

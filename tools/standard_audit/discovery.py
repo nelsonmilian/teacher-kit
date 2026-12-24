@@ -1,14 +1,12 @@
 """Data-driven framework discovery, lossless identities, and collision-safe path resolution.
 
-Replaces hardcoded framework registries across audit, matrix, and alignment checks.
+Replaces hardcoded framework registries across audit and alignment checks.
 Any installed catalog in reference/standards/ works by adding data files alone:
   - optional manifest: tools/standard_audit/frameworks/<framework>.manifest.json
   - optional routes:   tools/standard_audit/frameworks/<framework>.routes.tsv
   - optional review:   tools/standard_audit/frameworks/<framework>.review.json
   - optional attestations: tools/standard_audit/frameworks/<framework>.attestations.json
   - optional packs:    tests/fixtures/frameworks/<framework>/
-  - optional matrix:   tests/verification/<framework>/
-  - optional N/A:      tests/applicability/<framework>/
 
 Existing repository layouts (including Florida's legacy files) are expressed as data
 manifests rather than scattered code tables.
@@ -40,8 +38,6 @@ MANIFEST_FIELDS = frozenset({
     "attestations",
     "packs_dir",
     "responses",
-    "verification_dir",
-    "applicability_dir",
     "topics",
     "alignment",
     "pack_files",
@@ -221,8 +217,6 @@ class FrameworkLayout:
     attestations_path: Path
     packs_dir: Path
     responses_path: Path
-    verification_dir: Path
-    applicability_dir: Path
     topics_path: Path | None
     alignment_path: Path | None
     pack_files: dict[str, str] = field(default_factory=dict)
@@ -236,16 +230,6 @@ class FrameworkLayout:
         if code in self.pack_files:
             return safe_rel_path(self.packs_dir, self.pack_files[code], label=f"pack_files[{code}]")
         return self.packs_dir / safe_code_filename(code, ".toml")
-
-    def verification_files(self) -> list[Path]:
-        if not self.verification_dir.is_dir():
-            return []
-        return sorted(self.verification_dir.glob("*.tsv"))
-
-    def applicability_files(self) -> list[Path]:
-        if not self.applicability_dir.is_dir():
-            return []
-        return sorted(self.applicability_dir.glob("*.tsv"))
 
 
 def _check_manifest_directory_collisions(fw_dir: Path) -> None:
@@ -326,16 +310,6 @@ def resolve(
             if "responses" in raw
             else packs_dir / "responses.tsv"
         )
-        verification_dir = (
-            safe_rel_path(base_root, raw["verification_dir"], label="verification_dir")
-            if "verification_dir" in raw
-            else base_root / "tests" / "verification" / framework
-        )
-        applicability_dir = (
-            safe_rel_path(base_root, raw["applicability_dir"], label="applicability_dir")
-            if "applicability_dir" in raw
-            else base_root / "tests" / "applicability" / framework
-        )
         topics_path = safe_rel_path(base_root, raw["topics"], label="topics") if "topics" in raw else None
         alignment_path = safe_rel_path(base_root, raw["alignment"], label="alignment") if "alignment" in raw else None
         pack_files = validate_filename_map(
@@ -357,8 +331,6 @@ def resolve(
             attestations_path=attestations_path,
             packs_dir=packs_dir,
             responses_path=responses_path,
-            verification_dir=verification_dir,
-            applicability_dir=applicability_dir,
             topics_path=topics_path,
             alignment_path=alignment_path,
             pack_files=pack_files,
@@ -379,8 +351,6 @@ def resolve(
         attestations_path=fw_dir / f"{framework}.attestations.json",
         packs_dir=packs_dir,
         responses_path=packs_dir / "responses.tsv",
-        verification_dir=base_root / "tests" / "verification" / framework,
-        applicability_dir=base_root / "tests" / "applicability" / framework,
         topics_path=None,
         alignment_path=None,
     )

@@ -7,8 +7,6 @@
   "attestations": "tools/standard_audit/frameworks/us-tx.teks-math-2025.attestations.json",
   "packs_dir": "tests/fixtures/frameworks/tx",
   "responses": "tests/fixtures/frameworks/tx/responses.tsv",
-  "verification_dir": "tests/verification/tx",
-  "applicability_dir": "tests/applicability/tx",
   "pack_files": {
     "§111.26(b)(1)(A)": "tx_111_26_b_1_A.toml",
     "§111.26(b)(12)(C)": "tx_111_26_b_12_C.toml",

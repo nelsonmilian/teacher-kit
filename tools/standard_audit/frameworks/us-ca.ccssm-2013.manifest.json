@@ -7,8 +7,6 @@
   "attestations": "tools/standard_audit/frameworks/us-ca.ccssm-2013.attestations.json",
   "packs_dir": "tests/fixtures/frameworks/ca",
   "responses": "tests/fixtures/frameworks/ca/responses.tsv",
-  "verification_dir": "tests/verification/ca",
-  "applicability_dir": "tests/applicability/ca",
   "pack_files": {
     "6.SP.5.c": "6.SP.5.c.toml",
     "7.G.4": "7.G.4.toml",

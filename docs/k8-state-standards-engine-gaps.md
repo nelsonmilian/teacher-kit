@@ -3,7 +3,7 @@
 Status: active — engine primitives, additive Lean proofs, data-driven
 framework-neutral standards evidence infrastructure (discovery manifests,
 versioned task contracts, dual task+requirement bound attestations with
-`ATTESTATION_SCHEMA_VERSION=2`, shared structured matrix semantics
+`ATTESTATION_SCHEMA_VERSION=2`, shared structured task semantics
 `semantics.py`, uniform fail-closed AST/action/form production validators with
 zero Florida exemption, separated `static_proofs` vs `exercised_proofs`, and
 `graded` derived strictly from recorded positive and negative response checks),
@@ -48,7 +48,7 @@ Catalogs installed in `reference/standards/` (verified directly against
 | `us-ma.frameworks-math-2017` | `2017` | `false` | 823 citable (815 standards: 13 Pre-K + 330 K-8 + 472 HS course; 8 practices `MP.1`–`MP.8`) | 815 | 23 routed (19 supported); 10 reviewed/demonstrated (`automated_reviewed=10`, `human_reviewed=0`; 37/37 curated automated findings, 0 missing) |
 | `us-tx.teks-math-2025` | `2025` | `true` | 1,096 citable (949 standards: 386 K-8 core + 177 2025 MS Adv Math + 386 HS; 147 practices: 84 K-8 incl. 62 PFL entries across K-8/money management + 63 HS) | 949 | 27 routed (22 supported); 18 reviewed/demonstrated (`automated_reviewed=18`, `human_reviewed=0`; 78/78 curated automated findings, 0 missing) |
 
-Note: Representative reviewed packs and matrix cases verify engine paths and
+Note: Representative reviewed packs verify engine paths and
 evidence plumbing, NOT full-catalog completion. Unreviewed standards stay
 explicitly classified as `unreviewed`, planning-only records earn zero
 demonstrated/executed/graded/proof-linked credit, and quarantined records earn
@@ -98,9 +98,9 @@ or `provenance`). Single-action tasks accept `finding` as one object (or a
 1-element list); multi-action tasks require `finding` to be a list with
 exactly one matching finding per mapped action (all-or-nothing: duplicates,
 missing slots, and unmapped actions stay `pending` with a concise reason in
-`attestation_detail`/`pending_reasons`). Unmapped open matrix rows fail closed to
+`attestation_detail`/`pending_reasons`). Unmapped open tasks fail closed to
 `pending` with reason `"no mapped actions to bind finding"`;
-semantics-mapped matrix rows bind to `semantics.action`. Quote-matching limits: checks match
+semantics-mapped tasks bind to `semantics.action`. Quote-matching limits: checks match
 whitespace/case-normalized pack text with `{given.*}` substituted; they do not
 prove human judgment or match rendered `{kept.*}` values or typeset Unicode
 math (such as `n²` for `\(n^2\)`). `human_reviewed` additionally requires
@@ -134,8 +134,7 @@ detection (A2).
 The standards audit pipeline is now data-driven and framework-neutral:
 
 - **Data-driven discovery (`tools/standard_audit/discovery.py` + `tools/standard_audit/frameworks/*.manifest.json`):**
-  Resolves routes, review JSON, attestations, packs, verification matrices, and
-  applicability files purely from manifests and catalog IDs (including
+  Resolves routes, review JSON, attestations, and packs purely from manifests and catalog IDs (including
   collision-safe path resolution and `KIT_DATA_ROOT` isolation). Florida's legacy
   layout is expressed via `us-fl.best-math-2025.manifest.json`, and
   `us-fl.early-learning-math-2017` now carries a manifest, routes, and 23
@@ -155,7 +154,7 @@ The standards audit pipeline is now data-driven and framework-neutral:
   `rubric_defined` never counts as completed human review;
   `evidence_kind="quarantined"` is fail-closed and cannot bind capabilities or
   claim demonstrated/reviewed credit.
-- **Shared structured matrix semantics & reusable production validators (`semantics.py`, `dsl_ast.py`, `actions.py`, `validators.py`):**
+- **Shared structured task semantics & reusable production validators (`semantics.py`, `dsl_ast.py`, `actions.py`, `validators.py`):**
   - `tools/standard_audit/semantics.py` connects the student-visible prompt
     (across `en`, `es`, `fr` with arbitrary names/numbers/codes), literal
     operands, live DSL AST (accepting canonical helpers and mathematically
@@ -175,7 +174,7 @@ The standards audit pipeline is now data-driven and framework-neutral:
     (catalog headers, dead/disguised unused computations, prompt↔operand
     grounding, task form structure identically enforced for every framework
     with zero Florida exemption, units, geometry, and attestations) across
-    packs, matrix rows, and exports.
+    packs and exports.
 - **Separated `static_proofs` vs `exercised_proofs` & recorded `graded`:**
   `capabilities.py` attaches `static_proofs` (Lean claims implied by a row's
   static capability dependencies), while `examples.py` and `standards.py`
@@ -257,7 +256,7 @@ The standards audit pipeline is now data-driven and framework-neutral:
 | K8-06 | High | Grade-8 advanced algebra and generated lessons | TX (2025 courses); part of CA/MA | Partial: TX 2025 `§111.31(d)` routes & representative packs verified, `isolate`/`power_roots` lessons verified citation-neutral; new generated-lesson templates & `nonlinear`/`transform.function`/`compose`/`.r()` proofs open |
 | K8-07 | Medium | Practices, process standards, and Pre-K rubric path | CA, MA, TX | Partial: audited `rubric_only` evidence path enforced fail-closed (`linked=[]`, `examples={}`, observable `look_for`) with CA/MA/TX practice, Pre-K, and qualitative packs; remaining entries await review |
 | K8-08 | Medium | Two-way tables, scatter plots, correlation, compound events | CA, MA, TX | Partial: `TwoWay` helper + proved `check_two_way_cell` & degenerate guards, scatter `plane` + `Data.line()`/`.r()`, and compound-event packs landed; `.r()` & general sample-space proofs open |
-| K8-09 | Blocker for coverage claims | CA/MA/TX routes and reviewed evidence | CA, MA, TX | Partial: framework-neutral evidence, matrix, map, and export pipeline landed & tested (FL baseline preserved); full per-standard CA/MA/TX catalog review remains open |
+| K8-09 | Blocker for coverage claims | CA/MA/TX routes and reviewed evidence | CA, MA, TX | Partial: framework-neutral evidence, map, and export pipeline landed & tested (FL baseline preserved); full per-standard CA/MA/TX catalog review remains open |
 | K8-10 | Medium | Unproved K-8-relevant capabilities | TX, CA, MA | Partial: `finance` promoted to runtime-enforced (**64/64 proved capabilities live**, 0 standalone-only; 152 Lean claims / 48 controls); 20 unproved capabilities remain explicitly unproved |
 
 ### K8-01. Standards citations, grades, labels, and generated lessons
