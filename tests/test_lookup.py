@@ -126,14 +126,36 @@ def test_florida_links_match_both_directions_of_best_alignment():
         before_codes, after_codes = codes(before), codes(after)
         assert len(before_codes) == len(set(before_codes)), code
         assert len(after_codes) == len(set(after_codes)), code
-        expected_before = set(alignment.get(code, {}).get("previous", [])) | {
-            other for other, lists in alignment.items() if code in lists["next"]
+        expected_before = {
+            other for other in (
+                set(alignment.get(code, {}).get("previous", []))
+                | {other for other, lists in alignment.items() if code in lists["next"]}
+            )
+            if not lookup._runs_backward(other, code, FLORIDA)
         }
-        expected_after = set(alignment.get(code, {}).get("next", [])) | {
-            other for other, lists in alignment.items() if code in lists["previous"]
+        expected_after = {
+            other for other in (
+                set(alignment.get(code, {}).get("next", []))
+                | {other for other, lists in alignment.items() if code in lists["previous"]}
+            )
+            if not lookup._runs_backward(code, other, FLORIDA)
         }
         assert set(before_codes) == expected_before, code
         assert set(after_codes) == expected_after, code
+    # Florida's geometry guide lists MA.7.AR.2.2 under MA.912.GR.2.5's next; lookup drops it to match the map.
+    assert "MA.7.AR.2.2" in alignment["MA.912.GR.2.5"]["next"]
+    assert "MA.912.GR.2.5" not in codes(lookup.links("MA.7.AR.2.2", alignment, FLORIDA)[0])
+    assert "MA.7.AR.2.2" not in codes(lookup.links("MA.912.GR.2.5", alignment, FLORIDA)[1])
+    g7_text = subprocess.run([sys.executable, str(SCRIPT), "links", "MA.7.AR.2.2"], capture_output=True, text=True, check=True).stdout
+    assert "MA.912.GR.2.5" not in g7_text
+    g7_json = json.loads(subprocess.run([sys.executable, str(SCRIPT), "links", "MA.7.AR.2.2", "--json"],
+                                        capture_output=True, text=True, check=True).stdout)
+    assert "MA.912.GR.2.5" not in [item["code"] for item in g7_json["before"]]
+    hs_text = subprocess.run([sys.executable, str(SCRIPT), "links", "MA.912.GR.2.5"], capture_output=True, text=True, check=True).stdout
+    assert "MA.7.AR.2.2" not in hs_text
+    hs_json = json.loads(subprocess.run([sys.executable, str(SCRIPT), "links", "MA.912.GR.2.5", "--json"],
+                                        capture_output=True, text=True, check=True).stdout)
+    assert "MA.7.AR.2.2" not in [item["code"] for item in hs_json["after"]]
     before, after = lookup.links("MA.6.NSO.3.5", alignment, FLORIDA)
     assert codes(before) == ["MA.4.FR.1.2"]
     assert codes(after) == ["MA.7.DP.2.2", "MA.7.DP.2.3", "MA.7.DP.2.4", "MA.7.NSO.1.2"]
@@ -189,17 +211,22 @@ def test_json_output_for_all_commands_and_error_cases():
         done = subprocess.run([sys.executable, str(SCRIPT), *args, "--json"], capture_output=True, text=True)
         assert done.returncode == 0, done.stdout + done.stderr
         assert done.stderr == ""
-        return json.loads(done.stdout)
+        data = json.loads(done.stdout)
+        assert data["json_version"] == lookup.JSON_VERSION == 1
+        return data
 
     fw = run_json("frameworks")
-    assert fw["command"] == "frameworks"
+    assert fw["command"] == "frameworks" and fw["pack_format_version"] == lookup.FORMAT_VERSION
+    assert "format_version" not in fw
     assert [row["id"] for row in fw["frameworks"]] == lookup.installed()
     for row in fw["frameworks"]:
         assert {"id", "name", "short_name", "jurisdiction", "edition", "text_on_pages", "counts", "has_links", "source"} <= set(row)
         assert row["has_links"] is (row["id"] in (lookup.FLORIDA, lookup.EARLY))
 
     bm = run_json("benchmark", "ratio", "--grade", "6")
-    assert bm["command"] == "benchmark" and bm["framework"] == lookup.FLORIDA and bm["grade"] == "6"
+    assert bm["command"] == "benchmark" and bm["pack_format_version"] == lookup.FORMAT_VERSION
+    assert "format_version" not in bm
+    assert bm["framework"] == lookup.FLORIDA and bm["framework_name"] and bm["grade"] == "6"
     assert bm["text_on_pages"] is True and bm["matches"] and "MA.6.AR.3.2" in [m["code"] for m in bm["matches"]]
     assert {"code", "kind", "text", "link", "where", "access_points"} <= set(bm["matches"][0])
 
@@ -215,7 +242,18 @@ def test_json_output_for_all_commands_and_error_cases():
 
     tp = run_json("topic", "ratio", "problems")
     assert tp["command"] == "topic" and tp["topics"]
+    manifest = json.loads((lookup.REFERENCE / "data.json").read_text(encoding="utf-8"))
+    topics_entry = next(one for one in manifest["datasets"] if one["id"] == "topics")
+    assert tp["source"]["name"] == "Marble os-taxonomy" and tp["source"]["url"] == topics_entry["source"]["url"]
+    assert tp["source"]["edition"] == topics_entry["edition"] and tp["source"]["note"]
+    assert tp["licence"] == topics_entry["licence"] and tp["licence"]["share_alike"] is True
+    assert tp["licence"]["credit"] == "Marble os-taxonomy"
+    assert {"https://opendatacommons.org/licenses/odbl/1-0/", "https://creativecommons.org/licenses/by-sa/4.0/"} <= set(tp["licence"]["urls"])
     assert {"id", "name", "domain", "ages", "description", "evidence", "needs", "mistakes"} <= set(tp["topics"][0])
+
+    data_md = (lookup.REFERENCE / "DATA.md").read_text(encoding="utf-8")
+    for token in ("--json", "json_version", "`frameworks`", "`benchmark`", "`topic`", "`links`"):
+        assert token in data_md, token
 
     fl_mixed = run_json("links", "MA.6.AR.3.2")
     assert fl_mixed["command"] == "links" and fl_mixed["has_links"] is True and fl_mixed["framework"] == lookup.FLORIDA

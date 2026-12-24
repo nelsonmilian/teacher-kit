@@ -85,19 +85,67 @@ def load_alignment(folder=REFERENCE):
     return _alignment_file(folder).get("benchmarks", {})
 
 
+def _grade_bounds(code, book):
+    entry = book.by_code.get(code)
+    levels = entry.get("levels") if entry else None
+    if not levels:
+        return None
+    ranks = [_level_rank(level) for level in levels]
+    return (min(ranks), max(ranks)) if all(rank < 99 for rank in ranks) else None
+
+
+def _runs_backward(before_code, after_code, book):
+    """True when before_code is strictly higher in grade than after_code (a guide error the map also drops)."""
+    before_bounds = _grade_bounds(before_code, book)
+    after_bounds = _grade_bounds(after_code, book)
+    return bool(before_bounds and after_bounds and before_bounds[0] > after_bounds[1])
+
+
 def _split_links(code, alignment, book):
     """Split a benchmark's links into those listed by its own guide and those listed only by the other benchmark's
-    guide: (own_before, other_before, own_after, other_after), each a list of catalog entries."""
+    guide: (own_before, other_before, own_after, other_after), each a list of catalog entries. Links that run backward
+    in grade (as Florida's geometry guide does for MA.912.GR.2.5 -> MA.7.AR.2.2) are dropped, matching the map."""
     lists = alignment.get(code, {"previous": [], "next": []})
-    own_before_codes = list(dict.fromkeys(lists["previous"]))
-    own_after_codes = list(dict.fromkeys(lists["next"]))
+    own_before_codes = [other for other in dict.fromkeys(lists["previous"]) if not _runs_backward(other, code, book)]
+    own_after_codes = [other for other in dict.fromkeys(lists["next"]) if not _runs_backward(code, other, book)]
     own_before_set, own_after_set = set(own_before_codes), set(own_after_codes)
     other_before_codes = sorted(other for other, other_lists in alignment.items()
-                                if code in other_lists["next"] and other not in own_before_set)
+                                if code in other_lists["next"] and other not in own_before_set
+                                and not _runs_backward(other, code, book))
     other_after_codes = sorted(other for other, other_lists in alignment.items()
-                               if code in other_lists["previous"] and other not in own_after_set)
+                               if code in other_lists["previous"] and other not in own_after_set
+                               and not _runs_backward(code, other, book))
     named = lambda codes: [book.by_code.get(c, {"code": c, "text": ""}) for c in codes]
     return named(own_before_codes), named(other_before_codes), named(own_after_codes), named(other_after_codes)
+
+
+def _topic_attribution(folder=REFERENCE):
+    """Source and licence metadata for Marble topics, read from reference/data.json when present."""
+    note = "AI-written and not empirically validated: suggestions for a teacher to weigh, never a verdict on a child."
+    manifest = Path(folder) / "data.json"
+    if manifest.is_file():
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        entry = next((one for one in data.get("datasets", []) if one.get("id") == "topics"), None)
+        if entry:
+            source = {**entry["source"], **({"edition": entry["edition"]} if entry.get("edition") else {}), "note": note}
+            return source, entry["licence"]
+    return (
+        {
+            "name": "Marble os-taxonomy",
+            "url": "https://github.com/withmarbleapp/os-taxonomy",
+            "note": note,
+        },
+        {
+            "name": "ODbL 1.0 (topics and links) and CC BY-SA 4.0 (text)",
+            "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+            "urls": [
+                "https://opendatacommons.org/licenses/odbl/1-0/",
+                "https://creativecommons.org/licenses/by-sa/4.0/",
+            ],
+            "share_alike": True,
+            "credit": "Marble os-taxonomy",
+        },
+    )
 
 
 def links(code, alignment, book):
@@ -199,6 +247,8 @@ PREREQUISITES[EARLY] = "early-learning-prerequisites.json"
 # benchmarks and practices, is no longer read.
 FORMAT_VERSIONS = (2,)
 FORMAT_VERSION = FORMAT_VERSIONS[-1]
+# Version of lookup.py --json output shapes, distinct from FORMAT_VERSION for pack/plan TOML files.
+JSON_VERSION = 1
 # The fields format version 1 cited Florida's codes in, each refused by name: [cite] says what they said.
 LEGACY_FIELDS = ("benchmarks", "practices")
 CATALOG_VERSION = 1
@@ -828,7 +878,7 @@ def _frameworks_data():
             "has_links": framework == FLORIDA or framework in PREREQUISITES,
             "source": {"document": book.data["source"]["document"], "url": book.data["source"]["url"]},
         })
-    return {"command": "frameworks", "format_version": FORMAT_VERSION, "frameworks": rows}
+    return {"json_version": JSON_VERSION, "command": "frameworks", "pack_format_version": FORMAT_VERSION, "frameworks": rows}
 
 
 def _print_frameworks():
@@ -892,7 +942,9 @@ def _catalog_data(query, framework, grade, limit):
                 item[field] = entry[field]
         practice_items.append(item)
     return {
+        "json_version": JSON_VERSION,
         "command": "benchmark",
+        "pack_format_version": FORMAT_VERSION,
         "query": query,
         "framework": framework,
         "framework_name": book.name,
@@ -988,6 +1040,7 @@ def _links_command(raw_code, framework, as_json):
         texts = book.by_code
         if as_json:
             payload = {
+                "json_version": JSON_VERSION,
                 "command": "links",
                 "code": code,
                 "framework": book.id,
@@ -1031,6 +1084,7 @@ def _links_command(raw_code, framework, as_json):
                 "listed_by": who,
             }
             payload = {
+                "json_version": JSON_VERSION,
                 "command": "links",
                 "code": code,
                 "framework": book.id,
@@ -1065,6 +1119,7 @@ def _links_command(raw_code, framework, as_json):
         book, entry = matches[0]
         message = f"The kit has no links between standards for {book.id} ({book.name}). Links are available for {' and '.join(linked_frameworks)}."
         payload = {
+            "json_version": JSON_VERSION,
             "command": "links",
             "code": entry["code"],
             "framework": book.id,
@@ -1080,6 +1135,7 @@ def _links_command(raw_code, framework, as_json):
         code = matches[0][1]["code"]
         message = f"{code} is in {' and '.join(ids)}; the kit has no links between standards for those frameworks. Links are available for {' and '.join(linked_frameworks)}."
         payload = {
+            "json_version": JSON_VERSION,
             "command": "links",
             "code": code,
             "framework": None,
@@ -1119,7 +1175,10 @@ def main(arguments):
     if options.kind == "topic":
         found = find_topics(query, load_topics(), options.limit or 3)
         if options.as_json:
-            print(json.dumps({"command": "topic", "query": query, "topics": found}, indent=2, ensure_ascii=False))
+            source, licence = _topic_attribution()
+            payload = {"json_version": JSON_VERSION, "command": "topic", "query": query, "source": source,
+                       "licence": licence, "topics": found}
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
             return 0
         for topic in found:
             _print_topic(topic)

@@ -43,8 +43,9 @@ the first item.
 ## Links between standards
 
 - **`alignment`** (Florida, kindergarten to high school): `previous` and `next` do not mirror each other. To find what a
-  benchmark builds on, take its own `previous` and every benchmark that has it in `next`. A benchmark that is not listed
-  has no list in the guides, which is not the same as building on nothing.
+  benchmark builds on, take its own `previous` and every benchmark that has it in `next`, and drop any link that runs
+  backward in grade (a higher grade leading to a lower one, as Florida's geometry guide does for `MA.912.GR.2.5` to
+  `MA.7.AR.2.2`). A benchmark that is not listed has no list in the guides, which is not the same as building on nothing.
 - **`prerequisites:us-fl.early-learning-math-2017`** (Florida, age 4): `from` comes before `to`. `hard` is needed first,
   `soft` helps. Show `source.name` or `source.note` with them: Florida publishes no such links, and these are this
   project's.
@@ -58,6 +59,20 @@ A dataset's `id`, and the meaning of its fields, stay the same within a `version
 version, so ignore one you do not know. The schemas list every field and are updated with the data: validate against the
 schema shipped beside it, not a saved copy. Removing or renaming a field, or changing what it means, raises `version`.
 The data itself, such as a corrected link or a new framework, changes with any release of the kit.
+
+## Querying with `lookup.py --json`
+
+Apps should read `data.json` and the files directly. Clients that run `scripts/lookup.py` for single questions can pass
+`--json` to get structured JSON on stdout (errors print plain text to stderr and exit non-zero). Every response carries
+`json_version` (`1`, distinct from `pack_format_version` for pack/plan TOML files; new fields may be added within a
+version) and `command`:
+
+| Command | Top-level fields |
+| --- | --- |
+| `frameworks` | `json_version`, `command`, `pack_format_version`, `frameworks[]` (`id`, `name`, `short_name`, `jurisdiction`, `edition`, `text_on_pages`, `counts`, `has_links`, `source`) |
+| `benchmark` | `json_version`, `command`, `pack_format_version`, `query`, `framework`, `framework_name`, `grade`, `text_on_pages`, `source`, `matches[]` (`code`, `kind`, `text`, `link`, `where`, optional `levels`/`course`/`domain`/`cluster`, `access_points[]`, optional `parent`/`parent_text`), `practices[]` |
+| `topic` | `json_version`, `command`, `query`, `source` (`name`, `url`, `edition`, `note`), `licence` (`name`, `url`, `urls`, `share_alike`, `credit`), `topics[]` (raw records from `topics`) |
+| `links` | `json_version`, `command`, `code`, `framework`, `framework_name`, `has_links`, `before[]`, `after[]`. Florida B.E.S.T. adds `source` (and `parent` for access points), with `listed_by` (`"own"` or `"other"`) on each link. Pre-K adds `source`, with `strength`, `why`, and `basis` on each link. Frameworks without links set `has_links: false` and add `frameworks[]` and `message`. |
 
 ## A program that reads it
 
