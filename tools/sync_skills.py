@@ -49,7 +49,7 @@ NEEDS = {
     "lesson-plan": (["lesson_plan.py", "pack_file.py", "pack_figures", "pack_rules.json", "shared.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "play_rules.json", "math_engine.mjs", "math_engine_wasm.mjs", "web", "web/wasm/math_engine.wasm"],
                     [STANDARDS, "topics", "graph.json", "best-alignment.json", "early-learning-prerequisites.json", "NOTICE.md", "from-a-standard.md",
                      "pack-format.md"]),
-    "standards-map": (["build_map.py", "shared.py", "lookup.py", "web/map.js", "web/map.css"], ["data.json", "DATA.md", "schemas", STANDARDS, "topics", "graph.json", "best-topics.json", "best-alignment.json", "early-learning-prerequisites.json", "NOTICE.md"]),
+    "standards-map": (["shared.py", "lookup.py"], ["data.json", "DATA.md", "schemas", STANDARDS, "topics", "graph.json", "best-topics.json", "best-alignment.json", "early-learning-prerequisites.json", "NOTICE.md"]),
 }
 
 
@@ -59,7 +59,7 @@ def script_files(name):
         yield ROOT / name, KIT / "scripts" / name
     elif name == "web":
         for file in sorted((ROOT / "web").rglob("*")):
-            # The map's own script and styles come in by name, for the standards-map skill; web/wasm, by name too.
+            # The map's own script and styles stay in the repository (not bundled); web/wasm comes in by name.
             inside = file.relative_to(ROOT / "web").parts
             if file.is_file() and "test" not in inside and "wasm" not in inside and not file.name.startswith("map."):
                 yield file, KIT / "scripts" / "web" / file.relative_to(ROOT / "web")

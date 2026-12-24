@@ -34,7 +34,6 @@ Related documents:
 - `docs/architecture-tiers.md` — Tier 1/2/3 ownership and WASM boundaries
 - `reference/standards/README.md` — the state catalogs and their counts
 - `docs/math-capabilities.md` — proof map and capability counts
-- `docs/math-delegation/k8-pack-gaps.md` — Florida K-8 evidence, including reader-judged cases
 
 ## Scope
 

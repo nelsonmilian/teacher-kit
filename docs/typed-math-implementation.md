@@ -1,6 +1,6 @@
 # Teacher Kit | One checked computation for answers and worked steps
 
-Implementation brief, 2026-12-20. This resolves the open choices in [Gemini's audit](plans/cas-simplification-plan.md) and [the step pilot](plans/verified-steps-plan.md). The current working tree is the baseline. Keep the project-owned CAS, its exact arithmetic and its formal proof boundaries.
+Implementation brief, 2026-12-20. This resolves the open choices from the CAS simplification audit and verified-steps pilot. The current working tree is the baseline. Keep the project-owned CAS, its exact arithmetic and its formal proof boundaries.
 
 ## The design in one screen
 
@@ -18,7 +18,7 @@ An author's variable name is a convenience. A checked step gets its meaning from
 
 ## 0. Close the known verification gaps first
 
-Start in `rust/crates/math-engine-schema/src/verify.rs`. Turn the isolated cases in [the audit](plans/cas-simplification-plan.md#4-phase-0-mandatory-prerequisite-fixes-all-4-reproduced-in-isolation) into small, permanent regression cases. Run them against the old behavior before changing it.
+Start in `rust/crates/math-engine-schema/src/verify.rs`. Turn the isolated cases from the Phase 0 prerequisite audit into small, permanent regression cases. Run them against the old behavior before changing it.
 
 - Restrict version and part overrides to the existing authored fields. Reject altered IDs or checks, malformed arrays, missing or surplus parts and unknown fields. Keep internal template metadata separate from authored fields. A version changing the ID must never hide a wrong answer. Check expected result identities and multiplicities, including multipart items, and propagate failures even if a result is unexpected.
 - Expand versions consistently for validation and evaluation. When only givens change, refill inherited picture templates before validation. For dice [2,4] changing to [3,5], version B must compute 8. Reject a face of 7. Never guess a template from a previously filled number. Preserve actual picture-read evidence and remove internal metadata from student output.

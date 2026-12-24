@@ -1,6 +1,6 @@
 """Phase 5 acceptance tests for K-8 capabilities across CA, MA, and TX.
 
-Covers all seven capability areas in docs/plans/overnight-five-phase-plan.md:
+Covers all seven K-8 capability areas:
   1. K8-03 statistics (MAD, exclusive/inclusive quartiles, ties, pack-level setting, proofs)
   2. K8-04 sampling & simulation (explicit seed, bounded draws, native/WASM parity, invalid inputs)
   3. K8-05 curved measures (exact pi, radius/diameter & SA/volume traps, solid SVG labels, proofs)

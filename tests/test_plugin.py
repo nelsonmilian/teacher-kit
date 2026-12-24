@@ -187,12 +187,18 @@ def test_every_skill_that_writes_checks_names_the_skill_that_teaches_the_math_en
     assert "The `math-engine` skill teaches this language in full" in (ROOT / "reference" / "pack-format.md").read_text(encoding="utf-8")
 
 
-def test_the_plugins_copy_builds_the_map(tmp_path):
-    script = PLUGIN / "scripts" / "build_map.py"
-    out = tmp_path / "map.html"
-    done = subprocess.run([sys.executable, str(script), "--out", str(out)], capture_output=True, text=True)
-    assert done.returncode == 0, done.stdout + done.stderr
-    assert 'id="map-data"' in out.read_text(encoding="utf-8")
+def test_the_plugin_ships_standards_data_without_the_html_map_builder():
+    scripts = PLUGIN / "scripts"
+    assert not (scripts / "build_map.py").exists()
+    assert not (scripts / "web" / "map.js").exists()
+    assert not (scripts / "web" / "map.css").exists()
+    assert (PLUGIN / "reference" / "data.json").is_file()
+    assert (PLUGIN / "reference" / "DATA.md").is_file()
+    assert (scripts / "lookup.py").is_file()
+    frameworks = subprocess.run([sys.executable, str(scripts / "lookup.py"), "frameworks"], capture_output=True, text=True)
+    assert frameworks.returncode == 0 and "us-fl.early-learning-math-2017" in frameworks.stdout, frameworks.stdout + frameworks.stderr
+    links = subprocess.run([sys.executable, str(scripts / "lookup.py"), "links", "V.A.4"], capture_output=True, text=True)
+    assert links.returncode == 0 and "V.A.3" in links.stdout and "not an official Florida alignment" in links.stdout, links.stdout + links.stderr
 
 
 def test_the_plugin_carries_the_mit_licence_that_the_repository_has():

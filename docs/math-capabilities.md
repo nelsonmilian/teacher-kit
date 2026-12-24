@@ -2,7 +2,7 @@
 
 **Start with the mathematics the problem actually needs.** A two-step equation and a two-step inequality can use the same affine solver. A negative scale reverses an inequality, and a graph must show the correct open or closed endpoint. The [Florida benchmarks](https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf#page=94) determine which of those outputs the student must supply.
 
-[Open the local map](../dist/standard-audit/capabilities.html) · [Commands](../tools/standard_audit/README.md) · [See the Rust proof boundaries](../tools/standard_audit/rust_proof/README.md)
+Local map (`dist/standard-audit/capabilities.html`) · [Commands](../tools/standard_audit/README.md) · [See the Rust proof boundaries](../tools/standard_audit/rust_proof/README.md)
 
 ## Look up existing work
 
@@ -16,7 +16,7 @@ python3 tools/standard_audit/standards.py --order
 python3 tools/standard_audit/standards.py --export dist/proof-map
 ```
 
-`--order` ranks the unproved capabilities by how many benchmarks each next proof would complete. [The plan by capability](math-delegation/by-capability.md) uses it. Open `dist/proof-map/capabilities.html`. Compare grades, filter by a capability and expand a benchmark for its source page. The CSVs give both directions of the map. Without a saved proof record the display identifies proposed work and source links only.
+`--order` ranks the unproved capabilities by how many benchmarks each next proof would complete. Open `dist/proof-map/capabilities.html`. Compare grades, filter by a capability and expand a benchmark for its source page. The CSVs give both directions of the map. Without a saved proof record the display identifies proposed work and source links only.
 
 | What the map records | What it establishes |
 |---|---|
@@ -26,7 +26,7 @@ python3 tools/standard_audit/standards.py --export dist/proof-map
 
 Never add these counts together. Across the five grade 7 and 8 linear and roots benchmarks (now ordinary worksheet packs using `isolate` and `power_roots` solver certificates), 91 references reduce to **31 distinct claims**. Four use `linear.solve`. Two also use `linear.ray`. The fifth uses the power solver. Grade 7 allows symbols **or** a graph for its one-step inequalities. Grade 8 requires symbols **and** a graph for its two-step inequalities.
 
-All 298 K–8 benchmarks have reviewed examples in worksheet packs: 277 link proved claims and 21 rest on a reader (zero legacy generated lessons). Across the 277 pack-linked K–8 benchmarks (including the five migrated linear and roots packs, which add 22 problems: 18 checked by code and 4 judged by a teacher), the 272 earlier packs held 1,401 problems (1,061 checked, 340 reader-judged) across 46 capabilities, with 1,874 references reducing to **98 distinct claims**; the five migrated packs add `linear.solve` (4), `linear.ray` (2), `linear.balance` (1) and `roots.solve` (1). Each pack has 3 to 10 problems. Every check passed a proved checker or solver certificate of a bound capability in the shipped binary. See the [evidence by grade band](math-delegation/k8-pack-gaps.md) and each entry’s `remaining` for the limits of this evidence.
+All 298 K–8 benchmarks have reviewed examples in worksheet packs: 277 link proved claims and 21 rest on a reader (zero legacy generated lessons). Across the 277 pack-linked K–8 benchmarks (including the five migrated linear and roots packs, which add 22 problems: 18 checked by code and 4 judged by a teacher), the 272 earlier packs held 1,401 problems (1,061 checked, 340 reader-judged) across 46 capabilities, with 1,874 references reducing to **98 distinct claims**; the five migrated packs add `linear.solve` (4), `linear.ray` (2), `linear.balance` (1) and `roots.solve` (1). Each pack has 3 to 10 problems. Every check passed a proved checker or solver certificate of a bound capability in the shipped binary. See each entry’s `remaining` in [us-fl.best-math-2025.review.json](../tools/standard_audit/frameworks/us-fl.best-math-2025.review.json) for the limits of this evidence.
 
 ## Reproduce and extend the map
 

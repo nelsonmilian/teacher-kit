@@ -57,5 +57,5 @@ The data itself, such as a corrected link or a new framework, changes with any r
 
 ## A program that reads it
 
-`scripts/build_map.py` draws a standards map from these files, as one example. Nothing here depends on it, and the data
+`src/build_map.py` in the repository draws a standards map from these files, as one example. Nothing here depends on it, and the data
 inside the page it makes is that page's own and may change.

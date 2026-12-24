@@ -85,7 +85,7 @@ Responsibility boundaries across the codebase:
 - build-time figure geometry/plot/diagram layout and drawn-key consistency checks (`plot`, `geometry`, `diagram`, `tiles`, `gantt`, `drawnChecks`, `withDrawn`, using exact `F`/`P`/`root`/`PI` presentation arithmetic);
 - build-time prose/LaTeX validation for worksheets, lessons, and stories (`typedWrong`, `texWrong`, `texDefined`).
 
-It held the JavaScript checker until the cutover on 2026-12-17 ([how it took over](cutover-parity.md)), and the duplicate JavaScript typed grader plus dead legacy checker/matcher paths (`sameOne`, `sameFactored`, `fnLeftToDo`, `fnMatches`, `sameNotation`, `readNotation`, `sturmRow`, `*.prototype.matches`, etc.) until Rust (`math-engine-grader` -> `web/wasm/math_grader.wasm`) became the sole production grading authority and dead paths were removed. `tests/test_tiers.py` enforces that `web/core.js` contains no grader or legacy matcher, is never embedded in or imported by browser runtime scripts, keeps source/bundle parity, and fails closed without fallback when grader WASM is unavailable.
+It held the JavaScript checker until the cutover on 2026-12-17, and the duplicate JavaScript typed grader plus dead legacy checker/matcher paths (`sameOne`, `sameFactored`, `fnLeftToDo`, `fnMatches`, `sameNotation`, `readNotation`, `sturmRow`, `*.prototype.matches`, etc.) until Rust (`math-engine-grader` -> `web/wasm/math_grader.wasm`) became the sole production grading authority and dead paths were removed. `tests/test_tiers.py` enforces that `web/core.js` contains no grader or legacy matcher, is never embedded in or imported by browser runtime scripts, keeps source/bundle parity, and fails closed without fallback when grader WASM is unavailable.
 
 ## What is not yet so
 

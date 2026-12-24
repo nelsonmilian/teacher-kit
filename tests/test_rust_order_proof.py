@@ -665,21 +665,8 @@ def test_proof_modules_and_runtime_edits_invalidate_synthetic_record(tmp_path, m
     assert verify.is_record_fresh(record_path) is True
 
 
-def test_local_proof_inference_candidate_is_clean_and_not_claimed():
-    candidate = verify.ROOT / "docs/proof-candidates/ProofInference.lean"
-    readme = verify.ROOT / "docs/proof-candidates/README.md"
-    assert candidate.is_file() and readme.is_file()
-    assert not candidate.is_relative_to(verify.HERE.parent)
-
-    text = candidate.read_text(encoding="utf-8")
-    assert "import LinAlg" in text
-    assert "check_dot_eq_ok" in text
-    assert "linear_combination_residual_sound" in text
-
-    # Strip Lean block comments (/- ... -/) and line comments (-- ...) before checking forbidden tokens.
-    stripped = re.sub(r"/-.*?-/", "", text, flags=re.S)
-    stripped = re.sub(r"--[^\n]*", "", stripped)
-    assert not re.search(r"\b(?:sorry|axiom|opaque|admit)\b", stripped)
+def test_proof_inference_candidate_is_not_claimed():
+    assert not (verify.ROOT / "docs/proof-candidates").exists()
 
     assert "ProofInference" not in verify.THEOREMS
     assert not any(mod == "ProofInference" for mod, _ in verify.CLAIMS.values())
