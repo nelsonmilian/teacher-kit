@@ -29,10 +29,10 @@ the first item.
   the code and its link, and not `text` or `cluster`. Left out, it is true.
 - **A code's link** is the entry's `url`, or the catalog's `source.url` where it has none.
 - **`levels` are grades:** `PK`, `K`, `1` to `12`. A standard for several has them all. A standard with a `course` and no
-  `levels` belongs to a course, not a grade.
+  `levels` belongs to a course, not a grade. Where an entry has both, it is that course at that grade.
 - **`kind`** is `standard`, `access_point` (for students taught on alternate standards; `parent` is its benchmark) or
   `practice`.
-- **Groups.** Group standards by `levels` or `course`, then `domain`, then `cluster`. Florida's catalog also lists its
+- **Groups.** Group standards by `levels` or `course`, then `domain`, then `cluster` (`cluster` may be missing). Florida's catalog also lists its
   groups in `clusters`, each with its own code: an entry is in the one with its `levels`, its `domain` and, as `name`,
   its `cluster`.
 

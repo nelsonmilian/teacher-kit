@@ -120,6 +120,12 @@ def test_the_manifest_says_what_the_files_say():
         assert one["description"].startswith(f"{sum(entry['kind'] == 'standard' for entry in book['entries'])} standards")
     assert held[EARLY]["origin"] == "project" and "not an official Florida alignment" in held[EARLY]["description"]
     assert all(held[name]["licence"]["share_alike"] and held[name]["licence"]["credit"] for name in ("topics", "topic-graph", "benchmark-topics"))
+    odbl = "https://opendatacommons.org/licenses/odbl/1-0/"
+    cc_by_sa = "https://creativecommons.org/licenses/by-sa/4.0/"
+    for name in ("topics", "topic-graph"):
+        licence = held[name]["licence"]
+        assert licence["url"] in licence["urls"]
+        assert {odbl, cc_by_sa} <= set(licence["urls"])
     assert held["topics"]["description"].startswith(f"{len(read(SOURCE / 'graph.json')['topics'])} topics")
 
 
@@ -143,6 +149,12 @@ def test_the_schemas_refuse_a_slip():
         assert problems(held, schema, schema) == []
         spoil(held)
         assert problems(held, schema, schema), name
+    manifest_schema, manifest = read(SOURCE / "schemas/data.schema.json"), copy.deepcopy(read(SOURCE / "data.json"))
+    assert problems(manifest, manifest_schema, manifest_schema) == []
+    for bad_urls in ([], ["http://example.com"]):
+        bad_manifest = copy.deepcopy(manifest)
+        next(d for d in bad_manifest["datasets"] if d["id"] == "topics")["licence"]["urls"] = bad_urls
+        assert problems(bad_manifest, manifest_schema, manifest_schema), bad_urls
 
 
 def test_an_app_that_reads_the_files_alone_gets_what_the_map_shows(folder):

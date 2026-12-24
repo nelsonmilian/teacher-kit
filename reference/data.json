@@ -259,6 +259,10 @@
       "licence": {
         "name": "ODbL 1.0 (topics and links) and CC BY-SA 4.0 (text)",
         "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+        "urls": [
+          "https://opendatacommons.org/licenses/odbl/1-0/",
+          "https://creativecommons.org/licenses/by-sa/4.0/"
+        ],
         "share_alike": true,
         "credit": "Marble os-taxonomy"
       },
@@ -289,6 +293,10 @@
       "licence": {
         "name": "ODbL 1.0 (topics and links) and CC BY-SA 4.0 (text)",
         "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+        "urls": [
+          "https://opendatacommons.org/licenses/odbl/1-0/",
+          "https://creativecommons.org/licenses/by-sa/4.0/"
+        ],
         "share_alike": true,
         "credit": "Marble os-taxonomy"
       },

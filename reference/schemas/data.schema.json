@@ -137,6 +137,14 @@
                 ],
                 "pattern": "^https://"
               },
+              "urls": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "minItems": 1
+              },
               "share_alike": {
                 "type": "boolean"
               },
