@@ -93,7 +93,7 @@
   - the JavaScript column of the verification matrix: each case now passes in Rust alone, and every case that passed in both still passes.
   The answer box still grades a typed answer in the page, off unless switched on. The skills, the guides and the docs say checks are in the math engine's language.
 
-- **The cutover is complete: what the JavaScript checker did and the math engine did not, it now does.** Each is a general rule with a test of what it says, and every refusal says what to write instead. The cutover's page lists each one.
+- **The cutover is complete: what the JavaScript checker did and the math engine did not, it now does.** Each is a general rule with a test of what it says, and every refusal says what to write instead. The former cutover note listed each one.
   - Refused again, as the checker refused them: true or false as an answer where answers do not vary and the pack does not say it is a word; `keep` of a list; an empty list or a list of lists as an answer; text the key would print as a number, "6/12", unless `show_as = "text"`; rounding a number already written rounded; an answer of any kind built only from what is written; `choose(3, 5)`; a sum whose last end comes before its first.
   - Taken now: `d/t = 60` for `d = 60t`; `a_{n-1}`, a letter of its own; (π² − 1)/(π + 1) as π − 1; `\text{all real numbers}` and `\text{no solution}`; named groups with no colon; a loan's rate by `zero`; `limit(f, "h", 0)` with x left a letter; powers of sines and cosines integrated; `in_degrees(1)`; the roots of a cubic whose terms share π; a sign spelled `\geq`, `>=` or `≥` in math written as text.
   - Printed as a book writes it: −sin x, 3(x + 2), π³ − 4π, a derivative over one bottom where `3\frac{1}{2\sqrt{x}}` read as a mixed number, √2 − 1 and π − 1, sin³x, and the rest of that class.
@@ -102,7 +102,7 @@
 
 - **A backslash in a check's text comes only before another backslash or a quote.** `P("\theta")` read `\t` as a tab, so θ became the letters a, e, h and t. Now one backslash before anything else is refused with the way to write it: `P("\\theta")`, or the letter itself, `P("θ")`. No pack in the kit wrote one.
 
-- **What the JavaScript checker did and Rust did not, Rust now does.** Moving the checker's tests to the Rust engine found 38 things it did that Rust did not, and each is closed with a test of its own; what was left is closed below, and the cutover's page lists it all.
+- **What the JavaScript checker did and Rust did not, Rust now does.** Moving the checker's tests to the Rust engine found 38 things it did that Rust did not, and each is closed with a test of its own; what was left is closed below, and the former cutover note listed it all.
   - Factoring has no bound on the degree: a polynomial in one letter or several is factored exactly, (a + b)(a − b)(x + y) and (x²y + z³)(x²y − z³), or shown to have no factor. A shared factor with π in it comes out in front, 2(πx + 2).
   - The root of a square is its size, √((π − 4)²) = 4 − π and √((x + y)²) = |x + y|. A function at a point where it has no real value, ln(cos 2), is refused.
   - An angle with no exact value is a decimal when rounded: `rounded(inDegrees(atan(3 / 4)), 0.1)` is 36.9. `Every(0.34, 2 * PI)` and `asin.all(2)`, which is no solution, work.

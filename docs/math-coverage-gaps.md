@@ -2,11 +2,13 @@
 
 An audit made on 2026-12-05 of the answer checker, the pictures and the pages, against the working tree of that day. That tree had uncommitted work in it: given numbers, kept values, exact answers with a letter, a root or π, and `log`, `rounded` and `pow`.
 
-The audit found **263 gaps**. 140 were confirmed as first described. 123 hold in a narrower form than first claimed, and the detail of each says which part holds. 75 would come up on most worksheets of their topic.
+The audit found **263 gaps**. 140 were confirmed as first described. 123 hold in a narrower form than first claimed, and the former detail document noted which part holds. 75 would come up on most worksheets of their topic.
+
+*Note: References below to "the detail" point to a companion working note that was removed during repository cleanup; the summary counts and tables remain on this page.*
 
 **Benchmark codes.** The audit's high school codes follow the February 2020 edition of Florida's standards. On 2026-12-08 the kit moved to the July 2025 edition that Florida's math page links, which numbers some high school benchmarks differently, drops 25 and adds 20 (`reference/NOTICE.md`). A high school code named in this audit may now be another benchmark: `lookup.py benchmark CODE` gives what it is today. Kindergarten to grade 8 are the same in both.
 
-**Since the audit.** The twelve faults under "Faults to fix whatever else is decided" were fixed the same day. Their rows in the list are marked Fixed, and the detail of each says what the kit does now. The counts on this page are the audit's and still include them.
+**Since the audit.** The twelve faults under "Faults to fix whatever else is decided" were fixed the same day. Their rows in the list are marked Fixed, and the former detail document noted what the kit does now. The counts on this page are the audit's and still include them.
 
 Parts 3 and 5 were then closed: answers with a structure, and standard methods. A check now builds a point, a set, an inequality, an equation, a time, a matrix and the rest as what it is, and the stated answer matches however it is usually written. The methods of part 5 are helpers a check calls. Their rows are marked Fixed, with what is left where something is, and three gaps elsewhere that the same work closed are marked too (G174, G223, and in part G177). What is left of parts 3 and 5:
 

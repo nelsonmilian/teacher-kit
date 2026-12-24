@@ -1,7 +1,7 @@
 {
   "name": "teacher-kit",
   "version": "0.25.0",
-  "description": "Teacher Kit helps teachers make lessons to teach and printable worksheets with worked-out answers. Its math component covers pre-K through high school: worksheets whose answer keys are worked out by code, lesson plans, hands-on activities with cards and boards to print, optional animated lessons and stories, challenge sets, and a map of Florida B.E.S.T. standards. Materials can work to any standard a teacher brings.",
+  "description": "Teacher Kit helps teachers make lessons to teach and printable worksheets with worked-out answers. Its math component covers pre-K through high school: worksheets whose answer keys are worked out by code, lesson plans, hands-on activities with cards and boards to print, optional animated lessons and stories, challenge sets, and math standards data for Florida (B.E.S.T. and pre-K), California, Massachusetts and Texas. Materials can work to any standard a teacher brings.",
   "author": {
     "name": "Nelson Milian"
   },
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "Teacher Kit",
     "shortDescription": "Make lessons to teach and printable worksheets with worked-out answers.",
-    "longDescription": "Teacher Kit helps teachers make lessons to teach and printable worksheets with worked-out answers. Two teaching interviews work in any subject. For math, from pre-K through high school, it makes worksheets whose answer keys are worked out by code, printable lesson plans, hands-on activities with cards and boards to print, animated lessons and stories, and challenge sets, and it maps Florida's B.E.S.T. standards. Materials can work to any standard a teacher brings.",
+    "longDescription": "Teacher Kit helps teachers make lessons to teach and printable worksheets with worked-out answers. Two teaching interviews work in any subject. For math, from pre-K through high school, it makes worksheets whose answer keys are worked out by code, printable lesson plans, hands-on activities with cards and boards to print, animated lessons and stories, and challenge sets, and it includes math standards data for Florida (B.E.S.T. and pre-K), California, Massachusetts and Texas. Materials can work to any standard a teacher brings.",
     "developerName": "Nelson Milian",
     "category": "Education & Research",
     "capabilities": [

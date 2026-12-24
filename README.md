@@ -74,7 +74,7 @@ A problem's picture is drawn from its own numbers, so the key cannot disagree wi
 | “Write six challenge problems on grade 6 ratios for a strong 4th grader.” | A contest-style set. The skill asks the assistant to write new problems and supply two ways to calculate each answer. |
 | “What does this answer tell me about how the student was thinking?” | A reading of the work, a likely misconception, and questions you can use to check your interpretation. |
 | “This student has multi-digit multiplication secure. What are they ready for?” | Topics to teach next based on the prerequisites the student has mastered. |
-| “Show me what this Florida math standard builds on.” | Related benchmarks in the Florida Math Standards Map. |
+| “Show me what this Florida math standard builds on.” | The benchmarks it builds on and leads to, linked to their official document. |
 
 ### Lesson plans
 

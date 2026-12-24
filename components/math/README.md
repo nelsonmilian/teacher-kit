@@ -6,7 +6,7 @@ For children who do not read yet, in pre-K and kindergarten, ask for a sheet an 
 
 ## Explore math standards
 
-Ask “Show me the Florida math standards map.” It runs from kindergarten through high school for Florida’s B.E.S.T. benchmarks, and the map switches between every framework the kit has: Florida’s pre-K standards, California’s, Massachusetts’ and Texas’. Choose a grade and topic to see the standards. Each standard links to the official document. For Florida, open **Connections** to see which standards lead into the one you’re teaching and which come next. The pre-K links are this project’s own suggestions, not Florida’s.
+Ask for standards by grade and topic, or ask what a standard builds on and leads to. The kit ships structured standards data for Florida’s B.E.S.T. (kindergarten through high school), Florida’s pre-K standards, California, Massachusetts and Texas, so an assistant or app can show them in whatever form fits best. Each standard links to the official document; the pre-K links are this project’s own suggestions, not Florida’s. The plugin ships the data rather than a prescribed HTML page, while the repository keeps a standalone page builder separately.
 
 Some benchmarks include suggested lesson ideas. Many high school benchmarks have none. You can always describe the connection you want to teach in your own words.
 

@@ -18,4 +18,4 @@ The standards are data. Show them in whatever way suits the teacher and where yo
    - call common mistakes and lesson ideas AI suggestions, and credit their source (`<kit>/reference/NOTICE.md`).
 3. **Offer a next step** if the teacher wants material for a standard: `lesson-pack` makes it.
 
-The plugin ships the data and `lookup.py` rather than a prescribed HTML page; the repository also keeps `src/build_map.py` if a standalone static page is wanted.
+The plugin ships the reference data and `lookup.py` rather than a prescribed HTML page; the repository has a standalone page builder if a static site is wanted.

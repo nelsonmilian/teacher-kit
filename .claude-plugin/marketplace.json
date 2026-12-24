@@ -8,7 +8,7 @@
     {
       "name": "teacher-kit",
       "source": "./plugins/teacher-kit",
-      "description": "Teacher Kit helps teachers make lessons to teach and printable worksheets with worked-out answers. Its math component covers pre-K through high school: worksheets whose answer keys are worked out by code, lesson plans, hands-on activities with cards and boards to print, optional animated lessons and stories, challenge sets, and a map of Florida B.E.S.T. standards. Materials can work to any standard a teacher brings."
+      "description": "Teacher Kit helps teachers make lessons to teach and printable worksheets with worked-out answers. Its math component covers pre-K through high school: worksheets whose answer keys are worked out by code, lesson plans, hands-on activities with cards and boards to print, optional animated lessons and stories, challenge sets, and math standards data for Florida (B.E.S.T. and pre-K), California, Massachusetts and Texas. Materials can work to any standard a teacher brings."
     }
   ]
 }
