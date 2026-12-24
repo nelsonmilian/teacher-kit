@@ -27,6 +27,9 @@ def test_repository_proof_check_is_explicit_and_propagates_failure(monkeypatch):
         return failures.get(command[1], 0)
 
     monkeypatch.setattr(checks, "run", run)
+    import kit_data
+    hosted = [p["id"] for p in kit_data.load_sources() if p.get("download_url")]
+    monkeypatch.setattr(kit_data, "scan_profile", lambda *_a, **_kw: {"profile_dir": Path("/tmp"), "packs": {pid: {} for pid in hosted}})
     # The answer box is off unless asked for, whatever runs: --answer-box (or KIT_ANSWER_BOX=1) turns it on.
     monkeypatch.delenv("KIT_ANSWER_BOX", raising=False)
     assert checks.main([]) == 0 and boxes == {"0"}
@@ -66,6 +69,7 @@ def test_repository_proof_check_is_explicit_and_propagates_failure(monkeypatch):
     assert checks.main(["--release"]) == 9 and commands[-1][1] == proof[1]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_standards_keep_action_requirements_and_untested_work_separate(tmp_path, monkeypatch):
     index = standards.build()
     assert (index["parents"], index["benchmarks"], index["reviewed"], index["unreviewed"]) == (144,635,454,181)
@@ -127,6 +131,7 @@ def test_standards_keep_action_requirements_and_untested_work_separate(tmp_path,
         standards.build()
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_action_index_separates_checked_assignments_from_proof_records(tmp_path):
     index = standards.checked_index()
     assert index["implementation"] is None
@@ -145,6 +150,7 @@ def test_action_index_separates_checked_assignments_from_proof_records(tmp_path)
         standards.checked_index(report)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_map_cites_the_claims_that_the_judge_accepts():
     from tools.standard_audit.rust_proof import verify
 
@@ -160,6 +166,7 @@ def test_the_map_cites_the_claims_that_the_judge_accepts():
     assert ".theorem" not in page and page.count("].claim)") == 3
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_each_linked_linear_benchmark_exercises_the_canonical_reader():
     sys.path.insert(0, str(HERE))
     try:
@@ -201,6 +208,7 @@ def test_ma8_ar2_1_keeps_one_all_and_none_solution_cases():
     assert {r["derivation"]["outcome"] for r in results} == {"isolated", "all", "empty"}, results
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_required_graph_cannot_be_closed_in_pack(tmp_path, monkeypatch):
     # The graph problem made a complete checked problem, so only the audit's own rule can refuse it.
     import shutil
@@ -237,6 +245,7 @@ def test_a_required_graph_cannot_be_closed_in_pack(tmp_path, monkeypatch):
         examples._reports.clear()
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_solver_certificate_hook_refuses_bypass_and_mismatch_controls(tmp_path, monkeypatch):
     import shutil
     sys.path.insert(0, str(HERE))
@@ -282,6 +291,7 @@ def test_solver_certificate_hook_refuses_bypass_and_mismatch_controls(tmp_path, 
         examples._reports.clear()
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_general_reader_alone_cannot_exercise_linear_grammar():
     sys.path.insert(0, str(HERE))
     try:
@@ -301,6 +311,7 @@ def test_general_reader_alone_cannot_exercise_linear_grammar():
     assert "linear grammar" in shift_claims, shift_claims
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_audit_runtime_and_example_cache_track_active_grader_and_answer_box(tmp_path, monkeypatch):
     import shutil
     sys.path.insert(0, str(HERE))

@@ -21,7 +21,16 @@ import shutil
 import sys
 from pathlib import Path
 
+import data_helpers
 import pytest
+
+pytestmark = pytest.mark.data(
+    "standards:us-fl.best-math-2025",
+    "standards:us-fl.early-learning-math-2017",
+    "standards:us-ca.ccssm-2013",
+    "standards:us-ma.frameworks-math-2017",
+    "standards:us-tx.teks-math-2025",
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 for p in (ROOT / "src", ROOT / "tools", ROOT / "tools/standard_audit", ROOT / "tests"):
@@ -245,7 +254,7 @@ def test_blocker2_generated_or_automated_human_attestation_refused(tmp_path):
     fw = "us-ca.ccssm-2013"
     data_root = _copy_framework_root(tmp_path, fw)
     att_path = data_root / "tools/standard_audit/frameworks" / f"{fw}.attestations.json"
-    lay = discovery.resolve(fw, root=data_root, standards_dir=lookup.STANDARDS)
+    lay = discovery.resolve(fw, root=data_root)
 
     base = json.loads(att_path.read_text(encoding="utf-8"))
     first_code = next(iter(base["decisions"]))
@@ -315,8 +324,8 @@ def test_loads_only_automated_attestation_earns_zero_automated_reviewed_credit(t
 
     def run_ma(data, code=None):
         att_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        idx = standards.checked_index(framework=fw, root=data_root, standards_dir=lookup.STANDARDS)
-        s = standards.status_summary(idx, standards_dir=lookup.STANDARDS)
+        idx = standards.checked_index(framework=fw, root=data_root)
+        s = standards.status_summary(idx)
         row = next(r for r in idx["rows"] if r["code"] == code) if code else None
         return idx, s, row
 
@@ -411,7 +420,7 @@ def test_loads_only_automated_attestation_earns_zero_automated_reviewed_credit(t
     # Multi-action all-or-nothing binding: reviewing one action on a task mapped to two actions
     # keeps the task pending and grants credit to NEITHER action nor the standard until BOTH are covered.
     ma_pack = copy.deepcopy(probs_4md)
-    ma_row = next(r for r in standards.build(fw, root=data_root, standards_dir=lookup.STANDARDS)["rows"] if r["code"] == "4.MD.A.3")
+    ma_row = next(r for r in standards.build(fw, root=data_root)["rows"] if r["code"] == "4.MD.A.3")
     ma_row_multi = copy.deepcopy(ma_row)
     ma_row_multi["requires"] = [*ma_row_multi["requires"], ["justify answer"]]
     ma_row_multi["rubric"] = {"find missing width": ["rect-missing-width"], "justify answer": ["rect-missing-width"]}
@@ -419,7 +428,7 @@ def test_loads_only_automated_attestation_earns_zero_automated_reviewed_credit(t
         **ma_row_multi["action_specs"],
         "justify answer": {"action": ["rubric.practice"], "assessment": "rubric"},
     }
-    lay_ma = discovery.resolve(fw, root=data_root, standards_dir=lookup.STANDARDS)
+    lay_ma = discovery.resolve(fw, root=data_root)
     found_4md = examples.reports(["4.MD.A.3"], framework=fw, layout=lay_ma)["4.MD.A.3"]
     req_4md_m = ma_row_multi["requirement_hash"]
     for rkind, dec_name, expected_key in (("automated", "pending_human", "automated_reviewed"), ("human", "approved", "human_reviewed")):
@@ -471,7 +480,7 @@ def test_loads_only_automated_attestation_earns_zero_automated_reviewed_credit(t
         assert ev_m2["attestation"]["all_tasks_automated" if rkind == "automated" else "all_tasks_approved"] is True
 
     # Open task 4.MD.A.3#rect-missing-width without rubric_criteria or rubric_quote -> pending, 0 credit.
-    idx_ma = standards.checked_index(framework=fw, root=data_root, standards_dir=lookup.STANDARDS)
+    idx_ma = standards.checked_index(framework=fw, root=data_root)
     row_4md = next(r for r in idx_ma["rows"] if r["code"] == "4.MD.A.3")
     req_4md = row_4md["requirement_hash"]
     mw_task = contract.task_from_pack_problem(
@@ -541,7 +550,7 @@ def test_blocker2_real_human_review_bound_to_task_and_requirements_invalidates_o
     fw = "us-ca.ccssm-2013"
     data_root = _copy_framework_root(tmp_path, fw)
     std_dir = tmp_path / "standards"
-    shutil.copytree(lookup.STANDARDS, std_dir)
+    data_helpers.materialize_standards_dir(std_dir)
 
     rev_path = data_root / "tools/standard_audit/frameworks" / f"{fw}.review.json"
     att_path = data_root / "tools/standard_audit/frameworks" / f"{fw}.attestations.json"
@@ -972,23 +981,23 @@ solution = { en = ["72 ÷ 8 = 9.", "The length is {} ft."] }
             rec["bound"].append("multiply")
         rev_path.write_text(json.dumps(mut_rev, indent=2) + "\n", encoding="utf-8")
         with pytest.raises(ValueError, match="missing canonical action_specs"):
-            standards.checked_index(framework=fw, root=data_root, standards_dir=lookup.STANDARDS)
+            standards.checked_index(framework=fw, root=data_root)
 
     # Also verify inspect_pack refuses in-memory removal of action_specs (a1.py pattern).
     rev_path.write_text(json.dumps(orig_rev, indent=2) + "\n", encoding="utf-8")
-    built = standards.build(fw, root=data_root, standards_dir=lookup.STANDARDS)
+    built = standards.build(fw, root=data_root)
     row = next(r for r in built["rows"] if r["code"] == "4.MD.3")
     row["examples"]["find missing side"] = ["missing-width"]
     row["rubric"].pop("find missing side", None)
     row["action_specs"].pop("find missing side", None)
     row["plan"]["linked"] = [*row["plan"]["linked"], "multiply"]
-    lay = discovery.resolve(fw, root=data_root, standards_dir=lookup.STANDARDS)
+    lay = discovery.resolve(fw, root=data_root)
     found = examples.reports(["4.MD.3"], framework=fw, layout=lay)["4.MD.3"]
     with pytest.raises(ValueError, match="missing canonical action_specs"):
         examples.inspect_pack(row, row["plan"]["linked"], found, framework=fw, layout=lay)
 
     # 2. Keeping action_specs=["polygon.area"] on given.a / given.w with linear unit 'ft' -> refused!
-    row2 = next(r for r in standards.build(fw, root=data_root, standards_dir=lookup.STANDARDS)["rows"] if r["code"] == "4.MD.3")
+    row2 = next(r for r in standards.build(fw, root=data_root)["rows"] if r["code"] == "4.MD.3")
     row2["examples"]["find missing side"] = ["missing-width"]
     row2["rubric"].pop("find missing side", None)
     row2["action_specs"]["find missing side"] = {"action": ["polygon.area"], "assessment": "auto_checked"}
@@ -1028,8 +1037,8 @@ solution = { en = ["72 ÷ 9 = 8.", "The width is {} cm."] }
     resp_path = data_root / "tests/fixtures/frameworks/ma/responses.tsv"
     resp_path.write_text(resp_path.read_text(encoding="utf-8").rstrip("\n") + "\n4.MD.A.3\trect-missing-width\t8 cm\t63¦8 sq cm\n", encoding="utf-8")
 
-    lay = discovery.resolve(fw, root=data_root, standards_dir=lookup.STANDARDS)
-    row = next(r for r in standards.build(fw, root=data_root, standards_dir=lookup.STANDARDS)["rows"] if r["code"] == "4.MD.A.3")
+    lay = discovery.resolve(fw, root=data_root)
+    row = next(r for r in standards.build(fw, root=data_root)["rows"] if r["code"] == "4.MD.A.3")
     row["examples"]["find missing width"] = ["rect-missing-width"]
     row["rubric"] = {}
     row["action_specs"]["find missing width"] = {"action": ["polygon.area"], "assessment": "auto_checked"}

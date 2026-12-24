@@ -9,6 +9,8 @@ import time
 
 import pytest
 
+pytestmark = pytest.mark.data("standards:us-fl.best-math-2025")
+
 HERE = Path(__file__).resolve().parents[1] / "tools/standard_audit"
 sys.path.insert(0, str(HERE))
 import contract

@@ -25,7 +25,7 @@ from rust_proof.verify import BRIDGES, CLAIMS, THEOREMS, validate_record
 
 SOURCE = lookup.STANDARDS / f"{lookup.FLORIDA}.json"
 STATED = HERE / "rust_proof/Claims.lean"
-PDF = json.loads(SOURCE.read_text())["source"]["pdf"] if SOURCE.is_file() else ""
+PDF = ""
 
 # The claims of the statement list, as the map names them. The runner has Lean's comparator judge each one.
 PROOFS = {name.replace("_", " "): pair for name, pair in CLAIMS.items()}

@@ -40,12 +40,9 @@ class MapError(Exception):
 def _topics():
     found = {}
     pack = kit_data.scan_profile().get("topics")
-    if pack:
-        tdir = pack["pack_dir"] / "topics"
-    elif kit_data.repo_fallback_enabled():
-        tdir = REFERENCE / "topics"
-    else:
+    if not pack:
         return found
+    tdir = pack["pack_dir"] / "topics"
     if not tdir.is_dir():
         return found
     for path in sorted(tdir.glob("*.json")):
@@ -64,11 +61,7 @@ def _sidecar(framework, kind, empty):
         pack = scan["topics_map"].get(framework)
         if pack:
             return json.loads(pack["data_path"].read_text(encoding="utf-8"))
-    if not kit_data.repo_fallback_enabled():
-        return empty
-    name = SIDECARS.get(framework, {}).get(kind)
-    path = REFERENCE / name if name else None
-    return json.loads(path.read_text(encoding="utf-8")) if path and path.exists() else empty
+    return empty
 
 
 def mapping_on_disk(framework=lookup.FLORIDA):

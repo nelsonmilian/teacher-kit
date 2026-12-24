@@ -1,6 +1,6 @@
 ---
 name: challenge-set
-description: Write an original set of competition-style math problems for strong students on content from grade 3 through high school, themed on what the student loves, tied to the standards it works to (Florida's B.E.S.T., California's, Massachusetts', Texas' or any the teacher brings), with three hints per problem and an answer key whose every answer is checked two different ways by running code, in whatever language the students read. Use when a teacher asks for harder problems, extension beyond a skill already understood, or contest-style practice.
+description: Write an original set of competition-style math problems for strong students on content from grade 3 through high school, themed on what the student loves, tied to the standards it works to (from any installed data pack or any standard the teacher brings), with three hints per problem and an answer key whose every answer is checked two different ways by running code, in whatever language the students read. Use when a teacher asks for harder problems, extension beyond a skill already understood, or contest-style practice.
 license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 

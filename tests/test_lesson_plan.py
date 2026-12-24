@@ -27,7 +27,7 @@ def T(text):
 
 # A small plan that holds together: a class, explicit instruction, 30 minutes.
 GOOD = {
-    "format_version": 2, "grade": 5, "cite": {"us-fl.best-math-2025": ["MA.5.FR.2.1", "MA.K12.MTR.2.1"]}, "langs": ["en"],
+    "format_version": 2, "grade": 5, "standard": [{"code": "5.NF.A.1", "from": "Synthetic Fractions Fixture", "text": "Add fractions with unlike denominators."}], "langs": ["en"],
     "who": "class", "minutes": 30, "method": "explicit",
     "title": T("Adding fractions with unlike denominators"),
     "goal": T("Add two fractions with different denominators by renaming them first."),
@@ -51,6 +51,15 @@ GOOD = {
 def plan(**changes):
     """GOOD with the changes made: a change to None takes the field out."""
     p = copy.deepcopy(GOOD)
+    p.update(changes)
+    return {key: value for key, value in p.items() if value is not None}
+
+
+def plan_fl(**changes):
+    """GOOD citing Florida B.E.S.T. instead of [[standard]], for Florida-specific tests."""
+    p = copy.deepcopy(GOOD)
+    p.pop("standard", None)
+    p["cite"] = {"us-fl.best-math-2025": ["MA.5.FR.2.1", "MA.K12.MTR.2.1"]}
     p.update(changes)
     return {key: value for key, value in p.items() if value is not None}
 
@@ -81,10 +90,12 @@ def test_a_plan_that_holds_together_passes():
     assert lesson_plan.check(plan())["method"] == "explicit"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_sample_plan_passes():
     lesson_plan.load(ROOT / "samples" / "trig-first-look" / "plan.toml")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_example_plan_fixture_passes():
     lesson_plan.load(ROOT / "tests" / "fixtures" / "example_plan.toml")
 
@@ -95,18 +106,21 @@ def test_the_minutes_of_the_steps_add_up_to_the_lesson():
     refused(plan(minutes=35), r"add up to 30.*35")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_benchmark_must_be_a_real_code():
     refused(plan(cite=florida("MA.5.FR.9.9")), r"MA\.5\.FR\.9\.9 is not a code of us-fl\.best-math-2025")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_grade_a_plan_states_is_the_grade_of_a_benchmark_it_cites():
-    refused(plan(grade=3), r"grade = 3 is the grade of the content, and none of the plan's standards is a grade 3 standard: MA\.5\.FR\.2\.1 is grade 5\.")
-    refused(plan(grade="K"), r"none of the plan's standards is a kindergarten standard")
+    refused(plan_fl(grade=3), r"grade = 3 is the grade of the content, and none of the plan's standards is a grade 3 standard: MA\.5\.FR\.2\.1 is grade 5\.")
+    refused(plan_fl(grade="K"), r"none of the plan's standards is a kindergarten standard")
     # A benchmark of the grade beside one it builds on, a plan with standards from elsewhere and no benchmark, and pre-K.
-    lesson_plan.check(plan(grade=5, cite=florida("MA.4.FR.2.2", "MA.5.FR.2.1")))
-    lesson_plan.check(plan(grade=3, cite=None, standard=OTHER))
+    lesson_plan.check(plan_fl(grade=5, cite=florida("MA.4.FR.2.2", "MA.5.FR.2.1")))
+    lesson_plan.check(plan_fl(grade=3, cite=None, standard=OTHER))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_plan_may_name_a_benchmark_from_kindergarten_to_grade_2():
     for grade, code in (("K", "MA.K.NSO.1.1"), (1, "MA.1.FR.1.1"), (2, "MA.2.GR.2.2")):
         lesson_plan.check(plan(grade=grade, cite=florida(code)))
@@ -120,6 +134,7 @@ def test_a_plan_written_in_format_version_one_is_refused_and_told_how_to_cite():
         refused(plan(**{field: ["MA.5.FR.2.1"]}), rf"{field} is how format version 1 cited Florida's codes.*\[cite\]")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_practice_must_be_one_of_floridas_seven():
     refused(plan(cite=florida("MA.5.FR.2.1", "MA.K12.MTR.8.1")), r"MTR\.8\.1")
 
@@ -225,8 +240,9 @@ def test_the_writer_used_here_round_trips():
     assert tomllib.loads(toml_of(GOOD)) == GOOD
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_page_shows_everything_the_teacher_decided(tmp_path):
-    page = page_of(plan(), tmp_path)
+    page = page_of(plan_fl(), tmp_path)
     for text in ["Adding fractions with unlike denominators", "renaming them first", "Renames both fractions", "Fraction strips",
                  "Model 1/2 + 1/3 with strips", "Can we add halves and thirds", "Adds tops and bottoms", "Keep the strips out",
                  "Three fractions at once", "Subtracting", "Explicit instruction"]:
@@ -314,6 +330,7 @@ def test_a_plan_page_carries_its_quick_check_checked_and_none_of_the_engine(tmp_
     assert len(page.encode("utf-8")) < 200_000
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_kindergarten_plan_is_called_kindergarten_and_never_grade_k(tmp_path):
     page = page_of(plan(grade="K", cite=florida("MA.K.NSO.1.1")), tmp_path)
     assert "Kindergarten content" in page and "Grade K" not in page
@@ -356,30 +373,33 @@ HT_PLAN_WORDS = {
 }
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_plan_in_a_language_the_kit_does_not_ship_builds_with_its_own_words(tmp_path):
-    p = in_haitian(plan())
+    p = in_haitian(plan_fl())
     lesson_plan.check(copy.deepcopy(p))
     page = page_of(p, tmp_path)
     for word in ["Objektif", "Ansèyman eksplisit", "Yon klas", "Pratik gide", "Kontni klas 5", "ht Adding fractions"]:
         assert word in page, word
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_plan_in_another_language_must_name_every_word_its_page_prints(tmp_path):
-    p = in_haitian(plan())
+    p = in_haitian(plan_fl())
     del p["words"]["ht"]["guided"]          # a phase this plan uses
     refused(p, r"words\.ht.*guided")
-    p = in_haitian(plan())
+    p = in_haitian(plan_fl())
     del p["words"]["ht"]["MA.K12.MTR.2.1"]  # a practice this plan names
     refused(p, r"words\.ht.*MTR\.2\.1")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_kindergarten_plan_in_another_language_gives_the_word_for_kindergarten(tmp_path):
-    p = in_haitian(plan(grade="K", cite=florida("MA.K.NSO.1.1")))
+    p = in_haitian(plan_fl(grade="K", cite=florida("MA.K.NSO.1.1")))
     refused(p, r"words\.ht.*kindergarten")
     p["words"]["ht"]["kindergarten"] = "Kontni jadendanfan"
     lesson_plan.check(copy.deepcopy(p))
     assert "Kontni jadendanfan" in page_of(p, tmp_path)
-    lesson_plan.check(in_haitian(plan()))                    # and a plan for another grade does not need it
+    lesson_plan.check(in_haitian(plan_fl()))                    # and a plan for another grade does not need it
 
 
 def test_a_plan_lists_one_or_two_language_codes():
@@ -398,11 +418,12 @@ def test_a_plan_can_work_to_a_standard_from_anywhere_given_with_its_wording(tmp_
     assert "<script>alert" not in page_of(plan(standard=[{"from": "<script>alert(1)</script>", "text": "Count."}]), tmp_path)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_plan_needs_a_standard_of_some_kind_and_a_whole_one():
-    refused(plan(cite=None), r"needs at least one standard")
-    refused(plan(standard=[{"code": "K.CC.B.4", "text": "Count."}]), r"from says whose standard it is")
-    refused(plan(standard=[{"from": "Common Core"}]), r"text is the standard's own wording")
-    refused(plan(cite=florida("K.CC.B.4")), r"K\.CC\.B\.4 is not a code of us-fl\.best-math-2025.*--framework")
+    refused(plan_fl(cite=None), r"needs at least one standard")
+    refused(plan_fl(standard=[{"code": "K.CC.B.4", "text": "Count."}]), r"from says whose standard it is")
+    refused(plan_fl(standard=[{"from": "Common Core"}]), r"text is the standard's own wording")
+    refused(plan_fl(cite=florida("K.CC.B.4")), r"K\.CC\.B\.4 is not a code of us-fl\.best-math-2025.*--framework")
 
 
 def test_a_plan_can_be_for_pre_k(tmp_path):
@@ -476,6 +497,7 @@ def test_a_quick_check_takes_given_numbers_a_picture_and_a_unit(tmp_path):
         assert run.returncode == 0 and "ok    check" in run.stdout, run.stdout + run.stderr
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_plan_cites_an_access_point_with_a_link_to_its_own_page(tmp_path):
     page = page_of(plan(cite=florida("MA.5.FR.2.AP.1b")), tmp_path)
     assert '<a href="https://cdn.fldoe.org/core/fileparse.php/20573/urlt/5-5.pdf#page=39"' in page and "An access point of MA.5.FR.2.1" in page
@@ -583,12 +605,14 @@ def test_a_place_outside_the_quick_check_is_refused_and_not_printed_as_written()
     assert lesson_plan.check(p)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_plan_in_high_school_is_named_high_school_whether_written_hs_or_912():
     for grade in ("HS", 912):
         page = lesson_plan.body(lesson_plan.check(plan(grade=grade, cite=florida("MA.912.AR.1.1"))))
         assert "High school content" in page and "Grade HS" not in page and "Grade 912" not in page
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_plan_page_says_the_language_it_opens_in():
     # Built where it lives: its cover picture sits beside it, as a sample's assets do.
     assert lesson_plan.build(str(ROOT / "samples" / "trig-first-look" / "plan.toml")).startswith(

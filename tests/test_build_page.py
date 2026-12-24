@@ -15,7 +15,7 @@ SCRIPT = Path(build_page.__file__)
 PACK = '''
 grade = 6
 format_version = 2
-cite = { "us-fl.best-math-2025" = ["MA.6.AR.3.3"] }
+standard = [{ code = "6.RP.A.2", from = "Synthetic Ratios Fixture", text = "Understand unit rate." }]
 theme = "football"
 [title]
 en = "Game plan"
@@ -59,6 +59,12 @@ export default async function lesson(k, M) {
   await k.say("Three quarters.", "Tres cuartos.");
 }
 '''
+
+
+PACK_FL = PACK.replace(
+    'standard = [{ code = "6.RP.A.2", from = "Synthetic Ratios Fixture", text = "Understand unit rate." }]',
+    'cite = { "us-fl.best-math-2025" = ["MA.6.AR.3.3"] }',
+)
 
 
 def page_of(html):
@@ -185,11 +191,12 @@ def test_a_full_page_and_an_artifact_page(files):
     assert part.startswith("<title>Game plan")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_page_is_titled_in_the_language_it_opens_in(files):
     """So a tab, and a PDF printed from the page, are named in the page's language."""
     import html as markup
     from test_pack_file import three_languages
-    (files / "three.toml").write_text(three_languages('langs = ["en", "es"]\n' + PACK), encoding="utf-8")
+    (files / "three.toml").write_text(three_languages('langs = ["en", "es"]\n' + PACK_FL), encoding="utf-8")
     titles = pack_file.load(files / "three.toml")["title"]
     assert titles["es"] != titles["en"]
     assert f"<title>{markup.escape(titles['es'])}</title>" in build_page.build(files / "three.toml", lang="es")
@@ -324,7 +331,7 @@ grade = "K"
 sheet = "young"
 langs = ["en"]
 format_version = 2
-cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1"] }
+standard = [{ code = "K.CC.A.1", from = "Synthetic Counting Fixture", text = "Count to 100." }]
 
 [theme]
 base = "classic"
@@ -372,9 +379,10 @@ def test_the_sheets_print_on_the_printers_paper_unless_the_pack_or_the_build_nam
         build_page.build(files / "legal.toml")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_page_shows_one_or_two_of_a_packs_languages_and_the_build_picks_which(files):
     from test_pack_file import three_languages
-    (files / "three.toml").write_text(three_languages('langs = ["en", "es"]\n' + PACK), encoding="utf-8")
+    (files / "three.toml").write_text(three_languages('langs = ["en", "es"]\n' + PACK_FL), encoding="utf-8")
     first_two = page_of(build_page.build(files / "three.toml"))
     assert first_two["langs"] == ["en", "es"] and first_two["order"] == ["en", "es", "ht"] and sorted(first_two["modes"]) == ["both", "en", "es"]
     creole = page_of(build_page.build(files / "three.toml", langs=["en", "ht"], lang="ht"))
@@ -392,6 +400,7 @@ def test_a_page_shows_one_or_two_of_a_packs_languages_and_the_build_picks_which(
     assert "Twa ka." in build_page.build(files / "three.toml", files / "three.js", langs=["en", "ht"])
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_page_is_one_version_of_a_pack_with_versions(tmp_path):
     fixture = Path(__file__).parent / "fixtures" / "versions_pack.toml"
     second = page_of(build_page.build(fixture, version="B"))["modes"]["en"]
@@ -401,6 +410,7 @@ def test_a_page_is_one_version_of_a_pack_with_versions(tmp_path):
         build_page.build(fixture, version="E")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_page_for_students_carries_its_worksheet_drawn_and_none_of_its_answers(tmp_path):
     fixture = Path(__file__).parent / "fixtures" / "versions_pack.toml"
     html = build_page.build(fixture, students=True)
@@ -417,6 +427,7 @@ def test_a_page_for_students_carries_its_worksheet_drawn_and_none_of_its_answers
         build_page.build(tmp_path / "wrong.toml", students=True)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.answer_box
 def test_a_page_to_answer_on_screen_carries_the_pack_and_the_engine_that_reads_it():
     # On screen, the whole pack and the minimal self-contained Rust/WASM grader (never web/core.js).
@@ -433,13 +444,14 @@ def test_a_page_to_answer_on_screen_carries_the_pack_and_the_engine_that_reads_i
         build_page.build(young, students=True, on_screen=True)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_build_supports_orientation_css_and_custom_book_layout_script(tmp_path):
     book_toml = '''
 grade = "K"
 sheet = "book"
 langs = ["en"]
 format_version = 2
-cite = { "us-fl.best-math-2025" = ["MA.K.NSO.1.1"] }
+standard = [{ code = "K.CC.A.1", from = "Synthetic Counting Fixture", text = "Count to 100." }]
 
 [title]
 en = "Custom Layout Book"
@@ -514,10 +526,11 @@ def test_story_script_inlines_local_images_and_rejects_escape_paths(files):
         build_page.build(files / "pack.toml", story_path=files / "bad_story.js")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_page_says_the_language_it_opens_in(files):
     """Before its script runs, the document is in the language the page opens in, for a reader and a printer."""
     assert build_page.build(files / "pack.toml").startswith('<!doctype html>\n<html lang="en">')
     from test_pack_file import three_languages
-    (files / "three.toml").write_text(three_languages('langs = ["en", "es"]\n' + PACK), encoding="utf-8")
+    (files / "three.toml").write_text(three_languages('langs = ["en", "es"]\n' + PACK_FL), encoding="utf-8")
     assert build_page.build(files / "three.toml", lang="es").startswith('<!doctype html>\n<html lang="es">')
     assert build_page.build(files / "three.toml", lang="both").startswith('<!doctype html>\n<html lang="en">')

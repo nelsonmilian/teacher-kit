@@ -7,8 +7,6 @@
   "attestations": "tools/standard_audit/frameworks/us-fl.best-math-2025.attestations.json",
   "packs_dir": "tests/fixtures/k8",
   "responses": "tests/fixtures/k8/responses.tsv",
-  "topics": "reference/best-topics.json",
-  "alignment": "reference/best-alignment.json",
   "require_all_routes": true,
   "pack_files": {
     "MA.1.AR.1.1": "MA.1.AR.1.1.toml",

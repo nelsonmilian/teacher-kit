@@ -10,8 +10,12 @@ import pack_file
 
 GOOD = '''
 format_version = 2
-cite = { "us-fl.best-math-2025" = ["MA.4.FR.2.2"] }
 langs = ["en", "es"]
+
+[[standard]]
+code = "4.NF.B.3.a"
+from = "Synthetic Fractions Fixture"
+text = "Add fractions with like denominators."
 
 [example]
 answer = "1"
@@ -53,7 +57,9 @@ def write(tmp_path, body, versioned=True):
     return path
 
 
-CITE = re.search(r"^cite = .*$", GOOD, re.M).group(0)
+CITE = '[[standard]]\ncode = "4.NF.B.3.a"\nfrom = "Synthetic Fractions Fixture"\ntext = "Add fractions with like denominators."'
+FL_CITE = 'cite = { "us-fl.best-math-2025" = ["MA.4.FR.2.2"] }'
+GOOD_FL = GOOD.replace(CITE, FL_CITE)
 
 
 def cites(*codes, practices=()):
@@ -72,6 +78,7 @@ def test_a_good_pack_loads(tmp_path):
     assert pack_file.load(write(tmp_path, GOOD))["problem"][0]["id"] == "p1"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("change, message", [
     (lambda s: s.replace('check = "F(3, 5) + F(4, 5)"\n', ""), "check"),
     (lambda s: s.replace('level = "practice"', 'level = "hard"'), "level"),
@@ -88,7 +95,7 @@ def test_a_good_pack_loads(tmp_path):
 ])
 def test_a_broken_pack_is_refused_with_a_reason(tmp_path, change, message):
     with pytest.raises(pack_file.PackError, match=message):
-        pack_file.load(write(tmp_path, change(GOOD)))
+        pack_file.load(write(tmp_path, change(GOOD_FL)))
 
 
 def test_latex_in_a_double_quoted_string_is_caught_before_it_is_silently_mangled(tmp_path):
@@ -148,7 +155,7 @@ def only_english(body):
 
 HAITIAN = """
 format_version = 2
-cite = { "us-fl.best-math-2025" = ["MA.4.FR.2.2"] }
+standard = [{ code = "4.NF.B.3.a", from = "Synthetic Fractions Fixture", text = "Add fractions with like denominators." }]
 langs = ["ht"]
 
 [words.ht]
@@ -200,6 +207,12 @@ ht = ["3 senkyèm ak 4 senkyèm fè 7 senkyèm.", "7 senkyèm se {} mil."]
 ht = "Desine de distans yo sou yon sèl ba senkyèm."
 """
 
+HAITIAN_FL = HAITIAN.replace(
+    'standard = [{ code = "4.NF.B.3.a", from = "Synthetic Fractions Fixture", text = "Add fractions with like denominators." }]',
+    FL_CITE,
+)
+
+
 
 def test_a_pack_in_english_alone_loads_and_says_so():
     import tempfile
@@ -208,8 +221,9 @@ def test_a_pack_in_english_alone_loads_and_says_so():
     assert pack["langs"] == ["en"]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_in_a_language_the_kit_does_not_ship_loads_with_its_words(tmp_path):
-    assert pack_file.load(write(tmp_path, HAITIAN))["langs"] == ["ht"]
+    assert pack_file.load(write(tmp_path, HAITIAN_FL))["langs"] == ["ht"]
 
 
 def test_a_pack_in_another_language_must_give_every_word_the_sheet_prints(tmp_path):
@@ -219,9 +233,10 @@ def test_a_pack_in_another_language_must_give_every_word_the_sheet_prints(tmp_pa
         pack_file.load(write(tmp_path, HAITIAN[:HAITIAN.index("[words.ht]")] + HAITIAN[HAITIAN.index("[example]"):]))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_grade_words_keep_a_place_for_the_number(tmp_path):
     with pytest.raises(pack_file.PackError, match=r"grade.*\{\}"):
-        pack_file.load(write(tmp_path, HAITIAN.replace('"Kontni klas {}"', '"Kontni klas"')))
+        pack_file.load(write(tmp_path, HAITIAN_FL.replace('"Kontni klas {}"', '"Kontni klas"')))
 
 
 def test_two_languages_side_by_side_need_both_everywhere(tmp_path):
@@ -246,45 +261,49 @@ def test_a_teachers_theme_needs_a_name_only_in_the_packs_own_languages(tmp_path)
     assert pack_file.load(write(tmp_path, body))["theme"]["name"] == {"en": "Baking"}
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_may_name_a_benchmark_from_kindergarten_to_grade_2(tmp_path):
     for code in ("MA.K.NSO.1.1", "MA.1.FR.1.1", "MA.2.GR.2.2"):
-        assert cited(write(tmp_path, GOOD.replace('"MA.4.FR.2.2"', f'"{code}"'))) == [code]
+        assert cited(write(tmp_path, GOOD_FL.replace('"MA.4.FR.2.2"', f'"{code}"'))) == [code]
     with pytest.raises(pack_file.PackError, match="MA.K.NSO.9.9 is not a code of us-fl.best-math-2025"):
-        pack_file.load(write(tmp_path, GOOD.replace('"MA.4.FR.2.2"', '"MA.K.NSO.9.9"')))
+        pack_file.load(write(tmp_path, GOOD_FL.replace('"MA.4.FR.2.2"', '"MA.K.NSO.9.9"')))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_grade_a_pack_states_is_the_grade_of_a_benchmark_it_cites(tmp_path):
     # A grade 3 sheet that cites only a high school benchmark has one of the two wrong.
     with pytest.raises(pack_file.PackError, match=r"grade = 3 is the grade of the content, and none of the pack's standards is a grade 3 standard: "
                                                   r"MA\.4\.FR\.2\.2 is grade 4\. Cite the standards the content meets, or state the grade they are from\."):
-        pack_file.load(write(tmp_path, "grade = 3\n" + GOOD))
+        pack_file.load(write(tmp_path, "grade = 3\n" + GOOD_FL))
     with pytest.raises(pack_file.PackError, match=r"none of the pack's standards is a kindergarten standard: MA\.912\.AR\.1\.2 is high school"):
-        pack_file.load(write(tmp_path, 'grade = "K"\n' + GOOD.replace('"MA.4.FR.2.2"', '"MA.912.AR.1.2"')))
+        pack_file.load(write(tmp_path, 'grade = "K"\n' + GOOD_FL.replace('"MA.4.FR.2.2"', '"MA.912.AR.1.2"')))
     # The grade of the benchmark, a skill cited beside the one it builds on, and a pack that states no grade.
-    assert pack_file.load(write(tmp_path, "grade = 4\n" + GOOD))["grade"] == 4
-    assert pack_file.load(write(tmp_path, "grade = 5\n" + GOOD.replace('["MA.4.FR.2.2"]', '["MA.4.FR.2.2", "MA.5.FR.2.1"]')))["grade"] == 5
-    assert "grade" not in pack_file.load(write(tmp_path, GOOD))
-    assert pack_file.load(write(tmp_path, "grade = 912\n" + GOOD.replace('"MA.4.FR.2.2"', '"MA.912.AR.1.2"')))["grade"] == 912
-    assert pack_file.load(write(tmp_path, 'grade = "K"\n' + GOOD.replace('"MA.4.FR.2.2"', '"MA.K.NSO.1.1"')))["grade"] == "K"
+    assert pack_file.load(write(tmp_path, "grade = 4\n" + GOOD_FL))["grade"] == 4
+    assert pack_file.load(write(tmp_path, "grade = 5\n" + GOOD_FL.replace('["MA.4.FR.2.2"]', '["MA.4.FR.2.2", "MA.5.FR.2.1"]')))["grade"] == 5
+    assert "grade" not in pack_file.load(write(tmp_path, GOOD_FL))
+    assert pack_file.load(write(tmp_path, "grade = 912\n" + GOOD_FL.replace('"MA.4.FR.2.2"', '"MA.912.AR.1.2"')))["grade"] == 912
+    assert pack_file.load(write(tmp_path, 'grade = "K"\n' + GOOD_FL.replace('"MA.4.FR.2.2"', '"MA.K.NSO.1.1"')))["grade"] == "K"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_command_line_prints_each_benchmark_in_short_to_be_read_against_the_problems(tmp_path, capsys):
     # Whether a problem is the work its benchmark asks for is not something a program can say: the reader is shown both.
-    assert pack_file.main([str(write(tmp_path, "grade = 5\n" + GOOD.replace('["MA.4.FR.2.2"]', '["MA.4.FR.2.2", "MA.5.FR.2.1"]')))]) == 0
+    assert pack_file.main([str(write(tmp_path, "grade = 5\n" + GOOD_FL.replace('["MA.4.FR.2.2"]', '["MA.4.FR.2.2", "MA.5.FR.2.1"]')))]) == 0
     said = capsys.readouterr().out
     assert "Its standards, in short. Read each against the problems: no program can say whether they are the work it asks for." in said
     assert re.search(r"^  MA\.4\.FR\.2\.2 \(grade 4\): \S.{20,}$", said, re.M) and re.search(r"^  MA\.5\.FR\.2\.1 \(grade 5\): \S.{20,}$", said, re.M), said
-    assert pack_file.main([str(write(tmp_path, GOOD.replace(CITE + "\n", "")))]) == 0
+    assert pack_file.main([str(write(tmp_path, GOOD_FL.replace(FL_CITE + "\n", "")))]) == 0
     assert "Its standards" not in capsys.readouterr().out
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_kindergarten_pack_in_another_language_gives_the_word_for_kindergarten(tmp_path):
-    kinder = 'grade = "K"\n' + HAITIAN.replace('"MA.4.FR.2.2"', '"MA.K.NSO.1.1"')
+    kinder = 'grade = "K"\n' + HAITIAN_FL.replace('"MA.4.FR.2.2"', '"MA.K.NSO.1.1"')
     with pytest.raises(pack_file.PackError, match=r"words\.ht.*missing: kindergarten"):
         pack_file.load(write(tmp_path, kinder))
     body = kinder.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\nkindergarten = "Kontni jadendanfan"\n')
     assert pack_file.load(write(tmp_path, body))["grade"] == "K"
-    assert pack_file.load(write(tmp_path, "grade = 4\n" + HAITIAN))      # and no other grade needs it
+    assert pack_file.load(write(tmp_path, "grade = 4\n" + HAITIAN_FL))      # and no other grade needs it
     assert pack_file.is_kindergarten("K") and pack_file.is_kindergarten("k") and pack_file.is_kindergarten(0)
     assert not pack_file.is_kindergarten(1) and not pack_file.is_kindergarten(912) and not pack_file.is_kindergarten(None)
 
@@ -824,14 +843,15 @@ def test_a_broken_open_problem_is_refused_with_a_reason(tmp_path, change, messag
         pack_file.load(write(tmp_path, GOOD + OPEN.replace(*change)))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_in_another_language_needs_the_words_for_an_open_problem_only_when_it_has_one(tmp_path):
     ht = "\n".join(re.sub(r"^en = ", "ht = ", line) for line in OPEN.splitlines() if not line.startswith("es = ")) + "\n"
     with pytest.raises(pack_file.PackError, match=r"missing: lookFor, notChecked"):
-        pack_file.load(write(tmp_path, HAITIAN + ht))
+        pack_file.load(write(tmp_path, HAITIAN_FL + ht))
     words = 'lookFor = "Sa pou w chèche"\nnotChecked = "Pa gen pwogram ki verifye repons sa a."\n'
-    body = HAITIAN.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\n' + words) + ht
+    body = HAITIAN_FL.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\n' + words) + ht
     assert pack_file.load(write(tmp_path, body))["problem"][1]["open"] is True
-    assert pack_file.load(write(tmp_path, HAITIAN))                   # and none is needed without one
+    assert pack_file.load(write(tmp_path, HAITIAN_FL))                   # and none is needed without one
 
 
 # A sheet for trying a problem before being shown how has no worked example. The pack says so, so it is not an oversight.
@@ -1128,6 +1148,7 @@ def young_pack_in_the_guide():
     return section, section.split("```toml\n", 1)[1].split("```", 1)[0]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_guides_young_sheet_loads_and_every_answer_in_it_is_confirmed(tmp_path):
     import shutil
     import subprocess
@@ -1193,6 +1214,7 @@ text = { en = "Circle the circles." }
 '''
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_book_keeps_the_rules_of_a_young_sheet_and_adds_a_cover_and_chapters(tmp_path):
     pack = pack_file.load(write(tmp_path, BOOK))
     assert pack_file.is_book(pack) and pack_file.is_young(pack)
@@ -1200,6 +1222,7 @@ def test_a_book_keeps_the_rules_of_a_young_sheet_and_adds_a_cover_and_chapters(t
     assert pack["problem"][0]["story"]["en"] == "Lila meets frogs by the pond."
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("old, new, message", [
     ('subtitle = { en = "Count and draw" }', 'subtitle = { en = "Count and draw" }\ncolour = "red"', r"\[cover\]"),
     ('figure = { scene = [{ thing = "house", at = [3, 2], size = 3 }], room = [6, 4] }', 'figure = { pie = 3 }', "The cover"),
@@ -1222,6 +1245,7 @@ def test_a_broken_book_is_refused_with_a_reason(tmp_path, old, new, message):
         pack_file.load(write(tmp_path, BOOK.replace(old, new)))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_books_chapters_come_in_order_and_its_page_lines_belong_to_a_book(tmp_path):
     swapped = BOOK.replace('id = "count"', 'id = "first"').replace('id = "shapes"', 'id = "count"').replace('id = "first"', 'id = "shapes"')
     with pytest.raises(pack_file.PackError, match="out of turn"):
@@ -1233,6 +1257,7 @@ def test_a_books_chapters_come_in_order_and_its_page_lines_belong_to_a_book(tmp_
         pack_file.load(write(tmp_path, young))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_guides_book_loads_and_every_answer_in_it_is_confirmed(tmp_path):
     import shutil
     import subprocess
@@ -1249,6 +1274,7 @@ def test_the_guides_book_loads_and_every_answer_in_it_is_confirmed(tmp_path):
         assert done.returncode == 0, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_book_cover_inlines_local_image_and_outline_and_refuses_bad_covers(tmp_path):
     assets = tmp_path / "assets"
     assets.mkdir()
@@ -1517,6 +1543,7 @@ def things_in_the_guide():
     return section, section.split("```toml\n", 1)[1].split("```", 1)[0]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_guides_pack_that_draws_its_own_things_loads_and_every_answer_in_it_is_confirmed(tmp_path):
     import shutil
     import subprocess
@@ -1680,13 +1707,15 @@ text = "Understand the relationship between numbers and quantities; connect coun
 """
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_can_cite_a_standard_from_anywhere_with_its_wording(tmp_path):
-    pack = pack_file.load(write(tmp_path, GOOD + STANDARD))
+    pack = pack_file.load(write(tmp_path, GOOD_FL + STANDARD))
     assert pack["standard"][0]["code"] == "K.CC.B.4"
-    alone = GOOD.replace(CITE + "\n", "") + STANDARD.replace('code = "K.CC.B.4"\n', "")
+    alone = GOOD_FL.replace(FL_CITE + "\n", "") + STANDARD.replace('code = "K.CC.B.4"\n', "")
     assert pack_file.load(write(tmp_path, alone))["standard"][0]["from"].startswith("Common Core")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("standard, message", [
     ('standard = "K.CC.B.4"\n', "standard is one to six"),
     ('[[standard]]\ncode = "K.CC.B.4"\ntext = "Count."\n', "from says whose standard it is"),
@@ -1699,25 +1728,28 @@ def test_a_pack_can_cite_a_standard_from_anywhere_with_its_wording(tmp_path):
     ('[[standard]]\nfrom = "Common Core"\ntext = "Count."\n' * 7, "standard is one to six"),
 ])
 def test_a_broken_standard_is_refused_with_a_reason(tmp_path, standard, message):
-    body = standard + GOOD if standard.startswith("standard =") else GOOD + standard
+    body = standard + GOOD_FL if standard.startswith("standard =") else GOOD_FL + standard
     with pytest.raises(pack_file.PackError, match=message):
         pack_file.load(write(tmp_path, body))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_code_that_is_not_floridas_is_pointed_to_the_way_to_find_its_framework(tmp_path):
     with pytest.raises(pack_file.PackError, match=r"K\.CC\.B\.4 is not a code of us-fl\.best-math-2025.*--framework"):
         pack_file.load(write(tmp_path, GOOD.replace(CITE, cites("K.CC.B.4"))))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_in_another_language_that_cites_such_a_standard_gives_the_word_for_standards(tmp_path):
     words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS)
-    haitian = re.sub(r"(?m)^(\s*)es = ", r"\1ht = ", re.sub(r"(?m)^\s*en = .*\n", "", GOOD)).replace('langs = ["en", "es"]', 'langs = ["ht"]')
+    haitian = re.sub(r"(?m)^(\s*)es = ", r"\1ht = ", re.sub(r"(?m)^\s*en = .*\n", "", GOOD_FL)).replace('langs = ["en", "es"]', 'langs = ["ht"]')
     assert pack_file.load(write(tmp_path, haitian + "\n[words.ht]\n" + words))
     with pytest.raises(pack_file.PackError, match=r"\[words.ht\] is missing: standards"):
         pack_file.load(write(tmp_path, haitian + STANDARD + "\n[words.ht]\n" + words))
     assert pack_file.load(write(tmp_path, haitian + STANDARD + "\n[words.ht]\n" + words + '\nstandards = "Estanda yo"'))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_guide_shows_how_to_cite_a_standard_from_anywhere(tmp_path):
     guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
     section = guide.split("\n## Standards\n", 1)[1].split("\n## ", 1)[0]
@@ -1894,6 +1926,7 @@ def hands_on_pack_in_the_guide():
     return section, section.split("```toml\n", 1)[1].split("```", 1)[0]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025", "standards:us-fl.early-learning-math-2017")
 def test_the_guides_hands_on_pack_loads_and_the_guide_names_every_setting(tmp_path):
     section, body = hands_on_pack_in_the_guide()
     pack = pack_file.load(write(tmp_path, body))
@@ -2451,6 +2484,7 @@ def test_python_and_the_page_agree_on_how_answers_show_and_the_engine_reads_ever
         assert {"math", "response"} <= set(schema[field])
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_equation_response_validation(tmp_path):
     base = '''
 cite = { "us-fl.best-math-2025" = ["MA.3.AR.2.1"] }
@@ -2576,6 +2610,7 @@ def checked(path):
     return subprocess.run(["node", str(Path(pack_file.__file__).with_name("check_answers.mjs")), str(path)], capture_output=True, text=True)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_answers_with_letters_and_roots_and_every_solution(tmp_path):
     done = checked(ALGEBRA)
     assert done.returncode == 0, done.stdout + done.stderr
@@ -2586,6 +2621,7 @@ def test_the_answer_checker_confirms_answers_with_letters_and_roots_and_every_so
     assert lost.returncode == 1 and "The pack states 3 but check gives 0, 3." in lost.stdout, lost.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_says_look_and_fails_for_a_number_the_problem_does_not_state(tmp_path):
     text = ALGEBRA.read_text(encoding="utf-8")
     assert text.count("check = 'root(given.area)'") == 1
@@ -2605,6 +2641,7 @@ def test_the_answer_checker_says_look_and_fails_for_a_number_the_problem_does_no
 TIES = Path(__file__).resolve().parent / "fixtures" / "ties_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_holds_the_words_the_picture_and_the_check_to_one_problem(tmp_path):
     # An expression given once and read by the check, a ray, a point, a line and a box plot the key draws from the
     # answer, a number given to be left out, an area in square units, and two languages that state the same numbers.
@@ -2643,6 +2680,7 @@ def test_the_answer_checker_holds_the_words_the_picture_and_the_check_to_one_pro
 LOGS = Path(__file__).resolve().parent / "fixtures" / "logs_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_exact_logarithms_and_a_decimal_rounded_as_the_problem_asks(tmp_path):
     done = checked(LOGS)
     assert done.returncode == 0, done.stdout + done.stderr
@@ -2660,6 +2698,7 @@ def test_the_answer_checker_confirms_exact_logarithms_and_a_decimal_rounded_as_t
     assert "the pack states it rounded. Where the problem asks for a rounded decimal, round it: rounded(value, 0.1)." in raw.stdout, raw.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_logarithm_that_is_not_a_fraction_is_kept_exact_and_not_handed_back_as_a_near_miss(tmp_path):
     # The log base 3 of 240 is 4.99 and no fraction. It was refused; it is now kept as it is, so the stated 5 is
     # set beside the exact log and is not confirmed.
@@ -2679,6 +2718,7 @@ def test_a_logarithm_that_is_not_a_fraction_is_kept_exact_and_not_handed_back_as
 RATIONAL = Path(__file__).resolve().parent / "fixtures" / "rational_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_one_polynomial_over_another_in_lowest_terms(tmp_path):
     # Simplify, add, multiply, divide, a fraction inside a fraction, two letters, a value, an inverse, a formula solved
     # for a letter under a fraction, and a derivative. Each check divides one polynomial by another, and the engine
@@ -2691,6 +2731,7 @@ def test_the_answer_checker_confirms_one_polynomial_over_another_in_lowest_terms
         assert line in done.stdout, (line, done.stdout)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, wrong, message", [
     # The same value with a factor left in the top and the bottom is not in lowest terms.
     (r"answer = '\frac{x - 3}{x + 2}'", r"answer = '\frac{x^2 - 9}{x^2 + 5x + 6}'", r"The pack states \frac{x^2 - 9}{x^2 + 5x + 6} but check gives \frac{x - 3}{x + 2}."),
@@ -2712,6 +2753,7 @@ def test_one_polynomial_over_another_that_is_stated_wrong_or_not_in_lowest_terms
     assert done.returncode == 1 and message in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, other", [
     # Each of these says the same answer another usual way, and is confirmed as it is written.
     (r"answer = '\frac{x - 3}{x + 2}'", r"answer = '\dfrac{x-3}{x+2}'"),
@@ -2733,6 +2775,7 @@ def test_one_polynomial_over_another_is_confirmed_however_its_lowest_terms_are_w
 ROOTS = Path(__file__).resolve().parent / "fixtures" / "roots_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_exact_answers_with_several_roots_any_root_and_pi_anywhere(tmp_path):
     # Two different roots at once, π beside a root, a cube root and a fourth root, a power that is a fraction, a root
     # inside a root that comes out and one that does not, π under a fraction, and an order among √10, π and 22/7.
@@ -2745,6 +2788,7 @@ def test_the_answer_checker_confirms_exact_answers_with_several_roots_any_root_a
         assert line in done.stdout, (line, done.stdout)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, wrong, message", [
     # The same number with a root left to simplify, or two roots left to add, is not written out.
     (r"answer = '4 + 3\sqrt{2} + \sqrt{10}'", r"answer = '4 + \sqrt{18} + \sqrt{10}'", r"The pack states 4 + \sqrt{18} + \sqrt{10} but check gives 4 + 3\sqrt{2} + \sqrt{10}."),
@@ -2773,6 +2817,7 @@ def test_an_exact_answer_with_roots_or_pi_that_is_wrong_or_not_written_out_is_no
     assert done.returncode == 1 and message in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, other", [
     # Each of these says the same answer another usual way: its terms in another order, its fraction in front or
     # over all, a mark typed plain, a power for a root.
@@ -2796,6 +2841,7 @@ def test_an_exact_answer_with_roots_or_pi_is_confirmed_however_it_is_written_out
     assert done.returncode == 0 and "15 of 15 answers confirmed." in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_root_that_does_not_come_out_is_still_told_from_what_it_equals(tmp_path):
     # The engine keeps √(π² + 9) as it is, and still tells it from π + 3, by squaring.
     body = ROOTS.read_text(encoding="utf-8")
@@ -2811,6 +2857,7 @@ def test_a_root_that_does_not_come_out_is_still_told_from_what_it_equals(tmp_pat
 COMPLEX = Path(__file__).resolve().parent / "fixtures" / "complex_trig_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_complex_numbers_exact_trigonometry_and_every_solution(tmp_path):
     # Complex numbers multiplied, divided and raised to a power, the root of a number below zero, complex roots of a
     # quadratic and of a cubic, exact sines and cosines, a vector from its length and angle, the angle back from a
@@ -2825,6 +2872,7 @@ def test_the_answer_checker_confirms_complex_numbers_exact_trigonometry_and_ever
         assert line in done.stdout, (line, done.stdout)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, wrong, message", [
     # A complex number that is wrong, or is not written out as a + bi.
     (r"answer = '23 + 2i'", r"answer = '-7 + 2i'", "The pack states -7 + 2i but check gives 23 + 2i."),
@@ -2866,6 +2914,7 @@ def test_a_complex_or_trigonometric_answer_that_is_wrong_or_not_written_out_is_n
     assert done.returncode == 1 and message in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, other", [
     # Each of these says the same answer another usual way.
     (r"answer = '23 + 2i'", r"answer = '2i + 23'"),
@@ -2895,6 +2944,7 @@ def test_a_complex_or_trigonometric_answer_is_confirmed_however_it_is_written_ou
     assert done.returncode == 0 and "18 of 18 answers confirmed." in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_check_that_takes_radians_for_degrees_is_told_what_an_angle_is(tmp_path):
     # In the kit's language a plain number handed to sin is in degrees and a multiple of PI is in radians, so sin(75)
     # is the sine of 75° and is confirmed. The same angle in radians with its π left out, 5/12, is read as 5/12 of a
@@ -2912,6 +2962,7 @@ def test_a_check_that_takes_radians_for_degrees_is_told_what_an_angle_is(tmp_pat
 POLYNOMIAL = Path(__file__).resolve().parent / "fixtures" / "polynomial_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_division_zeros_turning_points_limits_and_forms_of_polynomials(tmp_path):
     # Long division written out, a remainder, the count of a repeated zero, a factor that repeats, a polynomial's name
     # and leading coefficient, every antiderivative, limits at a hole, from one side and far out, vertex form, the rule
@@ -2926,6 +2977,7 @@ def test_the_answer_checker_confirms_division_zeros_turning_points_limits_and_fo
         assert line in done.stdout, (line, done.stdout)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, wrong, message", [
     # A division left as one fraction, with too much left over, with the quotient alone, or with another remainder.
     (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '\frac{2x^3 - 7x + 7}{x - 3}'", r"but check gives 2x^{2} + 6x + 11 + \frac{40}{x - 3}."),
@@ -2975,6 +3027,7 @@ def test_a_polynomial_answer_that_is_wrong_or_not_in_the_form_asked_is_not_confi
     assert done.returncode == 1 and message in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, other", [
     # Each of these says the same answer another usual way.
     (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '\frac{40}{x - 3} + 2x^2 + 6x + 11'"),
@@ -3003,6 +3056,7 @@ def test_a_polynomial_answer_is_confirmed_in_any_order_and_with_its_fractions_ei
     assert done.returncode == 0 and "21 of 21 answers confirmed." in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_form_built_by_hand_is_refused_when_it_is_not_the_polynomial_worked_out(tmp_path):
     # .as() hands a form back only once it is seen to come to the polynomial, so a check cannot state one that does not.
     body = POLYNOMIAL.read_text(encoding="utf-8")
@@ -3017,6 +3071,7 @@ def test_a_form_built_by_hand_is_refused_when_it_is_not_the_polynomial_worked_ou
 FACTORING = Path(__file__).resolve().parent / "fixtures" / "factoring_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_factoring_in_any_degree_and_in_several_letters_and_the_roots_it_gives(tmp_path):
     # What the terms share, squares, trinomials, cubes and grouping in several letters; a quartic and a sixth power
     # factored all the way; only the common factor; over the reals and over the complex numbers; and equations and an
@@ -3030,6 +3085,7 @@ def test_the_answer_checker_confirms_factoring_in_any_degree_and_in_several_lett
         assert line in done.stdout, (line, done.stdout)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, wrong, message", [
     # What the terms share taken out in part, or with the 1 lost.
     (r"answer = '6xy(2x + 3y)'", r"answer = 'xy(12x + 18y)'", "but check gives 6xy(2x + 3y)."),
@@ -3088,6 +3144,7 @@ def test_a_factoring_that_is_wrong_or_left_part_of_the_way_is_not_confirmed(tmp_
     assert done.returncode == 1 and message in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, other", [
     # Each of these says the same factoring another usual way: brackets in another order, terms turned round, a sign moved.
     (r"answer = '6xy(2x + 3y)'", r"answer = '6yx(3y + 2x)'"),
@@ -3123,6 +3180,7 @@ def test_a_factoring_is_confirmed_with_its_brackets_in_any_order_and_its_solutio
     assert done.returncode == 0 and "21 of 21 answers confirmed." in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("check, other, message", [
     # A cubic that does not factor has roots that are not written with roots: refused, with where to turn.
     ("check = 'P(1, 0, 0, -given.c).roots()'", "check = 'P(1, 0, -given.c, 1).roots()'", "Cannot find these roots exactly: x^3 - 54x + 1 cannot be factored, and its roots are not written with roots here. zeros finds them as decimals: zeros(p, -10, 10)."),
@@ -3141,6 +3199,7 @@ def test_a_factoring_the_engine_cannot_write_is_refused_with_the_reason(tmp_path
 LETTERS = Path(__file__).resolve().parent / "fixtures" / "letters_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_formulas_with_pi_a_root_or_a_greek_letter_beside_a_letter(tmp_path):
     # π and a root as the number in front of a letter, in a formula scaled, multiplied out, rearranged, put in lowest
     # terms and factored; a Greek letter and a letter with a number below it; a radius found from an area; and
@@ -3154,6 +3213,7 @@ def test_the_answer_checker_confirms_formulas_with_pi_a_root_or_a_greek_letter_b
         assert line in done.stdout, (line, done.stdout)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, wrong, message", [
     # π or the root dropped, the number not cubed or squared, or the number left unsimplified.
     (r"answer = '36\pi r^3'", r"answer = '4\pi r^3'", r"The pack states 4\pi r^3 but check gives 36\pi r^3."),
@@ -3203,6 +3263,7 @@ def test_a_formula_with_pi_or_a_root_dropped_or_not_simplified_is_not_confirmed(
     assert done.returncode == 1 and message in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, other", [
     # The same answer written another usual way: π or the root after the letter, over the whole fraction, as its own
     # mark, the terms turned round, the sides of an equation swapped.
@@ -3232,6 +3293,7 @@ def test_a_formula_with_pi_or_a_root_is_confirmed_in_its_usual_writings(tmp_path
     assert done.returncode == 0 and "12 of 12 answers confirmed." in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("check, other, message", [
     # π is the number PI and no letter, and a Greek letter's name takes its backslash.
     ('let r = C / (given.k * PI)', 'let r = C / (given.k * P("π"))', 'check could not be used. π is the number PI and not a letter: PI * P("r") ^ 2 is πr^2.'),
@@ -3251,6 +3313,7 @@ def test_a_check_that_takes_pi_for_a_letter_or_asks_what_is_worked_in_whole_numb
     assert done.returncode == 1 and message in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_given_of_0_in_front_of_a_letter_prints_a_term_that_is_not_there_and_is_reported(tmp_path):
     # {given.k}θ with k = 0 prints 0θ. The checker says which given it is and what to do.
     body = LETTERS.read_text(encoding="utf-8")
@@ -3264,6 +3327,7 @@ def test_a_given_of_0_in_front_of_a_letter_prints_a_term_that_is_not_there_and_i
 FUNCTIONS = Path(__file__).resolve().parent / "fixtures" / "functions_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_answers_that_are_not_polynomials(tmp_path):
     # A trigonometric expression simplified, a sine model, a polar equation, derivatives by the product and chain
     # rules, a limit, an exact area, an antiderivative by parts, a root of letters, a formula solved for a letter that
@@ -3283,6 +3347,7 @@ def test_the_answer_checker_confirms_answers_that_are_not_polynomials(tmp_path):
         assert line in done.stdout, (line, done.stdout)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, wrong", [
     # The question restated, a rule misapplied, a number or a sign off, a decimal for an exact value, a factor left
     # under a root, logs left apart, the constant left off, one piece of a function with bars, a sum after a sigma
@@ -3366,6 +3431,7 @@ def test_an_answer_that_is_not_a_polynomial_restated_misworked_or_in_decimals_is
     assert done.returncode == 1 and "The pack states" in done.stdout and "20 of 21 answers confirmed." in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, other", [
     # The same answer in another usual writing: its terms turned round, factored, a log in another base, a root as a
     # fraction power, bars typed another way, another letter under an integral or a sigma, the range of a sum moved.
@@ -3414,6 +3480,7 @@ def test_an_answer_that_is_not_a_polynomial_is_confirmed_in_its_usual_writings(t
     assert done.returncode == 0 and "21 of 21 answers confirmed." in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("check, other, message", [
     # What is past the engine is refused by name, and says what to do.
     ("(x * cos(x)).integral()", "cos(x ^ 2).integral()", "check could not be used. No elementary antiderivative in this class."),
@@ -3435,6 +3502,7 @@ def test_a_check_that_asks_what_is_past_the_engine_is_refused_with_the_reason(tm
 ANSWERS = Path(__file__).resolve().parent / "fixtures" / "answers_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_answers_that_are_more_than_one_number(tmp_path):
     # A point, a set, an inequality, an equation, a time, an amount in units, a remainder, a ratio, a matrix, a statement
     # in logic, a number in words, and what the standard methods give: each check builds the answer as what it is.
@@ -3447,6 +3515,7 @@ def test_the_answer_checker_confirms_answers_that_are_more_than_one_number(tmp_p
         assert line in done.stdout, (line, done.stdout)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, wrong, message", [
     # The same point with its numbers the other way round is another point.
     (r"answer = '\left(\frac{1}{2}, 4\right)'", r"answer = '\left(4, \frac{1}{2}\right)'", r"The pack states \left(4, \frac{1}{2}\right) but check gives (\frac{1}{2}, 4)."),
@@ -3471,6 +3540,7 @@ def test_an_answer_of_another_kind_that_is_stated_wrong_is_not_confirmed(tmp_pat
     assert done.returncode == 1 and message in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("stated, other", [
     # Each of these says the same answer another usual way, and is confirmed as it is written.
     (r"answer = '\left(\frac{1}{2}, 4\right)'\nshow_as = \"math\"".replace("\\n", "\n").replace('\\"', '"'), "answer = '(0.5, 4)'"),
@@ -3490,6 +3560,7 @@ def test_an_answer_of_another_kind_is_confirmed_however_it_is_usually_written(tm
     assert done.returncode == 0 and "40 of 40 answers confirmed." in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_problem_can_give_a_set_of_data_as_one_list(tmp_path):
     pack = pack_file.load(ANSWERS)
     median = next(problem for problem in pack["problem"] if problem["id"] == "median")
@@ -3504,6 +3575,7 @@ def test_a_problem_can_give_a_set_of_data_as_one_list(tmp_path):
         pack_file.load(write(tmp_path, body.replace("Five runners took {given.laps} seconds.", "Five runners ran.")))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_prints_what_a_check_kept(tmp_path):
     done = checked(Path(pack_file.__file__).resolve().parent.parent / "samples" / "trig-tree-shadow" / "pack.toml")
     assert done.returncode == 0 and "        keeps hyp_squared = 289, opp_squared = 64, difference = 225, adjacent = 15" in done.stdout, done.stdout
@@ -3573,6 +3645,7 @@ def test_the_answer_checker_works_a_large_given_exactly_and_prints_it_with_its_c
 LABELS = Path(__file__).resolve().parent / "fixtures" / "labels_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_given_written_in_a_picture_is_the_number_the_text_and_the_check_read(tmp_path):
     # It used to print as it was typed, braces and all, so a pack typed the number twice and the two could differ.
     pack = pack_file.load(LABELS)
@@ -3623,7 +3696,7 @@ def test_a_kept_value_cannot_stand_where_the_keys_picture_takes_a_number(tmp_pat
 
 SEATS = '''
 format_version = 2
-cite = { "us-fl.best-math-2025" = ["MA.4.FR.2.2"] }
+standard = [{ code = "4.OA.A.2", from = "Synthetic Multiply Fixture", text = "Multiply to solve word problems." }]
 langs = ["en"]
 
 [example]
@@ -3657,7 +3730,7 @@ en = "Draw the rows."
 '''
 BARS_ASKED = '''
 format_version = 2
-cite = { "us-fl.best-math-2025" = ["MA.4.FR.2.2"] }
+standard = [{ code = "4.NF.A.1", from = "Synthetic Bars Fixture", text = "Understand shaded fractions." }]
 langs = ["en"]
 
 [example]
@@ -3720,12 +3793,13 @@ def test_a_worked_example_worded_like_a_problem_is_its_own_where_its_picture_is(
             assert done.returncode == 0 and "2 of 2 answers confirmed." in done.stdout, done.stdout
 
 
-MANGOES = HAITIAN.replace('answer = "1 2/5"\ncheck = "F(3, 5) + F(4, 5)"', 'answer = "15"\ncheck = "3 * 5"') \
+MANGOES = HAITIAN_FL.replace('answer = "1 2/5"\ncheck = "F(3, 5) + F(4, 5)"', 'answer = "15"\ncheck = "3 * 5"') \
     .replace('ht = "Maya kouri 3/5 mil, apre sa 4/5 mil."', 'ht = "Gen twa bwat ak senk mango nan chak bwat. Konbyen mango ki genyen?"') \
     .replace('ht = ["3 senkyèm ak 4 senkyèm fè 7 senkyèm.", "7 senkyèm se {} mil."]', 'ht = ["Gen menm kantite mango nan chak bwat.", "Miltipliye yo: {} mango."]')
 NUMBER_WORDS = '\n[number_words.ht]\ntwa = 3\nsenk = 5\n"ven senk" = 25\n'
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_gives_the_number_words_of_a_language_the_kit_does_not_read_numbers_in(tmp_path):
     assert "Gen twa bwat" in MANGOES and 'answer = "15"' in MANGOES
     pack = pack_file.load(write(tmp_path, MANGOES + NUMBER_WORDS))
@@ -3741,6 +3815,7 @@ def test_a_pack_gives_the_number_words_of_a_language_the_kit_does_not_read_numbe
         assert untold.returncode == 1 and "look  p1" in untold.stdout and "check uses 3, 5, which the problem does not state" in untold.stdout, untold.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("table, message", [
     ('\n[number_words.pt]\n"três" = 3\n', r"\[number_words.pt\] is for a language this pack is not in\. langs is ht\."),
     ('\n[number_words]\n', r'number_words is a table per language of the words for numbers: \[number_words.pt\] with "três" = 3\.'),
@@ -3758,16 +3833,18 @@ def test_number_words_that_are_not_words_and_numbers_are_refused_with_a_reason(t
         pack_file.load(write(tmp_path, MANGOES + table))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_number_words_are_for_a_language_the_kit_does_not_read_itself(tmp_path):
     with pytest.raises(pack_file.PackError, match="number_words is a table per language of the words for numbers"):
         pack_file.load(write(tmp_path, 'number_words = "twa"\n' + MANGOES))
     with pytest.raises(pack_file.PackError, match=r"The math engine reads number words in es itself\. \[number_words\] is for another language\."):
-        pack_file.load(write(tmp_path, GOOD + "\n[number_words.es]\ntres = 3\n"))
+        pack_file.load(write(tmp_path, GOOD_FL + "\n[number_words.es]\ntres = 3\n"))
 
 
 STATED = Path(__file__).resolve().parent / "fixtures" / "stated_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_checks_written_the_plain_way_with_nothing_to_look_at_again(tmp_path):
     # A percent used as its decimal, the number in a shape's name, a number said in words or set in type, work in a
     # template, text with other spacing, the problem's own number in another form, an order, facts the kit looks
@@ -3787,6 +3864,7 @@ NUMBERS_ES = Path(__file__).resolve().parent / "fixtures" / "numbers_es_pack.tom
 NUMBERS_AR = Path(__file__).resolve().parent / "fixtures" / "numbers_ar_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_answers_stated_the_way_the_key_is_to_print_them(tmp_path):
     # A fraction not in lowest terms built as written, the zero a rounded number ends in, commas at the thousands,
     # whole dollars, a fraction of a cent, euros, cents, a degree sign, two lists, a unit by count, line breaks and
@@ -3811,6 +3889,7 @@ def test_the_answer_checker_confirms_answers_stated_the_way_the_key_is_to_print_
     assert "Fraction(3, 4).over(12)" in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_reads_a_pack_whose_language_writes_its_numbers_another_way(tmp_path):
     # A decimal comma with a point at the thousands, and a language with its own digits: answer and given are
     # written the language's way, its text is read that way, and every answer is confirmed.
@@ -3878,6 +3957,7 @@ def test_a_pack_says_how_a_language_writes_its_numbers(tmp_path, table):
     assert pack_file.load(write(tmp_path, GOOD.replace("\n[example]", "\n" + table + "\n[example]", 1)))["numbers"]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("table, message", [
     ('numbers = ","\n', r'numbers is a table per language of how it writes a number, where that is not 1,234\.5: \[numbers\.es\] with decimal = ","\.'),
     ('[numbers.fr]\ndecimal = ","\n', r"\[numbers\.fr\] is for a language this pack is not in\. langs is en, es\."),
@@ -3894,14 +3974,15 @@ def test_a_pack_says_how_a_language_writes_its_numbers(tmp_path, table):
 ])
 def test_a_way_of_writing_numbers_that_cannot_be_read_is_refused_with_a_reason(tmp_path, table, message):
     with pytest.raises(pack_file.PackError, match=message):
-        pack_file.load(write(tmp_path, GOOD.replace("\n[example]", "\n" + table + "\n[example]", 1)))
+        pack_file.load(write(tmp_path, GOOD_FL.replace("\n[example]", "\n" + table + "\n[example]", 1)))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_says_which_way_a_language_is_written_when_the_kit_does_not_know(tmp_path):
-    assert pack_file.load(write(tmp_path, HAITIAN.replace('[words.ht]\n', '[words.ht]\ndirection = "ltr"\n')))["words"]["ht"]["direction"] == "ltr"
-    assert pack_file.load(write(tmp_path, HAITIAN.replace('[words.ht]\n', '[words.ht]\ndirection = "rtl"\n')))["words"]["ht"]["direction"] == "rtl"
+    assert pack_file.load(write(tmp_path, HAITIAN_FL.replace('[words.ht]\n', '[words.ht]\ndirection = "ltr"\n')))["words"]["ht"]["direction"] == "ltr"
+    assert pack_file.load(write(tmp_path, HAITIAN_FL.replace('[words.ht]\n', '[words.ht]\ndirection = "rtl"\n')))["words"]["ht"]["direction"] == "rtl"
     with pytest.raises(pack_file.PackError, match=r'\[words\.ht\] direction is "rtl" for a language written from right to left, or "ltr"\.'):
-        pack_file.load(write(tmp_path, HAITIAN.replace('[words.ht]\n', '[words.ht]\ndirection = "right"\n')))
+        pack_file.load(write(tmp_path, HAITIAN_FL.replace('[words.ht]\n', '[words.ht]\ndirection = "right"\n')))
     # The Arabic fixture says nothing of it: the kit knows which way Arabic runs.
     assert "direction" not in pack_file.load(NUMBERS_AR)["words"]["ar"]
 
@@ -3929,6 +4010,7 @@ def answering(lines, body=GOOD, answer='answer = "1 2/5"\n'):
     return body.replace('answer = "1 2/5"\n', answer + lines)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_a_pack_whose_problems_have_more_than_one_answer(tmp_path):
     # Two worked examples, the first solved two ways. Choices with a letter each, and a problem that takes every
     # choice that fits. Two known mistakes on one problem. An answer with an explanation to read, one that varies,
@@ -3964,6 +4046,7 @@ def test_the_answer_checker_confirms_a_pack_whose_problems_have_more_than_one_an
     assert "trap 1 and trap 2 both give 5/12, so the key could not tell the two mistakes apart." in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_answers_that_are_words_in_each_language_of_the_pack(tmp_path):
     # A day of the week, even or odd and yes or no: stated in English and in Spanish, and worked out in each.
     assert len(pack_file.load(SEVERAL_ES)["problem"]) == 4
@@ -4332,21 +4415,23 @@ def test_a_checked_problem_can_say_what_to_look_for_in_its_explanation(tmp_path)
         pack_file.load(write(tmp_path, GOOD + '[problem.look_for]\nen = ["Counts fifths."]\n'))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("lines, missing, words", [
     ('[problem.look_for]\nht = ["Konte senkyèm yo."]\n', "lookFor, explanation", 'lookFor = "Sa pou w chèche"\nexplanation = "Yon pwogram verifye repons lan, pa eksplikasyon an."\n'),
     ('varies = true\nwrong = ["1/2"]\n', "varies, forExample", 'varies = "Repons yo ka diferan."\nforExample = "Pa egzanp"\n'),
     ('within = "1"\n', "about, accept", 'about = "anviwon {}"\naccept = "aksepte {low} rive {high}"\n'),
 ])
 def test_a_pack_in_another_language_gives_the_words_for_these_answers_only_when_it_has_one(tmp_path, lines, missing, words):
-    body = HAITIAN + lines if lines.startswith("[") else answering(lines, HAITIAN)
+    body = HAITIAN_FL + lines if lines.startswith("[") else answering(lines, HAITIAN_FL)
     with pytest.raises(pack_file.PackError, match=rf"\[words\.ht\] is missing: {missing}\."):
         pack_file.load(write(tmp_path, body))
     assert pack_file.load(write(tmp_path, body.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\n' + words)))
-    assert pack_file.load(write(tmp_path, HAITIAN))                   # and none is needed without one
+    assert pack_file.load(write(tmp_path, HAITIAN_FL))                   # and none is needed without one
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_words_for_an_answer_that_is_about_right_keep_places_for_its_numbers(tmp_path):
-    body = answering('within = "1"\n', HAITIAN)
+    body = answering('within = "1"\n', HAITIAN_FL)
     with pytest.raises(pack_file.PackError, match=r'\[words\.ht\] accept needs \{low\} and \{high\} where the least and the greatest answer taken go, such as "accept \{low\} to \{high\}"\.'):
         pack_file.load(write(tmp_path, body.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\nabout = "anviwon {}"\naccept = "aksepte"\n')))
     with pytest.raises(pack_file.PackError, match=r"\[words\.ht\] about needs \{\}"):
@@ -4376,6 +4461,7 @@ def several_in_the_guide():
     return section, section.split("```\n")[1::2]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_guides_problems_with_more_than_one_answer_load_and_every_answer_in_them_is_confirmed(tmp_path):
     # The guide's examples are what a pack is copied from: each is put in a pack as it stands and checked.
     section, (choices, traps, day, varies, parts, methods) = several_in_the_guide()
@@ -4425,6 +4511,7 @@ def test_the_guides_problems_with_more_than_one_answer_load_and_every_answer_in_
 GRAPHS = Path(__file__).resolve().parent / "fixtures" / "graphs_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_answers_read_from_graphs_the_kit_draws():
     # Zeros read from a graph, a line and a circle the key draws from the answer, a value at a jump, a point of the
     # unit circle, a share under a normal curve, where a function rises from the sign chart of its derivative, a
@@ -4447,6 +4534,7 @@ CIRCLE_KEY = 'curves = [{ relation = "{}" }] }'
 TICKETS_KEY = 'shade = [{ where = ["{}"] }] }'
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("old, new, said", [
     # The key draws another graph than the answer.
     (LINE_KEY, LINE_KEY.replace('"{}"', '"2x + 3"'), "key_figure draws the curve y = 2x + 3, and the answer is y = 2x - 3: the two differ near"),
@@ -4485,6 +4573,7 @@ def test_a_graph_the_page_could_not_draw_or_that_is_not_the_answer_is_not_confir
     assert done.returncode == 1 and said in done.stdout and "Do not hand this pack out." in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("old, new", [
     # The answer typed by hand as the function it is, the same circle written another way, and the same line as an equation.
     (LINE_KEY, LINE_KEY.replace('"{}"', '"2x - 3"')),
@@ -4504,6 +4593,7 @@ def test_a_graph_typed_on_the_key_that_is_the_answer_is_confirmed(tmp_path, old,
     assert done.returncode == 0 and "15 of 15 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_piece_to_print_that_the_page_could_not_draw_is_said(tmp_path):
     body = GRAPHS.read_text(encoding="utf-8") + '''
 [[material]]
@@ -4631,6 +4721,7 @@ def test_a_broken_solid_building_net_tiles_or_diagram_is_refused_with_a_reason(t
 SHAPES = Path(__file__).resolve().parent / "fixtures" / "shapes_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_answers_read_from_diagrams_and_solids_the_kit_draws():
     # A side and an angle of a triangle, a tangent, a square less a circle, water in a tank, a box packed with small
     # cubes, the line through a box, a cone on a cylinder, two similar cylinders, the shape a cut leaves, a solid of
@@ -4649,6 +4740,7 @@ def test_the_answer_checker_confirms_answers_read_from_diagrams_and_solids_the_k
 OUTLINE = '{ tile = "rhombus", join = [1, 1] }, { tile = "triangle", join = [2, 2] }], show = "outline" }'
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("old, new, said", [
     # A mark or a label the diagram contradicts: a right angle that is not one, a side and an angle with other measures.
     ('{ right = "ABC" }, { segment = "AB", label = "5 cm" }', '{ right = "BAC" }, { segment = "AB", label = "5 cm" }',
@@ -4794,6 +4886,7 @@ def test_a_broken_table_histogram_stem_and_leaf_plot_or_chart_of_jobs_is_refused
 DATA = Path(__file__).resolve().parent / "fixtures" / "data_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_answers_read_from_data_displays_the_kit_draws():
     # A two-way table, a segmented bar, bars below 0, bars of fractions, a histogram, one with a bar to draw and one
     # of unequal classes, box plots with outliers and side by side, two line plots and one of a hundred runs, a
@@ -4814,6 +4907,7 @@ JOBS = 'figure = { gantt = ["A 3", "B 2 A", "C 4 A", "D 5 B C", "E 1 D"], unit =
 SHED = 'gantt = [["Dig", 0, 3], ["Pour", 3, 5], ["Frame", 5, 12], ["Wire", 8, 11]], unit = "days"'
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("old, new, said", [
     # Jobs that cannot be set out, and a scale of time of too many lines.
     (JOBS, JOBS.replace("B 2 A", "B 2 Z"), "The worksheet's picture: the jobs of the chart cannot be set out. The job B waits on Z, which is not one of the jobs."),
@@ -5021,6 +5115,7 @@ def test_written_things_to_match_with_an_answer_that_does_not_fit_them_are_refus
 STRUCTURE = Path(__file__).resolve().parent / "fixtures" / "structure_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_answers_read_from_diagrams_of_structure():
     # A tree with its chances and one with the chance of each way on the key, a Venn diagram of two sets and one of
     # three with parts shaded, a network with its shortest tree and its shortest way, chips with their zero pairs,
@@ -5041,6 +5136,7 @@ GATES = 'figure = { circuit = "(p and q) nor r", inputs = { p = 1, q = 0, r = 0 
 RULES = 'figure = { machine = ["× 3", "+ 2"], in = "?", out = 14 }'
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("old, new, said", [
     # A tree whose chances do not add up, a set the diagram does not have, and a part it does not have.
     ('p = "3/5" }, { to = "B", p = "2/5" }] }, { to = "B", p = "2/6", then = [{ to = "R", p = "4/5" }, { to = "B", p = "1/5" }] }] }\nkey_figure',
@@ -5091,6 +5187,7 @@ def test_a_diagram_the_kit_cannot_hold_to_what_it_shows_is_not_confirmed(tmp_pat
     assert "Do not hand this pack out." in done.stdout or "PACK NOT READY" in done.stdout or "look at it again before you build the page" in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("key", [
     'key_figure = { number_pyramid = [["{}"], ["", ""], [3, 5, 4]] }',
     'key_figure = { number_pyramid = [["{}"], [8, 9], [3, 5, 4]] }',
@@ -5266,6 +5363,7 @@ def test_written_things_and_numerals_are_things_a_child_picks_matches_or_continu
 TOOLS = Path(__file__).resolve().parent / "fixtures" / "tools_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_confirms_answers_read_from_tools_money_time_and_parts_of_a_whole():
     # A line of times, a double number line, a clock in the evening, coins of the dollar and of the pound, units laid
     # end to end, hundredths, a fraction wall, area models of numbers, expressions and fractions and a lattice, a
@@ -5278,6 +5376,7 @@ def test_the_answer_checker_confirms_answers_read_from_tools_money_time_and_part
         assert line in done.stdout, (line, done.stdout)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("old, new, message", [
     # A check that reads the clock's hour and not the time on a 24-hour clock gives the 12-hour hour.
     ("""check = 'Time(figure.clock).as("24")'""", """check = '''\nlet t = Time(figure.clock)\njoin([t.hour, t.minute], ":")\n'''""", "The pack states 19:15 but check gives 7:15."),
@@ -5299,6 +5398,7 @@ REASONS = Path(__file__).resolve().parent / "fixtures" / "reasoning_pack.toml"
 RINGS = Path(__file__).resolve().parent / "fixtures" / "rings_pack.toml"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_reasons_and_rings_packs_load_and_every_answer_and_proof_in_them_is_confirmed():
     for path, count in ((REASONS, 7), (RINGS, 3)):
         pack_file.load(path)
@@ -5340,6 +5440,7 @@ def test_a_pattern_to_ring_that_is_not_well_formed_is_refused(tmp_path, old, new
         pack_file.load(write(tmp_path, body.replace(old, new)))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_young_sheet_takes_no_proof_and_a_pattern_takes_up_to_twelve_things(tmp_path):
     body = RINGS.read_text(encoding="utf-8")
     asked = 'answer = "heart"\ncheck = \'Pattern(figure.pattern).missing\'\n'
@@ -5354,6 +5455,7 @@ def test_a_young_sheet_takes_no_proof_and_a_pattern_takes_up_to_twelve_things(tm
         pack_file.load(write(tmp_path, body.replace('["star", "heart", "heart", "star", "heart", "?"]', twelve.replace('["star", ', '["heart", "star", '))))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_proof_pack_needs_the_words_of_its_table_in_a_language_the_kit_has_none_for(tmp_path):
     body = REASONS.read_text(encoding="utf-8").replace("grade = 912", 'grade = 912\nlangs = ["fr"]').replace("\nen = ", "\nfr = ")
     with pytest.raises(pack_file.PackError, match=r"statement"):
@@ -5518,23 +5620,25 @@ def test_a_lesson_or_a_story_is_read_for_the_math_it_shows(tmp_path):
     assert done.returncode == 1 and "step 1 (en) says 2/5 + 1/5 = 3/10" in done.stdout and "math sum" not in done.stdout, done.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_cites_floridas_thinking_and_reasoning_practices_and_access_points(tmp_path):
     # A practice is cited beside the standards, and the page lists it under the framework's practices.
-    _, citations = pack_file.load_cited(write(tmp_path, GOOD.replace(CITE, cites("MA.4.FR.2.2", practices=["MA.K12.MTR.6.1"]))))
+    _, citations = pack_file.load_cited(write(tmp_path, GOOD_FL.replace(FL_CITE, cites("MA.4.FR.2.2", practices=["MA.K12.MTR.6.1"]))))
     [group] = citations["groups"]
     assert [code["code"] for code in group["practices"]["codes"]] == ["MA.K12.MTR.6.1"]
     assert [code["code"] for code in group["standards"]["codes"]] == ["MA.4.FR.2.2"]
     # An access point is cited as a benchmark is, and has its benchmark's grade.
-    assert cited(write(tmp_path, "grade = 4\n" + GOOD.replace('"MA.4.FR.2.2"', '"MA.4.FR.2.AP.2"'))) == ["MA.4.FR.2.AP.2"]
+    assert cited(write(tmp_path, "grade = 4\n" + GOOD_FL.replace('"MA.4.FR.2.2"', '"MA.4.FR.2.AP.2"'))) == ["MA.4.FR.2.AP.2"]
     with pytest.raises(pack_file.PackError, match=r"grade = 5 is the grade of the content.*MA\.4\.FR\.2\.AP\.2 is grade 4"):
-        pack_file.load(write(tmp_path, "grade = 5\n" + GOOD.replace('"MA.4.FR.2.2"', '"MA.4.FR.2.AP.2"')))
+        pack_file.load(write(tmp_path, "grade = 5\n" + GOOD_FL.replace('"MA.4.FR.2.2"', '"MA.4.FR.2.AP.2"')))
     # A practice that is not one of the seven is refused, and a code is a list of codes in quotes.
     with pytest.raises(pack_file.PackError, match=r"MA\.K12\.MTR\.8\.1 is not a code of us-fl\.best-math-2025"):
-        pack_file.load(write(tmp_path, GOOD.replace(CITE, cites("MA.4.FR.2.2", practices=["MA.K12.MTR.8.1"]))))
+        pack_file.load(write(tmp_path, GOOD_FL.replace(FL_CITE, cites("MA.4.FR.2.2", practices=["MA.K12.MTR.8.1"]))))
     with pytest.raises(pack_file.PackError, match=r'\[cite\] "us-fl\.best-math-2025" is a list of the codes cited from it'):
-        pack_file.load(write(tmp_path, GOOD.replace(CITE, 'cite = { "us-fl.best-math-2025" = "MA.K12.MTR.6.1" }')))
+        pack_file.load(write(tmp_path, GOOD_FL.replace(FL_CITE, 'cite = { "us-fl.best-math-2025" = "MA.K12.MTR.6.1" }')))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_in_another_language_gives_the_word_that_heads_its_practices(tmp_path):
     body = GOOD.replace(CITE, cites("MA.4.FR.2.2", practices=["MA.K12.MTR.6.1"]))
     words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS)
@@ -5544,6 +5648,7 @@ def test_a_pack_in_another_language_gives_the_word_that_heads_its_practices(tmp_
     assert cited(write(tmp_path, haitian + 'practices = "x"\n')) == ["MA.4.FR.2.2", "MA.K12.MTR.6.1"]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_well_formed_pack_prints_its_practices_in_words(tmp_path):
     import subprocess
     import sys
@@ -5576,19 +5681,21 @@ def three_languages(body):
     return tripled + "\n[words.ht]\n" + words + "\n"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_one_pack_may_be_written_in_up_to_four_languages_each_checked(tmp_path):
-    assert pack_file.load(write(tmp_path, three_languages(GOOD)))["langs"] == ["en", "es", "ht"]
+    assert pack_file.load(write(tmp_path, three_languages(GOOD_FL)))["langs"] == ["en", "es", "ht"]
     # Every text is in every language: a third language is checked like the first two.
-    lacking = three_languages(GOOD).replace('ht = "Maya corrió 3/5 de milla y luego 4/5."\n', "", 1)
+    lacking = three_languages(GOOD_FL).replace('ht = "Maya corrió 3/5 de milla y luego 4/5."\n', "", 1)
     with pytest.raises(pack_file.PackError, match=r"\bht\b"):
         pack_file.load(write(tmp_path, lacking))
     with pytest.raises(pack_file.PackError, match=r"langs lists the languages the pack is written in, one to 4.*build_page\.py --langs picks which"):
-        pack_file.load(write(tmp_path, GOOD.replace('langs = ["en", "es"]', 'langs = ["en", "es", "ht", "pt", "vi"]')))
+        pack_file.load(write(tmp_path, GOOD_FL.replace('langs = ["en", "es"]', 'langs = ["en", "es", "ht", "pt", "vi"]')))
 
 
 DRILL = (Path(__file__).parent / "fixtures" / "drill_pack.toml").read_text(encoding="utf-8")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_drill_sheet_is_short_facts_each_with_its_answer_and_check_and_nothing_else(tmp_path):
     pack = pack_file.load(write(tmp_path, DRILL))
     assert pack["sheet"] == "drill" and pack["minutes"] == 3 and len(pack["problem"]) == 16
@@ -5623,6 +5730,7 @@ def test_a_drill_sheet_is_short_facts_each_with_its_answer_and_check_and_nothing
 VERSIONS = (Path(__file__).parent / "fixtures" / "versions_pack.toml").read_text(encoding="utf-8")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_gives_a_second_version_of_its_sheet_with_other_numbers_and_each_is_checked(tmp_path):
     first = pack_file.load(write(tmp_path, VERSIONS))
     assert (first["version"], first["versions"]) == ("A", ["A", "B"])
@@ -5648,6 +5756,7 @@ def test_a_pack_gives_a_second_version_of_its_sheet_with_other_numbers_and_each_
         pack_file.load(write(tmp_path, VERSIONS.replace("given = { total = 168, seats = 14 }", "given = { total = 168, seats = true }")))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_answer_checker_checks_every_version_and_names_the_one_that_fails(tmp_path):
     import subprocess
     script = Path(pack_file.__file__).with_name("check_answers.mjs")
@@ -5658,6 +5767,7 @@ def test_the_answer_checker_checks_every_version_and_names_the_one_that_fails(tm
     assert re.search(r"\(version B\)\n(?:.*\n)*?  FAIL  hall", wrong.stdout) and "2 of 3 answers confirmed." in wrong.stdout, wrong.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_layout_options_and_custom_css_and_script_are_validated_and_inlined(tmp_path):
     tiny_png = (
         b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
@@ -5813,6 +5923,7 @@ def test_letters_may_be_said_for_a_pack_a_problem_a_part_or_the_worked_example()
     assert pack_file.schema()["letters"]["kinds"] == ["positive"]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("two_examples", [False, True])
 def test_picture_givens_read_through_labels_confirm_in_student_build(tmp_path, two_examples):
     import build_page
@@ -5922,6 +6033,7 @@ def test_chat_figure_templates_preserve_label_normalization_and_validate_the_fil
 
 # --- What a pack writes in a language of its own, and the places it fills in -------------------------------------
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_cards_to_match_read_number_words_a_pack_gives_for_its_own_language(tmp_path):
     cards = '\n[[material]]\nmatch = 2\npieces = [{ label = "twa" }, 3, { label = "ven senk" }, 25]\n[material.title]\nht = "Pè yo"\n'
     printed = MANGOES.replace("[words.ht]\n", '[words.ht]\nmaterials = "Pou enprime"\ncutOut = "Koupe chak moso."\n', 1) + NUMBER_WORDS
@@ -6002,12 +6114,13 @@ def test_an_items_file_naming_a_lessons_benchmark_is_refused_and_told_to_cite_it
         pack_file.check_items({"format_version": 1, "item": [{"math": {"operation": "isolate", "statement": "3x + 2 = 5"}}]})
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_pack_or_a_book_written_in_format_version_one_is_refused_and_told_how_to_cite(tmp_path):
     for old in ('benchmarks = ["MA.4.FR.2.2"]', 'practices = ["MA.K12.MTR.6.1"]'):
         with pytest.raises(pack_file.PackError, match=r"is how format version 1 cited Florida's codes.*\[cite\] \"us-fl\.best-math-2025\""):
-            pack_file.load(write(tmp_path, GOOD.replace(CITE, CITE + "\n" + old)))
+            pack_file.load(write(tmp_path, GOOD_FL.replace(FL_CITE, FL_CITE + "\n" + old)))
     with pytest.raises(pack_file.PackError, match=r"says first which version of the format it is written in: put format_version = 2 at the top"):
-        pack_file.load(write(tmp_path, GOOD.replace("format_version = 2\n", ""), versioned=False))
+        pack_file.load(write(tmp_path, GOOD_FL.replace("format_version = 2\n", ""), versioned=False))
     with pytest.raises(pack_file.PackError, match=r"Chapter count's benchmarks is how format version 1"):
         pack_file.load(write(tmp_path, BOOK.replace('title = { en = "Counting" }\n', 'title = { en = "Counting" }\nbenchmarks = ["MA.K.NSO.1.1"]\n')))
 
@@ -6034,6 +6147,7 @@ def test_what_is_wrong_with_a_problem_is_said_at_the_path_of_its_field(tmp_path,
     assert caught.value.at == said.split(": ", 1)[0]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_field_path_comes_after_the_version_and_never_before_the_format_version(tmp_path):
     # A version names itself first, then the field; the format version, and the pack as a whole, have no field path.
     with pytest.raises(pack_file.PackError, match=r"^Version B: problem\[\w+\]"):
@@ -6099,6 +6213,7 @@ def test_legacy_math_placeholder_is_refused_in_every_printed_and_accessible_fiel
     assert pack_file.load(write(tmp_path, ok_latex))
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_custom_things_state_is_isolated_per_call_across_packs_items_and_plans(tmp_path):
     import base64
     import copy
@@ -6219,6 +6334,7 @@ def test_picture_validator_registry_is_explicit_complete_and_matches_js_renderer
     assert js_kinds | {"box"} == set(pack_file.PICTURES) and "box" not in js_kinds
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_work_rows_validates_bounds_sheet_kind_and_loads_decimals_sample(tmp_path):
     root = Path(__file__).resolve().parent.parent
     assert pack_file.load(root / "samples" / "decimals-first-look" / "pack.toml")["problem"][2]["work_rows"] == 12

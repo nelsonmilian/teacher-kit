@@ -47,6 +47,7 @@ def test_math_engine_wasm_agrees_symbolically_with_sympy_oracle():
     assert failures == [], "\n".join(failures[:10])
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_packaged_plugin_skills_verify_dsl_pack_and_plan_zero_install():
     pack_script = plan_script = ROOT / "plugins" / "teacher-kit" / "scripts" / "check_answers.mjs"
     sample = ROOT / "samples" / "aquarium-surface-and-volume"
@@ -70,6 +71,7 @@ def test_packaged_plugin_skills_verify_dsl_pack_and_plan_zero_install():
     assert "1 of 1 answers confirmed." in plan_run.stdout
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_dsl_pack_and_plan_build_embed_wasm_and_reject_dimensional_mismatch(tmp_path):
     sample = ROOT / "samples" / "aquarium-surface-and-volume"
     pack = pack_file.load(sample / "pack.toml")

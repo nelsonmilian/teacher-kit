@@ -18,6 +18,7 @@ import re
 import sys
 from pathlib import Path
 
+import data_helpers
 import pytest
 
 import build_page
@@ -31,7 +32,7 @@ sys.path.insert(0, str(ROOT / "tools/standard_audit"))
 import examples  # noqa: E402
 sys.path.pop(0)
 
-pytestmark = [pytest.mark.browser]
+pytestmark = [pytest.mark.browser, pytest.mark.data("standards:us-fl.best-math-2025")]
 REVIEWED = sorted(set(PACKS) | RUBRIC_PACKS)
 GRADED, RUBRIC = "MA.7.AR.1.1", "MA.5.NSO.1.1"
 
@@ -101,8 +102,14 @@ def test_the_page_grades_right_wrong_and_misconception_answers(tmp_path, code):
     assert not opened & set(boxes), (opened, boxes)
 
 
-@pytest.mark.parametrize("code", smoke([code for code in REVIEWED if any(
-    p.get("open") for p in examples.reports(REVIEWED)[code]["pack"]["problem"])]))
+@pytest.mark.parametrize(
+    "code",
+    smoke([
+        code for code in REVIEWED
+        if data_helpers.has_pack("standards:us-fl.best-math-2025")
+        and any(p.get("open") for p in examples.reports(REVIEWED)[code]["pack"]["problem"])
+    ]),
+)
 def test_the_key_shows_what_to_look_for_on_each_problem_a_reader_judges(tmp_path, code):
     """A problem a reader judges has no answer to type: the teacher's key gives the criteria the review names."""
     if CHROME is None:

@@ -62,13 +62,8 @@ def profile_dir(profile=None) -> Path:
 
 
 def repo_fallback_enabled(profile=None) -> bool:
-    """Whether tools may fall back to repository reference/ data during phase 1."""
-    if os.environ.get("KIT_NO_REPO_FALLBACK") == "1":
-        return False
-    settings = profile_settings(profile)
-    if settings.get("repo_fallback") is False:
-        return False
-    return True
+    """Repository fallback was removed in phase 2; tools read profile packs only."""
+    return False
 
 
 def _read_json(path: Path):
@@ -334,9 +329,38 @@ def _load_pack_dir(pack_dir: Path, known: dict[str, dict]) -> tuple[dict, dict]:
     return meta, info
 
 
+_SCAN_CACHE: dict[tuple, dict] = {}
+
+
+def _stat_sig(path: Path) -> tuple | None:
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    return (st.st_ino, st.st_mtime_ns, st.st_size)
+
+
+def _profile_fingerprint(pdir: Path) -> tuple:
+    entries: list[tuple] = [("sources", _stat_sig(REFERENCE / "sources.json"))]
+    packs_root = pdir / "packs"
+    if packs_root.is_dir():
+        for root, dirs, files in os.walk(packs_root):
+            dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+            rel_root = os.path.relpath(root, packs_root)
+            root_path = Path(root)
+            entries.append((rel_root, "d", _stat_sig(root_path)))
+            for name in sorted(f for f in files if not f.startswith(".")):
+                entries.append((os.path.join(rel_root, name), "f", _stat_sig(root_path / name)))
+    return tuple(entries)
+
+
 def scan_profile(profile=None) -> dict:
     """Scan a profile's packs directory, isolating broken packs and refusing id collisions."""
     pdir = profile_dir(profile)
+    key = (str(pdir.resolve()), str(REFERENCE), _profile_fingerprint(pdir))
+    cached = _SCAN_CACHE.get(key)
+    if cached is not None:
+        return cached
     packs_root = pdir / "packs"
     known = sources_by_id()
     result = {
@@ -350,6 +374,9 @@ def scan_profile(profile=None) -> dict:
         "broken": [],
     }
     if not packs_root.is_dir():
+        if len(_SCAN_CACHE) > 32:
+            _SCAN_CACHE.clear()
+        _SCAN_CACHE[key] = result
         return result
 
     candidates: list[tuple[str, Path]] = []
@@ -406,6 +433,9 @@ def scan_profile(profile=None) -> dict:
             result["topics"] = info
         elif kind == "topics-map" and fw:
             result["topics_map"][fw] = info
+    if len(_SCAN_CACHE) > 32:
+        _SCAN_CACHE.clear()
+    _SCAN_CACHE[key] = result
     return result
 
 
@@ -527,6 +557,60 @@ def _install_from_path(source_path: Path, pdir: Path, installed: dict) -> list[s
     if not source_path.exists():
         raise DataError(f"Path not found: {source_path}")
     if source_path.is_file():
+        if source_path.name == "best-topics.json":
+            data_bytes = source_path.read_bytes()
+            wrong = _validate_data_file("topics-map", source_path, framework="us-fl.best-math-2025")
+            if wrong:
+                raise DataError(f"{source_path.name}: {wrong[0]}")
+            pid = "topics-map:us-fl.best-math-2025"
+            dest_dir = pdir / "packs" / "topics-map" / _safe_slug(pid)
+            dest_parent = dest_dir.parent
+            dest_parent.mkdir(parents=True, exist_ok=True)
+            tmp_dir = Path(tempfile.mkdtemp(prefix=f".{dest_dir.name}.", dir=str(dest_parent)))
+            try:
+                (tmp_dir / "topics-map.json").write_bytes(data_bytes)
+                meta_to_write = {
+                    "schema_version": 1,
+                    "id": pid,
+                    "kind": "topics-map",
+                    "version": 1,
+                    "framework": "us-fl.best-math-2025",
+                    "edition": None,
+                    "data_file": "topics-map.json",
+                    "joins": ["standards:us-fl.best-math-2025", "topics:marble"],
+                    "licence": {
+                        "name": "ODbL 1.0",
+                        "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+                        "share_alike": True,
+                        "credit": "Marble os-taxonomy",
+                    },
+                    "official_url": "https://github.com/withmarbleapp/os-taxonomy",
+                    "text_on_pages": True,
+                    "origin": "local",
+                }
+                (tmp_dir / "pack.json").write_text(json.dumps(meta_to_write, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                if dest_dir.exists():
+                    shutil.rmtree(dest_dir)
+                os.replace(tmp_dir, dest_dir)
+            finally:
+                if tmp_dir.exists():
+                    shutil.rmtree(tmp_dir, ignore_errors=True)
+            installed["packs"][pid] = {
+                "id": pid,
+                "kind": "topics-map",
+                "version": 1,
+                "framework": "us-fl.best-math-2025",
+                "edition": None,
+                "data_file": "topics-map.json",
+                "path": str(dest_dir.relative_to(pdir)),
+                "sha256": _sha256_bytes(data_bytes),
+                "size": len(data_bytes),
+                "joins": meta_to_write["joins"],
+                "origin": "local",
+                "text_on_pages": True,
+            }
+            print(f"Installed local topics-map: {pid} -> {dest_dir}")
+            return [pid]
         meta, extra, _ = _build_dropin_entry(source_path, known)
         pid = meta["id"]
         dest_dir = pdir / "packs" / "standards" / _safe_slug(pid)
@@ -592,6 +676,63 @@ def _install_from_path(source_path: Path, pdir: Path, installed: dict) -> list[s
             "text_on_pages": meta.get("text_on_pages", False),
         }
         print(f"Installed pack: {pid} -> {dest_dir}")
+        return [pid]
+
+    if (source_path / "graph.json").is_file() and (source_path / "topics").is_dir():
+        wrong = _validate_data_file("topics", source_path / "graph.json", pack_dir=source_path)
+        if wrong:
+            raise DataError(f"{source_path}: {wrong[0]}")
+        marble = known.get("topics:marble")
+        pid = "topics:marble" if marble else f"topics:{_safe_slug(source_path.name)}"
+        meta_to_write = {
+            "schema_version": 1,
+            "id": pid,
+            "kind": "topics",
+            "version": 1,
+            "framework": None,
+            "edition": marble["edition"] if marble else None,
+            "data_file": "graph.json",
+            "joins": [],
+            "licence": marble["licence"] if marble else {
+                "name": "Local user-supplied topics pack",
+                "url": None,
+                "share_alike": False,
+                "credit": None,
+            },
+            "official_url": marble["official_url"] if marble else None,
+            "text_on_pages": True,
+            "origin": "local",
+        }
+        dest_dir = pdir / "packs" / "topics" / _safe_slug(pid)
+        dest_parent = dest_dir.parent
+        dest_parent.mkdir(parents=True, exist_ok=True)
+        tmp_dir = Path(tempfile.mkdtemp(prefix=f".{dest_dir.name}.", dir=str(dest_parent)))
+        try:
+            shutil.copy2(source_path / "graph.json", tmp_dir / "graph.json")
+            shutil.copytree(source_path / "topics", tmp_dir / "topics")
+            (tmp_dir / "pack.json").write_text(json.dumps(meta_to_write, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            if dest_dir.exists():
+                shutil.rmtree(dest_dir)
+            os.replace(tmp_dir, dest_dir)
+        finally:
+            if tmp_dir.exists():
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+        digest = _sha256_file(dest_dir / "graph.json")
+        installed["packs"][pid] = {
+            "id": pid,
+            "kind": "topics",
+            "version": 1,
+            "framework": None,
+            "edition": meta_to_write["edition"],
+            "data_file": "graph.json",
+            "path": str(dest_dir.relative_to(pdir)),
+            "sha256": digest,
+            "size": (dest_dir / "graph.json").stat().st_size,
+            "joins": [],
+            "origin": "local",
+            "text_on_pages": True,
+        }
+        print(f"Installed local topics pack: {pid} -> {dest_dir}")
         return [pid]
 
     installed_ids: list[str] = []

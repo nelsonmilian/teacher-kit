@@ -41,7 +41,8 @@ def _mini_pack(problems: list[dict], **extra) -> dict: return {"checker": "dsl",
 def _p(pid: str, text: str, **kw) -> dict: return {"id": pid, "text": {"en": text}, **kw}
 def _mini_ws(problem: dict, *, grade: int = 2, cite: str = "MA.2.NSO.2.1", example: dict | bool = False) -> dict:
     return {"format_version": 2, "checker": "dsl", "grade": grade, "langs": ["en"],
-            "cite": {"us-fl.best-math-2025": [cite]}, "title": {"en": "Contract Fixture"},
+            "standard": [{"code": cite, "from": "Synthetic Contract Fixture", "text": "Contract fixture standard."}],
+            "title": {"en": "Contract Fixture"},
             "example": example, "problem": [problem]}
 
 
@@ -177,6 +178,7 @@ LAYOUT_CASES = [
 ]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_probe1_answers_per_page_ten_cases_across_python_cli_and_wasm(engine_cli, tmp_path):
     raw_toml, base_engine = _book_pair()
     cases = []
@@ -192,6 +194,7 @@ def test_probe1_answers_per_page_ten_cases_across_python_cli_and_wasm(engine_cli
     _assert_all_paths(engine_cli, tmp_path, "layout", cases)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_answers_per_page_rejected_on_non_book_across_all_paths(engine_cli, tmp_path):
     sample = ROOT / "tests" / "fixtures" / "versions_pack.toml"
     raw_toml, engine_json = _load_toml(sample), pack_file.for_engine(pack_file.load(sample))
@@ -202,6 +205,7 @@ def test_answers_per_page_rejected_on_non_book_across_all_paths(engine_cli, tmp_
     }])
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_book_pagination_orientation_defaults_valid_layouts_and_custom_overrides():
     loaded = pack_file.load(BOOK_SAMPLE)
     total = len(loaded["problem"])
@@ -222,6 +226,7 @@ def test_book_pagination_orientation_defaults_valid_layouts_and_custom_overrides
         assert len(groups) == math.ceil(total / expect_per) and groups[0]["count"] == expect_per
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_invalid_answers_per_page_caught_with_unselected_pack_version():
     raw_toml = _load_toml(BOOK_SAMPLE)
     _prob_by_id(raw_toml, "dice")["version"] = [{"figure": {"dice": [6, 1]}, "answer": "7"}]
@@ -235,6 +240,7 @@ def test_invalid_answers_per_page_caught_with_unselected_pack_version():
             pack_file.check(mut, "princess-drawing-book", base_dir=BOOK_DIR, version="A")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_installed_plugin_reads_pack_rules_without_repo_access(tmp_path):
     isolated, scripts, book_copy = tmp_path / "standalone-plugin", tmp_path / "standalone-plugin" / "scripts", tmp_path / "book_copy"
     shutil.copytree(ROOT / "plugins" / "teacher-kit", isolated)
@@ -248,6 +254,7 @@ def test_installed_plugin_reads_pack_rules_without_repo_access(tmp_path):
     assert out_plugin.read_bytes() == out_source.read_bytes()
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_mutating_pack_rules_propagates_to_python_js_and_rust(tmp_path):
     iso_src, iso_web = tmp_path / "src", tmp_path / "web"
     iso_src.mkdir(); iso_web.mkdir()
@@ -321,6 +328,7 @@ def test_mutating_pack_rules_propagates_to_python_js_and_rust(tmp_path):
 # Probe 2 & New Probes A, B, C
 # ---------------------------------------------------------------------------
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_probe2_same_sum_dice_across_python_cli_and_wasm(engine_cli, tmp_path):
     raw_toml, base_engine = _book_pair()
     cases = []
@@ -337,6 +345,7 @@ def test_probe2_same_sum_dice_across_python_cli_and_wasm(engine_cli, tmp_path):
     _assert_all_paths(engine_cli, tmp_path, "dice", cases)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_probe_a_key_figure_placeholders_and_positive_controls(engine_cli, tmp_path):
     raw_book, eng_book = _book_pair()
     cases = []
@@ -397,6 +406,7 @@ def test_probe_b_multipart_and_list_answer_slots(engine_cli, tmp_path):
     _assert_all_paths(engine_cli, tmp_path, "probe_b", cases)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_probe_c_version_b_choices_die_and_figure_template_isolation(engine_cli, tmp_path):
     raw_book, eng_book = _book_pair()
     cases = []
@@ -493,6 +503,7 @@ def test_phase2_dice_domino_and_bounded_figures_shapes_bounds_nesting_alt_and_tr
     _assert_all_paths(engine_cli, tmp_path, "fig", cases)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_phase2_figure_contexts_problem_example_cover_key_figure_chat_items_and_plans(engine_cli, tmp_path):
     import lesson_plan
 
@@ -538,6 +549,7 @@ def test_phase2_figure_contexts_problem_example_cover_key_figure_chat_items_and_
             lesson_plan.check(bad, base_dir=PLAN_SAMPLE.parent)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_phase2_figure_template_provenance_and_metadata_stripping(tmp_path):
     import build_page
     import lesson_plan
@@ -1112,6 +1124,7 @@ process.stdout.write(JSON.stringify(out));
                 assert c[key] == w[key], (req, key, c[key], w[key])
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_bilingual_versioned_plot_tier1_source_matches_bundle_without_wasm(tmp_path):
     """Bilingual versioned Tier 1 pack with graph, unit circle, box plot, and sign chart matches source vs bundle."""
     pack_toml = """
@@ -1300,6 +1313,7 @@ def test_teaching_verification_pairs_native_and_wasm(engine_cli, tmp_path):
                 assert "4(1/2) = 2" in w["results"][0]["lesson"]["solution"][lang][0]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_sign_chart_drawing_checks_and_bundle_parity(tmp_path):
     """Exact sign-chart checks reject incomplete/unverified charts and match source vs bundled scripts."""
     good_toml = """
@@ -1373,6 +1387,7 @@ work = { en = "Factor and mark all three zeros." }
             assert needle in (done.stdout + done.stderr), (name, script, done.stdout, done.stderr)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_unicode_minus_linear_cli_wasm_and_bilingual_bundle_parity(engine_cli, tmp_path):
     """Cross-client CLI/WASM parity for U+2212 in linear statements, steps, operands, reversals, and EN/ES bundles."""
     cases = [
@@ -1438,6 +1453,7 @@ math = { operation = "isolate", statement = "−2x < 6", require_steps = true, s
     assert "invierte la desigualdad" in src_html.lower()
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_equation_form_and_remediated_k8_packs_cli_wasm_and_bundle_parity(engine_cli, tmp_path):
     """D1–D4 & D6: CLI/WASM parity on equation response grading, remediated K–8 packs, bundle parity, and matrix labels."""
     def load_pack_json(rel):
@@ -1502,6 +1518,7 @@ def test_equation_form_and_remediated_k8_packs_cli_wasm_and_bundle_parity(engine
         assert cli_out["grade"] == expected, (name, typed, cli_out, expected)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_region_match_and_equation_key_tie_cli_wasm_and_bundle_parity(engine_cli, tmp_path):
     """S1 & Redteam F1: exact Rust region_match parity (CLI == WASM) + strict-boundary mutant caught by source & bundled check_answers.mjs; altered equation keys refused."""
     # 1. S1 CLI == WASM parity for `plot region_match`.

@@ -21,6 +21,7 @@ import lookup  # noqa: E402
 import standards  # noqa: E402
 
 FL, CA = lookup.FLORIDA, "us-ca.ccssm-2013"
+pytestmark = pytest.mark.data(f"standards:{FL}", f"standards:{CA}")
 
 
 def _approval(task, action, requirement_hash):
@@ -58,7 +59,7 @@ def test_migrated_pack_review_is_bound_to_its_mapped_action(tmp_path, code, acti
     for path in (live.manifest_path, live.routes_path, live.review_path, live.responses_path, live.root / row["fixture"]):
         (tmp_path / path.relative_to(live.root)).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, tmp_path / path.relative_to(live.root))
-    layout = discovery.resolve(FL, root=tmp_path, standards_dir=lookup.STANDARDS)
+    layout = discovery.resolve(FL, root=tmp_path)
     found = examples.reports([code], framework=FL, layout=layout)[code]
     pack = found["pack"]
     rubric_ids = {pid for ids in (row.get("rubric") or {}).values() for pid in ids}
@@ -77,7 +78,7 @@ def test_migrated_pack_review_is_bound_to_its_mapped_action(tmp_path, code, acti
         }
     })
 
-    standards.check_examples(index, root=tmp_path, standards_dir=lookup.STANDARDS)
+    standards.check_examples(index, root=tmp_path)
 
     got = row["attestation"]
     assert got["all_tasks_approved"] is approved, got

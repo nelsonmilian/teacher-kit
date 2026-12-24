@@ -15,7 +15,7 @@ The skills are grouped by what they are for, and [the skills map](docs/skills.md
 | Improve a teaching interview across subjects | Edit [the shared skills](components/shared/skills). Keep subject-specific examples and builders in their subject component when they need their own resources. |
 | Improve a math workflow | Edit its source instructions in [components/math/skills](components/math/skills). Put a runnable example in [samples](samples). |
 | Improve how checks are written in the math engine's language | Edit [the math-engine skill](components/math-engine/skills/math-engine/SKILL.md) and [its guide](reference/math-engine.md). The engine itself is in [rust](rust). |
-| Add a subject or standards framework | Describe one teacher request and the result it should produce. For a framework, include its subject, jurisdiction, edition, and official source. Math currently ships Florida’s B.E.S.T. and pre-K standards, California’s, Massachusetts’ and Texas’ frameworks ([the catalogs](reference/standards/README.md)). |
+| Add a subject or standards framework | Describe one teacher request and the result it should produce. For a framework, include its subject, jurisdiction, edition, and official source. Standards catalogs are optional data packs installed in `~/.teacher-kit/` (not stored in this repo; see [the catalog schema](reference/standards/README.md)). |
 | Fix a tool or generated page | Edit Python tools in [src](src) or browser code in [web](web). Keep to [the tiers](docs/architecture-tiers.md): what the agent hands a teacher works its math out when it is built and carries no engine or grader. For data and attribution, see [reference](reference) and its [notices](reference/NOTICE.md). |
 
 ## The math engine
@@ -55,6 +55,18 @@ From the repository root, run this command to package the committed plugin. Give
 ```sh
 git archive --format=zip --output=teacher-kit-claude.zip HEAD:plugins/teacher-kit .claude-plugin skills scripts reference LICENSE
 ```
+
+## Bootstrap data packs
+
+This repository keeps tools, skills, schemas, and [`reference/sources.json`](reference/sources.json)—not standards catalogs or Marble topics. Before running the audit, standards map, or full-data checks, install the hosted Florida data packs into your profile (`~/.teacher-kit/` by default, or set `KIT_PROFILE`):
+
+```sh
+python3 src/kit_data.py install --all
+```
+
+- **Hosted packs (`nelsonmilian/teacher-kit-data`):** Florida B.E.S.T. (`us-fl.best-math-2025`), Florida Early Learning 4-K (`us-fl.early-learning-math-2017`), B1G-M alignment, and project-authored 4-K prerequisites. `kit_data.py` prints licence, source, and size before downloading and verifies SHA-256 digests and schemas.
+- **Local-only packs:** Texas, California, Massachusetts, and Marble topics are never downloaded automatically; supply them locally with `python3 src/kit_data.py install --from PATH`.
+- **Without packs:** `python3 tools/check.py` never downloads; it runs core and synthetic tests and skips `@pytest.mark.data` tests cleanly. `python3 tools/check.py --release` fails fast if the hosted packs are missing.
 
 ## Build and test
 

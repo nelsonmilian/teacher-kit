@@ -6,18 +6,45 @@ import hashlib
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
+_TESTS_DIR = str(Path(__file__).resolve().parent)
+_SRC_DIR = str(Path(__file__).resolve().parent.parent / "src")
+for _p in (_TESTS_DIR, _SRC_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+import data_helpers  # noqa: E402
+
 
 def pytest_collection_modifyitems(config, items):
-    if os.environ.get("KIT_ANSWER_BOX") == "1":
-        return
+    answer_box_on = os.environ.get("KIT_ANSWER_BOX") == "1"
     off = pytest.mark.skip(reason="the answer box is off: KIT_ANSWER_BOX=1 (tools/check.py --answer-box) runs it")
+    scan = None
     for item in items:
-        if "answer_box" in item.keywords:
+        if not answer_box_on and "answer_box" in item.keywords:
             item.add_marker(off)
+        data_markers = list(item.iter_markers(name="data"))
+        if data_markers:
+            if scan is None:
+                import kit_data
+                scan = kit_data.scan_profile()
+            needed = []
+            for marker in data_markers:
+                if marker.args:
+                    needed.extend(marker.args)
+                else:
+                    needed.append(f"standards:{data_helpers.FL}")
+            missing = [spec for spec in dict.fromkeys(needed) if not data_helpers.has_pack(spec, scan)]
+            if missing:
+                item.add_marker(
+                    pytest.mark.skip(
+                        reason=f"data pack(s) not installed: {', '.join(missing)} — "
+                        "run 'python3 src/kit_data.py install --all' (or '--from PATH' for local-only packs)"
+                    )
+                )
 
 
 def _cli_path():

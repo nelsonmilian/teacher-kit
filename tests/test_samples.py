@@ -14,6 +14,7 @@ import pack_file
 
 ROOT = Path(__file__).parent.parent
 SAMPLES = sorted(path.parent for path in (ROOT / "samples").glob("*/pack.toml"))
+pytestmark = pytest.mark.data("standards:us-fl.best-math-2025", "standards:us-fl.early-learning-math-2017")
 
 
 def test_there_are_samples_for_grade_4_content_and_for_middle_school_content():

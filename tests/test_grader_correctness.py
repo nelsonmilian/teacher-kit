@@ -688,6 +688,7 @@ process.stdout.write(JSON.stringify(out));
             assert g["got"] == g["want"], (case["name"], g)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.browser
 def test_per_family_correctness_table_in_offline_chrome(tmp_path):
     from test_pages_in_browser import open_page

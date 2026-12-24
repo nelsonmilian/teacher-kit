@@ -10,6 +10,7 @@ SAMPLE = Path(__file__).parent / "fixtures/ma7_linear.toml"
 ROOT = SAMPLE.parents[2]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_linear_pack_builds_from_a_statement():
     pack = pack_file.load(SAMPLE)
     assert [p["answer"] for p in pack["problem"]] == [

@@ -22,7 +22,16 @@ import sys
 import tomllib
 from pathlib import Path
 
+import data_helpers
 import pytest
+
+pytestmark = pytest.mark.data(
+    "standards:us-fl.best-math-2025",
+    "standards:us-fl.early-learning-math-2017",
+    "standards:us-ca.ccssm-2013",
+    "standards:us-ma.frameworks-math-2017",
+    "standards:us-tx.teks-math-2025",
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -131,7 +140,7 @@ def _copy_framework_root(tmp_path: Path, fw: str) -> Path:
     """Create an isolated data root for any discovered framework without monkeypatching."""
     lay = discovery.resolve(fw)
     root = tmp_path / f"root_{fw.replace('.', '_')}"
-    shutil.copytree(ROOT / "reference/standards", root / "reference/standards")
+    data_helpers.materialize_standards_dir(root / "reference/standards", (fw,))
     fw_dir = root / "tools/standard_audit/frameworks"
     fw_dir.mkdir(parents=True, exist_ok=True)
     for src in (lay.manifest_path, lay.routes_path, lay.review_path, lay.attestations_path):
@@ -777,7 +786,7 @@ def test_floridas_manifest_names_each_pack_on_disk_and_the_old_naming_switch_is_
     raw["legacy_direct_pack_names"] = True
     (frameworks / lay.manifest_path.name).write_text(json.dumps(raw), encoding="utf-8")
     with pytest.raises(ValueError, match="legacy_direct_pack_names"):
-        discovery.resolve(lookup.FLORIDA, root=tmp_path, standards_dir=lookup.STANDARDS)
+        discovery.resolve(lookup.FLORIDA, root=tmp_path)
 
 
 def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
@@ -795,7 +804,7 @@ def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
         root = tmp_path / name
         fw_dir = root / "tools/standard_audit/frameworks"
         fw_dir.mkdir(parents=True)
-        shutil.copytree(ROOT / "reference/standards", root / "reference/standards")
+        data_helpers.materialize_standards_dir(root / "reference/standards", (lookup.FLORIDA,))
         shutil.copyfile(ROOT / "tools/standard_audit/capability_routes.tsv", root / "tools/standard_audit/capability_routes.tsv")
         shutil.copytree(ROOT / "tests/fixtures/k8", root / "tests/fixtures/k8")
         manifest = {
@@ -864,14 +873,14 @@ def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
         },
     }
     fl_root = _make_fl_json_root("fl_ok", sample_review)
-    fl_lay = discovery.resolve(lookup.FLORIDA, root=fl_root, standards_dir=lookup.STANDARDS)
+    fl_lay = discovery.resolve(lookup.FLORIDA, root=fl_root)
     loaded = contract.load_framework_review(fl_lay, fl_book.by_code)
     assert loaded["MA.912.GR.1.1"]["coverage"] == "partial"
     assert loaded["MA.7.AR.2.1"]["evidence_kind"] == "proof_linked"
     assert "extra" not in loaded["MA.7.AR.2.1"]
 
     # Latent bug 1 + proof_linked linear pack end-to-end: FL JSON builds, checks packs, and passes matrix cleanly!
-    idx = audit_standards.checked_index(framework=lookup.FLORIDA, root=fl_root, standards_dir=lookup.STANDARDS)
+    idx = audit_standards.checked_index(framework=lookup.FLORIDA, root=fl_root)
     by_code = {r["code"]: r for r in idx["rows"]}
     assert by_code["MA.K.NSO.1.1"]["reviewed"] is True and by_code["MA.K.NSO.1.1"]["demonstrated"] is True
     assert by_code["MA.912.GR.1.1"]["reviewed"] is True and by_code["MA.912.GR.1.1"]["coverage"] == "partial"
@@ -883,7 +892,7 @@ def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
     for bad_cov in ("full", "planning", "quarantined"):
         bad_c = {**sample_review, "MA.912.GR.1.1": {**sample_review["MA.912.GR.1.1"], "coverage": bad_cov}}
         bad_root = _make_fl_json_root(f"fl_cov_{bad_cov}", bad_c)
-        bad_lay = discovery.resolve(lookup.FLORIDA, root=bad_root, standards_dir=lookup.STANDARDS)
+        bad_lay = discovery.resolve(lookup.FLORIDA, root=bad_root)
         with pytest.raises(ValueError, match="conflicts with coverage"):
             contract.load_framework_review(bad_lay, fl_book.by_code)
 
@@ -891,14 +900,14 @@ def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
     bad_spec = {**sample_review, "MA.K.NSO.1.1": {**sample_review["MA.K.NSO.1.1"], "action_specs": {"count the objects": {"action": "not.a.real.action"}}}}
     bad_spec_root = _make_fl_json_root("fl_bad_spec", bad_spec)
     with pytest.raises(ValueError, match="unknown canonical action"):
-        contract.load_framework_review(discovery.resolve(lookup.FLORIDA, root=bad_spec_root, standards_dir=lookup.STANDARDS), fl_book.by_code)
+        contract.load_framework_review(discovery.resolve(lookup.FLORIDA, root=bad_spec_root), fl_book.by_code)
 
     ca_root = _copy_framework_root(tmp_path / "ca_missing_spec", "us-ca.ccssm-2013")
     ca_rev_path = ca_root / "tools/standard_audit/frameworks/us-ca.ccssm-2013.review.json"
     ca_rev = json.loads(ca_rev_path.read_text(encoding="utf-8"))
     ca_rev["7.G.4"]["action_specs"].pop("find circumference")
     ca_rev_path.write_text(json.dumps(ca_rev), encoding="utf-8")
-    ca_lay = discovery.resolve("us-ca.ccssm-2013", root=ca_root, standards_dir=lookup.STANDARDS)
+    ca_lay = discovery.resolve("us-ca.ccssm-2013", root=ca_root)
     with pytest.raises(ValueError, match="missing canonical action_specs"):
         contract.load_framework_review(ca_lay, lookup.catalog("us-ca.ccssm-2013").by_code)
 
@@ -907,17 +916,17 @@ def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
     bad_kind = {**sample_review, "MA.7.AR.2.1": {**sample_review["MA.7.AR.2.1"], "evidence_kind": "lesson"}}
     bad_kind_root = _make_fl_json_root("fl_bad_kind", bad_kind)
     with pytest.raises(ValueError, match=r"unsupported evidence_kind 'lesson'"):
-        contract.load_framework_review(discovery.resolve(lookup.FLORIDA, root=bad_kind_root, standards_dir=lookup.STANDARDS), fl_book.by_code)
+        contract.load_framework_review(discovery.resolve(lookup.FLORIDA, root=bad_kind_root), fl_book.by_code)
 
     bad_lesson_field = {**sample_review, "MA.7.AR.2.1": {**sample_review["MA.7.AR.2.1"], "lesson": {"relation": "inequality"}}}
     bad_lesson_field_root = _make_fl_json_root("fl_bad_lesson_field", bad_lesson_field)
     with pytest.raises(ValueError, match=r"unknown review fields.*lesson"):
-        contract.load_framework_review(discovery.resolve(lookup.FLORIDA, root=bad_lesson_field_root, standards_dir=lookup.STANDARDS), fl_book.by_code)
+        contract.load_framework_review(discovery.resolve(lookup.FLORIDA, root=bad_lesson_field_root), fl_book.by_code)
 
     bad_extra = {**sample_review, "MA.K.NSO.1.1": {**sample_review["MA.K.NSO.1.1"], "extra": ["checked sum"]}}
     bad_extra_root = _make_fl_json_root("fl_bad_extra", bad_extra)
     with pytest.raises(ValueError, match=r"unknown review fields.*extra"):
-        contract.load_framework_review(discovery.resolve(lookup.FLORIDA, root=bad_extra_root, standards_dir=lookup.STANDARDS), fl_book.by_code)
+        contract.load_framework_review(discovery.resolve(lookup.FLORIDA, root=bad_extra_root), fl_book.by_code)
 
     bad_manifest_root = _make_fl_json_root(
         "fl_bad_manifest",
@@ -925,12 +934,12 @@ def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
         manifest_extra={"legacy_lesson_fixtures": {"MA.7.AR.2": "tests/fixtures/ma7_linear.toml"}},
     )
     with pytest.raises(ValueError, match=r"unknown.*legacy_lesson_fixtures|legacy_lesson_fixtures"):
-        discovery.resolve(lookup.FLORIDA, root=bad_manifest_root, standards_dir=lookup.STANDARDS)
+        discovery.resolve(lookup.FLORIDA, root=bad_manifest_root)
 
     bad_list = {**sample_review, "MA.K.NSO.1.1": {**sample_review["MA.K.NSO.1.1"], "examples": ["scattered"]}}
     bad_list_root = _make_fl_json_root("fl_bad_list", bad_list)
     with pytest.raises(ValueError, match="examples must be a JSON object"):
-        contract.load_framework_review(discovery.resolve(lookup.FLORIDA, root=bad_list_root, standards_dir=lookup.STANDARDS), fl_book.by_code)
+        contract.load_framework_review(discovery.resolve(lookup.FLORIDA, root=bad_list_root), fl_book.by_code)
 
     ca_lesson_root = _copy_framework_root(tmp_path / "ca_lesson", "us-ca.ccssm-2013")
     ca_rev_path2 = ca_lesson_root / "tools/standard_audit/frameworks/us-ca.ccssm-2013.review.json"
@@ -938,4 +947,4 @@ def test_fl_review_json_3a_plumbing_decisions_and_bug_fixes(tmp_path):
     ca_rev2["7.G.4"]["evidence_kind"] = "lesson"
     ca_rev_path2.write_text(json.dumps(ca_rev2), encoding="utf-8")
     with pytest.raises(ValueError, match="lesson"):
-        contract.load_framework_review(discovery.resolve("us-ca.ccssm-2013", root=ca_lesson_root, standards_dir=lookup.STANDARDS), lookup.catalog("us-ca.ccssm-2013").by_code)
+        contract.load_framework_review(discovery.resolve("us-ca.ccssm-2013", root=ca_lesson_root), lookup.catalog("us-ca.ccssm-2013").by_code)

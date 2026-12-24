@@ -250,7 +250,7 @@ def reports(codes, *, framework=lookup.FLORIDA, pack_names=None, root=None, stan
         resp = responses_path(framework, root=root, standards_dir=standards_dir, layout=lay)
         typed, request = responses(resp) if box else {}, {}
         env = dict(os.environ)
-        if lay.standards_dir != lookup.STANDARDS:
+        if lay.standards_dir is not None and lay.standards_dir != lookup.STANDARDS:
             env["KIT_STANDARDS_DIR"] = str(lay.standards_dir)
         for code in codes:
             path = paths[code]

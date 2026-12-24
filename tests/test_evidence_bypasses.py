@@ -13,7 +13,15 @@ import shutil
 import sys
 from pathlib import Path
 
+import data_helpers
 import pytest
+
+pytestmark = pytest.mark.data(
+    "standards:us-fl.best-math-2025",
+    "standards:us-ca.ccssm-2013",
+    "standards:us-ma.frameworks-math-2017",
+    "standards:us-tx.teks-math-2025",
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -235,7 +243,7 @@ def test_bypass_4b_tx_parabola_with_zero_correlation_refused_as_no_association(t
 def _copy_ca_isolated_root(tmp_path: Path, *, include_attestations: bool = True) -> Path:
     """Create a complete isolated CA data root usable with zero production monkeypatches."""
     root = tmp_path / "ca_root"
-    shutil.copytree(ROOT / "reference/standards", root / "reference/standards")
+    data_helpers.materialize_standards_dir(root / "reference/standards", ("us-ca.ccssm-2013",))
     fw_dir = root / "tools/standard_audit/frameworks"
     fw_dir.mkdir(parents=True, exist_ok=True)
     names = [

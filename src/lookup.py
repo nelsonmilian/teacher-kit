@@ -75,8 +75,7 @@ def _topics_dir(folder=REFERENCE):
         if pack:
             tdir = pack["pack_dir"] / "topics"
             return tdir if tdir.is_dir() else None
-        if not kit_data.repo_fallback_enabled():
-            return None
+        return None
     tdir = Path(folder) / "topics"
     return tdir if tdir.is_dir() else None
 
@@ -115,8 +114,7 @@ def _alignment_file(folder=REFERENCE, framework=None):
         pack = _profile_scan()["alignment"].get(fw)
         if pack:
             return json.loads(pack["data_path"].read_text(encoding="utf-8"))
-        if not kit_data.repo_fallback_enabled():
-            return {}
+        return {}
     if fw == FLORIDA:
         path = Path(folder) / "best-alignment.json"
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -162,7 +160,7 @@ def _split_links(code, alignment, book):
 
 
 def _topic_attribution(folder=REFERENCE):
-    """Source and licence metadata for the installed topics pack, or reference/data.json when present."""
+    """Source and licence metadata for the installed topics pack."""
     note = "AI-written and not empirically validated: suggestions for a teacher to weigh, never a verdict on a child."
     if Path(folder).resolve() == REFERENCE.resolve():
         pack = _profile_scan().get("topics")
@@ -175,13 +173,6 @@ def _topic_attribution(folder=REFERENCE):
                 "note": note,
             }
             return source, meta["licence"]
-    manifest = Path(folder) / "data.json"
-    if manifest.is_file():
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        entry = next((one for one in data.get("datasets", []) if one.get("id") == "topics"), None)
-        if entry:
-            source = {**entry["source"], **({"edition": entry["edition"]} if entry.get("edition") else {}), "note": note}
-            return source, entry["licence"]
     return {"name": "local topics pack", "url": "", "note": note}, {
         "name": "See installed topics pack",
         "url": None,
@@ -202,8 +193,8 @@ STRENGTHS = ("hard", "soft")
 
 
 def load_prerequisites(framework, folder=REFERENCE):
-    """The prerequisite links this project wrote for a framework's standards, checked, or None where it has none.
-    Unlike Florida's own lists, which are taken as printed, a slip in these is ours, so it is refused."""
+    """The prerequisite links authored for a framework's standards, checked, or None where it has none.
+    Unlike a state guide's lists, which are taken as printed, a slip in these is refused."""
     if Path(folder).resolve() == REFERENCE.resolve():
         pack = _profile_scan()["prerequisites"].get(framework)
         if pack:
@@ -212,8 +203,7 @@ def load_prerequisites(framework, folder=REFERENCE):
             if wrong:
                 raise CatalogError(f"{pack['data_path'].name} is not usable: {wrong[0]}")
             return data
-        if not kit_data.repo_fallback_enabled():
-            return None
+        return None
     name = PREREQUISITES.get(framework)
     if not name:
         return None
@@ -228,19 +218,11 @@ def load_prerequisites(framework, folder=REFERENCE):
 
 
 def _has_prerequisites(framework):
-    if framework in _profile_scan()["prerequisites"]:
-        return True
-    if kit_data.repo_fallback_enabled() and framework in PREREQUISITES:
-        return (REFERENCE / PREREQUISITES[framework]).is_file()
-    return False
+    return framework in _profile_scan()["prerequisites"]
 
 
 def _has_alignment(framework):
-    if framework in _profile_scan()["alignment"]:
-        return True
-    if kit_data.repo_fallback_enabled() and framework == FLORIDA:
-        return (REFERENCE / "best-alignment.json").is_file()
-    return False
+    return framework in _profile_scan()["alignment"]
 
 
 def _frameworks_with_links():
@@ -249,12 +231,6 @@ def _frameworks_with_links():
     for fw in list(scan["alignment"]) + list(scan["prerequisites"]):
         if fw not in ids:
             ids.append(fw)
-    if kit_data.repo_fallback_enabled():
-        if FLORIDA not in ids and (REFERENCE / "best-alignment.json").is_file():
-            ids.append(FLORIDA)
-        for fw, name in PREREQUISITES.items():
-            if fw not in ids and (REFERENCE / name).is_file():
-                ids.append(fw)
     return ids
 
 
@@ -425,28 +401,24 @@ def _index(folder):
 
 
 def standards_dir(folder=None):
-    """Where standards catalogs live: explicit folder, else KIT_STANDARDS_DIR when set, else STANDARDS."""
+    """Where standards catalogs live: explicit folder, else test-only KIT_STANDARDS_DIR override, else STANDARDS."""
     if folder is not None:
         return Path(folder)
     override = os.environ.get("KIT_STANDARDS_DIR")
     return Path(override) if override else STANDARDS
 
 
-def _repo_frameworks():
-    if not kit_data.repo_fallback_enabled():
-        return []
-    path = STANDARDS / "index.json"
-    if not path.is_file():
-        return []
-    try:
-        return list(_index(str(STANDARDS)))
-    except CatalogError:
-        return []
+def _source_framework_order():
+    order = []
+    for item in kit_data.load_sources():
+        if item.get("kind") == "standards" and item.get("framework") and item["framework"] not in order:
+            order.append(item["framework"])
+    return order
 
 
 def installed(folder=None):
     """The frameworks available, by id, in the order a page prints them.
-    Explicit folder or KIT_STANDARDS_DIR overrides profile and repository fallback strictly (for tests/audit)."""
+    Explicit folder or test-only KIT_STANDARDS_DIR overrides the profile strictly."""
     if _using_explicit_standards(folder):
         return list(_index(str(standards_dir(folder))))
     order = []
@@ -454,10 +426,10 @@ def installed(folder=None):
     active = kit_data.active_framework()
     if active and active in scan["standards"]:
         order.append(active)
-    for fw in sorted(scan["standards"]):
-        if fw not in order:
+    for fw in _source_framework_order():
+        if fw in scan["standards"] and fw not in order:
             order.append(fw)
-    for fw in _repo_frameworks():
+    for fw in sorted(scan["standards"]):
         if fw not in order:
             order.append(fw)
     return order
@@ -503,12 +475,6 @@ def catalog(framework, folder=None):
         path = info["data_path"]
         text_default = info["meta"].get("text_on_pages", False) if info.get("origin") == "local" else None
         return _catalog_versioned(str(path), framework, path.stat().st_mtime_ns, text_default)
-
-    repo_known = _repo_frameworks()
-    if framework in repo_known:
-        path = STANDARDS / f"{framework}.json"
-        if path.is_file():
-            return _catalog_versioned(str(path), framework, path.stat().st_mtime_ns, True)
 
     known = installed()
     editions = [one for one in known if _edition_free(one) == _edition_free(framework)]

@@ -37,6 +37,27 @@ def main(arguments):
     parser.add_argument("--release", action="store_true", help="the gate before a release: every check, the browser gate and sweep, a fresh proof record and the maps built from it")
     parser.add_argument("--answer-box", action="store_true", help="also test the answer box, off by default, and hold the evidence to what it grades")
     options = parser.parse_args(arguments)
+    # Never download automatically. Check whether hosted Florida data packs are installed in the active profile.
+    sys.path.insert(0, str(ROOT / "src"))
+    import kit_data
+    required_packs = [p["id"] for p in kit_data.load_sources() if p.get("download_url")]
+    scanned = kit_data.scan_profile()
+    missing_packs = [pid for pid in required_packs if pid not in scanned["packs"]]
+    if missing_packs:
+        if options.release:
+            print(
+                f"RELEASE CHECK REFUSED: required data pack(s) missing in {scanned['profile_dir']}: "
+                f"{', '.join(missing_packs)}\n"
+                "Run: python3 src/kit_data.py install --all",
+                file=sys.stderr,
+            )
+            return 1
+        print(
+            f"NOTE: data pack(s) not installed in {scanned['profile_dir']} "
+            f"({', '.join(missing_packs)}) — data tests NOT run (skipped).\n"
+            "To run them: python3 src/kit_data.py install --all",
+            flush=True,
+        )
     # The answer box is off unless asked for: its tests are skipped, and the evidence asks it for no grade.
     on = options.answer_box or os.environ.get("KIT_ANSWER_BOX") == "1"
     env = dict(os.environ, KIT_ANSWER_BOX="1" if on else "0")

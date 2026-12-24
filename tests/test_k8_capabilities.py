@@ -21,6 +21,12 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.data(
+    "standards:us-ca.ccssm-2013",
+    "standards:us-ma.frameworks-math-2017",
+    "standards:us-tx.teks-math-2025",
+)
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools" / "standard_audit"))

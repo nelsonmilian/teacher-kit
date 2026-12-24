@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.data("standards:us-fl.best-math-2025")
+
 from k8_oracles import oracle
 
 ROOT = Path(__file__).resolve().parents[1]

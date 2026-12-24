@@ -259,8 +259,10 @@ langs = ["en", "es"]
 title = { en = "Like-Fraction Addition", es = "Suma de fracciones homogéneas" }
 example = false
 
-[cite]
-"us-fl.best-math-2025" = ["MA.4.FR.2.2"]
+[[standard]]
+code = "4.NF.B.3.a"
+from = "Synthetic Fraction Fixture"
+text = "Add fractions with like denominators."
 
 [[problem]]
 id = "f_reduce"
@@ -755,8 +757,10 @@ example = false
 [numbers.es]
 decimal = ","
 
-[cite]
-"us-fl.best-math-2025" = ["MA.7.AR.2.2"]
+[[standard]]
+code = "7.EE.B.4.a"
+from = "Synthetic Linear Fixture"
+text = "Solve linear equations in one variable."
 
 [[problem]]
 id = "lin_dec"

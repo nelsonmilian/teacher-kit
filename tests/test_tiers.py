@@ -51,6 +51,7 @@ def carried(html):
 
 
 @pytest.mark.parametrize("artifact", ARTIFACTS)
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_what_the_agent_hands_a_teacher_carries_no_engine_and_no_grader(artifact):
     expected = {name for (which, name) in NOT_YET if which == artifact}
     html = ARTIFACTS[artifact]()
@@ -60,6 +61,7 @@ def test_what_the_agent_hands_a_teacher_carries_no_engine_and_no_grader(artifact
         f"that ends it: {sorted(expected) or 'nothing'}")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_frozen_page_to_answer_on_screen_carries_all_of_it():
     # The opt-in on-screen page carries the minimal Rust/WASM grader and adapter, and never carries web/core.js.
     html = build_page.build(FIXTURES / "versions_pack.toml", students=True, on_screen=True)

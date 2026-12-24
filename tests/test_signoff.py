@@ -14,6 +14,7 @@ for _p in (ROOT / "src", ROOT / "tools", ROOT / "tools/standard_audit"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import data_helpers
 import discovery  # noqa: E402
 import examples  # noqa: E402
 import lookup  # noqa: E402
@@ -22,13 +23,13 @@ import standards  # noqa: E402
 
 EL = "us-fl.early-learning-math-2017"
 WHO = "TEST ONLY not a person"
+pytestmark = pytest.mark.data(f"standards:{EL}")
 
 
 def _make_el_copy(tmp_path: Path, *, register: bool = True) -> tuple[Path, Path]:
     """Copy Florida Early Learning framework files into an isolated tmp_path root."""
     root = tmp_path / "repo"
-    (root / "reference/standards").mkdir(parents=True)
-    shutil.copytree(ROOT / "reference/standards", root / "reference/standards", dirs_exist_ok=True)
+    data_helpers.materialize_standards_dir(root / "reference/standards", (EL,))
     fw_dir = root / "tools/standard_audit/frameworks"
     fw_dir.mkdir(parents=True)
     for suffix in ("manifest.json", "routes.tsv", "review.json", "attestations.json"):

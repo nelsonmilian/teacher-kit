@@ -209,7 +209,7 @@ class FrameworkLayout:
     framework: str
     edition: str
     root: Path
-    standards_dir: Path
+    standards_dir: Path | None
     catalog_path: Path
     manifest_path: Path | None
     routes_path: Path
@@ -253,15 +253,25 @@ def resolve(
 ) -> FrameworkLayout:
     """Discover a framework's exact data layout from its installed catalog and optional manifest."""
     base_root = data_root(root)
-    explicit = standards_dir is not None or root is not None or bool(os.environ.get("KIT_STANDARDS_DIR")) or bool(os.environ.get("KIT_DATA_ROOT"))
-    std_dir = standards_folder(root, standards_dir)
-    book = lookup.catalog(framework, std_dir if explicit else None)
+    if standards_dir is not None or os.environ.get("KIT_STANDARDS_DIR"):
+        explicit = True
+        std_dir = standards_folder(root, standards_dir)
+    elif root is not None and (Path(root) / "reference" / "standards" / "index.json").is_file():
+        explicit = True
+        std_dir = Path(root) / "reference" / "standards"
+    elif os.environ.get("KIT_DATA_ROOT") and (Path(os.environ["KIT_DATA_ROOT"]) / "reference" / "standards" / "index.json").is_file():
+        explicit = True
+        std_dir = Path(os.environ["KIT_DATA_ROOT"]) / "reference" / "standards"
+    else:
+        explicit = False
+        std_dir = None
+    book = lookup.catalog(framework, std_dir)
     edition = str(book.data["edition"])
     if explicit:
         catalog_path = std_dir / f"{framework}.json"
     else:
         prof = lookup._profile_scan()["standards"].get(framework)
-        catalog_path = prof["data_path"] if prof else (std_dir / f"{framework}.json")
+        catalog_path = prof["data_path"] if prof else (lookup.STANDARDS / f"{framework}.json")
     valid_codes = set(book.by_code)
 
     fw_dir = base_root / "tools" / "standard_audit" / "frameworks"
@@ -366,8 +376,8 @@ def discover_frameworks(
     root: Path | None = None,
     standards_dir: Path | None = None,
 ) -> list[FrameworkLayout]:
-    """Discover audited frameworks: repo manifests in default mode (ignoring user-only profile packs),
-    or every catalog in an explicit standards_dir / KIT_STANDARDS_DIR / root."""
+    """Discover audited frameworks: installed repo-manifest frameworks in default profile mode
+    (ignoring user-only profile packs), or every catalog in an explicit standards_dir / KIT_STANDARDS_DIR / root."""
     explicit = standards_dir is not None or root is not None or bool(os.environ.get("KIT_STANDARDS_DIR")) or bool(os.environ.get("KIT_DATA_ROOT"))
     if explicit:
         std_dir = standards_folder(root, standards_dir)
@@ -379,5 +389,10 @@ def discover_frameworks(
         if p.is_file()
     )
     installed = lookup.installed()
-    ordered = [fw for fw in installed if fw in manifest_ids] + [fw for fw in manifest_ids if fw not in installed]
+    ordered = [fw for fw in installed if fw in manifest_ids]
+    if not ordered:
+        raise lookup.CatalogError(
+            "No audited standards data packs are installed in the active profile. "
+            "Run `python3 src/kit_data.py install --all` (and `--from PATH` for local-only frameworks)."
+        )
     return [resolve(fw, root=root) for fw in ordered]

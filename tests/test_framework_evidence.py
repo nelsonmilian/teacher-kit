@@ -19,6 +19,14 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.data(
+    "standards:us-fl.best-math-2025",
+    "standards:us-fl.early-learning-math-2017",
+    "standards:us-ca.ccssm-2013",
+    "standards:us-ma.frameworks-math-2017",
+    "standards:us-tx.teks-math-2025",
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))

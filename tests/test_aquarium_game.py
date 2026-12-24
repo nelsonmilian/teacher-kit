@@ -6,6 +6,10 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.data("standards:us-fl.best-math-2025")
+
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLE = ROOT / "samples" / "aquarium-surface-and-volume"
 GAME = SAMPLE / "game.html"

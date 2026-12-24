@@ -1,5 +1,5 @@
-"""The reference as data: what data.json says is there is there, holds to its schema and joins up, in the repository and
-in the plugin, so an app can be built on it with none of the kit's code."""
+"""The reference metadata as data: data.json and sources.json hold to their schemas in both the repository and the
+plugin, with zero data packs installed, and parity checks against installed packs pass when they are installed."""
 import copy
 import json
 import re
@@ -8,14 +8,26 @@ from pathlib import Path
 import pytest
 
 import build_map
+import kit_data
 import lookup
 
 ROOT = Path(__file__).parent.parent
 SOURCE, PLUGIN = ROOT / "reference", ROOT / "plugins" / "teacher-kit" / "reference"
-EARLY = "prerequisites:" + lookup.EARLY
 KNOWN = {"$schema", "$id", "$defs", "$ref", "title", "type", "const", "enum", "pattern", "minLength", "minimum", "minItems", "maxItems",
          "minProperties", "required", "properties", "additionalProperties", "items", "prefixItems"}
 TYPES = {"string": str, "integer": int, "boolean": bool, "array": list, "object": dict, "null": type(None)}
+ALL_SCHEMAS = {
+    "schemas/alignment.schema.json",
+    "schemas/benchmark-topics.schema.json",
+    "schemas/data.schema.json",
+    "schemas/pack.schema.json",
+    "schemas/prerequisites.schema.json",
+    "schemas/sources.schema.json",
+    "schemas/standards-index.schema.json",
+    "schemas/topic-graph.schema.json",
+    "schemas/topics.schema.json",
+    "standards/schema.json",
+}
 
 
 def read(path):
@@ -56,15 +68,6 @@ def problems(value, rule, root, at="$"):
     return wrong
 
 
-def reach(value, path):
-    """Every value a join's path names: [] each item, [0] the first, {key} and {value} each key and value, .name a field."""
-    values = [value]
-    for step in re.findall(r"\[\]|\[0\]|\{key\}|\{value\}|[^.\[\]{}]+", path):
-        values = [found for one in values for found in (one if step == "[]" else [one[0]] if step == "[0]" else list(one) if step == "{key}"
-                                                        else list(one.values()) if step == "{value}" else [one[step]])]
-    return values
-
-
 @pytest.fixture(params=[SOURCE, PLUGIN], ids=["repository", "plugin"])
 def folder(request):
     return request.param
@@ -89,86 +92,64 @@ def test_every_dataset_is_there_and_holds_to_its_schema(folder):
                 assert held["schema_version"] == one["version"], name
 
 
-def test_every_data_file_is_in_the_manifest(folder):
+def test_every_json_file_in_reference_is_metadata_or_schema_only(folder):
     listed = {name for one in datasets(folder).values() for name in one["files"]}
-    schemas = {one["schema"] for one in datasets(folder).values()} | {"schemas/data.schema.json", "schemas/pack.schema.json"}
     there = {path.relative_to(folder).as_posix() for path in folder.rglob("*.json")}
-    assert there == listed | schemas | {"data.json"}
+    assert there == listed | ALL_SCHEMAS | {"data.json"}
 
 
-def test_every_join_reaches_a_key(folder):
-    held = datasets(folder)
-    values = lambda one, path: [found for name in held[one]["files"] for found in reach(read(folder / name), path)]
-    tried = 0
-    for one in held.values():
-        for join in one["joins"]:
-            mine, keys = values(one["id"], join["field"]), set(values(join["dataset"], join["key"]))
-            assert mine and set(mine) <= keys, (one["id"], join)
-            tried += 1
-    assert tried == 11
-
-
-def test_the_manifest_says_what_the_files_say():
-    held = datasets(SOURCE)
-    frameworks = [name.partition(":")[2] for name in held if name.startswith("standards:")]
-    assert frameworks == lookup.installed(), "a framework in standards/index.json has a dataset in data.json, in the same order"
-    for framework in frameworks:
-        one, book = held[f"standards:{framework}"], read(SOURCE / f"standards/{framework}.json")
-        assert (one["framework"], one["title"], one["edition"]) == (framework, book["name"], book["edition"])
-        assert one["source"] == {"name": book["source"]["document"], "url": book["source"]["url"]}
-        assert ("not its text" in one["description"]) == (book.get("text_on_pages") is False)
-        assert one["description"].startswith(f"{sum(entry['kind'] == 'standard' for entry in book['entries'])} standards")
-    assert held[EARLY]["origin"] == "project" and "not an official Florida alignment" in held[EARLY]["description"]
-    assert all(held[name]["licence"]["share_alike"] and held[name]["licence"]["credit"] for name in ("topics", "topic-graph", "benchmark-topics"))
-    odbl = "https://opendatacommons.org/licenses/odbl/1-0/"
-    cc_by_sa = "https://creativecommons.org/licenses/by-sa/4.0/"
-    for name in ("topics", "topic-graph"):
-        licence = held[name]["licence"]
-        assert licence["url"] in licence["urls"]
-        assert {odbl, cc_by_sa} <= set(licence["urls"])
-    assert held["topics"]["description"].startswith(f"{len(read(SOURCE / 'graph.json')['topics'])} topics")
-
-
-def test_the_short_topics_are_the_topics():
-    whole = {one["id"]: one for path in (SOURCE / "topics").glob("*.json") for one in read(path)}
-    short = read(SOURCE / "graph.json")["topics"]
-    assert short == {key: {**{name: one[name] for name in ("name", "domain", "ages")}, "needs": [[need["id"], need["strength"]] for need in one["needs"]]}
-                     for key, one in whole.items()}
+def test_sources_manifest_records_licences_and_urls(folder):
+    sources = read(folder / "sources.json")
+    schema = read(folder / "schemas/sources.schema.json")
+    assert problems(sources, schema, schema) == []
+    by_id = {one["id"]: one for one in sources["packs"]}
+    marble = by_id["topics:marble"]["licence"]
+    assert marble["share_alike"] is True and marble["credit"] == "Marble os-taxonomy"
+    assert {"https://opendatacommons.org/licenses/odbl/1-0/", "https://creativecommons.org/licenses/by-sa/4.0/"} <= set(marble["urls"])
+    for pid in ("standards:us-ca.ccssm-2013", "standards:us-ma.frameworks-math-2017", "standards:us-tx.teks-math-2025", "topics:marble"):
+        assert by_id[pid]["download_url"] is None
 
 
 def test_the_schemas_refuse_a_slip():
-    for name, spoil in (("early-learning-prerequisites.json", lambda one: one["links"][0].update(strength="maybe")),
-                        ("early-learning-prerequisites.json", lambda one: one["links"][0].pop("why")),
-                        ("best-alignment.json", lambda one: one["benchmarks"]["MA.6.AR.3.2"].update(after=[])),
-                        ("best-topics.json", lambda one: one.update({"MA.6.AR.3.2": ["a", "b", "c", "d"]})),
-                        ("graph.json", lambda one: next(iter(one["topics"].values()))["needs"].append(["mt_x"])),
-                        ("topics/algebra.json", lambda one: one[0].update(ages=[3])),
-                        ("standards/index.json", lambda one: one.update(schema_version=2))):
-        one = next(one for one in datasets(SOURCE).values() if name in one["files"])
-        schema, held = read(SOURCE / one["schema"]), copy.deepcopy(read(SOURCE / name))
+    synth = ROOT / "tests/fixtures/synthetic-data/data-packs"
+    for rel_file, schema_name, spoil in (
+        ("prerequisites/us-zz.sample-2026/prerequisites.json", "schemas/prerequisites.schema.json", lambda one: one["links"][0].update(strength="maybe")),
+        ("prerequisites/us-zz.sample-2026/prerequisites.json", "schemas/prerequisites.schema.json", lambda one: one["links"][0].pop("why")),
+        ("topics/synthetic/graph.json", "schemas/topic-graph.schema.json", lambda one: next(iter(one["topics"].values()))["needs"].append(["mt_x"])),
+        ("topics/synthetic/topics/fractions.json", "schemas/topics.schema.json", lambda one: one[0].update(ages=[3])),
+    ):
+        schema, held = read(SOURCE / schema_name), copy.deepcopy(read(synth / rel_file))
         assert problems(held, schema, schema) == []
         spoil(held)
-        assert problems(held, schema, schema), name
+        assert problems(held, schema, schema), rel_file
     manifest_schema, manifest = read(SOURCE / "schemas/data.schema.json"), copy.deepcopy(read(SOURCE / "data.json"))
     assert problems(manifest, manifest_schema, manifest_schema) == []
+    sources_schema, sources = read(SOURCE / "schemas/sources.schema.json"), copy.deepcopy(read(SOURCE / "sources.json"))
+    assert problems(sources, sources_schema, sources_schema) == []
     for bad_urls in ([], ["http://example.com"]):
-        bad_manifest = copy.deepcopy(manifest)
-        next(d for d in bad_manifest["datasets"] if d["id"] == "topics")["licence"]["urls"] = bad_urls
-        assert problems(bad_manifest, manifest_schema, manifest_schema), bad_urls
+        bad_sources = copy.deepcopy(sources)
+        next(p for p in bad_sources["packs"] if p["id"] == "topics:marble")["licence"]["urls"] = bad_urls
+        assert problems(bad_sources, sources_schema, sources_schema), bad_urls
 
 
-def test_an_app_that_reads_the_files_alone_gets_what_the_map_shows(folder):
-    # The app's half reads data.json and what it names, as DATA.md says to, and none of the kit's code.
-    held = datasets(folder)
-    load = lambda name: read(folder / held[name]["files"][0])
+@pytest.mark.data(
+    "standards:us-fl.best-math-2025",
+    "standards:us-fl.early-learning-math-2017",
+    "prerequisites:us-fl.early-learning-math-2017",
+    "alignment:us-fl.best-math-2025",
+    "topics",
+    "topics-map:us-fl.best-math-2025",
+)
+def test_an_app_that_reads_installed_packs_alone_gets_what_the_map_shows():
+    scan = kit_data.scan_profile()
     drawn = {one["id"]: one for one in build_map.data()["frameworks"]}
-    links = {(one["from"], one["to"], one["strength"], one["why"], one["basis"]) for one in load(EARLY)["links"]}
-    assert links == {tuple(one) for one in drawn[lookup.EARLY]["links"]}
-    for name in load("frameworks")["frameworks"]:
-        book = load(f"standards:{name}")
-        shown = [(entry["code"], entry["text"] if book.get("text_on_pages", True) else "") for entry in book["entries"] if entry["kind"] == "standard"]
-        assert shown == [(one["code"], one["summary"]) for one in drawn[name]["benchmarks"]], name
-    matched = {code: ids for code, ids in load("benchmark-topics").items() if ids}
+    el_links = read(scan["prerequisites"][lookup.EARLY]["data_path"])["links"]
+    assert {(o["from"], o["to"], o["strength"], o["why"], o["basis"]) for o in el_links} == {tuple(o) for o in drawn[lookup.EARLY]["links"]}
+    for fw_id, info in scan["standards"].items():
+        book = read(info["data_path"])
+        shown = [(e["code"], e["text"] if book.get("text_on_pages", True) else "") for e in book["entries"] if e["kind"] == "standard"]
+        assert shown == [(one["code"], one["summary"]) for one in drawn[fw_id]["benchmarks"]], fw_id
+    matched = {code: ids for code, ids in read(scan["topics_map"][lookup.FLORIDA]["data_path"]).items() if ids}
     assert matched == {one["code"]: one["topics"] for one in drawn[lookup.FLORIDA]["benchmarks"] if one["topics"]}
 
 
@@ -176,4 +157,4 @@ def test_the_guide_names_what_is_there():
     text = (SOURCE / "DATA.md").read_text(encoding="utf-8")
     fields = read(SOURCE / "schemas" / "data.schema.json")["properties"]["datasets"]["items"]["required"]
     assert all(f"`{name}`" in text for name in fields if name not in ("title", "description"))
-    assert all(f"`{name}`" in text for name in ("alignment", EARLY, "topics", "topic-graph"))
+    assert all(token in text for token in ("sources.json", "kit_data.py", "alignment", "prerequisites", "topics"))

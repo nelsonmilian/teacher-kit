@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Moved all standards catalogs and Marble topic data out of the repository and plugin into optional data packs (`phase 2`).**
+  - Removed `reference/standards/{us-*.json,index.json}`, `reference/best-alignment.json`, `reference/early-learning-prerequisites.json`, `reference/best-topics.json`, `reference/graph.json`, `reference/topics/`, and `tools/{build_reference,find_pages,find_alignment,find_access_points}.py` (backed up locally before removal).
+  - Hosted Florida B.E.S.T. and Early Learning 4-K packs (with alignment and project-authored 4-K prerequisites) are installed via `python3 src/kit_data.py install --all` from `nelsonmilian/teacher-kit-data` into the user profile (`~/.teacher-kit/` or `KIT_PROFILE`); CA, MA, TX, and Marble topics are local-only (`--from PATH`).
+  - Removed repository fallback from `src/lookup.py`, `src/learner_plan.py`, `src/build_map.py`, and `tools/standard_audit/`; trimmed `reference/data.json`, `reference/NOTICE.md`, and `tools/sync_skills.py` `NEEDS` so the plugin bundles tools, skills, schemas, and `sources.json` only.
+  - Added `@pytest.mark.data(...)` in `pyproject.toml`/`tests/conftest.py` so `python3 tools/check.py` runs core/synthetic tests cleanly without downloading and skips data tests when packs are absent (`--release` refuses when hosted packs are missing).
 - **Removed the verification matrix and classroom oracle** (`tools/verification_matrix.py`, `tools/verification_matrix.html`, `tools/oracle_classroom.py`, `tests/test_verification_matrix.py`, `tests/test_classroom_oracle.py`, and their `tests/verification/`, `tests/applicability/`, and `tests/operations/` fixtures; backed up locally before removal). The standards audit (`tools/standard_audit/`) and reviewed worksheet packs carry the live evidence.
 - **Removed working notes from `docs/`** (backed up locally before removal) and updated references so documentation links resolve cleanly.
 - **Dropped the HTML standards-map page builder from the plugin bundle.** The `standards-map` skill ships the documented data (`reference/data.json`, `reference/DATA.md`, `reference/schemas/`) and `lookup.py`; `src/build_map.py`, `web/map.js` and `web/map.css` stay in the repository for anyone who wants a standalone static page.

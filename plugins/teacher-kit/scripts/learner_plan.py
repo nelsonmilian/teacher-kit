@@ -132,10 +132,6 @@ def _default_graph_path() -> Path | None:
     pack = kit_data.scan_profile().get("topics")
     if pack and pack["data_path"].is_file():
         return pack["data_path"]
-    if kit_data.repo_fallback_enabled():
-        repo_graph = REFERENCE / "graph.json"
-        if repo_graph.is_file():
-            return repo_graph
     return None
 
 

@@ -3,6 +3,10 @@ import html
 import sys
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.data("standards:us-fl.best-math-2025", "standards:us-fl.early-learning-math-2017")
+
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 

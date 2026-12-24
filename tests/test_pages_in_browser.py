@@ -47,7 +47,20 @@ SHUT = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'
 # A viewer with no workers, put before the page's own scripts.
 NO_WORKER = "<script>window.Worker = undefined;</script>"
 
-pytestmark = [pytest.mark.browser]
+pytestmark = [
+    pytest.mark.browser,
+    pytest.mark.data(
+        "standards:us-fl.best-math-2025",
+        "standards:us-fl.early-learning-math-2017",
+        "standards:us-ca.ccssm-2013",
+        "standards:us-ma.frameworks-math-2017",
+        "standards:us-tx.teks-math-2025",
+        "alignment:us-fl.best-math-2025",
+        "prerequisites:us-fl.early-learning-math-2017",
+        "topics",
+        "topics-map:us-fl.best-math-2025",
+    ),
+]
 
 
 def smoke(cases, kept):

@@ -30,6 +30,7 @@ def handed(pack, version, folder):
     return path, json.loads(out)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_native_engine_reads_each_version_python_writes(engine_cli, tmp_path):
     for version, answers in (("A", ["84", "9"]), ("B", ["104", "12"])):
         path, sent = handed(FIXTURE, version, tmp_path)
@@ -42,6 +43,7 @@ def test_the_native_engine_reads_each_version_python_writes(engine_cli, tmp_path
         assert [r["ok"] for r in json.loads(report.stdout)["results"]] == [True, True, True]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_a_wrong_answer_in_one_version_alone_is_caught_by_every_checker(engine_cli, tmp_path):
     wrong = tmp_path / "versions_pack.toml"
     wrong.write_text(FIXTURE.read_text(encoding="utf-8").replace('answer = "104"', 'answer = "105"'), encoding="utf-8")
@@ -57,6 +59,7 @@ def test_a_wrong_answer_in_one_version_alone_is_caught_by_every_checker(engine_c
         assert subprocess.run(["node", str(checker), str(FIXTURE)], capture_output=True, text=True).returncode == 0
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_native_engine_still_refuses_a_field_it_does_not_know(engine_cli, tmp_path):
     path, sent = handed(FIXTURE, "A", tmp_path)
     for field, value in (
@@ -77,6 +80,7 @@ def test_the_native_engine_still_refuses_a_field_it_does_not_know(engine_cli, tm
                 field, command, done.stdout + done.stderr)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_native_engine_preserves_figure_templates_and_custom_target_dir(engine_cli, tmp_path, cli_path, monkeypatch):
     pack = tmp_path / "templated.toml"
     pack.write_text(
@@ -108,6 +112,7 @@ def test_the_native_engine_preserves_figure_templates_and_custom_target_dir(engi
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_math_engine_mjs_runs_through_a_symlinked_path_and_catches_version_b_errors(tmp_path):
     link = tmp_path / "linked-repo"
     link.symlink_to(ROOT)
@@ -125,6 +130,7 @@ def test_math_engine_mjs_runs_through_a_symlinked_path_and_catches_version_b_err
         assert (done.returncode == 0) == expect_ok and all(r["ok"] for r in results) == expect_ok, (version, results)
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_native_engine_reads_a_plans_json_with_its_lines_and_catches_a_wrong_quick_check(engine_cli, tmp_path):
     plans = sorted((ROOT / "samples").glob("*/plan.toml"))
     assert len(plans) == 2
@@ -236,6 +242,7 @@ def test_ensure_engine_cli_builds_once_concurrently_and_retries_after_failure(tm
     assert retried.is_file() and len(list(fail_session.glob("*.ready"))) == 1
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_engine_cli_xdist_cold_and_warm_parallel_runs(tmp_path):
     suite = tmp_path / "suite"
     suite.mkdir()

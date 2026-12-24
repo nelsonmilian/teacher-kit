@@ -92,7 +92,13 @@ Young children often meet an idea with things in their hands before they meet it
 
 ### Any standard
 
-Florida’s B.E.S.T. benchmarks from kindergarten to high school, Florida’s standards for four-year-olds, and the California, Massachusetts and Texas mathematics frameworks come with the kit. For any other standard, give the assistant its wording or its document. A standard from a framework the kit does not have is printed as you gave it; confirm the code and the wording yourself. [From a standard to what to make](reference/from-a-standard.md)
+The kit ships tools, skills, schemas, and [`reference/sources.json`](reference/sources.json)—not pre-bundled state standards catalogs or third-party topic databases.
+
+- **No setup needed:** Paste any standard's code, source, and wording into `[[standard]]`. It is printed as you gave it; confirm the code and wording yourself.
+- **Hosted Florida packs:** Install Florida's B.E.S.T. (K–12) and Early Learning (4-K) packs from `nelsonmilian/teacher-kit-data` into your profile (`~/.teacher-kit/`, or `KIT_PROFILE`): `python3 src/kit_data.py install --all`.
+- **Local-only packs:** California, Massachusetts, Texas, Marble topics, or your own state's catalog install from a file or folder you supply: `python3 src/kit_data.py install --from PATH`.
+
+See [From a standard to what to make](reference/from-a-standard.md) and [Data packs](reference/DATA.md).
 
 ## Install
 

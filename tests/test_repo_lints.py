@@ -214,6 +214,7 @@ _BROKEN_PLAY = [
 ]
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_checker_run_alone_holds_a_lesson_and_a_story_to_every_rule_the_page_builder_does(tmp_path):
     # check_answers.mjs run alone, with --lesson or --story, says what build_page.py says first, and runs nothing.
     packs = {1: ROOT / "samples" / "decimals-first-look" / "pack.toml", 2: ROOT / "samples" / "counting-to-five" / "pack.toml"}
@@ -250,6 +251,7 @@ def test_the_page_builder_and_the_checker_hold_a_lesson_and_a_story_to_the_rules
     assert sorted(re.findall(r"^\s*(\w+): function", eases, re.M)) == sorted(rules["story_eases"]), "the eases a story may name are the ones the stage draws"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_play_rules_align_unicode_and_dollar_identifier_boundaries_across_python_and_node(tmp_path):
     """cafeFlash, caféFlash, $Flash, Flash$, caféM.Text, $k.F and caféF() are ordinary JS identifiers,
     not banned manim APIs or engine calls; real banned calls and punctuation-bounded Flash still fail

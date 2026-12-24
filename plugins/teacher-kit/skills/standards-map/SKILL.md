@@ -1,6 +1,6 @@
 ---
 name: standards-map
-description: Find and show math standards from the kit’s data, for every framework it has (Florida’s B.E.S.T. and pre-K standards, California’s, Massachusetts’ and Texas’), with each standard’s source, what Florida’s benchmarks build on and lead to, how its pre-K standards build on one another (this project’s own links, not Florida’s), and common mistakes as lesson ideas. Use when a teacher asks to browse math standards, see what a standard is in one of those frameworks, or see what a Florida math benchmark builds on or leads to, or when an app or page needs the kit’s standards as data.
+description: Find and show math standards from installed data packs (hosted Florida B.E.S.T. and 4-K packs, or local user-supplied packs such as California, Massachusetts, Texas, or any state), with each standard’s source, links between standards when a link pack is installed, and optional common-mistake lesson ideas. Use when a teacher asks to browse math standards, see what a standard is, or see what a benchmark builds on or leads to, or when an app or page needs standards data.
 license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
@@ -19,4 +19,4 @@ The standards are data. Show them in whatever way suits the teacher and where yo
    - call common mistakes and lesson ideas AI suggestions, and credit their source (`<kit>/reference/NOTICE.md`).
 4. **Offer a next step** if the teacher wants material for a standard: `lesson-pack` makes it.
 
-The plugin ships the reference data and `lookup.py` rather than a prescribed HTML page; the repository has a standalone page builder if a static site is wanted.
+The plugin ships tools, schemas, `sources.json`, `kit_data.py`, and `lookup.py` rather than pre-bundled state catalogs or a prescribed HTML page; the repository has a standalone page builder if a static site is wanted.

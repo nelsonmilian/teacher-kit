@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).parent.parent
 PLUGIN = ROOT / "plugins" / "teacher-kit"
 sys.path.insert(0, str(ROOT / "tools"))
@@ -116,6 +118,7 @@ def test_marketplace_and_host_manifests_match_the_portable_package():
     assert (plugin_dir / codex["skills"]).resolve() == PLUGIN / "skills"
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_plugins_copy_builds_a_page(tmp_path):
     script = PLUGIN / "scripts" / "build_page.py"
     sample = ROOT / "samples" / "football-game-plan"
@@ -126,6 +129,7 @@ def test_the_plugins_copy_builds_a_page(tmp_path):
     assert "KitLesson" in out.read_text(encoding="utf-8")
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_plugins_copy_builds_a_story_page(tmp_path):
     script = PLUGIN / "scripts" / "build_page.py"
     sample = ROOT / "samples" / "fractions-dino-dig"
@@ -137,6 +141,7 @@ def test_the_plugins_copy_builds_a_story_page(tmp_path):
     assert "KitStage" in page and "window.KIT_STORY = function story(S)" in page
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_plugins_copy_checks_and_builds_a_plan(tmp_path):
     scripts = PLUGIN / "scripts"
     plan = ROOT / "samples" / "trig-first-look" / "plan.toml"
@@ -149,6 +154,7 @@ def test_the_plugins_copy_checks_and_builds_a_plan(tmp_path):
     assert 'id="kit-plan"' in page and '"drawn"' in page and "MA.912.T.1.1" in page and "Skill map" in page
 
 
+@pytest.mark.data("standards:us-fl.best-math-2025")
 def test_the_plugins_copy_tries_a_line_and_checks_a_file_as_the_math_engine_skill_says(tmp_path):
     # What the skill tells an assistant to run has to run with nothing but the plugin's folder.
     scripts = PLUGIN / "scripts"
@@ -187,18 +193,28 @@ def test_every_skill_that_writes_checks_names_the_skill_that_teaches_the_math_en
     assert "The `math-engine` skill teaches this language in full" in (ROOT / "reference" / "pack-format.md").read_text(encoding="utf-8")
 
 
-def test_the_plugin_ships_standards_data_without_the_html_map_builder():
+def test_the_plugin_ships_tools_and_schemas_without_data_or_map_builder():
     scripts = PLUGIN / "scripts"
+    ref = PLUGIN / "reference"
     assert not (scripts / "build_map.py").exists()
     assert not (scripts / "web" / "map.js").exists()
     assert not (scripts / "web" / "map.css").exists()
-    assert (PLUGIN / "reference" / "data.json").is_file()
-    assert (PLUGIN / "reference" / "DATA.md").is_file()
+    assert (ref / "data.json").is_file()
+    assert (ref / "DATA.md").is_file()
+    assert (ref / "sources.json").is_file()
+    assert (ref / "standards" / "schema.json").is_file()
+    assert (scripts / "kit_data.py").is_file()
     assert (scripts / "lookup.py").is_file()
-    frameworks = subprocess.run([sys.executable, str(scripts / "lookup.py"), "frameworks"], capture_output=True, text=True)
-    assert frameworks.returncode == 0 and "us-fl.early-learning-math-2017" in frameworks.stdout, frameworks.stdout + frameworks.stderr
-    links = subprocess.run([sys.executable, str(scripts / "lookup.py"), "links", "V.A.4"], capture_output=True, text=True)
-    assert links.returncode == 0 and "V.A.3" in links.stdout and "not an official Florida alignment" in links.stdout, links.stdout + links.stderr
+    # Zero pre-bundled state catalogs or Marble data.
+    assert list((ref / "standards").glob("us-*.json")) == []
+    assert not (ref / "standards" / "index.json").exists()
+    assert not (ref / "topics").exists()
+    for removed in ("graph.json", "best-topics.json", "best-alignment.json", "early-learning-prerequisites.json"):
+        assert not (ref / removed).exists(), removed
+    # With an empty profile, lookup.py frameworks reports none installed cleanly and exits 0.
+    empty = subprocess.run([sys.executable, str(scripts / "lookup.py"), "frameworks", "--profile", str(PLUGIN.parent.parent / ".nonexistent-profile")],
+                           capture_output=True, text=True)
+    assert empty.returncode == 0 and "None installed" in empty.stdout, empty.stdout + empty.stderr
 
 
 def test_the_plugin_carries_the_mit_licence_that_the_repository_has():
