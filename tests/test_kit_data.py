@@ -82,7 +82,7 @@ def test_kit_data_install_from_check_use_remove_and_local_defaults(tmp_path):
     cli = SRC / "kit_data.py"
 
     # Install synthetic standards + prerequisites + topics from folder.
-    inst = _run_py(cli, "install", "--from", str(SYNTH / "packs"), env=env)
+    inst = _run_py(cli, "install", "--from", str(SYNTH / "data-packs"), env=env)
     assert inst.returncode == 0, inst.stdout + inst.stderr
     assert (profile / "installed.json").is_file()
 
@@ -179,7 +179,7 @@ def test_collision_with_hosted_id_and_broken_pack_isolation(tmp_path):
     profile = tmp_path / "profile"
     env = _isolated_env(profile)
     # Install healthy synthetic pack first.
-    assert _run_py(SRC / "kit_data.py", "install", "--from", str(SYNTH / "packs/standards/us-zz.sample-2026"), env=env).returncode == 0
+    assert _run_py(SRC / "kit_data.py", "install", "--from", str(SYNTH / "data-packs/standards/us-zz.sample-2026"), env=env).returncode == 0
 
     # Place a colliding Florida file (same id, different bytes) and a broken pack beside it.
     bad_dir = profile / "packs" / "standards" / "broken-pack"
@@ -286,9 +286,46 @@ en = ["1 fourth plus 2 fourths is 3 fourths: {}."]
 def test_build_map_with_synthetic_pack_and_no_topics_pack(tmp_path):
     profile = tmp_path / "syn-profile"
     env = _isolated_env(profile)
-    assert _run_py(SRC / "kit_data.py", "install", "--from", str(SYNTH / "packs/standards/us-zz.sample-2026"), env=env).returncode == 0
+    assert _run_py(SRC / "kit_data.py", "install", "--from", str(SYNTH / "data-packs/standards/us-zz.sample-2026"), env=env).returncode == 0
     out = tmp_path / "syn-map.html"
     done = _run_py(SRC / "build_map.py", "--out", str(out), env=env)
     assert done.returncode == 0, done.stdout + done.stderr
     html = out.read_text(encoding="utf-8")
     assert "us-zz.sample-2026" in html and "ZZ.4.FRC.1" in html
+
+
+def test_discovery_resolve_uses_profile_catalog_path_without_repo_fallback(tmp_path, monkeypatch):
+    profile = tmp_path / "audit-profile"
+    monkeypatch.setenv("KIT_PROFILE", str(profile))
+    monkeypatch.setenv("KIT_NO_REPO_FALLBACK", "1")
+    monkeypatch.delenv("KIT_STANDARDS_DIR", raising=False)
+    monkeypatch.delenv("KIT_DATA_ROOT", raising=False)
+
+    # Install Florida Early Learning pack into profile from the local repo file via pack.json.
+    src_pack = tmp_path / "fl-el-pack"
+    src_pack.mkdir()
+    el_src = kit_data.sources_by_id()["standards:us-fl.early-learning-math-2017"]
+    shutil.copy2(ROOT / "reference/standards/us-fl.early-learning-math-2017.json", src_pack / "catalog.json")
+    (src_pack / "pack.json").write_text(json.dumps({
+        "schema_version": 1,
+        "id": el_src["id"],
+        "kind": el_src["kind"],
+        "version": el_src["version"],
+        "framework": el_src["framework"],
+        "edition": el_src["edition"],
+        "data_file": "catalog.json",
+        "joins": el_src["joins"],
+        "licence": el_src["licence"],
+        "official_url": el_src["official_url"],
+        "text_on_pages": el_src["text_on_pages"],
+    }), encoding="utf-8")
+    assert kit_data.main(["install", "--from", str(src_pack), "--profile", str(profile)]) == 0
+
+    audit_dir = str(ROOT / "tools" / "standard_audit")
+    if audit_dir not in sys.path:
+        sys.path.insert(0, audit_dir)
+    import discovery
+
+    lay = discovery.resolve("us-fl.early-learning-math-2017")
+    expected = profile / "packs" / "standards" / "us-fl.early-learning-math-2017" / "catalog.json"
+    assert lay.catalog_path == expected and lay.catalog_path.is_file()

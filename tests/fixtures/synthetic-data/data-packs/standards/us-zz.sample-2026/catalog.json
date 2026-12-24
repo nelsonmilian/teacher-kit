@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "us-zz.sample-2026",
+  "name": "Sample Synthetic Math Standards",
+  "short_name": "Sample Math",
+  "jurisdiction": "US-ZZ",
+  "edition": "2026",
+  "headings": {
+    "standards": {
+      "en": "Sample standards",
+      "es": "Estándares de ejemplo"
+    }
+  },
+  "source": {
+    "document": "Synthetic Test Fixture Standards (2026)",
+    "url": "https://example.org/sample-standards",
+    "retrieved": "2026-12-24",
+    "license": "MIT"
+  },
+  "text_on_pages": true,
+  "domains": [
+    {
+      "code": "NUM",
+      "name": "Numbers"
+    },
+    {
+      "code": "FRC",
+      "name": "Fractions"
+    }
+  ],
+  "entries": [
+    {
+      "code": "ZZ.3.NUM.1",
+      "kind": "standard",
+      "text": "Count and compare whole numbers up to 1,000.",
+      "levels": ["3"],
+      "domain": "NUM",
+      "cluster": "Whole numbers"
+    },
+    {
+      "code": "ZZ.4.FRC.1",
+      "kind": "standard",
+      "text": "Add fractions with like denominators using visual models.",
+      "levels": ["4"],
+      "domain": "FRC",
+      "cluster": "Unit fractions"
+    }
+  ]
+}

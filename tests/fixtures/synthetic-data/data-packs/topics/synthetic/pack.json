@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "topics:synthetic",
+  "kind": "topics",
+  "version": 1,
+  "framework": null,
+  "edition": "2026",
+  "data_file": "graph.json",
+  "joins": [],
+  "licence": {
+    "name": "MIT (synthetic test fixture)",
+    "url": "https://github.com/nelsonmilian/teacher-kit/blob/main/LICENSE",
+    "share_alike": false,
+    "credit": "Synthetic Fixture"
+  },
+  "official_url": "https://example.org/synthetic-topics",
+  "text_on_pages": true,
+  "origin": "synthetic"
+}

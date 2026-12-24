@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "framework": "us-zz.sample-2026",
+  "source": {
+    "name": "Synthetic Prerequisite Graph",
+    "project": true,
+    "note": "Synthetic links for testing only, not an official alignment.",
+    "references": []
+  },
+  "names": {
+    "ZZ.3.NUM.1": "Whole numbers",
+    "ZZ.4.FRC.1": "Like-denominator fractions"
+  },
+  "links": [
+    {
+      "from": "ZZ.3.NUM.1",
+      "to": "ZZ.4.FRC.1",
+      "strength": "hard",
+      "why": "Counting whole units precedes counting unit fractions.",
+      "basis": "synthetic test fixture"
+    }
+  ]
+}

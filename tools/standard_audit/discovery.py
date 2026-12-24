@@ -257,7 +257,11 @@ def resolve(
     std_dir = standards_folder(root, standards_dir)
     book = lookup.catalog(framework, std_dir if explicit else None)
     edition = str(book.data["edition"])
-    catalog_path = std_dir / f"{framework}.json"
+    if explicit:
+        catalog_path = std_dir / f"{framework}.json"
+    else:
+        prof = lookup._profile_scan()["standards"].get(framework)
+        catalog_path = prof["data_path"] if prof else (std_dir / f"{framework}.json")
     valid_codes = set(book.by_code)
 
     fw_dir = base_root / "tools" / "standard_audit" / "frameworks"

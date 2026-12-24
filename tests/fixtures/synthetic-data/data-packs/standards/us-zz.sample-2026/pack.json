@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "standards:us-zz.sample-2026",
+  "kind": "standards",
+  "version": 1,
+  "framework": "us-zz.sample-2026",
+  "edition": "2026",
+  "data_file": "catalog.json",
+  "joins": [],
+  "licence": {
+    "name": "MIT (synthetic test fixture)",
+    "url": "https://github.com/nelsonmilian/teacher-kit/blob/main/LICENSE",
+    "share_alike": false,
+    "credit": null
+  },
+  "official_url": "https://example.org/sample-standards",
+  "text_on_pages": true,
+  "origin": "synthetic"
+}

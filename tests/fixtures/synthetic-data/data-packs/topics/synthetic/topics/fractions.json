@@ -1,0 +1,42 @@
+[
+  {
+    "id": "syn_count",
+    "name": "Counting units",
+    "domain": "Number",
+    "ages": [6, 8],
+    "description": "Count equal units accurately.",
+    "evidence": ["Counts items one by one."],
+    "needs": [],
+    "mistakes": [
+      {
+        "kind": "misconception",
+        "pattern": "Double-counts an item in a line.",
+        "shows_as": "Counts 5 items as 6.",
+        "next_move": "Move each item aside as it is counted."
+      }
+    ]
+  },
+  {
+    "id": "syn_add_frac",
+    "name": "Adding like fractions",
+    "domain": "Fractions",
+    "ages": [8, 10],
+    "description": "Combine fractions that share a denominator.",
+    "evidence": ["Explains why the denominator stays the same."],
+    "needs": [
+      {
+        "id": "syn_count",
+        "name": "Counting units",
+        "strength": "hard"
+      }
+    ],
+    "mistakes": [
+      {
+        "kind": "misconception",
+        "pattern": "Adds both numerators and denominators.",
+        "shows_as": "Writes 1/4 + 2/4 = 3/8.",
+        "next_move": "Shade both parts on one bar of fourths."
+      }
+    ]
+  }
+]

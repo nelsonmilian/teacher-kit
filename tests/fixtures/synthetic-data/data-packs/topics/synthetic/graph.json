@@ -1,0 +1,19 @@
+{
+  "source": "Synthetic test topics graph",
+  "topics": {
+    "syn_count": {
+      "name": "Counting units",
+      "domain": "Number",
+      "ages": [6, 8],
+      "needs": []
+    },
+    "syn_add_frac": {
+      "name": "Adding like fractions",
+      "domain": "Fractions",
+      "ages": [8, 10],
+      "needs": [
+        ["syn_count", "hard"]
+      ]
+    }
+  }
+}
