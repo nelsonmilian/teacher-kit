@@ -209,7 +209,7 @@ def load_prerequisites(framework, folder=REFERENCE):
         return None
     path = Path(folder) / name
     if not path.is_file():
-        raise CatalogError(f"The kit's prerequisite links for {framework} are missing: {name}. Run `python3 scripts/kit_data.py install prerequisites:{framework}`.")
+        raise CatalogError(f"The kit's prerequisite links for {framework} are missing: {name}. {kit_data.missing_pack_message(f'prerequisites:{framework}', paste_standard=False)}")
     data = json.loads(path.read_text(encoding="utf-8"))
     wrong = prerequisite_problems(data, catalog(framework))
     if wrong:
@@ -481,14 +481,13 @@ def catalog(framework, folder=None):
     if editions:
         raise CatalogError(f"{framework} is not an edition the kit has: it has {', '.join(editions)}. Cite the edition "
                            f"the work is written to; another edition needs a kit that has it.")
+    hint = kit_data.install_action(f"standards:{framework}")
     if known:
         raise CatalogError(f"{framework} is not a framework the kit has (standards:{framework} is not installed). "
                            f"It has {', '.join(known)}: lookup.py frameworks lists them. "
-                           f"Run `python3 scripts/kit_data.py install standards:{framework}`, or use a [[standard]] table. "
-                           f"{OTHER_STANDARDS}")
+                           f"{hint}, or use a [[standard]] table. {OTHER_STANDARDS}")
     raise CatalogError(f"{framework} is not installed (no standards frameworks are installed). "
-                       f"Run `python3 scripts/kit_data.py install standards:{framework}`, or use a [[standard]] table. "
-                       f"{OTHER_STANDARDS}")
+                       f"{hint}, or use a [[standard]] table. {OTHER_STANDARDS}")
 
 
 @functools.lru_cache(maxsize=None)
@@ -1005,8 +1004,9 @@ def _frameworks_data():
 def _print_frameworks():
     known = installed()
     if not known:
-        print("None installed. Run `python3 scripts/kit_data.py list` to see available packs, "
-              "`kit_data.py install --framework ID` to install one, or paste standards in `[[standard]]`.")
+        print(f"None installed. Run `{kit_data.cli_command('list')}` to see hosted and local-only packs, "
+              f"`{kit_data.cli_command('install --all')}` for hosted Florida packs, "
+              f"`{kit_data.cli_command('install --from PATH')}` for a local catalog, or paste standards in `[[standard]]`.")
         return
     for framework in known:
         book = catalog(framework)
@@ -1152,8 +1152,7 @@ def _error_print(message, as_json):
 def _links_command(raw_code, framework, as_json):
     known = installed()
     if not known and not framework:
-        _error_print("No standards packs are installed. Run `python3 scripts/kit_data.py install --framework ID`, "
-                     "or paste the standard in `[[standard]]`.", as_json)
+        _error_print(kit_data.no_standards_message(), as_json)
         return 1
     try:
         matches = _find_code(raw_code, framework)
@@ -1293,8 +1292,7 @@ def _pick_benchmark_framework(options):
         return options.framework, None
     known = installed()
     if not known:
-        return None, (f"No standards packs are installed. Run `python3 scripts/kit_data.py install --framework ID`, "
-                      f"or paste the standard in `[[standard]]`.")
+        return None, kit_data.no_standards_message()
     if len(known) == 1:
         return known[0], None
     if options.grade == PRE_K and EARLY in known:
@@ -1334,7 +1332,7 @@ def main(arguments):
         parser.error(f"{options.kind} needs words to look for")
     if options.kind == "topic":
         if not topics_available():
-            _error_print("topics:marble is not installed (no topics pack found). Run `python3 scripts/kit_data.py install --from PATH` for a local topics pack.", options.as_json)
+            _error_print(kit_data.missing_topics_message(), options.as_json)
             return 1
         found = find_topics(query, load_topics(), options.limit or 3)
         if options.as_json:

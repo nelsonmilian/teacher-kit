@@ -339,7 +339,7 @@ def main(arguments):
     if not selected and not options.all:
         known = lookup.installed()
         if not known:
-            print("MAP NOT BUILT. No standards packs are installed. Run `python3 scripts/kit_data.py install --framework ID`.")
+            print(f"MAP NOT BUILT. {kit_data.no_standards_message(paste_standard=False)}")
             return 1
         if len(known) == 1:
             selected = known

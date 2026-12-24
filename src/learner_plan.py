@@ -143,7 +143,7 @@ def _load_graph(graph_arg: str | None) -> dict:
         return _read(path)["topics"]
     path = _default_graph_path()
     if path is None:
-        raise PlanError("topics:marble is not installed (no topics pack found). Run `python3 scripts/kit_data.py install --from PATH` for a local topics pack.")
+        raise PlanError(kit_data.missing_topics_message())
     return _read(path)["topics"]
 
 

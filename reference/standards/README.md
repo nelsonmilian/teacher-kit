@@ -2,7 +2,7 @@
 
 Teacher Kit does not store standards catalogs in this repository or bundle them inside the plugin. Instead, each
 framework lives in a data pack inside your profile directory (`--profile`, `KIT_PROFILE`, or `~/.teacher-kit/`).
-[`schema.json`](schema.json) defines the catalog shape that `scripts/kit_data.py` and `scripts/lookup.py` validate
+[`schema.json`](schema.json) defines the catalog shape that `kit_data.py` and `lookup.py` validate
 against.
 
 - **Hosted packs:** Florida B.E.S.T. (`us-fl.best-math-2025`) and Florida Early Learning 4-K

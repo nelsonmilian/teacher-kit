@@ -286,3 +286,81 @@ def test_discovery_resolve_uses_profile_catalog_path():
     expected = kit_data.scan_profile()["standards"]["us-fl.early-learning-math-2017"]["data_path"]
     assert lay.catalog_path == expected and lay.catalog_path.is_file()
     assert lay.standards_dir is None
+
+
+def test_missing_pack_guidance_distinguishes_hosted_local_only_and_layout(tmp_path):
+    empty_profile = tmp_path / "empty-profile"
+    env = _isolated_env(empty_profile)
+    plugin_scripts = ROOT / "plugins" / "teacher-kit" / "scripts"
+    plan_file = tmp_path / "plan-S09.json"
+    _run_py(SRC / "learner_plan.py", "new", "S09", str(plan_file), env=env)
+
+    # Repo layout (src/kit_data.py): never advises scripts/kit_data.py.
+    fl = _run_py(SRC / "lookup.py", "benchmark", "ratio", "--framework", "us-fl.best-math-2025", env=env)
+    assert fl.returncode == 1
+    assert "python3 src/kit_data.py install standards:us-fl.best-math-2025" in fl.stdout
+    assert "scripts/kit_data.py" not in fl.stdout
+
+    for local_fw in ("us-ca.ccssm-2013", "us-ma.frameworks-math-2017", "us-tx.teks-math-2025"):
+        res = _run_py(SRC / "lookup.py", "benchmark", "ratio", "--framework", local_fw, env=env)
+        assert res.returncode == 1, local_fw
+        assert "local-only" in res.stdout and "python3 src/kit_data.py install --from PATH" in res.stdout
+        assert "[[standard]]" in res.stdout
+        assert f"install standards:{local_fw}" not in res.stdout
+        assert "scripts/kit_data.py" not in res.stdout
+
+    wa = _run_py(SRC / "lookup.py", "benchmark", "ratio", "--framework", "us-wa.k12-2026", env=env)
+    assert wa.returncode == 1
+    assert "not a hosted pack" in wa.stdout and "python3 src/kit_data.py install --from PATH" in wa.stdout
+    assert "[[standard]]" in wa.stdout and "install standards:us-wa.k12-2026" not in wa.stdout
+    assert "scripts/kit_data.py" not in wa.stdout
+
+    for script, args in (
+        (SRC / "lookup.py", ("frameworks",)),
+        (SRC / "lookup.py", ("benchmark", "ratio")),
+        (SRC / "lookup.py", ("links", "MA.6.AR.3.2")),
+        (SRC / "lookup.py", ("topic", "fractions")),
+        (SRC / "learner_plan.py", ("next", str(plan_file))),
+        (SRC / "build_map.py", ("--out", str(tmp_path / "map.html"))),
+        (ROOT / "tools/standard_audit/standards.py", ("--framework", "us-ca.ccssm-2013", "--summary")),
+    ):
+        res = _run_py(script, *args, env=env)
+        combined = res.stdout + res.stderr
+        assert "python3 src/kit_data.py" in combined, (script, args, combined)
+        assert "scripts/kit_data.py" not in combined, (script, args, combined)
+
+    # Plugin layout (scripts/kit_data.py): never advises src/kit_data.py.
+    p_fl = _run_py(plugin_scripts / "lookup.py", "benchmark", "ratio", "--framework", "us-fl.best-math-2025", env=env)
+    assert p_fl.returncode == 1
+    assert "python3 scripts/kit_data.py install standards:us-fl.best-math-2025" in p_fl.stdout
+    assert "src/kit_data.py" not in p_fl.stdout
+
+    p_ca = _run_py(plugin_scripts / "lookup.py", "benchmark", "ratio", "--framework", "us-ca.ccssm-2013", env=env)
+    assert p_ca.returncode == 1
+    assert "local-only" in p_ca.stdout and "python3 scripts/kit_data.py install --from PATH" in p_ca.stdout
+    assert "install standards:us-ca.ccssm-2013" not in p_ca.stdout and "src/kit_data.py" not in p_ca.stdout
+
+    p_wa = _run_py(plugin_scripts / "lookup.py", "benchmark", "ratio", "--framework", "us-wa.k12-2026", env=env)
+    assert p_wa.returncode == 1
+    assert "not a hosted pack" in p_wa.stdout and "python3 scripts/kit_data.py install --from PATH" in p_wa.stdout
+    assert "install standards:us-wa.k12-2026" not in p_wa.stdout and "src/kit_data.py" not in p_wa.stdout
+
+    for script, args in (
+        (plugin_scripts / "lookup.py", ("topic", "fractions")),
+        (plugin_scripts / "learner_plan.py", ("next", str(plan_file))),
+    ):
+        res = _run_py(script, *args, env=env)
+        assert res.returncode == 1
+        assert "python3 scripts/kit_data.py install --from PATH" in res.stdout
+        assert "src/kit_data.py" not in res.stdout
+
+    # With one framework installed, requesting missing CA or WA hits the `if known:` branch in lookup.catalog().
+    one_profile = tmp_path / "one-profile"
+    one_env = _isolated_env(one_profile)
+    assert _run_py(SRC / "kit_data.py", "install", "--from", str(SYNTH / "data-packs/standards/us-zz.sample-2026"), env=one_env).returncode == 0
+    for fw, phrase in (("us-ca.ccssm-2013", "local-only"), ("us-wa.k12-2026", "not a hosted pack")):
+        res = _run_py(SRC / "lookup.py", "benchmark", "ratio", "--framework", fw, env=one_env)
+        assert res.returncode == 1
+        assert "It has us-zz.sample-2026" in res.stdout
+        assert phrase in res.stdout and "python3 src/kit_data.py install --from PATH" in res.stdout
+        assert f"install standards:{fw}" not in res.stdout and "scripts/kit_data.py" not in res.stdout

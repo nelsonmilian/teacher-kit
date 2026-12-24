@@ -14,15 +14,15 @@ in this repository. [`data.json`](data.json) lists the metadata manifest shipped
 - **Local-only packs** (`standards:us-ca.ccssm-2013`, `standards:us-ma.frameworks-math-2017`,
   `standards:us-tx.teks-math-2025`, `topics:marble`) with `download_url: null`.
 
-Common commands (only `kit_data.py` downloads data, and only when asked):
+Common commands (run `src/kit_data.py` in a repository checkout or `<kit>/scripts/kit_data.py` in the plugin; only `kit_data.py` downloads data, and only when asked):
 
-- `python3 scripts/kit_data.py list` — show installed, available, and local-only packs.
-- `python3 scripts/kit_data.py install --all` — download all hosted packs after printing licence, source, and size.
-- `python3 scripts/kit_data.py install --framework ID` — install one hosted framework and its link pack.
-- `python3 scripts/kit_data.py install --from PATH` — validate and install a local pack folder or catalog JSON file.
-- `python3 scripts/kit_data.py check [PATH]` — validate installed packs or inspect one local catalog.
-- `python3 scripts/kit_data.py use ID` — set the profile's default framework.
-- `python3 scripts/kit_data.py remove ID` — remove an installed pack.
+- `python3 kit_data.py list` — show installed, hosted, and local-only packs.
+- `python3 kit_data.py install --all` — download all hosted Florida packs after printing licence, source, and size.
+- `python3 kit_data.py install --framework ID` — install one hosted Florida framework and its link pack.
+- `python3 kit_data.py install --from PATH` — validate and install a local-only or custom pack folder or catalog JSON file.
+- `python3 kit_data.py check [PATH]` — validate installed packs or inspect one local catalog.
+- `python3 kit_data.py use ID` — set the profile's default framework.
+- `python3 kit_data.py remove ID` — remove an installed pack.
 
 ## The manifest fields (`data.json`)
 
@@ -56,7 +56,7 @@ Common commands (only `kit_data.py` downloads data, and only when asked):
 
 ## Querying with `lookup.py --json`
 
-An assistant or app can run `scripts/lookup.py` with `--json` to get structured JSON on stdout (errors print plain text
+An assistant or app can run `lookup.py` (`src/lookup.py` in the repository, `<kit>/scripts/lookup.py` in the plugin) with `--json` to get structured JSON on stdout (errors print plain text
 to stderr and exit non-zero). Every response carries `json_version` (`1`, distinct from `pack_format_version` for
 pack/plan TOML files) and `command`:
 

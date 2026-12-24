@@ -189,10 +189,45 @@ def installed_records(profile=None) -> dict:
     return {"schema_version": 1, "packs": {}}
 
 
-def missing_pack_message(target: str) -> str:
+def cli_command(args: str = "") -> str:
+    """Return a kit_data.py invocation matching the caller's layout (src/ vs scripts/)."""
+    script = f"{HERE.name}/kit_data.py" if HERE.name in ("src", "scripts") else "kit_data.py"
+    return f"python3 {script} {args}".strip()
+
+
+def is_hosted(target: str) -> bool:
+    """True when target is a known pack id with a pinned download URL."""
+    src = sources_by_id().get(target)
+    return bool(src and src.get("download_url"))
+
+
+def install_action(target: str) -> str:
+    """Accurate install guidance distinguishing hosted, local-only, and unknown pack ids."""
+    if is_hosted(target):
+        return f"Run `{cli_command(f'install {target}')}`"
+    if target in sources_by_id():
+        return f"It is local-only (not hosted): run `{cli_command('install --from PATH')}` with your file"
+    return f"It is not a hosted pack: run `{cli_command('install --from PATH')}` with a local catalog or pack"
+
+
+def missing_pack_message(target: str, *, paste_standard: bool = True) -> str:
+    tail = ", or paste the standard in `[[standard]]`" if paste_standard else ""
+    return f"{target} is not installed. {install_action(target)}{tail}."
+
+
+def no_standards_message(*, paste_standard: bool = True) -> str:
+    tail = ", or paste the standard in `[[standard]]`" if paste_standard else ""
     return (
-        f"{target} is not installed. Run `python3 scripts/kit_data.py install {target}`, "
-        f"or paste the standard in `[[standard]]`."
+        f"No standards packs are installed. Run `{cli_command('install --all')}` "
+        f"(or `{cli_command('install --framework ID')}`) for hosted Florida packs, "
+        f"or `{cli_command('install --from PATH')}` for a local catalog{tail}."
+    )
+
+
+def missing_topics_message() -> str:
+    return (
+        f"topics:marble is not installed (no topics pack found; local-only, not hosted). "
+        f"Run `{cli_command('install --from PATH')}` for a local topics pack."
     )
 
 
@@ -751,7 +786,7 @@ def _resolve_install_targets(ids: list[str], framework: str | None, install_all:
     if framework:
         fw_matches = [pid for pid, src in known.items() if src.get("framework") == framework and src.get("download_url")]
         if not fw_matches:
-            raise DataError(f"No downloadable packs found for framework {framework!r}. Use --from PATH for local files.")
+            raise DataError(f"No downloadable packs found for framework {framework!r}. Run `{cli_command('install --from PATH')}` for local files.")
         selected.extend(fw_matches)
     selected.extend(ids)
     if not selected:
@@ -763,7 +798,7 @@ def _resolve_install_targets(ids: list[str], framework: str | None, install_all:
         if pid in seen:
             return
         if pid not in known:
-            raise DataError(f"Unknown pack id {pid!r}. Run `kit_data.py list` to see available ids.")
+            raise DataError(f"Unknown pack id {pid!r}. Run `{cli_command('list')}` to see available ids.")
         for dep in known[pid].get("joins") or []:
             add_with_joins(dep)
         seen.add(pid)
@@ -960,7 +995,7 @@ def cmd_use(pack_or_fw: str | None, profile: Path, grade_band: str | None, clear
     fw_id = pack_or_fw.split(":", 1)[1] if pack_or_fw.startswith("standards:") else pack_or_fw
     scanned = scan_profile(profile)
     if fw_id not in scanned["standards"]:
-        print(f"USE FAILED. {missing_pack_message(f'standards:{fw_id}')}", file=sys.stderr)
+        print(f"USE FAILED. {missing_pack_message(f'standards:{fw_id}', paste_standard=False)}", file=sys.stderr)
         return 1
     settings["active_framework"] = fw_id
     if grade_band is not None:
