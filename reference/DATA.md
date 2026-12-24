@@ -1,0 +1,61 @@
+# The reference as data
+
+This folder is for a program to read as much as for an assistant: a teacher's app, a page or a chat table can be built
+on it, and how it looks is up to whoever builds it. [`data.json`](data.json) lists every dataset. Start there, and
+reach files by the paths it gives, which are from this folder.
+
+## The manifest
+
+| Field | What it says |
+| --- | --- |
+| `id` | The dataset's name, which does not change |
+| `files` | Its files. `topics` has one for each domain; read them all as one list |
+| `schema` | The JSON Schema (draft 2020-12) each of its files holds to |
+| `version` | The version of its shape. See "What may change" |
+| `edition` | The edition of the source, where it has one |
+| `framework` | The framework its codes are from, or null |
+| `origin` | `published`: a state's own. `project`: this project's judgement. `third-party`: someone else's |
+| `source`, `licence` | Where it is from and its terms. Print `credit` where it has one |
+| `joins` | Which field holds another dataset's key |
+
+In `joins`, `[]` is each item of a list, `{key}` and `{value}` are each key and each value of an object, and `[0]` is
+the first item.
+
+## Reading it
+
+- **A code belongs to a framework.** California and Massachusetts both have `MP.1`. Keep the framework's id with a code,
+  and keep its capitals: `4.NF.3.a`.
+- **Look at `text_on_pages` before showing a catalog's text.** Where it is false (California and Massachusetts), show
+  the code and its link, and not `text` or `cluster`. Left out, it is true.
+- **A code's link** is the entry's `url`, or the catalog's `source.url` where it has none.
+- **`levels` are grades:** `PK`, `K`, `1` to `12`. A standard for several has them all. A standard with a `course` and no
+  `levels` belongs to a course, not a grade.
+- **`kind`** is `standard`, `access_point` (for students taught on alternate standards; `parent` is its benchmark) or
+  `practice`.
+- **Groups.** Group standards by `levels` or `course`, then `domain`, then `cluster`. Florida's catalog also lists its
+  groups in `clusters`, each with its own code: an entry is in the one with its `levels`, its `domain` and, as `name`,
+  its `cluster`.
+
+## Links between standards
+
+- **`alignment`** (Florida, kindergarten to high school): `previous` and `next` do not mirror each other. To find what a
+  benchmark builds on, take its own `previous` and every benchmark that has it in `next`. A benchmark that is not listed
+  has no list in the guides, which is not the same as building on nothing.
+- **`prerequisites:us-fl.early-learning-math-2017`** (Florida, age 4): `from` comes before `to`. `hard` is needed first,
+  `soft` helps. Show `source.name` or `source.note` with them: Florida publishes no such links, and these are this
+  project's.
+- **`topics`** and **`topic-graph`** hold the same links between topics. In `topics` a need is an object with `strength`;
+  in `topic-graph` it is a pair, `[id, strength]`.
+- California, Massachusetts and Texas have no links here.
+
+## What may change
+
+A dataset's `id`, and the meaning of its fields, stay the same within a `version`. A field may be added without a new
+version, so ignore one you do not know. The schemas list every field and are updated with the data: validate against the
+schema shipped beside it, not a saved copy. Removing or renaming a field, or changing what it means, raises `version`.
+The data itself, such as a corrected link or a new framework, changes with any release of the kit.
+
+## A program that reads it
+
+`scripts/build_map.py` draws a standards map from these files, as one example. Nothing here depends on it, and the data
+inside the page it makes is that page's own and may change.

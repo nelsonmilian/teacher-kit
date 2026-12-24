@@ -49,4 +49,6 @@ Notes on the data:
   one standard beside them.
 - `jurisdiction` is an ISO 3166 country code, alone or with a subdivision (`US`, `US-TX`,
   `GB-ENG`). A framework the kit does not ship is added with its catalog file, a line in
-  `index.json`, and nothing in the code.
+  `index.json`, and nothing in the code. One the kit ships also has a dataset in
+  [`data.json`](../data.json), which lists the reference for a program to read
+  ([`DATA.md`](../DATA.md)).

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teacher-kit.local/reference/standards-index.schema.json",
+  "title": "The frameworks the kit has",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "frameworks"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "frameworks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    }
+  }
+}

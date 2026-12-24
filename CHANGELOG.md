@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The reference is data an app can be built on.** `reference/data.json` lists each dataset with its files, schema, source and licence, `reference/schemas/` holds the schemas the links, topics and matches lacked, and `reference/DATA.md` says how to read and join them. The data files, `lookup.py` and `build_map.py` are unchanged.
+- **The standards-map skill starts from the data and leaves how to show it to the assistant or the app.** The map page is still there for whoever wants one.
+
 - **The standards map shows how Florida's 23 early learning standards build on one another.**
   - Florida publishes no links between them, so the 24 links in `reference/early-learning-prerequisites.json` are project-authored, and the map says so. Each is "needed first" or "helps", with its reason and where that comes from. No early childhood specialist has reviewed them.
   - Each early learning standard now has a card of its own, 23 in place of 6, and Connections draws them. The B.E.S.T. map is unchanged.

@@ -31,7 +31,7 @@ create-enrichment ──► spot-the-thinking a closer look at one piece of stud
                   └─► lesson-pack, lesson-plan   for a formal follow-up
 
 spot-the-thinking ──► lesson-pack, challenge-set   as the next step
-standards-map ──────► lesson-pack       "Copy request" on a standard starts one
+standards-map ──────► lesson-pack       when the teacher wants material for a standard
 learner-plan                            suggests what comes next; the teacher chooses what to make
 
 lesson-pack, lesson-plan, story-lesson, challenge-set, spot-the-thinking,
