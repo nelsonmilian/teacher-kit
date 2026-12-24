@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The standards map shows how Florida's 23 early learning standards build on one another.**
+  - Florida publishes no links between them, so the 24 links in `reference/early-learning-prerequisites.json` are project-authored, and the map says so. Each is "needed first" or "helps", with its reason and where that comes from. No early childhood specialist has reviewed them.
+  - Each early learning standard now has a card of its own, 23 in place of 6, and Connections draws them. The B.E.S.T. map is unchanged.
+  - `lookup.py links V.A.4` prints the same links, and a slip in the file stops the build.
+
 - **Added the offline human sign-off tool (`tools/standard_audit/signoff.py` and `signoff_page.html`) for standards reviews.**
   - Cleaned `"with human review pending"` from all 23 Florida Early Learning (`us-fl.early-learning-math-2017`) review records (leaving frozen Florida HS entries untouched) and added the empty v2 `us-fl.early-learning-math-2017.attestations.json`.
   - Updated live sign-off tests via `tests/signoffs.py` to compare `human_reviewed` / `pending_human_review` against the attestations files rather than hard-coded zeros (blocking `TEST ONLY` reviewers in live files).

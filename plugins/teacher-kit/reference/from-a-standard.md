@@ -53,7 +53,8 @@ Take the standard apart before choosing anything:
   standard that says "with objects", "using manipulatives", "through play" or "acting out" asks for things in the
   hands. A sheet of paper alone does not serve it.
 - **What comes before it.** For a Florida benchmark, `lookup.py links` and `lookup.py topic` say what it builds
-  on. For any other standard, ask the teacher what the children can already do.
+  on. `lookup.py links` does the same for one of Florida's standards for four-year-olds, from this project's own
+  links. For any other standard, ask the teacher what the children can already do.
 
 ## 3. Choose what to make
 
