@@ -72,7 +72,7 @@ def test_the_frozen_page_to_answer_on_screen_carries_all_of_it():
 GRADER = re.compile(r"\b(gradeTyped|gradeTypedIn|typedFits|structuredFits|algebraFits)\b")
 # Who reads a typed answer: the Rust/WASM adapter (web/grader.js), the opt-in box in web/onscreen.js, and the standards
 # audit that asks the box only when it is on (KIT_ANSWER_BOX=1, docs/architecture-tiers.md). web/core.js has no grader.
-GRADER_CALLERS = {"web/grader.js", "web/onscreen.js", "tools/standard_audit/example_report.mjs"}
+GRADER_CALLERS = {"web/grader.js", "web/onscreen.js", "tools/standard_audit/example_report.mjs", "tools/oracle_sympy.py"}
 
 
 def test_only_the_frozen_box_its_audits_and_its_tests_read_a_typed_answer():
@@ -133,6 +133,50 @@ if (ctx.KitGrader.ready !== false || !ctx.KitGrader.error || out !== null || ep 
   throw new Error("Expected fail-closed null result, got: " + JSON.stringify({ ready: ctx.KitGrader.ready, err: String(ctx.KitGrader.error), out, ep }));
 }
 console.log("OK");
+"""
+    done = subprocess.run(["node", "-e", script], cwd=ROOT, text=True, capture_output=True)
+    assert done.returncode == 0 and done.stdout.strip() == "OK", done.stderr
+
+
+def test_grader_adapter_inflates_gzip_embedded_wasm_and_fails_closed_on_corrupt_gzip():
+    import subprocess
+    script = r"""
+const fs = require("node:fs");
+const zlib = require("node:zlib");
+const vm = require("node:vm");
+const code = fs.readFileSync("web/grader.js", "utf8");
+const wasm = fs.readFileSync("web/wasm/math_grader.wasm");
+function load(tagText) {
+  const ctx = {
+    document: { getElementById(id) { return id === "kit-grader-wasm" ? { textContent: tagText } : null; } },
+    atob: s => Buffer.from(s, "base64").toString("binary"),
+    Uint8Array, TextEncoder, TextDecoder, WebAssembly, Promise, Error, Object, Array, String, Number, Boolean, JSON,
+    Blob, Response, DecompressionStream,
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.runInNewContext(code, ctx);
+  return ctx;
+}
+(async () => {
+  const good = load(zlib.gzipSync(wasm).toString("base64"));
+  const ok = await good.KitGrader.readyPromise;
+  const grade = good.KitGrader.gradeTyped({ answer: "3/4" }, "6/8", { result: { ok: true } });
+  if (!ok || grade !== "right") {
+    throw new Error("gzip-embedded grader failed: " + JSON.stringify({ ok, grade, err: good.KitGrader.error }));
+  }
+  const bad = load(zlib.gzipSync(Buffer.from("not wasm")).toString("base64"));
+  const badOk = await bad.KitGrader.readyPromise;
+  if (badOk !== false || bad.KitGrader.ready !== false || !bad.KitGrader.error) {
+    throw new Error("corrupt gzip grader must fail closed: " + JSON.stringify({ badOk, ready: bad.KitGrader.ready, err: bad.KitGrader.error }));
+  }
+  const truncated = load(zlib.gzipSync(wasm).toString("base64").slice(0, 200));
+  const truncOk = await truncated.KitGrader.readyPromise;
+  if (truncOk !== false || truncated.KitGrader.ready !== false || !truncated.KitGrader.error) {
+    throw new Error("truncated gzip grader must fail closed: " + JSON.stringify({ truncOk, ready: truncated.KitGrader.ready, err: truncated.KitGrader.error }));
+  }
+  console.log("OK");
+})().catch(e => { console.error(e); process.exit(1); });
 """
     done = subprocess.run(["node", "-e", script], cwd=ROOT, text=True, capture_output=True)
     assert done.returncode == 0 and done.stdout.strip() == "OK", done.stderr

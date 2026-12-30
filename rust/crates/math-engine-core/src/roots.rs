@@ -17,6 +17,37 @@ fn limit() -> MathError {
     MathError::DomainError("Could not separate all the real roots within the work limit.".into())
 }
 
+/// Each bracket either evaluates to zero at its single point, or has opposite signs at its two
+/// endpoints. Both facts are checked with the proved polynomial-evaluation and ordering checkers.
+fn certify_brackets(p: &Poly, brackets: &[(Rational, Rational)]) -> bool {
+    let coeffs: Vec<_> = p.coeffs.iter().map(Rational::to_ratio).collect();
+    let zero = Rational::zero().to_ratio();
+    for (l, r) in brackets {
+        let fl = p.eval(l).to_ratio();
+        let fr = p.eval(r).to_ratio();
+        if !crate::school::poly::check_poly_eval(&coeffs, &l.to_ratio(), &fl) {
+            return false;
+        }
+        if !crate::school::poly::check_poly_eval(&coeffs, &r.to_ratio(), &fr) {
+            return false;
+        }
+        if l == r {
+            if !crate::school::fraction::check_same(&fl, &zero) {
+                return false;
+            }
+        } else {
+            let opposite = (crate::school::order::check_ordering(&fl, &zero, std::cmp::Ordering::Less)
+                && crate::school::order::check_ordering(&fr, &zero, std::cmp::Ordering::Greater))
+                || (crate::school::order::check_ordering(&fl, &zero, std::cmp::Ordering::Greater)
+                    && crate::school::order::check_ordering(&fr, &zero, std::cmp::Ordering::Less));
+            if !opposite {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 impl Sturm {
     pub fn new(p: &Poly) -> Result<Self, MathError> {
         if !matches!(p.degree(), Some(1..=64)) || p.coeffs.iter().any(|q| q.bits() > 128) {
@@ -107,7 +138,7 @@ impl Sturm {
 
     /// The brackets, and the polynomial whose sign says which side of each root a point is on.
     fn isolated(&self, a: &Rational, b: &Rational) -> Result<(Vec<(Rational, Rational)>, Poly), MathError> {
-        match self.brackets(a, b, if self.descartes { 16 } else { 512 }) {
+        let (brackets, sign) = match self.brackets(a, b, if self.descartes { 16 } else { 512 }) {
             Err(stuck) if self.descartes => {
                 let p = &self.row[0];
                 let simple = p.div_rem(&p.gcd(&p.derivative())?)?.0;
@@ -115,10 +146,15 @@ impl Sturm {
                     return Err(stuck);
                 }
                 let once = Sturm::new(&simple)?;
-                Ok((once.brackets(a, b, if once.descartes { 48 } else { 512 })?, once.row[0].clone()))
+                (once.brackets(a, b, if once.descartes { 48 } else { 512 })?, once.row[0].clone())
             }
-            found => Ok((found?, self.row[0].clone())),
-        }
+            found => (found?, self.row[0].clone()),
+        };
+        crate::certified!(
+            certify_brackets(&sign, &brackets),
+            "root isolation failed proved bracket check"
+        );
+        Ok((brackets, sign))
     }
 
     fn brackets(

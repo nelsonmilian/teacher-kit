@@ -28,6 +28,10 @@ Never add these counts together. Across the five grade 7 and 8 linear and roots 
 
 All 298 K–8 benchmarks have reviewed examples in worksheet packs: 277 link proved claims and 21 rest on a reader (zero legacy generated lessons). Across the 277 pack-linked K–8 benchmarks (including the five migrated linear and roots packs, which add 22 problems: 18 checked by code and 4 judged by a teacher), the 272 earlier packs held 1,401 problems (1,061 checked, 340 reader-judged) across 46 capabilities, with 1,874 references reducing to **98 distinct claims**; the five migrated packs add `linear.solve` (4), `linear.ray` (2), `linear.balance` (1) and `roots.solve` (1). Each pack has 3 to 10 problems. Every check passed a proved checker or solver certificate of a bound capability in the shipped binary. See each entry’s `remaining` in [us-fl.best-math-2025.review.json](../tools/standard_audit/frameworks/us-fl.best-math-2025.review.json) for the limits of this evidence.
 
+## What the proof does not decide
+
+Distinct formal expressions in e, π and logarithms are not assumed to have distinct numerical values (`rust/crates/math-engine-core/src/exact.rs`). Zero-equivalence for expressions with exp and log is undecidable in general (Richardson), so no proof assistant or CAS closes it. The engine refuses an unconfirmed comparison instead of guessing, and an estimate needs explicit rounding (`rounded(...)`). A proved checker guarantees that an accepted relation is the relation the checker states; it does not make the comparison decidable. The per-family scope table is in [the Rust proof README](../tools/standard_audit/rust_proof/README.md#proof-scope).
+
 ## Reproduce and extend the map
 
 With [the pinned tools installed](../tools/standard_audit/rust_proof/README.md#prove-it-again), the first command proves the Rust code again and saves a record. The second puts that record in the map.

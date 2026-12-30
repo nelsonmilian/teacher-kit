@@ -179,6 +179,34 @@
       state.readyPromise = Promise.resolve(false);
       return state.readyPromise;
     }
+    // The page embeds the WASM gzipped before base64. Inflate first when the gzip magic is present;
+    // raw WASM bytes (or corrupt bytes that are not gzip) go straight to compileBytes and fail closed.
+    if (bytes.length > 1 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+      var inflated = inflateGzip(bytes).then(function (raw) {
+        return compileBytes(raw);
+      }).catch(function (error) {
+        state.instance = null;
+        state.ready = false;
+        state.error = String(error && error.message ? error.message : error);
+        return false;
+      });
+      state.readyPromise = inflated;
+      return inflated;
+    }
+    return compileBytes(bytes);
+  }
+
+  function inflateGzip(bytes) {
+    if (typeof DecompressionStream === "undefined" || typeof Blob === "undefined" || typeof Response === "undefined") {
+      return Promise.reject(new Error("grader wasm is gzip-compressed but this browser has no DecompressionStream"));
+    }
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Response(stream).arrayBuffer().then(function (buffer) {
+      return new Uint8Array(buffer);
+    });
+  }
+
+  function compileBytes(bytes) {
     // Try synchronous compilation first (works offline in modern Chromium/V8 up to 8 MB, so immediate clicks
     // grade synchronously). If a browser enforces a smaller main-thread sync cap (RangeError), fall back to
     // async WebAssembly.instantiate offline. Corrupt WASM fails closed to ready=false (cannotCheck).

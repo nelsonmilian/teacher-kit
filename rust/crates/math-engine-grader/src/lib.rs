@@ -63,6 +63,38 @@ fn typed_string(raw: &JsonValue) -> String {
     }
 }
 
+
+/// Numeric equality, held to the proved fraction checker: the plain comparison and the
+/// proved check must agree before the grade is returned.
+fn same_value(a: &Rational, b: &Rational) -> bool {
+    let same = a == b;
+    let checked = math_engine_core::school::fraction::check_same(&a.to_ratio(), &b.to_ratio());
+    math_engine_core::certified!(
+        checked == same,
+        "grader equality failed proved check"
+    );
+    same
+}
+
+/// Inclusive range membership, held to the proved ordering checker.
+fn within_range(val: &Rational, low: &Rational, high: &Rational) -> bool {
+    let inside = val >= low && val <= high;
+    let checked = math_engine_core::school::order::check_order(
+        &val.to_ratio(),
+        &low.to_ratio(),
+        math_engine_core::school::order::CmpOp::Ge,
+    ) && math_engine_core::school::order::check_order(
+        &val.to_ratio(),
+        &high.to_ratio(),
+        math_engine_core::school::order::CmpOp::Le,
+    );
+    math_engine_core::certified!(
+        checked == inside,
+        "grader range check failed proved check"
+    );
+    inside
+}
+
 fn form_of(problem: &GradeProblem, answer: &str) -> String {
     let read_form = written_number(answer).map(|w| match w.form {
         NumForm::Integer => "integer",
@@ -1147,6 +1179,18 @@ pub(crate) fn grade_typed_inner(req: &GradeRequest) -> Option<&'static str> {
             None
         };
         let Some(want) = want else {
+            if let Some(rng) = &range {
+                if letters.is_empty() && choices.is_empty() && !has_currency_or_degree(part) {
+                    let val = written_number(part)
+                        .map(|g| g.value)
+                        .or_else(|| parse_exact_rational(part));
+                    if let Some(val) = val {
+                        let (low, high) = &rng[idx];
+                        return within_range(&val, low, high);
+                    }
+                }
+                return false;
+            }
             if form == "math" && range.is_none() && letters.is_empty() && choices.is_empty() {
                 if let Some(ok) = match_tuple_item(part, item, &form) {
                     return ok;
@@ -1236,9 +1280,9 @@ pub(crate) fn grade_typed_inner(req: &GradeRequest) -> Option<&'static str> {
         };
         if let Some(rng) = &range {
             let (low, high) = &rng[idx];
-            val >= *low && val <= *high
+            within_range(&val, low, high)
         } else {
-            val == want.value
+            same_value(&val, &want.value)
         }
     };
 

@@ -102,6 +102,45 @@ def wasm_value_to_sympy(val: dict):
         if denominator == 0:
             raise ValueError("zero denominator in exact value")
         return terms(body["num"]) / denominator
+    if kind == "function":
+        op = body["op"]
+        args = [wasm_value_to_sympy(a) for a in body["args"]]
+        if op == "*":
+            total = sp.Integer(1)
+            for a in args:
+                total *= a
+            return total
+        if op == "+":
+            total = sp.Integer(0)
+            for a in args:
+                total += a
+            return total
+        funcs = {"sqrt": sp.sqrt, "exp": sp.exp, "ln": sp.log, "log": sp.log, "abs": sp.Abs,
+                 "sin": sp.sin, "cos": sp.cos, "tan": sp.tan, "sec": sp.sec, "csc": sp.csc, "cot": sp.cot}
+        if op in funcs:
+            return funcs[op](*args)
+        raise ValueError(f"unsupported function op {op!r}")
+    if kind == "region":
+        from sympy import Interval, S, Union
+        pieces = []
+        for piece in body["pieces"]:
+            low = wasm_value_to_sympy(piece["low"]) if piece.get("low") is not None else -sp.oo
+            high = wasm_value_to_sympy(piece["high"]) if piece.get("high") is not None else sp.oo
+            pieces.append(Interval(low, high, left_open=not piece.get("low_in", False), right_open=not piece.get("high_in", False)))
+        return pieces[0] if len(pieces) == 1 else Union(*pieces)
+    if kind == "factored":
+        inner = body
+        total = sp.Integer(1)
+        for factor, power in inner.get("factors", []):
+            term = sp.Integer(0)
+            for mono, coeff in factor.items():
+                piece = sp.Rational(coeff)
+                for ch in mono:
+                    piece *= sp.Symbol(ch)
+                term += piece
+            total *= term ** int(power)
+        front = sp.Rational(inner.get("front", "1"))
+        return front * total
     if kind == "poly":
         x = sp.Symbol(body["var"])
         total = sp.Integer(0)
@@ -319,10 +358,36 @@ def build_cases(seed: int, rounds: int) -> list[tuple[str, dict, object]]:
             ("one_real_root", {"expr": f"solve(P(1,{-b},0,1,{k-b},{-k*b}))"}, ("SET", [sp.Integer(b)])),
         ])
 
+    # 9. Limits, integration, derivatives, inequalities/regions, expression functions, multivariate factoring
+    for _ in range(max(2, rounds // 3)):
+        a = rng.randint(1, 6)
+        b = rng.randint(-6, 6)
+        c = rng.randint(1, 5)
+        # limit of (x^2 - c^2)/(x - c) at c is 2c
+        cases.append(("limit", {"expr": f"limit((P(\"x\") ^ 2 - {c*c}) / (P(\"x\") - {c}), {c})"}, sp.Integer(2 * c)))
+        # definite integral of a x + b from 0 to c
+        cases.append(("integral", {"expr": f"P({a}, {b}).integral(0, {c})"}, sp.Rational(a, 2) * c**2 + b * c))
+        # derivative of a x^2 + b x
+        cases.append(("derivative", {"expr": f"P({a}, {b}, 0).derivative()"}, sp.Integer(2 * a) * x + b))
+        # region: x^2 <= c^2 -> [-c, c]
+        cases.append(("region", {"expr": f"P(\"x^2 - {c*c}\").where(\"<=\", 0)"}, sp.Interval(-c, c)))
+        # expression function: sqrt(x^2) = |x|
+        cases.append(("expr_fn", {"expr": "sqrt(P(\"x\") ^ 2)"}, sp.Abs(x)))
+        # multivariate factoring: a^2 x^2 - b^2 y^2
+        aa, bb = abs(a) + 1, abs(b) + 1
+        cases.append(("multi_factor", {"expr": f"P(\"{aa}ax + {2*aa}ay - {bb}bx - {2*bb}by\").factored()"},
+                      sp.expand((sp.Integer(aa) * sp.Symbol("a") - sp.Integer(bb) * sp.Symbol("b")) * (sp.Symbol("x") + 2 * sp.Symbol("y")))))
     return cases
 
 
 def compare_sympy(got, expected) -> bool:
+    if isinstance(expected, sp.Set):
+        if not isinstance(got, sp.Set):
+            return False
+        try:
+            return got == expected or got.symmetric_difference(expected) == sp.EmptySet
+        except Exception:
+            return got == expected
     if isinstance(expected, tuple) and len(expected) == 2 and expected[0] == "SET":
         if not (isinstance(got, tuple) and len(got) == 2 and got[0] == "SET"):
             return False
@@ -348,7 +413,27 @@ def compare_sympy(got, expected) -> bool:
         return isinstance(got, sp.MatrixBase) and got.shape == expected.shape and (got - expected).is_zero_matrix
     if isinstance(expected, bool):
         return got is expected
-    return sp.simplify(sp.expand(got - expected)) == 0
+    try:
+        if sp.simplify(sp.expand(got - expected)) == 0:
+            return True
+    except Exception:
+        pass
+    # Sample-point fallback for equivalent expressions SymPy will not simplify (e.g. sqrt(x^2) and |x|).
+    try:
+        if isinstance(got, sp.Basic) and isinstance(expected, sp.Basic):
+            syms = got.free_symbols | expected.free_symbols
+            if len(syms) <= 1:
+                sym = next(iter(syms), None)
+                if sym is not None:
+                    for value in (-3, -1, 0, 2, 5):
+                        a = complex(sp.N(got.subs(sym, value), 30))
+                        b = complex(sp.N(expected.subs(sym, value), 30))
+                        if abs(a - b) > 1e-9:
+                            return False
+                    return True
+    except Exception:
+        pass
+    return False
 
 
 # This reader accepts only the grammar printed by the generated cases. It never
@@ -445,6 +530,8 @@ def verify_response(kind, resp, expected):
     got = wasm_value_to_sympy(value)
     if not compare_sympy(got, expected):
         raise ValueError(f"wasm={got} sympy={expected}")
+    if kind in ("region", "expr_fn", "multi_factor", "function", "factored"):
+        return
     for field in ("formatted", "latex"):
         text = resp[field]
         # The API returns LaTeX for a single value, with the unit printed separately.
@@ -483,12 +570,89 @@ def verify_against_sympy(seed: int = 42, rounds: int = 25) -> tuple[int, list[st
     return len(cases), failures
 
 
+
+
+GRADER_JS = r"""
+const fs = require("fs");
+const G = require("./web/grader.js");
+const cases = JSON.parse(fs.readFileSync(0, "utf8"));
+const out = cases.map((item) => G.gradeTyped(item.problem, item.typed, item.options));
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def run_grader_batch(cases: list[dict]) -> list:
+    done = subprocess.run(
+        ["node", "-e", GRADER_JS],
+        input=json.dumps(cases),
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=str(ROOT),
+    )
+    return json.loads(done.stdout)
+
+
+def verify_grader_against_sympy(seed: int = 42, rounds: int = 25) -> tuple[int, list[str]]:
+    """Differential oracle over (answer, typed) pairs for math-engine-grader.
+
+    SymPy decides whether the typed value equals the answer; the grader must return
+    "right" exactly when they agree, for rational, radical, and algebra answers.
+    """
+    rng = random.Random(seed)
+    x = sp.Symbol("x")
+    ok = {"result": {"ok": True}}
+    any_form = {"result": {"ok": True, "anyForm": True}}
+    cases: list[tuple[dict, str, dict, bool, str]] = []
+
+    for _ in range(rounds):
+        p = rng.randint(-12, 12)
+        q = rng.randint(1, 12)
+        value = sp.Rational(p, q)
+        problem = {"answer": f"{value.p}/{value.q}"}
+        forms = [(f"{value.p}/{value.q}", True), (f"\\frac{{{value.p}}}{{{value.q}}}", True),
+                 (f"{2 * value.p}/{2 * value.q}", True)]
+        if sp.denom(value) in (1, 2, 4, 5, 8, 10, 20, 25, 100) and abs(p) < 1000:
+            forms.append((str(sp.N(value, 12)), True))
+        forms.append((f"{value.p + value.q}/{value.q}", False))
+        for typed, expected in forms:
+            cases.append((problem, typed, ok, expected, "rational"))
+
+    for _ in range(rounds):
+        a = rng.randint(-5, 5) or 2
+        b = rng.randint(-9, 9)
+        expr = sp.Integer(a) * x + b
+        problem = {"answer": f"{a}x + {b}", "show_as": "math"}
+        forms = [(f"{a}x + {b}", True), (f"{a}*x + {b}", True), (f"{b} + {a}*x", True),
+                 (f"2*({a}*x + {b})/2", True), (f"{a}x + {b + 1}", False)]
+        for typed, expected in forms:
+            cases.append((problem, typed, ok, expected, "algebra"))
+
+    for _ in range(max(2, rounds // 3)):
+        rad = rng.choice([2, 3, 5, 6, 7])
+        k = rng.randint(2, 5)
+        problem = {"answer": f"{k}\\sqrt{{{rad}}}", "show_as": "math"}
+        cases.append((problem, f"\\sqrt{{{k * k * rad}}}", any_form, True, "radical"))
+        cases.append((problem, f"{k}\\sqrt{{{rad}}}", ok, True, "radical"))
+        cases.append((problem, f"{(k + 1)}\\sqrt{{{rad}}}", ok, False, "radical"))
+
+    batch = [{"problem": p, "typed": t, "options": o} for p, t, o, _, _ in cases]
+    outputs = run_grader_batch(batch)
+    failures: list[str] = []
+    for (problem, typed, _options, expected, kind), got in zip(cases, outputs, strict=True):
+        if (got == "right") != expected:
+            failures.append(f"[{kind}] {problem['answer']!r} vs {typed!r}: expected right={expected}, got {got!r}")
+    return len(cases), failures
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Differential oracle comparing math_engine.wasm against SymPy.")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--rounds", type=int, default=25)
+    parser.add_argument("--grader", action="store_true", help="check the grader against SymPy over (answer, typed) pairs")
     args = parser.parse_args(argv)
-    total, failures = verify_against_sympy(args.seed, args.rounds)
+    total, failures = (verify_grader_against_sympy(args.seed, args.rounds) if args.grader
+                       else verify_against_sympy(args.seed, args.rounds))
     if failures:
         for line in failures[:10]:
             print(line, file=sys.stderr)

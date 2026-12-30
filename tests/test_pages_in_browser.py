@@ -2134,6 +2134,8 @@ def test_grade_eight_lesson_on_screen_accepts_exact_sets_and_requires_both_graph
         pytest.fail(get_chrome.MISSING, pytrace=False)
     page = build_page.build(ROOT / "tests/fixtures/ma8_ar2.toml", students=True, on_screen=True)
     probe = """<script>
+    (async () => {
+    if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
     const results = [];
     function grade(id, answer, graph = {}) {
       const b = document.querySelector('.on-screen[data-item="' + id + '"]');
@@ -2156,6 +2158,7 @@ def test_grade_eight_lesson_on_screen_accepts_exact_sets_and_requires_both_graph
     document.querySelector('button[data-lang="es"]').click();
     grade("every","todos los números reales"); grade("none","sin solución"); grade("root","±2√3");
     document.documentElement.dataset.probe = JSON.stringify(results);
+    })();
     </script>"""
     page_file = tmp_path / "ma8-student.html"
     page_file.write_text(page.replace("</body>", probe + "</body>"), encoding="utf-8")

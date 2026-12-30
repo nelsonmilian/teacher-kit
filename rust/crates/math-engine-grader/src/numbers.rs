@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use math_engine_core::rational::{from_local, NumberMarks, Rational};
+use math_engine_core::Exact;
 use num_bigint::BigInt;
 use num_integer::Integer;
 use num_traits::{One, Signed, ToPrimitive, Zero};
@@ -796,22 +797,34 @@ pub fn parse_within_ranges(within: &JsonValue, answer: &str) -> Option<Vec<(Rati
         near.push(q);
     }
     let items = items_stated(answer);
-    let mut vals = Vec::with_capacity(items.len());
+    let mut bounds = Vec::with_capacity(items.len());
     for item in &items {
-        vals.push(written_number(item)?.value);
+        bounds.push(answer_item_bounds(item)?);
     }
-    if near.len() != 1 && near.len() != vals.len() {
+    if near.len() != 1 && near.len() != bounds.len() {
         return None;
     }
     Some(
-        vals.into_iter()
+        bounds
+            .into_iter()
             .enumerate()
-            .map(|(i, v)| {
+            .map(|(i, (lo, hi))| {
                 let by = &near[if near.len() == 1 { 0 } else { i }];
-                (v.clone() - by.clone(), v + by.clone())
+                (lo - by.clone(), hi + by.clone())
             })
             .collect(),
     )
+}
+
+/// Exact rational bounds for one stated answer item: the exact value for a rational, and
+/// outward-rounded rational bounds for an exact irrational such as `2\sqrt{3}` or `\pi`.
+fn answer_item_bounds(item: &str) -> Option<(Rational, Rational)> {
+    if let Some(w) = written_number(item) {
+        return Some((w.value.clone(), w.value));
+    }
+    let norm = crate::algebra::normalize_math(item, false);
+    let exact = Exact::parse_written(&norm)?;
+    exact.bounds(30)
 }
 
 /// Split top-level comma/semicolon-separated items outside parentheses, brackets, braces, and LaTeX groups.

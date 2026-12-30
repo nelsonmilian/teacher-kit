@@ -131,6 +131,8 @@ pub fn prime_factors(mut n: u64) -> Result<Vec<u64>, MathError> {
             out.push(n / f);
         }
     }
+    // The proved check verifies the product of the returned factors equals `orig`. Primality of each
+    // factor is not certified here and stays outside the proof.
     let factors_u128: Vec<u128> = out.iter().map(|&f| f as u128).collect();
     crate::certified!(
         crate::school::divisibility::check_factor_product(orig as u128, &factors_u128),
@@ -192,11 +194,9 @@ fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
 }
 
 /// Whether `n` is prime: a Miller-Rabin test with the bases that decide every 64-bit number exactly.
+/// Primality has no proved certificate checker here; the parity check that used to sit here certified
+/// nothing about primality and is gone. Primality stays outside the proof (see capabilities.tsv).
 pub fn is_prime(n: u64) -> bool {
-    crate::certified!(
-        crate::school::divisibility::check_parity(n as u128, n % 2 == 0, (n / 2) as u128),
-        "is_prime parity failed proved check"
-    );
     if n < 2 {
         return false;
     }

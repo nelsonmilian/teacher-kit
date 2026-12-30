@@ -27,7 +27,7 @@ IMPLEMENTATION = {
     "equivalence": ["own fractions exact", "checked equiv", "checked same"],
     "absolute": ["own fractions exact", "checked abs"],
     "divide.remainder": ["checked div rem", "checked divides"],
-    "factors": ["checked divides", "checked gcd", "checked lcm", "checked factor product", "checked parity"],
+    "factors": ["checked divides", "checked gcd", "checked lcm", "checked factor product"],
     "ratio": ["own fractions exact", "checked proportion", "checked unit rate"],
     "percent": ["own fractions exact", "checked percent"],
     "round": ["own fractions exact", "checked round half away"],

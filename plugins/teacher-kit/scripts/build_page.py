@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import gzip
 import html
 import json
 import re
@@ -381,10 +382,13 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
             f'<script type="application/json" id="kit-images">{_json_safe(json.dumps(images))}</script>']
     if on_screen:
         # A box to answer on screen carries the pack and the minimal self-contained Rust grader WASM offline.
+        # The WASM is gzipped before base64 so the page carries about a third of the bytes; web/grader.js
+        # sees the gzip magic and inflates it with DecompressionStream before compiling.
         grader_wasm = WEB / "wasm" / "math_grader.wasm"
         if not grader_wasm.is_file():
             raise PackError(f"Missing {grader_wasm}; run `python3 tools/build_wasm.py` before building an --on-screen page.")
-        wasm_b64 = base64.b64encode(grader_wasm.read_bytes()).decode("ascii")
+        wasm_gz = gzip.compress(grader_wasm.read_bytes(), compresslevel=9, mtime=0)
+        wasm_b64 = base64.b64encode(wasm_gz).decode("ascii")
         data.append(f'<script type="application/json" id="kit-pack">{_json_safe(json.dumps(pack_file.for_engine(pack), ensure_ascii=False))}</script>')
         data.append(f'<script type="application/octet-stream" id="kit-grader-wasm">{wasm_b64}</script>')
     body = "\n".join([BODY, *data, *scripts])

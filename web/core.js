@@ -877,8 +877,6 @@
   Exact.prototype.toString = Exact.prototype.tex;
   notAFraction(Exact);
 
-  function isZero(x) { return x instanceof F && x.n === 0n; }
-
   /* ---------- polynomials ---------- */
 
   // A polynomial with exact coefficients, in one letter or several. P("x") is the letter x, P(5) is the number 5, and

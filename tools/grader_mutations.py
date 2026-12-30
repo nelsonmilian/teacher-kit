@@ -2,7 +2,8 @@
 
 Each control mutates one guard in math-engine-grader or math-engine-core (domain restrictions,
 inequality direction, rounding endpoints, requested forms, sign/variable checks) and requires
-`cargo test -p math-engine-grader --test correctness_table` to reject the mutant.
+the grader test suites (`correctness_table` and the seeded `generative` properties) to reject
+the mutant.
 """
 from __future__ import annotations
 
@@ -34,8 +35,8 @@ CONTROLS = (
     (
         "wrong_within_upper_endpoint",
         "crates/math-engine-grader/src/lib.rs",
-        "val >= *low && val <= *high",
-        "val >= *low",
+        "let inside = val >= low && val <= high;",
+        "let inside = val >= low;",
         "family=decimals",
     ),
     (
@@ -62,8 +63,8 @@ CONTROLS = (
     (
         "false_accept_wrong_sign",
         "crates/math-engine-grader/src/lib.rs",
-        "val == want.value",
-        "val.abs() == want.value.abs()",
+        "let same = a == b;",
+        "let same = a.abs() == b.abs();",
         "family=fractions",
     ),
 )
@@ -99,7 +100,7 @@ def run_controls() -> tuple[list[dict], list[dict]]:
         shutil.copytree(ROOT / "rust/crates", work / "crates")
         env = {**os.environ, "CARGO_INCREMENTAL": "0", "CARGO_TARGET_DIR": str(Path(td) / "target")}
         cmd = ["cargo", "test", "--manifest-path", str(work / "Cargo.toml"),
-               "-p", "math-engine-grader", "--test", "correctness_table", "--offline", "-q"]
+               "-p", "math-engine-grader", "--test", "correctness_table", "--test", "generative", "--offline", "-q"]
         base = subprocess.run(cmd, cwd=work, env=env, text=True, capture_output=True)
         if base.returncode != 0:
             raise RuntimeError(f"Unmutated baseline failed:\n{base.stdout}\n{base.stderr}")

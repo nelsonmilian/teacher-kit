@@ -85,7 +85,32 @@ fn search(
 }
 
 pub(super) fn split(p: &Poly) -> Option<(Poly, Poly)> {
-    try_split(p, &mut false)
+    let pair = try_split(p, &mut false)?;
+    crate::certified!(
+        certify_product(p, &[pair.0.clone(), pair.1.clone()]),
+        "polynomial split failed proved product check"
+    );
+    Some(pair)
+}
+
+/// The product of `factors` equals `p`, checked coefficient-by-coefficient with the proved
+/// polynomial-equality checker. This holds for polynomials over a field when the coefficient
+/// vectors agree.
+fn certify_product(p: &Poly, factors: &[Poly]) -> bool {
+    let mut product = Poly::constant(p.var, Rational::one());
+    for f in factors {
+        match product.mul(f) {
+            Ok(next) => product = next,
+            Err(_) => return false,
+        }
+    }
+    let Some(pl) = p.leading() else { return false };
+    let Some(ql) = product.leading() else { return false };
+    let Ok(scale) = pl.checked_div(ql) else { return false };
+    let scaled = product.scale(&scale);
+    let coeff_p: Vec<_> = p.coeffs.iter().map(Rational::to_ratio).collect();
+    let coeff_q: Vec<_> = scaled.coeffs.iter().map(Rational::to_ratio).collect();
+    crate::school::poly::check_poly_eq(&coeff_p, &coeff_q)
 }
 
 // Deflating a verified factor is safe on a partial search. Declaring a
@@ -239,6 +264,12 @@ pub(crate) fn rational_parts(p: &Poly) -> Result<Vec<Poly>,MathError> {
             if !r.is_zero() || q.degree().unwrap_or(0)==0 || f.degree().unwrap_or(0)==0{return Err(incomplete())}
             todo.extend([q,f]);
         }else{out.push(p)}
+    }
+    if p.degree().is_some_and(|d| d >= 1) {
+        crate::certified!(
+            certify_product(p, &out),
+            "polynomial factorization failed proved product check"
+        );
     }
     Ok(out)
 }

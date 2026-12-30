@@ -600,3 +600,14 @@ fn a_full_stop_after_an_answer_and_an_equals_sign_before_it_are_not_part_of_it()
         assert_eq!(grade_simple(problem.clone(), typed).as_deref(), Some(want), "{problem}: {typed}");
     }
 }
+
+#[test]
+fn within_accepts_a_decimal_approximation_of_an_exact_irrational_key() {
+    let problem = json!({"answer": "2\\sqrt{3}", "show_as": "math", "within": "0.01"});
+    assert_eq!(grade(problem.clone(), "3.464", json!({"result": {"ok": true}})).as_deref(), Some("right"));
+    assert_eq!(grade(problem.clone(), "3.464101615", json!({"result": {"ok": true}})).as_deref(), Some("right"));
+    assert_eq!(grade(problem, "3.48", json!({"result": {"ok": true}})).as_deref(), Some("notYet"));
+    let pi = json!({"answer": "\\pi", "show_as": "math", "within": "0.001"});
+    assert_eq!(grade(pi.clone(), "3.1416", json!({"result": {"ok": true}})).as_deref(), Some("right"));
+    assert_eq!(grade(pi, "3.2", json!({"result": {"ok": true}})).as_deref(), Some("notYet"));
+}

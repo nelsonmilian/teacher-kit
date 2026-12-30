@@ -42,6 +42,8 @@ def smoke(codes):
     return [code if code in (GRADED, RUBRIC) else pytest.param(code, marks=pytest.mark.sweep) for code in codes]
 
 PROBE = """<script>
+(async () => {
+if (window.KitGrader && window.KitGrader.readyPromise) await window.KitGrader.readyPromise;
 const typed = %s;
 const results = {};
 for (const [id, answers] of Object.entries(typed)) {
@@ -58,6 +60,7 @@ for (const [id, answers] of Object.entries(typed)) {
 }
 document.documentElement.dataset.probe = JSON.stringify(results);
 document.documentElement.dataset.boxes = JSON.stringify(Array.from(document.querySelectorAll('.on-screen'), box => box.dataset.item));
+})();
 </script>"""
 
 

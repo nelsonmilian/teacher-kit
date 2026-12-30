@@ -31,6 +31,8 @@ def test_freshness_compares_the_isolated_build_in_the_active_cargo_target(tmp_pa
     monkeypatch.setenv("CARGO_TARGET_DIR", str(tmp_path/"target"))
     monkeypatch.setattr(build_wasm.shutil, "which", lambda name: name if name == "cargo" else None)
     monkeypatch.setattr(build_wasm, "_rustc", lambda: build_wasm.OUT_SHA.read_text().splitlines()[1])
+    monkeypatch.setattr(build_wasm, "_wasm_opt", lambda: build_wasm._stamp_optimizer(build_wasm.OUT_SHA))
+    monkeypatch.setattr(build_wasm, "_write_artifact", lambda built, out, optimizer: out.write_bytes(built.read_bytes()))
     monkeypatch.setattr(build_wasm.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], 0))
     assert build_wasm.check_fresh() == 1
     engine.write_bytes(build_wasm.OUT_WASM.read_bytes())
@@ -39,11 +41,20 @@ def test_freshness_compares_the_isolated_build_in_the_active_cargo_target(tmp_pa
     assert build_wasm.check_fresh() == 1
     grader.write_bytes(build_wasm.GRADER_WASM.read_bytes())
     assert build_wasm.check_fresh() == 0
+    # A different wasm-opt version skips the byte comparison instead of reporting a false drift.
+    monkeypatch.setattr(build_wasm, "_wasm_opt", lambda: "0")
+    assert build_wasm.check_fresh() == 0
 
 
 def test_math_engine_wasm_agrees_symbolically_with_sympy_oracle():
     total, failures = oracle_sympy.verify_against_sympy(seed=42, rounds=25)
     assert total >= 700
+    assert failures == [], "\n".join(failures[:10])
+
+
+def test_grader_agrees_with_sympy_oracle():
+    total, failures = oracle_sympy.verify_grader_against_sympy(seed=42, rounds=10)
+    assert total >= 100
     assert failures == [], "\n".join(failures[:10])
 
 

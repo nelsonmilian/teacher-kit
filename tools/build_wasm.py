@@ -28,6 +28,8 @@ ARTIFACTS: tuple[tuple[str, str, Path, Path], ...] = (
     ("math-engine-wasm", "math_engine_wasm.wasm", OUT_WASM, OUT_SHA),
     ("math-engine-grader-wasm", "math_engine_grader_wasm.wasm", GRADER_WASM, GRADER_SHA),
 )
+# wasm-opt trims about 15% of each binary. The feature flags match what rustc emits for wasm32-unknown-unknown.
+WASM_OPT_FLAGS = ("-Oz", "--enable-bulk-memory", "--enable-nontrapping-float-to-int")
 
 
 def sha256_of(path: Path) -> str:
@@ -37,6 +39,35 @@ def sha256_of(path: Path) -> str:
 def built_wasm(artifact_name: str = "math_engine_wasm.wasm") -> Path:
     target = Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "rust" / "target")
     return target / "wasm32-unknown-unknown" / "release" / artifact_name
+
+
+def _wasm_opt() -> str:
+    """The binaryen version of wasm-opt on this machine, or "" when it is not installed."""
+    tool = shutil.which("wasm-opt")
+    if not tool:
+        return ""
+    try:
+        out = subprocess.run([tool, "--version"], capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+    return out.split()[-1] if out else ""
+
+
+def _stamp_optimizer(out_sha: Path) -> str:
+    """The wasm-opt version recorded in a stamp, or "" when the stamp names none."""
+    lines = out_sha.read_text(encoding="utf-8") if out_sha.exists() else ""
+    parts = lines.splitlines()
+    if len(parts) < 3 or not parts[2].startswith("wasm-opt "):
+        return ""
+    value = parts[2].split(None, 1)[1].strip()
+    return "" if value == "none" else value
+
+
+def _write_artifact(built: Path, out_wasm: Path, optimizer: str) -> None:
+    if optimizer:
+        subprocess.run(["wasm-opt", *WASM_OPT_FLAGS, str(built), "-o", str(out_wasm)], check=True)
+    else:
+        shutil.copyfile(built, out_wasm)
 
 
 def build_wasm() -> Path:
@@ -56,15 +87,17 @@ def build_wasm() -> Path:
     )
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rustc = _rustc() or "rustc unknown"
+    optimizer = _wasm_opt()
     for _, artifact_name, out_wasm, out_sha in ARTIFACTS:
         built = built_wasm(artifact_name)
         if not built.is_file():
             raise FileNotFoundError(f"Expected compiled WASM at {built}")
-        shutil.copyfile(built, out_wasm)
+        _write_artifact(built, out_wasm, optimizer)
         digest = sha256_of(out_wasm)
-        out_sha.write_text(f"{digest}  {out_wasm.name}\n{rustc}\n", encoding="utf-8")
+        out_sha.write_text(f"{digest}  {out_wasm.name}\n{rustc}\nwasm-opt {optimizer or 'none'}\n", encoding="utf-8")
         size_kb = out_wasm.stat().st_size / 1024
-        print(f"Wrote {out_wasm.relative_to(ROOT)} ({size_kb:.1f} KB, sha256={digest[:12]}...)")
+        tool = f"wasm-opt {optimizer}" if optimizer else "no wasm-opt"
+        print(f"Wrote {out_wasm.relative_to(ROOT)} ({size_kb:.1f} KB, sha256={digest[:12]}..., {tool})")
     return OUT_WASM
 
 
@@ -99,7 +132,8 @@ def check_fresh() -> int:
         print("Skipped the fresh-build comparison of WASM binaries: the wasm32-unknown-unknown target is not installed.")
         return 0
     mine = _rustc()
-    to_check: list[tuple[str, str, Path, Path]] = []
+    mine_opt = _wasm_opt()
+    to_check: list[tuple[str, str, Path, Path, str]] = []
     for entry in ARTIFACTS:
         _, _, out_wasm, out_sha = entry
         stamp = out_sha.read_text(encoding="utf-8").splitlines()
@@ -107,10 +141,14 @@ def check_fresh() -> int:
         if stamped_with and stamped_with != mine:
             print(f"Skipped the fresh-build comparison of {out_wasm.name}: it was built with {stamped_with}, and this machine has {mine or 'no rustc'}.")
             continue
-        to_check.append(entry)
+        stamped_opt = _stamp_optimizer(out_sha)
+        if stamped_opt and stamped_opt != mine_opt:
+            print(f"Skipped the fresh-build comparison of {out_wasm.name}: it was built with wasm-opt {stamped_opt}, and this machine has {mine_opt or 'no wasm-opt'}.")
+            continue
+        to_check.append((*entry, stamped_opt))
     if not to_check:
         return 0
-    packages = [arg for pkg, _, _, _ in to_check for arg in ("-p", pkg)]
+    packages = [arg for pkg, _, _, _, _ in to_check for arg in ("-p", pkg)]
     done = subprocess.run(
         ["cargo", "build", "--manifest-path", str(MANIFEST), *packages, "--target", "wasm32-unknown-unknown", "--release", "-q"],
         capture_output=True,
@@ -119,15 +157,21 @@ def check_fresh() -> int:
     if done.returncode != 0:
         print(f"Could not build rust/ to compare with WASM binaries:\n{done.stderr.strip()}")
         return 1
-    for _, artifact_name, out_wasm, _ in to_check:
+    for _, artifact_name, out_wasm, _, stamped_opt in to_check:
         built = built_wasm(artifact_name)
         if not built.is_file():
             print(f"Expected compiled WASM at {built}")
             return 1
-        if sha256_of(built) != sha256_of(out_wasm):
+        compared = built
+        if stamped_opt:
+            compared = Path(os.environ.get("TMPDIR", "/tmp")) / f"{artifact_name}.check.wasm"
+            _write_artifact(built, compared, stamped_opt)
+        if sha256_of(compared) != sha256_of(out_wasm):
             print(f"{out_wasm.relative_to(ROOT)} is not what rust/ builds now: the source changed and the binary was not rebuilt. "
                   "Run: python3 tools/build_wasm.py && python3 tools/sync_skills.py")
             return 1
+        if stamped_opt:
+            compared.unlink(missing_ok=True)
     return 0
 
 

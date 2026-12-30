@@ -613,14 +613,16 @@ def test_proof_modules_and_runtime_edits_invalidate_synthetic_record(tmp_path, m
         "rust/crates/math-engine-schema/src/statement.rs",
         "rust/crates/math-engine-schema/src/types.rs",
         "rust/crates/math-engine-schema/src/words.rs",
+        "rust/crates/math-engine-core/src/roots.rs",
+        "rust/crates/math-engine-core/src/solver/factors.rs",
         "rust/crates/math-engine-cli/src/main.rs",
         "src/check_answers.mjs",
         "src/pack_file.py",
     )
     runtime_set = set(verify.RUNTIME)
     sources_rel = {str(p.relative_to(verify.ROOT)) for p in verify.SOURCES.values()}
-    assert len(verify.RUNTIME) == 71
-    assert len(runtime_set) == 71
+    assert len(verify.RUNTIME) == 73
+    assert len(runtime_set) == 73
     assert runtime_set.isdisjoint(sources_rel)
     assert "rust/crates/math-engine-core/src/proof.rs" in runtime_set
     assert "rust/crates/math-engine-schema/src/proof.rs" in runtime_set
@@ -648,6 +650,8 @@ def test_proof_modules_and_runtime_edits_invalidate_synthetic_record(tmp_path, m
         "rust/crates/math-engine-core/src/expression.rs",
         "rust/crates/math-engine-core/src/proof.rs",
         "rust/crates/math-engine-schema/src/proof.rs",
+        "rust/crates/math-engine-core/src/roots.rs",
+        "rust/crates/math-engine-core/src/solver/factors.rs",
         "rust/crates/math-engine-cli/src/main.rs",
         "src/check_answers.mjs",
         "src/pack_file.py",

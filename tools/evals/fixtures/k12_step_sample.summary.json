@@ -1,0 +1,44 @@
+{
+ "steps": {
+  "true": 30,
+  "words": 1,
+  "refused": 4,
+  "computed": 10,
+  "symbolic": 8
+ },
+ "rows": {
+  "all_ok": 22,
+  "any_false": 0,
+  "any_refused": 4,
+  "any_symbolic": 4,
+  "no_steps": 0,
+  "final_match": 22,
+  "final_mismatch": 3,
+  "final_unjudged": 5,
+  "any_match": 22,
+  "any_unjudged": 4,
+  "any_mismatch": 4
+ },
+ "byType": {
+  "integer": {
+   "true": 23,
+   "words": 1,
+   "refused": 2,
+   "computed": 2,
+   "symbolic": 8
+  },
+  "choice": {
+   "computed": 2,
+   "true": 3
+  },
+  "fraction": {
+   "true": 2,
+   "computed": 4
+  },
+  "number": {
+   "refused": 2,
+   "true": 2,
+   "computed": 2
+  }
+ }
+}
