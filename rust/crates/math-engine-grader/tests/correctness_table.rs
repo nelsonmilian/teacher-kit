@@ -122,6 +122,7 @@ fn per_family_independent_mathematical_correctness_table() {
         Case { family: "decimals", label: "within strictly above upper bound", problem: json!({"answer": "3.14", "within": "0.01"}), typed: "3.150001", options: ok.clone(), expected: Some("notYet") },
         Case { family: "decimals", label: "scientific notation ok", problem: json!({"answer": "4.5 × 10^-3", "show_as": "math", "response": {"kind": "scientific", "figures": 2}}), typed: "4.5e-3", options: ok.clone(), expected: Some("right") },
         Case { family: "decimals", label: "scientific notation wrong form", problem: json!({"answer": "4.5 × 10^-3", "show_as": "math", "response": {"kind": "scientific", "figures": 2}}), typed: "0.0045", options: ok.clone(), expected: Some("scientific") },
+        Case { family: "decimals", label: "scientific notation wrong figures", problem: json!({"answer": "4.5 × 10^-3", "show_as": "math", "response": {"kind": "scientific", "figures": 2}}), typed: "4.50e-3", options: ok.clone(), expected: Some("scientific") },
 
         // 6. Inequalities (direction, excluded holes, no clearing variable denominator)
         Case { family: "inequalities", label: "reversed equivalent", problem: json!({"answer": "1/x > 2", "show_as": "math"}), typed: "2 < 1/x", options: ok.clone(), expected: Some("right") },

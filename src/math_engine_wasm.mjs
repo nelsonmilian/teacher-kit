@@ -259,7 +259,7 @@ export function reportToKitResults(report, _pack) {
     if (Array.isArray(r.known) && r.known.length) {
       out.known = r.known;
     }
-    for (const field of ["worked", "number_line", "box_plot", "of", "open", "proof", "words", "derivation", "linear_reader", "division"]) {
+    for (const field of ["worked", "number_line", "box_plot", "shaded", "of", "open", "proof", "words", "derivation", "linear_reader", "division"]) {
       if (r[field] !== undefined) out[field] = r[field];
     }
     if (typeof r.of === "string" && typeof r.id === "string" && r.id.startsWith(`${r.of}.`)) {

@@ -3980,7 +3980,17 @@
     var keyed = keyTies(problem, answered, kept), rest = problem;
     if (checked && checked.key) { keyed.seen = without(keyed.seen, "shade"); }
     numberLineTies(problem, answered, kept, keyed);
-    shadedTies(problem, answered, keyed);
+    var checkedShade = result && result.shaded;
+    if (!pending && result && result.ok && checkedShade) {
+      if (JSON.stringify(problem.figure && problem.figure.shaded) !== JSON.stringify(checkedShade.sheet) ||
+          JSON.stringify(problem.key_figure && problem.key_figure.shaded) !== JSON.stringify(checkedShade.key)) {
+        notes.push("The shaded picture changed after checking. Check the current drawing again.");
+      }
+    }
+    if (checkedShade) {
+      if (checkedShade.dropShaded) { keyed.seen = without(keyed.seen, "shaded"); }
+      if (checkedShade.doubt) { keyed.doubts.push(checkedShade.doubt); }
+    }
     dataPictureTies(problem, answered, kept, keyed);
     piecewiseTies(problem, result, keyed);
     if (keyed.seen !== problem.key_figure) {
@@ -5371,77 +5381,6 @@
       if (missing.length) { parts.push("leaves out " + listed(missing.map(function (v) { return show(v); }))); }
       out.notes.push("key_figure " + listed(parts) + " on the number line, and the answer is " + listed(want.map(function (v) { return show(v); })) +
         ". The key's picture has to show the answer.");
-    }
-  }
-
-  // G2: Shaded fraction/decimal/percent bar, grid, or shape verified using the actual string/list schema (no English heuristics).
-  function parseShadedItem(raw) {
-    if (typeof raw !== "string") { return null; }
-    var text = raw.trim(), m, n, d;
-    if ((m = /^(\d+)\/(\d+)$/.exec(text))) { n = Number(m[1]); d = Number(m[2]); }
-    else if ((m = /^(\d+)%$/.exec(text))) { n = Number(m[1]); d = 100; }
-    else if ((m = /^(\d*)\.(\d{1,2})$/.exec(text))) { d = m[2].length === 1 ? 10 : 100; n = Number(m[1] || 0) * d + Number(m[2]); }
-    else { return null; }
-    if (!Number.isInteger(n) || !Number.isInteger(d) || n < 0 || d <= 0) { return null; }
-    var on = F(n), parts = F(d);
-    return { on: on, parts: parts, ratio: on.div(parts), raw: text };
-  }
-  function shadedTies(problem, answered, out) {
-    var key = problem.key_figure, sheet = problem.figure && typeof problem.figure === "object" ? problem.figure : {};
-    if (!key || typeof key !== "object" || key.shaded === undefined || key.unequal === true || sheet.unequal === true) { return; }
-    var values = { given: problem.given };
-    var keyExp = key, sheetExp = sheet;
-    try { keyExp = fillFigure(withAnswer(key, problem.answer), values); } catch (error) { keyExp = key; }
-    try { sheetExp = fillFigure(sheet, values); } catch (error) { sheetExp = sheet; }
-    var rawKey = Array.isArray(keyExp.shaded) ? keyExp.shaded : [keyExp.shaded];
-    var rawSheet = sheetExp.shaded === undefined ? [] : (Array.isArray(sheetExp.shaded) ? sheetExp.shaded : [sheetExp.shaded]);
-    var keyItems = rawKey.map(parseShadedItem), sheetItems = rawSheet.map(parseShadedItem);
-    if (!keyItems.length || keyItems.some(function (x) { return !x; }) || sheetItems.some(function (x) { return !x; })) { return; }
-    var ans = answered instanceof F ? answered : (typeof problem.answer === "string" ? readValue(problem.answer) : null);
-    if (!(ans instanceof F)) { return; }
-    var givenFracs = [];
-    Object.keys(problem.given && typeof problem.given === "object" ? problem.given : {}).forEach(function (name) {
-      var parsed = parseShadedItem(problem.given[name]);
-      if (parsed) { givenFracs.push(parsed); }
-    });
-    function matchesAnswer(item, sheetItem) {
-      if (item.ratio.eq(ans)) { return true; }
-      if (ans.d === 1n && ans.n >= 0n && item.on.eq(ans)) {
-        if (sheetItem) { return item.parts.eq(sheetItem.parts); }
-        if (givenFracs.length === 1) { return item.ratio.eq(givenFracs[0].ratio) && item.parts.eq(givenFracs[0].parts); }
-        return item.on.lte(item.parts.mul(4));
-      }
-      return false;
-    }
-    if (sheetItems.length === keyItems.length) {
-      var changedIdx = [], unchangedBlankIdx = [];
-      for (var i = 0; i < keyItems.length; i++) {
-        if (!keyItems[i].on.eq(sheetItems[i].on) || !keyItems[i].parts.eq(sheetItems[i].parts)) {
-          changedIdx.push(i);
-        } else if (sheetItems[i].on.eq(0) && keyItems[i].on.eq(0) && keyItems[i].parts.eq(sheetItems[i].parts)) {
-          unchangedBlankIdx.push(i);
-        }
-      }
-      if (changedIdx.length) {
-        var before = out.seen;
-        out.seen = without(out.seen, "shaded");
-        changedIdx.forEach(function (idx) {
-          if (!matchesAnswer(keyItems[idx], sheetItems[idx])) { out.seen = before; }
-        });
-      } else if (unchangedBlankIdx.length && unchangedBlankIdx.length < sheetItems.length && !ans.eq(0)) {
-        out.seen = without(out.seen, "shaded");
-        out.doubts.push("key_figure leaves the blank shaded target " + keyItems[unchangedBlankIdx[0]].raw +
-          " unshaded while the answer is " + show(ans) + ". Shade the target with \"{}\" if it should show the answer.");
-      }
-      return;
-    }
-    if (!sheetItems.length && keyItems.length === 1) {
-      if (matchesAnswer(keyItems[0], null)) { out.seen = without(out.seen, "shaded"); }
-      return;
-    }
-    if (keyItems.length > sheetItems.length) {
-      var addedItems = keyItems.slice(sheetItems.length);
-      if (addedItems.every(function (it) { return matchesAnswer(it, null); })) { out.seen = without(out.seen, "shaded"); }
     }
   }
 

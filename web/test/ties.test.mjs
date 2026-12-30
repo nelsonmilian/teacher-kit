@@ -798,6 +798,17 @@ test("shaded fraction keys preserve repo sample p1 and right-key twins", () => {
   }
 });
 
+test("checked shaded rows bind the drawing and detect a changed key", () => {
+  const problem = { id: "s", level: "practice", text: { en: "The bar shows 3/5 shaded. Redraw a new bar with the part that is not shaded shaded instead." },
+    answer: "2/5", check: "1 - F(figure.shaded)", figure: { shaded: "3/5" }, key_figure: { shaded: "{}" } };
+  const pack = { checker: "dsl", problem: [problem] };
+  const result = checkPack(pack);
+  assert.deepEqual(K.drawnChecks(pack, result), []);
+  assert.equal(result[0].shaded.dropShaded, true);
+  problem.key_figure.shaded = "1/5";
+  assert.match(K.drawnChecks(pack, result)[0].notes.join(" "), /shaded picture changed/);
+});
+
 test("safe number line, data display, piecewise, and log change-of-base checks pass", () => {
   // Number line: right keys with 0 / start / distance twin / fraction count (no .map(show) crash).
   const nl = { line: [-6, 6], step: 1 };

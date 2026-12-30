@@ -8,6 +8,7 @@ mod generated;
 mod linear;
 mod number_line;
 mod power;
+mod shaded;
 pub mod proof;
 pub mod words;
 pub mod types;

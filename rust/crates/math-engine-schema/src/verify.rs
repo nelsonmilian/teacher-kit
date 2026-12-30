@@ -44,6 +44,9 @@ pub struct ItemCheckResult {
     /// Box-plot five-number summaries and outliers checked against problem data lists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) box_plot: Option<crate::box_plot::BoxPlotCheck>,
+    /// Shaded fraction rows checked against the original answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) shaded: Option<crate::shaded::ShadedCheck>,
     /// The proved checkers that check passed on its way to the answer, as the Rust source names them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub certified: Vec<String>,
@@ -4082,6 +4085,10 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         result.ok = false;
     }
     if let Err(note) = crate::box_plot::check(&item.raw, item.given, &mut result) {
+        result.errors.push(note);
+        result.ok = false;
+    }
+    if let Err(note) = crate::shaded::check(&item.raw, item.given, &mut result) {
         result.errors.push(note);
         result.ok = false;
     }

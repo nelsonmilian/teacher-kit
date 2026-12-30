@@ -67,6 +67,41 @@ CONTROLS = (
         "let same = a.abs() == b.abs();",
         "family=fractions",
     ),
+    (
+        "wrong_within_lower_endpoint",
+        "crates/math-engine-grader/src/lib.rs",
+        "let inside = val >= low && val <= high;",
+        "let inside = val <= high;",
+        "case=within strictly below lower bound",
+    ),
+    (
+        "bypassed_simplified_fraction_form",
+        "crates/math-engine-grader/src/numbers.rs",
+        "if rule.simplified == Some(true) && bottom != r.value.denom() {",
+        "if rule.simplified == Some(true) && false {",
+        "case=requested simplified unreduced",
+    ),
+    (
+        "bypassed_money_form",
+        "crates/math-engine-grader/src/numbers.rs",
+        '        "money" => match read {\n            Some(r) if r.form == NumForm::Money => "right",\n            _ => "money",\n        },',
+        '        "money" => match read {\n            Some(_r) => "right",\n            _ => "money",\n        },',
+        "case=currency bare fails money rule",
+    ),
+    (
+        "bypassed_scientific_figures",
+        "crates/math-engine-grader/src/numbers.rs",
+        "&& rule.figures.is_none_or(|f| r.sig_figs == Some(f)) =>",
+        "&& rule.figures.is_none_or(|_| true) =>",
+        "case=scientific notation wrong figures",
+    ),
+    (
+        "bypassed_percent_scale",
+        "crates/math-engine-grader/src/numbers.rs",
+        "    if is_percent {\n        val = val.checked_div(&Rational::from_i64(100)).ok()?;\n    }\n    let form = if is_percent {",
+        "    if false {\n        val = val.checked_div(&Rational::from_i64(100)).ok()?;\n    }\n    let form = if is_percent {",
+        "case=percent matches decimal when open",
+    ),
 )
 
 

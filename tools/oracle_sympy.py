@@ -593,18 +593,57 @@ def run_grader_batch(cases: list[dict]) -> list:
     return json.loads(done.stdout)
 
 
+def _decimal_text(r: sp.Rational, places: int) -> str:
+    """Exact decimal text for a rational whose denominator divides 10**places."""
+    scale = 10 ** places
+    scaled = r * scale
+    if scaled.q != 1:
+        raise ValueError(f"{r} does not end after {places} places")
+    n = int(scaled.p)
+    sign = "-" if n < 0 else ""
+    n = abs(n)
+    whole, frac = divmod(n, scale)
+    return f"{sign}{whole}.{frac:0{places}d}"
+
+
+def _ineq_set(op: str, a: int):
+    """SymPy solution set for x op a."""
+    if op == ">":
+        return sp.Interval.open(a, sp.oo)
+    if op == ">=":
+        return sp.Interval(a, sp.oo)
+    if op == "<":
+        return sp.Interval.open(-sp.oo, a)
+    if op == "<=":
+        return sp.Interval(-sp.oo, a)
+    raise ValueError(op)
+
+
+def _flip(op: str) -> str:
+    return {">": "<", ">=": "<=", "<": ">", "<=": ">="}[op]
+
+
 def verify_grader_against_sympy(seed: int = 42, rounds: int = 25) -> tuple[int, list[str]]:
     """Differential oracle over (answer, typed) pairs for math-engine-grader.
 
     SymPy decides whether the typed value equals the answer; the grader must return
-    "right" exactly when they agree, for rational, radical, and algebra answers.
+    "right" exactly when they agree. Covers rationals, algebra, radicals, decimals with
+    within tolerance, requested number forms, sets, inequalities, intervals, units and locales.
     """
     rng = random.Random(seed)
     x = sp.Symbol("x")
     ok = {"result": {"ok": True}}
     any_form = {"result": {"ok": True, "anyForm": True}}
+    es_ar_nums = {
+        "es": {"decimal": ",", "thousands": "."},
+        "ar": {"decimal": "٫", "thousands": "٬", "digits": "٠١٢٣٤٥٦٧٨٩"},
+    }
+    es_opts = {"language": "es", "sourceLanguage": "en", "numbers": es_ar_nums, "result": {"ok": True}}
+    ar_opts = {"language": "ar", "sourceLanguage": "en", "numbers": es_ar_nums, "result": {"ok": True}}
+    en_opts = {"language": "en", "result": {"ok": True}}
     cases: list[tuple[dict, str, dict, bool, str]] = []
 
+    # Fractions and rational forms.
     for _ in range(rounds):
         p = rng.randint(-12, 12)
         q = rng.randint(1, 12)
@@ -618,16 +657,17 @@ def verify_grader_against_sympy(seed: int = 42, rounds: int = 25) -> tuple[int, 
         for typed, expected in forms:
             cases.append((problem, typed, ok, expected, "rational"))
 
+    # Algebra equivalence.
     for _ in range(rounds):
         a = rng.randint(-5, 5) or 2
         b = rng.randint(-9, 9)
-        expr = sp.Integer(a) * x + b
         problem = {"answer": f"{a}x + {b}", "show_as": "math"}
         forms = [(f"{a}x + {b}", True), (f"{a}*x + {b}", True), (f"{b} + {a}*x", True),
                  (f"2*({a}*x + {b})/2", True), (f"{a}x + {b + 1}", False)]
         for typed, expected in forms:
             cases.append((problem, typed, ok, expected, "algebra"))
 
+    # Radicals.
     for _ in range(max(2, rounds // 3)):
         rad = rng.choice([2, 3, 5, 6, 7])
         k = rng.randint(2, 5)
@@ -635,6 +675,116 @@ def verify_grader_against_sympy(seed: int = 42, rounds: int = 25) -> tuple[int, 
         cases.append((problem, f"\\sqrt{{{k * k * rad}}}", any_form, True, "radical"))
         cases.append((problem, f"{k}\\sqrt{{{rad}}}", ok, True, "radical"))
         cases.append((problem, f"{(k + 1)}\\sqrt{{{rad}}}", ok, False, "radical"))
+
+    # Decimals with within tolerance, including an exact irrational key.
+    for _ in range(rounds):
+        cents = rng.randint(0, 999)
+        ans = sp.Rational(cents, 100)
+        tol = sp.Rational(rng.choice([1, 5, 10]), 100)
+        problem = {"answer": _decimal_text(ans, 2), "within": _decimal_text(tol, 2)}
+        for delta in (sp.Integer(0), -tol, tol, -tol - sp.Rational(1, 1000), tol + sp.Rational(1, 1000)):
+            typed_val = ans + delta
+            typed = _decimal_text(typed_val, 3)
+            cases.append((problem, typed, ok, abs(typed_val - ans) <= tol, "within"))
+    irr_problem = {"answer": "2\\sqrt{3}", "within": "0.01", "show_as": "math"}
+    for typed in ("3.45", "3.46", "3.47", "3.48"):
+        tval = sp.Rational(typed)
+        expected = bool(abs(sp.N(tval - 2 * sp.sqrt(3), 30)) <= sp.Rational(1, 100))
+        cases.append((irr_problem, typed, ok, expected, "within_irrational"))
+
+    # Requested number forms.
+    for _ in range(rounds):
+        b = rng.randint(2, 12)
+        a = rng.randint(1, 9)
+        while sp.gcd(a, b) != 1:
+            a += 1
+        simplified = {"answer": f"{a}/{b}", "response": {"kind": "fraction", "simplified": True}}
+        cases.append((simplified, f"{a}/{b}", ok, True, "form_simplified"))
+        cases.append((simplified, f"{2 * a}/{2 * b}", ok, False, "form_simplified"))
+        g = rng.choice([2, 3])
+        denominator = {"answer": f"{g * a}/{g * b}", "response": {"kind": "fraction", "denominator": g * b}}
+        cases.append((denominator, f"{g * a}/{g * b}", ok, True, "form_denominator"))
+        cases.append((denominator, f"{a}/{b}", ok, False, "form_denominator"))
+        cents = rng.randint(1, 999)
+        dec = {"answer": _decimal_text(sp.Rational(cents, 100), 2), "response": {"kind": "decimal"}}
+        cases.append((dec, _decimal_text(sp.Rational(cents, 100), 2), ok, True, "form_decimal"))
+        cases.append((dec, f"{cents}/100", ok, False, "form_decimal"))
+
+    fixed = [
+        ({"answer": "1 1/2", "response": {"kind": "mixed"}}, "1 1/2", ok, True, "form_mixed"),
+        ({"answer": "1 1/2", "response": {"kind": "mixed"}}, "3/2", ok, False, "form_mixed"),
+        ({"answer": "$2.50", "response": {"kind": "money"}}, "$2.50", ok, True, "form_money"),
+        ({"answer": "$2.50", "response": {"kind": "money"}}, "2.50", ok, False, "form_money"),
+        ({"answer": "3.0 × 10^8", "show_as": "math", "response": {"kind": "scientific", "figures": 2}}, "3.0e8", ok, True, "form_scientific"),
+        ({"answer": "3.0 × 10^8", "show_as": "math", "response": {"kind": "scientific", "figures": 2}}, "300000000", ok, False, "form_scientific"),
+        ({"answer": "3.0 × 10^8", "show_as": "math", "response": {"kind": "scientific", "figures": 2}}, "3.00e8", ok, False, "form_scientific"),
+        ({"answer": "75%"}, "0.75", ok, True, "percent"),
+        ({"answer": "75%"}, "75", ok, False, "percent"),
+        ({"answer": "18", "unit": {"en": "cm", "es": "cm"}}, "18 centimeters", en_opts, True, "unit"),
+        ({"answer": "18", "unit": {"en": "cm", "es": "cm"}}, "18 cm", en_opts, True, "unit"),
+        ({"answer": "18", "unit": {"en": "cm", "es": "cm"}}, "18 m", en_opts, False, "unit"),
+        ({"answer": "18", "unit": {"en": "cm", "es": "cm"}}, "0.18 m", en_opts, False, "unit"),
+        ({"answer": "18", "unit": {"en": "cm", "es": "cm"}}, "18 sq cm", en_opts, False, "unit"),
+        ({"answer": "45°"}, "45°", ok, True, "degree"),
+        ({"answer": "45°"}, "45%", ok, False, "degree"),
+        ({"answer": "3.75"}, "3,75", es_opts, True, "locale"),
+        ({"answer": "1250.5"}, "1.250,5", es_opts, True, "locale"),
+        ({"answer": "1250.5"}, "١٬٢٥٠٫٥", ar_opts, True, "locale"),
+        ({"answer": "1250.5"}, "١٬٢٥١٫٥", ar_opts, False, "locale"),
+    ]
+    for problem, typed, opts, expected, kind in fixed:
+        cases.append((problem, typed, opts, expected, kind))
+
+    # Sets: unordered, distinct elements.
+    for _ in range(rounds):
+        a = rng.randint(1, 12)
+        b = rng.randint(1, 12)
+        while b == a:
+            b += 1
+        values = [a, b]
+        answer = f"{a}, {b}"
+        problem = {"answer": answer, "response": {"kind": "set"}}
+        expected_set = sp.FiniteSet(a, b)
+        typed_cases = [
+            ("{" + f"{b}, {a}" + "}", sp.FiniteSet(b, a)),
+            (f"{b}, {a}", sp.FiniteSet(b, a)),
+            (f"{a}, {a}", None),
+            (f"{a}, {a + 1}", sp.FiniteSet(a, a + 1)),
+        ]
+        for typed, typed_set in typed_cases:
+            expected = typed_set is not None and typed_set == expected_set
+            cases.append((problem, typed, ok, expected, "set"))
+
+    # Simple inequalities: x op a.
+    for _ in range(rounds):
+        op = rng.choice([">", ">=", "<", "<="])
+        a = rng.randint(-9, 9)
+        problem = {"answer": f"x {op} {a}", "show_as": "math"}
+        wanted = _ineq_set(op, a)
+        reversed_op = _flip(op)
+        typed_cases = [
+            (f"{a} {reversed_op} x", wanted),
+            (f"x {_flip(op)} {a}", _ineq_set(_flip(op), a)),
+            (f"x {op} {a + 1}", _ineq_set(op, a + 1)),
+            (f"y {op} {a}", None),
+        ]
+        for typed, got in typed_cases:
+            expected = got is not None and got == wanted
+            cases.append((problem, typed, ok, expected, "inequality"))
+
+    # Intervals and compound inequalities.
+    for _ in range(rounds):
+        a = rng.randint(-9, -1)
+        b = rng.randint(1, 9)
+        problem = {"answer": f"x < {a} or x ≥ {b}", "show_as": "math"}
+        wanted = sp.Union(sp.Interval.open(-sp.oo, a), sp.Interval(b, sp.oo))
+        typed_cases = [
+            (f"(-∞, {a}) ∪ [{b}, ∞)", sp.Union(sp.Interval.open(-sp.oo, a), sp.Interval(b, sp.oo))),
+            (f"(-∞, {a}] ∪ [{b}, ∞)", sp.Union(sp.Interval(-sp.oo, a), sp.Interval(b, sp.oo))),
+            (f"(-∞, {a}) ∪ ({b}, ∞)", sp.Union(sp.Interval.open(-sp.oo, a), sp.Interval.open(b, sp.oo))),
+        ]
+        for typed, got in typed_cases:
+            cases.append((problem, typed, ok, got == wanted, "interval"))
 
     batch = [{"problem": p, "typed": t, "options": o} for p, t, o, _, _ in cases]
     outputs = run_grader_batch(batch)
