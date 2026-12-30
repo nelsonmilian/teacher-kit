@@ -1,0 +1,3479 @@
+{
+ "summary": {
+  "set": "exact",
+  "model": "qwen/qwen4-35b-a3b",
+  "reasoning": "off",
+  "max_tokens": 32000,
+  "n": 64,
+  "arms": {
+   "plain": {
+    "correct": 30,
+    "total": 64,
+    "accuracy": 0.469,
+    "ci95": [
+     0.352,
+     0.589
+    ],
+    "no_final_answer": 0,
+    "cut_off_by_length": 0,
+    "asked_again": 0,
+    "problems_using_tool": 0,
+    "tool_calls": 0,
+    "refused_calls": 0,
+    "prompt_tokens": 7463,
+    "completion_tokens": 223372,
+    "cost_usd": 0.0397
+   },
+   "tool": {
+    "correct": 58,
+    "total": 64,
+    "accuracy": 0.906,
+    "ci95": [
+     0.81,
+     0.956
+    ],
+    "no_final_answer": 0,
+    "cut_off_by_length": 0,
+    "asked_again": 5,
+    "problems_using_tool": 59,
+    "tool_calls": 277,
+    "refused_calls": 15,
+    "prompt_tokens": 335497,
+    "completion_tokens": 39161,
+    "cost_usd": 0.0141
+   }
+  },
+  "paired": {
+   "only_plain_right": 2,
+   "only_tool_right": 30,
+   "mcnemar_p": 0.0
+  },
+  "by_group": {
+   "big_product": {
+    "plain": [
+     3,
+     8
+    ],
+    "tool": [
+     5,
+     8
+    ]
+   },
+   "fraction_sum": {
+    "plain": [
+     6,
+     8
+    ],
+    "tool": [
+     8,
+     8
+    ]
+   },
+   "power_difference": {
+    "plain": [
+     4,
+     8
+    ],
+    "tool": [
+     8,
+     8
+    ]
+   },
+   "linear_system": {
+    "plain": [
+     5,
+     8
+    ],
+    "tool": [
+     8,
+     8
+    ]
+   },
+   "compound_interest": {
+    "plain": [
+     0,
+     8
+    ],
+    "tool": [
+     8,
+     8
+    ]
+   },
+   "definite_integral": {
+    "plain": [
+     7,
+     8
+    ],
+    "tool": [
+     8,
+     8
+    ]
+   },
+   "binomial_sum": {
+    "plain": [
+     1,
+     8
+    ],
+    "tool": [
+     6,
+     8
+    ]
+   },
+   "gcd_lcm": {
+    "plain": [
+     4,
+     8
+    ],
+    "tool": [
+     7,
+     8
+    ]
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "big_product-1",
+   "group": "big_product",
+   "arm": "plain",
+   "answer": "680634722220568092",
+   "final": "680633823781299692",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 117,
+    "completion": 1798,
+    "cost": 0.00032715
+   }
+  },
+  {
+   "id": "big_product-1",
+   "group": "big_product",
+   "arm": "tool",
+   "answer": "680634722220568092",
+   "final": "680634722220568092",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "836429 * 905728",
+     "out": "rational: 757577165312"
+    },
+    {
+     "expr": "7867326 * 1236046",
+     "out": "rational: 9724376832996"
+    },
+    {
+     "expr": "757577165312 * 898449",
+     "out": "rational: 680644446597401088"
+    },
+    {
+     "expr": "680644446597401088 - 9724376832996",
+     "out": "rational: 680634722220568092"
+    },
+    {
+     "expr": "836429 * 905728 * 898449 - 7867326 * 1236046",
+     "out": "rational: 680634722220568092"
+    }
+   ],
+   "usage": {
+    "prompt": 4991,
+    "completion": 419,
+    "cost": 0.00023096
+   }
+  },
+  {
+   "id": "big_product-2",
+   "group": "big_product",
+   "arm": "plain",
+   "answer": "46959880094650370",
+   "final": "46959880094650370",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 117,
+    "completion": 1991,
+    "cost": 0.00036189
+   }
+  },
+  {
+   "id": "big_product-2",
+   "group": "big_product",
+   "arm": "tool",
+   "answer": "46959880094650370",
+   "final": "46959880094650370",
+   "correct": true,
+   "finish": "stop",
+   "turns": 6,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "501548 * 227855 * 411073 - 3707465 * 4755970",
+     "out": "rational: 46959880094650370"
+    },
+    {
+     "expr": "501548 * 227855",
+     "out": "rational: 114280219540"
+    },
+    {
+     "expr": "114280219540 * 411073",
+     "out": "rational: 46977512686966420"
+    },
+    {
+     "expr": "3707465 * 4755970",
+     "out": "rational: 17632592316050"
+    },
+    {
+     "expr": "46977512686966420 - 17632592316050",
+     "out": "rational: 46959880094650370"
+    }
+   ],
+   "usage": {
+    "prompt": 7577,
+    "completion": 956,
+    "cost": 0.000276592
+   }
+  },
+  {
+   "id": "big_product-3",
+   "group": "big_product",
+   "arm": "plain",
+   "answer": "119804220696931900",
+   "final": "119804221354563900",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 117,
+    "completion": 1669,
+    "cost": 0.00017392
+   }
+  },
+  {
+   "id": "big_product-3",
+   "group": "big_product",
+   "arm": "tool",
+   "answer": "119804220696931900",
+   "final": "119804220696931900",
+   "correct": true,
+   "finish": "stop",
+   "turns": 6,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "212863 * 656521",
+     "out": "rational: 139749029623"
+    },
+    {
+     "expr": "139749029623 * 857632",
+     "out": "rational: 119853239773632736"
+    },
+    {
+     "expr": "5458438 * 8980422",
+     "out": "rational: 49019076700836"
+    },
+    {
+     "expr": "119853239773632736 - 49019076700836",
+     "out": "rational: 119804220696931900"
+    },
+    {
+     "expr": "212863 * 656521 * 857632 - 5458438 * 8980422",
+     "out": "rational: 119804220696931900"
+    }
+   ],
+   "usage": {
+    "prompt": 6091,
+    "completion": 465,
+    "cost": 0.00026643
+   }
+  },
+  {
+   "id": "big_product-4",
+   "group": "big_product",
+   "arm": "plain",
+   "answer": "69503259061519935",
+   "final": "69503259908184735",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 117,
+    "completion": 1773,
+    "cost": 0.00032265
+   }
+  },
+  {
+   "id": "big_product-4",
+   "group": "big_product",
+   "arm": "tool",
+   "answer": "69503259061519935",
+   "final": "69503259061519935",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "452225 * 864936",
+     "out": "rational: 391145682600"
+    },
+    {
+     "expr": "3359433 * 6230305",
+     "out": "rational: 20930292217065"
+    },
+    {
+     "expr": "391145682600 * 177745",
+     "out": "rational: 69524189353737000"
+    },
+    {
+     "expr": "69524189353737000 - 20930292217065",
+     "out": "rational: 69503259061519935"
+    },
+    {
+     "expr": "452225 * 864936 * 177745 - 3359433 * 6230305",
+     "out": "rational: 69503259061519935"
+    }
+   ],
+   "usage": {
+    "prompt": 4727,
+    "completion": 339,
+    "cost": 0.00020283
+   }
+  },
+  {
+   "id": "big_product-5",
+   "group": "big_product",
+   "arm": "plain",
+   "answer": "62532015164955346",
+   "final": "62532015164955346",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 117,
+    "completion": 1647,
+    "cost": 0.00029997
+   }
+  },
+  {
+   "id": "big_product-5",
+   "group": "big_product",
+   "arm": "tool",
+   "answer": "62532015164955346",
+   "final": "62532015066865346",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 687,
+    "completion": 471,
+    "cost": 0.00010539
+   }
+  },
+  {
+   "id": "big_product-6",
+   "group": "big_product",
+   "arm": "plain",
+   "answer": "97891205323058976",
+   "final": "97891205323058976",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 117,
+    "completion": 3713,
+    "cost": 0.00067185
+   }
+  },
+  {
+   "id": "big_product-6",
+   "group": "big_product",
+   "arm": "tool",
+   "answer": "97891205323058976",
+   "final": "97891205323698976",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 687,
+    "completion": 381,
+    "cost": 8.919e-05
+   }
+  },
+  {
+   "id": "big_product-7",
+   "group": "big_product",
+   "arm": "plain",
+   "answer": "22631712254287842",
+   "final": "22631713253487842",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 117,
+    "completion": 2233,
+    "cost": 0.00040545
+   }
+  },
+  {
+   "id": "big_product-7",
+   "group": "big_product",
+   "arm": "tool",
+   "answer": "22631712254287842",
+   "final": "22631712254287842",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "128258 * 193344",
+     "out": "rational: 24797914752"
+    },
+    {
+     "expr": "2972826 * 1403211",
+     "out": "rational: 4171502144286"
+    },
+    {
+     "expr": "24797914752 * 912814",
+     "out": "rational: 22635883756432128"
+    },
+    {
+     "expr": "22635883756432128 - 4171502144286",
+     "out": "rational: 22631712254287842"
+    },
+    {
+     "expr": "128258 * 193344 * 912814 - 2972826 * 1403211",
+     "out": "rational: 22631712254287842"
+    }
+   ],
+   "usage": {
+    "prompt": 4939,
+    "completion": 400,
+    "cost": 0.00022017
+   }
+  },
+  {
+   "id": "big_product-8",
+   "group": "big_product",
+   "arm": "plain",
+   "answer": "113095486486850276",
+   "final": "113095513665210276",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 117,
+    "completion": 447,
+    "cost": 0.00016794
+   }
+  },
+  {
+   "id": "big_product-8",
+   "group": "big_product",
+   "arm": "tool",
+   "answer": "113095486486850276",
+   "final": "113095265787210276",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 687,
+    "completion": 811,
+    "cost": 0.00016659
+   }
+  },
+  {
+   "id": "fraction_sum-1",
+   "group": "fraction_sum",
+   "arm": "plain",
+   "answer": "-4815205248339/65430484983620",
+   "final": "656659494951/2607215272420",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 123,
+    "completion": 1943,
+    "cost": 0.00035343
+   }
+  },
+  {
+   "id": "fraction_sum-1",
+   "group": "fraction_sum",
+   "arm": "tool",
+   "answer": "-4815205248339/65430484983620",
+   "final": "-4815205248339/65430484983620",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "factor(2047)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "factor(7276)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "factor(3530)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "factor(4978)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "-173/2047 + 679/7276 - 371/3530 + 113/4978",
+     "out": "rational: -4815205248339/65430484983620   (LaTeX: -\\frac{4815205248339}{65430484983620})"
+    },
+    {
+     "expr": "gcd(4815205248339, 65430484983620)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "-173/2047 + 679/7276",
+     "out": "rational: 131165/14893972   (LaTeX: \\frac{131165}{14893972})"
+    },
+    {
+     "expr": "131165/14893972 - 371/3530",
+     "out": "rational: -2531325581/26287860580   (LaTeX: -\\frac{2531325581}{26287860580})"
+    },
+    {
+     "expr": "-2531325581/26287860580 + 113/4978",
+     "out": "rational: -4815205248339/65430484983620   (LaTeX: -\\frac{4815205248339}{65430484983620})"
+    },
+    {
+     "expr": "-4815205248339/65430484983620",
+     "out": "rational: -4815205248339/65430484983620   (LaTeX: -\\frac{4815205248339}{65430484983620})"
+    }
+   ],
+   "usage": {
+    "prompt": 9469,
+    "completion": 613,
+    "cost": 0.0003793680000000001
+   }
+  },
+  {
+   "id": "fraction_sum-2",
+   "group": "fraction_sum",
+   "arm": "plain",
+   "answer": "43586172882293/182491093237588",
+   "final": "43586172882293/182491093237588",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 122,
+    "completion": 11655,
+    "cost": 0.00210156
+   }
+  },
+  {
+   "id": "fraction_sum-2",
+   "group": "fraction_sum",
+   "arm": "tool",
+   "answer": "43586172882293/182491093237588",
+   "final": "43586172882293/182491093237588",
+   "correct": true,
+   "finish": "stop",
+   "turns": 9,
+   "followup": true,
+   "tool_calls": [
+    {
+     "expr": "589/3358 - 840/8917 + 151/2722 + 915/8956",
+     "out": "rational: 43586172882293/182491093237588   (LaTeX: \\frac{43586172882293}{182491093237588})"
+    },
+    {
+     "expr": "gcd(43586172882293, 182491093237588)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "589/3358 - 840/8917 + 151/2722 + 915/8956",
+     "out": "rational: 43586172882293/182491093237588   (LaTeX: \\frac{43586172882293}{182491093237588})"
+    },
+    {
+     "expr": "43586172882293/182491093237588",
+     "out": "rational: 43586172882293/182491093237588   (LaTeX: \\frac{43586172882293}{182491093237588})"
+    },
+    {
+     "expr": "43586172882293/182491093237588",
+     "out": "rational: 43586172882293/182491093237588   (LaTeX: \\frac{43586172882293}{182491093237588})"
+    },
+    {
+     "expr": "43586172882293/182491093237588",
+     "out": "rational: 43586172882293/182491093237588   (LaTeX: \\frac{43586172882293}{182491093237588})"
+    },
+    {
+     "expr": "43586172882293/182491093237588",
+     "out": "rational: 43586172882293/182491093237588   (LaTeX: \\frac{43586172882293}{182491093237588})"
+    }
+   ],
+   "usage": {
+    "prompt": 9781,
+    "completion": 502,
+    "cost": 0.00031812599999999996
+   }
+  },
+  {
+   "id": "fraction_sum-3",
+   "group": "fraction_sum",
+   "arm": "plain",
+   "answer": "28873871190341/243497421847553",
+   "final": "28873871190341/243497421847553",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 123,
+    "completion": 9807,
+    "cost": 0.00176895
+   }
+  },
+  {
+   "id": "fraction_sum-3",
+   "group": "fraction_sum",
+   "arm": "tool",
+   "answer": "28873871190341/243497421847553",
+   "final": "28873871190341/243497421847553",
+   "correct": true,
+   "finish": "stop",
+   "turns": 6,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "gcd(7213, 8737)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "gcd(7213, 2447)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "gcd(7213, 1579)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "gcd(8737, 2447)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "gcd(8737, 1579)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "gcd(2447, 1579)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "-242/7213 - 547/8737 + 324/2447 + 130/1579",
+     "out": "rational: 28873871190341/243497421847553   (LaTeX: \\frac{28873871190341}{243497421847553})"
+    },
+    {
+     "expr": "gcd(28873871190341, 243497421847553)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "7213 * 8737 * 2447 * 1579",
+     "out": "rational: 243497421847553"
+    },
+    {
+     "expr": "-242 * 8737 * 2447 * 1579 - 547 * 7213 * 2447 * 1579 + 324 * 7213 * 8737 * 1579 + 130 * 7213 * 8737 * 2447",
+     "out": "rational: 28873871190341"
+    }
+   ],
+   "usage": {
+    "prompt": 7296,
+    "completion": 770,
+    "cost": 0.000253512
+   }
+  },
+  {
+   "id": "fraction_sum-4",
+   "group": "fraction_sum",
+   "arm": "plain",
+   "answer": "15998962316003/33661659851820",
+   "final": "15998962316003/33661659851820",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 122,
+    "completion": 13720,
+    "cost": 0.00247326
+   }
+  },
+  {
+   "id": "fraction_sum-4",
+   "group": "fraction_sum",
+   "arm": "tool",
+   "answer": "15998962316003/33661659851820",
+   "final": "15998962316003/33661659851820",
+   "correct": true,
+   "finish": "stop",
+   "turns": 3,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "757/4509 + 314/6799 + 303/1820 + 743/7843",
+     "out": "rational: 15998962316003/33661659851820   (LaTeX: \\frac{15998962316003}{33661659851820})"
+    },
+    {
+     "expr": "gcd(15998962316003, 33661659851820)",
+     "out": "rational: 1"
+    }
+   ],
+   "usage": {
+    "prompt": 2446,
+    "completion": 165,
+    "cost": 0.00010308
+   }
+  },
+  {
+   "id": "fraction_sum-5",
+   "group": "fraction_sum",
+   "arm": "plain",
+   "answer": "-1478345098109/26158103482840",
+   "final": "-1478345098109/26158103482840",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 119,
+    "completion": 7987,
+    "cost": 0.00080584
+   }
+  },
+  {
+   "id": "fraction_sum-5",
+   "group": "fraction_sum",
+   "arm": "tool",
+   "answer": "-1478345098109/26158103482840",
+   "final": "-1478345098109/26158103482840",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "151/5014 - 162/4145 + 7/632 - 467/7966",
+     "out": "rational: -1478345098109/26158103482840   (LaTeX: -\\frac{1478345098109}{26158103482840})"
+    },
+    {
+     "expr": "gcd(1478345098109, 26158103482840)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "151/5014 - 162/4145 + 7/632 - 467/7966",
+     "out": "rational: -1478345098109/26158103482840   (LaTeX: -\\frac{1478345098109}{26158103482840})"
+    }
+   ],
+   "usage": {
+    "prompt": 4174,
+    "completion": 471,
+    "cost": 0.00034929000000000004
+   }
+  },
+  {
+   "id": "fraction_sum-6",
+   "group": "fraction_sum",
+   "arm": "plain",
+   "answer": "-1022814936887/7042736449800",
+   "final": "-9542636227/65707167700",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 123,
+    "completion": 1142,
+    "cost": 0.000207522
+   }
+  },
+  {
+   "id": "fraction_sum-6",
+   "group": "fraction_sum",
+   "arm": "tool",
+   "answer": "-1022814936887/7042736449800",
+   "final": "-1022814936887/7042736449800",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "factor(8600)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "factor(9179)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "factor(2070)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "factor(2155)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "-889/8600 + 751/9179 - 451/2070 + 203/2155",
+     "out": "rational: -1022814936887/7042736449800   (LaTeX: -\\frac{1022814936887}{7042736449800})"
+    },
+    {
+     "expr": "gcd(1022814936887, 7042736449800)",
+     "out": "rational: 1"
+    }
+   ],
+   "usage": {
+    "prompt": 5226,
+    "completion": 796,
+    "cost": 0.00025509
+   }
+  },
+  {
+   "id": "fraction_sum-7",
+   "group": "fraction_sum",
+   "arm": "plain",
+   "answer": "3368133919343/46183331346430",
+   "final": "3368133919343/46183331346430",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 120,
+    "completion": 13260,
+    "cost": 0.0023904
+   }
+  },
+  {
+   "id": "fraction_sum-7",
+   "group": "fraction_sum",
+   "arm": "tool",
+   "answer": "3368133919343/46183331346430",
+   "final": "3368133919343/46183331346430",
+   "correct": true,
+   "finish": "stop",
+   "turns": 7,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "factor(6217)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "factor(9010)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "factor(835)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "factor(4937)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "920/6217 - 401/9010 - 48/835 + 133/4937",
+     "out": "rational: 3368133919343/46183331346430   (LaTeX: \\frac{3368133919343}{46183331346430})"
+    },
+    {
+     "expr": "gcd(3368133919343, 46183331346430)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "920/6217 - 401/9010",
+     "out": "rational: 5796183/56015170   (LaTeX: \\frac{5796183}{56015170})"
+    },
+    {
+     "expr": "5796183/56015170 - 48/835",
+     "out": "rational: 430216929/9354533390   (LaTeX: \\frac{430216929}{9354533390})"
+    },
+    {
+     "expr": "430216929/9354533390 + 133/4937",
+     "out": "rational: 3368133919343/46183331346430   (LaTeX: \\frac{3368133919343}{46183331346430})"
+    }
+   ],
+   "usage": {
+    "prompt": 8327,
+    "completion": 556,
+    "cost": 0.000286478
+   }
+  },
+  {
+   "id": "fraction_sum-8",
+   "group": "fraction_sum",
+   "arm": "plain",
+   "answer": "97791587076545/135142539436207",
+   "final": "97791587076545/135142539436207",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 121,
+    "completion": 8837,
+    "cost": 0.00159429
+   }
+  },
+  {
+   "id": "fraction_sum-8",
+   "group": "fraction_sum",
+   "arm": "tool",
+   "answer": "97791587076545/135142539436207",
+   "final": "97791587076545/135142539436207",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "608/5167 + 454/4409 + 381/733 - 136/8093",
+     "out": "rational: 97791587076545/135142539436207   (LaTeX: \\frac{97791587076545}{135142539436207})"
+    },
+    {
+     "expr": "gcd(97791587076545, 135142539436207)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "608/5167 + 454/4409",
+     "out": "rational: 5026490/22781303   (LaTeX: \\frac{5026490}{22781303})"
+    },
+    {
+     "expr": "5026490/22781303 + 381/733",
+     "out": "rational: 12364093613/16698695099   (LaTeX: \\frac{12364093613}{16698695099})"
+    },
+    {
+     "expr": "12364093613/16698695099 - 136/8093",
+     "out": "rational: 97791587076545/135142539436207   (LaTeX: \\frac{97791587076545}{135142539436207})"
+    },
+    {
+     "expr": "5167 * 4409 * 733 * 8093",
+     "out": "rational: 135142539436207"
+    },
+    {
+     "expr": "97791587076545 / 135142539436207",
+     "out": "rational: 97791587076545/135142539436207   (LaTeX: \\frac{97791587076545}{135142539436207})"
+    }
+   ],
+   "usage": {
+    "prompt": 8472,
+    "completion": 486,
+    "cost": 0.000275976
+   }
+  },
+  {
+   "id": "power_difference-1",
+   "group": "power_difference",
+   "arm": "plain",
+   "answer": "2901942507207552784087",
+   "final": "2901942507208143274087",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 89,
+    "completion": 3889,
+    "cost": 0.00039424
+   }
+  },
+  {
+   "id": "power_difference-1",
+   "group": "power_difference",
+   "arm": "tool",
+   "answer": "2901942507207552784087",
+   "final": "2901942507207552784087",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "22^16 - 27^14",
+     "out": "rational: 2901942507207552784087"
+    }
+   ],
+   "usage": {
+    "prompt": 1394,
+    "completion": 64,
+    "cost": 5.334e-05
+   }
+  },
+  {
+   "id": "power_difference-2",
+   "group": "power_difference",
+   "arm": "plain",
+   "answer": "-496680534425080742",
+   "final": "-496680515108896742",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 89,
+    "completion": 1362,
+    "cost": 0.00024783
+   }
+  },
+  {
+   "id": "power_difference-2",
+   "group": "power_difference",
+   "arm": "tool",
+   "answer": "-496680534425080742",
+   "final": "-496680534425080742",
+   "correct": true,
+   "finish": "stop",
+   "turns": 3,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "21^12 - 23^13",
+     "out": "rational: -496680534425080742"
+    },
+    {
+     "expr": "23^13 - 21^12",
+     "out": "rational: 496680534425080742"
+    }
+   ],
+   "usage": {
+    "prompt": 2198,
+    "completion": 98,
+    "cost": 0.0001248
+   }
+  },
+  {
+   "id": "power_difference-3",
+   "group": "power_difference",
+   "arm": "plain",
+   "answer": "-10260611120772557773",
+   "final": "-10260611120772557773",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 89,
+    "completion": 1605,
+    "cost": 0.00029157
+   }
+  },
+  {
+   "id": "power_difference-3",
+   "group": "power_difference",
+   "arm": "tool",
+   "answer": "-10260611120772557773",
+   "final": "-10260611120772557773",
+   "correct": true,
+   "finish": "stop",
+   "turns": 3,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "16^11 - 29^13",
+     "out": "rational: -10260611120772557773"
+    },
+    {
+     "expr": "16^11",
+     "out": "rational: 17592186044416"
+    },
+    {
+     "expr": "29^13",
+     "out": "rational: 10260628712958602189"
+    }
+   ],
+   "usage": {
+    "prompt": 2261,
+    "completion": 531,
+    "cost": 0.00012885000000000001
+   }
+  },
+  {
+   "id": "power_difference-4",
+   "group": "power_difference",
+   "arm": "plain",
+   "answer": "-3243918140361114644",
+   "final": "-3243918140361114644",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 89,
+    "completion": 6858,
+    "cost": 0.00123711
+   }
+  },
+  {
+   "id": "power_difference-4",
+   "group": "power_difference",
+   "arm": "tool",
+   "answer": "-3243918140361114644",
+   "final": "-3243918140361114644",
+   "correct": true,
+   "finish": "stop",
+   "turns": 9,
+   "followup": true,
+   "tool_calls": [
+    {
+     "expr": "13^11 - 21^14",
+     "out": "rational: -3243918140361114644"
+    },
+    {
+     "expr": "13^11",
+     "out": "rational: 1792160394037"
+    },
+    {
+     "expr": "21^14",
+     "out": "rational: 3243919932521508681"
+    },
+    {
+     "expr": "1792160394037 - 3243919932521508681",
+     "out": "rational: -3243918140361114644"
+    },
+    {
+     "expr": "13^11 - 21^14",
+     "out": "rational: -3243918140361114644"
+    },
+    {
+     "expr": "1792160394037 - 3243919932521508681",
+     "out": "rational: -3243918140361114644"
+    },
+    {
+     "expr": "13^11 - 21^14",
+     "out": "rational: -3243918140361114644"
+    },
+    {
+     "expr": "1792160394037 - 3243919932521508681",
+     "out": "rational: -3243918140361114644"
+    }
+   ],
+   "usage": {
+    "prompt": 8070,
+    "completion": 416,
+    "cost": 0.00019429200000000002
+   }
+  },
+  {
+   "id": "power_difference-5",
+   "group": "power_difference",
+   "arm": "plain",
+   "answer": "756936579393284933680",
+   "final": "756936602176039431680",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 89,
+    "completion": 1284,
+    "cost": 0.00013374
+   }
+  },
+  {
+   "id": "power_difference-5",
+   "group": "power_difference",
+   "arm": "tool",
+   "answer": "756936579393284933680",
+   "final": "756936579393284933680",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "31^14 - 21^12",
+     "out": "rational: 756936579393284933680"
+    },
+    {
+     "expr": "31^14",
+     "out": "rational: 756943935220796320321"
+    },
+    {
+     "expr": "21^12",
+     "out": "rational: 7355827511386641"
+    },
+    {
+     "expr": "756943935220796320321 - 7355827511386641",
+     "out": "rational: 756936579393284933680"
+    }
+   ],
+   "usage": {
+    "prompt": 3231,
+    "completion": 189,
+    "cost": 7.911e-05
+   }
+  },
+  {
+   "id": "power_difference-6",
+   "group": "power_difference",
+   "arm": "plain",
+   "answer": "-13090693321601684226048",
+   "final": "-13090693321601684226048",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 89,
+    "completion": 13306,
+    "cost": 0.00239775
+   }
+  },
+  {
+   "id": "power_difference-6",
+   "group": "power_difference",
+   "arm": "tool",
+   "answer": "-13090693321601684226048",
+   "final": "-13090693321601684226048",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "28^12 - 38^14",
+     "out": "rational: -13090693321601684226048"
+    },
+    {
+     "expr": "28^12",
+     "out": "rational: 232218265089212416"
+    },
+    {
+     "expr": "38^14",
+     "out": "rational: 13090925539866773438464"
+    },
+    {
+     "expr": "232218265089212416 - 13090925539866773438464",
+     "out": "rational: -13090693321601684226048"
+    },
+    {
+     "expr": "-13090693321601684226048",
+     "out": "rational: -13090693321601684226048"
+    },
+    {
+     "expr": "28^12 - 38^14",
+     "out": "rational: -13090693321601684226048"
+    },
+    {
+     "expr": "232218265089212416 - 13090925539866773438464",
+     "out": "rational: -13090693321601684226048"
+    },
+    {
+     "expr": "-13090693321601684226048",
+     "out": "rational: -13090693321601684226048"
+    }
+   ],
+   "usage": {
+    "prompt": 7499,
+    "completion": 598,
+    "cost": 0.000247938
+   }
+  },
+  {
+   "id": "power_difference-7",
+   "group": "power_difference",
+   "arm": "plain",
+   "answer": "-3379015708056640625",
+   "final": "-3379015708056640625",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 89,
+    "completion": 2047,
+    "cost": 0.00037113
+   }
+  },
+  {
+   "id": "power_difference-7",
+   "group": "power_difference",
+   "arm": "tool",
+   "answer": "-3379015708056640625",
+   "final": "-3379015708056640625",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "20^11 - 35^12",
+     "out": "rational: -3379015708056640625"
+    }
+   ],
+   "usage": {
+    "prompt": 1396,
+    "completion": 261,
+    "cost": 7.158e-05
+   }
+  },
+  {
+   "id": "power_difference-8",
+   "group": "power_difference",
+   "arm": "plain",
+   "answer": "-4687839231807890079",
+   "final": "-4687839231807880079",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 89,
+    "completion": 1449,
+    "cost": 0.000261762
+   }
+  },
+  {
+   "id": "power_difference-8",
+   "group": "power_difference",
+   "arm": "tool",
+   "answer": "-4687839231807890079",
+   "final": "-4687839231807890079",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "33^11 - 36^12",
+     "out": "rational: -4687839231807890079"
+    },
+    {
+     "expr": "33^11",
+     "out": "rational: 50542106513726817"
+    },
+    {
+     "expr": "36^12",
+     "out": "rational: 4738381338321616896"
+    },
+    {
+     "expr": "50542106513726817 - 4738381338321616896",
+     "out": "rational: -4687839231807890079"
+    },
+    {
+     "expr": "-4687839231807890079",
+     "out": "rational: -4687839231807890079"
+    }
+   ],
+   "usage": {
+    "prompt": 4260,
+    "completion": 232,
+    "cost": 0.00010044
+   }
+  },
+  {
+   "id": "linear_system-1",
+   "group": "linear_system",
+   "arm": "plain",
+   "answer": "725207/596567",
+   "final": "725697/596567",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 149,
+    "completion": 3225,
+    "cost": 0.00058497
+   }
+  },
+  {
+   "id": "linear_system-1",
+   "group": "linear_system",
+   "arm": "tool",
+   "answer": "725207/596567",
+   "final": "725207/596567",
+   "correct": true,
+   "finish": "stop",
+   "turns": 9,
+   "followup": true,
+   "tool_calls": [
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[67, 27, 49], [-25, -86, -91], [-85, -73, 18]]), [-741, -959, -681])\nx + y + z",
+     "out": "rational: 725207/596567   (LaTeX: \\frac{725207}{596567})"
+    },
+    {
+     "expr": "gcd(725207, 596567)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[67, 27, 49], [-25, -86, -91], [-85, -73, 18]]), [-741, -959, -681])\nx",
+     "out": "rational: -8769431/596567   (LaTeX: -\\frac{8769431}{596567})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[67, 27, 49], [-25, -86, -91], [-85, -73, 18]]), [-741, -959, -681])\ny",
+     "out": "rational: 14533706/596567   (LaTeX: \\frac{14533706}{596567})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[67, 27, 49], [-25, -86, -91], [-85, -73, 18]]), [-741, -959, -681])\nz",
+     "out": "rational: -5039068/596567   (LaTeX: -\\frac{5039068}{596567})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[67, 27, 49], [-25, -86, -91], [-85, -73, 18]]), [-741, -959, -681])\n67*x + 27*y + 49*z",
+     "out": "rational: -741"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[67, 27, 49], [-25, -86, -91], [-85, -73, 18]]), [-741, -959, -681])\n-25*x - 86*y - 91*z",
+     "out": "rational: -959"
+    }
+   ],
+   "usage": {
+    "prompt": 10697,
+    "completion": 1009,
+    "cost": 0.000383298
+   }
+  },
+  {
+   "id": "linear_system-2",
+   "group": "linear_system",
+   "arm": "plain",
+   "answer": "11465194/475003",
+   "final": "11465194/475003",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 149,
+    "completion": 8309,
+    "cost": 0.00150009
+   }
+  },
+  {
+   "id": "linear_system-2",
+   "group": "linear_system",
+   "arm": "tool",
+   "answer": "11465194/475003",
+   "final": "11465194/475003",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[28, 28, -93], [97, -45, 47], [58, -88, -52]]), [420, 823, -285])\nx + y + z",
+     "out": "rational: 11465194/475003   (LaTeX: \\frac{11465194}{475003})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[28, 28, -93], [97, -45, 47], [58, -88, -52]]), [420, 823, -285])\nx",
+     "out": "rational: 11471305/950006   (LaTeX: \\frac{11471305}{950006})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[28, 28, -93], [97, -45, 47], [58, -88, -52]]), [420, 823, -285])\ny",
+     "out": "rational: 9450419/950006   (LaTeX: \\frac{9450419}{950006})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[28, 28, -93], [97, -45, 47], [58, -88, -52]]), [420, 823, -285])\nz",
+     "out": "rational: 1004332/475003   (LaTeX: \\frac{1004332}{475003})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[28, 28, -93], [97, -45, 47], [58, -88, -52]]), [420, 823, -285])\n28*x + 28*y - 93*z",
+     "out": "rational: 420"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[28, 28, -93], [97, -45, 47], [58, -88, -52]]), [420, 823, -285])\n97*x - 45*y + 47*z",
+     "out": "rational: 823"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[28, 28, -93], [97, -45, 47], [58, -88, -52]]), [420, 823, -285])\n58*x - 88*y - 52*z",
+     "out": "rational: -285"
+    }
+   ],
+   "usage": {
+    "prompt": 9421,
+    "completion": 914,
+    "cost": 0.00030891
+   }
+  },
+  {
+   "id": "linear_system-3",
+   "group": "linear_system",
+   "arm": "plain",
+   "answer": "61883/2788",
+   "final": "1165349/52744",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 149,
+    "completion": 2009,
+    "cost": 0.00036609
+   }
+  },
+  {
+   "id": "linear_system-3",
+   "group": "linear_system",
+   "arm": "tool",
+   "answer": "61883/2788",
+   "final": "61883/2788",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[-16, -37, 51], [-65, -67, -21], [-84, -70, -14]]), [358, -722, -350])\nx + y + z",
+     "out": "rational: 61883/2788   (LaTeX: \\frac{61883}{2788})"
+    },
+    {
+     "expr": "gcd(61883, 2788)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[-16, -37, 51], [-65, -67, -21], [-84, -70, -14]]), [358, -722, -350])\n[x, y, z]",
+     "out": "list: -46185/2788, 119371/5576, 96765/5576"
+    },
+    {
+     "expr": "let x = -46185/2788\nlet y = 119371/5576\nlet z = 96765/5576\n[-16*x - 37*y + 51*z, -65*x - 67*y - 21*z, -84*x - 70*y - 14*z]",
+     "out": "list: 358, -722, -350"
+    }
+   ],
+   "usage": {
+    "prompt": 7247,
+    "completion": 1038,
+    "cost": 0.000297114
+   }
+  },
+  {
+   "id": "linear_system-4",
+   "group": "linear_system",
+   "arm": "plain",
+   "answer": "12142777/1611829",
+   "final": "136637571/27401093",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 149,
+    "completion": 2126,
+    "cost": 0.00038715
+   }
+  },
+  {
+   "id": "linear_system-4",
+   "group": "linear_system",
+   "arm": "tool",
+   "answer": "12142777/1611829",
+   "final": "12142777/1611829",
+   "correct": true,
+   "finish": "stop",
+   "turns": 7,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[58, 78, -81], [-71, 68, 26], [-82, -13, -99]]), [482, -267, -482])\nx + y + z",
+     "out": "rational: 12142777/1611829   (LaTeX: \\frac{12142777}{1611829})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[58, 78, -81], [-71, 68, 26], [-82, -13, -99]]), [482, -267, -482])\n[x, y, z]",
+     "out": "list: 9057185/1611829, 3154200/1611829, -68608/1611829"
+    },
+    {
+     "expr": "gcd(12142777, 1611829)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[58, 78, -81], [-71, 68, 26], [-82, -13, -99]]), [482, -267, -482])\n58*x + 78*y - 81*z",
+     "out": "rational: 482"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[58, 78, -81], [-71, 68, 26], [-82, -13, -99]]), [482, -267, -482])\n-71*x + 68*y + 26*z",
+     "out": "rational: -267"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[58, 78, -81], [-71, 68, 26], [-82, -13, -99]]), [482, -267, -482])\n-82*x - 13*y - 99*z",
+     "out": "rational: -482"
+    }
+   ],
+   "usage": {
+    "prompt": 11410,
+    "completion": 1286,
+    "cost": 0.000414804
+   }
+  },
+  {
+   "id": "linear_system-5",
+   "group": "linear_system",
+   "arm": "plain",
+   "answer": "-331588/72253",
+   "final": "-331588/72253",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 149,
+    "completion": 8002,
+    "cost": 0.00144483
+   }
+  },
+  {
+   "id": "linear_system-5",
+   "group": "linear_system",
+   "arm": "tool",
+   "answer": "-331588/72253",
+   "final": "-331588/72253",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[71, -81, 99], [91, -53, -49], [66, 56, -42]]), [-749, -543, -149])\nx + y + z",
+     "out": "rational: -331588/72253   (LaTeX: -\\frac{331588}{72253})"
+    },
+    {
+     "expr": "gcd(331588, 72253)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[71, -81, 99], [91, -53, -49], [66, 56, -42]]), [-749, -543, -149])\n[71*x - 81*y + 99*z, 91*x - 53*y - 49*z, 66*x + 56*y - 42*z]",
+     "out": "list: -749, -543, -149"
+    }
+   ],
+   "usage": {
+    "prompt": 3919,
+    "completion": 456,
+    "cost": 0.00019965
+   }
+  },
+  {
+   "id": "linear_system-6",
+   "group": "linear_system",
+   "arm": "plain",
+   "answer": "-8144624/389745",
+   "final": "-8144624/389745",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 149,
+    "completion": 15357,
+    "cost": 0.00276873
+   }
+  },
+  {
+   "id": "linear_system-6",
+   "group": "linear_system",
+   "arm": "tool",
+   "answer": "-8144624/389745",
+   "final": "-8144624/389745",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[36, 35, -65], [71, -69, 33], [-81, -75, -15]]), [877, -192, 602])\nx + y + z",
+     "out": "rational: -8144624/389745   (LaTeX: -\\frac{8144624}{389745})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[36, 35, -65], [71, -69, 33], [-81, -75, -15]]), [877, -192, 602])\n[x, y, z]",
+     "out": "list: 409/8661, -1894531/389745, -6268498/389745"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[36, 35, -65], [71, -69, 33], [-81, -75, -15]]), [877, -192, 602])\n[36*x + 35*y - 65*z, 71*x - 69*y + 33*z, -81*x - 75*y - 15*z]",
+     "out": "list: 877, -192, 602"
+    },
+    {
+     "expr": "gcd(8144624, 389745)",
+     "out": "rational: 1"
+    }
+   ],
+   "usage": {
+    "prompt": 5481,
+    "completion": 623,
+    "cost": 0.000241914
+   }
+  },
+  {
+   "id": "linear_system-7",
+   "group": "linear_system",
+   "arm": "plain",
+   "answer": "5130681/89848",
+   "final": "5130681/89848",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 149,
+    "completion": 14541,
+    "cost": 0.00262185
+   }
+  },
+  {
+   "id": "linear_system-7",
+   "group": "linear_system",
+   "arm": "tool",
+   "answer": "5130681/89848",
+   "final": "5130681/89848",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[-68, 11, -87], [-56, 91, -73], [18, 67, 38]]), [-742, 415, -889])\nx + y + z",
+     "out": "rational: 5130681/89848   (LaTeX: \\frac{5130681}{89848})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[-68, 11, -87], [-56, 91, -73], [18, 67, 38]]), [-742, 415, -889])\nx",
+     "out": "rational: 15111809/89848   (LaTeX: \\frac{15111809}{89848})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[-68, 11, -87], [-56, 91, -73], [18, 67, 38]]), [-742, 415, -889])\ny",
+     "out": "rational: 472335/44924   (LaTeX: \\frac{472335}{44924})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[-68, 11, -87], [-56, 91, -73], [18, 67, 38]]), [-742, 415, -889])\nz",
+     "out": "rational: -5462899/44924   (LaTeX: -\\frac{5462899}{44924})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[-68, 11, -87], [-56, 91, -73], [18, 67, 38]]), [-742, 415, -889])\n-68*x + 11*y - 87*z",
+     "out": "rational: -742"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[-68, 11, -87], [-56, 91, -73], [18, 67, 38]]), [-742, 415, -889])\n-56*x + 91*y - 73*z",
+     "out": "rational: 415"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[-68, 11, -87], [-56, 91, -73], [18, 67, 38]]), [-742, 415, -889])\n18*x + 67*y + 38*z",
+     "out": "rational: -889"
+    }
+   ],
+   "usage": {
+    "prompt": 9952,
+    "completion": 1000,
+    "cost": 0.000342048
+   }
+  },
+  {
+   "id": "linear_system-8",
+   "group": "linear_system",
+   "arm": "plain",
+   "answer": "-234121/10531",
+   "final": "-234121/10531",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 149,
+    "completion": 7586,
+    "cost": 0.00136995
+   }
+  },
+  {
+   "id": "linear_system-8",
+   "group": "linear_system",
+   "arm": "tool",
+   "answer": "-234121/10531",
+   "final": "-234121/10531",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[52, 83, -28], [-51, -62, -68], [67, 78, 75]]), [-450, -384, -223])\nx + y + z",
+     "out": "rational: -234121/10531   (LaTeX: -\\frac{234121}{10531})"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[52, 83, -28], [-51, -62, -68], [67, 78, 75]]), [-450, -384, -223])\n[x, y, z]",
+     "out": "list: -1526832/10531, 2996006/31593, 882127/31593"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[52, 83, -28], [-51, -62, -68], [67, 78, 75]]), [-450, -384, -223])\n[52*x + 83*y - 28*z, -51*x - 62*y - 68*z, 67*x + 78*y + 75*z]",
+     "out": "list: -450, -384, -223"
+    },
+    {
+     "expr": "let (x, y, z) = solve_linear(Matrix([[52, 83, -28], [-51, -62, -68], [67, 78, 75]]), [-450, -384, -223])\nx + y + z",
+     "out": "rational: -234121/10531   (LaTeX: -\\frac{234121}{10531})"
+    }
+   ],
+   "usage": {
+    "prompt": 5233,
+    "completion": 963,
+    "cost": 0.000295674
+   }
+  },
+  {
+   "id": "compound_interest-1",
+   "group": "compound_interest",
+   "arm": "plain",
+   "answer": "32171/4",
+   "final": "7994.51",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 111,
+    "completion": 480,
+    "cost": 8.8002e-05
+   }
+  },
+  {
+   "id": "compound_interest-1",
+   "group": "compound_interest",
+   "arm": "tool",
+   "answer": "32171/4",
+   "final": "$8042.75",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "round(3759 * (1 + 0.0322)^24, 2)",
+     "out": "rational: 32171/4   (LaTeX: \\frac{32171}{4})"
+    },
+    {
+     "expr": "3759 * (1.0322)^24",
+     "out": "rational: 479385554778265984903672545475227649518303885602371070297408716433644543623799725671932084719/59604644775390625000000000000000000000000000000000000000000000000000000000000000000000000   (LaTeX: \\frac{479385554778265984903672545475227649518303885602371070297408716433644543623799725671932084"
+    },
+    {
+     "expr": "round(3759 * (1.0322)^24 * 100, 0) / 100",
+     "out": "rational: 32171/4   (LaTeX: \\frac{32171}{4})"
+    },
+    {
+     "expr": "round(3759 * (1.0322)^24, 2)",
+     "out": "rational: 32171/4   (LaTeX: \\frac{32171}{4})"
+    },
+    {
+     "expr": "32171/4",
+     "out": "rational: 32171/4   (LaTeX: \\frac{32171}{4})"
+    },
+    {
+     "expr": "32171 / 4",
+     "out": "rational: 32171/4   (LaTeX: \\frac{32171}{4})"
+    },
+    {
+     "expr": "let val = 3759 * (1.0322)^24\nround(val, 2)",
+     "out": "rational: 32171/4   (LaTeX: \\frac{32171}{4})"
+    }
+   ],
+   "usage": {
+    "prompt": 9902,
+    "completion": 737,
+    "cost": 0.000284568
+   }
+  },
+  {
+   "id": "compound_interest-2",
+   "group": "compound_interest",
+   "arm": "plain",
+   "answer": "11793437/100",
+   "final": "118775.75",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 112,
+    "completion": 477,
+    "cost": 8.922e-05
+   }
+  },
+  {
+   "id": "compound_interest-2",
+   "group": "compound_interest",
+   "arm": "tool",
+   "answer": "11793437/100",
+   "final": "$117934.37",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "11601 * (1 + 972/10000)^25",
+     "out": "rational: 1047467644730194685675279622339507415061828361753572960318986054669680331717644744542056743/8881784197001252323389053344726562500000000000000000000000000000000000000000000000000   (LaTeX: \\frac{1047467644730194685675279622339507415061828361753572960318986054669680331717644744542056743}{888"
+    },
+    {
+     "expr": "round(11601 * (1 + 972/10000)^25, 2)",
+     "out": "rational: 11793437/100   (LaTeX: \\frac{11793437}{100})"
+    },
+    {
+     "expr": "round(11601 * (1 + 972/10000)^25, 2) * 100",
+     "out": "rational: 11793437"
+    },
+    {
+     "expr": "11601 * (1 + 972/10000)^25",
+     "out": "rational: 1047467644730194685675279622339507415061828361753572960318986054669680331717644744542056743/8881784197001252323389053344726562500000000000000000000000000000000000000000000000000   (LaTeX: \\frac{1047467644730194685675279622339507415061828361753572960318986054669680331717644744542056743}{888"
+    },
+    {
+     "expr": "round(11601 * (1 + 972/10000)^25, 2)",
+     "out": "rational: 11793437/100   (LaTeX: \\frac{11793437}{100})"
+    },
+    {
+     "expr": "round(11601 * (1 + 972/10000)^25, 2) * 100",
+     "out": "rational: 11793437"
+    },
+    {
+     "expr": "round(11601 * (1 + 972/10000)^25, 2)",
+     "out": "rational: 11793437/100   (LaTeX: \\frac{11793437}{100})"
+    }
+   ],
+   "usage": {
+    "prompt": 11252,
+    "completion": 554,
+    "cost": 0.000274848
+   }
+  },
+  {
+   "id": "compound_interest-3",
+   "group": "compound_interest",
+   "arm": "plain",
+   "answer": "7732558/25",
+   "final": "309887.92",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 112,
+    "completion": 435,
+    "cost": 7.9932e-05
+   }
+  },
+  {
+   "id": "compound_interest-3",
+   "group": "compound_interest",
+   "arm": "tool",
+   "answer": "7732558/25",
+   "final": "$309302.32",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "round(54170 * (1 + 0.0865)^21, 2)",
+     "out": "rational: 7732558/25   (LaTeX: \\frac{7732558}{25})"
+    },
+    {
+     "expr": "54170 * (1 + 0.0865)^21",
+     "out": "rational: 64865398171694166344646243847244399772335641161350515480421398873191600341/209715200000000000000000000000000000000000000000000000000000000000000   (LaTeX: \\frac{64865398171694166344646243847244399772335641161350515480421398873191600341}{20971520000000000000000000000000000000000000000000000"
+    },
+    {
+     "expr": "round(54170 * (1.0865)^21, 2)",
+     "out": "rational: 7732558/25   (LaTeX: \\frac{7732558}{25})"
+    },
+    {
+     "expr": "54170 * (1.0865)^21",
+     "out": "rational: 64865398171694166344646243847244399772335641161350515480421398873191600341/209715200000000000000000000000000000000000000000000000000000000000000   (LaTeX: \\frac{64865398171694166344646243847244399772335641161350515480421398873191600341}{20971520000000000000000000000000000000000000000000000"
+    },
+    {
+     "expr": "round(54170 * (1 + 865/10000)^21, 2)",
+     "out": "rational: 7732558/25   (LaTeX: \\frac{7732558}{25})"
+    },
+    {
+     "expr": "54170 * (1 + 865/10000)^21",
+     "out": "rational: 64865398171694166344646243847244399772335641161350515480421398873191600341/209715200000000000000000000000000000000000000000000000000000000000000   (LaTeX: \\frac{64865398171694166344646243847244399772335641161350515480421398873191600341}{20971520000000000000000000000000000000000000000000000"
+    },
+    {
+     "expr": "round(54170 * (1 + 865/10000)^21, 2)",
+     "out": "rational: 7732558/25   (LaTeX: \\frac{7732558}{25})"
+    }
+   ],
+   "usage": {
+    "prompt": 10772,
+    "completion": 491,
+    "cost": 0.000261204
+   }
+  },
+  {
+   "id": "compound_interest-4",
+   "group": "compound_interest",
+   "arm": "plain",
+   "answer": "1987169/20",
+   "final": "99096.73",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 112,
+    "completion": 414,
+    "cost": 7.6152e-05
+   }
+  },
+  {
+   "id": "compound_interest-4",
+   "group": "compound_interest",
+   "arm": "tool",
+   "answer": "1987169/20",
+   "final": "$99358.45",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "round(36930 * (1 + 0.0421)^24, 2)",
+     "out": "rational: 1987169/20   (LaTeX: \\frac{1987169}{20})"
+    },
+    {
+     "expr": "36930 * (1 + 0.0421)^24",
+     "out": "rational: 9935845030103873644370393479226505840121511113968517079448058930275041130447136973866018570948920333/100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000   (LaTeX: \\frac{9935845030103873644370393479226505840121511113968517079448058930275041130447"
+    },
+    {
+     "expr": "round(36930 * (1 + 0.0421)^24 * 100, 0) / 100",
+     "out": "rational: 1987169/20   (LaTeX: \\frac{1987169}{20})"
+    },
+    {
+     "expr": "round(36930 * (1 + 0.0421)^24, 2)",
+     "out": "rational: 1987169/20   (LaTeX: \\frac{1987169}{20})"
+    },
+    {
+     "expr": "round(36930 * (1 + 0.0421)^24 * 100) / 100",
+     "out": "rational: 1987169/20   (LaTeX: \\frac{1987169}{20})"
+    },
+    {
+     "expr": "round(36930 * (1 + 0.0421)^24, 2)",
+     "out": "rational: 1987169/20   (LaTeX: \\frac{1987169}{20})"
+    },
+    {
+     "expr": "round(36930 * (1 + 0.0421)^24, 2)",
+     "out": "rational: 1987169/20   (LaTeX: \\frac{1987169}{20})"
+    }
+   ],
+   "usage": {
+    "prompt": 9911,
+    "completion": 584,
+    "cost": 0.000260754
+   }
+  },
+  {
+   "id": "compound_interest-5",
+   "group": "compound_interest",
+   "arm": "plain",
+   "answer": "534427/10",
+   "final": "53501.08",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 112,
+    "completion": 417,
+    "cost": 7.842e-05
+   }
+  },
+  {
+   "id": "compound_interest-5",
+   "group": "compound_interest",
+   "arm": "tool",
+   "answer": "534427/10",
+   "final": "$53442.70",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "round(29385 * (1 + 0.0224)^27, 2)",
+     "out": "rational: 534427/10   (LaTeX: \\frac{534427}{10})"
+    },
+    {
+     "expr": "29385 * (1 + 0.0224)^27",
+     "out": "rational: 32936607240138845977592781999712638514752684569143475333986233166452228678009483/616297582203915472977912941627176741932192527428924222476780414581298828125   (LaTeX: \\frac{32936607240138845977592781999712638514752684569143475333986233166452228678009483}{61629758220391547297791294162717674"
+    },
+    {
+     "expr": "round(29385 * (1 + 0.0224)^27, 2)",
+     "out": "rational: 534427/10   (LaTeX: \\frac{534427}{10})"
+    },
+    {
+     "expr": "round(29385 * (1 + 0.0224)^27, 2) - 53442.7",
+     "out": "rational: 0"
+    },
+    {
+     "expr": "round(29385 * (1 + 0.0224)^27, 2)",
+     "out": "rational: 534427/10   (LaTeX: \\frac{534427}{10})"
+    },
+    {
+     "expr": "round(29385 * (1 + 0.0224)^27, 2) - 53442.7",
+     "out": "rational: 0"
+    },
+    {
+     "expr": "round(29385 * (1 + 0.0224)^27, 2) - 53442.70",
+     "out": "rational: 0"
+    }
+   ],
+   "usage": {
+    "prompt": 9156,
+    "completion": 526,
+    "cost": 0.00026539200000000004
+   }
+  },
+  {
+   "id": "compound_interest-6",
+   "group": "compound_interest",
+   "arm": "plain",
+   "answer": "3360847/100",
+   "final": "33594.29",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 112,
+    "completion": 442,
+    "cost": 5.092e-05
+   }
+  },
+  {
+   "id": "compound_interest-6",
+   "group": "compound_interest",
+   "arm": "tool",
+   "answer": "3360847/100",
+   "final": "$33608.47",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "round(19233 * (1 + 0.0355)^16, 2)",
+     "out": "rational: 3360847/100   (LaTeX: \\frac{3360847}{100})"
+    },
+    {
+     "expr": "19233 * (1 + 0.0355)^16",
+     "out": "rational: 2202564392121009517243379327820388968414755234058798860193/65536000000000000000000000000000000000000000000000000   (LaTeX: \\frac{2202564392121009517243379327820388968414755234058798860193}{65536000000000000000000000000000000000000000000000000})"
+    },
+    {
+     "expr": "round(19233 * (1 + 0.0355)^16, 2)",
+     "out": "rational: 3360847/100   (LaTeX: \\frac{3360847}{100})"
+    },
+    {
+     "expr": "19233 * (1.0355)^16",
+     "out": "rational: 2202564392121009517243379327820388968414755234058798860193/65536000000000000000000000000000000000000000000000000   (LaTeX: \\frac{2202564392121009517243379327820388968414755234058798860193}{65536000000000000000000000000000000000000000000000000})"
+    },
+    {
+     "expr": "round(19233 * (1 + 0.0355)^16, 2)",
+     "out": "rational: 3360847/100   (LaTeX: \\frac{3360847}{100})"
+    },
+    {
+     "expr": "19233 * (1 + 0.0355)^16 - 3360847/100",
+     "out": "rational: -297798990482756620672179611031585244765941201139807/65536000000000000000000000000000000000000000000000000   (LaTeX: -\\frac{297798990482756620672179611031585244765941201139807}{65536000000000000000000000000000000000000000000000000})"
+    },
+    {
+     "expr": "round(19233 * (1 + 0.0355)^16, 2)",
+     "out": "rational: 3360847/100   (LaTeX: \\frac{3360847}{100})"
+    }
+   ],
+   "usage": {
+    "prompt": 9998,
+    "completion": 500,
+    "cost": 0.00032062800000000005
+   }
+  },
+  {
+   "id": "compound_interest-7",
+   "group": "compound_interest",
+   "arm": "plain",
+   "answer": "35887539/100",
+   "final": "360285.13",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 112,
+    "completion": 397,
+    "cost": 4.642e-05
+   }
+  },
+  {
+   "id": "compound_interest-7",
+   "group": "compound_interest",
+   "arm": "tool",
+   "answer": "35887539/100",
+   "final": "358875.39",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "round(75136 * (1 + 0.0554)^29, 2)",
+     "out": "rational: 35887539/100   (LaTeX: \\frac{35887539}{100})"
+    },
+    {
+     "expr": "75136 * (1.0554)^29",
+     "out": "rational: 522232423866968025314834884180073485676160076602388392735119108177228316268834183601631182196251449722031043919/1455191522836685180664062500000000000000000000000000000000000000000000000000000000000000000000000000000000   (LaTeX: \\frac{5222324238669680253148348841800734856761600766023883927"
+    },
+    {
+     "expr": "round(75136 * (1.0554)^29, 2)",
+     "out": "rational: 35887539/100   (LaTeX: \\frac{35887539}{100})"
+    }
+   ],
+   "usage": {
+    "prompt": 4323,
+    "completion": 236,
+    "cost": 0.00013751399999999998
+   }
+  },
+  {
+   "id": "compound_interest-8",
+   "group": "compound_interest",
+   "arm": "plain",
+   "answer": "12494251/100",
+   "final": "124943.74",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 112,
+    "completion": 443,
+    "cost": 8.31e-05
+   }
+  },
+  {
+   "id": "compound_interest-8",
+   "group": "compound_interest",
+   "arm": "tool",
+   "answer": "12494251/100",
+   "final": "$124942.51",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "round(63152 * (1 + 0.0315)^22, 2)",
+     "out": "rational: 12494251/100   (LaTeX: \\frac{12494251}{100})"
+    }
+   ],
+   "usage": {
+    "prompt": 1469,
+    "completion": 64,
+    "cost": 3.8310000000000004e-05
+   }
+  },
+  {
+   "id": "definite_integral-1",
+   "group": "definite_integral",
+   "arm": "plain",
+   "answer": "1506868979/8000000",
+   "final": "1506868979/8000000",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 120,
+    "completion": 2629,
+    "cost": 0.00047682
+   }
+  },
+  {
+   "id": "definite_integral-1",
+   "group": "definite_integral",
+   "arm": "tool",
+   "answer": "1506868979/8000000",
+   "final": "1506868979/8000000",
+   "correct": true,
+   "finish": "stop",
+   "turns": 3,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "P(\"19x^4 + 25x^3 - 5x + 11\").integral(-9/4, 8/5)",
+     "out": "rational: 1506868979/8000000   (LaTeX: \\frac{1506868979}{8000000})"
+    },
+    {
+     "expr": "gcd(1506868979, 8000000)",
+     "out": "rational: 1"
+    }
+   ],
+   "usage": {
+    "prompt": 2624,
+    "completion": 357,
+    "cost": 0.00014298000000000002
+   }
+  },
+  {
+   "id": "definite_integral-2",
+   "group": "definite_integral",
+   "arm": "plain",
+   "answer": "3373942/84035",
+   "final": "3373942/84035",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 119,
+    "completion": 2018,
+    "cost": 0.00073362
+   }
+  },
+  {
+   "id": "definite_integral-2",
+   "group": "definite_integral",
+   "arm": "tool",
+   "answer": "3373942/84035",
+   "final": "3373942/84035",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "P(\"-4x^4 + 3x^3 + 28x + 3\").integral(-4/7, 18/7)",
+     "out": "rational: 3373942/84035   (LaTeX: \\frac{3373942}{84035})"
+    },
+    {
+     "expr": "gcd(3373942, 84035)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "(-4/5)*(18/7)^5 + (3/4)*(18/7)^4 + 14*(18/7)^2 + 3*(18/7) - ((-4/5)*(-4/7)^5 + (3/4)*(-4/7)^4 + 14*(-4/7)^2 + 3*(-4/7))",
+     "out": "rational: 3373942/84035   (LaTeX: \\frac{3373942}{84035})"
+    }
+   ],
+   "usage": {
+    "prompt": 3761,
+    "completion": 372,
+    "cost": 0.00012103800000000002
+   }
+  },
+  {
+   "id": "definite_integral-3",
+   "group": "definite_integral",
+   "arm": "plain",
+   "answer": "-1017089/1728",
+   "final": "-1017089/1728",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 120,
+    "completion": 1737,
+    "cost": 0.00031626
+   }
+  },
+  {
+   "id": "definite_integral-3",
+   "group": "definite_integral",
+   "arm": "tool",
+   "answer": "-1017089/1728",
+   "final": "-1017089/1728",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "P(\"-15x^4 - 19x^3 + 20x - 4\").integral(-1/2, 8/3)",
+     "out": "rational: -1017089/1728   (LaTeX: -\\frac{1017089}{1728})"
+    },
+    {
+     "expr": "P(\"-15x^4 - 19x^3 + 20x - 4\").integral(0, 8/3) - P(\"-15x^4 - 19x^3 + 20x - 4\").integral(0, -1/2)",
+     "out": "rational: -1017089/1728   (LaTeX: -\\frac{1017089}{1728})"
+    },
+    {
+     "expr": "(-3*(8/3)^5 - (19/4)*(8/3)^4 + 10*(8/3)^2 - 4*(8/3)) - (-3*(-1/2)^5 - (19/4)*(-1/2)^4 + 10*(-1/2)^2 - 4*(-1/2))",
+     "out": "rational: -1017089/1728   (LaTeX: -\\frac{1017089}{1728})"
+    },
+    {
+     "expr": "gcd(1017089, 1728)",
+     "out": "rational: 1"
+    }
+   ],
+   "usage": {
+    "prompt": 4942,
+    "completion": 545,
+    "cost": 0.00024636
+   }
+  },
+  {
+   "id": "definite_integral-4",
+   "group": "definite_integral",
+   "arm": "plain",
+   "answer": "-1769908/295245",
+   "final": "-1765798/295245",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 121,
+    "completion": 1024,
+    "cost": 0.000186222
+   }
+  },
+  {
+   "id": "definite_integral-4",
+   "group": "definite_integral",
+   "arm": "tool",
+   "answer": "-1769908/295245",
+   "final": "-1769908/295245",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "P(\"-16x^4 - 16x^3 - 4x + 13\").integral(-5/3, 13/9)",
+     "out": "rational: -1769908/295245   (LaTeX: -\\frac{1769908}{295245})"
+    }
+   ],
+   "usage": {
+    "prompt": 1497,
+    "completion": 1439,
+    "cost": 0.00030393
+   }
+  },
+  {
+   "id": "definite_integral-5",
+   "group": "definite_integral",
+   "arm": "plain",
+   "answer": "662685/1024",
+   "final": "662685/1024",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 121,
+    "completion": 1849,
+    "cost": 0.00033645
+   }
+  },
+  {
+   "id": "definite_integral-5",
+   "group": "definite_integral",
+   "arm": "tool",
+   "answer": "662685/1024",
+   "final": "662685/1024",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let F = P(\"29/5*x^5 + 7*x^4 + 11*x^2 + 25*x\")\nlet upper = F.at(9/4)\nlet lower = F.at(-3/2)\nupper - lower",
+     "out": "refused: static check error: let F = ...: F already means something in a check. Give the value a name of its own"
+    },
+    {
+     "expr": "let Fpoly = P(\"29/5*x^5 + 7*x^4 + 11*x^2 + 25*x\")\nlet upper = Fpoly.at(9/4)\nlet lower = Fpoly.at(-3/2)\nupper - lower",
+     "out": "rational: 662685/1024   (LaTeX: \\frac{662685}{1024})"
+    },
+    {
+     "expr": "gcd(662685, 1024)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "P(\"29*x^4 + 28*x^3 + 22*x + 25\").integral(-3/2, 9/4)",
+     "out": "rational: 662685/1024   (LaTeX: \\frac{662685}{1024})"
+    }
+   ],
+   "usage": {
+    "prompt": 5868,
+    "completion": 796,
+    "cost": 0.00022946399999999997
+   }
+  },
+  {
+   "id": "definite_integral-6",
+   "group": "definite_integral",
+   "arm": "plain",
+   "answer": "-5597/108",
+   "final": "-5597/108",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 120,
+    "completion": 1867,
+    "cost": 0.00033966
+   }
+  },
+  {
+   "id": "definite_integral-6",
+   "group": "definite_integral",
+   "arm": "tool",
+   "answer": "-5597/108",
+   "final": "-5597/108",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "P(\"10x^4 + 7x^3 + 24x - 22\").integral(-5/3, 4/3)",
+     "out": "rational: -5597/108   (LaTeX: -\\frac{5597}{108})"
+    },
+    {
+     "expr": "let F = P(\"2x^5 + (7/4)x^4 + 12x^2 - 22x\")\nlet upper = F.at(4/3)\nlet lower = F.at(-5/3)\nupper - lower",
+     "out": "refused: static check error: let F = ...: F already means something in a check. Give the value a name of its own"
+    },
+    {
+     "expr": "let antiF = P(\"2x^5 + (7/4)x^4 + 12x^2 - 22x\")\nlet upper = antiF.at(4/3)\nlet lower = antiF.at(-5/3)\nupper - lower",
+     "out": "rational: -5597/108   (LaTeX: -\\frac{5597}{108})"
+    },
+    {
+     "expr": "gcd(5597, 108)",
+     "out": "rational: 1"
+    }
+   ],
+   "usage": {
+    "prompt": 5077,
+    "completion": 453,
+    "cost": 0.00017103
+   }
+  },
+  {
+   "id": "definite_integral-7",
+   "group": "definite_integral",
+   "arm": "plain",
+   "answer": "-31079503/163840",
+   "final": "-31079503/163840",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 122,
+    "completion": 1932,
+    "cost": 0.00035142
+   }
+  },
+  {
+   "id": "definite_integral-7",
+   "group": "definite_integral",
+   "arm": "tool",
+   "answer": "-31079503/163840",
+   "final": "-31079503/163840",
+   "correct": true,
+   "finish": "stop",
+   "turns": 9,
+   "followup": true,
+   "tool_calls": [
+    {
+     "expr": "P(\"(-17/5)x^5 - (11/4)x^4 - (19/2)x^2 + 13x\").integral(-3/2, 17/8)",
+     "out": "rational: -787047733/7864320   (LaTeX: -\\frac{787047733}{7864320})"
+    },
+    {
+     "expr": "let F = P(\"(-17/5)x^5 - (11/4)x^4 - (19/2)x^2 + 13x\")\nlet upper = F.at(17/8)\nlet lower = F.at(-3/2)\nupper - lower",
+     "out": "refused: static check error: let F = ...: F already means something in a check. Give the value a name of its own"
+    },
+    {
+     "expr": "let anti = P(\"(-17/5)x^5 - (11/4)x^4 - (19/2)x^2 + 13x\")\nlet upper = anti.at(17/8)\nlet lower = anti.at(-3/2)\nupper - lower",
+     "out": "rational: -31079503/163840   (LaTeX: -\\frac{31079503}{163840})"
+    },
+    {
+     "expr": "gcd(31079503, 163840)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "let anti = P(\"(-17/5)x^5 - (11/4)x^4 - (19/2)x^2 + 13x\")\nlet upper = anti.at(17/8)\nlet lower = anti.at(-3/2)\nlet result = upper - lower\nresult",
+     "out": "rational: -31079503/163840   (LaTeX: -\\frac{31079503}{163840})"
+    },
+    {
+     "expr": "P(\"(-17/5)x^5 - (11/4)x^4 - (19/2)x^2 + 13x\").derivative()",
+     "out": "poly: -17x^4 - 11x^3 - 19x + 13   (LaTeX: -17x^{4} - 11x^{3} - 19x + 13)"
+    },
+    {
+     "expr": "P(\"(-17/5)x^5 - (11/4)x^4 - (19/2)x^2 + 13x\").integral(-3/2, 17/8)",
+     "out": "rational: -787047733/7864320   (LaTeX: -\\frac{787047733}{7864320})"
+    }
+   ],
+   "usage": {
+    "prompt": 11061,
+    "completion": 2073,
+    "cost": 0.0005770980000000001
+   }
+  },
+  {
+   "id": "definite_integral-8",
+   "group": "definite_integral",
+   "arm": "plain",
+   "answer": "1176965/324",
+   "final": "1176965/324",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 122,
+    "completion": 1943,
+    "cost": 0.0003534
+   }
+  },
+  {
+   "id": "definite_integral-8",
+   "group": "definite_integral",
+   "arm": "tool",
+   "answer": "1176965/324",
+   "final": "1176965/324",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "P(\"13*x^4 - 19*x^3 + 19*x - 15\").integral(-1/3, 14/3)",
+     "out": "rational: 1176965/324   (LaTeX: \\frac{1176965}{324})"
+    },
+    {
+     "expr": "(13/5)*(14/3)^5 - (19/4)*(14/3)^4 + (19/2)*(14/3)^2 - 15*(14/3) - ((13/5)*(-1/3)^5 - (19/4)*(-1/3)^4 + (19/2)*(-1/3)^2 - 15*(-1/3))",
+     "out": "rational: 1176965/324   (LaTeX: \\frac{1176965}{324})"
+    },
+    {
+     "expr": "gcd(1176965, 324)",
+     "out": "rational: 1"
+    }
+   ],
+   "usage": {
+    "prompt": 4069,
+    "completion": 478,
+    "cost": 0.00015627000000000002
+   }
+  },
+  {
+   "id": "binomial_sum-1",
+   "group": "binomial_sum",
+   "arm": "plain",
+   "answer": "17451795694680841",
+   "final": "-4028351835",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 106,
+    "completion": 812,
+    "cost": 0.00014934
+   }
+  },
+  {
+   "id": "binomial_sum-1",
+   "group": "binomial_sum",
+   "arm": "tool",
+   "answer": "17451795694680841",
+   "final": "17451795694680841",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "choose(58, 25) - choose(46, 10)",
+     "out": "rational: 17451795694680841"
+    },
+    {
+     "expr": "choose(58, 25)",
+     "out": "rational: 17451799771031262"
+    },
+    {
+     "expr": "choose(46, 10)",
+     "out": "rational: 4076350421"
+    },
+    {
+     "expr": "17451799771031262 - 4076350421",
+     "out": "rational: 17451795694680841"
+    }
+   ],
+   "usage": {
+    "prompt": 3290,
+    "completion": 323,
+    "cost": 8.426399999999999e-05
+   }
+  },
+  {
+   "id": "binomial_sum-2",
+   "group": "binomial_sum",
+   "arm": "plain",
+   "answer": "209769426023935043",
+   "final": "209769426023935043",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 106,
+    "completion": 9435,
+    "cost": 0.001699752
+   }
+  },
+  {
+   "id": "binomial_sum-2",
+   "group": "binomial_sum",
+   "arm": "tool",
+   "answer": "209769426023935043",
+   "final": "209769426023935043",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "choose(62, 26) - choose(39, 12)",
+     "out": "rational: 209769426023935043"
+    }
+   ],
+   "usage": {
+    "prompt": 1441,
+    "completion": 4192,
+    "cost": 0.0007632299999999999
+   }
+  },
+  {
+   "id": "binomial_sum-3",
+   "group": "binomial_sum",
+   "arm": "plain",
+   "answer": "107689556244550",
+   "final": "108042101170886300",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 106,
+    "completion": 807,
+    "cost": 0.00014844
+   }
+  },
+  {
+   "id": "binomial_sum-3",
+   "group": "binomial_sum",
+   "arm": "tool",
+   "answer": "107689556244550",
+   "final": "107689556244550",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "choose(50, 23) - choose(42, 18)",
+     "out": "rational: 107689556244550"
+    },
+    {
+     "expr": "choose(50, 23)",
+     "out": "rational: 108043253365600"
+    },
+    {
+     "expr": "choose(42, 18)",
+     "out": "rational: 353697121050"
+    },
+    {
+     "expr": "108043253365600 - 353697121050",
+     "out": "rational: 107689556244550"
+    }
+   ],
+   "usage": {
+    "prompt": 4118,
+    "completion": 197,
+    "cost": 0.00015900000000000002
+   }
+  },
+  {
+   "id": "binomial_sum-4",
+   "group": "binomial_sum",
+   "arm": "plain",
+   "answer": "1402051202533254",
+   "final": "196532659135630",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 106,
+    "completion": 991,
+    "cost": 0.00018156
+   }
+  },
+  {
+   "id": "binomial_sum-4",
+   "group": "binomial_sum",
+   "arm": "tool",
+   "answer": "1402051202533254",
+   "final": "1402051202533254**",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "choose(54, 24) - choose(43, 18)",
+     "out": "rational: 1402051202533254"
+    }
+   ],
+   "usage": {
+    "prompt": 1434,
+    "completion": 349,
+    "cost": 8.856e-05
+   }
+  },
+  {
+   "id": "binomial_sum-5",
+   "group": "binomial_sum",
+   "arm": "plain",
+   "answer": "37539195855535786",
+   "final": "1575821011624746",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 106,
+    "completion": 912,
+    "cost": 0.00016734
+   }
+  },
+  {
+   "id": "binomial_sum-5",
+   "group": "binomial_sum",
+   "arm": "tool",
+   "answer": "37539195855535786",
+   "final": "37539195855535786",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "choose(61, 23) - choose(44, 16)",
+     "out": "rational: 37539195855535786"
+    },
+    {
+     "expr": "choose(61, 23)",
+     "out": "rational: 37539612570341700"
+    },
+    {
+     "expr": "choose(44, 16)",
+     "out": "rational: 416714805914"
+    },
+    {
+     "expr": "37539612570341700 - 416714805914",
+     "out": "rational: 37539195855535786"
+    }
+   ],
+   "usage": {
+    "prompt": 3300,
+    "completion": 303,
+    "cost": 0.00015354
+   }
+  },
+  {
+   "id": "binomial_sum-6",
+   "group": "binomial_sum",
+   "arm": "plain",
+   "answer": "247949596919952",
+   "final": "1652243951",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 106,
+    "completion": 736,
+    "cost": 0.00013566
+   }
+  },
+  {
+   "id": "binomial_sum-6",
+   "group": "binomial_sum",
+   "arm": "tool",
+   "answer": "247949596919952",
+   "final": "-29016095325",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 676,
+    "completion": 71,
+    "cost": 3.306e-05
+   }
+  },
+  {
+   "id": "binomial_sum-7",
+   "group": "binomial_sum",
+   "arm": "plain",
+   "answer": "601557431955549930",
+   "final": "496321036759614180",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 106,
+    "completion": 652,
+    "cost": 7.156e-05
+   }
+  },
+  {
+   "id": "binomial_sum-7",
+   "group": "binomial_sum",
+   "arm": "tool",
+   "answer": "601557431955549930",
+   "final": "601557431955549930",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "choose(64, 26) - choose(43, 17)",
+     "out": "rational: 601557431955549930"
+    },
+    {
+     "expr": "choose(64, 26)",
+     "out": "rational: 601557853127198688"
+    },
+    {
+     "expr": "choose(43, 17)",
+     "out": "rational: 421171648758"
+    },
+    {
+     "expr": "601557853127198688 - 421171648758",
+     "out": "rational: 601557431955549930"
+    },
+    {
+     "expr": "601557431955549930 + 421171648758",
+     "out": "rational: 601557853127198688"
+    }
+   ],
+   "usage": {
+    "prompt": 4347,
+    "completion": 252,
+    "cost": 0.00017577
+   }
+  },
+  {
+   "id": "binomial_sum-8",
+   "group": "binomial_sum",
+   "arm": "plain",
+   "answer": "5574098936445717",
+   "final": "21913901630040522688793675",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 106,
+    "completion": 808,
+    "cost": 8.716e-05
+   }
+  },
+  {
+   "id": "binomial_sum-8",
+   "group": "binomial_sum",
+   "arm": "tool",
+   "answer": "5574098936445717",
+   "final": "**3203673074603600**",
+   "correct": false,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "choose(56, 25) - choose(47, 14)",
+     "out": "rational: 5574098936445717"
+    }
+   ],
+   "usage": {
+    "prompt": 1434,
+    "completion": 1263,
+    "cost": 0.00025308
+   }
+  },
+  {
+   "id": "gcd_lcm-1",
+   "group": "gcd_lcm",
+   "arm": "plain",
+   "answer": "281790056845",
+   "final": "281785081845",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 116,
+    "completion": 1525,
+    "cost": 0.00027798
+   }
+  },
+  {
+   "id": "gcd_lcm-1",
+   "group": "gcd_lcm",
+   "arm": "tool",
+   "answer": "281790056845",
+   "final": "281790056845",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "gcd(513165235, 668066143)",
+     "out": "rational: 1103"
+    },
+    {
+     "expr": "lcm(513165235, 668066143)",
+     "out": "rational: 310814432700035"
+    },
+    {
+     "expr": "310814432700035 / 1103",
+     "out": "rational: 281790056845"
+    },
+    {
+     "expr": "281790056845 * 1103",
+     "out": "rational: 310814432700035"
+    }
+   ],
+   "usage": {
+    "prompt": 3686,
+    "completion": 442,
+    "cost": 0.0001383
+   }
+  },
+  {
+   "id": "gcd_lcm-2",
+   "group": "gcd_lcm",
+   "arm": "plain",
+   "answer": "50861211075",
+   "final": "85497485479025",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 118,
+    "completion": 1613,
+    "cost": 0.00029388
+   }
+  },
+  {
+   "id": "gcd_lcm-2",
+   "group": "gcd_lcm",
+   "arm": "tool",
+   "answer": "50861211075",
+   "final": "50861211075",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "gcd(1643449248, 2610322400)",
+     "out": "rational: 9184"
+    },
+    {
+     "expr": "lcm(1643449248, 2610322400)",
+     "out": "rational: 467109362512800"
+    },
+    {
+     "expr": "467109362512800 / 9184",
+     "out": "rational: 50861211075"
+    },
+    {
+     "expr": "50861211075 * 9184",
+     "out": "rational: 467109362512800"
+    }
+   ],
+   "usage": {
+    "prompt": 3745,
+    "completion": 512,
+    "cost": 0.00020451
+   }
+  },
+  {
+   "id": "gcd_lcm-3",
+   "group": "gcd_lcm",
+   "arm": "plain",
+   "answer": "735817872930",
+   "final": "735817872930",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 118,
+    "completion": 1829,
+    "cost": 0.000331032
+   }
+  },
+  {
+   "id": "gcd_lcm-3",
+   "group": "gcd_lcm",
+   "arm": "tool",
+   "answer": "735817872930",
+   "final": "735817872930",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "gcd(5000143018, 4947027540)",
+     "out": "rational: 5798"
+    },
+    {
+     "expr": "5000143018 * 4947027540 / (5798 * 5798)",
+     "out": "rational: 735817872930"
+    },
+    {
+     "expr": "mod(5000143018 * 4947027540, 5798 * 5798)",
+     "out": "rational: 0"
+    }
+   ],
+   "usage": {
+    "prompt": 3648,
+    "completion": 358,
+    "cost": 0.00012203999999999999
+   }
+  },
+  {
+   "id": "gcd_lcm-4",
+   "group": "gcd_lcm",
+   "arm": "plain",
+   "answer": "288884498472",
+   "final": "21500262170021132888",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 118,
+    "completion": 1627,
+    "cost": 0.00016978
+   }
+  },
+  {
+   "id": "gcd_lcm-4",
+   "group": "gcd_lcm",
+   "arm": "tool",
+   "answer": "288884498472",
+   "final": "21499888142880902888",
+   "correct": false,
+   "finish": "stop",
+   "turns": 2,
+   "followup": true,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 902,
+    "completion": 1083,
+    "cost": 0.000220272
+   }
+  },
+  {
+   "id": "gcd_lcm-5",
+   "group": "gcd_lcm",
+   "arm": "plain",
+   "answer": "113517539916",
+   "final": "113517540116",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 118,
+    "completion": 1581,
+    "cost": 0.00057624
+   }
+  },
+  {
+   "id": "gcd_lcm-5",
+   "group": "gcd_lcm",
+   "arm": "tool",
+   "answer": "113517539916",
+   "final": "113517539916",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "4184161380 * 1424069955 / gcd(4184161380, 1424069955)^2",
+     "out": "rational: 113517539916"
+    },
+    {
+     "expr": "gcd(4184161380, 1424069955)",
+     "out": "rational: 7245"
+    },
+    {
+     "expr": "4184161380 / 7245",
+     "out": "rational: 577524"
+    },
+    {
+     "expr": "1424069955 / 7245",
+     "out": "rational: 196559"
+    },
+    {
+     "expr": "577524 * 196559",
+     "out": "rational: 113517539916"
+    }
+   ],
+   "usage": {
+    "prompt": 4400,
+    "completion": 265,
+    "cost": 8.2932e-05
+   }
+  },
+  {
+   "id": "gcd_lcm-6",
+   "group": "gcd_lcm",
+   "arm": "plain",
+   "answer": "180342857145",
+   "final": "180342857145",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 118,
+    "completion": 1182,
+    "cost": 0.000214572
+   }
+  },
+  {
+   "id": "gcd_lcm-6",
+   "group": "gcd_lcm",
+   "arm": "tool",
+   "answer": "180342857145",
+   "final": "180342857145",
+   "correct": true,
+   "finish": "stop",
+   "turns": 6,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "gcd(1314914195, 1248395379)",
+     "out": "rational: 3017"
+    },
+    {
+     "expr": "(1314914195 * 1248395379) / (3017 * 3017)",
+     "out": "rational: 180342857145"
+    },
+    {
+     "expr": "lcm(1314914195, 1248395379) / 3017",
+     "out": "rational: 180342857145"
+    },
+    {
+     "expr": "180342857145 * 3017 * 3017",
+     "out": "rational: 1641532804819504905"
+    },
+    {
+     "expr": "1314914195 * 1248395379",
+     "out": "rational: 1641532804819504905"
+    }
+   ],
+   "usage": {
+    "prompt": 5953,
+    "completion": 429,
+    "cost": 0.00025581
+   }
+  },
+  {
+   "id": "gcd_lcm-7",
+   "group": "gcd_lcm",
+   "arm": "plain",
+   "answer": "610758782649",
+   "final": "610758782649",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 118,
+    "completion": 1898,
+    "cost": 0.00034518
+   }
+  },
+  {
+   "id": "gcd_lcm-7",
+   "group": "gcd_lcm",
+   "arm": "tool",
+   "answer": "610758782649",
+   "final": "610758782649",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "gcd(3062557422, 3906684142)",
+     "out": "rational: 4426"
+    },
+    {
+     "expr": "lcm(3062557422, 3906684142)",
+     "out": "rational: 2703218372004474"
+    },
+    {
+     "expr": "2703218372004474 / 4426",
+     "out": "rational: 610758782649"
+    },
+    {
+     "expr": "3062557422 / 4426",
+     "out": "rational: 691947"
+    },
+    {
+     "expr": "3906684142 / 4426",
+     "out": "rational: 882667"
+    },
+    {
+     "expr": "691947 * 882667",
+     "out": "rational: 610758782649"
+    }
+   ],
+   "usage": {
+    "prompt": 4570,
+    "completion": 289,
+    "cost": 0.00018911999999999998
+   }
+  },
+  {
+   "id": "gcd_lcm-8",
+   "group": "gcd_lcm",
+   "arm": "plain",
+   "answer": "723442963407",
+   "final": "723442963407",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 118,
+    "completion": 1883,
+    "cost": 0.00034248
+   }
+  },
+  {
+   "id": "gcd_lcm-8",
+   "group": "gcd_lcm",
+   "arm": "tool",
+   "answer": "723442963407",
+   "final": "723442963407",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "gcd(1448220444, 1053180612)",
+     "out": "rational: 1452"
+    },
+    {
+     "expr": "(1448220444 / 1452) * (1053180612 / 1452)",
+     "out": "rational: 723442963407"
+    },
+    {
+     "expr": "lcm(1448220444, 1053180612) / gcd(1448220444, 1053180612)",
+     "out": "rational: 723442963407"
+    }
+   ],
+   "usage": {
+    "prompt": 3625,
+    "completion": 349,
+    "cost": 0.00017157
+   }
+  }
+ ]
+}

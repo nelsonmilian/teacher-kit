@@ -1,0 +1,3311 @@
+{
+ "summary": {
+  "set": "aime",
+  "model": "qwen/qwen4-35b-a3b",
+  "reasoning": "off",
+  "max_tokens": 32000,
+  "n": 60,
+  "arms": {
+   "plain": {
+    "correct": 28,
+    "total": 60,
+    "accuracy": 0.467,
+    "ci95": [
+     0.346,
+     0.591
+    ],
+    "no_final_answer": 2,
+    "cut_off_by_length": 2,
+    "asked_again": 3,
+    "problems_using_tool": 0,
+    "tool_calls": 0,
+    "refused_calls": 0,
+    "prompt_tokens": 17550,
+    "completion_tokens": 193958,
+    "cost_usd": 0.0418
+   },
+   "tool": {
+    "correct": 39,
+    "total": 60,
+    "accuracy": 0.65,
+    "ci95": [
+     0.524,
+     0.758
+    ],
+    "no_final_answer": 2,
+    "cut_off_by_length": 2,
+    "asked_again": 5,
+    "problems_using_tool": 51,
+    "tool_calls": 286,
+    "refused_calls": 118,
+    "prompt_tokens": 979863,
+    "completion_tokens": 299513,
+    "cost_usd": 0.0672
+   }
+  },
+  "paired": {
+   "only_plain_right": 3,
+   "only_tool_right": 14,
+   "mcnemar_p": 0.012726
+  },
+  "by_group": {
+   "aime2025": {
+    "plain": [
+     14,
+     30
+    ],
+    "tool": [
+     19,
+     30
+    ]
+   },
+   "aime2026": {
+    "plain": [
+     14,
+     30
+    ],
+    "tool": [
+     20,
+     30
+    ]
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "aime2025-1",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "70",
+   "final": "70",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 100,
+    "completion": 512,
+    "cost": 9.516e-05
+   }
+  },
+  {
+   "id": "aime2025-1",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "70",
+   "final": "70",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "21 + 49",
+     "out": "rational: 70"
+    }
+   ],
+   "usage": {
+    "prompt": 1886,
+    "completion": 923,
+    "cost": 0.00018816
+   }
+  },
+  {
+   "id": "aime2025-2",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "588",
+   "final": "\\dfrac{223704}{715}",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 736,
+    "completion": 1161,
+    "cost": 0.00023106
+   }
+  },
+  {
+   "id": "aime2025-2",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "588",
+   "final": "588",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let k = 1176\nlet area_DEGF = 12*k/49\narea_DEGF",
+     "out": "rational: 288"
+    },
+    {
+     "expr": "let k = 1176\n// Shoelace sum for heptagon AFNBCEM\n// A=0, F=c/7, N=(10b-5c)/7, B=b, C=c, E=5b/7, M=(2c-b)/7\n// Cross products with b x c = k:\n// A x F = 0\n// F x N = (c/7) x (10b-5c)/7 = 10/49 * (c x b) = -10k/49\n// N x B = (10b-5c)/7 x b = -5/7*(c x b) = 5k/7 = 35k/49\n// B x C = b x c = k = 49k/49\n// C x E = c x 5b/7 = 5/7*(c x b) = -5k/7 = -35k/49\n// E x M = 5b/7 x (2c-b)/7 = 10/49*(b x c) = 10k/49\n// M x A = 0\nlet sum = 0 - 10*k/49 + 35*k/49 + 49*k/49 - 35*k/49 + 10*k/49 + 0\nsum",
+     "out": "refused: static check error: let sum = ...: sum already means something in a check. Give the value a name of its own"
+    },
+    {
+     "expr": "let k = 1176\nlet total = 0 - 10*k/49 + 35*k/49 + 49*k/49 - 35*k/49 + 10*k/49 + 0\ntotal",
+     "out": "rational: 1176"
+    },
+    {
+     "expr": "1176/2",
+     "out": "rational: 588"
+    }
+   ],
+   "usage": {
+    "prompt": 10111,
+    "completion": 2709,
+    "cost": 0.000583014
+   }
+  },
+  {
+   "id": "aime2025-3",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "16",
+   "final": "16",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 183,
+    "completion": 532,
+    "cost": 9.9522e-05
+   }
+  },
+  {
+   "id": "aime2025-3",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "16",
+   "final": "16",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "factorial(9) / (factorial(6) * factorial(2) * factorial(1))",
+     "out": "rational: 252"
+    },
+    {
+     "expr": "factorial(9) / (factorial(5) * factorial(3) * factorial(1))",
+     "out": "rational: 504"
+    },
+    {
+     "expr": "factorial(9) / (factorial(4) * factorial(3) * factorial(2))",
+     "out": "rational: 1260"
+    },
+    {
+     "expr": "252 + 504 + 1260",
+     "out": "rational: 2016"
+    },
+    {
+     "expr": "mod(2016, 1000)",
+     "out": "rational: 16"
+    }
+   ],
+   "usage": {
+    "prompt": 5819,
+    "completion": 1048,
+    "cost": 0.00029409
+   }
+  },
+  {
+   "id": "aime2025-4",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "117",
+   "final": "117",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 127,
+    "completion": 879,
+    "cost": 0.00016203
+   }
+  },
+  {
+   "id": "aime2025-4",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "117",
+   "final": "117",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let count1 = len(filter(range(-100, 101), \"x\", mod(12*x^2 - x*(4*x/3) - 6*(4*x/3)^2, 1) == 0 && mod(x, 3) == 0))\ncount1",
+     "out": "rational: 67"
+    },
+    {
+     "expr": "len(filter(range(-100, 101), \"k\", -100 <= 3*k && 3*k <= 100 && -100 <= 4*k && 4*k <= 100))",
+     "out": "rational: 51"
+    },
+    {
+     "expr": "len(filter(range(-100, 101), \"k\", -100 <= 2*k && 2*k <= 100 && -100 <= -3*k && -3*k <= 100))",
+     "out": "rational: 67"
+    },
+    {
+     "expr": "51 + 67 - 1",
+     "out": "rational: 117"
+    },
+    {
+     "expr": "len(filter(range(-100, 101), \"x\", filter(range(-100, 101), \"y\", 12*x^2 - x*y - 6*y^2 == 0)))",
+     "out": "refused: runtime error: filter keeps an item where its test is true or false, and this test gives list"
+    },
+    {
+     "expr": "sum(map(range(-100, 101), \"x\", len(filter(range(-100, 101), \"y\", 12*x^2 - x*y - 6*y^2 == 0))))",
+     "out": "refused: step limit exceeded (50000 steps): expression must terminate"
+    },
+    {
+     "expr": "sum(map(range(-100, 101), \"x\", len(filter(range(-100, 101), \"y\", mod(12*x^2 - x*y - 6*y^2, 1) == 0 && 12*x^2 - x*y - 6*y^2 == 0))))",
+     "out": "refused: step limit exceeded (50000 steps): expression must terminate"
+    },
+    {
+     "expr": "sum(map(range(-100, 101), \"x\", len(filter(range(-100, 101), \"y\", (4*x - 3*y)*(3*x + 2*y) == 0))))",
+     "out": "refused: step limit exceeded (50000 steps): expression must terminate"
+    }
+   ],
+   "usage": {
+    "prompt": 14253,
+    "completion": 1456,
+    "cost": 0.00051639
+   }
+  },
+  {
+   "id": "aime2025-5",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "279",
+   "final": "3735",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 150,
+    "completion": 1951,
+    "cost": 0.00035568
+   }
+  },
+  {
+   "id": "aime2025-5",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "279",
+   "final": "279",
+   "correct": true,
+   "finish": "stop",
+   "turns": 7,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "sum(map(list(range(1,9)), \"a\", 1))",
+     "out": "refused: static check error: unknown function 'list'"
+    },
+    {
+     "expr": "len(filter(range(1,9), \"n\", n == 1))",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "let digits = [1,2,3,4,5,6,7,8]\nlet subsets = []\nfor i in range(1,9):\n  for j in range(i+1,9):\n    for k in range(j+1,9):\n      for l in range(k+1,9):\n        if i+j+k+l == 18:\n          subsets.append([i,j,k,l])\nlen(subsets)",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where there is no loop, no function of your own and no value that changes: use range(a, b, step), sum(list), len(list), sigma(term, \"k\", from, to), solve(...), lcm, gcd or another helper, or keep this fi"
+    },
+    {
+     "expr": "let s1 = [1,2,7,8]\nlet s2 = [1,3,6,8]\nlet s3 = [1,4,5,8]\nlet s4 = [1,4,6,7]\nlet s5 = [2,3,5,8]\nlet s6 = [2,3,6,7]\nlet s7 = [2,4,5,7]\nlet s8 = [3,4,5,6]\n[s1,s2,s3,s4,s5,s6,s7,s8]",
+     "out": "list: 1, 2, 7, 8, 1, 3, 6, 8, 1, 4, 5, 8, 1, 4, 6, 7, 2, 3, 5, 8, 2, 3, 6, 7, 2, 4, 5, 7, 3, 4, 5, 6"
+    },
+    {
+     "expr": "8 * 144 * 2",
+     "out": "rational: 2304"
+    },
+    {
+     "expr": "2304 - 2025",
+     "out": "rational: 279"
+    }
+   ],
+   "usage": {
+    "prompt": 15152,
+    "completion": 2774,
+    "cost": 0.0013785280000000002
+   }
+  },
+  {
+   "id": "aime2025-6",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "504",
+   "final": "504",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 153,
+    "completion": 511,
+    "cost": 9.4842e-05
+   }
+  },
+  {
+   "id": "aime2025-6",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "504",
+   "final": "504",
+   "correct": true,
+   "finish": "stop",
+   "turns": 3,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (r, s) = solve_linear(Matrix([[1, 1], [1, -1]]), [24, 12*sqrt(3)])\nr^2 + s^2",
+     "out": "refused: runtime error: expected exact number, got radical"
+    },
+    {
+     "expr": "(24^2 + (12*sqrt(3))^2) / 2",
+     "out": "rational: 504"
+    }
+   ],
+   "usage": {
+    "prompt": 3953,
+    "completion": 1435,
+    "cost": 0.00032505
+   }
+  },
+  {
+   "id": "aime2025-7",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "821",
+   "final": "71",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 214,
+    "completion": 944,
+    "cost": 0.00017634
+   }
+  },
+  {
+   "id": "aime2025-7",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "821",
+   "final": "821",
+   "correct": true,
+   "finish": "stop",
+   "turns": 3,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "gcd(1920, 10395)",
+     "out": "rational: 15"
+    },
+    {
+     "expr": "1920 / gcd(1920, 10395)",
+     "out": "rational: 128"
+    },
+    {
+     "expr": "10395 / gcd(1920, 10395)",
+     "out": "rational: 693"
+    },
+    {
+     "expr": "128 + 693",
+     "out": "rational: 821"
+    }
+   ],
+   "usage": {
+    "prompt": 8838,
+    "completion": 3758,
+    "cost": 0.000817164
+   }
+  },
+  {
+   "id": "aime2025-8",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "77",
+   "final": "43",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 185,
+    "completion": 1172,
+    "cost": 0.00021651
+   }
+  },
+  {
+   "id": "aime2025-8",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "77",
+   "final": "65",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "solve(P(\"49*k^2 + 16*k - 8064\"))",
+     "out": "set: -8/49 - (40/49)\u221a247, (40/49)\u221a247 - 8/49   (LaTeX: -\\frac{8}{49} - \\frac{40\\sqrt{247}}{49}, \\frac{40\\sqrt{247}}{49} - \\frac{8}{49})"
+    },
+    {
+     "expr": "solve(P(\"49*k^2 + 16*k - 8064\"))",
+     "out": "set: -8/49 - (40/49)\u221a247, (40/49)\u221a247 - 8/49   (LaTeX: -\\frac{8}{49} - \\frac{40\\sqrt{247}}{49}, \\frac{40\\sqrt{247}}{49} - \\frac{8}{49})"
+    },
+    {
+     "expr": "P(\"(4+k)*25 - k*20 - (8+4*k)\")",
+     "out": "poly: k + 92"
+    },
+    {
+     "expr": "P(\"(4+k)^2 + k^2\")",
+     "out": "poly: 2k^2 + 8k + 16   (LaTeX: 2k^{2} + 8k + 16)"
+    },
+    {
+     "expr": "P(\"(92+k)^2 - 25*(2*k^2 + 8*k + 16)\")",
+     "out": "poly: -49k^2 - 16k + 8064   (LaTeX: -49k^{2} - 16k + 8064)"
+    },
+    {
+     "expr": "solve(P(\"49*k^2 + 16*k - 8064\"))",
+     "out": "set: -8/49 - (40/49)\u221a247, (40/49)\u221a247 - 8/49   (LaTeX: -\\frac{8}{49} - \\frac{40\\sqrt{247}}{49}, \\frac{40\\sqrt{247}}{49} - \\frac{8}{49})"
+    },
+    {
+     "expr": "(-8/49 - (40/49)*sqrt(247)) + ((40/49)*sqrt(247) - 8/49)",
+     "out": "rational: -16/49   (LaTeX: -\\frac{16}{49})"
+    }
+   ],
+   "usage": {
+    "prompt": 20279,
+    "completion": 2762,
+    "cost": 0.000793626
+   }
+  },
+  {
+   "id": "aime2025-9",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "62",
+   "final": "62",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 174,
+    "completion": 11789,
+    "cost": 0.00212724
+   }
+  },
+  {
+   "id": "aime2025-9",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "62",
+   "final": "10",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "solve(P(\"3*x^4 - 25*x^2 + 40\"))",
+     "out": "set: -\u221a(150 + 6\u221a145) / 6, -\u221a(150 - 6\u221a145) / 6, \u221a(150 - 6\u221a145) / 6, \u221a(150 + 6\u221a145) / 6   (LaTeX: -\\frac{\\sqrt{150 + 6\\sqrt{145}}}{6}, -\\frac{\\sqrt{150 - 6\\sqrt{145}}}{6}, \\frac{\\sqrt{150 - 6\\sqrt{145}}}{6}, \\frac{\\sqrt{150 + 6\\sqrt{145}}}{6})"
+    },
+    {
+     "expr": "let t = 1\nlet x0 = t\nlet y0 = t^2 - 4\nlet xr = x0 * cos(60*pi/180) - y0 * sin(60*pi/180)\nlet yr = x0 * sin(60*pi/180) + y0 * cos(60*pi/180)\nP(\"yr - (xr^2 - 4)\")",
+     "out": "refused: static check error: unknown identifier 'pi'"
+    },
+    {
+     "expr": "let (a, b) = solve_linear(Matrix([[1, 0], [0, 1]]), [0, 0])\na + b",
+     "out": "rational: 0"
+    },
+    {
+     "expr": "let xp = P(\"(1/2)*x - (x^2-4)*sqrt(3)/2\")\nlet yp = P(\"x*sqrt(3)/2 + (x^2-4)/2\")\nP(\"yp - (xp^2 - 4)\")",
+     "out": "refused: parse error: Use a polynomial or a rational expression with named variables."
+    },
+    {
+     "expr": "P(\"(2*t + 2*t*(t^2-4))*sqrt(3) + (t^2 + 8 - 3*(t^2-4)^2)\")",
+     "out": "refused: parse error: Use a polynomial or a rational expression with named variables."
+    },
+    {
+     "expr": "let f = P(\"2*t*(t^2-3)*sqrt(3) - 3*t^4 + 25*t^2 - 40\")\nf.at(2)",
+     "out": "refused: parse error: Use a polynomial or a rational expression with named variables."
+    },
+    {
+     "expr": "solve(P(\"3*x^4 - 25*x^2 + 40\"))",
+     "out": "set: -\u221a(150 + 6\u221a145) / 6, -\u221a(150 - 6\u221a145) / 6, \u221a(150 - 6\u221a145) / 6, \u221a(150 + 6\u221a145) / 6   (LaTeX: -\\frac{\\sqrt{150 + 6\\sqrt{145}}}{6}, -\\frac{\\sqrt{150 - 6\\sqrt{145}}}{6}, \\frac{\\sqrt{150 - 6\\sqrt{145}}}{6}, \\frac{\\sqrt{150 + 6\\sqrt{145}}}{6})"
+    }
+   ],
+   "usage": {
+    "prompt": 30211,
+    "completion": 5991,
+    "cost": 0.0015688380000000001
+   }
+  },
+  {
+   "id": "aime2025-10",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "81",
+   "final": "81",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 375,
+    "completion": 2677,
+    "cost": 0.00049311
+   }
+  },
+  {
+   "id": "aime2025-10",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "81",
+   "final": "81",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "94080 * 6^9",
+     "out": "rational: 948109639680"
+    },
+    {
+     "expr": "94080 * 6^9",
+     "out": "rational: 948109639680"
+    },
+    {
+     "expr": "factor(948109639680)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "94080",
+     "out": "rational: 94080"
+    },
+    {
+     "expr": "94080 / 2^5",
+     "out": "rational: 2940"
+    },
+    {
+     "expr": "2940 / 2^2",
+     "out": "rational: 735"
+    },
+    {
+     "expr": "735 / 3",
+     "out": "rational: 245"
+    }
+   ],
+   "usage": {
+    "prompt": 36531,
+    "completion": 4485,
+    "cost": 0.0012447660000000004
+   }
+  },
+  {
+   "id": "aime2025-11",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "259",
+   "final": "191",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 577,
+    "completion": 1353,
+    "cost": 0.00026085
+   }
+  },
+  {
+   "id": "aime2025-11",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "259",
+   "final": "481",
+   "correct": false,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "139 + 1 + 273 + 68",
+     "out": "rational: 481"
+    }
+   ],
+   "usage": {
+    "prompt": 3746,
+    "completion": 2100,
+    "cost": 0.000424716
+   }
+  },
+  {
+   "id": "aime2025-12",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "510",
+   "final": "364",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 182,
+    "completion": 1416,
+    "cost": 0.00015252
+   }
+  },
+  {
+   "id": "aime2025-12",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "510",
+   "final": "510",
+   "correct": true,
+   "finish": "stop",
+   "turns": 6,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let v1 = [0, 39, -39]\nlet v2 = [26, 26, -52]\nlet cross = [v1[1]*v2[2]-v1[2]*v2[1], v1[2]*v2[0]-v1[0]*v2[2], v1[0]*v2[1]-v1[1]*v2[0]]\ncross\n---\nsqrt(cross[0]^2 + cross[1]^2 + cross[2]^2) / 2",
+     "out": "refused: syntax error: statement 4 works something out and does nothing with it. Only let, keep(...), extra(...) and the last line may stand alone; to break a long formula over lines, end the line with its operator, as 10 -"
+    },
+    {
+     "expr": "let v1 = [0, 39, -39]\nlet v2 = [26, 26, -52]\nlet cross = [v1[1]*v2[2]-v1[2]*v2[1], v1[2]*v2[0]-v1[0]*v2[2], v1[0]*v2[1]-v1[1]*v2[0]]\nsqrt(cross[0]^2 + cross[1]^2 + cross[2]^2) / 2",
+     "out": "refused: static check error: let cross = ...: cross already means something in a check. Give the value a name of its own"
+    },
+    {
+     "expr": "let v1 = [0, 39, -39]\nlet v2 = [26, 26, -52]\nlet cx = [v1[1]*v2[2]-v1[2]*v2[1], v1[2]*v2[0]-v1[0]*v2[2], v1[0]*v2[1]-v1[1]*v2[0]]\nsqrt(cx[0]^2 + cx[1]^2 + cx[2]^2) / 2",
+     "out": "radical: 507\u221a3   (LaTeX: 507\\sqrt{3})"
+    },
+    {
+     "expr": "507 + 3",
+     "out": "rational: 510"
+    },
+    {
+     "expr": "let v1 = [0, 39, -39]\nlet v2 = [26, 26, -52]\nlet cx = [v1[1]*v2[2]-v1[2]*v2[1], v1[2]*v2[0]-v1[0]*v2[2], v1[0]*v2[1]-v1[1]*v2[0]]\ncx",
+     "out": "list: -1014, -1014, -1014"
+    }
+   ],
+   "usage": {
+    "prompt": 13936,
+    "completion": 1996,
+    "cost": 0.0005347679999999999
+   }
+  },
+  {
+   "id": "aime2025-13",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "204",
+   "final": "787/3",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 151,
+    "completion": 1413,
+    "cost": 0.00015036
+   }
+  },
+  {
+   "id": "aime2025-13",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "204",
+   "final": "149",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "1 + 27 + 6 + 23 * (4/3) + choose(23, 2) * (2/3)",
+     "out": "rational: 700/3   (LaTeX: \\frac{700}{3})"
+    },
+    {
+     "expr": "34 + 92/3 + 253/3",
+     "out": "rational: 149"
+    },
+    {
+     "expr": "1 + 27 + 6 + 23 * (4/3) + choose(23, 2) * (2/3)",
+     "out": "rational: 700/3   (LaTeX: \\frac{700}{3})"
+    },
+    {
+     "expr": "34 + 92/3 + 253/3",
+     "out": "rational: 149"
+    },
+    {
+     "expr": "1 + 27 + 6 + 23 * (4/3) + choose(23, 2) * (2/3)",
+     "out": "rational: 700/3   (LaTeX: \\frac{700}{3})"
+    },
+    {
+     "expr": "34 + 92/3 + 253/3",
+     "out": "rational: 149"
+    },
+    {
+     "expr": "1 + 27 + 6 + 23 * (4/3) + choose(23, 2) * (2/3)",
+     "out": "rational: 700/3   (LaTeX: \\frac{700}{3})"
+    }
+   ],
+   "usage": {
+    "prompt": 26969,
+    "completion": 5008,
+    "cost": 0.001193838
+   }
+  },
+  {
+   "id": "aime2025-14",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "60",
+   "final": "69",
+   "correct": false,
+   "finish": "stop",
+   "turns": 2,
+   "followup": true,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 1584,
+    "completion": 1901,
+    "cost": 0.0003897
+   }
+  },
+  {
+   "id": "aime2025-14",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "60",
+   "final": "53",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (x, y) = solve_linear(Matrix([[21, -7*sqrt(3)], [28, -1]]), [216, -311])\nx",
+     "out": "refused: runtime error: expected exact number, got radical"
+    },
+    {
+     "expr": "let disc = 4396^2 - 4*196*313\nsqrt(disc)",
+     "out": "rational: 4368"
+    },
+    {
+     "expr": "let x1 = (4396 + 4368)/392\nlet x2 = (4396 - 4368)/392\n[x1, x2]",
+     "out": "list: 313/14, 1/14"
+    },
+    {
+     "expr": "let x = 1/14\nlet y = (21*x - 216)/(7*sqrt(3))\nlet BD2 = x^2 + y^2\nBD2",
+     "out": "rational: 313"
+    },
+    {
+     "expr": "let x = 313/14\nlet y = (21*x - 216)/(7*sqrt(3))\nlet BD2 = x^2 + y^2\nBD2",
+     "out": "rational: 937"
+    },
+    {
+     "expr": "sqrt(937)",
+     "out": "radical: \u221a937   (LaTeX: \\sqrt{937})"
+    },
+    {
+     "expr": "let x = 313/14\nlet y = (21*x - 216)/(7*sqrt(3))\nlet BD = sqrt(x^2 + y^2)\nlet AD = 13*sqrt(3)\nlet fD = AD + BD + 24 + 13\nfD",
+     "out": "radical: 37 + 13\u221a3 + \u221a937   (LaTeX: 37 + 13\\sqrt{3} + \\sqrt{937})"
+    },
+    {
+     "expr": "let x = 1/14\nlet y = (21*x - 216)/(7*sqrt(3))\nlet BD = sqrt(x^2 + y^2)\nlet AD = 13*sqrt(3)\nlet fD = AD + BD + 24 + 13\nfD",
+     "out": "radical: 37 + 13\u221a3 + \u221a313   (LaTeX: 37 + 13\\sqrt{3} + \\sqrt{313})"
+    }
+   ],
+   "usage": {
+    "prompt": 24751,
+    "completion": 3504,
+    "cost": 0.0008133779999999998
+   }
+  },
+  {
+   "id": "aime2025-15",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "735",
+   "final": "",
+   "correct": false,
+   "finish": "length",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 146,
+    "completion": 32000,
+    "cost": 0.005762652
+   }
+  },
+  {
+   "id": "aime2025-15",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "735",
+   "final": "128",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "sum(map(range(1, 730), \"a\", sum(map(range(1, 730), \"b\", sum(map(range(1, 730), \"c\", if(mod(a^3 + b^3 + c^3, 3^7) == 0, 1, 0)))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1, 730), \"a\", sum(map(range(1, 730), \"b\", sum(map(range(1, 730), \"c\", if(mod(a^3 + b^3 + c^3, 2187) == 0, 1, 0)))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1, 730), \"a\", sum(map(range(1, 730), \"b\", sum(map(range(1, 730), \"c\", if(mod(a^3 + b^3 + c^3, 2187) == 0, 1, 0)))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1, 730), \"a\", sum(map(range(1, 730), \"b\", sum(map(range(1, 730), \"c\", if(mod(a^3 + b^3 + c^3, 2187) == 0, 1, 0)))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1, 730), \"a\", sum(map(range(1, 730), \"b\", sum(map(range(1, 730), \"c\", if(mod(a^3 + b^3 + c^3, 2187) == 0, 1, 0)))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1, 730), \"a\", sum(map(range(1, 730), \"b\", sum(map(range(1, 730), \"c\", if(mod(a^3 + b^3 + c^3, 2187) == 0, 1, 0)))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1, 730), \"a\", sum(map(range(1, 730), \"b\", sum(map(range(1, 730), \"c\", if(mod(a^3 + b^3 + c^3, 2187) == 0, 1, 0)))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    }
+   ],
+   "usage": {
+    "prompt": 15737,
+    "completion": 2624,
+    "cost": 0.0006403019999999999
+   }
+  },
+  {
+   "id": "aime2025-16",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "468",
+   "final": "468",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 171,
+    "completion": 1021,
+    "cost": 0.00018891
+   }
+  },
+  {
+   "id": "aime2025-16",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "468",
+   "final": "468",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let c = 26; let e = c + 31; let f = 73; let d = f - 33; let b = d - 22; let x = (1600 - 900 + (d - 26)^2 - (d - 40)^2) / (2 * (d - 26 - d + 40)) + 26; let y_sq = 900 - (x - d)^2; let y = sqrt(y_sq); let area = abs((b * (y - 0) + x * (0 - 0) + e * (0 - y)) / 2); [b, c, d, e, f, x, y, area]",
+     "out": "refused: static check error: let area = ...: area already means something in a check. Give the value a name of its own"
+    },
+    {
+     "expr": "let c = 26; let e = c + 31; let f = 73; let d = f - 33; let b = d - 22; let x_val = (1600 - 900 + (d - 26)^2 - (d - 40)^2) / (2 * (d - 26 - d + 40)) + 26; let y_sq = 900 - (x_val - d)^2; let y_val = sqrt(y_sq); let tri_area = abs((b * (y_val - 0) + x_val * (0 - 0) + e * (0 - y_val)) / 2); [b, c, d, e, f, x_val, y_val, tri_area]",
+     "out": "list: 18, 26, 40, 57, 73, 58, 24, 468"
+    },
+    {
+     "expr": "let BE = 57 - 18; let height = 24; let result = BE * height / 2; result",
+     "out": "rational: 468"
+    }
+   ],
+   "usage": {
+    "prompt": 6743,
+    "completion": 1467,
+    "cost": 0.000397038
+   }
+  },
+  {
+   "id": "aime2025-17",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "49",
+   "final": "49",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 105,
+    "completion": 629,
+    "cost": 0.0001929
+   }
+  },
+  {
+   "id": "aime2025-17",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "49",
+   "final": "49",
+   "correct": true,
+   "finish": "stop",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let m_div_39 = filter(range(3, 100), \"m\", mod(3*(m+1)*(m^2 - 4*m + 13), m) == 0)\nsum(map(m_div_39, \"m\", m - 2))",
+     "out": "rational: 49"
+    },
+    {
+     "expr": "let valid_n = filter(range(1, 200), \"n\", mod(3*(n+3)*(n^2+9), n+2) == 0)\nvalid_n",
+     "out": "list: 1, 11, 37"
+    },
+    {
+     "expr": "1 + 11 + 37",
+     "out": "rational: 49"
+    }
+   ],
+   "usage": {
+    "prompt": 5227,
+    "completion": 880,
+    "cost": 0.00026336999999999997
+   }
+  },
+  {
+   "id": "aime2025-18",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "82",
+   "final": "16",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 351,
+    "completion": 1047,
+    "cost": 0.00032814
+   }
+  },
+  {
+   "id": "aime2025-18",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "82",
+   "final": "82",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "1 + 8 + 4 + 16 + 4 + 4 + 4 + 4 + 4 + 4 + 4 + 4 + 16 + 2 + 4 + 1",
+     "out": "rational: 84"
+    },
+    {
+     "expr": "sum(map(range(0, 2), \"c\", sum(map(range(0, 2), \"d\", sum(map(range(0, 2), \"i\", sum(map(range(0, 2), \"j\", (if c+i==0 then 1 elif c+i==1 then 2 else 1) * (if d+i==0 then 1 elif d+i==1 then 2 else 1) * (if c+j==0 then 1 elif c+j==1 then 2 else 1) * (if d+j==0 then 1 elif d+j==1 then 2 else 1)))))))))",
+     "out": "refused: syntax error: expected LBrace, found Ident(\"then\")"
+    },
+    {
+     "expr": "sum(map(range(0, 2), \"c\", sum(map(range(0, 2), \"d\", sum(map(range(0, 2), \"i\", sum(map(range(0, 2), \"j\", sum(map(range(0, 2), \"g\", sum(map(range(0, 2), \"h\", sum(map(range(0, 2), \"k\", sum(map(range(0, 2), \"l\", (if (a = 2 - c - g - i) >= 0 && (a = 2 - c - g - i) <= 1 && (b = 2 - d - i - k) >= 0 && (b = 2 - d - i - k) <= 1 && (e = 2 - c - h - j) >= 0 && (e = 2 - c - h - j) <= 1 && (f = 2 - d - j - l) >= 0 && (f = 2 - d - j - l) <= 1 then 1 else 0))))))))))))))",
+     "out": "refused: syntax error: expected RParen, found Eq"
+    },
+    {
+     "expr": "sum(map(range(0, 2), \"c\", sum(map(range(0, 2), \"d\", sum(map(range(0, 2), \"i\", sum(map(range(0, 2), \"j\", let s1 = c + i in let s2 = d + i in let s3 = c + j in let s4 = d + j in let n1 = if s1 == 0 then 1 else if s1 == 1 then 2 else 1 in let n2 = if s2 == 0 then 1 else if s2 == 1 then 2 else 1 in let n3 = if s3 == 0 then 1 else if s3 == 1 then 2 else 1 in let n4 = if s4 == 0 then 1 else if s4 == 1 then 2 else 1 in n1 * n2 * n3 * n4)))))))))",
+     "out": "refused: syntax error: the word let stands where a value is expected"
+    },
+    {
+     "expr": "sum(map(range(0, 2), \"c\", sum(map(range(0, 2), \"d\", sum(map(range(0, 2), \"i\", sum(map(range(0, 2), \"j\", (if c+i==0 then 1 else if c+i==1 then 2 else 1) * (if d+i==0 then 1 else if d+i==1 then 2 else 1) * (if c+j==0 then 1 else if c+j==1 then 2 else 1) * (if d+j==0 then 1 else if d+j==1 then 2 else 1)))))))))",
+     "out": "refused: syntax error: expected LBrace, found Ident(\"then\")"
+    },
+    {
+     "expr": "sum(map(range(0, 2), \"c\", sum(map(range(0, 2), \"d\", sum(map(range(0, 2), \"i\", sum(map(range(0, 2), \"j\", (min(c+i, 2) - (c+i == 0 ? 0 : 0) + 1) * 0 + (if (c+i) then (if (c+i) then 2 else 1) else 1) * (if (d+i) then (if (d+i) then 2 else 1) else 1) * (if (c+j) then (if (c+j) then 2 else 1) else 1) * (if (d+j) then (if (d+j) then 2 else 1) else 1)))))))))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a choice is written if a > b { a } else { b }, always with its else"
+    },
+    {
+     "expr": "sum(map(range(0, 2), \"c\", sum(map(range(0, 2), \"d\", sum(map(range(0, 2), \"i\", sum(map(range(0, 2), \"j\", (if c+i > 0 { if c+i > 1 { 1 } else { 2 } } else { 1 }) * (if d+i > 0 { if d+i > 1 { 1 } else { 2 } } else { 1 }) * (if c+j > 0 { if c+j > 1 { 1 } else { 2 } } else { 1 }) * (if d+j > 0 { if d+j > 1 { 1 } else { 2 } } else { 1 })))))))))",
+     "out": "rational: 82"
+    }
+   ],
+   "usage": {
+    "prompt": 29561,
+    "completion": 4793,
+    "cost": 0.0010946579999999999
+   }
+  },
+  {
+   "id": "aime2025-19",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "106",
+   "final": "$m + n = 186 + 13 = \\boxed{199}$",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 271,
+    "completion": 1156,
+    "cost": 0.00021621
+   }
+  },
+  {
+   "id": "aime2025-19",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "106",
+   "final": "106",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let result = 1\nlet log_part = ln(64) / ln(4)\nlet prod1 = 1\nlet prod2 = 1\nfor k in range(4, 64):\n    prod1 *= (k-1)/(k-2)\n    prod2 *= (k+1)/(k+2)\nresult * log_part * prod1 * prod2",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where there is no loop, no function of your own and no value that changes: use range(a, b, step), sum(list), len(list), sigma(term, \"k\", from, to), solve(...), lcm, gcd or another helper, or keep this fi"
+    }
+   ],
+   "usage": {
+    "prompt": 2538,
+    "completion": 1153,
+    "cost": 0.0002664
+   }
+  },
+  {
+   "id": "aime2025-20",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "336",
+   "final": "432",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 706,
+    "completion": 994,
+    "cost": 0.0004002
+   }
+  },
+  {
+   "id": "aime2025-20",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "336",
+   "final": "348",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "# Set up triangle ABC with angles A=84, B=60, C=36\n# Use law of sines to get side lengths, place coordinates, find nine-point circle,\n# find feet of altitudes, compute arcs.\n\nimport math\n\nA_deg = 84\nB_deg = 60\nC_deg = 36\n\n# Place B at origin, C on x-axis. Use law of sines: a/sinA = b/sinB = c/sinC\n# Let circumdiameter factor = 1, so a = sinA etc. Actually let's just pick BC = a.\n# a = BC opposite A, b = CA opposite B, c = AB opposite C\na = math.sin(math.radians(A_deg))\nb = math.sin(math.radians(",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a check has no return: its last line is the answer, and each line before it is let name = value; values with names are written record(\"Rosa\", 5, \"Theo\", 7), and one is read as scores.Rosa"
+    },
+    {
+     "expr": "# Compute coordinates numerically using the math language\n# Angles A=84, B=60, C=36 (degrees)\n# Place B=(0,0), C on x-axis with BC = a = sin(A)\nlet a = sqrt(3)/2  # placeholder; we'll use exact trig later\na",
+     "out": "radical: (1/2)\u221a3   (LaTeX: \\frac{\\sqrt{3}}{2})"
+    },
+    {
+     "expr": "# Use law of sines. Circumradius R of ABC. Place circumcircle conveniently.\n# Instead, let's place the nine-point circle as unit circle and find angular positions.\n# \n# Better: compute everything numerically with high precision using decimal-like approach.\n# We'll represent cos/sin of needed angles.\n#\n# Triangle: A=84, B=60, C=36.\n# Nine-point circle radius = R/2 where R is circumradius of ABC.\n#\n# Let me find angular positions of D,E,F,G,H,J on nine-point circle.\n# \n# Known: The medial triangle",
+     "out": "refused: static check error: unknown identifier 'pi'"
+    },
+    {
+     "expr": "# The math language may not have pi/sin. Let me check what's available.\nsin(30)",
+     "out": "rational: 1/2   (LaTeX: \\frac{1}{2})"
+    },
+    {
+     "expr": "# sin takes degrees. Good.\nlet a = sin(84)   # BC (opposite A=84)\nlet b = sin(60)   # CA (opposite B=60)\nlet c = sin(36)   # AB (opposite C=36)\n# Place B=(0,0), C=(a,0). A is at angle B=60 from BC direction, distance c=AB.\nAx = c*cos(60)\nAy = c*sin(60)\nA = [Ax, Ay]\nB = [0, 0]\nC = [a, 0]\nD = [(B[0]+C[0])/2, (B[1]+C[1])/2]\nE = [(A[0]+C[0])/2, (A[1]+C[1])/2]\nF = [(A[0]+B[0])/2, (A[1]+B[1])/2]\n[A, B, C, D, E, F]",
+     "out": "refused: syntax error: two things stand side by side with nothing between them, the second being the sign = (a value is named with let name = value, and two values are compared with ==). Write * to multiply, as 2 * (3 + 4) or 2 * PI, and put each statement on its own line"
+    },
+    {
+     "expr": "let a = sin(84)\nlet b = sin(60)\nlet c = sin(36)\nlet Ax = c*cos(60)\nlet Ay = c*sin(60)\nlet A = [Ax, Ay]\nlet B = [0, 0]\nlet C = [a, 0]\nlet D = [(B[0]+C[0])/2, (B[1]+C[1])/2]\nlet E = [(A[0]+C[0])/2, (A[1]+C[1])/2]\nlet F = [(A[0]+B[0])/2, (A[1]+B[1])/2]\n[A, B, C, D, E, F]",
+     "out": "refused: static check error: let E = ...: E already means something in a check. Give the value a name of its own"
+    },
+    {
+     "expr": "let a = sin(84)\nlet b = sin(60)\nlet c = sin(36)\nlet Ax = c*cos(60)\nlet Ay = c*sin(60)\nlet Av = [Ax, Ay]\nlet Bv = [0, 0]\nlet Cv = [a, 0]\nlet Dv = [(Bv[0]+Cv[0])/2, (Bv[1]+Cv[1])/2]\nlet Ev = [(Av[0]+Cv[0])/2, (Av[1]+Cv[1])/2]\nlet Fv = [(Av[0]+Bv[0])/2, (Av[1]+Bv[1])/2]\n[Av, Bv, Cv, Dv, Ev, Fv]",
+     "out": "list: \u221a(10 - 2\u221a5) / 8, \u221a(30 - 6\u221a5) / 8, 0, 0, \u221a(10 - 2\u221a5) / 8 + \u221a3 / 8 + \u221a15 / 8, 0, \u221a(10 - 2\u221a5) / 16 + \u221a3 / 16 + \u221a15 / 16, 0, \u221a(10 - 2\u221a5) / 8 + \u221a3 / 16 + \u221a15 / 16, \u221a(30 - 6\u221a5) / 16, \u221a(10 - 2\u221a5) / 16, \u221a(30 - 6\u221a5) / 16"
+    }
+   ],
+   "usage": {
+    "prompt": 37471,
+    "completion": 5406,
+    "cost": 0.002403984
+   }
+  },
+  {
+   "id": "aime2025-21",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "293",
+   "final": "293",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 868,
+    "completion": 1021,
+    "cost": 0.00020982
+   }
+  },
+  {
+   "id": "aime2025-21",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "293",
+   "final": "293",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 1438,
+    "completion": 1084,
+    "cost": 0.00047652
+   }
+  },
+  {
+   "id": "aime2025-22",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "237",
+   "final": "237",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 162,
+    "completion": 1377,
+    "cost": 0.000250992
+   }
+  },
+  {
+   "id": "aime2025-22",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "237",
+   "final": "237",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "2^15 - 2^12 - 2^10 + 2^8",
+     "out": "rational: 27904"
+    },
+    {
+     "expr": "2^15",
+     "out": "rational: 32768"
+    },
+    {
+     "expr": "gcd(27904, 32768)",
+     "out": "rational: 256"
+    },
+    {
+     "expr": "27904 / 256",
+     "out": "rational: 109"
+    },
+    {
+     "expr": "32768 / 256",
+     "out": "rational: 128"
+    },
+    {
+     "expr": "109 + 128",
+     "out": "rational: 237"
+    }
+   ],
+   "usage": {
+    "prompt": 7697,
+    "completion": 1091,
+    "cost": 0.00035817
+   }
+  },
+  {
+   "id": "aime2025-23",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "610",
+   "final": "610",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 365,
+    "completion": 8427,
+    "cost": 0.00152781
+   }
+  },
+  {
+   "id": "aime2025-23",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "610",
+   "final": "804",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "sum(map(range(1, 1001), \"n\", \n  let g = floor(n/25) + floor((n mod 25)/10) + ((n mod 25) mod 10);\n  let best = min(\n    map(range(0, floor(n/25)+1), \"a\",\n      let rem = n - 25*a;\n      let b = floor(rem/10);\n      let c = rem - 10*b;\n      a + b + c\n    )\n  );\n  if g == best then 1 else 0\n))",
+     "out": "refused: syntax error: the word let stands where a value is expected"
+    },
+    {
+     "expr": "sum(map(range(1, 1001), \"n\", \n  if (floor(n/25) + floor((n mod 25)/10) + ((n mod 25) mod 10)) == min(map(range(0, floor(n/25)+1), \"a\", a + floor((n - 25*a)/10) + ((n - 25*a) mod 10))) then 1 else 0\n))",
+     "out": "refused: syntax error: expected RParen, found Ident(\"mod\")"
+    },
+    {
+     "expr": "sum(map(range(1, 1001), \"n\", \n  if (floor(n/25) + floor(mod(n,25)/10) + mod(mod(n,25),10)) == min(map(range(0, floor(n/25)+1), \"a\", a + floor((n - 25*a)/10) + mod(n - 25*a, 10))) then 1 else 0\n))",
+     "out": "refused: syntax error: expected LBrace, found Ident(\"then\")"
+    },
+    {
+     "expr": "sum(map(range(1, 1001), \"n\", \n  if (floor(n/25) + floor(mod(n,25)/10) + mod(mod(n,25),10)) == min(map(range(0, floor(n/25)+1), \"a\", a + floor((n - 25*a)/10) + mod(n - 25*a, 10))) then {1} else {0}\n))",
+     "out": "refused: syntax error: expected LBrace, found Ident(\"then\")"
+    },
+    {
+     "expr": "sum(map(range(1, 1001), \"n\", \n  (floor(n/25) + floor(mod(n,25)/10) + mod(mod(n,25),10)) == min(map(range(0, floor(n/25)+1), \"a\", a + floor((n - 25*a)/10) + mod(n - 25*a, 10)))\n))",
+     "out": "refused: step limit exceeded (50000 steps): expression must terminate"
+    },
+    {
+     "expr": "sum(map(range(1, 101), \"n\", \n  (floor(n/25) + floor(mod(n,25)/10) + mod(mod(n,25),10)) == min(map(range(0, floor(n/25)+1), \"a\", a + floor((n - 25*a)/10) + mod(n - 25*a, 10)))\n))",
+     "out": "refused: runtime error: cannot add bool and bool"
+    },
+    {
+     "expr": "sum(map(range(1, 101), \"n\", \n  if (floor(n/25) + floor(mod(n,25)/10) + mod(mod(n,25),10)) == min(map(range(0, floor(n/25)+1), \"a\", a + floor((n - 25*a)/10) + mod(n - 25*a, 10))) then 1 else 0\n))",
+     "out": "refused: syntax error: expected LBrace, found Ident(\"then\")"
+    }
+   ],
+   "usage": {
+    "prompt": 18145,
+    "completion": 2829,
+    "cost": 0.00072525
+   }
+  },
+  {
+   "id": "aime2025-24",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "149",
+   "final": "290",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 162,
+    "completion": 705,
+    "cost": 0.00026352
+   }
+  },
+  {
+   "id": "aime2025-24",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "149",
+   "final": "149",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "139 + 10",
+     "out": "rational: 149"
+    }
+   ],
+   "usage": {
+    "prompt": 2621,
+    "completion": 2241,
+    "cost": 0.00046473
+   }
+  },
+  {
+   "id": "aime2025-25",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "907",
+   "final": "907",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 138,
+    "completion": 624,
+    "cost": 0.000114732
+   }
+  },
+  {
+   "id": "aime2025-25",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "907",
+   "final": "907",
+   "correct": true,
+   "finish": "stop",
+   "turns": 9,
+   "followup": true,
+   "tool_calls": [
+    {
+     "expr": "let dp = [[0, 0, 0] for _ in range(17)]\ndp[0][0] = 1\nfor n in range(1, 17):\n    for k in range(0, n+1):\n        # state 0: last was 0 (or start)\n        # state 1: ends with exactly one 1\n        # state 2: ends with exactly two 1s\n        val = 0\n        # from state 0, append 0 -> state 0, same k\n        if k >= 0:\n            val += dp[n-1][0] if k == 0 else 0\n        # Actually let me redo this properly\n        pass\n# Let me use a different representation\n# dp[k][state] for each length\n# sta",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where there is no loop, no function of your own and no value that changes: use range(a, b, step), sum(list), len(list), sigma(term, \"k\", from, to), solve(...), lcm, gcd or another helper, or keep this fi"
+    },
+    {
+     "expr": "sum(map(range(0, 17), \"n\", if(n == 0, 1, 0)))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "choose(16, 8)",
+     "out": "rational: 12870"
+    },
+    {
+     "expr": "let f0 = 1\nlet g0 = 0\nlet h0 = 0\n# n=1\nlet f1_0 = f0 + g0 + h0\nlet g1_1 = f0\nlet h1_0 = g0\n# n=2\nlet f2_0 = f1_0 + g1_1 + h1_0\nlet f2_1 = 0 + 0 + 0\nlet g2_1 = f1_0\nlet g2_0 = 0\nlet h2_1 = g1_0\nlet h2_2 = g1_1\nprint(f2_0, f2_1, g2_0, g2_1, h2_1, h2_2)",
+     "out": "refused: static check error: unknown identifier 'g1_0'"
+    },
+    {
+     "expr": "# n=0: f=[1], g=[0], h=[0]\n# n=1: \n# f(1,k) = f(0,k)+g(0,k)+h(0,k)\n# g(1,k) = f(0,k-1)  \n# h(1,k) = g(0,k-1)\n# f(1,0)=1+0+0=1; g(1,1)=1; h(1,k)=0\n# n=2:\n# f(2,0)=f(1,0)+g(1,0)+h(1,0)=1+0+0=1\n# f(2,1)=f(1,1)+g(1,1)+h(1,1)=0+1+0=1\n# g(2,1)=f(1,0)=1; g(2,0)=0\n# h(2,2)=g(1,1)=1; h(2,1)=g(1,0)=0\n# n=3:\n# f(3,0)=1+0+0=1; f(3,1)=1+1+0=2; f(3,2)=0+0+1=1\n# g(3,1)=f(2,0)=1; g(3,2)=f(2,1)=1; g(3,0)=0\n# h(3,2)=g(2,1)=1; h(3,1)=g(2,0)=0; h(3,3)=g(2,2)=0\nprint(\"n=3 done\")",
+     "out": "refused: static check error: unknown function 'print'"
+    },
+    {
+     "expr": "1+0+0",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "634 + 709 + 556",
+     "out": "rational: 1899"
+    }
+   ],
+   "usage": {
+    "prompt": 38897,
+    "completion": 13581,
+    "cost": 0.0028891859999999998
+   }
+  },
+  {
+   "id": "aime2025-26",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "113",
+   "final": "113",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 128,
+    "completion": 1352,
+    "cost": 0.0002472
+   }
+  },
+  {
+   "id": "aime2025-26",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "113",
+   "final": "113",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 698,
+    "completion": 10661,
+    "cost": 0.00193992
+   }
+  },
+  {
+   "id": "aime2025-27",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "19",
+   "final": "19",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 335,
+    "completion": 1527,
+    "cost": 0.000283182
+   }
+  },
+  {
+   "id": "aime2025-27",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "19",
+   "final": "19",
+   "correct": true,
+   "finish": "stop",
+   "turns": 7,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "solve(4*s^2 + 2*s - 101)",
+     "out": "refused: static check error: unknown identifier 's'"
+    },
+    {
+     "expr": "(9*sqrt(5) - 1)/4",
+     "out": "radical: (9/4)\u221a5 - 1/4   (LaTeX: \\frac{9\\sqrt{5}}{4} - \\frac{1}{4})"
+    },
+    {
+     "expr": "solve(P(\"4x^2 + 2x - 101\"))",
+     "out": "set: -1/4 - (9/4)\u221a5, (9/4)\u221a5 - 1/4   (LaTeX: -\\frac{1}{4} - \\frac{9\\sqrt{5}}{4}, \\frac{9\\sqrt{5}}{4} - \\frac{1}{4})"
+    },
+    {
+     "expr": "let s = (9*sqrt(5) - 1)/4\nlet d = sqrt(s^2 - 20)\ns + 9*d",
+     "out": "rational: 20"
+    },
+    {
+     "expr": "let s = (9*sqrt(5) - 1)/4\nlet ab = 26/5\nlet a = (s + sqrt(s^2 - 4*ab))/2\nlet b = (s - sqrt(s^2 - 4*ab))/2\na*b",
+     "out": "rational: 26/5   (LaTeX: \\frac{26}{5})"
+    },
+    {
+     "expr": "let s = (9*sqrt(5) - 1)/4\nlet ab = 26/5\nlet disc = s^2 - 4*ab\nlet a = (s + sqrt(disc))/2\nlet b = (s - sqrt(disc))/2\na > 0 && b > 0",
+     "out": "bool: true"
+    },
+    {
+     "expr": "let s = (9*sqrt(5) - 1)/4\nlet ab = 26/5\nlet disc = s^2 - 4*ab\nlet a = (s + sqrt(disc))/2\nlet b = (s - sqrt(disc))/2\nlet d = sqrt(a^2 + b^2 - 48/5)\na + 9*d + b",
+     "out": "rational: 20"
+    }
+   ],
+   "usage": {
+    "prompt": 17965,
+    "completion": 2760,
+    "cost": 0.00057783
+   }
+  },
+  {
+   "id": "aime2025-28",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "248",
+   "final": "",
+   "correct": false,
+   "finish": "length",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 211,
+    "completion": 32000,
+    "cost": 0.01153266
+   }
+  },
+  {
+   "id": "aime2025-28",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "248",
+   "final": "316",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let x1 = 25/11\nlet x2 = (x1 + 1/x1 - 1)/3\nlet x3 = (x2 + 1/x2 - 1)/3\nlet x4 = (x3 + 1/x3 - 1)/3\nlet x5 = (x4 + 1/x4 - 1)/3\n[x1, x2, x3, x4, x5]",
+     "out": "list: 25/11, 157/275, 19033/43175, 468195313/821749775, 169913383571304673/384739393113804575"
+    },
+    {
+     "expr": "let x1 = 25/11\nlet y1 = (x1 - 1)/(x1 + 1)\nlet x2 = (x1 + 1/x1 - 1)/3\nlet y2 = (x2 - 1)/(x2 + 1)\nlet x3 = (x2 + 1/x2 - 1)/3\nlet y3 = (x3 - 1)/(x3 + 1)\n[y1, y2, y3]",
+     "out": "list: 7/18, -59/216, -12071/31104"
+    },
+    {
+     "expr": "let x1 = 25/11\nlet x2 = (x1 + 1/x1 - 1)/3\nlet x3 = (x2 + 1/x2 - 1)/3\nlet x4 = (x3 + 1/x3 - 1)/3\nlet x5 = (x4 + 1/x4 - 1)/3\nlet x6 = (x5 + 1/x5 - 1)/3\nlet x7 = (x6 + 1/x6 - 1)/3\nlet x8 = (x7 + 1/x7 - 1)/3\nlet x9 = (x8 + 1/x8 - 1)/3\nlet x10 = (x9 + 1/x9 - 1)/3\n[x1, x2, x3, x4, x5, x6, x7, x8, x9, x10]",
+     "out": "list: 25/11, 157/275, 19033/43175, 468195313/821749775, 169913383571304673/384739393113804575, 37174195484363703821878726392096193/65372372077136852512227799506278975, 1075100834009754721649678888778058599607738529594060178108331799567233/2430165338872044663879765527842296378677526572095424108765115"
+    },
+    {
+     "expr": "let a1 = 25\nlet b1 = 11\nlet a2 = a1^2 - a1*b1 + b1^2\nlet b2 = 3*a1*b1\nlet a3 = a2^2 - a2*b2 + b2^2\nlet b3 = 3*a2*b2\nlet a4 = a3^2 - a3*b3 + b3^2\nlet b4 = 3*a3*b4\n[a2, b2, a3, b3]",
+     "out": "refused: static check error: unknown identifier 'b4'"
+    },
+    {
+     "expr": "let a1 = 25\nlet b1 = 11\nlet a2 = a1^2 - a1*b1 + b1^2\nlet b2 = 3*a1*b1\nlet a3 = a2^2 - a2*b2 + b2^2\nlet b3 = 3*a2*b2\nlet a4 = a3^2 - a3*b3 + b3^2\nlet b4 = 3*a3*b3\n[a2, b2, a3, b3, a4, b4]",
+     "out": "list: 471, 825, 513891, 1165725, 1023943149531, 1797166757925"
+    },
+    {
+     "expr": "let a1 = 25\nlet b1 = 11\nlet a2 = a1^2 - a1*b1 + b1^2\nlet b2 = 3*a1*b1\nlet a3 = a2^2 - a2*b2 + b2^2\nlet b3 = 3*a2*b2\nlet a4 = a3^2 - a3*b3 + b3^2\nlet b4 = 3*a3*b3\nlet x2 = a2/b2\nlet x3 = a3/b3\nlet x4 = a4/b4\nlet x2_check = (25/11 + 11/25 - 1)/3\nlet x3_check = (x2_check + 1/x2_check - 1)/3\nlet x4_check = (x3_check + 1/x3_check - 1)/3\n[x2, x2_check, x3, x3_check, x4, x4_check]",
+     "out": "list: 157/275, 157/275, 19033/43175, 19033/43175, 468195313/821749775, 468195313/821749775"
+    },
+    {
+     "expr": "let a1 = 25\nlet b1 = 11\nlet a2 = a1^2 - a1*b1 + b1^2\nlet b2 = 3*a1*b1\nlet a3 = a2^2 - a2*b2 + b2^2\nlet b3 = 3*a2*b2\nlet a4 = a3^2 - a3*b3 + b3^2\nlet b4 = 3*a3*b3\nlet a5 = a4^2 - a4*b4 + b4^2\nlet b5 = 3*a4*b4\nlet a6 = a5^2 - a5*b5 + b5^2\nlet b6 = 3*a5*b6\n[a1, a2, a3, a4, a5, a6]",
+     "out": "refused: static check error: unknown identifier 'b6'"
+    }
+   ],
+   "usage": {
+    "prompt": 23519,
+    "completion": 2687,
+    "cost": 0.0008494920000000001
+   }
+  },
+  {
+   "id": "aime2025-29",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "104",
+   "final": "159",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 164,
+    "completion": 6443,
+    "cost": 0.00116466
+   }
+  },
+  {
+   "id": "aime2025-29",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "104",
+   "final": "147",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (b, c) = solve_linear(Matrix([[1, -1], [1, 1]]), [0, 0])",
+     "out": "refused: syntax error: check program must end with a value expression, not a let binding"
+    },
+    {
+     "expr": "38^2",
+     "out": "rational: 1444"
+    },
+    {
+     "expr": "14^2",
+     "out": "rational: 196"
+    },
+    {
+     "expr": "588 / 1444",
+     "out": "rational: 147/361   (LaTeX: \\frac{147}{361})"
+    },
+    {
+     "expr": "588 / 1444",
+     "out": "rational: 147/361   (LaTeX: \\frac{147}{361})"
+    },
+    {
+     "expr": "let b_plus_c_sq = 1444 + 2 * (1444/2) * (147/361)\nb_plus_c_sq",
+     "out": "rational: 2032"
+    },
+    {
+     "expr": "let sin2theta = 147/361\nlet bc = (1444 * sin2theta) / 2\nlet b_plus_c_sq = 1444 + 2 * bc\nb_plus_c_sq",
+     "out": "rational: 2032"
+    },
+    {
+     "expr": "let sin2theta = 147/361\nlet bc = (1444 * sin2theta) / 2\nbc",
+     "out": "rational: 294"
+    }
+   ],
+   "usage": {
+    "prompt": 17094,
+    "completion": 2522,
+    "cost": 0.0007588440000000001
+   }
+  },
+  {
+   "id": "aime2025-30",
+   "group": "aime2025",
+   "arm": "plain",
+   "answer": "240",
+   "final": "752",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 152,
+    "completion": 17020,
+    "cost": 0.00306816
+   }
+  },
+  {
+   "id": "aime2025-30",
+   "group": "aime2025",
+   "arm": "tool",
+   "answer": "240",
+   "final": "126",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let (s, p) = (135.574468085106, 675.574468085106)\n# The three k values satisfy specific relations; let me compute directly\n# From the constraint equations, the sum of k values\n# Let me verify by computing the resultant approach\n# The key equation was 188*x^4 - 25488*x^3 + 127008*x^2 = 0\n# giving x*(x^2 - 135.574...*x + 675.574...) = 0 after dividing by 188*x^2\n# Actually: x^2*(188*x^2 - 25488*x + 127008) = 0\n# So 188*x^2 - 25488*x + 127008 = 0\nsolve(P(\"188*x^2 - 25488*x + 127008\"))",
+     "out": "set: 3186/47 - (18/47)\u221a26723, 3186/47 + (18/47)\u221a26723   (LaTeX: \\frac{3186}{47} - \\frac{18\\sqrt{26723}}{47}, \\frac{3186}{47} + \\frac{18\\sqrt{26723}}{47})"
+    },
+    {
+     "expr": "solve(P(\"188*x^2 - 25488*x + 127008\"))",
+     "out": "set: 3186/47 - (18/47)\u221a26723, 3186/47 + (18/47)\u221a26723   (LaTeX: \\frac{3186}{47} - \\frac{18\\sqrt{26723}}{47}, \\frac{3186}{47} + \\frac{18\\sqrt{26723}}{47})"
+    },
+    {
+     "expr": "# The two roots of 188x^2 - 25488x + 127008 = 0\n# By Vieta's: x1 + x2 = 25488/188 = 6372/47, x1*x2 = 127008/188 = 31752/47\n# For each root xi, k_i = (-188*xi^3 + 25488*xi^2 - 127008*xi)/(xi^3 - 272*xi^2 + 127008*xi - 127008)\n# But we also need a third k value. Let me reconsider.\n\n# Actually, the cubic g(x) = 0 has 3 roots. For a double root condition,\n# two of the three roots coincide. The double root x0 satisfies both g(x0)=0 and g'(x0)=0.\n# The third root x1 is different.\n# \n# From g(x) = (188",
+     "out": "refused: syntax error: two things stand side by side with nothing between them, the second being the sign = (a value is named with let name = value, and two values are compared with ==). Write * to multiply, as 2 * (3 + 4) or 2 * PI, and put each statement on its own line"
+    },
+    {
+     "expr": "let P1 = P(\"-564*x^2 + 50976*x - 127008\")\nlet D1 = P(\"3*x^2 - 544*x + 127008\")\nlet P2 = P(\"-188*x^3 + 25488*x^2 - 127008*x\")\nlet D2 = P(\"x^3 - 272*x^2 + 127008*x - 127008\")\nlet result = P1 * D2 - P2 * D1\nresult",
+     "out": "poly: 25648x^4 - 47500992x^3 + 3274266240x^2 - 6474359808x + 16131032064   (LaTeX: 25648x^{4} - 47500992x^{3} + 3274266240x^{2} - 6474359808x + 16131032064)"
+    },
+    {
+     "expr": "factor(P(\"25648*x^4 - 47500992*x^3 + 3274266240*x^2 - 6474359808*x + 16131032064\"))",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "solve(P(\"25648*x^4 - 47500992*x^3 + 3274266240*x^2 - 6474359808*x + 16131032064\"))",
+     "out": "refused: domain error: Cannot find these roots exactly: 25648x^4 - 47500992x^3 + 3274266240x^2 - 6474359808x + 16131032064 cannot be factored, and its roots are not written with roots here. zeros finds them as decimals: zeros(p, -10, 10)."
+    },
+    {
+     "expr": "zeros(P(\"25648*x^4 - 47500992*x^3 + 3274266240*x^2 - 6474359808*x + 16131032064\"), -100, 1000)",
+     "out": "refused: runtime error: Select a result from zeros."
+    }
+   ],
+   "usage": {
+    "prompt": 28669,
+    "completion": 5024,
+    "cost": 0.001206246
+   }
+  },
+  {
+   "id": "aime2026-1",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "277",
+   "final": "277",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 220,
+    "completion": 885,
+    "cost": 0.000164172
+   }
+  },
+  {
+   "id": "aime2026-1",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "277",
+   "final": "277",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 790,
+    "completion": 715,
+    "cost": 0.0001189
+   }
+  },
+  {
+   "id": "aime2026-2",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "62",
+   "final": "56",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 140,
+    "completion": 2401,
+    "cost": 0.000434652
+   }
+  },
+  {
+   "id": "aime2026-2",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "62",
+   "final": "62",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "sum(map(range(2, 7), \"S\", sum(map(range(1, 7), \"k\", choose(S - 1, k - 1)))) )",
+     "out": "refused: runtime error: choose(1, 2): there are only 1 things to choose from. The first number is how many there are and the second how many are picked, at most the first: choose(5, 3) is 10."
+    },
+    {
+     "expr": "sum(map(range(2, 7), \"S\", sum(map(range(1, 7), \"k\", if(k <= S, choose(S - 1, k - 1), 0)))) )",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(2, 7), \"S\", sum(map(range(1, 7), \"k\", if(k <= S, choose(S - 1, k - 1), 0)))) )",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(2, 7), \"S\", sum(map(range(1, 7), \"k\", if(k <= S, choose(S - 1, k - 1), 0)))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(2, 7), \"S\", sum(map(range(1, 7), \"k\", if(k <= S, choose(S - 1, k - 1), 0)))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "choose(1, 0) + choose(2, 0) + choose(3, 0) + choose(4, 0) + choose(5, 0) + choose(6, 0)",
+     "out": "rational: 6"
+    },
+    {
+     "expr": "2^1 + 2^2 + 2^3 + 2^4 + 2^5",
+     "out": "rational: 62"
+    }
+   ],
+   "usage": {
+    "prompt": 16098,
+    "completion": 2001,
+    "cost": 0.0006698399999999999
+   }
+  },
+  {
+   "id": "aime2026-3",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "79",
+   "final": "79",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 191,
+    "completion": 850,
+    "cost": 9.646e-05
+   }
+  },
+  {
+   "id": "aime2026-3",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "79",
+   "final": "79",
+   "correct": true,
+   "finish": "stop",
+   "turns": 6,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "158^2 - 42^2",
+     "out": "rational: 23200"
+    },
+    {
+     "expr": "gcd(23200, 40000)",
+     "out": "rational: 800"
+    },
+    {
+     "expr": "23200/800",
+     "out": "rational: 29"
+    },
+    {
+     "expr": "40000/800",
+     "out": "rational: 50"
+    },
+    {
+     "expr": "29 + 50",
+     "out": "rational: 79"
+    }
+   ],
+   "usage": {
+    "prompt": 8959,
+    "completion": 969,
+    "cost": 0.00028248600000000003
+   }
+  },
+  {
+   "id": "aime2026-4",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "70",
+   "final": "70",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 107,
+    "completion": 1775,
+    "cost": 0.00032271
+   }
+  },
+  {
+   "id": "aime2026-4",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "70",
+   "final": "70",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "len(filter(range(1, 101), \"n\", len(filter(range(1, 101), \"a\", filter(range(1, 101), \"b\", a != b && a + b + a*b == n))) > 0))",
+     "out": "refused: runtime error: filter keeps an item where its test is true or false, and this test gives list"
+    },
+    {
+     "expr": "sum(map(range(1, 101), \"n\", if(len(filter(range(1, 101), \"a\", filter(range(1, 101), \"b\", a != b && a + b + a*b == n))) > 0, 1, 0), 1))",
+     "out": "refused: syntax error: expected LBrace, found Comma"
+    },
+    {
+     "expr": "sum(map(range(1, 101), \"n\", if(len(filter(range(1, 101), \"a\", filter(range(1, 101), \"b\", a != b && a + b + a*b == n))) > 0, 1, 0)))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1, 101), \"n\", if(len(filter(range(1, 101), \"a\", filter(range(1, 101), \"b\", a != b && a + b + a*b == n))) > 0, {1}, {0})))",
+     "out": "refused: syntax error: a brace { stands where a value is expected"
+    },
+    {
+     "expr": "sum(map(range(1, 101), \"n\", if(len(filter(range(1, 101), \"a\", filter(range(1, 101), \"b\", a != b && a + b + a*b == n))) > 0, 1, 0)))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "let count = 0\nsum(map(range(1, 101), \"n\", if(len(filter(range(1, 101), \"a\", filter(range(1, 101), \"b\", a != b && a + b + a*b == n))) > 0, 1, 0)))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1, 101), \"n\", if(len(filter(range(1, 101), \"a\", filter(range(1, 101), \"b\", a != b && a + b + a*b == n))) > 0, 1, 0)))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    }
+   ],
+   "usage": {
+    "prompt": 16870,
+    "completion": 2510,
+    "cost": 0.000631308
+   }
+  },
+  {
+   "id": "aime2026-5",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "65",
+   "final": "65",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 206,
+    "completion": 1232,
+    "cost": 0.00022794
+   }
+  },
+  {
+   "id": "aime2026-5",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "65",
+   "final": "65",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let c = 29/36; let s = sqrt(1 - c^2); let AB_prime_sq = (c - 2)^2 + s^2; [c, AB_prime_sq, sqrt(AB_prime_sq)]",
+     "out": "list: 29/36, 16/9, 4/3"
+    }
+   ],
+   "usage": {
+    "prompt": 2362,
+    "completion": 863,
+    "cost": 0.00020892000000000003
+   }
+  },
+  {
+   "id": "aime2026-6",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "441",
+   "final": "441",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 123,
+    "completion": 693,
+    "cost": 0.00012843
+   }
+  },
+  {
+   "id": "aime2026-6",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "441",
+   "final": "**441**",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 693,
+    "completion": 5127,
+    "cost": 0.0018873
+   }
+  },
+  {
+   "id": "aime2026-7",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "396",
+   "final": "396",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": true,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 1208,
+    "completion": 1370,
+    "cost": 0.000281112
+   }
+  },
+  {
+   "id": "aime2026-7",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "396",
+   "final": "396",
+   "correct": true,
+   "finish": "stop",
+   "turns": 7,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "sum(map(range(1, 7), \"k\", (factorial(6) // factorial(k) // factorial(6-k)) * (mod(factorial(k), 3) == 0 ? 1 : 0)))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    },
+    {
+     "expr": "sum(map(range(1, 7), \"k\", (factorial(6) // factorial(k) // factorial(6-k)) * (mod(factorial(k), 3) == 0 ? 1 : 0)))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    },
+    {
+     "expr": "sum(map(range(1, 7), \"k\", (factorial(6) // factorial(k) // factorial(6-k)) * (mod(factorial(k), 3) == 0 ? 1 : 0)))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    },
+    {
+     "expr": "sum(map(range(1, 7), \"k\", (factorial(6) // factorial(k) // factorial(6-k)) * (mod(factorial(k), 3) == 0 ? 1 : 0)))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    },
+    {
+     "expr": "sum(map(range(1, 7), \"k\", (factorial(6) // factorial(k) // factorial(6-k)) * (mod(factorial(k), 3) == 0 ? 1 : 0)))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    },
+    {
+     "expr": "sum(map(range(1, 7), \"k\", (factorial(6) // factorial(k) // factorial(6-k)) * (mod(factorial(k), 3) == 0 ? 1 : 0)))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    }
+   ],
+   "usage": {
+    "prompt": 7079,
+    "completion": 1498,
+    "cost": 0.00036105
+   }
+  },
+  {
+   "id": "aime2026-8",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "244",
+   "final": "800",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 126,
+    "completion": 1635,
+    "cost": 0.00029808
+   }
+  },
+  {
+   "id": "aime2026-8",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "244",
+   "final": "244",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "factor(17017)",
+     "out": "refused: static check error: unknown function 'factor'"
+    },
+    {
+     "expr": "gcd(17017, 7)",
+     "out": "rational: 7"
+    },
+    {
+     "expr": "gcd(17017, 11)",
+     "out": "rational: 11"
+    },
+    {
+     "expr": "gcd(17017, 13)",
+     "out": "rational: 13"
+    },
+    {
+     "expr": "gcd(17017, 17)",
+     "out": "rational: 17"
+    },
+    {
+     "expr": "7 * 11 * 13 * 17",
+     "out": "rational: 17017"
+    },
+    {
+     "expr": "mod(7, 12)",
+     "out": "rational: 7"
+    },
+    {
+     "expr": "mod(11, 12)",
+     "out": "rational: 11"
+    },
+    {
+     "expr": "mod(13, 12)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "mod(17, 12)",
+     "out": "rational: 5"
+    },
+    {
+     "expr": "mod(7^1, 12)",
+     "out": "rational: 7"
+    },
+    {
+     "expr": "mod(7^2, 12)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "mod(11^1, 12)",
+     "out": "rational: 11"
+    },
+    {
+     "expr": "mod(11^2, 12)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "mod(17^1, 12)",
+     "out": "rational: 5"
+    },
+    {
+     "expr": "mod(17^2, 12)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "mod(7^3, 12)",
+     "out": "rational: 7"
+    },
+    {
+     "expr": "mod(11^3, 12)",
+     "out": "rational: 11"
+    },
+    {
+     "expr": "mod(17^3, 12)",
+     "out": "rational: 5"
+    },
+    {
+     "expr": "mod(7^4, 12)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "mod(11^4, 12)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "mod(17^4, 12)",
+     "out": "rational: 1"
+    }
+   ],
+   "usage": {
+    "prompt": 9128,
+    "completion": 1876,
+    "cost": 0.00048537600000000004
+   }
+  },
+  {
+   "id": "aime2026-9",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "29",
+   "final": "3",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 246,
+    "completion": 1956,
+    "cost": 0.00035946
+   }
+  },
+  {
+   "id": "aime2026-9",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "29",
+   "final": "8",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "sum(map(range(1,7), \"f1\", sum(map(range(1,7), \"f2\", sum(map(range(1,7), \"f3\", sum(map(range(1,7), \"f4\", sum(map(range(1,7), \"f5\", sum(map(range(1,7), \"f6\", if(f2!=f1 && f3!=f1 && f3!=f2 && f4!=f1 && f4!=f2 && f4!=f3 && f5!=f1 && f5!=f2 && f5!=f3 && f5!=f4 && f6!=f1 && f6!=f2 && f6!=f3 && f6!=f4 && f6!=f5 && len(filter([1,2,3,4,5,6], \"x\", x!=f1 && x!=f2 && x!=f3 && x!=f4 && x!=f5 && x!=f6)) == 1, 1, 0)))))))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1,7), \"f1\", sum(map(range(1,7), \"f2\", sum(map(range(1,7), \"f3\", sum(map(range(1,7), \"f4\", sum(map(range(1,7), \"f5\", sum(map(range(1,7), \"f6\", if(f2!=f1 && f3!=f1 && f3!=f2 && f4!=f1 && f4!=f2 && f4!=f3 && f5!=f1 && f5!=f2 && f5!=f3 && f5!=f4 && f6!=f1 && f6!=f2 && f6!=f3 && f6!=f4 && f6!=f5 && len(filter([1,2,3,4,5,6], \"x\", x!=f1 && x!=f2 && x!=f3 && x!=f4 && x!=f5 && x!=f6)) == 1, 1, 0)))))))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1,7), \"f1\", sum(map(range(1,7), \"f2\", sum(map(range(1,7), \"f3\", sum(map(range(1,7), \"f4\", sum(map(range(1,7), \"f5\", sum(map(range(1,7), \"f6\", if(f2!=f1 && f3!=f1 && f3!=f2 && f4!=f1 && f4!=f2 && f4!=f3 && f5!=f1 && f5!=f2 && f5!=f3 && f5!=f4 && f6!=f1 && f6!=f2 && f6!=f3 && f6!=f4 && f6!=f5 && len(filter([1,2,3,4,5,6], \"x\", x!=f1 && x!=f2 && x!=f3 && x!=f4 && x!=f5 && x!=f6)) == 1, 1, 0))))))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1,7), \"f1\", sum(map(range(1,7), \"f2\", sum(map(range(1,7), \"f3\", sum(map(range(1,7), \"f4\", sum(map(range(1,7), \"f5\", sum(map(range(1,7), \"f6\", if(f2!=f1 && f3!=f1 && f3!=f2 && f4!=f1 && f4!=f2 && f4!=f3 && f5!=f1 && f5!=f2 && f5!=f3 && f5!=f4 && f6!=f1 && f6!=f2 && f6!=f3 && f6!=f4 && f6!=f5 && len(filter([1,2,3,4,5,6], \"x\", x!=f1 && x!=f2 && x!=f3 && x!=f4 && x!=f5 && x!=f6)) == 1, 1, 0))))))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1,7), \"f1\", sum(map(range(1,7), \"f2\", sum(map(range(1,7), \"f3\", sum(map(range(1,7), \"f4\", sum(map(range(1,7), \"f5\", sum(map(range(1,7), \"f6\", if(f2!=f1 && f3!=f1 && f3!=f2 && f4!=f1 && f4!=f2 && f4!=f3 && f5!=f1 && f5!=f2 && f5!=f3 && f5!=f4 && f6!=f1 && f6!=f2 && f6!=f3 && f6!=f4 && f6!=f5 && len(filter([1,2,3,4,5,6], \"x\", x!=f1 && x!=f2 && x!=f3 && x!=f4 && x!=f5 && x!=f6)) == 1, 1, 0)))))))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1,7), \"f1\", sum(map(range(1,7), \"f2\", sum(map(range(1,7), \"f3\", sum(map(range(1,7), \"f4\", sum(map(range(1,7), \"f5\", sum(map(range(1,7), \"f6\", if(f2!=f1 && f3!=f1 && f3!=f2 && f4!=f1 && f4!=f2 && f4!=f3 && f5!=f1 && f5!=f2 && f5!=f3 && f5!=f4 && f6!=f1 && f6!=f2 && f6!=f3 && f6!=f4 && f6!=f5 && len(filter([1,2,3,4,5,6], \"x\", x!=f1 && x!=f2 && x!=f3 && x!=f4 && x!=f5 && x!=f6)) == 1, 1, 0))))))))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    },
+    {
+     "expr": "sum(map(range(1,7), \"f1\", sum(map(range(1,7), \"f2\", sum(map(range(1,7), \"f3\", sum(map(range(1,7), \"f4\", sum(map(range(1,7), \"f5\", sum(map(range(1,7), \"f6\", if(f2!=f1 && f3!=f1 && f3!=f2 && f4!=f1 && f4!=f2 && f4!=f3 && f5!=f1 && f5!=f2 && f5!=f3 && f5!=f4 && f6!=f1 && f6!=f2 && f6!=f3 && f6!=f4 && f6!=f5 && len(filter([1,2,3,4,5,6], \"x\", x!=f1 && x!=f2 && x!=f3 && x!=f4 && x!=f5 && x!=f6)) == 1, 1, 0)))))))))))))",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    }
+   ],
+   "usage": {
+    "prompt": 18491,
+    "completion": 6614,
+    "cost": 0.001394466
+   }
+  },
+  {
+   "id": "aime2026-10",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "156",
+   "final": "88",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 175,
+    "completion": 1470,
+    "cost": 0.000268122
+   }
+  },
+  {
+   "id": "aime2026-10",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "156",
+   "final": "156",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let A=[5,12]\nlet B=[0,0]\nlet C=[14,0]\nlet Ap=[14.2,6.6]\nlet Cp=[14.2,-2.6]\nlet Bp=[1.4,8.6]\n// shoelace for order A,Ap,C,Cp,B,Bp\nlet pts=[[5,12],[14.2,6.6],[14,0],[14.2,-2.6],[0,0],[1.4,8.6]]\nlet n=len(pts)\nsum(map(range(0,n),\"i\",(pts[i][0]*pts[(i+1)%n][1]-pts[(i+1)%n][0]*pts[i][1])/2))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a remainder is mod(a, b), and a percent is a fraction of the whole, as 15 / 100"
+    },
+    {
+     "expr": "let pts=[[5,12],[14.2,6.6],[14,0],[14.2,-2.6],[0,0],[1.4,8.6]]\nlet n=6\nsum(map(range(0,n),\"i\",(pts[i][0]*pts[(i+1)%n][1]-pts[(i+1)%n][0]*pts[i][1])/2))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a remainder is mod(a, b), and a percent is a fraction of the whole, as 15 / 100"
+    },
+    {
+     "expr": "let pts=[[5,12],[142/10,66/10],[14,0],[142/10,-26/10],[0,0],[14/10,86/10]]\nlet n=6\nsum(map(range(0,n),\"i\",(pts[i][0]*pts[(i+1)%n][1]-pts[(i+1)%n][0]*pts[i][1])/2))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a remainder is mod(a, b), and a percent is a fraction of the whole, as 15 / 100"
+    },
+    {
+     "expr": "let pts=[[5,12],[142/10,66/10],[14,0],[142/10,-26/10],[0,0],[14/10,86/10]]\nlet n=6\nsum(map(range(0,n),\"i\",(pts[i][0]*pts[(i+1)%n][1]-pts[(i+1)%n][0]*pts[i][1])/2))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a remainder is mod(a, b), and a percent is a fraction of the whole, as 15 / 100"
+    },
+    {
+     "expr": "let pts=[[5,12],[142/10,66/10],[14,0],[142/10,-26/10],[0,0],[14/10,86/10]]\nlet n=6\nsum(map(range(0,n),\"i\",(pts[i][0]*pts[(i+1)%n][1]-pts[(i+1)%n][0]*pts[i][1])/2))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a remainder is mod(a, b), and a percent is a fraction of the whole, as 15 / 100"
+    },
+    {
+     "expr": "let pts=[[5,12],[142/10,66/10],[14,0],[142/10,-26/10],[0,0],[14/10,86/10]]\nlet n=6\nsum(map(range(0,n),\"i\",(pts[i][0]*pts[(i+1)%n][1]-pts[(i+1)%n][0]*pts[i][1])/2))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a remainder is mod(a, b), and a percent is a fraction of the whole, as 15 / 100"
+    },
+    {
+     "expr": "let pts=[[5,12],[142/10,66/10],[14,0],[142/10,-26/10],[0,0],[14/10,86/10]]\nlet n=6\nsum(map(range(0,n),\"i\",(pts[i][0]*pts[(i+1)%n][1]-pts[(i+1)%n][0]*pts[i][1])/2))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a remainder is mod(a, b), and a percent is a fraction of the whole, as 15 / 100"
+    }
+   ],
+   "usage": {
+    "prompt": 16324,
+    "completion": 2914,
+    "cost": 0.000774048
+   }
+  },
+  {
+   "id": "aime2026-11",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "896",
+   "final": "841",
+   "correct": false,
+   "finish": "stop",
+   "turns": 2,
+   "followup": true,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 1460,
+    "completion": 1676,
+    "cost": 0.000342024
+   }
+  },
+  {
+   "id": "aime2026-11",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "896",
+   "final": "680",
+   "correct": false,
+   "finish": "stop",
+   "turns": 9,
+   "followup": true,
+   "tool_calls": [
+    {
+     "expr": "sum(map(range(1, 64), \"k\", 1))",
+     "out": "rational: 63"
+    },
+    {
+     "expr": "# In an 8x8 grid, let's count edges and degrees\n# Corners: 4 cells, degree 2\n# Edge (non-corner): 24 cells, degree 3  \n# Interior: 36 cells, degree 4\n# Total edges: (4*2 + 24*3 + 36*4)/2 = (8+72+144)/2 = 112\n\nlet corners = 4\nlet edge_cells = 24\nlet interior = 36\nlet total_edges = (corners*2 + edge_cells*3 + interior*4) / 2\ntotal_edges",
+     "out": "refused: static check error: let corners = ...: corners already means something in a check. Give the value a name of its own"
+    },
+    {
+     "expr": "(4*2 + 24*3 + 36*4) / 2",
+     "out": "rational: 112"
+    },
+    {
+     "expr": "# Without checkerboard constraint, just maximize sum of degrees assigned to low values\n# Sort cells by degree descending, assign values 1-64\n# Interior (deg 4): 36 cells -> values 1-36\n# Edge (deg 3): 24 cells -> values 37-60\n# Corner (deg 2): 4 cells -> values 61-64\n\n# c(S_k) = sum of degrees of cells with values 1..k\n# For k <= 36: c(S_k) = 4k\n# For 37 <= k <= 60: c(S_k) = 4*36 + 3*(k-36) = 144 + 3(k-36)\n# For 61 <= k <= 63: c(S_k) = 144 + 3*24 + 2*(k-60) = 216 + 2*(k-60)\n\n# But wait - this ig",
+     "out": "refused: static check error: unknown function 'print'"
+    },
+    {
+     "expr": "# Let me think about this more carefully.\n# M = sum_{k=1}^{63} c(S_k) where c(S_k) = edges crossing the cut\n# \n# Strategy 1: Checkerboard parity (odd on black, even on white)\n# - No two cells of same color are adjacent, so e(S_k) = 0 for all k\n# - c(S_k) = sum of degrees of cells with values 1..k\n# - We want to assign small values to high-degree cells\n# - But we need to respect that half the cells are black, half white\n# - Among values 1..64: odd values go to black cells, even to white\n# - So va",
+     "out": "rational: 0"
+    },
+    {
+     "expr": "# Let me reconsider the problem from scratch.\n# \n# Key insight: For each edge between cells with values a and b, it contributes |a-b|.\n# We can rewrite: |a-b| = sum_{k=a}^{b-1} 1 (for a < b)\n# So M = sum over all edges of |a-b| = sum_{k=1}^{63} c(S_k)\n# where S_k = {cells with value <= k} and c(S_k) = number of edges crossing the cut.\n#\n# Now, to maximize M, we want to maximize sum_{k=1}^{63} c(S_k).\n# The sets S_1, S_2, ..., S_63 form an increasing chain.\n#\n# Upper bound approach: for each k, w",
+     "out": "list: 112, 112"
+    },
+    {
+     "expr": "# With checkerboard parity constraint:\n# Black cells get odd values, white cells get even values.\n# \n# For S_k (values 1..k):\n# - Contains ceil(k/2) black cells and floor(k/2) white cells\n# - Since no two same-color cells are adjacent, e(S_k) = 0\n# - c(S_k) = sum of degrees of cells in S_k\n#\n# To maximize sum_{k=1}^{63} c(S_k), we want high-degree cells to have small values.\n#\n# On black cells: assign values 1,3,5,...,63 (the odd numbers)\n#   Sort black cells by degree: 18 interior(deg4), 12 edg",
+     "out": "refused: syntax error: two things stand side by side with nothing between them, the second being the sign = (a value is named with let name = value, and two values are compared with ==). Write * to multiply, as 2 * (3 + 4) or 2 * PI, and put each statement on its own line"
+    }
+   ],
+   "usage": {
+    "prompt": 35897,
+    "completion": 6417,
+    "cost": 0.0016428179999999999
+   }
+  },
+  {
+   "id": "aime2026-12",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "161",
+   "final": "2",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 250,
+    "completion": 1009,
+    "cost": 0.000187392
+   }
+  },
+  {
+   "id": "aime2026-12",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "161",
+   "final": "161",
+   "correct": true,
+   "finish": "stop",
+   "turns": 7,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let A = [0, 0]\nlet B = [6, 0]\nlet C = [0, 4]\nlet G = [(0+6+0)/3, (0+0+4)/3]\n# Find reflection of G across line BC\n# Line BC: from B=(6,0) to C=(0,4), direction (-6,4)\n# Parametrize: P = B + t*(C-B) = (6-6t, 4t)\n# Foot of perp from G to BC: minimize |G-P|^2\n# t = ((G-B).(C-B))/|C-B|^2\nlet GB = [G[0]-6, G[1]-0]\nlet CB = [-6, 4]\nlet t = (GB[0]*CB[0] + GB[1]*CB[1]) / (CB[0]^2 + CB[1]^2)\nlet F = [6 + t*(-6), 0 + t*4]\nlet D = [2*F[0] - G[0], 2*F[1] - G[1]]\nprint(\"G =\", G)\nprint(\"t =\", t)\nprint(\"F =\", ",
+     "out": "refused: syntax error: statement 10 works something out and does nothing with it. Only let, keep(...), extra(...) and the last line may stand alone; to break a long formula over lines, end the line with its operator, as 10 -"
+    },
+    {
+     "expr": "let G = [2, 4/3]\nlet GB = [2-6, 4/3-0]\nlet CB = [-6, 4]\nlet t = (GB[0]*CB[0] + GB[1]*CB[1]) / (CB[0]^2 + CB[1]^2)\nlet F = [6 + t*(-6), 0 + t*4]\nlet D = [2*F[0] - G[0], 2*F[1] - G[1]]\nD",
+     "out": "refused: static check error: let F = ...: F already means something in a check. Give the value a name of its own"
+    },
+    {
+     "expr": "let Gx = 2\nlet Gy = 4/3\nlet GBx = 2-6\nlet GBy = 4/3\nlet CBx = -6\nlet CBy = 4\nlet t_val = (GBx*CBx + GBy*CBy) / (CBx^2 + CBy^2)\nlet FootX = 6 + t_val*(-6)\nlet FootY = 0 + t_val*4\nlet Dx = 2*FootX - Gx\nlet Dy = 2*FootY - Gy\n[Dx, Dy]",
+     "out": "list: 42/13, 124/39"
+    },
+    {
+     "expr": "# a = 6/23, b = 18/23, c = -13/23, d = -36/23\n# Check: distance from center (0,0,1) to plane ax+by+cz=d should equal 1\n# a*0 + b*0 + c*1 - d = c - d = -13/23 - (-36/23) = 23/23 = 1 \u2713\n# Check: distance from center (6,0,2) to plane should equal 2\n# a*6 + b*0 + c*2 - d = 36/23 + 0 - 26/23 + 36/23 = 46/23 = 2 \u2713\n# Check: distance from center (0,4,3) to plane should equal 3\n# a*0 + b*4 + c*3 - d = 72/23 - 39/23 + 36/23 = 69/23 = 3 \u2713\n# Now for D = (42/13, 124/39, r):\n# a*(42/13) + b*(124/39) + c*r - d ",
+     "out": "rational: 122/39   (LaTeX: \\frac{122}{39})"
+    },
+    {
+     "expr": "gcd(122, 39)",
+     "out": "rational: 1"
+    },
+    {
+     "expr": "122 + 39",
+     "out": "rational: 161"
+    }
+   ],
+   "usage": {
+    "prompt": 23693,
+    "completion": 3728,
+    "cost": 0.000844422
+   }
+  },
+  {
+   "id": "aime2026-13",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "39",
+   "final": "482",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 245,
+    "completion": 1348,
+    "cost": 0.00024999
+   }
+  },
+  {
+   "id": "aime2026-13",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "39",
+   "final": "1",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 815,
+    "completion": 988,
+    "cost": 0.00020229
+   }
+  },
+  {
+   "id": "aime2026-14",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "681",
+   "final": "27",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 161,
+    "completion": 1810,
+    "cost": 0.00066126
+   }
+  },
+  {
+   "id": "aime2026-14",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "681",
+   "final": "$\\boxed{1637}$",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 731,
+    "completion": 1377,
+    "cost": 0.00026979
+   }
+  },
+  {
+   "id": "aime2026-15",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "83",
+   "final": "120",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 327,
+    "completion": 1959,
+    "cost": 0.00060078
+   }
+  },
+  {
+   "id": "aime2026-15",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "83",
+   "final": "30",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "# Let me think about this problem more carefully\n# A cell loop of size a x b consists of the border cells of an a x b rectangle\n# The interior is (a-2) x (b-2)\n# For a=2 or b=2, the entire rectangle is the loop (no interior)\n# \n# We need to tile a 10x10 grid with 5 such loops\n# \n# Key observation: each loop is a rectangular frame\n# The interior of a loop can contain other loops (nested)\n# \n# Let me think about what configurations are possible\n# \n# With 5 loops, possible nesting structures:\n# - N",
+     "out": "refused: static check error: unknown function 'print'"
+    },
+    {
+     "expr": "# Let me think about this more carefully\n# \n# A cell loop occupies the border of an a x b rectangle placed somewhere in the 10x10 grid.\n# The position is determined by the top-left corner of the bounding rectangle.\n# \n# For a valid partition, no two loops overlap, and all 100 cells are covered.\n# \n# Let me think about the structure differently.\n# \n# Consider the \"interior\" of each loop - the (a-2)x(b-2) region inside.\n# If a loop has non-empty interior, that interior must be completely tiled by ",
+     "out": "text: thinking"
+    },
+    {
+     "expr": "# Let me reconsider the problem from scratch.\n# \n# A cell loop is defined as: for an a x b rectangle (a,b >= 2), the loop consists of\n# all cells on the border of that rectangle. The interior is (a-2) x (b-2).\n# \n# For a = 2, b = k: the \"loop\" is all cells of a 2 x k rectangle (since border of 2xk = everything)\n# For a = 3, b = k: the loop is the border of a 3 x k rectangle, with interior 1 x (k-2)\n# \n# We need to partition a 10x10 grid into exactly 5 such loops.\n# \n# Key insight: Think of this ",
+     "out": "refused: static check error: unknown function 'print'"
+    },
+    {
+     "expr": "# Let me think about this problem differently.\n# \n# I'll consider the possible \"nesting structures\" for 5 loops in a 10x10 grid.\n# \n# A cell loop of size a x b placed at position (r, c) (top-left corner of bounding box)\n# occupies cells: all (i,j) where r <= i <= r+a-1, c <= j <= c+b-1, and \n# (i = r or i = r+a-1 or j = c or j = c+b-1).\n# \n# The interior is: r+1 <= i <= r+a-2, c+1 <= j <= c+b-2.\n# \n# For a valid partition:\n# - All 100 cells covered exactly once\n# - Each loop's interior must be e",
+     "out": "text: analysis"
+    },
+    {
+     "expr": "# Let me think about this problem more carefully.\n# \n# I'll try to enumerate all valid partitions of a 10x10 grid into 5 cell loops.\n# \n# First, let me understand the constraint better.\n# Each loop is defined by its bounding rectangle (top-left corner (r,c), size a\u00d7b).\n# The loop occupies the border cells of this rectangle.\n# \n# For the partition to be valid:\n# 1. All cells in [1,10]\u00d7[1,10] are covered exactly once\n# 2. Each loop's bounding box fits within [1,10]\u00d7[1,10]\n# \n# Let me think about w",
+     "out": "text: thinking"
+    },
+    {
+     "expr": "# Let me try to write a brute-force enumeration for small cases.\n# I'll think about 4x4 with 2 loops, then 6x6 with 3 loops, etc.\n# \n# Actually, let me reconsider the problem statement. It says \"5 cell loops\" for a 10x10 grid.\n# The example shows 6x6 with 4 loops.\n# \n# Let me look at the example more carefully:\n# | P   P P   P | Y   Y |\n# | P | R R | P | Y | Y |\n# | P | R R | P | Y | Y |\n# | P   P P   P | Y | Y |\n# | G   G G   G | Y | Y |\n# | G   G G   G | Y   Y |\n# \n# This is a 6x6 grid. Let me",
+     "out": "text: analysis"
+    },
+    {
+     "expr": "# Let me think about this problem more systematically.\n# \n# I'll consider the possible structures for partitioning a 10\u00d710 grid into 5 cell loops.\n# \n# KEY INSIGHT: Let me think about what \"rectangular partitions\" look like.\n# \n# A valid partition can be built recursively:\n# - Start with a rectangular region (initially 10\u00d710)\n# - Either place a solid strip along one edge (reducing to a smaller rectangle), or\n# - Place a frame that spans the full region (reducing to its interior, a smaller rectan",
+     "out": "text: research"
+    }
+   ],
+   "usage": {
+    "prompt": 81347,
+    "completion": 33355,
+    "cost": 0.00757791
+   }
+  },
+  {
+   "id": "aime2026-16",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "178",
+   "final": "178",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 113,
+    "completion": 607,
+    "cost": 0.00011265
+   }
+  },
+  {
+   "id": "aime2026-16",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "178",
+   "final": "178",
+   "correct": true,
+   "finish": "stop",
+   "turns": 3,
+   "followup": true,
+   "tool_calls": [
+    {
+     "expr": "13 + 22 + 49 + 94",
+     "out": "rational: 178"
+    }
+   ],
+   "usage": {
+    "prompt": 3486,
+    "completion": 1566,
+    "cost": 0.000367452
+   }
+  },
+  {
+   "id": "aime2026-17",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "243",
+   "final": "243",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 435,
+    "completion": 2114,
+    "cost": 0.000391842
+   }
+  },
+  {
+   "id": "aime2026-17",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "243",
+   "final": "243",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "3**10",
+     "out": "refused: syntax error: * has nothing in front of it. To break a long formula over lines, end the line with its operator, as 10 *"
+    },
+    {
+     "expr": "sqrt(3**10)",
+     "out": "refused: syntax error: * has nothing in front of it. To break a long formula over lines, end the line with its operator, as 10 *"
+    },
+    {
+     "expr": "3^10",
+     "out": "rational: 59049"
+    },
+    {
+     "expr": "sqrt(59049)",
+     "out": "rational: 243"
+    },
+    {
+     "expr": "3^5",
+     "out": "rational: 243"
+    }
+   ],
+   "usage": {
+    "prompt": 22668,
+    "completion": 5007,
+    "cost": 0.001128564
+   }
+  },
+  {
+   "id": "aime2026-18",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "503",
+   "final": "250",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 204,
+    "completion": 907,
+    "cost": 0.000167652
+   }
+  },
+  {
+   "id": "aime2026-18",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "503",
+   "final": "504",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 774,
+    "completion": 1557,
+    "cost": 0.00030348
+   }
+  },
+  {
+   "id": "aime2026-19",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "279",
+   "final": "271",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 197,
+    "completion": 1056,
+    "cost": 0.00019599
+   }
+  },
+  {
+   "id": "aime2026-19",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "279",
+   "final": "279",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "sum(map(range(1, 1000), \"n\", \n  let (digits, s) = [0, 0, 0],\n  let (s, temp) = [str(n%10), str((n/10)%10), str((n/100)%10)],\n  let (d0, d1, d2) = [int(s[0]), int(s[1]), int(s[2])],\n  let (mx, mx) = [max(d0, max(d1, d2)), 0],\n  let (b, b) = [mx + 1, 0],\n  let (val, val) = [d2*b^2 + d1*b + d0, 0],\n  if (val == n, 1, 0)\n))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a remainder is mod(a, b), and a percent is a fraction of the whole, as 15 / 100"
+    },
+    {
+     "expr": "sum(map(range(1, 1000), \"n\", \n  let (d0, d0) = [mod(n, 10), 0],\n  let (d1, d1) = [mod(n/10, 10), 0],\n  let (d2, d2) = [mod(n/100, 10), 0],\n  let (mx, mx) = [max(d0, max(d1, d2)), 0],\n  let (b, b) = [mx + 1, 0],\n  let (val, val) = [d2*b^2 + d1*b + d0, 0],\n  if (val == n, 1, 0)\n))",
+     "out": "refused: syntax error: the word let stands where a value is expected"
+    },
+    {
+     "expr": "let (d0, d0) = [mod(72, 10), 0]",
+     "out": "refused: syntax error: check program must end with a value expression, not a let binding"
+    },
+    {
+     "expr": "let d0 = mod(72, 10)\nd0",
+     "out": "rational: 2"
+    },
+    {
+     "expr": "let count = sum(map(range(1, 1000), \"n\", \n  let d0 = mod(n, 10)\n  let d1 = mod(n/10, 10)\n  let d2 = mod(n/100, 10)\n  let mx = max(d0, max(d1, d2))\n  let b = mx + 1\n  let val = d2*b^2 + d1*b + d0\n  if (val == n, 1, 0)\n))\ncount",
+     "out": "refused: syntax error: the word let stands where a value is expected"
+    },
+    {
+     "expr": "let f = function(n) { let d0 = mod(n, 10); let d1 = mod(n/10, 10); let d2 = mod(n/100, 10); let mx = max(d0, max(d1, d2)); let b = mx + 1; return d2*b^2 + d1*b + d0; }\nsum(map(range(1, 1000), \"n\", if (f(n) == n, 1, 0)))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where there is no loop, no function of your own and no value that changes: use range(a, b, step), sum(list), len(list), sigma(term, \"k\", from, to), solve(...), lcm, gcd or another helper, or keep this fi"
+    },
+    {
+     "expr": "let single = 9\nlet two_digit_a9 = sum(map(range(0, 10), \"b\", if (max(9, b) == 9, 1, 0)))\nlet two_digit_b9 = sum(map(range(1, 9), \"a\", if (max(a, 9) == 9, 1, 0)))\nlet three_max_le8 = 8 * 9 * 9\nlet three_total = 9 * 10 * 10\nlet three_with_9 = three_total - three_max_le8\nsingle + two_digit_a9 + two_digit_b9 + three_with_9",
+     "out": "refused: syntax error: expected LBrace, found RParen"
+    }
+   ],
+   "usage": {
+    "prompt": 17460,
+    "completion": 2139,
+    "cost": 0.0007008839999999999
+   }
+  },
+  {
+   "id": "aime2026-20",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "190",
+   "final": "DNE",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 160,
+    "completion": 843,
+    "cost": 0.00015654
+   }
+  },
+  {
+   "id": "aime2026-20",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "190",
+   "final": "190",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "22 + 30 + 38 + 46 + 54",
+     "out": "rational: 190"
+    }
+   ],
+   "usage": {
+    "prompt": 2621,
+    "completion": 1716,
+    "cost": 0.00030117
+   }
+  },
+  {
+   "id": "aime2026-21",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "50",
+   "final": "50",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 131,
+    "completion": 4323,
+    "cost": 0.00078207
+   }
+  },
+  {
+   "id": "aime2026-21",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "50",
+   "final": "50",
+   "correct": true,
+   "finish": "stop",
+   "turns": 5,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "P(\"t^2 - 8*t - 64\").derivative()",
+     "out": "poly: 2t - 8"
+    },
+    {
+     "expr": "solve(P(\"t^2 - 8*t - 64\"))",
+     "out": "set: 4 - 4\u221a5, 4 + 4\u221a5   (LaTeX: 4 - 4\\sqrt{5}, 4 + 4\\sqrt{5})"
+    },
+    {
+     "expr": "let t1 = 4 + 4*sqrt(5)\nlet t2 = 4 - 4*sqrt(5)\n(t1 - 4)^2 + (t1^2/2 - 4*t1 - 33)^2",
+     "out": "rational: 81"
+    },
+    {
+     "expr": "(4-4)^2 + (4^2/2 - 4*4 - 33)^2",
+     "out": "rational: 1681"
+    },
+    {
+     "expr": "9 + 41",
+     "out": "rational: 50"
+    }
+   ],
+   "usage": {
+    "prompt": 10786,
+    "completion": 2232,
+    "cost": 0.000507612
+   }
+  },
+  {
+   "id": "aime2026-22",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "754",
+   "final": "754",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 181,
+    "completion": 2510,
+    "cost": 0.00045723
+   }
+  },
+  {
+   "id": "aime2026-22",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "754",
+   "final": "754",
+   "correct": true,
+   "finish": "stop",
+   "turns": 3,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "7/54",
+     "out": "rational: 7/54   (LaTeX: \\frac{7}{54})"
+    },
+    {
+     "expr": "100*7 + 54",
+     "out": "rational: 754"
+    }
+   ],
+   "usage": {
+    "prompt": 5209,
+    "completion": 1558,
+    "cost": 0.000532998
+   }
+  },
+  {
+   "id": "aime2026-23",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "245",
+   "final": "4036",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 145,
+    "completion": 1342,
+    "cost": 0.0001429
+   }
+  },
+  {
+   "id": "aime2026-23",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "245",
+   "final": "4900",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "sum(map(range(1, 200), \"n\", sum(map(filter(range(1, n), \"m\", mod(n, m) != 0 && n*n > 2*m*m && 250*m*m > 119*n*n && mod(250*m*(n*n - 2*m*m), 250*m*m - 119*n*n) == 0), \"m\", 1))))",
+     "out": "refused: step limit exceeded (50000 steps): expression must terminate"
+    },
+    {
+     "expr": "let solutions = filter(map(range(1, 100), \"n\", map(filter(range(1, n), \"m\", mod(n,m) != 0 && n*n > 2*m*m && 250*m*m > 119*n*n && mod(250*m*(n*n - 2*m*m), 250*m*m - 119*n*n) == 0), \"m\", (250*m*(n*n-2*m*m))/(250*m*m - 119*n*n))), \"n\", true);\nsolutions",
+     "out": "refused: step limit exceeded (50000 steps): expression must terminate"
+    },
+    {
+     "expr": "let n = 10; let m = 7; let j = (250*m*(n*n - 2*m*m))/(250*m*m - 119*n*n); let a = m*m*j*j; let b = j*j*(n*n - 2*m*m); [a, b, j]",
+     "out": "list: 4900, 200, 10"
+    },
+    {
+     "expr": "let results = filter(map(range(2, 50), \"n\", map(filter(range(1, n), \"m\", mod(n,m) != 0 && n*n > 2*m*m && 250*m*m > 119*n*n && mod(250*m*(n*n - 2*m*m), 250*m*m - 119*n*n) == 0), \"m\", (250*m*(n*n-2*m*m))/(250*m*m - 119*n*n))), \"n\", true);\nresults",
+     "out": "list: , , , , , , , , 10, , , , , , , , , , 20, , , , , , , , , , 30, , , , , , , , , , 40, , , , , , , , ,"
+    },
+    {
+     "expr": "let results = filter(map(range(2, 50), \"n\", map(filter(range(1, n), \"m\", mod(n,m) != 0 && n*n > 2*m*m && 250*m*m > 119*n*n && mod(250*m*(n*n - 2*m*m), 250*m*m - 119*n*n) == 0), \"m\", [n, m, (250*m*(n*n-2*m*m))/(250*m*m - 119*n*n)])), \"n\", true);\nresults",
+     "out": "list: , , , , , , , , 10, 7, 10, , , , , , , , , , 20, 14, 20, , , , , , , , , , 30, 21, 30, , , , , , , , , , 40, 28, 40, , , , , , , , ,"
+    },
+    {
+     "expr": "let results = filter(map(range(2, 200), \"n\", map(filter(range(1, n), \"m\", mod(n,m) != 0 && n*n > 2*m*m && 250*m*m > 119*n*n && mod(250*m*(n*n - 2*m*m), 250*m*m - 119*n*n) == 0), \"m\", [n, m, (250*m*(n*n-2*m*m))/(250*m*m - 119*n*n)])), \"n\", true);\nresults",
+     "out": "refused: step limit exceeded (50000 steps): expression must terminate"
+    },
+    {
+     "expr": "let results = filter(map(range(2, 100), \"n\", map(filter(range(1, n), \"m\", mod(n,m) != 0 && n*n > 2*m*m && 250*m*m > 119*n*n && mod(250*m*(n*n - 2*m*m), 250*m*m - 119*n*n) == 0), \"m\", [n, m, (250*m*(n*n-2*m*m))/(250*m*m - 119*n*n)])), \"n\", true);\nresults",
+     "out": "refused: step limit exceeded (50000 steps): expression must terminate"
+    }
+   ],
+   "usage": {
+    "prompt": 45331,
+    "completion": 6772,
+    "cost": 0.0017818020000000003
+   }
+  },
+  {
+   "id": "aime2026-24",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "669",
+   "final": "669",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 163,
+    "completion": 1322,
+    "cost": 0.00024285
+   }
+  },
+  {
+   "id": "aime2026-24",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "669",
+   "final": "669",
+   "correct": true,
+   "finish": "stop",
+   "turns": 9,
+   "followup": true,
+   "tool_calls": [
+    {
+     "expr": "sum(map(range(1, 50), \"j\", 2*sqrt(100+j)/10^j)",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    },
+    {
+     "expr": "sum(map(range(1, 200), \"m\", divisor_count(m)/10^(m-100))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    },
+    {
+     "expr": "sum(map(range(1, 200), \"j\", 2*sqrt(100+j)/10^j))",
+     "out": "radical: 11000000000000000000000120000000000000000000000013000000000000000000000000014000000000000000000000000000150000000000000000000000000000016000000000000000000000000000000017/500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "expr": "sum(map(range(1, 200), \"j\", 2*sqrt(100+j)/10^j))",
+     "out": "radical: 11000000000000000000000120000000000000000000000013000000000000000000000000014000000000000000000000000000150000000000000000000000000000016000000000000000000000000000000017/500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "expr": "let a = 98\nlet b = 99\nlet c = 100\n# 98 = 2 * 7^2, d(98) = 2*3 = 6\n# 99 = 3^2 * 11, d(99) = 3*2 = 6\n# 100 = 2^2 * 5^2, d(100) = 3*3 = 9\n6*100 + 6*10 + 9",
+     "out": "rational: 669"
+    },
+    {
+     "expr": "let a = 98\nlet b = 99\nlet c = 100\n# 98 = 2 * 7^2, d(98) = 2*3 = 6\n# 99 = 3^2 * 11, d(99) = 3*2 = 6\n# 100 = 2^2 * 5^2, d(100) = 3*3 = 9\n6*100 + 6*10 + 9",
+     "out": "rational: 669"
+    },
+    {
+     "expr": "let d98 = len(filter(range(1, 99), \"k\", mod(98, k) == 0))\nlet d99 = len(filter(range(1, 100), \"k\", mod(99, k) == 0))\nlet d100 = len(filter(range(1, 101), \"k\", mod(100, k) == 0))\nd98*100 + d99*10 + d100",
+     "out": "rational: 669"
+    },
+    {
+     "expr": "let d98 = len(filter(range(1, 99), \"k\", mod(98, k) == 0))\nlet d99 = len(filter(range(1, 100), \"k\", mod(99, k) == 0))\nlet d100 = len(filter(range(1, 101), \"k\", mod(100, k) == 0))\nd98*100 + d99*10 + d100",
+     "out": "rational: 669"
+    }
+   ],
+   "usage": {
+    "prompt": 104441,
+    "completion": 16920,
+    "cost": 0.003968718
+   }
+  },
+  {
+   "id": "aime2026-25",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "850",
+   "final": "850",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 221,
+    "completion": 920,
+    "cost": 0.000170502
+   }
+  },
+  {
+   "id": "aime2026-25",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "850",
+   "final": "850",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "85 + 170 + 255 + 340",
+     "out": "rational: 850"
+    }
+   ],
+   "usage": {
+    "prompt": 3235,
+    "completion": 3199,
+    "cost": 0.0005933819999999999
+   }
+  },
+  {
+   "id": "aime2026-26",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "132",
+   "final": "132",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 176,
+    "completion": 1734,
+    "cost": 0.00018396
+   }
+  },
+  {
+   "id": "aime2026-26",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "132",
+   "final": "132",
+   "correct": true,
+   "finish": "stop",
+   "turns": 2,
+   "followup": true,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 12860,
+    "completion": 12746,
+    "cost": 0.002661072
+   }
+  },
+  {
+   "id": "aime2026-27",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "223",
+   "final": "473",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 220,
+    "completion": 1164,
+    "cost": 0.00021612
+   }
+  },
+  {
+   "id": "aime2026-27",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "223",
+   "final": "223",
+   "correct": true,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "(5*sqrt(10))^2",
+     "out": "rational: 250"
+    },
+    {
+     "expr": "sqrt(250)",
+     "out": "radical: 5\u221a10   (LaTeX: 5\\sqrt{10})"
+    },
+    {
+     "expr": "let a = 5*sqrt(10)\nlet a2 = 250\n# Place AB along x-axis, CD along y-axis, symmetric\n# Midpoint of AB at origin. A=(-5,0,0), B=(5,0,0)\n# CD perpendicular. Let CD be at height z, centered on y-axis\n# C=(0, 9, h), D=(0,-9, h) so CD=18\n# AC^2 = 25 + 81 + h^2 = 250 => h^2 = 144 => h=12\nlet h2 = 250 - 25 - 81\nh2",
+     "out": "rational: 144"
+    },
+    {
+     "expr": "sqrt(144)",
+     "out": "rational: 12"
+    },
+    {
+     "expr": "let A = [-5, 0, 0]\nlet B = [5, 0, 0]\nlet C = [0, 9, 12]\nlet D = [0, -9, 12]\nlet dist2 = (P, Q) => (P[0]-Q[0])^2 + (P[1]-Q[1])^2 + (P[2]-Q[2])^2\n[dist2(A,B), dist2(A,C), dist2(A,D), dist2(B,C), dist2(B,D), dist2(C,D)]",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where there is no loop, no function of your own and no value that changes: use range(a, b, step), sum(list), len(list), sigma(term, \"k\", from, to), solve(...), lcm, gcd or another helper, or keep this fi"
+    },
+    {
+     "expr": "let AB2 = (5-(-5))^2 + 0 + 0\nlet AC2 = (0-(-5))^2 + (9-0)^2 + (12-0)^2\nlet AD2 = (0-(-5))^2 + (-9-0)^2 + (12-0)^2\nlet BC2 = (0-5)^2 + (9-0)^2 + (12-0)^2\nlet BD2 = (0-5)^2 + (-9-0)^2 + (12-0)^2\nlet CD2 = (0-0)^2 + (-9-9)^2 + (12-12)^2\n[AB2, AC2, AD2, BC2, BD2, CD2]",
+     "out": "list: 100, 250, 250, 250, 250, 324"
+    },
+    {
+     "expr": "# S = (x,y,z) equidistant from A,B,C,D\n# |S-A|^2 = |S-B|^2: (x+5)^2 = (x-5)^2 => 20x = 0 => x=0\n# |S-A|^2 = |S-C|^2: (x+5)^2+y^2+z^2 = x^2+(y-9)^2+(z-12)^2\n# With x=0: 25 + y^2 + z^2 = (y-9)^2 + (z-12)^2 = y^2-18y+81 + z^2-24z+144\n# 25 = -18y + 81 - 24z + 144\n# 18y + 24z = 81+144-25 = 200\n# |S-C|^2 = |S-D|^2: (y-9)^2 = (y+9)^2 => -18y = 18y => y=0\n# So y=0, then 24z = 200 => z = 200/24\nlet z = 200/24\nz",
+     "out": "rational: 25/3   (LaTeX: \\frac{25}{3})"
+    }
+   ],
+   "usage": {
+    "prompt": 12089,
+    "completion": 2355,
+    "cost": 0.000594762
+   }
+  },
+  {
+   "id": "aime2026-28",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "107",
+   "final": "107",
+   "correct": true,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 203,
+    "completion": 3479,
+    "cost": 0.000630582
+   }
+  },
+  {
+   "id": "aime2026-28",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "107",
+   "final": "",
+   "correct": false,
+   "finish": "length",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 773,
+    "completion": 32000,
+    "cost": 0.00324638
+   }
+  },
+  {
+   "id": "aime2026-29",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "157",
+   "final": "76Let $S_k$ be the partial sum after $k$ terms. We found that $S_n = 0$ requires the sequence to be composed of odd terms $O$ and even terms $E$.",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 250,
+    "completion": 12554,
+    "cost": 0.00226722
+   }
+  },
+  {
+   "id": "aime2026-29",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "157",
+   "final": "",
+   "correct": false,
+   "finish": "length",
+   "turns": 4,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let n_max = 12\nlet count = sum(map(range(1, n_max+1), \"n\", \n  sum(map(range(1, 13), \"a1\",\n    if(a1 == 12, \n      if(a1 == 0, 1, 0),\n      0\n    )\n  ))\n))\ncount",
+     "out": "refused: syntax error: expected LBrace, found Comma"
+    },
+    {
+     "expr": "let op = function(a, b, if(mod(a, 2) == 1 && mod(b, 2) == 0, a - b, a + b))\nop(3, 2)",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where there is no loop, no function of your own and no value that changes: use range(a, b, step), sum(list), len(list), sigma(term, \"k\", from, to), solve(...), lcm, gcd or another helper, or keep this fi"
+    },
+    {
+     "expr": "sum(map(range(1, 13), \"n\", \n  sum(map(range(1, 13), \"a1\",\n    sum(map(range(1, 13), \"a2\",\n      sum(map(range(1, 13), \"a3\",\n        sum(map(range(1, 13), \"a4\",\n          sum(map(range(1, 13), \"a5\",\n            sum(map(range(1, 13), \"a6\",\n              sum(map(range(1, 13), \"a7\",\n                sum(map(range(1, 13), \"a8\",\n                  sum(map(range(1, 13), \"a9\",\n                    sum(map(range(1, 13), \"a10\",\n                      sum(map(range(1, 13), \"a11\",\n                        sum(ma",
+     "out": "refused: step limit exceeded (50000 steps): expression must terminate"
+    }
+   ],
+   "usage": {
+    "prompt": 6514,
+    "completion": 33695,
+    "cost": 0.0061395600000000005
+   }
+  },
+  {
+   "id": "aime2026-30",
+   "group": "aime2026",
+   "arm": "plain",
+   "answer": "393",
+   "final": "729",
+   "correct": false,
+   "finish": "stop",
+   "turns": 1,
+   "followup": false,
+   "tool_calls": [],
+   "usage": {
+    "prompt": 240,
+    "completion": 1460,
+    "cost": 0.000268272
+   }
+  },
+  {
+   "id": "aime2026-30",
+   "group": "aime2026",
+   "arm": "tool",
+   "answer": "393",
+   "final": "237",
+   "correct": false,
+   "finish": "stop",
+   "turns": 8,
+   "followup": false,
+   "tool_calls": [
+    {
+     "expr": "let omega = exp(2*pi*sqrt(-1)/3)\nlet count = 0\nfor r1 in range(0,3):\n  for r2 in range(0,3):\n    for r3 in range(0,3):\n      for r4 in range(0,3):\n        for r5 in range(0,3):\n          for r6 in range(0,3):\n            for r7 in range(0,3):\n              let sum_val = r1+r2+r3+r4+r5+r6+r7\n              let S = r1*r2*r4 + r2*r3*r5 + r3*r4*r6 + r4*r5*r7 + r5*r6*r1 + r6*r7*r2 + r7*r1*r3\n              if mod(sum_val, 3) == 0 && mod(S, 3) == 0:\n                count = count + 1\ncount",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where there is no loop, no function of your own and no value that changes: use range(a, b, step), sum(list), len(list), sigma(term, \"k\", from, to), solve(...), lcm, gcd or another helper, or keep this fi"
+    },
+    {
+     "expr": "let tuples = filter(range(0,3), \"r1\", \n  let tuples2 = filter(range(0,3), \"r2\",\n    let tuples3 = filter(range(0,3), \"r3\",\n      let tuples4 = filter(range(0,3), \"r4\",\n        let tuples5 = filter(range(0,3), \"r5\",\n          let tuples6 = filter(range(0,3), \"r6\",\n            let tuples7 = filter(range(0,3), \"r7\",\n              mod(r1+r2+r3+r4+r5+r6+r7, 3) == 0 && \n              mod(r1*r2*r4 + r2*r3*r5 + r3*r4*r6 + r4*r5*r7 + r5*r6*r1 + r6*r7*r2 + r7*r1*r3, 3) == 0,\n              1),\n            ",
+     "out": "refused: syntax error: the word let stands where a value is expected"
+    },
+    {
+     "expr": "len(filter(range(0,3), \"r1\",\n  len(filter(range(0,3), \"r2\",\n    len(filter(range(0,3), \"r3\",\n      len(filter(range(0,3), \"r4\",\n        len(filter(range(0,3), \"r5\",\n          len(filter(range(0,3), \"r6\",\n            len(filter(range(0,3), \"r7\",\n              mod(r1+r2+r3+r4+r5+r6+r7, 3) == 0 && \n              mod(r1*r2*r4 + r2*r3*r5 + r3*r4*r6 + r4*r5*r7 + r5*r6*r1 + r6*r7*r2 + r7*r1*r3, 3) == 0,\n              1),\n            1),\n          1),\n        1),\n      1),\n    1),\n  1),\n1))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    },
+    {
+     "expr": "sum(map(range(0,3), \"r1\", \n  sum(map(range(0,3), \"r2\",\n    sum(map(range(0,3), \"r3\",\n      sum(map(range(0,3), \"r4\",\n        sum(map(range(0,3), \"r5\",\n          sum(map(range(0,3), \"r6\",\n            sum(map(range(0,3), \"r7\",\n              (mod(r1+r2+r3+r4+r5+r6+r7, 3) == 0 && \n              mod(r1*r2*r4 + r2*r3*r5 + r3*r4*r6 + r4*r5*r7 + r5*r6*r1 + r6*r7*r2 + r7*r1*r3, 3) == 0) ? 1 : 0,\n            1),\n          1),\n        1),\n      1),\n    1),\n  1),\n1))",
+     "out": "refused: syntax error: this reads as JavaScript, and a check here is in the kit's math language, where a choice is written if a > b { a } else { b }, always with its else"
+    },
+    {
+     "expr": "sum(map(range(0,3), \"r1\", \n  sum(map(range(0,3), \"r2\",\n    sum(map(range(0,3), \"r3\",\n      sum(map(range(0,3), \"r4\",\n        sum(map(range(0,3), \"r5\",\n          sum(map(range(0,3), \"r6\",\n            sum(map(range(0,3), \"r7\",\n              if mod(r1+r2+r3+r4+r5+r6+r7, 3) == 0 && \n              mod(r1*r2*r4 + r2*r3*r5 + r3*r4*r6 + r4*r5*r7 + r5*r6*r1 + r6*r7*r2 + r7*r1*r3, 3) == 0 { 1 } else { 0 },\n            1),\n          1),\n        1),\n      1),\n    1),\n  1),\n1))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    },
+    {
+     "expr": "sum(map(range(0,3), \"r1\", sum(map(range(0,3), \"r2\", sum(map(range(0,3), \"r3\", sum(map(range(0,3), \"r4\", sum(map(range(0,3), \"r5\", sum(map(range(0,3), \"r6\", sum(map(range(0,3), \"r7\", if mod(r1+r2+r3+r4+r5+r6+r7, 3) == 0 && mod(r1*r2*r4 + r2*r3*r5 + r3*r4*r6 + r4*r5*r7 + r5*r6*r1 + r6*r7*r2 + r7*r1*r3, 3) == 0 { 1 } else { 0 }, 1), 1), 1), 1), 1), 1), 1), 1))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    },
+    {
+     "expr": "sum(map(range(0,3), \"r1\", sum(map(range(0,3), \"r2\", sum(map(range(0,3), \"r3\", sum(map(range(0,3), \"r4\", sum(map(range(0,3), \"r5\", sum(map(range(0,3), \"r6\", sum(map(range(0,3), \"r7\", if mod(r1+r2+r3+r4+r5+r6+r7, 3) == 0 && mod(r1*r2*r4 + r2*r3*r5 + r3*r4*r6 + r4*r5*r7 + r5*r6*r1 + r6*r7*r2 + r7*r1*r3, 3) == 0 { 1 } else { 0 }, 1), 1), 1), 1), 1), 1), 1))))",
+     "out": "refused: syntax error: expected RParen, found Eof"
+    }
+   ],
+   "usage": {
+    "prompt": 21884,
+    "completion": 4347,
+    "cost": 0.001025988
+   }
+  }
+ ]
+}

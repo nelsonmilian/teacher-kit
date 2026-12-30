@@ -1,0 +1,454 @@
+{
+ "seed": 20261230,
+ "per_family": 8,
+ "items": [
+  {
+   "id": "big_product-1",
+   "family": "big_product",
+   "question": "Compute exactly: 836429 × 905728 × 898449 − 7867326 × 1236046.",
+   "answer": "680634722220568092",
+   "engine": "836429 * 905728 * 898449 - 7867326 * 1236046"
+  },
+  {
+   "id": "big_product-2",
+   "family": "big_product",
+   "question": "Compute exactly: 501548 × 227855 × 411073 − 3707465 × 4755970.",
+   "answer": "46959880094650370",
+   "engine": "501548 * 227855 * 411073 - 3707465 * 4755970"
+  },
+  {
+   "id": "big_product-3",
+   "family": "big_product",
+   "question": "Compute exactly: 212863 × 656521 × 857632 − 5458438 × 8980422.",
+   "answer": "119804220696931900",
+   "engine": "212863 * 656521 * 857632 - 5458438 * 8980422"
+  },
+  {
+   "id": "big_product-4",
+   "family": "big_product",
+   "question": "Compute exactly: 452225 × 864936 × 177745 − 3359433 × 6230305.",
+   "answer": "69503259061519935",
+   "engine": "452225 * 864936 * 177745 - 3359433 * 6230305"
+  },
+  {
+   "id": "big_product-5",
+   "family": "big_product",
+   "question": "Compute exactly: 689991 × 526278 × 172290 − 6164522 × 5053117.",
+   "answer": "62532015164955346",
+   "engine": "689991 * 526278 * 172290 - 6164522 * 5053117"
+  },
+  {
+   "id": "big_product-6",
+   "family": "big_product",
+   "question": "Compute exactly: 972640 × 787431 × 127870 − 9612424 × 4447476.",
+   "answer": "97891205323058976",
+   "engine": "972640 * 787431 * 127870 - 9612424 * 4447476"
+  },
+  {
+   "id": "big_product-7",
+   "family": "big_product",
+   "question": "Compute exactly: 128258 × 193344 × 912814 − 2972826 × 1403211.",
+   "answer": "22631712254287842",
+   "engine": "128258 * 193344 * 912814 - 2972826 * 1403211"
+  },
+  {
+   "id": "big_product-8",
+   "family": "big_product",
+   "question": "Compute exactly: 331936 × 582728 × 584742 − 6571564 × 1555765.",
+   "answer": "113095486486850276",
+   "engine": "331936 * 582728 * 584742 - 6571564 * 1555765"
+  },
+  {
+   "id": "fraction_sum-1",
+   "family": "fraction_sum",
+   "question": "Compute exactly, as a fraction in lowest terms: − 173/2047 + 679/7276 − 371/3530 + 113/4978.",
+   "answer": "-4815205248339/65430484983620",
+   "engine": "(-173) / 2047 + (679) / 7276 + (-371) / 3530 + (113) / 4978"
+  },
+  {
+   "id": "fraction_sum-2",
+   "family": "fraction_sum",
+   "question": "Compute exactly, as a fraction in lowest terms: 589/3358 − 840/8917 + 151/2722 + 915/8956.",
+   "answer": "43586172882293/182491093237588",
+   "engine": "(589) / 3358 + (-840) / 8917 + (151) / 2722 + (915) / 8956"
+  },
+  {
+   "id": "fraction_sum-3",
+   "family": "fraction_sum",
+   "question": "Compute exactly, as a fraction in lowest terms: − 242/7213 − 547/8737 + 324/2447 + 130/1579.",
+   "answer": "28873871190341/243497421847553",
+   "engine": "(-242) / 7213 + (-547) / 8737 + (324) / 2447 + (130) / 1579"
+  },
+  {
+   "id": "fraction_sum-4",
+   "family": "fraction_sum",
+   "question": "Compute exactly, as a fraction in lowest terms: 757/4509 + 314/6799 + 303/1820 + 743/7843.",
+   "answer": "15998962316003/33661659851820",
+   "engine": "(757) / 4509 + (314) / 6799 + (303) / 1820 + (743) / 7843"
+  },
+  {
+   "id": "fraction_sum-5",
+   "family": "fraction_sum",
+   "question": "Compute exactly, as a fraction in lowest terms: 151/5014 − 162/4145 + 7/632 − 467/7966.",
+   "answer": "-1478345098109/26158103482840",
+   "engine": "(151) / 5014 + (-162) / 4145 + (7) / 632 + (-467) / 7966"
+  },
+  {
+   "id": "fraction_sum-6",
+   "family": "fraction_sum",
+   "question": "Compute exactly, as a fraction in lowest terms: − 889/8600 + 751/9179 − 451/2070 + 203/2155.",
+   "answer": "-1022814936887/7042736449800",
+   "engine": "(-889) / 8600 + (751) / 9179 + (-451) / 2070 + (203) / 2155"
+  },
+  {
+   "id": "fraction_sum-7",
+   "family": "fraction_sum",
+   "question": "Compute exactly, as a fraction in lowest terms: 920/6217 − 401/9010 − 48/835 + 133/4937.",
+   "answer": "3368133919343/46183331346430",
+   "engine": "(920) / 6217 + (-401) / 9010 + (-48) / 835 + (133) / 4937"
+  },
+  {
+   "id": "fraction_sum-8",
+   "family": "fraction_sum",
+   "question": "Compute exactly, as a fraction in lowest terms: 608/5167 + 454/4409 + 381/733 − 136/8093.",
+   "answer": "97791587076545/135142539436207",
+   "engine": "(608) / 5167 + (454) / 4409 + (381) / 733 + (-136) / 8093"
+  },
+  {
+   "id": "power_difference-1",
+   "family": "power_difference",
+   "question": "Compute exactly: 22^16 − 27^14.",
+   "answer": "2901942507207552784087",
+   "engine": "22 ^ 16 - 27 ^ 14"
+  },
+  {
+   "id": "power_difference-2",
+   "family": "power_difference",
+   "question": "Compute exactly: 21^12 − 23^13.",
+   "answer": "-496680534425080742",
+   "engine": "21 ^ 12 - 23 ^ 13"
+  },
+  {
+   "id": "power_difference-3",
+   "family": "power_difference",
+   "question": "Compute exactly: 16^11 − 29^13.",
+   "answer": "-10260611120772557773",
+   "engine": "16 ^ 11 - 29 ^ 13"
+  },
+  {
+   "id": "power_difference-4",
+   "family": "power_difference",
+   "question": "Compute exactly: 13^11 − 21^14.",
+   "answer": "-3243918140361114644",
+   "engine": "13 ^ 11 - 21 ^ 14"
+  },
+  {
+   "id": "power_difference-5",
+   "family": "power_difference",
+   "question": "Compute exactly: 31^14 − 21^12.",
+   "answer": "756936579393284933680",
+   "engine": "31 ^ 14 - 21 ^ 12"
+  },
+  {
+   "id": "power_difference-6",
+   "family": "power_difference",
+   "question": "Compute exactly: 28^12 − 38^14.",
+   "answer": "-13090693321601684226048",
+   "engine": "28 ^ 12 - 38 ^ 14"
+  },
+  {
+   "id": "power_difference-7",
+   "family": "power_difference",
+   "question": "Compute exactly: 20^11 − 35^12.",
+   "answer": "-3379015708056640625",
+   "engine": "20 ^ 11 - 35 ^ 12"
+  },
+  {
+   "id": "power_difference-8",
+   "family": "power_difference",
+   "question": "Compute exactly: 33^11 − 36^12.",
+   "answer": "-4687839231807890079",
+   "engine": "33 ^ 11 - 36 ^ 12"
+  },
+  {
+   "id": "linear_system-1",
+   "family": "linear_system",
+   "question": "Solve the system 67x + 27y + 49z = -741; -25x - 86y - 91z = -959; -85x - 73y + 18z = -681. Give x + y + z as a fraction in lowest terms.",
+   "answer": "725207/596567",
+   "engine": "let (x, y, z) = solve_linear(Matrix([[67, 27, 49], [-25, -86, -91], [-85, -73, 18]]), [-741, -959, -681])\nx + y + z"
+  },
+  {
+   "id": "linear_system-2",
+   "family": "linear_system",
+   "question": "Solve the system 28x + 28y - 93z = 420; 97x - 45y + 47z = 823; 58x - 88y - 52z = -285. Give x + y + z as a fraction in lowest terms.",
+   "answer": "11465194/475003",
+   "engine": "let (x, y, z) = solve_linear(Matrix([[28, 28, -93], [97, -45, 47], [58, -88, -52]]), [420, 823, -285])\nx + y + z"
+  },
+  {
+   "id": "linear_system-3",
+   "family": "linear_system",
+   "question": "Solve the system -16x - 37y + 51z = 358; -65x - 67y - 21z = -722; -84x - 70y - 14z = -350. Give x + y + z as a fraction in lowest terms.",
+   "answer": "61883/2788",
+   "engine": "let (x, y, z) = solve_linear(Matrix([[-16, -37, 51], [-65, -67, -21], [-84, -70, -14]]), [358, -722, -350])\nx + y + z"
+  },
+  {
+   "id": "linear_system-4",
+   "family": "linear_system",
+   "question": "Solve the system 58x + 78y - 81z = 482; -71x + 68y + 26z = -267; -82x - 13y - 99z = -482. Give x + y + z as a fraction in lowest terms.",
+   "answer": "12142777/1611829",
+   "engine": "let (x, y, z) = solve_linear(Matrix([[58, 78, -81], [-71, 68, 26], [-82, -13, -99]]), [482, -267, -482])\nx + y + z"
+  },
+  {
+   "id": "linear_system-5",
+   "family": "linear_system",
+   "question": "Solve the system 71x - 81y + 99z = -749; 91x - 53y - 49z = -543; 66x + 56y - 42z = -149. Give x + y + z as a fraction in lowest terms.",
+   "answer": "-331588/72253",
+   "engine": "let (x, y, z) = solve_linear(Matrix([[71, -81, 99], [91, -53, -49], [66, 56, -42]]), [-749, -543, -149])\nx + y + z"
+  },
+  {
+   "id": "linear_system-6",
+   "family": "linear_system",
+   "question": "Solve the system 36x + 35y - 65z = 877; 71x - 69y + 33z = -192; -81x - 75y - 15z = 602. Give x + y + z as a fraction in lowest terms.",
+   "answer": "-8144624/389745",
+   "engine": "let (x, y, z) = solve_linear(Matrix([[36, 35, -65], [71, -69, 33], [-81, -75, -15]]), [877, -192, 602])\nx + y + z"
+  },
+  {
+   "id": "linear_system-7",
+   "family": "linear_system",
+   "question": "Solve the system -68x + 11y - 87z = -742; -56x + 91y - 73z = 415; 18x + 67y + 38z = -889. Give x + y + z as a fraction in lowest terms.",
+   "answer": "5130681/89848",
+   "engine": "let (x, y, z) = solve_linear(Matrix([[-68, 11, -87], [-56, 91, -73], [18, 67, 38]]), [-742, 415, -889])\nx + y + z"
+  },
+  {
+   "id": "linear_system-8",
+   "family": "linear_system",
+   "question": "Solve the system 52x + 83y - 28z = -450; -51x - 62y - 68z = -384; 67x + 78y + 75z = -223. Give x + y + z as a fraction in lowest terms.",
+   "answer": "-234121/10531",
+   "engine": "let (x, y, z) = solve_linear(Matrix([[52, 83, -28], [-51, -62, -68], [67, 78, 75]]), [-450, -384, -223])\nx + y + z"
+  },
+  {
+   "id": "compound_interest-1",
+   "family": "compound_interest",
+   "question": "$3759 is invested at 3.22% interest, compounded once a year, for 24 years. What is the balance in dollars, to the nearest cent?",
+   "answer": "32171/4",
+   "engine": "round(3759 * (1 + 161 / 5000) ^ 24, 2)"
+  },
+  {
+   "id": "compound_interest-2",
+   "family": "compound_interest",
+   "question": "$11601 is invested at 9.72% interest, compounded once a year, for 25 years. What is the balance in dollars, to the nearest cent?",
+   "answer": "11793437/100",
+   "engine": "round(11601 * (1 + 243 / 2500) ^ 25, 2)"
+  },
+  {
+   "id": "compound_interest-3",
+   "family": "compound_interest",
+   "question": "$54170 is invested at 8.65% interest, compounded once a year, for 21 years. What is the balance in dollars, to the nearest cent?",
+   "answer": "7732558/25",
+   "engine": "round(54170 * (1 + 173 / 2000) ^ 21, 2)"
+  },
+  {
+   "id": "compound_interest-4",
+   "family": "compound_interest",
+   "question": "$36930 is invested at 4.21% interest, compounded once a year, for 24 years. What is the balance in dollars, to the nearest cent?",
+   "answer": "1987169/20",
+   "engine": "round(36930 * (1 + 421 / 10000) ^ 24, 2)"
+  },
+  {
+   "id": "compound_interest-5",
+   "family": "compound_interest",
+   "question": "$29385 is invested at 2.24% interest, compounded once a year, for 27 years. What is the balance in dollars, to the nearest cent?",
+   "answer": "534427/10",
+   "engine": "round(29385 * (1 + 14 / 625) ^ 27, 2)"
+  },
+  {
+   "id": "compound_interest-6",
+   "family": "compound_interest",
+   "question": "$19233 is invested at 3.55% interest, compounded once a year, for 16 years. What is the balance in dollars, to the nearest cent?",
+   "answer": "3360847/100",
+   "engine": "round(19233 * (1 + 71 / 2000) ^ 16, 2)"
+  },
+  {
+   "id": "compound_interest-7",
+   "family": "compound_interest",
+   "question": "$75136 is invested at 5.54% interest, compounded once a year, for 29 years. What is the balance in dollars, to the nearest cent?",
+   "answer": "35887539/100",
+   "engine": "round(75136 * (1 + 277 / 5000) ^ 29, 2)"
+  },
+  {
+   "id": "compound_interest-8",
+   "family": "compound_interest",
+   "question": "$63152 is invested at 3.15% interest, compounded once a year, for 22 years. What is the balance in dollars, to the nearest cent?",
+   "answer": "12494251/100",
+   "engine": "round(63152 * (1 + 63 / 2000) ^ 22, 2)"
+  },
+  {
+   "id": "definite_integral-1",
+   "family": "definite_integral",
+   "question": "Find the exact value of the integral of 19x^4 + 25x^3 - 5x + 11 dx from -9/4 to 8/5, as a fraction in lowest terms.",
+   "answer": "1506868979/8000000",
+   "engine": "P(\"19x^4 + 25x^3 - 5x + 11\").integral(-9/4, 8/5)"
+  },
+  {
+   "id": "definite_integral-2",
+   "family": "definite_integral",
+   "question": "Find the exact value of the integral of -4x^4 + 3x^3 + 28x + 3 dx from -4/7 to 18/7, as a fraction in lowest terms.",
+   "answer": "3373942/84035",
+   "engine": "P(\"-4x^4 + 3x^3 + 28x + 3\").integral(-4/7, 18/7)"
+  },
+  {
+   "id": "definite_integral-3",
+   "family": "definite_integral",
+   "question": "Find the exact value of the integral of -15x^4 - 19x^3 + 20x - 4 dx from -1/2 to 8/3, as a fraction in lowest terms.",
+   "answer": "-1017089/1728",
+   "engine": "P(\"-15x^4 - 19x^3 + 20x - 4\").integral(-1/2, 8/3)"
+  },
+  {
+   "id": "definite_integral-4",
+   "family": "definite_integral",
+   "question": "Find the exact value of the integral of -16x^4 - 16x^3 - 4x + 13 dx from -5/3 to 13/9, as a fraction in lowest terms.",
+   "answer": "-1769908/295245",
+   "engine": "P(\"-16x^4 - 16x^3 - 4x + 13\").integral(-5/3, 13/9)"
+  },
+  {
+   "id": "definite_integral-5",
+   "family": "definite_integral",
+   "question": "Find the exact value of the integral of 29x^4 + 28x^3 + 22x + 25 dx from -3/2 to 9/4, as a fraction in lowest terms.",
+   "answer": "662685/1024",
+   "engine": "P(\"29x^4 + 28x^3 + 22x + 25\").integral(-3/2, 9/4)"
+  },
+  {
+   "id": "definite_integral-6",
+   "family": "definite_integral",
+   "question": "Find the exact value of the integral of 10x^4 + 7x^3 + 24x - 22 dx from -5/3 to 4/3, as a fraction in lowest terms.",
+   "answer": "-5597/108",
+   "engine": "P(\"10x^4 + 7x^3 + 24x - 22\").integral(-5/3, 4/3)"
+  },
+  {
+   "id": "definite_integral-7",
+   "family": "definite_integral",
+   "question": "Find the exact value of the integral of -17x^4 - 11x^3 - 19x + 13 dx from -3/2 to 17/8, as a fraction in lowest terms.",
+   "answer": "-31079503/163840",
+   "engine": "P(\"-17x^4 - 11x^3 - 19x + 13\").integral(-3/2, 17/8)"
+  },
+  {
+   "id": "definite_integral-8",
+   "family": "definite_integral",
+   "question": "Find the exact value of the integral of 13x^4 - 19x^3 + 19x - 15 dx from -1/3 to 14/3, as a fraction in lowest terms.",
+   "answer": "1176965/324",
+   "engine": "P(\"13x^4 - 19x^3 + 19x - 15\").integral(-1/3, 14/3)"
+  },
+  {
+   "id": "binomial_sum-1",
+   "family": "binomial_sum",
+   "question": "Compute exactly: C(58, 25) − C(46, 10), where C(n, k) is the binomial coefficient.",
+   "answer": "17451795694680841",
+   "engine": "choose(58, 25) - choose(46, 10)"
+  },
+  {
+   "id": "binomial_sum-2",
+   "family": "binomial_sum",
+   "question": "Compute exactly: C(62, 26) − C(39, 12), where C(n, k) is the binomial coefficient.",
+   "answer": "209769426023935043",
+   "engine": "choose(62, 26) - choose(39, 12)"
+  },
+  {
+   "id": "binomial_sum-3",
+   "family": "binomial_sum",
+   "question": "Compute exactly: C(50, 23) − C(42, 18), where C(n, k) is the binomial coefficient.",
+   "answer": "107689556244550",
+   "engine": "choose(50, 23) - choose(42, 18)"
+  },
+  {
+   "id": "binomial_sum-4",
+   "family": "binomial_sum",
+   "question": "Compute exactly: C(54, 24) − C(43, 18), where C(n, k) is the binomial coefficient.",
+   "answer": "1402051202533254",
+   "engine": "choose(54, 24) - choose(43, 18)"
+  },
+  {
+   "id": "binomial_sum-5",
+   "family": "binomial_sum",
+   "question": "Compute exactly: C(61, 23) − C(44, 16), where C(n, k) is the binomial coefficient.",
+   "answer": "37539195855535786",
+   "engine": "choose(61, 23) - choose(44, 16)"
+  },
+  {
+   "id": "binomial_sum-6",
+   "family": "binomial_sum",
+   "question": "Compute exactly: C(51, 26) − C(38, 14), where C(n, k) is the binomial coefficient.",
+   "answer": "247949596919952",
+   "engine": "choose(51, 26) - choose(38, 14)"
+  },
+  {
+   "id": "binomial_sum-7",
+   "family": "binomial_sum",
+   "question": "Compute exactly: C(64, 26) − C(43, 17), where C(n, k) is the binomial coefficient.",
+   "answer": "601557431955549930",
+   "engine": "choose(64, 26) - choose(43, 17)"
+  },
+  {
+   "id": "binomial_sum-8",
+   "family": "binomial_sum",
+   "question": "Compute exactly: C(56, 25) − C(47, 14), where C(n, k) is the binomial coefficient.",
+   "answer": "5574098936445717",
+   "engine": "choose(56, 25) - choose(47, 14)"
+  },
+  {
+   "id": "gcd_lcm-1",
+   "family": "gcd_lcm",
+   "question": "Let g be the greatest common divisor of 513165235 and 668066143, and L their least common multiple. Compute L ÷ g exactly.",
+   "answer": "281790056845",
+   "engine": "lcm(513165235, 668066143) / gcd(513165235, 668066143)"
+  },
+  {
+   "id": "gcd_lcm-2",
+   "family": "gcd_lcm",
+   "question": "Let g be the greatest common divisor of 1643449248 and 2610322400, and L their least common multiple. Compute L ÷ g exactly.",
+   "answer": "50861211075",
+   "engine": "lcm(1643449248, 2610322400) / gcd(1643449248, 2610322400)"
+  },
+  {
+   "id": "gcd_lcm-3",
+   "family": "gcd_lcm",
+   "question": "Let g be the greatest common divisor of 5000143018 and 4947027540, and L their least common multiple. Compute L ÷ g exactly.",
+   "answer": "735817872930",
+   "engine": "lcm(5000143018, 4947027540) / gcd(5000143018, 4947027540)"
+  },
+  {
+   "id": "gcd_lcm-4",
+   "family": "gcd_lcm",
+   "question": "Let g be the greatest common divisor of 2678994072 and 8025499679, and L their least common multiple. Compute L ÷ g exactly.",
+   "answer": "288884498472",
+   "engine": "lcm(2678994072, 8025499679) / gcd(2678994072, 8025499679)"
+  },
+  {
+   "id": "gcd_lcm-5",
+   "family": "gcd_lcm",
+   "question": "Let g be the greatest common divisor of 4184161380 and 1424069955, and L their least common multiple. Compute L ÷ g exactly.",
+   "answer": "113517539916",
+   "engine": "lcm(4184161380, 1424069955) / gcd(4184161380, 1424069955)"
+  },
+  {
+   "id": "gcd_lcm-6",
+   "family": "gcd_lcm",
+   "question": "Let g be the greatest common divisor of 1314914195 and 1248395379, and L their least common multiple. Compute L ÷ g exactly.",
+   "answer": "180342857145",
+   "engine": "lcm(1314914195, 1248395379) / gcd(1314914195, 1248395379)"
+  },
+  {
+   "id": "gcd_lcm-7",
+   "family": "gcd_lcm",
+   "question": "Let g be the greatest common divisor of 3062557422 and 3906684142, and L their least common multiple. Compute L ÷ g exactly.",
+   "answer": "610758782649",
+   "engine": "lcm(3062557422, 3906684142) / gcd(3062557422, 3906684142)"
+  },
+  {
+   "id": "gcd_lcm-8",
+   "family": "gcd_lcm",
+   "question": "Let g be the greatest common divisor of 1448220444 and 1053180612, and L their least common multiple. Compute L ÷ g exactly.",
+   "answer": "723442963407",
+   "engine": "lcm(1448220444, 1053180612) / gcd(1448220444, 1053180612)"
+  }
+ ]
+}
