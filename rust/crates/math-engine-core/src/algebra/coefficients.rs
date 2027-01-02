@@ -42,6 +42,9 @@ impl Terms {
     pub fn variables(&self) -> BTreeSet<char> {
         self.0.keys().flat_map(|k| k.chars()).collect()
     }
+    pub fn is_zero(&self) -> bool {
+        self.0.is_empty()
+    }
     pub fn count(&self) -> usize {
         self.0.len()
     }
@@ -153,7 +156,7 @@ impl Terms {
     fn scale(&self, c: &Exact) -> Result<Self> {
         self.mul(&Self::number(c.clone()))
     }
-    fn divided(&self, c: &Exact) -> Result<Self> {
+    pub(crate) fn divided(&self, c: &Exact) -> Result<Self> {
         if c == &n(1) {
             return Ok(self.clone());
         }
@@ -378,11 +381,18 @@ impl Terms {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, Serialize, Deserialize)]
 pub struct Algebraic {
     pub top: Terms,
     pub bottom: Terms,
     pub excluded: Vec<Terms>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub degenerate: Vec<Terms>,
+}
+impl PartialEq for Algebraic {
+    fn eq(&self, other: &Self) -> bool {
+        self.top == other.top && self.bottom == other.bottom && self.excluded == other.excluded
+    }
 }
 impl Algebraic {
     pub fn polynomial(p: Terms) -> Self {
@@ -390,6 +400,7 @@ impl Algebraic {
             top: p,
             bottom: Terms::number(n(1)),
             excluded: vec![],
+            degenerate: vec![],
         }
     }
     pub fn from_value(v: &Value) -> Result<Self> {
@@ -445,6 +456,7 @@ impl Algebraic {
             top: top.divided(&scale)?,
             bottom: bottom.divided(&scale)?,
             excluded: keep,
+            degenerate: vec![],
         };
         if r.bits() > crate::MAX_BITS {
             return Err(limit());
@@ -477,11 +489,13 @@ impl Algebraic {
             top: a,
             bottom: b,
             mut excluded,
+            ..
         } = self;
         let Self {
             top: c,
             bottom: d,
             excluded: other,
+            ..
         } = rhs;
         excluded.extend(other);
         let (top, bottom) = match op {
@@ -504,6 +518,7 @@ impl Algebraic {
             mut top,
             mut bottom,
             mut excluded,
+            ..
         } = self;
         if k <= 0 {
             excluded.push(top.clone())
@@ -569,7 +584,11 @@ impl Algebraic {
         let b = self.top.coefficient_in(x, d);
         let mut keep = self.excluded.clone();
         keep.push(b.clone());
-        Ok((d, Self::reduced(a, b, keep)?))
+        let mut out = Self::reduced(a, b.clone(), keep)?;
+        if self.excluded.is_empty() && b.degree() > 0 && out.bottom.degree() == 0 {
+            out.degenerate.push(b.divided(&b.leading())?);
+        }
+        Ok((d, out))
     }
     pub fn isolate(&self, x: char) -> Result<Self> {
         if self.top.degree_in(x) != 1 {
@@ -591,7 +610,11 @@ impl Algebraic {
             }
             keep.push(val)
         }
-        Self::reduced(a, b, keep)
+        let mut out = Self::reduced(a, b.clone(), keep)?;
+        if self.excluded.is_empty() && b.degree() > 0 && out.bottom.degree() == 0 {
+            out.degenerate.push(b.divided(&b.leading())?);
+        }
+        Ok(out)
     }
     // Restore a single bar for presentation. Keep ordinary numeric factors
     // beside their letters if the answer is already a polynomial.

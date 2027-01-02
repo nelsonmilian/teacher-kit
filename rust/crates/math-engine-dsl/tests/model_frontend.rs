@@ -88,6 +88,7 @@ fn bare_multiline_assignments_and_trailing_binding_repairs() {
         ("a = 3\nx^2 = a + 1", "set(-2, 2)"),
         ("a = 3\nx = 2x - a", "set(3)"),
         ("x = 5", "set(5)"),
+        ("x = 3", "set(3)"),
         ("s = [k^2 for k in range(1, 4)]\nsum(s) + k", r#"P("k") + 14"#),
     ] {
         same_as_strict(model_src, strict_src);

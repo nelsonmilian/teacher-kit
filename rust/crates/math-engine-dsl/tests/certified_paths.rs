@@ -410,3 +410,12 @@ fn division_contract_rules_and_f1_f2_controls() {
     gives(r#"claim(P("h"), ">", P(0), "nonzero")"#, "sometimes");
     gives(r#"claim(P("h")^2, ">", P(0), "nonzero")"#, "always");
 }
+
+#[test]
+fn singular_systems_run_on_check_dot_eq() {
+    passes("solve([[1,1,2],[2,2,4]])", &["check_dot_eq"]);
+    gives("solve([[1,1,2],[2,2,4]])", "(t, -t + 2)");
+    passes("solve([[1,1,2],[2,2,5]])", &["check_dot_eq"]);
+    gives("solve([[1,1,2],[2,2,5]])", "{}");
+    passes(r#"Equation(P("2x+3y"), 12).meets(Equation(P("x-y"), 1))"#, &["check_system_2x2", "check_mat2_det"]);
+}

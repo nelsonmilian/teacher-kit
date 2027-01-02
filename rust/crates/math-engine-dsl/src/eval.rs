@@ -96,6 +96,8 @@ pub struct EvalOutcome {
     /// Bounded typed work trace captured when tracing is enabled via `Evaluator::with_trace`.
     #[serde(skip)]
     pub work: Option<crate::work::WorkGraph>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub angles: Option<String>,
 }
 
 /// Keep a picture field's location through aliases and indexing. Selecting a table or list
@@ -178,6 +180,8 @@ pub struct Evaluator {
     rounding: bool,
     calculus: bool,
     model_aliases: bool,
+    angle_degrees: bool,
+    angle_radians: bool,
     trace: Option<crate::work::WorkGraph>,
     node_env: HashMap<String, usize>,
     last_node: Option<crate::work::NodeId>,
@@ -206,6 +210,8 @@ impl Evaluator {
             rounding: false,
             calculus: false,
             model_aliases: false,
+            angle_degrees: false,
+            angle_radians: false,
             trace: None,
             node_env: HashMap::new(),
             last_node: None,
@@ -331,6 +337,12 @@ impl Evaluator {
         if let Some(trace) = &mut self.trace {
             trace.root = root_node;
         }
+        let angles = match (self.angle_degrees, self.angle_radians) {
+            (true, true) => Some("mixed: numeric trig in degrees, symbolic/π/inverse trig in radians".into()),
+            (true, false) => Some("degrees (numeric trig uses degrees; symbolic trig uses radians)".into()),
+            (false, true) => Some("radians (symbolic/π/inverse trig uses radians; plain numeric trig uses degrees)".into()),
+            (false, false) => None,
+        };
         Ok(EvalOutcome {
             value,
             kept: self.kept,
@@ -338,6 +350,7 @@ impl Evaluator {
             steps_used: self.steps,
             figure_reads: self.figure_reads,
             work: self.trace,
+            angles,
         })
     }
 
@@ -522,7 +535,7 @@ impl Evaluator {
                 }
                 let out = match obj {
                     EnvVal::Val(Value::Structured(s)) if matches!(name.as_str(),"left"|"right")=>{
-                        let math_engine_core::Structured::Equation{left,right}=*s else{return Err(DslError::Runtime("Use an equation.".into()))};
+                        let math_engine_core::Structured::Equation{left,right,..}=*s else{return Err(DslError::Runtime("Use an equation.".into()))};
                         Ok(EnvVal::Val(if name=="left"{left}else{right}))
                     }
                     EnvVal::Val(Value::Comparison(c)) if matches!(name.as_str(),"left"|"right")=>{
@@ -561,6 +574,8 @@ impl Evaluator {
                         (math_engine_core::Structured::ExactVector { parts }, "x" | "dx") => parts.first().cloned().map(EnvVal::Val).ok_or_else(|| DslError::Runtime(format!("Vector has no field '.{name}'"))),
                         (math_engine_core::Structured::ExactVector { parts }, "y" | "dy") => parts.get(1).cloned().map(EnvVal::Val).ok_or_else(|| DslError::Runtime(format!("Vector has no field '.{name}'"))),
                         (math_engine_core::Structured::ExactVector { parts }, "z" | "dz") => parts.get(2).cloned().map(EnvVal::Val).ok_or_else(|| DslError::Runtime(format!("Vector has no field '.{name}'"))),
+                        (math_engine_core::Structured::Parametric { parts, .. }, "x") if parts.len() == 2 => Ok(EnvVal::Val(parts[0].clone())),
+                        (math_engine_core::Structured::Parametric { parts, .. }, "y") if parts.len() == 2 => Ok(EnvVal::Val(parts[1].clone())),
                         _ => Err(DslError::Runtime(format!("cannot read field '.{name}' on this value"))),
                     },
                     EnvVal::Val(Value::Vector(v)) => match name.as_str() {
@@ -635,6 +650,14 @@ impl Evaluator {
                             .cloned()
                             .map(EnvVal::Val)
                             .ok_or_else(|| DslError::Runtime(format!("index {idx} out of bounds"))),
+                        EnvVal::Val(Value::Structured(s)) if matches!(s.as_ref(), math_engine_core::Structured::Parametric { .. }) => {
+                            let math_engine_core::Structured::Parametric { parts, .. } = *s else { unreachable!() };
+                            parts
+                                .into_iter()
+                                .nth(idx)
+                                .map(EnvVal::Val)
+                                .ok_or_else(|| DslError::Runtime(format!("index {idx} out of bounds")))
+                        }
                         EnvVal::Corners { feasible, .. } => feasible
                             .get(idx)
                             .cloned()
@@ -1267,7 +1290,15 @@ impl Evaluator {
                 if matches!(&vals[0],Value::Algebraic(_))=>crate::coefficients::method(name,&vals)?,
             ".top"|".bottom"=>crate::fractions::part(&vals[0],name==".top")?,
             ".meets"=>match (&vals[0],&vals[1]){
-                (Value::Comparison(a),Value::Comparison(b))=>Value::Point(a.meets(b)?),
+                (Value::Comparison(a),Value::Comparison(b))=>match a.meets_general(b)? {
+                    math_engine_core::algebra::LineMeeting::Unique(pt) => Value::Point(pt),
+                    math_engine_core::algebra::LineMeeting::Parametric(v) => v,
+                    math_engine_core::algebra::LineMeeting::Parallel => {
+                        return Err(DslError::Math(math_engine_core::MathError::DomainError(
+                            "no solution: the lines are parallel and do not meet".into(),
+                        )));
+                    }
+                },
                 _=>return Err(DslError::Runtime("Use two linear equations.".into()))
             }
             ".solvedFor"=>{
@@ -1320,6 +1351,9 @@ impl Evaluator {
             }
             "log" if crate::analysis::expression(&vals[0])=>crate::formulas::log(vals[0].clone(),vals[1].clone())?,
             "sin"|"cos"|"tan"|"sec"|"cot"|"csc"|"asin"|"acos"|"atan"|"ln"|"exp"|"sqrt"|"abs" if crate::analysis::expression(&vals[0])=>{
+                if matches!(name, "sin"|"cos"|"tan"|"sec"|"cot"|"csc"|"asin"|"acos"|"atan") {
+                    self.angle_radians = true;
+                }
                 crate::analysis::unary(name,vals[0].clone())?
             }
             ".at" if matches!(vals[0],Value::Fraction(_))=>crate::fractions::at(&vals[0],&vals[1]).map_err(|e|crate::limits::undefined_at(&vals[0],&vals[1],e))?,
@@ -1747,6 +1781,11 @@ impl Evaluator {
             "Complex.root" => principal_root(&vals[0])?,
             "Complex.polar" => {
                 let radius=Exact::from_value(&vals[0])?;
+                if matches!(&vals[1], Value::Pi(_)) {
+                    self.angle_radians = true;
+                } else if matches!(&vals[1], Value::Rational(_)) {
+                    self.angle_degrees = true;
+                }
                 let angle=angle_as_degrees(&vals[1])?;
                 let real=Exact::from_value(&trig::special_angle("cos",&angle)?)?;
                 let imag=Exact::from_value(&trig::special_angle("sin",&angle)?)?;
@@ -1795,7 +1834,13 @@ impl Evaluator {
                     )))
                 }
             },
-            "sin" | "cos" | "tan" | "sec" | "csc" | "cot" => match angle_as_degrees(&vals[0]) {
+            "sin" | "cos" | "tan" | "sec" | "csc" | "cot" => {
+                if matches!(&vals[0], Value::Pi(_)) {
+                    self.angle_radians = true;
+                } else if matches!(&vals[0], Value::Rational(_)) {
+                    self.angle_degrees = true;
+                }
+                match angle_as_degrees(&vals[0]) {
                 Ok(angle) => match trig::special_angle(name,&angle){
                     Ok(v)=>v,
                     Err(_) if self.rounding && !angle.checked_div(&Rational::from_ratio(3,4)?)?.is_integer()=>crate::numeric::trig(name,&angle)?,
@@ -1808,10 +1853,13 @@ impl Evaluator {
                 Err(_) if vals[0].is_real_number() => return Err(DslError::Runtime(format!(
                     "{name} of this angle has no exact value here; for a decimal, round it, as rounded({name}(…), 0.001)"))),
                 Err(e) => return Err(e),
+                }
             },
             // Out of its domain there is no angle at all; any other number that is not a special angle's has one only
             // as a decimal, in radians.
-            "asin" | "acos" | "atan" => match trig::inverse_angle(name, &vals[0]) {
+            "asin" | "acos" | "atan" => {
+                self.angle_radians = true;
+                match trig::inverse_angle(name, &vals[0]) {
                 Ok(angle) => simplify_pi_value(angle),
                 Err(e) => match crate::numeric::inverse(name, &vals[0]) {
                     Ok(estimate) if self.rounding => estimate,
@@ -1819,6 +1867,7 @@ impl Evaluator {
                     Err(why) if vals[0].is_real_number() || crate::numeric::is_estimate(&vals[0]) => return Err(why.into()),
                     Err(_) => return Err(e.into()),
                 },
+                }
             },
             // ---------- Polynomials & Solvers & Intervals ----------
             "P" => {
@@ -2052,8 +2101,17 @@ impl Evaluator {
             "solve_linear" => match (&vals[0], &vals[1]) {
                 (Value::Matrix(a), Value::List(b_vals)) => {
                     let b: Result<Vec<Rational>, _> = b_vals.iter().map(expect_rational).collect();
-                    let sol = a.solve_linear(&b?)?;
-                    Value::List(sol.into_iter().map(Value::Rational).collect())
+                    match a.solve_linear_system(&b?)? {
+                        math_engine_core::LinearSolution::Unique(sol) => {
+                            Value::List(sol.into_iter().map(Value::Rational).collect())
+                        }
+                        math_engine_core::LinearSolution::Inconsistent => Value::Set(vec![]),
+                        math_engine_core::LinearSolution::Parametric {
+                            particular,
+                            directions,
+                            ..
+                        } => math_engine_core::Matrix::parametric_value(&particular, &directions, &[])?,
+                    }
                 }
                 _ => {
                     return Err(DslError::Runtime(
@@ -2480,8 +2538,7 @@ impl Evaluator {
             }
             "Inequality" if vals.len() == 3
                 && vals.iter().step_by(2).any(|v| {
-                    matches!(v, Value::Fraction(f) if f.bottom.degree() == 0)
-                        || matches!(v, Value::Function(f) if f.quotient().is_none_or(|q| q.bottom.degree().unwrap_or(0) == 0))
+                    matches!(v, Value::Fraction(_) | Value::Function(_) | Value::Algebraic(_))
                 })
                 && (math_engine_core::Sparse::from_value(&vals[0]).is_err()
                     || math_engine_core::Sparse::from_value(&vals[2]).is_err()) =>
@@ -2585,7 +2642,7 @@ fn has_letter(equation: &Value, name: &str) -> Result<(), DslError> {
     let letters: std::collections::BTreeSet<char> = match equation {
         Value::Comparison(c) => c.left.variables().into_iter().chain(c.right.variables()).collect(),
         Value::Structured(item) => match item.as_ref() {
-            math_engine_core::Structured::Equation { left, right } => {
+            math_engine_core::Structured::Equation { left, right, .. } => {
                 let (Ok(mut all), Ok(more)) = (crate::formulas::variables(left), crate::formulas::variables(right)) else {
                     return Ok(());
                 };
@@ -2833,7 +2890,7 @@ pub(crate) fn eval_unary(op: UnaryOp, v: Value) -> Result<Value, DslError> {
 }
 
 #[inline(never)]
-fn solve_inequality(lhs: &Value, rhs: &Value, op_val: &Value) -> Result<Value, DslError> {
+pub(crate) fn solve_inequality(lhs: &Value, rhs: &Value, op_val: &Value) -> Result<Value, DslError> {
     if let (Value::Poly(p), Value::Poly(_) | Value::Rational(_)) = (lhs, rhs) {
         let r = match rhs {
             Value::Poly(q) => q.clone(),

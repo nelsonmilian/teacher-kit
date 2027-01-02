@@ -434,10 +434,11 @@ export function tried(res) {
   const kept = Object.entries(res.kept || {}).map(([name, one]) => `${name} = ${one.formatted}`);
   const shown = hasNestedCollection(res.value) ? formatNestedValue(res.value) : res.formatted;
   const typeset = !hasNestedCollection(res.value) && res.latex && res.latex !== res.formatted ? `   (LaTeX: ${res.latex})` : "";
-  const conds = valueConditions(res.value);
+  const conds = Array.isArray(res.conditions) && res.conditions.length ? res.conditions : valueConditions(res.value);
   const where = conds.length ? `   (where ${conds.join("; ")})` : "";
+  const angleNote = res.angles ? `   (angles: ${res.angles})` : "";
   const echoed = res.interpreted ? `\ninterpreted: ${res.interpreted}` : "";
-  return `${res.value.kind}: ${shown}${typeset}${where}${kept.length ? `\nkeeps ${kept.join(", ")}` : ""}${echoed}`;
+  return `${res.value.kind}: ${shown}${typeset}${where}${angleNote}${kept.length ? `\nkeeps ${kept.join(", ")}` : ""}${echoed}`;
 }
 
 // A saved power certificate contains exact terms. The assignment comes from

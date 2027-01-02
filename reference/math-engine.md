@@ -129,7 +129,7 @@ sin(1)                          # refused: exact trig needs a multiple of 3/4°
 rounded(sin(1), 0.001)          # gives 17/1000
 ```
 
-A plain number handed to `sin`, `cos` or `tan` is in degrees, and a multiple of `PI` is in radians. A rounded value is still an exact number: 50.27 is 5027 hundredths, and the key prints it as a decimal.
+A plain number handed to `sin`, `cos` or `tan` is in degrees, and a multiple of `PI` is in radians. Symbolic trig (`sin(P("x"))`) uses radians. A rounded value is still an exact number: 50.27 is 5027 hundredths, and the key prints it as a decimal.
 
 ### Units
 

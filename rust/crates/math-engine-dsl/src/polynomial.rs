@@ -1028,6 +1028,80 @@ pub fn method(name: &str, vals: &[Value]) -> Result<Value> {
 
 /// A matrix has one row per equation and the right-hand sides in the last
 /// column. Isolated equations use the same sign and domain tests as solve(f).
+fn solve_comparison_system(eqs: &[Value], vars: Option<&[Value]>) -> Result<Option<Value>> {
+    if eqs.is_empty()
+        || eqs.len() > 16
+        || !eqs.iter().all(|v| matches!(v, Value::Comparison(c) if c.op == "="))
+    {
+        return Ok(None);
+    }
+    let mut found = std::collections::BTreeSet::new();
+    let mut polys = Vec::with_capacity(eqs.len());
+    for eq in eqs {
+        let Value::Comparison(c) = eq else { unreachable!() };
+        let p = c.left.add(&c.right.neg())?;
+        if p.degree() > 1 {
+            return Err(bad("Use two linear equations."));
+        }
+        found.extend(p.variables());
+        polys.push(p);
+    }
+    let ordered_vars: Vec<char> = match vars {
+        Some(vs) => {
+            let mut out = Vec::with_capacity(vs.len());
+            for v in vs {
+                let s = crate::classroom::text(v)?;
+                let ch = math_engine_core::symbols::one(s)
+                    .ok_or_else(|| bad("Use single-letter variable names."))?;
+                if out.contains(&ch) {
+                    return Err(bad("Use distinct variable names."));
+                }
+                out.push(ch);
+            }
+            out
+        }
+        None => found.iter().copied().collect(),
+    };
+    if ordered_vars.len() != eqs.len()
+        || !found.is_subset(&ordered_vars.iter().copied().collect())
+    {
+        return Err(bad("Give one linear equation per variable."));
+    }
+    let mut a = Vec::with_capacity(eqs.len());
+    let mut b = Vec::with_capacity(eqs.len());
+    for p in &polys {
+        let row: Vec<Q> = ordered_vars
+            .iter()
+            .map(|v| p.coefficient(&v.to_string()))
+            .collect();
+        let rhs = -p.coefficient("");
+        if row.iter().chain([&rhs]).any(|q| q.bits() > 256) {
+            return Err(bad("Coefficients are too large."));
+        }
+        a.push(row);
+        b.push(rhs);
+    }
+    match math_engine_core::Matrix::new(a)?.solve_linear_system(&b)? {
+        math_engine_core::LinearSolution::Unique(sol) => {
+            if sol.len() == 2 {
+                Ok(Some(Value::Point(Point::new(sol[0].clone(), sol[1].clone()))))
+            } else {
+                Ok(Some(Value::List(sol.into_iter().map(Value::Rational).collect())))
+            }
+        }
+        math_engine_core::LinearSolution::Inconsistent => Ok(Some(Value::Set(vec![]))),
+        math_engine_core::LinearSolution::Parametric {
+            particular,
+            directions,
+            ..
+        } => Ok(Some(math_engine_core::Matrix::parametric_value(
+            &particular,
+            &directions,
+            &[],
+        )?)),
+    }
+}
+
 pub fn solutions(args: &[Value]) -> Result<Value> {
     match args {
         [Value::Comparison(c)] => {
@@ -1054,17 +1128,37 @@ pub fn solutions(args: &[Value]) -> Result<Value> {
                 math_engine_core::Structured::Equation { .. }
             ) =>
         {
-            let math_engine_core::Structured::Equation { left, right } = item.as_ref() else {
+            let math_engine_core::Structured::Equation { left, right, .. } = item.as_ref() else {
                 unreachable!()
             };
             let diff =
                 crate::analysis::combine(crate::ast::BinOp::Sub, left.clone(), right.clone())?;
             solutions(&[diff])
         }
+        [Value::Structured(item)]
+            if matches!(
+                item.as_ref(),
+                math_engine_core::Structured::Inequality { .. }
+            ) =>
+        {
+            let math_engine_core::Structured::Inequality { left, op, right } = item.as_ref() else {
+                unreachable!()
+            };
+            crate::eval::solve_inequality(left, right, &Value::Text(op.clone()))
+        }
         [f @ (Value::Function(_) | Value::Fraction(_))] => solve(f),
         [Value::Algebraic(_)] => crate::coefficients::method(".roots", args),
         [Value::Poly(p)] => Ok(Value::Set(solve_poly(p, false)?)),
+        [Value::List(eqs), Value::List(vars)] => {
+            if let Some(sol) = solve_comparison_system(eqs, Some(vars))? {
+                return Ok(sol);
+            }
+            Err(bad("Solve a polynomial, an augmented system or an isolated sqrt, abs or ratio equation."))
+        }
         [Value::List(rows)] => {
+            if let Some(sol) = solve_comparison_system(rows, None)? {
+                return Ok(sol);
+            }
             let n = rows.len();
             let invalid = || bad("Provide one augmented row per variable, up to 16 variables.");
             if !(1..=16).contains(&n) {
@@ -1087,10 +1181,21 @@ pub fn solutions(args: &[Value]) -> Result<Value> {
                 b.push(qs.pop().ok_or_else(invalid)?);
                 a.push(qs);
             }
-            let roots = math_engine_core::Matrix::new(a)?.solve_linear(&b)?;
-            Ok(Value::List(
-                roots.into_iter().map(Value::Rational).collect(),
-            ))
+            match math_engine_core::Matrix::new(a)?.solve_linear_system(&b)? {
+                math_engine_core::LinearSolution::Unique(roots) => Ok(Value::List(
+                    roots.into_iter().map(Value::Rational).collect(),
+                )),
+                math_engine_core::LinearSolution::Inconsistent => Ok(Value::Set(vec![])),
+                math_engine_core::LinearSolution::Parametric {
+                    particular,
+                    directions,
+                    ..
+                } => Ok(math_engine_core::Matrix::parametric_value(
+                    &particular,
+                    &directions,
+                    &[],
+                )?),
+            }
         }
         [Value::Text(kind), a, b] if kind == "sqrt" || kind == "abs" => {
             let x = variable(a)?

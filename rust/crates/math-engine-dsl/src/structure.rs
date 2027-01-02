@@ -193,6 +193,54 @@ pub fn apply(v: &Structured, name: &str, args: &[Value]) -> Result<Value> {
         }
         .value()),
         Structured::ExactVector { parts } => exact_vector_method(parts, name, args),
+        Structured::Parametric { parts, params } if name == ".at" && args.len() == 1 => {
+            let env = match &args[0] {
+                Value::Record(map) => Value::Record(map.clone()),
+                v if params.len() == 1 => Value::Record(std::collections::BTreeMap::from([(
+                    math_engine_core::symbols::show(params[0], false),
+                    v.clone(),
+                )])),
+                _ => {
+                    return Err(bad(
+                        "Pass a single value for a one-parameter family, or record(...) naming each parameter.",
+                    ));
+                }
+            };
+            let mut vals = Vec::with_capacity(parts.len());
+            for p in parts {
+                let v = match p {
+                    Value::Rational(_) => p.clone(),
+                    Value::Poly(poly) if params.len() == 1 && !matches!(&args[0], Value::Record(_)) => {
+                        analysis::at(p, &args[0])?
+                    }
+                    Value::Poly(poly) => {
+                        let key = math_engine_core::symbols::show(poly.var, false);
+                        let Value::Record(ref map) = env else { unreachable!() };
+                        if let Some(sub) = map.get(&key) {
+                            analysis::at(p, sub)?
+                        } else {
+                            p.clone()
+                        }
+                    }
+                    _ => analysis::substitute(p, &env)?,
+                };
+                vals.push(v);
+            }
+            if vals.len() == 2 && vals.iter().all(|v| matches!(v, Value::Rational(_))) {
+                let (Value::Rational(x), Value::Rational(y)) = (&vals[0], &vals[1]) else {
+                    unreachable!()
+                };
+                Ok(Value::Point(math_engine_core::Point::new(x.clone(), y.clone())))
+            } else if vals.len() == 2 && vals.iter().all(Value::is_real_number) {
+                Ok(Structured::ExactPoint {
+                    x: vals.remove(0),
+                    y: vals.remove(0),
+                }
+                .value())
+            } else {
+                Ok(Value::List(vals))
+            }
+        }
         Structured::ExactPoint { .. } => Err(bad(&format!(
             "{} is not a method of a point here. A point with a coordinate that is not a fraction, as (1, √2), takes \
              slope, distance and midpoint: Point(1, sqrt(2)).distance(Point(4, 6)), and .x and .y are its coordinates.",

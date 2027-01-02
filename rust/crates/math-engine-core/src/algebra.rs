@@ -705,6 +705,13 @@ impl Reader {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LineMeeting {
+    Unique(crate::Point),
+    Parallel,
+    Parametric(Value),
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Comparison {
     pub left: Sparse,
@@ -777,6 +784,45 @@ impl Comparison {
         }
         let at = system.solve_linear(&[-p.coefficient(""), -q.coefficient("")])?;
         Ok(crate::Point::new(at[0].clone(), at[1].clone()))
+    }
+    pub fn meets_general(&self, other: &Self) -> Result<LineMeeting> {
+        let p = self.left.add(&self.right.neg())?;
+        let q = other.left.add(&other.right.neg())?;
+        if self.op != "=" || other.op != "=" || p.degree() != 1 || q.degree() != 1 {
+            return Err(bad("Use two linear equations."));
+        }
+        let names =
+            p.0.keys()
+                .chain(q.0.keys())
+                .filter(|s| !s.is_empty())
+                .collect::<BTreeSet<_>>();
+        let names = names.into_iter().collect::<Vec<_>>();
+        let [x, y] = names.as_slice() else {
+            return Err(bad("The lines must use two letters."));
+        };
+        let system = crate::Matrix::new(vec![
+            vec![p.coefficient(x), p.coefficient(y)],
+            vec![q.coefficient(x), q.coefficient(y)],
+        ])?;
+        if !system.det()?.is_zero() {
+            return Ok(LineMeeting::Unique(self.meets(other)?));
+        }
+        let rhs = [-p.coefficient(""), -q.coefficient("")];
+        match system.solve_linear_system(&rhs)? {
+            crate::matrix::LinearSolution::Unique(at) => {
+                Ok(LineMeeting::Unique(crate::Point::new(at[0].clone(), at[1].clone())))
+            }
+            crate::matrix::LinearSolution::Inconsistent => Ok(LineMeeting::Parallel),
+            crate::matrix::LinearSolution::Parametric {
+                particular,
+                directions,
+                ..
+            } => Ok(LineMeeting::Parametric(crate::Matrix::parametric_value(
+                &particular,
+                &directions,
+                &[],
+            )?)),
+        }
     }
     pub fn standard(&self) -> Result<Self> {
         let p = self.left.add(&self.right.neg())?;

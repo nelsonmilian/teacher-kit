@@ -216,6 +216,17 @@ fn global_sign(u: &Value) -> Option<i8> {
     use std::cmp::Ordering;
     match u {
         Value::Rational(q) => Some(if q.is_negative() { -1 } else { 1 }),
+        Value::Radical(_) | Value::Pi(_) | Value::Exact(_) => {
+            let ord = approx::compare(u, &number(0)).ok()?;
+            Some(if ord.is_lt() { -1 } else { 1 })
+        }
+        Value::Algebraic(alg) if alg.bottom.degree() == 0 && alg.excluded.is_empty() => {
+            let (sp, scalar_k) = alg.top.proportional().ok()??;
+            let k_val = scalar_k.div(&alg.bottom.leading()).ok()?.into_value();
+            let ks = global_sign(&k_val)?;
+            let ps = global_sign(&Value::Multi(sp))?;
+            Some(ks * ps)
+        }
         Value::Poly(p) => {
             let s = math_engine_core::roots::signs(p, None, false, None, false).ok()?;
             if s.is_empty() {
@@ -269,14 +280,8 @@ fn global_sign(u: &Value) -> Option<i8> {
     }
 }
 
-fn abs_deriv_parts(f: &Function) -> Option<(&Value, &Value)> {
-    if f.op != "*" || f.args.len() != 2 {
-        return None;
-    }
-    for (i, j) in [(0, 1), (1, 0)] {
-        let Value::Function(q) = &f.args[j] else {
-            continue;
-        };
+fn abs_deriv_parts(f: &Function) -> Option<(Value, Value)> {
+    let unwrap_ratio = |q: &Function| -> Option<Value> {
         if q.op == "/" && q.args.len() == 2 && q.positive.is_empty() {
             if let Value::Function(a) = &q.args[1] {
                 if a.op == "abs"
@@ -284,12 +289,123 @@ fn abs_deriv_parts(f: &Function) -> Option<(&Value, &Value)> {
                     && a.positive.is_empty()
                     && a.args[0] == q.args[0]
                 {
-                    return Some((&f.args[i], &q.args[0]));
+                    return Some(q.args[0].clone());
+                }
+            }
+        }
+        None
+    };
+    if let Some(u) = unwrap_ratio(f) {
+        return Some((number(1), u));
+    }
+    if f.op != "*" || f.args.len() != 2 {
+        return None;
+    }
+    for (i, j) in [(0, 1), (1, 0)] {
+        if let Value::Function(q) = &f.args[j] {
+            if let Some(u) = unwrap_ratio(q) {
+                return Some((f.args[i].clone(), u));
+            }
+        }
+    }
+    None
+}
+
+fn sqrt_inner(v: &Value) -> Option<Value> {
+    let Value::Function(g) = v else { return None };
+    if g.positive.is_empty() && g.op == "sqrt" && g.args.len() == 1 {
+        return Some(g.args[0].clone());
+    }
+    if g.positive.is_empty()
+        && g.op == "^"
+        && g.args.len() == 2
+        && matches!(&g.args[1], Value::Rational(r) if r.numer() == &1.into() && r.denom() == &2.into())
+    {
+        return Some(g.args[0].clone());
+    }
+    None
+}
+
+fn two_times_sqrt(v: &Value) -> Option<Value> {
+    let Value::Function(m) = v else { return None };
+    if m.op != "*" || m.args.len() != 2 || !m.positive.is_empty() {
+        return None;
+    }
+    if m.args[0] == number(2) {
+        sqrt_inner(&m.args[1])
+    } else if m.args[1] == number(2) {
+        sqrt_inner(&m.args[0])
+    } else {
+        None
+    }
+}
+
+fn sqrt_deriv_parts(f: &Function) -> Option<(Value, Value)> {
+    if f.op == "/" && f.args.len() == 2 && f.positive.is_empty() {
+        if let Some(u) = two_times_sqrt(&f.args[1]) {
+            return Some((f.args[0].clone(), u));
+        }
+    }
+    if f.op != "*" || f.args.len() != 2 {
+        return None;
+    }
+    for (i, j) in [(0, 1), (1, 0)] {
+        if let Value::Function(q) = &f.args[j] {
+            if q.op == "/" && q.args.len() == 2 && q.positive.is_empty() && q.args[0] == number(1) {
+                if let Some(u) = two_times_sqrt(&q.args[1]) {
+                    return Some((f.args[i].clone(), u));
                 }
             }
         }
     }
     None
+}
+
+fn is_zero_const(v: &Value) -> bool {
+    match v {
+        Value::Rational(q) => q.is_zero(),
+        Value::Poly(p) => p.is_zero(),
+        Value::Multi(m) => m.term_count() == 0,
+        Value::Algebraic(a) => a.top.is_zero(),
+        _ => false,
+    }
+}
+
+fn eval_sqrt_zero_slope(
+    du_expr: &Value,
+    var: char,
+    eval_fn: &dyn Fn(&Value) -> Result<Value>,
+) -> Result<Value> {
+    let mut cur = du_expr.clone();
+    for k in 1..=12usize {
+        if is_zero_const(&cur) {
+            return Ok(number(0));
+        }
+        let val = eval_fn(&cur)?;
+        if !val.is_real_number() {
+            return Err(DslError::Math(math_engine_core::MathError::DomainError(
+                "There is no derivative at this point: cannot determine the sign of the leading term inside sqrt(...).".into(),
+            )));
+        }
+        let ord = approx::compare(&val, &number(0))?;
+        if !ord.is_eq() {
+            if k >= 4 && k % 2 == 0 && ord.is_gt() {
+                return Ok(number(0));
+            }
+            if k == 2 && ord.is_gt() {
+                return Err(DslError::Math(math_engine_core::MathError::DomainError(
+                    "There is no derivative at this point: sqrt(...) has a corner where its argument has a quadratic zero.".into(),
+                )));
+            }
+            return Err(DslError::Math(math_engine_core::MathError::DomainError(
+                "There is no derivative at this point: sqrt(...) is not differentiable where its argument is zero.".into(),
+            )));
+        }
+        cur = scalar(formal_slope(&cur, var)?);
+    }
+    Err(DslError::Math(math_engine_core::MathError::DomainError(
+        "There is no derivative at this point: sqrt(...) is not differentiable where its argument is zero.".into(),
+    )))
 }
 
 fn collect_positive_guards(v: &Value, out: &mut Vec<Value>) {
@@ -343,6 +459,22 @@ fn slope_inner(x: &Value, var: char, keep_positive: bool) -> Result<Value> {
     };
     if keep_positive && matches!(f.op.as_str(), "ln" | "log") {
         guards.push(f.args[0].clone());
+    }
+    if (f.op == "sqrt" && f.args.len() == 1)
+        || (f.op == "^"
+            && f.args.len() == 2
+            && matches!(&f.args[1], Value::Rational(r) if r.numer() == &1.into() && r.denom() == &2.into()))
+    {
+        if let Value::Function(sz) = roots_as_sizes(x) {
+            if sz.op == "abs" && global_sign(&sz.args[0]).is_some() {
+                let d = slope_inner(&Value::Function(sz), var, keep_positive)?;
+                return if keep_positive {
+                    attach_positive(d, guards)
+                } else {
+                    Ok(d)
+                };
+            }
+        }
     }
     if f.op == "identity" && f.args.len() == 1 {
         let inner = slope_inner(&f.args[0], var, keep_positive)?;
@@ -585,8 +717,8 @@ fn replace(v: &Value, values: &Value) -> Result<Value> {
                 return attach_positive(replace(&f.args[0], values)?, new_guards);
             }
             if let Some((du_expr, u_expr)) = abs_deriv_parts(f) {
-                let u_val = replace(u_expr, values)?;
-                let du_val = replace(du_expr, values)?;
+                let u_val = replace(&u_expr, values)?;
+                let du_val = replace(&du_expr, values)?;
                 if u_val.is_real_number() && approx::compare(&u_val, &number(0))?.is_eq() {
                     if du_val.is_real_number() && approx::compare(&du_val, &number(0))?.is_eq() {
                         return attach_positive(number(0), new_guards);
@@ -594,6 +726,23 @@ fn replace(v: &Value, values: &Value) -> Result<Value> {
                     return Err(DslError::Math(math_engine_core::MathError::DomainError(
                         "There is no derivative at this point: |...| has a corner where its argument is zero with nonzero slope.".into(),
                     )));
+                }
+            }
+            if let Some((du_expr, u_expr)) = sqrt_deriv_parts(f) {
+                let u_val = replace(&u_expr, values)?;
+                if u_val.is_real_number() && approx::compare(&u_val, &number(0))?.is_eq() {
+                    let var = if let Value::Record(map) = values {
+                        if map.len() == 1 {
+                            map.keys().next().and_then(|k| math_engine_core::symbols::one(k))
+                        } else {
+                            crate::formulas::variables(&u_expr)?.into_iter().next()
+                        }
+                    } else {
+                        crate::formulas::variables(&u_expr)?.into_iter().next()
+                    }
+                    .unwrap_or('x');
+                    let slope_val = eval_sqrt_zero_slope(&du_expr, var, &|e| replace(e, values))?;
+                    return attach_positive(slope_val, new_guards);
                 }
             }
             let a = replace(&f.args[0], values)?;
@@ -647,8 +796,8 @@ pub fn at(f: &Value, x: &Value) -> Result<Value> {
                 return attach_positive(at(&f.args[0], x)?, new_guards);
             }
             if let Some((du_expr, u_expr)) = abs_deriv_parts(f) {
-                let u_val = at(u_expr, x)?;
-                let du_val = at(du_expr, x)?;
+                let u_val = at(&u_expr, x)?;
+                let du_val = at(&du_expr, x)?;
                 if u_val.is_real_number() && approx::compare(&u_val, &number(0))?.is_eq() {
                     if du_val.is_real_number() && approx::compare(&du_val, &number(0))?.is_eq() {
                         return attach_positive(number(0), new_guards);
@@ -656,6 +805,17 @@ pub fn at(f: &Value, x: &Value) -> Result<Value> {
                     return Err(DslError::Math(math_engine_core::MathError::DomainError(
                         "There is no derivative at this point: |...| has a corner where its argument is zero with nonzero slope.".into(),
                     )));
+                }
+            }
+            if let Some((du_expr, u_expr)) = sqrt_deriv_parts(f) {
+                let u_val = at(&u_expr, x)?;
+                if u_val.is_real_number() && approx::compare(&u_val, &number(0))?.is_eq() {
+                    let var = crate::formulas::variables(&u_expr)?
+                        .into_iter()
+                        .next()
+                        .unwrap_or('x');
+                    let slope_val = eval_sqrt_zero_slope(&du_expr, var, &|e| at(e, x))?;
+                    return attach_positive(slope_val, new_guards);
                 }
             }
             let u = at(&f.args[0], x)?;

@@ -197,6 +197,7 @@ No silent unit switch:
 - Plain numeric trig (`sin(30)`, `cos(60)`, `atan(4/13)`) uses **degrees**.
 - Symbolic trig (`sin(P("x"))`, `sin(x)`) uses **radians**.
 - Explicit conversion: `sin(degrees(30))`, `inDegrees(...)`.
+- Responses include `angles` metadata in JSON (and `(angles: ...)` in `tried` text) whenever a trig function runs.
 
 ---
 
@@ -217,7 +218,7 @@ No silent unit switch:
 | `a < b < c` (numeric/bound) | `(a < b) && (b < c)` | `1 < 2 < 3` → `true` | `1 = 2 = 3` |
 | `lhs = rhs` (symbolic) | `solve(Equation(lhs, rhs))` | `x^2 = 4` → `-2, 2` | `x = 1; x = 2` (two bare eqs) |
 | `solve(lhs op rhs)` | `solve(Equation(...))` / `solve_ineq(...)` | `solve(-6x - 8 >= 16)` → `(-∞, -4]` | `solve(2)` |
-| `solve([e1, e2], [v1, v2]?)` | `Equation(...).meets(Equation(...))` (swap if `v1 > v2`) | `solve([3x-3y==0, -x-5y==-48])` → `(8, 8)` | `solve([x+y=3, x+y=4])` |
+| `solve([e1, e2], [v1, v2]?)` | `solve([Equation(...), Equation(...)], [v1, v2]?)` | `solve([x+y=2, 2x+2y=4])` → `(t, -t + 2)`, `solve([x+y=2, 2x+2y=5])` → `∅` | `solve([x*y=3, x+y=4])` |
 | `derivative(e)` / `derivative(e, v)` | `derivative(e)` / `e.derivative("v")` | `derivative(4x^4 - 6x^3)` | `derivative(x^2, y)` |
 | `d/dx(e)` | `e.derivative("x")` | `d/dx(x^3 + 2x)` → `3x^2 + 2` | `d/dx(x) + 1` |
 | `factor(n)` (int) | `primes(n)` | `factor(2047)` → `23, 89` | `factor(1/2)` |

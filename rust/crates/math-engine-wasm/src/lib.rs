@@ -19,6 +19,10 @@ struct EvalResponse {
     value: Option<math_engine_core::Value>,
     formatted: Option<String>,
     latex: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    conditions: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    angles: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     interpreted: Option<String>,
     kept: math_engine_dsl::Kept,
@@ -27,22 +31,20 @@ struct EvalResponse {
 
 impl EvalResponse {
     fn refused(error: String) -> Self {
-        Self { ok: false, value: None, formatted: None, latex: None, interpreted: None, kept: Default::default(), error: Some(error) }
+        Self { ok: false, value: None, formatted: None, latex: None, conditions: Vec::new(), angles: None, interpreted: None, kept: Default::default(), error: Some(error) }
     }
 
-    fn answer(value: math_engine_core::Value, kept: math_engine_dsl::Kept, show_as: Option<math_engine_core::ShowAs>) -> Self {
-        Self::answer_interpreted(value, kept, show_as, None)
-    }
-
-    fn answer_interpreted(
+    fn answer_full(
         value: math_engine_core::Value,
         kept: math_engine_dsl::Kept,
         show_as: Option<math_engine_core::ShowAs>,
         interpreted: Option<String>,
+        angles: Option<String>,
     ) -> Self {
         let formatted = value.format_as(show_as).unwrap_or_else(|_| value.to_string());
         let latex = value.to_latex(show_as);
-        Self { ok: true, value: Some(value), formatted: Some(formatted), latex, interpreted, kept, error: None }
+        let conditions = value.conditions();
+        Self { ok: true, value: Some(value), formatted: Some(formatted), latex, conditions, angles, interpreted, kept, error: None }
     }
 }
 
@@ -151,7 +153,7 @@ fn evaluated(request: &str) -> EvalResponse {
         || {
             math_engine_core::assume::with_positive(positive, || {
                 match math_engine_dsl::run(&req.expr, req.figure.as_ref(), req.given.as_ref()) {
-                    Ok(out) => EvalResponse::answer(out.value, out.kept, req.show_as),
+                    Ok(out) => EvalResponse::answer_full(out.value, out.kept, req.show_as, None, out.angles),
                     Err(e) => EvalResponse::refused(e.to_string()),
                 }
             })
@@ -182,12 +184,17 @@ pub unsafe extern "C" fn eval_math(ptr: *const u8, len: usize) -> u64 {
         };
         if req.try_dsl {
             match math_engine_dsl::model::try_eval(&req.expr) {
-                Ok(out) => EvalResponse::answer_interpreted(out.value, out.kept, None, out.interpreted),
+                Ok(out) => EvalResponse::answer_full(out.value, out.kept, None, out.interpreted, out.angles),
                 Err(e) => EvalResponse::refused(e.to_string()),
             }
         } else {
             match math_engine_dsl::natural::evaluate(&req.expr) {
-                Ok(value) => EvalResponse::answer(value, Default::default(), None),
+                Ok(value) => {
+                    let angles = value.uses_symbolic_trig().then(|| {
+                        "radians (symbolic/π/inverse trig uses radians; plain numeric trig uses degrees)".into()
+                    });
+                    EvalResponse::answer_full(value, Default::default(), None, None, angles)
+                }
                 Err(e) => EvalResponse::refused(e.to_string()),
             }
         }

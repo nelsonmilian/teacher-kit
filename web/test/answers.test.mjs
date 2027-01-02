@@ -694,7 +694,9 @@ test("a matrix is worked exactly and matches entry by entry", () => {
 });
 test("equations of the first degree are solved, and the corners of a region are found", () => {
   assert.equal(worked("Point(solve([[1, 1, 1, 6], [2, -1, 1, 3], [1, 2, -1, 2]]))"), "(1, 2, 3)");
-  assert.match(value("solve([[1, 1, 2], [2, 2, 4]])").error, /matrix is singular/);
+  assert.equal(worked("solve([[1, 1, 2], [2, 2, 4]])"), "(t, -t + 2)");
+  assert.match(value("solve([[1, 1, 2], [2, 2, 4]])").conditions.join("; "), /infinitely many.*t/);
+  assert.equal(worked("solve([[1, 1, 2], [2, 2, 5]])"), "∅");
   const rows = '[[1, 1, "<=", 10], [1, 2, "<=", 14], [1, 0, ">=", 0], [0, 1, ">=", 0]]';
   assert.equal(worked(`corners(${rows})`), "(0, 0), (0, 7), (6, 4), (10, 0)");
   assert.equal(worked(`let cs = corners(${rows})\nlet values = map(cs, "p", 3 * p.x + 4 * p.y)\nlet best = positionOfLargest(values)\n[values[best], cs[best]]`), "34, (6, 4)");
@@ -1236,7 +1238,7 @@ test("whether a point fits an inequality", () => {
 test("an inequality refuses what it cannot be", () => {
   assert.match(value('Inequality(P("y"), "=<", P("x"))').error, /Expected a comparison sign/);
   assert.match(value('Inequality(P("y"), "<")').error, /Use a left side, sign and right side/);
-  assert.match(value('Inequality(1 / P("x"), "<", 2)').error, /Expected a polynomial with rational coefficients/);
+  assert.equal(worked('solve(Inequality(1 / P("x"), "<", 2))'), "(-∞, 0) ∪ (1/2, ∞)");
   assert.match(value('Inequality(3, "<", 5)').error, /Use a relation in at least one variable/);
   // Solving is another thing: where works the numbers out, and is refused when it is handed two letters.
   assert.match(value('P("y").where("<=", P("x"))').error, /cannot combine polynomials in 'y' and 'x'/);

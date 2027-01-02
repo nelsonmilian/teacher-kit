@@ -139,7 +139,7 @@ fn divide(top: Value, bottom: Value) -> Result<Value> {
 
 /// What peeling one side finds: the letter on its own, or why it has no one value, however the equation is solved.
 enum Peeled {
-    Solved(Value),
+    Solved { value: Value, even_degree: usize },
     NoOneValue(DslError),
 }
 
@@ -225,6 +225,7 @@ fn no_one_value(op: &str, value: &Value, x: char) -> Option<DslError> {
 }
 
 fn peel(mut expr: Value, mut out: Value, x: char) -> Result<Peeled> {
+    let mut even_degree = 0usize;
     // Each step removes one node. Do not expand two dependent branches
     // or silently throw away the original restrictions of a quotient.
     for _ in 0..=32 {
@@ -262,7 +263,16 @@ fn peel(mut expr: Value, mut out: Value, x: char) -> Result<Peeled> {
                     divide(a, out)?
                 }
                 ("^", true) => log(out, a)?,
-                ("^", false) => inverse_power(out, &a)?,
+                ("^", false) => {
+                    if let Some(q) = a.as_rational() {
+                        if q.is_integer() {
+                            if let Some(d) = q.numer().to_i32().filter(|d| *d != 0 && d.unsigned_abs() % 2 == 0) {
+                                even_degree = d.unsigned_abs() as usize;
+                            }
+                        }
+                    }
+                    inverse_power(out, &a)?
+                }
                 ("log", false) => binary("^", a, out)?,
                 _ => return Err(bad("This operation has no supported inverse.")),
             }
@@ -277,7 +287,13 @@ fn peel(mut expr: Value, mut out: Value, x: char) -> Result<Peeled> {
     let f = Algebraic::from_value(&expr)?;
     if let Ok(b) = Algebraic::from_value(&out) {
         let (d, value) = f.combine("-", b)?.isolate_power(x)?;
-        return Ok(Peeled::Solved(equation::principal(value.into_value(), d)?));
+        if d >= 2 && d % 2 == 0 {
+            even_degree = d;
+        }
+        return Ok(Peeled::Solved {
+            value: equation::principal(value.into_value(), d)?,
+            even_degree,
+        });
     }
     let p = f.as_polynomial()?;
     if !f.excluded.is_empty() || p.degree_in(x) != 1 {
@@ -286,7 +302,10 @@ fn peel(mut expr: Value, mut out: Value, x: char) -> Result<Peeled> {
         ));
     }
     let coeff = |k| Algebraic::polynomial(p.coefficient_in(x, k)).into_value();
-    Ok(Peeled::Solved(divide(binary("-", out, coeff(0))?, coeff(1))?))
+    Ok(Peeled::Solved {
+        value: divide(binary("-", out, coeff(0))?, coeff(1))?,
+        even_degree,
+    })
 }
 
 /// Why x is not put on its own where undoing one step at a time is stuck and the equation has other letters too: the
@@ -311,7 +330,7 @@ pub fn isolate(eq: &Value, name: &str, called: Option<&str>) -> Result<Value> {
     let Value::Structured(item) = eq else {
         return Ok(equation::isolate(eq, name, called)?);
     };
-    let Structured::Equation { left, right } = item.as_ref() else {
+    let Structured::Equation { left, right, .. } = item.as_ref() else {
         return Err(bad("Use an equation."));
     };
     let general = |v: &Value| matches!(v,Value::Function(f) if f.quotient().is_none());
@@ -321,13 +340,17 @@ pub fn isolate(eq: &Value, name: &str, called: Option<&str>) -> Result<Value> {
     let x = symbols::one(name).ok_or_else(|| bad("Solve for one letter."))?;
     // Undo the side with the letter step by step; where that is stuck, the solver works on the whole. Where it finds
     // the letter has no one value, that is the answer, and is said.
-    let solver = || crate::critical::solve_unique(left, right, x).map_err(|e| other_letters(left, right, x).unwrap_or(e));
+    let solver = || {
+        crate::critical::solve_unique(left, right, x)
+            .map(|v| (v, 0usize))
+            .map_err(|e| other_letters(left, right, x).unwrap_or(e))
+    };
     let peeled = |side: &Value, other: &Value| match peel(side.clone(), other.clone(), x) {
-        Ok(Peeled::Solved(v)) => Ok(v),
+        Ok(Peeled::Solved { value, even_degree }) => Ok((value, even_degree)),
         Ok(Peeled::NoOneValue(why)) => Err(why),
         Err(_) => solver(),
     };
-    let solved = match (
+    let (solved, even_degree) = match (
         variables(left)?.contains(&x),
         variables(right)?.contains(&x),
     ) {
@@ -336,9 +359,16 @@ pub fn isolate(eq: &Value, name: &str, called: Option<&str>) -> Result<Value> {
         (true, true) => solver()?,
         (false, false) => return Err(bad("Use a formula with the letter on one side only.")),
     };
-    Ok(equation::make(
-        &Value::Text(called.unwrap_or(name).into()),
+    let lhs_name = called.unwrap_or(name);
+    let branch = if even_degree >= 2 {
+        equation::principal_branch_note(lhs_name, &solved, even_degree, x)
+    } else {
+        None
+    };
+    Ok(equation::make_with_branch(
+        &Value::Text(lhs_name.into()),
         &solved,
+        branch,
     )?)
 }
 

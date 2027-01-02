@@ -164,6 +164,51 @@ impl Value {
         }
     }
 
+    pub fn uses_symbolic_trig(&self) -> bool {
+        match self {
+            Value::Function(f) => {
+                matches!(
+                    f.op.as_str(),
+                    "sin" | "cos" | "tan" | "sec" | "csc" | "cot" | "asin" | "acos" | "atan"
+                ) || f.args.iter().any(Value::uses_symbolic_trig)
+            }
+            Value::Structured(s) => match s.as_ref() {
+                crate::Structured::Equation { left, right, .. } => {
+                    left.uses_symbolic_trig() || right.uses_symbolic_trig()
+                }
+                crate::Structured::Inequality { left, right, .. } => {
+                    left.uses_symbolic_trig() || right.uses_symbolic_trig()
+                }
+                crate::Structured::Equivalent { whole }
+                | crate::Structured::Primitive { whole, .. } => whole.uses_symbolic_trig(),
+                crate::Structured::ExactPoint { x, y } => {
+                    x.uses_symbolic_trig() || y.uses_symbolic_trig()
+                }
+                crate::Structured::ExactVector { parts }
+                | crate::Structured::Parametric { parts, .. }
+                | crate::Structured::Sequence { items: parts, .. } => {
+                    parts.iter().any(Value::uses_symbolic_trig)
+                }
+                _ => false,
+            },
+            Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) => {
+                xs.iter().any(Value::uses_symbolic_trig)
+            }
+            _ => false,
+        }
+    }
+
+    pub fn conditions(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut push = |s: String| {
+            if !s.is_empty() && !out.contains(&s) {
+                out.push(s);
+            }
+        };
+        collect_conditions(self, &mut push);
+        out
+    }
+
     pub fn to_latex(&self, show_as: Option<ShowAs>) -> Option<String> {
         match self {
             Value::Rational(r) => Some(r.format_latex(show_as == Some(ShowAs::Mixed))),
@@ -661,6 +706,189 @@ impl fmt::Display for Value {
                 write!(f, "({})", s.join(", "))
             }
         }
+    }
+}
+
+fn same_sparse_up_to_scale(a: &crate::Sparse, b: &crate::Sparse) -> bool {
+    a.ratio(b).is_some()
+}
+
+fn same_terms_up_to_scale(a: &crate::Terms, b: &crate::Terms) -> bool {
+    if a.is_zero() || b.is_zero() || a.count() != b.count() {
+        return false;
+    }
+    matches!((a.divided(&a.leading()), b.divided(&b.leading())), (Ok(na), Ok(nb)) if na == nb)
+}
+
+fn format_sparse_exclusion(p: &crate::Sparse) -> String {
+    let vars = p.variables();
+    if vars.len() == 1 && p.degree() == 1 {
+        let v = *vars.iter().next().unwrap();
+        let c = p.coefficient(&v.to_string());
+        let d = p.coefficient("");
+        if let Ok(root) = (-d).checked_div(&c) {
+            return format!("{v} ≠ {root}");
+        }
+    }
+    format!("{} ≠ 0", p.format(false))
+}
+
+fn format_terms_exclusion(t: &crate::Terms) -> String {
+    let vars = t.variables();
+    if vars.len() == 1 && t.degree() == 1 {
+        let v = *vars.iter().next().unwrap();
+        let c = t.coefficient(&v.to_string());
+        let d = t.coefficient("");
+        if let Ok(root) = d.neg().div(&c) {
+            return format!("{v} ≠ {}", root.into_value());
+        }
+    }
+    format!("{} ≠ 0", t.format())
+}
+
+fn format_guard_value(v: &Value) -> String {
+    match v {
+        Value::Rational(q) => q.to_string(),
+        Value::Poly(p) => crate::Sparse::from_poly(p).format(false),
+        Value::Multi(m) => m.format(false),
+        Value::Fraction(f) => {
+            if f.bottom.degree() == 0 {
+                f.top.format(false)
+            } else {
+                format!("({})/({})", f.top.format(false), f.bottom.format(false))
+            }
+        }
+        Value::Function(f) => match (f.op.as_str(), f.args.as_slice()) {
+            ("identity", [a]) => format_guard_value(a),
+            ("neg", [a]) => format!("-{}", format_guard_value(a)),
+            (op, [a]) => format!("{op}({})", format_guard_value(a)),
+            (op @ ("+" | "-" | "*" | "/" | "^"), [a, b]) => {
+                format!("({} {op} {})", format_guard_value(a), format_guard_value(b))
+            }
+            (op, args) => {
+                let parts: Vec<String> = args.iter().map(format_guard_value).collect();
+                format!("{op}({})", parts.join(", "))
+            }
+        },
+        other => other.to_string(),
+    }
+}
+
+fn single_var_name(v: &Value) -> Option<char> {
+    match v {
+        Value::Text(s) => crate::symbols::one(s),
+        Value::Poly(p)
+            if p.coeffs.len() == 2 && p.coeffs[0].is_zero() && p.coeffs[1].is_one() =>
+        {
+            Some(p.var)
+        }
+        _ => None,
+    }
+}
+
+fn collect_conditions(val: &Value, push: &mut impl FnMut(String)) {
+    match val {
+        Value::Fraction(f) => {
+            for ex in &f.excluded {
+                if f.bottom.degree() == 0 || !same_sparse_up_to_scale(ex, &f.bottom) {
+                    push(format_sparse_exclusion(ex));
+                }
+            }
+        }
+        Value::Algebraic(a) => {
+            if a.bottom.degree() == 0 {
+                for ex in &a.excluded {
+                    push(format_terms_exclusion(ex));
+                }
+            }
+        }
+        Value::Structured(s) => match s.as_ref() {
+            crate::Structured::Equation { left, right, branch } => {
+                if let Some(note) = branch {
+                    push(note.clone());
+                }
+                if let Some(lhs_var) = single_var_name(left) {
+                    match right {
+                        Value::Fraction(f) if !f.excluded.is_empty() => {
+                            for ex in &f.excluded {
+                                let cond = format_sparse_exclusion(ex);
+                                if f.bottom.degree() == 0
+                                    && f.degenerate.iter().any(|d| same_sparse_up_to_scale(d, ex))
+                                {
+                                    let zero_cond = cond.replace(" ≠ ", " = ");
+                                    push(format!(
+                                        "{cond}; when {zero_cond}, every real {lhs_var} satisfies the equation"
+                                    ));
+                                } else {
+                                    push(cond);
+                                }
+                            }
+                            return;
+                        }
+                        Value::Algebraic(a) if !a.excluded.is_empty() => {
+                            for ex in &a.excluded {
+                                let cond = format_terms_exclusion(ex);
+                                if a.bottom.degree() == 0
+                                    && a.degenerate.iter().any(|d| same_terms_up_to_scale(d, ex))
+                                {
+                                    let zero_cond = cond.replace(" ≠ ", " = ");
+                                    push(format!(
+                                        "{cond}; when {zero_cond}, every real {lhs_var} satisfies the equation"
+                                    ));
+                                } else {
+                                    push(cond);
+                                }
+                            }
+                            return;
+                        }
+                        _ => {}
+                    }
+                }
+                collect_conditions(left, push);
+                collect_conditions(right, push);
+            }
+            crate::Structured::Parametric { params, .. } => {
+                if params.len() == 1 {
+                    push(format!(
+                        "infinitely many solutions; free parameter {} ∈ ℝ",
+                        params[0]
+                    ));
+                } else if !params.is_empty() {
+                    let names: Vec<String> = params.iter().map(ToString::to_string).collect();
+                    push(format!(
+                        "infinitely many solutions; free parameters {} ∈ ℝ",
+                        names.join(", ")
+                    ));
+                }
+            }
+            crate::Structured::Equivalent { whole }
+            | crate::Structured::Primitive { whole, .. } => collect_conditions(whole, push),
+            crate::Structured::ExactPoint { x, y } => {
+                collect_conditions(x, push);
+                collect_conditions(y, push);
+            }
+            crate::Structured::ExactVector { parts }
+            | crate::Structured::Sequence { items: parts, .. } => {
+                for item in parts {
+                    collect_conditions(item, push);
+                }
+            }
+            _ => {}
+        },
+        Value::Function(f) => {
+            for g in &f.positive {
+                push(format!("{} > 0", format_guard_value(g)));
+            }
+            for arg in &f.args {
+                collect_conditions(arg, push);
+            }
+        }
+        Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) => {
+            for item in xs {
+                collect_conditions(item, push);
+            }
+        }
+        _ => {}
     }
 }
 

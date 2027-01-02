@@ -24,6 +24,7 @@ pub struct ModelOutcome {
     pub value: Value,
     pub kept: Kept,
     pub interpreted: Option<String>,
+    pub angles: Option<String>,
 }
 
 fn parse_err(msg: impl Into<String>) -> DslError {
@@ -179,6 +180,7 @@ pub fn try_eval(src: &str) -> Result<ModelOutcome, DslError> {
                 value: out.value,
                 kept: out.kept,
                 interpreted: None,
+                angles: out.angles,
             });
         }
         Err(e @ DslError::Parse(_) | e @ DslError::Static(_)) => e,
@@ -192,10 +194,14 @@ pub fn try_eval(src: &str) -> Result<ModelOutcome, DslError> {
         Err(model_err) => {
             if eligible_for_natural_fallback(src) {
                 if let Ok((value, interpreted)) = crate::natural::evaluate_with_interpreted(src) {
+                    let angles = value.uses_symbolic_trig().then(|| {
+                        "radians (symbolic/π/inverse trig uses radians; plain numeric trig uses degrees)".into()
+                    });
                     return Ok(ModelOutcome {
                         value,
                         kept: Default::default(),
                         interpreted: Some(truncate_interpreted(interpreted)),
+                        angles,
                     });
                 }
             }
@@ -231,6 +237,7 @@ fn lower_and_eval(src: &str) -> Result<ModelOutcome, DslError> {
         value: out.value,
         kept: out.kept,
         interpreted: Some(interpreted),
+        angles: out.angles,
     })
 }
 
@@ -1944,21 +1951,19 @@ impl Lowerer {
         if found_vars.len() != 2 || !found_vars.contains(&x) || !found_vars.contains(&y) {
             return Err(invalid());
         }
-        let mut it = eqs.into_iter();
-        let meets = Expr::Call {
-            name: ".meets".into(),
-            args: vec![it.next().unwrap(), it.next().unwrap()],
-        };
         if x > y {
             Ok(Expr::Call {
-                name: "Point".into(),
+                name: "solve".into(),
                 args: vec![
-                    Expr::Field { target: Box::new(meets.clone()), name: "y".into() },
-                    Expr::Field { target: Box::new(meets), name: "x".into() },
+                    Expr::List(eqs),
+                    Expr::List(vec![Expr::Str(x), Expr::Str(y)]),
                 ],
             })
         } else {
-            Ok(meets)
+            Ok(Expr::Call {
+                name: "solve".into(),
+                args: vec![Expr::List(eqs)],
+            })
         }
     }
 

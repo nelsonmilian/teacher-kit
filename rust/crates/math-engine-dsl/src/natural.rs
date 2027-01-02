@@ -163,11 +163,35 @@ fn system(rows: Vec<Expr>, order: Option<&[Expr]>) -> Result<Value> {
     if explicit == 1 || names != BTreeSet::from([x, y]) {
         return Err(invalid());
     }
-    let mut point = lines[0].meets(&lines[1])?;
-    if x > y {
-        std::mem::swap(&mut point.x, &mut point.y);
+    let a = lines
+        .iter()
+        .map(|line| {
+            let p = line.left.add(&line.right.neg())?;
+            Ok(vec![p.coefficient(&x.to_string()), p.coefficient(&y.to_string())])
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let b = lines
+        .iter()
+        .map(|line| {
+            let p = line.left.add(&line.right.neg())?;
+            Ok(-p.coefficient(""))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    match math_engine_core::Matrix::new(a)?.solve_linear_system(&b)? {
+        math_engine_core::LinearSolution::Unique(sol) => {
+            Ok(Value::Point(math_engine_core::Point::new(sol[0].clone(), sol[1].clone())))
+        }
+        math_engine_core::LinearSolution::Inconsistent => Ok(Value::Set(vec![])),
+        math_engine_core::LinearSolution::Parametric {
+            particular,
+            directions,
+            ..
+        } => Ok(math_engine_core::Matrix::parametric_value(
+            &particular,
+            &directions,
+            &[],
+        )?),
     }
-    Ok(Value::Point(point))
 }
 
 fn operation(name: &str, mut args: Vec<Expr>) -> Result<Value> {

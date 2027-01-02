@@ -1402,6 +1402,8 @@ fn preserves_variables_and_domains_in_any_form_and_primitives() {
 fn same_solve_calls_for_systems_and_candidates() {
     for (src, want) in [
         ("solve([[1,1,10],[1,-1,2]])", "6, 4"),
+        ("solve([[1,2,3],[2,4,6]])", "(t, -(1/2)t + 3/2)"),
+        ("solve([[1,2,3],[2,4,7]])", "∅"),
         ("solve([[3,2]])", "2/3"),
         ("solve([[0,1,0,3],[1,0,1,5],[2,0,1,7]])", "2, 3, 3"),
         (r#"solve("sqrt",P("x+2"),P("x"))"#, "2"),
@@ -1422,7 +1424,6 @@ fn same_solve_calls_for_systems_and_candidates() {
         "solve([])",
         "solve([[1,1]]) + 2",
         "solve([[1,2,3]])",
-        "solve([[1,2,3],[2,4,6]])",
         r#"solve("ratio",P("x"),P("x"),1)"#,
         r#"solve("sqrt",P("x"),P("y"))"#,
         r#"solve("abs",P("x"))"#,

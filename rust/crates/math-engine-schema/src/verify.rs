@@ -3085,7 +3085,7 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
                     if flexible_form {
                         Ok(s.matches(local))
                     } else {
-                        let math_engine_core::Structured::Equation { left, right } = s.as_ref() else {
+                        let math_engine_core::Structured::Equation { left, right, .. } = s.as_ref() else {
                             unreachable!()
                         };
                         let worked_lhs = left.format_latex(None).unwrap_or_else(|_| left.to_string());

@@ -98,6 +98,8 @@ fn real_equations_inequalities_and_systems_use_existing_solvers() {
         ("solve([2x − 2y = 12, 4x + 5y = 24], [y, x])", "Point(0,6)"),
         ("solve(2x - 2y = 12 and 4x + 5y = 24)", "Point(6,0)"),
         ("solve({2*x - 2*y = 12, 4*x + 5*y = 24})", "Point(6,0)"),
+        ("solve([x+y=3,x+y=4])", "solve([[1,1,3],[1,1,4]])"),
+        ("solve([x+y=3,x+y=3])", "solve([[1,1,3],[1,1,3]])"),
     ] {
         gives(input, dsl);
     }
@@ -127,7 +129,7 @@ fn no_guessing_ambiguous_input_or_discarding_domains() {
         "(x^2-1)/(x-1)", "0*(1/x)", "2e", "2e+", "x2", "xy", "sinx", "f(x)", "x(2)",
         "PIE", "pie", "2 cm", "√", "1=2=3", "1<x<3", "x==", "x===3", "x=>3",
         "x+y=1", "x+y-y=1", "solve(2)", "solve(x=2,y)", "solve(x = 1, x = 2)",
-        "solve([x+y=3,x+y=4])", "solve([x+y=3,x+y=3])", "solve([x*y=3,x+y=4])",
+        "solve([x*y=3,x+y=4])",
         "solve([x+y=3,x-y=4],[x,x])", "solve([x+y=3,x-y=4],[x,z])",
         "solve([x+y<1,x-y=2])", "solve([x+y=3,x-y])", "solve([x+y=3,x-y=1, x=2])",
         "derivative(x^2,y)", "derivative(x*y)", "derivative(P(x) = x^2)",

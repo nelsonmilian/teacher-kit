@@ -1635,7 +1635,7 @@ fn single_equation_solution(worked: &Value) -> Option<(Option<String>, Value)> {
     };
     match worked {
         Value::Structured(item) => {
-            let Structured::Equation { left, right } = item.as_ref() else { return None };
+            let Structured::Equation { left, right, .. } = item.as_ref() else { return None };
             if let (Some(var), true) = (extract_var(left), is_scalar(right)) {
                 return Some((Some(var), right.clone()));
             }
@@ -3092,6 +3092,7 @@ mod tests {
         let eq_val = Value::Structured(Box::new(Structured::Equation {
             left: Value::Text("x".into()),
             right: Value::Rational(Rational::from_i64(5)),
+            branch: None,
         }));
         let d = dropped_solution(&raw_unrestricted, &read_unrestricted, &eq_val);
         assert!(d.as_deref().is_some_and(|s| s.contains("-5 and 5")), "{d:?}");
@@ -3107,6 +3108,7 @@ mod tests {
         let eq8 = Value::Structured(Box::new(Structured::Equation {
             left: Value::Text("x".into()),
             right: Value::Rational(Rational::from_i64(8)),
+            branch: None,
         }));
         let d_rat = dropped_solution(&raw_rat, &read_rat, &eq8);
         assert!(d_rat.as_deref().is_some_and(|s| s.contains("-8 and 8")), "{d_rat:?}");

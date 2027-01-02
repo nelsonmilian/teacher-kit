@@ -8,6 +8,8 @@ pub enum Structured {
     Equation {
         left: Value,
         right: Value,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        branch: Option<String>,
     },
     Inequality {
         left: Value,
@@ -49,6 +51,11 @@ pub enum Structured {
     },
     ExactVector {
         parts: Vec<Value>,
+    },
+    Parametric {
+        parts: Vec<Value>,
+        #[serde(default)]
+        params: Vec<char>,
     },
     Periodic {
         series: Periodic,
@@ -276,7 +283,7 @@ impl Structured {
                 whole.size_bits().max(lo.size_bits()).max(hi.size_bits())
             }
             Self::Standard { whole } => whole.bits(),
-            Self::Equation { left, right } => left.size_bits().max(right.size_bits()),
+            Self::Equation { left, right, .. } => left.size_bits().max(right.size_bits()),
             Self::Inequality { left, right, .. } => left.size_bits().max(right.size_bits()),
             Self::Equivalent { whole } => whole.size_bits(),
             Self::Vertex { a, h, k, .. } => a.bits().max(h.bits()).max(k.bits()),
@@ -298,6 +305,9 @@ impl Structured {
                 .max(notation.text.len() as u64),
             Self::ExactPoint { x, y } => x.size_bits().max(y.size_bits()),
             Self::ExactVector { parts } => parts.iter().map(Value::size_bits).max().unwrap_or(0),
+            Self::Parametric { parts, .. } => {
+                parts.iter().map(Value::size_bits).max().unwrap_or(0) + parts.len() as u64
+            }
             Self::Periodic { series } => {
                 series
                     .starts
@@ -341,7 +351,7 @@ impl Structured {
                 hi,
             } => crate::notation::format(tex, *sigma, *var, whole, lo, hi),
             Self::Standard { whole } => whole.format(tex),
-            Self::Equation { left, right } => format!("{} = {}", show(left), show(right)),
+            Self::Equation { left, right, .. } => format!("{} = {}", show(left), show(right)),
             Self::Inequality { left, op, right } => {
                 let fmt_side = |v: &Value| match v {
                     Value::Rational(q) if q.is_terminating_decimal() => {
@@ -379,6 +389,7 @@ impl Structured {
                 }
             }
             Self::ExactPoint { x, y } => format!("({}, {})", show(x), show(y)),
+            Self::Parametric { parts, .. } => format!("({})", joined(parts)),
             Self::ExactVector { parts } => {
                 if tex {
                     format!("\\langle {} \\rangle", joined(parts))
@@ -453,7 +464,7 @@ impl Structured {
                 hi,
             } => crate::notation::matches(s, *sigma, *var, whole, lo, hi).unwrap_or(false),
             Self::Standard { whole } => crate::presentation::standard(whole, s),
-            Self::Equation { left, right } => crate::equation::matches(left, right, s),
+            Self::Equation { left, right, .. } => crate::equation::matches(left, right, s),
             Self::Inequality { left, op, right } => {
                 let norm = s
                     .replace("\\left", "")
@@ -571,6 +582,23 @@ impl Structured {
             Self::Pieces { pieces, .. } => matches_pieces(pieces, s),
             Self::Groups { groups } => matches_groups(groups, s),
             Self::Sequence { ordered, items } => bag(items, s, *ordered),
+            Self::Parametric { parts, .. } => {
+                let t = s
+                    .trim()
+                    .replace(r"\left(", "(")
+                    .replace(r"\right)", ")");
+                t.trim()
+                    .strip_prefix('(')
+                    .and_then(|v| v.strip_suffix(')'))
+                    .is_some_and(|body| {
+                        let items = crate::value::split_items(body, false);
+                        items.len() == parts.len()
+                            && parts
+                                .iter()
+                                .zip(items)
+                                .all(|(p, it)| p.matches_answer(it.trim(), None, None).unwrap_or(false))
+                    })
+            }
         }
     }
 }

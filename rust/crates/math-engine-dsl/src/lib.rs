@@ -224,6 +224,7 @@ pub fn run_with_engine(
                 steps_used: 1,
                 figure_reads: Default::default(),
                 work: None,
+                angles: None,
             },
             ArithEngine::Proved,
         ));
@@ -251,6 +252,7 @@ pub fn run_with_engine(
                     steps_used: 1,
                     figure_reads: Default::default(),
                     work: None,
+                    angles: None,
                 },
                 ArithEngine::Proved,
             ));

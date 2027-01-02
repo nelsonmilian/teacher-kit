@@ -360,6 +360,174 @@ impl Matrix {
         }
         Ok(x)
     }
+
+    /// Classify and solve `A x = b` over Q, certifying unique, inconsistent, and
+    /// parametric solutions via the Lean-proved `school::linalg` checkers.
+    pub fn solve_linear_system(&self, b: &[Rational]) -> Result<LinearSolution, MathError> {
+        let n = self.rows;
+        if n != self.cols || b.len() != n || !(1..=16).contains(&n) {
+            return Err(MathError::DomainError(format!(
+                "linear system size mismatch: {}x{} matrix with vector of length {}",
+                self.rows,
+                self.cols,
+                b.len()
+            )));
+        }
+        let width = 2 * n + 1;
+        let mut aug = vec![vec![Rational::zero(); width]; n];
+        for r in 0..n {
+            for c in 0..n {
+                aug[r][c] = self.data[r][c].clone();
+            }
+            aug[r][n] = b[r].clone();
+            aug[r][n + 1 + r] = Rational::one();
+        }
+        let mut pivot_cols = Vec::new();
+        let mut rank = 0usize;
+        for col in 0..n {
+            let Some(p) = (rank..n).find(|&r| !aug[r][col].is_zero()) else {
+                continue;
+            };
+            aug.swap(rank, p);
+            let piv = aug[rank][col].clone();
+            for j in 0..width {
+                aug[rank][j] = aug[rank][j].checked_div(&piv)?;
+            }
+            for r in 0..n {
+                if r != rank && !aug[r][col].is_zero() {
+                    let factor = aug[r][col].clone();
+                    for j in 0..width {
+                        let sub = factor.clone() * aug[rank][j].clone();
+                        aug[r][j] = aug[r][j].clone() - sub;
+                        if aug[r][j].bits() > crate::MAX_BITS {
+                            return Err(MathError::DomainError("Matrix entries are too large.".into()));
+                        }
+                    }
+                }
+            }
+            pivot_cols.push(col);
+            rank += 1;
+        }
+        if rank == n {
+            return Ok(LinearSolution::Unique(self.solve_linear(b)?));
+        }
+        for row in &aug[rank..] {
+            if !row[n].is_zero() {
+                let y: Vec<_> = row[n + 1..width].iter().map(Rational::to_ratio).collect();
+                let zero_r = Rational::zero().to_ratio();
+                for col in 0..n {
+                    let col_a: Vec<_> = (0..n).map(|r| self.data[r][col].to_ratio()).collect();
+                    crate::certified!(
+                        crate::school::linalg::check_dot_eq(&y, &col_a, &zero_r),
+                        "inconsistent linear system failed proved y^T A = 0 check"
+                    );
+                }
+                let bv: Vec<_> = b.iter().map(Rational::to_ratio).collect();
+                crate::certified!(
+                    crate::school::linalg::check_dot_eq(&y, &bv, &row[n].to_ratio()),
+                    "inconsistent linear system failed proved y^T b != 0 check"
+                );
+                return Ok(LinearSolution::Inconsistent);
+            }
+        }
+        // For a 2x2 rank-1 system with nonzero column 1, pivot on column 1 so x = t is free.
+        if n == 2 && rank == 1 && !aug[0][1].is_zero() {
+            let piv = aug[0][1].clone();
+            for j in 0..width {
+                aug[0][j] = aug[0][j].checked_div(&piv)?;
+            }
+            pivot_cols = vec![1];
+        }
+        let free_cols: Vec<usize> = (0..n).filter(|c| !pivot_cols.contains(c)).collect();
+        let mut particular = vec![Rational::zero(); n];
+        for (row_idx, &pcol) in pivot_cols.iter().enumerate() {
+            particular[pcol] = aug[row_idx][n].clone();
+        }
+        let mut directions = Vec::with_capacity(free_cols.len());
+        for &fcol in &free_cols {
+            let mut dir = vec![Rational::zero(); n];
+            dir[fcol] = Rational::one();
+            for (row_idx, &pcol) in pivot_cols.iter().enumerate() {
+                dir[pcol] = -aug[row_idx][fcol].clone();
+            }
+            directions.push(dir);
+        }
+        let pr: Vec<_> = particular.iter().map(Rational::to_ratio).collect();
+        let zero_r = Rational::zero().to_ratio();
+        for r in 0..n {
+            let row_a: Vec<_> = self.data[r].iter().map(Rational::to_ratio).collect();
+            crate::certified!(
+                crate::school::linalg::check_dot_eq(&row_a, &pr, &b[r].to_ratio()),
+                "parametric linear system particular solution failed proved A p == b check"
+            );
+            for dir in &directions {
+                let dr: Vec<_> = dir.iter().map(Rational::to_ratio).collect();
+                crate::certified!(
+                    crate::school::linalg::check_dot_eq(&row_a, &dr, &zero_r),
+                    "parametric linear system nullspace direction failed proved A d == 0 check"
+                );
+            }
+        }
+        Ok(LinearSolution::Parametric {
+            particular,
+            free_cols,
+            directions,
+        })
+    }
+
+    pub fn parametric_value(
+        particular: &[Rational],
+        directions: &[Vec<Rational>],
+        avoid: &[char],
+    ) -> Result<crate::Value, MathError> {
+        const NAMES: [char; 16] = [
+            't', 's', 'u', 'v', 'w', 'r', 'p', 'q', 'k', 'm', 'a', 'b', 'c', 'd', 'f', 'g',
+        ];
+        let params: Vec<char> = NAMES
+            .iter()
+            .copied()
+            .filter(|c| !avoid.contains(c))
+            .take(directions.len())
+            .collect();
+        if params.len() != directions.len() {
+            return Err(MathError::DomainError("Too many free parameters.".into()));
+        }
+        let mut parts = Vec::with_capacity(particular.len());
+        for i in 0..particular.len() {
+            let mut active = Vec::new();
+            for (j, dir) in directions.iter().enumerate() {
+                if !dir[i].is_zero() {
+                    active.push((params[j], dir[i].clone()));
+                }
+            }
+            let part = match active.as_slice() {
+                [] => crate::Value::Rational(particular[i].clone()),
+                [(param, coeff)] => {
+                    crate::Value::Poly(crate::Poly::new(*param, vec![particular[i].clone(), coeff.clone()]))
+                }
+                many => {
+                    let mut sp = crate::Sparse::constant(particular[i].clone());
+                    for (param, coeff) in many {
+                        sp = sp.add(&crate::Sparse::variable(*param).scale(coeff)?)?;
+                    }
+                    crate::Value::Multi(sp)
+                }
+            };
+            parts.push(part);
+        }
+        Ok(crate::Structured::Parametric { parts, params }.value())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LinearSolution {
+    Unique(Vec<Rational>),
+    Inconsistent,
+    Parametric {
+        particular: Vec<Rational>,
+        free_cols: Vec<usize>,
+        directions: Vec<Vec<Rational>>,
+    },
 }
 
 impl fmt::Display for Matrix {
@@ -373,5 +541,102 @@ impl fmt::Display for Matrix {
             })
             .collect();
         write!(f, "[{}]", rows.join(", "))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::school::linalg::check_dot_eq;
+
+    fn q(n: i64) -> Rational {
+        Rational::from_i64(n)
+    }
+
+    #[test]
+    fn solve_linear_system_handles_unique_inconsistent_and_dependent_systems() {
+        // Unique 2x2: x + y = 5, x - y = 1 => (3, 2)
+        let a = Matrix::new(vec![vec![q(1), q(1)], vec![q(1), q(-1)]]).unwrap();
+        assert_eq!(
+            a.solve_linear_system(&[q(5), q(1)]).unwrap(),
+            LinearSolution::Unique(vec![q(3), q(2)])
+        );
+
+        // Inconsistent 2x2: x + y = 2, 2x + 2y = 5
+        let b = Matrix::new(vec![vec![q(1), q(1)], vec![q(2), q(2)]]).unwrap();
+        assert_eq!(
+            b.solve_linear_system(&[q(2), q(5)]).unwrap(),
+            LinearSolution::Inconsistent
+        );
+
+        // Dependent 2x2: x + y = 2, 2x + 2y = 4 => (0, 2) + t*(1, -1)
+        match b.solve_linear_system(&[q(2), q(4)]).unwrap() {
+            LinearSolution::Parametric {
+                particular,
+                free_cols,
+                directions,
+            } => {
+                assert_eq!(free_cols, vec![0]);
+                assert_eq!(particular, vec![q(0), q(2)]);
+                assert_eq!(directions, vec![vec![q(1), q(-1)]]);
+            }
+            other => panic!("expected parametric solution, got {other:?}"),
+        }
+
+        // Dependent 2x2 vertical line: x = 3, 2x = 6 => (3, 0) + t*(0, 1)
+        let v = Matrix::new(vec![vec![q(1), q(0)], vec![q(2), q(0)]]).unwrap();
+        match v.solve_linear_system(&[q(3), q(6)]).unwrap() {
+            LinearSolution::Parametric {
+                particular,
+                free_cols,
+                directions,
+            } => {
+                assert_eq!(free_cols, vec![1]);
+                assert_eq!(particular, vec![q(3), q(0)]);
+                assert_eq!(directions, vec![vec![q(0), q(1)]]);
+            }
+            other => panic!("expected parametric solution, got {other:?}"),
+        }
+
+        // Dependent 3x3 rank-1: x + y + z = 1
+        let c = Matrix::new(vec![
+            vec![q(1), q(1), q(1)],
+            vec![q(2), q(2), q(2)],
+            vec![q(-1), q(-1), q(-1)],
+        ])
+        .unwrap();
+        match c.solve_linear_system(&[q(1), q(2), q(-1)]).unwrap() {
+            LinearSolution::Parametric {
+                particular,
+                free_cols,
+                directions,
+            } => {
+                assert_eq!(free_cols, vec![1, 2]);
+                assert_eq!(particular, vec![q(1), q(0), q(0)]);
+                assert_eq!(directions.len(), 2);
+                let val = Matrix::parametric_value(&particular, &directions, &[]).unwrap();
+                assert_eq!(val.to_string(), "(-s - t + 1, t, s)");
+            }
+            other => panic!("expected parametric solution, got {other:?}"),
+        }
+
+        // Mutation controls: check_dot_eq rejects mutated certificate vectors.
+        let y_good = [q(-2).to_ratio(), q(1).to_ratio()];
+        let y_bad = [q(-1).to_ratio(), q(1).to_ratio()];
+        let col0 = [q(1).to_ratio(), q(2).to_ratio()];
+        let zero = q(0).to_ratio();
+        assert!(check_dot_eq(&y_good, &col0, &zero));
+        assert!(!check_dot_eq(&y_bad, &col0, &zero));
+
+        let row = [q(1).to_ratio(), q(1).to_ratio()];
+        let p_good = [q(0).to_ratio(), q(2).to_ratio()];
+        let p_bad = [q(0).to_ratio(), q(3).to_ratio()];
+        assert!(check_dot_eq(&row, &p_good, &q(2).to_ratio()));
+        assert!(!check_dot_eq(&row, &p_bad, &q(2).to_ratio()));
+
+        let d_good = [q(1).to_ratio(), q(-1).to_ratio()];
+        let d_bad = [q(1).to_ratio(), q(1).to_ratio()];
+        assert!(check_dot_eq(&row, &d_good, &zero));
+        assert!(!check_dot_eq(&row, &d_bad, &zero));
     }
 }

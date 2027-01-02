@@ -55,7 +55,7 @@ pub use geom::{
     prism_volume, pyramid_volume, rect_area, similar_sss, sphere_surface_area, sphere_volume,
     trapezoid_area, triangle_area, triangle_class, Point, Vector2,
 };
-pub use matrix::Matrix;
+pub use matrix::{LinearSolution, Matrix};
 pub use poly::Poly;
 pub use proof::{parse_equation, parse_linear_poly, verify_algebraic_proof, ProofReport, ProofStep};
 pub use radical::{simplify_radicand, RadicalSum};

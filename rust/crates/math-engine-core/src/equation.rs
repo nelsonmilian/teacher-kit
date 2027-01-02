@@ -98,7 +98,18 @@ pub fn make(left: &Value, right: &Value) -> Result<Value> {
             return Ok(Value::Comparison(Comparison::new(a, "=", b)?));
         }
     }
-    Ok(Structured::Equation { left, right }.value())
+    Ok(Structured::Equation { left, right, branch: None }.value())
+}
+pub fn make_with_branch(left: &Value, right: &Value, branch: Option<String>) -> Result<Value> {
+    if branch.is_none() {
+        return make(left, right);
+    }
+    let left = side(left, true)?;
+    let right = side(right, false)?;
+    if !matches!(left, Value::Text(_)) && left.is_number() && right.is_number() {
+        return Err(bad("Use a variable in an equation."));
+    }
+    Ok(Structured::Equation { left, right, branch }.value())
 }
 pub(crate) fn matches(left: &Value, right: &Value, raw: &str) -> bool {
     let Some((a, b)) = raw.split_once('=') else {
@@ -162,6 +173,24 @@ pub fn principal(value: Value, degree: usize) -> Result<Value> {
             .root(degree as u32)?
             .into_value());
     }
+    if let Value::Fraction(ref f) = value {
+        if f.top.term_count() == 0 {
+            return Ok(value);
+        }
+    }
+    if let Value::Algebraic(mut alg) = value.clone() {
+        if alg.top.degree() == 0 && alg.bottom.degree() == 0 {
+            let ratio = if alg.top.is_zero() {
+                crate::Exact::rational(crate::Rational::zero())
+            } else {
+                alg.top.leading().div(&alg.bottom.leading())?
+            };
+            let rooted = ratio.root(degree as u32)?;
+            alg.top = crate::Terms::number(rooted);
+            alg.bottom = crate::Terms::number(crate::Exact::rational(crate::Rational::one()));
+            return Ok(Value::Algebraic(alg));
+        }
+    }
     let f = if degree == 2 {
         crate::Function::new("sqrt", vec![value])?
     } else {
@@ -170,12 +199,55 @@ pub fn principal(value: Value, degree: usize) -> Result<Value> {
     };
     Ok(Value::Function(f))
 }
-fn rearranged(f: &crate::Algebraic, c: char) -> Result<Value> {
+pub fn principal_branch_note(lhs_name: &str, rhs: &Value, degree: usize, var: char) -> Option<String> {
+    if degree < 2 || degree % 2 != 0 || crate::assume::positive(var) {
+        return None;
+    }
+    match rhs {
+        Value::Rational(q) if q.is_zero() => return None,
+        Value::Fraction(f) if f.top.term_count() == 0 => return None,
+        Value::Algebraic(a) if a.top.is_zero() => return None,
+        v if v.is_real_number() && crate::Exact::from_value(v).ok().is_some_and(|e| e.is_zero()) => {
+            return None;
+        }
+        _ => {}
+    }
+    if rhs.is_real_number() {
+        let ex = crate::Exact::from_value(rhs).ok()?;
+        let neg = ex.neg().into_value();
+        return Some(format!(
+            "principal branch only; other real branch: {lhs_name} = {neg} (use solve(...) for all real solutions)"
+        ));
+    }
+    if let Value::Fraction(f) = rhs {
+        if f.top.degree() == 0 && f.bottom.degree() == 0 {
+            let q = f.top.coefficient("").checked_div(&f.bottom.coefficient("")).ok()?;
+            let neg = -q;
+            return Some(format!(
+                "principal branch only; other real branch: {lhs_name} = {neg} (use solve(...) for all real solutions)"
+            ));
+        }
+    }
+    if let Value::Algebraic(a) = rhs {
+        if a.top.degree() == 0 && a.bottom.degree() == 0 {
+            let ex = a.top.leading().div(&a.bottom.leading()).ok()?;
+            let neg = ex.neg().into_value();
+            return Some(format!(
+                "principal branch only; other real branch: {lhs_name} = {neg} (use solve(...) for all real solutions)"
+            ));
+        }
+    }
+    Some(format!(
+        "principal (nonnegative) branch only; negative real branch {lhs_name} = -{rhs} also satisfies the equation (use solve(...) for all real solutions)"
+    ))
+}
+fn rearranged(f: &crate::Algebraic, c: char) -> Result<(Value, usize)> {
     let (degree, power) = f.isolate_power(c)?;
-    principal(power.into_value(), degree)
+    Ok((principal(power.into_value(), degree)?, degree))
 }
 pub fn isolate(eq: &Value, name: &str, called: Option<&str>) -> Result<Value> {
     let c = symbols::one(name).ok_or_else(|| bad("Solve for a single letter."))?;
+    let lhs_name = called.unwrap_or(name);
     let difference = match eq {
         Value::Comparison(e) => {
             if called.is_none() {
@@ -189,7 +261,7 @@ pub fn isolate(eq: &Value, name: &str, called: Option<&str>) -> Result<Value> {
             Fraction::polynomial(e.left.add(&e.right.neg())?)
         }
         Value::Structured(item) => {
-            let Structured::Equation { left, right } = item.as_ref() else {
+            let Structured::Equation { left, right, .. } = item.as_ref() else {
                 return Err(bad("Use an equation."));
             };
             if matches!(left, Value::Text(_)) {
@@ -201,18 +273,20 @@ pub fn isolate(eq: &Value, name: &str, called: Option<&str>) -> Result<Value> {
             }) {
                 let d = crate::Algebraic::from_value(left)?
                     .combine("-", crate::Algebraic::from_value(right)?)?;
-                let solved = rearranged(&d, c)?;
-                return make(&Value::Text(called.unwrap_or(name).to_owned()), &solved);
+                let (solved, degree) = rearranged(&d, c)?;
+                let branch = principal_branch_note(lhs_name, &solved, degree, c);
+                return make_with_branch(&Value::Text(lhs_name.to_owned()), &solved, branch);
             }
             Fraction::from_value(left)?.combine("-", Fraction::from_value(right)?)?
         }
         _ => return Err(bad("Use an equation.")),
     };
-    let solved = if difference.top.degree_in(c) > 1 {
+    let (solved, degree) = if difference.top.degree_in(c) > 1 {
         let d = crate::Algebraic::from_value(&Value::Fraction(Box::new(difference)))?;
         rearranged(&d, c)?
     } else {
-        difference.isolate(c)?.into_value()?
+        (difference.isolate(c)?.into_value()?, 1)
     };
-    make(&Value::Text(called.unwrap_or(name).to_owned()), &solved)
+    let branch = principal_branch_note(lhs_name, &solved, degree, c);
+    make_with_branch(&Value::Text(lhs_name.to_owned()), &solved, branch)
 }

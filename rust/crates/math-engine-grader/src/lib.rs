@@ -909,7 +909,7 @@ pub(crate) fn grade_typed_inner(req: &GradeRequest) -> Option<&'static str> {
         let ans_norm = math_engine_core::linear::normalize_latex_relation(&answer_str);
         let txt_norm = math_engine_core::linear::normalize_latex_relation(&text);
         if let Some(Value::Structured(s)) = worked.as_ref() {
-            if let math_engine_core::Structured::Equation { left, right } = s.as_ref() {
+            if let math_engine_core::Structured::Equation { left, right, .. } = s.as_ref() {
                 if matches!(right, Value::Factored(_))
                     || matches!(right, Value::Structured(inner) if matches!(inner.as_ref(), math_engine_core::Structured::Vertex { .. }))
                 {
