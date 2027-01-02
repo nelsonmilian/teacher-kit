@@ -27,6 +27,7 @@ fn usage(name: &str) -> Option<&'static str> {
             "limit takes the expression and where its letter goes, and a side if one is meant: limit(f, 2) or \
              limit(f, 2, \"+\"); with more than one letter, name the one that moves: limit(f, \"h\", 0)"
         }
+        "log" => "use ln(x) for natural log or log(x, 10) for base 10",
         "choose" | "arrange" => "it takes how many there are and how many are picked: choose(5, 2)",
         "holes" => {
             "holes takes the top and the bottom as they are written, before anything cancels: \
@@ -82,6 +83,19 @@ const MATH: &str = "Math is JavaScript's, and a check here is in the kit's math 
 
 /// Static validation: checks that every variable and function exists with valid arity before execution.
 pub fn validate_static(program: &Program, roots: &[&str]) -> Result<(), DslError> {
+    validate_static_inner(program, roots, false)
+}
+
+/// Static validation for the interactive model-facing front end (permits `factor` only).
+pub(crate) fn validate_static_model(program: &Program, roots: &[&str]) -> Result<(), DslError> {
+    validate_static_inner(program, roots, true)
+}
+
+fn validate_static_inner(
+    program: &Program,
+    roots: &[&str],
+    allow_model_aliases: bool,
+) -> Result<(), DslError> {
     let mut scope: HashSet<String> = roots
         .iter()
         .chain(BUILTIN_CONSTS.iter())
@@ -90,26 +104,34 @@ pub fn validate_static(program: &Program, roots: &[&str]) -> Result<(), DslError
     for stmt in &program.statements {
         match stmt {
             Stmt::Let { pattern, value } => {
-                check_expr(value, &scope)?;
+                check_expr(value, &scope, allow_model_aliases)?;
                 let names: Vec<&String> = match pattern {
                     Pattern::Ident(name) => vec![name],
                     Pattern::Tuple(names) => names.iter().collect(),
                 };
                 for name in names {
-                    check_binding(name, &scope)?;
+                    check_binding(name, &scope, allow_model_aliases)?;
                     scope.insert(name.clone());
                 }
             }
-            Stmt::Expr(e) => check_expr(e, &scope)?,
+            Stmt::Expr(e) => check_expr(e, &scope, allow_model_aliases)?,
         }
     }
-    check_expr(&program.result, &scope)
+    check_expr(&program.result, &scope, allow_model_aliases)
 }
 
 /// A let line gives a new name to a new value. It cannot give one to PI, E, I, figure, given, kept or a function, nor
 /// give a name a second value: `let figure = 62` would read as if the answer came from the figure.
-fn check_binding(name: &str, scope: &HashSet<String>) -> Result<(), DslError> {
-    if BUILTIN_CONSTS.contains(&name) || matches!(name, "figure" | "given" | "kept" | "answer" | "language") || builtin_arity(name).is_some() {
+fn check_binding(
+    name: &str,
+    scope: &HashSet<String>,
+    allow_model_aliases: bool,
+) -> Result<(), DslError> {
+    if BUILTIN_CONSTS.contains(&name)
+        || matches!(name, "figure" | "given" | "kept" | "answer" | "language")
+        || builtin_arity(name).is_some()
+        || (allow_model_aliases && name == "factor")
+    {
         return Err(DslError::Static(format!(
             "let {name} = ...: {name} already means something in a check. Give the value a name of its own"
         )));
@@ -122,7 +144,11 @@ fn check_binding(name: &str, scope: &HashSet<String>) -> Result<(), DslError> {
     Ok(())
 }
 
-fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
+fn check_expr(
+    expr: &Expr,
+    scope: &HashSet<String>,
+    allow_model_aliases: bool,
+) -> Result<(), DslError> {
     match expr {
         Expr::Number(_) | Expr::Str(_) | Expr::Bool(_) => Ok(()),
         Expr::Ident(name) => {
@@ -142,27 +168,31 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
         }
         Expr::List(items) | Expr::Tuple(items) => {
             for item in items {
-                check_expr(item, scope)?;
+                check_expr(item, scope, allow_model_aliases)?;
             }
             Ok(())
         }
-        Expr::Field { target, .. } => check_expr(target, scope),
+        Expr::Field { target, .. } => check_expr(target, scope, allow_model_aliases),
         Expr::Index { target, index } => {
-            check_expr(target, scope)?;
-            check_expr(index, scope)
+            check_expr(target, scope, allow_model_aliases)?;
+            check_expr(index, scope, allow_model_aliases)
         }
-        Expr::Unary { expr, .. } => check_expr(expr, scope),
+        Expr::Unary { expr, .. } => check_expr(expr, scope, allow_model_aliases),
         Expr::Binary { left, right, .. } => {
-            check_expr(left, scope)?;
-            check_expr(right, scope)
+            check_expr(left, scope, allow_model_aliases)?;
+            check_expr(right, scope, allow_model_aliases)
         }
         Expr::Call { name, args } => {
             // Math.pow(2, 3) reads as .pow called on Math with one thing too many: say what Math is first.
             if name.starts_with('.') && matches!(args.first(), Some(Expr::Ident(first)) if first == "Math" && !scope.contains(first)) {
                 return Err(DslError::Static(MATH.into()));
             }
-            let (min, max) = builtin_arity(name)
-                .ok_or_else(|| DslError::Static(unknown_function_hint(name, args)))?;
+            let (min, max) = if allow_model_aliases && name == "factor" {
+                (1, Some(2))
+            } else {
+                builtin_arity(name)
+                    .ok_or_else(|| DslError::Static(unknown_function_hint(name, args)))?
+            };
             if args.len() < min || max.is_some_and(|m| args.len() > m) {
                 return Err(DslError::Static(format!(
                     "function '{name}' called with {} argument(s){}",
@@ -188,13 +218,13 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
                         "{name}(list, \"{var}\", ...): {var} already means something in this check. Give each item a name of its own"
                     )));
                 }
-                check_expr(&args[0], scope)?;
+                check_expr(&args[0], scope, allow_model_aliases)?;
                 let mut inner = scope.clone();
                 inner.insert(var.clone());
-                return check_expr(&args[2], &inner);
+                return check_expr(&args[2], &inner, allow_model_aliases);
             }
             for arg in args {
-                check_expr(arg, scope)?;
+                check_expr(arg, scope, allow_model_aliases)?;
             }
             Ok(())
         }
@@ -203,9 +233,9 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
             then_branch,
             else_branch,
         } => {
-            check_expr(cond, scope)?;
-            check_expr(then_branch, scope)?;
-            check_expr(else_branch, scope)
+            check_expr(cond, scope, allow_model_aliases)?;
+            check_expr(then_branch, scope, allow_model_aliases)?;
+            check_expr(else_branch, scope, allow_model_aliases)
         }
     }
 }

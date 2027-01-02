@@ -419,6 +419,9 @@ export function findDoubleSlashInTry(expr) {
 export function tryExpr(kit, expr, opts = {}) {
   const slashErr = findDoubleSlashInTry(expr);
   if (slashErr) return { ok: false, error: slashErr };
+  if (!opts || Object.keys(opts).length === 0) {
+    return kit.tryMath(expr);
+  }
   return kit.evalDsl(expr, opts);
 }
 
@@ -433,7 +436,8 @@ export function tried(res) {
   const typeset = !hasNestedCollection(res.value) && res.latex && res.latex !== res.formatted ? `   (LaTeX: ${res.latex})` : "";
   const conds = valueConditions(res.value);
   const where = conds.length ? `   (where ${conds.join("; ")})` : "";
-  return `${res.value.kind}: ${shown}${typeset}${where}${kept.length ? `\nkeeps ${kept.join(", ")}` : ""}`;
+  const echoed = res.interpreted ? `\ninterpreted: ${res.interpreted}` : "";
+  return `${res.value.kind}: ${shown}${typeset}${where}${kept.length ? `\nkeeps ${kept.join(", ")}` : ""}${echoed}`;
 }
 
 // A saved power certificate contains exact terms. The assignment comes from

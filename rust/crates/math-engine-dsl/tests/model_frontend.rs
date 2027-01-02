@@ -1,0 +1,253 @@
+//! Tests for Stream A2/A3 model-facing math front end (`model::try_eval`).
+use math_engine_core::Value;
+use math_engine_dsl::{
+    model::{lower_to_dsl, try_eval},
+    run,
+};
+
+fn ok(src: &str) -> (Value, Option<String>) {
+    let out = try_eval(src).unwrap_or_else(|e| panic!("{src}: {e}"));
+    (out.value, out.interpreted)
+}
+
+fn same_as_strict(model_src: &str, strict_src: &str) {
+    let (actual, interpreted) = ok(model_src);
+    let expected = run(strict_src, None, None)
+        .unwrap_or_else(|e| panic!("strict {strict_src}: {e}"))
+        .value;
+    assert_eq!(actual, expected, "{model_src} vs {strict_src}");
+    if let Some(code) = interpreted {
+        // Round-trip check when the lowered program does not rely on runtime `factor(...)` alias.
+        if !code.contains("factor(") && !code.ends_with("...") {
+            let replayed = run(&code, None, None)
+                .unwrap_or_else(|e| panic!("interpreted round-trip failed for {model_src} -> {code}: {e}"))
+                .value;
+            assert_eq!(replayed, expected, "round-trip mismatch for {model_src} -> {code}");
+        }
+    }
+}
+
+fn refused(src: &str, expected_substrings: &[&str]) {
+    let err = try_eval(src)
+        .expect_err(&format!("expected refusal for: {src}"))
+        .to_string();
+    for needle in expected_substrings {
+        assert!(
+            err.contains(needle),
+            "{src}: expected error containing {needle:?}, got: {err}"
+        );
+    }
+}
+
+#[test]
+fn bindings_resolve_before_bare_variables() {
+    for (model_src, strict_src) in [
+        ("let x = 3\n2x + 1", "7"),
+        ("let a = 3\na*x^2 + 2x - 1", r#"P("3x^2 + 2x - 1")"#),
+        ("let n = 5\nn(n-1)", "20"),
+        ("let i = 4\ni^2", "16"),
+        ("let e = 2\ne^3 + 1", "9"),
+        ("let a = 3\na(x + 1)", r#"3 * (P("x") + 1)"#),
+        ("x(x + 1)", r#"P("x") * (P("x") + 1)"#),
+        ("2πr", r#"2 * PI * P("r")"#),
+        ("let p = x^2 - 4\nsolve(p = 0)", "set(-2, 2)"),
+        ("let k = 10\n[k^2 for k in range(1, 4)]", "[1, 4, 9]"),
+        ("let r = range(0, 5)\n[k^2 for k in r]", "[0, 1, 4, 9, 16]"),
+        ("let m = 2\n(m + 3)(m - 1)", "5"),
+    ] {
+        same_as_strict(model_src, strict_src);
+    }
+
+    // Unbound ambiguous single letters e/i and invalid single-letter calls fail closed.
+    refused("e + 1", &["unambiguous variable"]);
+    refused("i + 1", &["unambiguous variable"]);
+    refused("x()", &["Single-letter variable"]);
+    refused("x(1, 2)", &["Single-letter variable"]);
+    refused("1/x(x+1)", &["Ambiguous product after division"]);
+    refused("foo(3)", &["unknown function 'foo'"]);
+    refused("xy", &["unknown identifier 'xy'"]);
+    refused("let x = 1\nlet x = 2\nx", &["second value"]);
+    refused("let x = 1", &["cannot end with a 'let'"]);
+}
+
+#[test]
+fn bare_multiline_assignments_and_trailing_binding_repairs() {
+    for (model_src, strict_src) in [
+        ("x = 3\nx + 1", "4"),
+        ("n = 4\nn^2", "16"),
+        ("a = 3\nb = 4\na^2 + b^2", "25"),
+        ("total = 3 + 4\ntotal * 2", "14"),
+        ("(a, b) = (3, 4)\na + b", "7"),
+        ("let x = 3\ny = x + 1\ny * 2", "8"),
+        ("i = 4\ni^2", "16"),
+        ("e = 2\ne^3 + 1", "9"),
+        ("a = 3\nx = 10 if a > 0 else 20\nx + 1", "11"),
+        ("a = 3\nb = if a > 0 { 10 } else { 20 }\nb + 1", "11"),
+        ("a = 3\nok = 1 < a < 5\nok", "true"),
+        ("a = 3\nok = a == 3\nok", "true"),
+        ("a = 3\nx^2 = a + 1", "set(-2, 2)"),
+        ("a = 3\nx = 2x - a", "set(3)"),
+        ("x = 5", "set(5)"),
+        ("s = [k^2 for k in range(1, 4)]\nsum(s) + k", r#"P("k") + 14"#),
+    ] {
+        same_as_strict(model_src, strict_src);
+    }
+
+    assert_eq!(ok("x = 3\nx + 1").1.as_deref(), Some("let x = 3\nx + 1"));
+    assert_eq!(ok("n = 4\nn^2").1.as_deref(), Some("let n = 4\nn ^ 2"));
+
+    // Valid strict DSL with comparison in let stays on the strict path (no interpreted echo).
+    let strict_flag = ok("let flag = 1 < 2\nflag");
+    assert_eq!(strict_flag.0, Value::Bool(true));
+    assert!(strict_flag.1.is_none());
+
+    refused("x = 3\nx = 4\nx", &["second value"]);
+    refused("let x = 3\nx = 4\nx", &["second value"]);
+    refused("x = 3\nx = 4", &["already bound"]);
+    refused("x = 3\nx = x + 1", &["already bound"]);
+    refused("x = 3\ny = x + 1", &["cannot end with a binding 'y = ...'", "put 'y' on the last line"]);
+    refused("total = 3 + 4", &["cannot end with a binding 'total = ...'", "put 'total' on the last line"]);
+    refused("(a, b) = (3, 4)", &["cannot end with a tuple binding"]);
+    refused("PI = 3\nPI + 1", &["already means something"]);
+    refused("sum = 5\nsum + 1", &["already means something"]);
+    refused("factor = 3\nfactor + 1", &["already means something"]);
+    refused("x = y = 3\nx", &["Chained assignment"]);
+    refused("2 + 2\n3 + 3", &["does nothing with it"]);
+    refused("x = 1 = 2", &["Chained symbolic"]);
+    refused("x = 1 < 3", &["Chained symbolic"]);
+}
+
+#[test]
+fn lazy_if_forms_and_multiline_programs() {
+    for (model_src, strict_src) in [
+        ("1 if true else 1/0", "1"),
+        ("1/0 if false else 2", "2"),
+        ("if(true, 1, 1/0)", "1"),
+        ("if(false, 1/0, 2)", "2"),
+        ("1 if false else 2 if true else 3", "2"),
+        ("1 if false else 2 if false else 3", "3"),
+        ("let a = 5; let b = 2; a ** b", "25"),
+        ("sum(map(range(0, 17), \"n\", if(n == 0, 1, 0)))", "1"),
+        ("keep(\"s\", 3 + 4)\n10", "10"),
+        ("# comment\n2 ** 5", "32"),
+    ] {
+        same_as_strict(model_src, strict_src);
+    }
+    // Strict DSL stays untouched: Python ternary and if(...) still fail in run().
+    assert!(run("1 if true else 2", None, None).is_err());
+    assert!(run("if(true, 1, 2)", None, None).is_err());
+    assert!(run("2 ** 5", None, None).is_err());
+
+    refused("1 if true", &["else"]);
+    refused("if(true, 1)", &["3 arguments"]);
+    refused("if true { 1 }", &["else"]);
+    refused("7 // 2", &["floor(7/2)"]);
+    refused("let n = 7\nn // 2", &["floor(n/2)"]);
+}
+
+#[test]
+fn bounded_comprehensions_and_disallowed_python_constructs() {
+    for (model_src, strict_src) in [
+        ("[k^2 for k in range(1, 5)]", "[1, 4, 9, 16]"),
+        ("[k for k in range(0, 10) if mod(k, 2) == 0]", "[0, 2, 4, 6, 8]"),
+        ("[k for k in range(0, 10) if 2 <= k < 6]", "[2, 3, 4, 5]"),
+        ("sum(k^2 for k in range(1, 5))", "30"),
+        ("prod(k for k in range(1, 6))", "120"),
+        ("len(k for k in range(1, 10) if mod(k, 3) == 0)", "3"),
+        ("min(k^2 - 4*k for k in range(0, 5))", "-4"),
+        ("max(k^2 - 4*k for k in range(0, 5))", "0"),
+        ("[n if n > 0 else -n for n in [-2, 0, 3]]", "[2, 0, 3]"),
+    ] {
+        same_as_strict(model_src, strict_src);
+    }
+
+    refused("[a + b for a in range(0, 3) for b in range(0, 3)]", &["Only one 'for' clause"]);
+    refused("sum(a + b for a in range(0, 3) for b in range(0, 3))", &["Only one 'for' clause"]);
+    refused("[k for k in range(0, 5) if k = 2]", &["'=='"]);
+    refused("for i in range(5): i", &["Loops"]);
+    refused("while true: 1", &["Loops"]);
+    refused("def f(x): x", &["User-defined functions"]);
+    refused("import math", &["Imports"]);
+    refused("let x = 1\nx += 2\nx", &["Mutation"]);
+    refused(
+        "sum(len(filter(range(-100, 101), \"y\", x == y)) for x in range(-100, 101))",
+        &["step limit exceeded", "sigma"],
+    );
+    // Lowered AST expansion cap (each chained inequality expands >2x its token count).
+    let wide = format!("[{}]", vec!["1 < x <= 2"; 100].join(", "));
+    refused(&wide, &["AST nodes"]);
+    // Deeply chained expressions fail closed cleanly instead of overflowing the stack.
+    let deep = vec!["x"; 350].join(" + ");
+    refused(&deep, &["32 levels"]);
+}
+
+#[test]
+fn factor_alias_log_hint_and_error_precedence() {
+    same_as_strict("factor(12)", "primes(12)");
+    same_as_strict("factor(2047)", "primes(2047)");
+    same_as_strict("factor(x^2 - 9)", r#"P("x^2 - 9").factored()"#);
+    same_as_strict("let n = 2047\nfactor(n)", "primes(2047)");
+    same_as_strict("let p = x^2 - 4\nfactor(p)", r#"P("x^2 - 4").factored()"#);
+
+    // Strict DSL still refuses factor.
+    assert!(run("factor(12)", None, None).is_err());
+    assert!(run(r#"factor(P("x^2 - 9"))"#, None, None).is_err());
+
+    refused("factor(1/2)", &["nonnegative integer or a polynomial"]);
+    refused(r#"factor("abc")"#, &["nonnegative integer or a polynomial"]);
+    refused("log(8)", &["ln(x)", "log(x, 10)"]);
+    refused("float(1/3)", &["unknown function 'float'", "round("]);
+    refused("print(2)", &["unknown function 'print'", "keep("]);
+}
+
+#[test]
+fn chained_comparisons_relations_and_systems() {
+    for (model_src, strict_src) in [
+        ("1 < 2 < 3", "true"),
+        ("1 < 3 < 2", "false"),
+        ("1 < x < 3", r#"P("x").where(">", 1).and(P("x").where("<", 3))"#),
+        ("-2 < x <= 5", r#"P("x").where(">", -2).and(P("x").where("<=", 5))"#),
+        ("solve(1 < x <= 4)", r#"P("x").where(">", 1).and(P("x").where("<=", 4))"#),
+        ("x^2 = 4", "set(-2, 2)"),
+        ("solve(x^2 = 4)", "set(-2, 2)"),
+        ("solve(-6x - 8 >= 16)", r#"solve_ineq(P("x"), -4, "<=")"#),
+        ("solve([3x - 3y == 0, -x - 5y == -48])", "Point(8, 8)"),
+        ("solve([2x - 2y = 12, 4x + 5y = 24], [y, x])", "Point(0, 6)"),
+        ("solve({2x - 2y = 12, 4x + 5y = 24})", "Point(6, 0)"),
+        ("d/dx(x^3 + 2x)", r#"P("3x^2 + 2")"#),
+        ("derivative(4x^4 - 6x^3 - 8x^2 + 6x + 3)", r#"P("16x^3 - 18x^2 - 16x + 6")"#),
+    ] {
+        same_as_strict(model_src, strict_src);
+    }
+
+    assert!(run("1 < 2 < 3", None, None).is_err());
+    refused("1 = 2 = 3", &["Chained equality"]);
+    refused("1 < x = 3", &["Chained symbolic"]);
+    refused("if x = 2 { 1 } else { 0 }", &["'=='"]);
+}
+
+#[test]
+fn domain_and_precedence_parity_with_strict_dsl() {
+    same_as_strict("-x^2", r#"-(P("x")^2)"#);
+    same_as_strict("2^3^2", "512");
+    same_as_strict("2 ** 3 ** 2", "512");
+    same_as_strict("(x^2 - 1) / (x - 1)", r#"P("x^2 - 1") / P("x - 1")"#);
+    same_as_strict("solve((ln(x) + x).derivative())", r#"solve((ln(P("x")) + P("x")).derivative())"#);
+    same_as_strict("abs(x^2).derivative().at(0)", "0");
+    assert!(try_eval("ln(x).derivative().at(-1)").is_err());
+    assert!(try_eval("abs(x).derivative().at(0)").is_err());
+    assert!(try_eval("1/2x").is_err());
+    assert!(try_eval("6÷2(1+2)").is_err());
+    assert!(try_eval("2^3x").is_err());
+    assert!(try_eval("√2x").is_err());
+    assert!(try_eval("0^0").is_err());
+    assert!(try_eval("√-1").is_err());
+
+    // Strict DSL input omits `interpreted`.
+    let strict_out = try_eval("solve(P(1, -5, 6))").unwrap();
+    assert!(strict_out.interpreted.is_none());
+
+    // Lowered input echoes canonical DSL.
+    let lowered = lower_to_dsl("1 < x <= 4").unwrap();
+    assert!(lowered.contains("solve_ineq") && lowered.contains(".and("), "{lowered}");
+}

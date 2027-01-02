@@ -13,7 +13,8 @@ const rows = hard.results.filter(r => r.arm === "tool");
 function cli(args, script = "src/math_engine.mjs") {
   const { status, stdout, stderr } = spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
   assert.equal(stderr, "");
-  return [status, stdout.trim().split("   (LaTeX:")[0]];
+  const firstLine = stdout.trim().split("\ninterpreted:")[0].split("   (LaTeX:")[0];
+  return [status, firstLine];
 }
 
 test("the pilot's first calls on the six unfinished questions give exact answers through try", () => {
@@ -72,4 +73,9 @@ test("try preserves successful DSL calls, refusals at runtime and supplied bindi
   assert.deepEqual(cli(["try", "given.x * 3", '{"given":{"x":4}}']), [0, "rational: 12"]);
   assert.equal(cli(["try", "x + 3", '{"given":{"x":4}}'])[0], 1);
   assert.match(cli(["try", "6/2(1+2)"])[1], /refused: .*division/);
+  // Rewritten calls echo interpreted; strict DSL calls omit it.
+  const lowered = kit.tryMath("1 < x <= 4");
+  assert.equal(lowered.ok, true);
+  assert.ok(lowered.interpreted && lowered.interpreted.includes("solve_ineq"));
+  assert.equal(kit.tryMath("solve(P(1, -5, 6))").interpreted, undefined);
 });

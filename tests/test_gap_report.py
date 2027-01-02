@@ -257,7 +257,9 @@ def test_probes_cover_required_categories_and_run_cleanly():
     assert probes["values"] > 0
     assert probes["refusals"] > 0
     assert probes["other"] == 0
-    assert "factor" in probes["unknown_functions"]
+    # `factor` is now the model-facing alias in `try`; `float` and deferred names stay unknown.
+    assert "factor" not in probes["unknown_functions"]
+    assert "float" in probes["unknown_functions"]
 
     empty_recorded = gap_report.aggregate_calls([])
     md = gap_report.render_markdown(empty_recorded, probes=probes)

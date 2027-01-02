@@ -32,6 +32,7 @@ mod facts;
 mod spatial;
 pub mod ast;
 pub mod eval;
+pub mod model;
 pub mod natural;
 pub mod parser;
 pub mod restate;
@@ -59,7 +60,7 @@ pub enum DslError {
     Restatement(String),
     #[error("runtime error: {0}")]
     Runtime(String),
-    #[error("step limit exceeded ({0} steps): expression must terminate")]
+    #[error("step limit exceeded ({0} steps): expression must terminate; reduce with sigma(...) or solve(...)")]
     StepLimitExceeded(usize),
     #[error(transparent)]
     Math(#[from] MathError),

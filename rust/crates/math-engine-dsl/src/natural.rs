@@ -216,6 +216,22 @@ fn operation(name: &str, mut args: Vec<Expr>) -> Result<Value> {
     }
 }
 
+/// Evaluate one complete expression or solve one real relation, returning the
+/// value together with a canonical interpreted string for the interactive front end.
+pub(crate) fn evaluate_with_interpreted(src: &str) -> Result<(Value, String)> {
+    let value = evaluate(src)?;
+    let trimmed = src.trim();
+    let interpreted = if let Some(inner) = trimmed
+        .strip_prefix("expand(")
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        format!("P(\"{}\")", inner.trim().replace('\\', "\\\\").replace('"', "\\\""))
+    } else {
+        trimmed.to_string()
+    };
+    Ok((value, interpreted))
+}
+
 /// Evaluate one complete expression or solve one real relation. A numeric
 /// comparison is a truth value. An equation with a variable asks for its roots.
 pub fn evaluate(src: &str) -> Result<Value> {

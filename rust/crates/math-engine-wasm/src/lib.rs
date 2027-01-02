@@ -19,19 +19,30 @@ struct EvalResponse {
     value: Option<math_engine_core::Value>,
     formatted: Option<String>,
     latex: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    interpreted: Option<String>,
     kept: math_engine_dsl::Kept,
     error: Option<String>,
 }
 
 impl EvalResponse {
     fn refused(error: String) -> Self {
-        Self { ok: false, value: None, formatted: None, latex: None, kept: Default::default(), error: Some(error) }
+        Self { ok: false, value: None, formatted: None, latex: None, interpreted: None, kept: Default::default(), error: Some(error) }
     }
 
     fn answer(value: math_engine_core::Value, kept: math_engine_dsl::Kept, show_as: Option<math_engine_core::ShowAs>) -> Self {
+        Self::answer_interpreted(value, kept, show_as, None)
+    }
+
+    fn answer_interpreted(
+        value: math_engine_core::Value,
+        kept: math_engine_dsl::Kept,
+        show_as: Option<math_engine_core::ShowAs>,
+        interpreted: Option<String>,
+    ) -> Self {
         let formatted = value.format_as(show_as).unwrap_or_else(|_| value.to_string());
         let latex = value.to_latex(show_as);
-        Self { ok: true, value: Some(value), formatted: Some(formatted), latex, kept, error: None }
+        Self { ok: true, value: Some(value), formatted: Some(formatted), latex, interpreted, kept, error: None }
     }
 }
 
@@ -162,7 +173,6 @@ struct MathRequest {
 /// a domain, arithmetic, certification or resource error as a different task.
 #[no_mangle]
 pub unsafe extern "C" fn eval_math(ptr: *const u8, len: usize) -> u64 {
-    use math_engine_dsl::DslError;
     let resp = guarded(|| {
         let req = read_utf8(ptr, len)
             .and_then(|s| serde_json::from_str::<MathRequest>(&s).map_err(|e| format!("JSON error: {e}")));
@@ -170,25 +180,16 @@ pub unsafe extern "C" fn eval_math(ptr: *const u8, len: usize) -> u64 {
             Ok(req) => req,
             Err(e) => return EvalResponse::refused(e),
         };
-        let src = &req.expr;
-        let strict_error = if req.try_dsl {
-            match math_engine_dsl::run(src, None, None) {
-                Ok(out) => return EvalResponse::answer(out.value, out.kept, None),
-                Err(e @ DslError::Parse(_) | e @ DslError::Static(_))
-                    if !src.contains(['"', '\'', ';', '#', '\n', '\r']) && !src.contains("//") => Some(e),
-                Err(e) => return EvalResponse::refused(e.to_string()),
+        if req.try_dsl {
+            match math_engine_dsl::model::try_eval(&req.expr) {
+                Ok(out) => EvalResponse::answer_interpreted(out.value, out.kept, None, out.interpreted),
+                Err(e) => EvalResponse::refused(e.to_string()),
             }
         } else {
-            None
-        };
-        match math_engine_dsl::natural::evaluate(src) {
-            Ok(value) => EvalResponse::answer(value, Default::default(), None),
-            // Never mask a specific static diagnosis (such as unknown function 'factor') with the
-            // natural reader's generic fallback error.
-            Err(e) => match strict_error {
-                Some(e @ DslError::Static(_)) => EvalResponse::refused(e.to_string()),
-                _ => EvalResponse::refused(e.to_string()),
-            },
+            match math_engine_dsl::natural::evaluate(&req.expr) {
+                Ok(value) => EvalResponse::answer(value, Default::default(), None),
+                Err(e) => EvalResponse::refused(e.to_string()),
+            }
         }
     }, EvalResponse::refused);
     write_output(serde_json::to_vec(&resp).unwrap_or_default())

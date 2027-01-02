@@ -177,6 +177,7 @@ pub struct Evaluator {
     work: u64,
     rounding: bool,
     calculus: bool,
+    model_aliases: bool,
     trace: Option<crate::work::WorkGraph>,
     node_env: HashMap<String, usize>,
     last_node: Option<crate::work::NodeId>,
@@ -204,6 +205,7 @@ impl Evaluator {
             work: 0,
             rounding: false,
             calculus: false,
+            model_aliases: false,
             trace: None,
             node_env: HashMap::new(),
             last_node: None,
@@ -219,6 +221,12 @@ impl Evaluator {
     /// Enable opt-in bounded typed work tracing for this evaluation.
     pub fn with_trace(mut self) -> Self {
         self.trace = Some(crate::work::WorkGraph::default());
+        self
+    }
+
+    /// Enable the interactive model-facing `factor` alias (runtime dispatch only).
+    pub(crate) fn with_model_aliases(mut self) -> Self {
+        self.model_aliases = true;
         self
     }
 
@@ -1182,6 +1190,20 @@ impl Evaluator {
             if let Some(value) = crate::lists::apply(name, &vals)? {
                 return Ok(EnvVal::Val(self.guard(value)?));
             }
+        }
+        if name == "factor" && self.model_aliases && (1..=2).contains(&vals.len()) {
+            return match &vals[0] {
+                Value::Rational(q) if q.is_integer() && vals.len() == 1 => {
+                    self.apply("primes", vals)
+                }
+                Value::Poly(_) | Value::Multi(_) | Value::Algebraic(_) => {
+                    self.apply(".factored", vals)
+                }
+                other => Err(DslError::Runtime(format!(
+                    "factor expects a nonnegative integer or a polynomial, got {}",
+                    other.type_name()
+                ))),
+            };
         }
         let result = match name {
             "select"=>crate::finite::select(&vals)?,
