@@ -1,16 +1,84 @@
-# Two work streams for the LLM math tool
+# Two work streams for the LLM math tool — revised
 
-**Five-hour target.** Neon should merge the reader first, then implement A2–A3 against a fixed math contract. The orchestrator owns that contract, B1–B2, integration review and A4. Work in parallel after agreeing on angles, solution completeness and conditions. Reserve the last hour for integration and evaluation. Defer unfinished features before weakening a correctness check.
+Owner: orchestrator. Builder: Neon. Math reviewer: Astra (short turns only). Repository: `main`.
+Astra's original draft is superseded by this revision.
 
-## A · Interface
+## Contract (frozen before parallel work)
 
-1. Merge `codex/deferred-items` into an integration branch. Limit natural input to `try` and `eval_math`. Preserve main’s specific repair hints, domain checks and strict grading behavior.
-2. Write EBNF and a lowering table before extending syntax. Specify right-associative powers, `-x^2 = -(x^2)`, radical scope, implicit products, equation versus Boolean equality and chained intersections. Refuse `1/2x` with a grouped repair. Pair each rule with accepted and rejected examples. Require identical Rust/WASM values and conditions for every natural/strict pair.
-3. Resolve bindings before bare single-letter symbols. Lower multiline programs to bindings plus a final expression, both `if(c,a,b)` and Python ternaries to lazy branches, and bounded comprehensions to filter/map under 50,000 steps. Add only `factor` (15 attempts), using prime powers or polynomial factoring. Keep `float` and `print` as hints. Defer new `expand`, `simplify`, `integrate` and `nCr` aliases pending pinned-run demand.
-4. After B1–B2, publish runnable examples, caps, exactness, angles and interpreted input. Require 39/39 hard first calls accepted and 64/64 exact references correct. Compare baseline and candidate on identical hard, exact and AIME prompts using `qwen/qwen4-35b-a3b`, `primeintellect/flex`, reasoning on, no fallback. Report refusals, blank finals and accuracy separately by set.
+- **Strict DSL unchanged.** Authored checks, grading, proofs and `eval` keep their grammar and
+  semantics. Natural and Python-like input run only through `try` / `eval_math` / the LLM tool.
+- **Angles:** keep the current engine convention for now. Plain numeric `sin(30)` is degrees;
+  symbolic `sin(P("x"))` is radians; `degrees(30)` converts explicitly. The tool description and
+  output state the convention. No silent switch; revisit only with eval evidence.
+- **Solutions:** `solve(Equation(...))` and `solve(Inequality(...))` return complete real sets.
+  `solvedFor` stays principal by default but labels when other real branches exist; the `a = 0`
+  case of `a*x = 0` is stated as a condition. Singular systems classify none vs infinitely many
+  and return a free parameter.
+- **`factor`:** the only new model-facing alias. `factor(n)` for an integer lowers to `primes(n)`
+  (with multiplicity); `factor(P("..."))` lowers to `.factored()`. Runtime dispatch by value kind.
+  `float` and `print` stay as hints; `expand`, `simplify`, `integrate`, `nCr` are deferred.
+- **`log`:** strict DSL stays 2-ary `log(x, base)`. Unary `log(x)` is refused with a hint to
+  `ln(x)` or `log(x, 10)`; no guessed base.
+- **Comparisons:** `==` is Boolean equality; `=` is a relation inside expressions and assignment
+  only in `let`. Chained comparisons lower to a conjunction of adjacent comparisons; strict DSL
+  keeps refusing them.
+- **Variables:** single-letter identifiers not bound by `let`, a comprehension, or a reserved name
+  lower to `P("x")`. A single-letter variable followed by `(` is multiplication; multi-letter
+  unknown functions stay unknown-function errors.
+- **Comprehensions:** one `for` clause with optional `if`, lowered to `map`/`filter`, under the
+  50,000-step cap and an AST expansion cap. Multi-`for`, loops, mutation, recursion and user
+  functions are refused.
+- **Exactness:** no binary floats; decimal literals are exact rationals; estimates require
+  `round`/`rounded`. Domains/exclusions travel with values and appear in output. `0^0` and
+  undefined roots keep their existing refusal.
+- **Caps:** state input bytes, tokens, depth, 50k steps, `choose` bound and bit/power bounds.
+  Remove the tool description's "numbers of any size" claim.
 
-## B · Math
+## Stream A — interface
 
-1. Require complete real solutions or explicit incompleteness. Check `x²=4` gives both signs and label any principal-only `solvedFor` result. For `ax=0`, return all reals at `a=0`, otherwise zero. For `x+y=2`, adding `2x+2y=4` gives `(t,2−t)` for real t, changing 4 to 5 gives no solution.
-2. Require zero slopes at zero for `sqrt(x^4)`, `abs(x^3)` and `abs(a*x^2)` with real constant a. Reject a slope for `abs(x)`. Preserve log guards and cancelled holes in computation, text and JSON. Recommend radians throughout the model surface, explicit degrees and unchanged authored DSL. Check direct evaluation against substitution.
-3. **Later, in order.** Isolate all three real roots of `x³−3x+1` exactly. Reuse algebraic numbers for exponential inequalities and periodic trig families, then tackle limits, integrals and convergent series, exact geometry, units and radical matrices. Bound `choose` by work and result size, use modular exponentiation, then build step verification on A’s grammar and B’s solution sets. Reject lost branches and distinguish equivalent from finished. Skip general CAS work and blanket cap increases.
+1. **A1 (orchestrator, now):** merge `codex/deferred-items` into `main` on an integration branch.
+   Resolve conflicts explicitly: natural `//` vs `try` `//`, `P("pi")` vs `p*i`, positivity guards,
+   repair hints. Rebuild WASM, sync skills, run the full gate.
+2. **A2 (Neon):** write EBNF, precedence/associativity table, ambiguity rules and lowering table in
+   `docs/model-facing-math-grammar.md` before extending syntax. Pair every rule with accepted and
+   rejected examples. Require identical Rust/WASM values and conditions for natural/strict pairs.
+3. **A3 (Neon):** resolve bindings before bare variables; lower multiline programs to bindings plus
+   final expression; lower both `if` forms to lazy branches; lower bounded comprehensions; add
+   `factor`; keep `float`/`print` hints; add parsed/interpreted echo.
+4. **A4 (orchestrator):** update `TOOL.description`/`EXAMPLES`, then compare a fresh baseline and
+   candidate on identical hard, exact and AIME prompts with `qwen/qwen4-35b-a3b` pinned to
+   `primeintellect/flex`, reasoning on, no fallback. Report refusals, blank finals and accuracy
+   separately. Recorded reasoning-off runs stay historical.
+
+## Stream B — math
+
+1. **B1 (Neon, after A3):** complete solutions or explicit incompleteness: `x² = 4` both signs;
+   `solvedFor` principal label; `a*x = 0` conditions; singular systems (`(t, 2−t)` or none);
+   conditions/exclusions in text and JSON.
+2. **B2 (Neon):** domain and angle checks: zero slopes at zero for `sqrt(x^4)`, `abs(x^3)`,
+   `abs(a*x^2)` with real constant `a`; reject a slope for `abs(x)`; preserve log guards and
+   cancelled holes; check direct evaluation against substitution; state angle convention.
+3. **B3 (later batches):** exact roots (`x³−3x+1`); algebraic numbers for exponential inequalities
+   and periodic trig families; limits, integrals, convergent series; exact geometry, units,
+   radical matrices; bound `choose` by work/result size; modular exponentiation; step verification
+   built on A's grammar and B's solution sets. Skip general CAS work and blanket cap increases.
+
+## Verification and acceptance
+
+- Every change: family tests with varied inputs, SymPy differential check where applicable,
+  property tests, and mutation controls for proved paths. Keep fail-closed behavior.
+- Full `KIT_PROFILE=/tmp/kit-empty-profile python3 tools/check.py` before each commit.
+- Stream A replay: 39/39 hard first calls and 64/64 exact references must match values and
+  conditions, not merely be accepted.
+- Stream B: each fix passes direct evaluation vs substitution and a varied family; no regression
+  in authored DSL or proof-linked tests.
+- Baseline: fresh reasoning-on run of current `main` before A/B changes, or an explicit comparison
+  against recorded reasoning-off runs with the confound stated.
+
+## Milestones
+
+- **M1:** A1 merge + A2 grammar/lowering table + B1/B2 correctness, full gate.
+- **M2:** fresh baseline/candidate qwen4 eval and refusal/accuracy report.
+- **M3:** B3 math batches, one capability family at a time.
+
+Defer unfinished features before weakening a correctness check.
