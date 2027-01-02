@@ -175,6 +175,8 @@ Scope resolution runs **before** introducing symbolic `P("x")` nodes:
 - **`expand`, `simplify`, `nCr`, `comb`, `nPr`, `perm`, `prime_factors`:** deferred as model-layer aliases (existing unknown-function hints remain; A1's single-line `natural::evaluate` continues to accept `expand((x+8)(x-8))` as before).
 - **`integrate` / `integral`:** model-facing lowering accepts `integrate(expr, var, a, b)`, `integral(expr, var, a, b)`, `integrate(expr, (var, a, b))`, `integrate(expr, a, b)`, `integrate(expr, var)`, and `integrate(expr)`. The integration variable must be a single letter (other than `e`, `i`, `E`, `I`, `PI`), and is lowered as a symbolic dummy inside `expr` while limits evaluate in the outer scope.
 - **`.subs`:** model-facing method alias for substitution (`f.subs(x, val)`, `f.subs(x, v1, y, v2)`, `f.subs([(x, v1), (y, v2)])`, or `f.subs(record(...))`), lowering to `f.at(record(...))` with duplicate-variable checks.
+- **`reduce`:** 1-arg `reduce(expr)` is an identity wrapper in the model-facing front end because fractions and rational expressions simplify automatically. Strict DSL keeps refusing `reduce` (with a runnable hint).
+- **Top-level commas:** comma-separated value expressions (`e1, e2, ...`) lower to a tuple `(e1, e2, ...)`, and comma-separated bindings (`a = 1, b = 2, a + b`) lower to sequential `let` statements before the final expression. At depth 0, thousands-grouped numbers like `1,000` are refused rather than silently split into tuples. Right-arrow assignment (`expr -> name`) is refused with a `name = ...` / `let name = ...` hint.
 
 - **Accepted:** `factor(12)` (`2, 2, 3`), `factor(x^2 - 9)` (`(x - 3)(x + 3)`), `let n = 2047\nfactor(n)` (`23, 89`), `let p = x^2 - 4\nfactor(p)` (`(x - 2)(x + 2)`), `ln(2)`, `log(8, 2)` (`3`)
 - **Rejected:** `factor(1/2)`, `factor("abc")`, strict `eval_dsl("factor(12)")`, `log(8)` (hint: `ln(x)` or `log(x, 10)`), `float(1/3)` (hint: `round`), `print(2)` (hint: last line / `keep`)
@@ -221,6 +223,9 @@ No silent unit switch:
 | `lhs = rhs` (symbolic) | `solve(Equation(lhs, rhs))` | `x^2 = 4` → `-2, 2` | `x = 1; x = 2` (two bare eqs) |
 | `solve(lhs op rhs)` | `solve(Equation(...))` / `solve_ineq(...)` | `solve(-6x - 8 >= 16)` → `(-∞, -4]` | `solve(2)` |
 | `solve([e1, ..., en], [v1, ..., vn]?)` | `solve([Equation(...), ...], ["v1", ...]?)` | `solve([x+y+z=6, 2x-y+z=3, x+2y-z=2])` → `1, 2, 3`, `solve([x+y=2, 2x+2y=4])` → `(t, -t + 2)`, `solve([x+y=2, 2x+2y=5])` → `∅` | `solve([x*y=3, x+y=4])`, `solve([x+y=3, x-y=1, x=2])` |
+| `solve([eq])` / `solve([eq], [x])` | `solve(Equation(...))` | `solve([x = gcd(12, 18)])` → `6`, `solve([2x + 1 = 7], [x])` → `3` | `solve([x + y = 3])` |
+| `reduce(expr)` (1 arg) | `expr` | `reduce(-10/4 + 1/2)` → `-2` | strict `eval_dsl("reduce(6/8)")`, `reduce(1, 2)` |
+| `e1, e2, ...` / `a = 1, b = 2, a + b` | `(e1, e2, ...)` / `let a = 1\nlet b = 2\na + b` | `factor(12), factor(18)` → `[[2, 2, 3], [2, 3, 3]]` | `1,000`, `1 + 2, x = 3`, `x = 1, y = 2` |
 | `integrate(e, v, a, b)` / `integral(e, v, a, b)` | `e.integral(a, b, "v")` | `integrate(3x^2 + 1, x, 1/3, 5/2)` → `3835/216` | `integrate(x^2, 2, 0, 1)` |
 | `integrate(e, (v, a, b))` / `integrate(e, a, b)` | `e.integral(a, b, "v")` / `integral(e, a, b)` | `integrate(3x^2 + 1, (x, 1/3, 5/2))` → `3835/216` | `integrate(x^2, (2, 0, 1))` |
 | `integrate(e, v)` / `integral(e, v)` / `integrate(e)` | `e.antiderivative("v")` / `e.antiderivative()` | `integrate(3x^2 + 1, x)` → `x^3 + x` | `integrate(x^2, 2)` |

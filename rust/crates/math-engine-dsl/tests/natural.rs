@@ -107,6 +107,8 @@ fn real_equations_inequalities_and_systems_use_existing_solvers() {
         ("solve(x + y + z = 6 and 2x - y + z = 3 and x + 2y - z = 2)", "[1, 2, 3]"),
         ("solve([x + y + z = 6, 2x + 2y + 2z = 12, x - y = 1])", "solve([[1,1,1,6],[2,2,2,12],[1,-1,0,1]])"),
         ("solve([x + y + z = 6, 2x + 2y + 2z = 13, x - y = 1])", "set()"),
+        ("solve([2x + 1 = 7])", "set(3)"),
+        ("solve([2x + 1 = 7], [x])", "set(3)"),
     ] {
         gives(input, dsl);
     }

@@ -389,3 +389,72 @@ fn keep_multi_pair_format_validation_and_rounding_hints() {
     refused(r#"keep("a", 1/3, "money")"#, &["round to 2 places", "round(expr, 2)"]);
     refused(r#"keep("a", 1, "a", 2)"#, &["two values"]);
 }
+
+#[test]
+fn after_exact_safe_frontend_fixes() {
+    // 1. Top-level comma tuple.
+    same_as_strict(
+        "factor(5014), factor(4145), factor(632), factor(7966)",
+        "(primes(5014), primes(4145), primes(632), primes(7966))",
+    );
+    same_as_strict("1 + 2, 3 * 4", "(3, 12)");
+    // Thousands commas at depth 0 are refused instead of splitting into tuples; inside calls they stay args.
+    refused("1,000", &["commas inside numbers", "1000"]);
+    refused("1,234 + 5", &["commas inside numbers"]);
+    same_as_strict("gcd(1,234)", "1");
+
+    // 2. Comma-separated bindings.
+    same_as_strict(
+        "x = 11471305/950006, y = 9450419/950006, z = 1004332/475003, x + y + z",
+        "11465194/475003",
+    );
+    same_as_strict("x = 1, y = 2, x + y, x - y", "(3, -1)");
+    refused("x = 1, y = 2", &["cannot end with a binding"]);
+    refused("1 + 2, x = 3", &["Put bindings before value expressions"]);
+    refused("x = 1, x = 2, x", &["second value"]);
+
+    // 3. 1-arg reduce(expr) identity wrapper (strict DSL stays closed with hint).
+    same_as_strict(
+        "reduce(-1564705/289012 + 179129/72253 - 478163/289012)",
+        "-331588/72253",
+    );
+    let red_hole = try_eval("reduce((x^2 - 1)/(x - 1))").unwrap().value.conditions();
+    assert!(red_hole.iter().any(|c| c.contains("x ≠ 1")), "{red_hole:?}");
+    let strict_red = run("reduce(6/8)", None, None).unwrap_err().to_string();
+    assert!(
+        strict_red.contains("unknown function 'reduce'")
+            && strict_red.contains("simplify automatically")
+            && strict_red.contains("sum(")
+            && strict_red.contains("round(")
+            && strict_red.contains("P("),
+        "{strict_red}"
+    );
+    refused("reduce(1, 2)", &["unknown function 'reduce'", "sum(", "round(", "P("]);
+
+    // 4. 1-equation list solve([eq]).
+    same_as_strict("solve([x = gcd(1314914195, 1248395379)])", "set(3017)");
+    same_as_strict("solve([x^2 - 5x + 6 = 0])", "set(2, 3)");
+    same_as_strict("solve([2x + 1 = 7], [x])", "set(3)");
+    same_as_strict("solve([2x + 1 = 7], x)", "set(3)");
+    assert!(try_eval("solve([x + y = 3])").is_err());
+}
+
+#[test]
+fn after_exact_refusal_repair_hints() {
+    refused(
+        "solve([28x + 28y - 93z = 420, 97x - 45y + 47z = 823, 58x - 88y - 52z = -285], x + y + z)",
+        &["second argument must be a list", "let (x, y, z) = solve("],
+    );
+    refused(
+        "solve([x + y = 3, x - y = 1]) -> s; s",
+        &["Right-arrow assignment ('-> s')", "'s = ...'"],
+    );
+    refused(
+        "s = 1; gcd(725207, 596567); s",
+        &["does nothing with it", r#"keep("name", expr)"#, "(a, b)"],
+    );
+    refused(
+        r#"keep(54170 * 1.0865^21, round(54170 * 1.0865^21, 2), "decimal")"#,
+        &["quoted string", r#"keep("v", round(expr, 2), "decimal")"#],
+    );
+}

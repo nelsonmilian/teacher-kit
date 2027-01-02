@@ -176,3 +176,46 @@ test("A4 follow-up: 3x3 systems, integrate/integral signatures, .subs, and keep 
   assert.equal(keepNonTerm.ok, false);
   assert.match(keepNonTerm.error, /round\(expr, 2\)/);
 });
+
+test("after-exact replay: 4 safe front-end fixes and 4 sharp refusal hints", () => {
+  const factors = cliTry("factor(5014), factor(4145), factor(632), factor(7966)");
+  assert.equal(factors.status, 0);
+  assert.match(factors.stdout, /^tuple: \[\[2, 23, 109\], \[5, 829\], \[2, 2, 2, 79\], \[2, 7, 569\]\]/);
+
+  const commaBind = kit.tryMath("x = 11471305/950006, y = 9450419/950006, z = 1004332/475003, x + y + z");
+  assert.equal(commaBind.ok, true, commaBind.error);
+  assert.deepEqual(commaBind.value, kit.evalDsl("11465194/475003").value);
+
+  const reduced = kit.tryMath("reduce(-1564705/289012 + 179129/72253 - 478163/289012)");
+  assert.equal(reduced.ok, true, reduced.error);
+  assert.deepEqual(reduced.value, kit.evalDsl("-331588/72253").value);
+
+  const oneEq = kit.tryMath("solve([x = gcd(1314914195, 1248395379)])");
+  assert.equal(oneEq.ok, true, oneEq.error);
+  assert.deepEqual(oneEq.value, kit.evalDsl("set(3017)").value);
+
+  const badSolveArg = tryExpr(
+    kit,
+    "solve([28x + 28y - 93z = 420, 97x - 45y + 47z = 823, 58x - 88y - 52z = -285], x + y + z)",
+  );
+  assert.equal(badSolveArg.ok, false);
+  assert.match(badSolveArg.error, /second argument must be a list/);
+  assert.match(badSolveArg.error, /let \(x, y, z\) = solve\(/);
+
+  const arrow = tryExpr(
+    kit,
+    'solve([52x + 83y - 28z = -450, -51x - 62y - 68z = -384, 67x + 78y + 75z = -223]) -> s; keep("v", round(s[0]+s[1]+s[2], 10), "decimal")',
+  );
+  assert.equal(arrow.ok, false);
+  assert.match(arrow.error, /Right-arrow assignment \('-> s'\)/);
+
+  const discarded = tryExpr(kit, "s = (-8769431 + 14533706 - 5039068)/596567; gcd(725207, 596567); s");
+  assert.equal(discarded.ok, false);
+  assert.match(discarded.error, /does nothing with it/);
+  assert.match(discarded.error, /keep\("name", expr\)/);
+
+  const badKeepName = tryExpr(kit, 'keep(54170 * 1.0865^21, round(54170 * 1.0865^21, 2), "decimal")');
+  assert.equal(badKeepName.ok, false);
+  assert.match(badKeepName.error, /quoted string/);
+  assert.match(badKeepName.error, /keep\("v", round\(expr, 2\), "decimal"\)/);
+});

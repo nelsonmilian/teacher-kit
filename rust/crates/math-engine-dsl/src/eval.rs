@@ -2646,9 +2646,9 @@ impl Evaluator {
     ) -> Result<Value, DslError> {
         let Value::Text(key) = key_val else {
             return Err(DslError::Runtime(if multi {
-                "keep(name, value, ...): each name must be a string".into()
+                "keep(name, value, ...): each name must be a quoted string, e.g. keep(\"a\", v1, \"b\", v2)".into()
             } else {
-                "keep(name, value[, format]): name must be a string".into()
+                "keep(name, value[, format]): name must be a quoted string, e.g. keep(\"v\", round(expr, 2), \"decimal\")".into()
             }));
         };
         let show_as = match fmt_val {

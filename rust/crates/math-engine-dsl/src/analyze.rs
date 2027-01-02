@@ -58,6 +58,7 @@ fn unknown_function_hint(name: &str, args: &[Expr]) -> String {
         "print" => ": put the final answer on the last line, or record an intermediate value with keep(\"name\", value)",
         "expand" => ": write P(\"...\") to expand a polynomial, as P(\"(x + 1)(x - 2)\")",
         "simplify" => ": arithmetic and polynomials simplify automatically; write P(\"...\") or rational(top, bottom)",
+        "reduce" => ": fractions and polynomials simplify automatically (write the expression or P(\"...\") directly, or Fraction(a, b).simplest()); to aggregate a list use sum(...)/prod(...), or round(expr, digits) to round",
         "integrate" => ": use f.integral(a, b) or integral(f, a, b) for a definite integral, or f.antiderivative()",
         "nCr" | "comb" => ": use choose(n, k)",
         "nPr" | "perm" => ": use arrange(n, k)",

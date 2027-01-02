@@ -568,6 +568,22 @@ fn lex_raw(src: &str) -> Result<Vec<Tok>, DslError> {
                 if bytes.get(pos + 1) == Some(&b'=') {
                     return Err(parse_err("Mutation operators (+=, -=, *=, /=) are not supported; bind a new value with let or use sum(...)."));
                 }
+                if bytes.get(pos + 1) == Some(&b'>') {
+                    let rest = src[pos + 2..].trim_start();
+                    let target_len = rest
+                        .bytes()
+                        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+                        .count();
+                    let target = &rest[..target_len];
+                    if !target.is_empty() && target.as_bytes()[0].is_ascii_alphabetic() {
+                        return Err(parse_err(format!(
+                            "Right-arrow assignment ('-> {target}') is not supported; bind with '{target} = ...' or 'let {target} = ...'."
+                        )));
+                    }
+                    return Err(parse_err(
+                        "'->' is not supported; use 'name = expr' or 'let name = expr' for bindings, or limit(f, a) for limits.",
+                    ));
+                }
                 pos = next_pos;
                 out.push(Tok::Minus);
             }
@@ -672,6 +688,18 @@ fn lex_raw(src: &str) -> Result<Vec<Tok>, DslError> {
                 out.push(Tok::RBrace);
             }
             ',' => {
+                if depth == 0
+                    && pos > 0
+                    && bytes[pos - 1].is_ascii_digit()
+                    && bytes
+                        .get(pos + 1..pos + 4)
+                        .is_some_and(|s| s.iter().all(u8::is_ascii_digit))
+                    && !bytes.get(pos + 4).is_some_and(u8::is_ascii_digit)
+                {
+                    return Err(parse_err(
+                        "Do not use commas inside numbers (write 1000 instead of 1,000); add a space after ',' to separate expressions.",
+                    ));
+                }
                 pos = next_pos;
                 out.push(Tok::Comma);
             }
@@ -1041,7 +1069,35 @@ impl Parser {
         let mut raw_stmts = Vec::new();
         while self.peek() != &Tok::Eof {
             let stmt = self.parse_stmt()?;
-            raw_stmts.push(stmt);
+            match stmt {
+                MStmt::Let { .. } | MStmt::Assign { .. } if self.peek() == &Tok::Comma => {
+                    raw_stmts.push(stmt);
+                    self.bump();
+                    if matches!(self.peek(), Tok::Eof | Tok::Newline | Tok::Semi | Tok::Comma) {
+                        return Err(parse_err("Expected another binding or final expression after ','."));
+                    }
+                    continue;
+                }
+                MStmt::Expr(first) if self.peek() == &Tok::Comma => {
+                    let mut items = vec![first];
+                    while self.peek() == &Tok::Comma {
+                        self.bump();
+                        if matches!(self.peek(), Tok::Eof | Tok::Newline | Tok::Semi | Tok::Comma) {
+                            return Err(parse_err("Expected an expression after ','."));
+                        }
+                        if matches!(self.peek(), Tok::Let)
+                            || (matches!(self.peek(), Tok::Ident(_)) && self.peek_at(1) == &Tok::Eq)
+                        {
+                            return Err(parse_err(
+                                "Put bindings before value expressions, separated by ';' or newlines.",
+                            ));
+                        }
+                        items.push(self.parse_expr()?);
+                    }
+                    raw_stmts.push(MStmt::Expr(MExpr::Tuple(items)));
+                }
+                other => raw_stmts.push(other),
+            }
             if matches!(self.peek(), Tok::Newline | Tok::Semi) {
                 self.skip_seps();
             } else {
@@ -1093,7 +1149,7 @@ impl Parser {
                 }
                 MStmt::Expr(_) => {
                     return Err(parse_err(format!(
-                        "statement {} works something out and does nothing with it; bind it with name = ... (or let name = ...), or put only the final expression on the last line.",
+                        "statement {} works something out and does nothing with it; bind it with name = ... (or let name = ...), keep it with keep(\"name\", expr), or return multiple values as a tuple (a, b) or list [a, b].",
                         idx + 1
                     )));
                 }
@@ -2043,6 +2099,36 @@ impl Lowerer {
         }
     }
 
+    fn lower_single_solve(&mut self, eq: MExpr, var: Option<String>) -> Result<Expr, DslError> {
+        let lowered = match eq {
+            MExpr::Chain { first, rest } => {
+                if rest.len() == 1 && matches!(rest[0].0, RelOp::Eq | RelOp::EqEq) {
+                    let (_, rhs) = rest.into_iter().next().unwrap();
+                    let l = self.lower_expr(*first, false)?;
+                    let r = self.lower_expr(rhs, false)?;
+                    Expr::Call {
+                        name: "solve".into(),
+                        args: vec![Expr::Call { name: "Equation".into(), args: vec![l, r] }],
+                    }
+                } else {
+                    self.lower_chain(*first, rest, false)?
+                }
+            }
+            other => Expr::Call {
+                name: "solve".into(),
+                args: vec![self.lower_expr(other, false)?],
+            },
+        };
+        if let Some(var) = var {
+            let mut found = Vec::new();
+            self.collect_expr_vars(&lowered, &mut found);
+            if !found.contains(&var) {
+                return Err(parse_err(format!("The expression does not use variable {var}.")));
+            }
+        }
+        Ok(lowered)
+    }
+
     fn lower_call(&mut self, name: String, mut args: Vec<MExpr>) -> Result<Expr, DslError> {
         let is_single_eq = |e: &MExpr| {
             matches!(e, MExpr::Chain { rest, .. } if rest.len() == 1 && matches!(rest[0].0, RelOp::Eq | RelOp::EqEq))
@@ -2056,6 +2142,9 @@ impl Lowerer {
                 other => out.push(other),
             }
         }
+        if name == "reduce" && args.len() == 1 {
+            return self.lower_expr(args.remove(0), false);
+        }
         if name == "solve" {
             if args.len() == 1 {
                 match args.remove(0) {
@@ -2067,7 +2156,7 @@ impl Lowerer {
                         }
                         return self.lower_system(items, None);
                     }
-                    MExpr::List(rows) => {
+                    MExpr::List(mut rows) => {
                         if !rows.is_empty()
                             && rows.iter().all(|r| {
                                 matches!(r, MExpr::List(_))
@@ -2083,26 +2172,12 @@ impl Lowerer {
                                 args: vec![Expr::List(lowered_rows)],
                             });
                         }
+                        if rows.len() == 1 {
+                            return self.lower_single_solve(rows.remove(0), None);
+                        }
                         return self.lower_system(rows, None);
                     }
-                    MExpr::Chain { first, rest } => {
-                        if rest.len() == 1 && matches!(rest[0].0, RelOp::Eq | RelOp::EqEq) {
-                            let (_, rhs) = rest.into_iter().next().unwrap();
-                            let l = self.lower_expr(*first, false)?;
-                            let r = self.lower_expr(rhs, false)?;
-                            return Ok(Expr::Call {
-                                name: "solve".into(),
-                                args: vec![Expr::Call { name: "Equation".into(), args: vec![l, r] }],
-                            });
-                        }
-                        return self.lower_chain(*first, rest, false);
-                    }
-                    other => {
-                        return Ok(Expr::Call {
-                            name: "solve".into(),
-                            args: vec![self.lower_expr(other, false)?],
-                        });
-                    }
+                    other => return self.lower_single_solve(other, None),
                 }
             }
             if args.len() >= 2 && args.iter().all(is_single_eq) {
@@ -2123,39 +2198,49 @@ impl Lowerer {
                             ],
                         });
                     }
+                    if rows.len() == 1 && vars.len() == 1 {
+                        let var = self.extract_var_name(
+                            &vars[0],
+                            "solve",
+                            "variable must be a single letter",
+                        )?;
+                        let mut rows = match args.remove(0) {
+                            MExpr::List(r) => r,
+                            _ => unreachable!(),
+                        };
+                        return self.lower_single_solve(rows.remove(0), Some(var));
+                    }
                     let rows = rows.clone();
                     let vars = vars.clone();
                     return self.lower_system(rows, Some(vars));
+                }
+                if matches!(&args[0], MExpr::List(_)) && !matches!(&args[1], MExpr::List(_)) {
+                    let is_one_row = matches!(&args[0], MExpr::List(r) if r.len() == 1);
+                    let single_var = match &args[1] {
+                        MExpr::Ident(v) | MExpr::Str(v)
+                            if !matches!(v.as_str(), "PI" | "E" | "I" | "e" | "i")
+                                && math_engine_core::symbols::one(v).is_some() =>
+                        {
+                            Some(v.clone())
+                        }
+                        _ => None,
+                    };
+                    if is_one_row && single_var.is_some() {
+                        let mut rows = match args.remove(0) {
+                            MExpr::List(r) => r,
+                            _ => unreachable!(),
+                        };
+                        return self.lower_single_solve(rows.remove(0), single_var);
+                    }
+                    return Err(DslError::Static(
+                        "solve([eq1, ...], [x, y, ...]): second argument must be a list of variable names; to evaluate an expression at the solution, write: let (x, y, z) = solve([eq1, eq2, eq3]); x + y + z".into(),
+                    ));
                 }
                 if let MExpr::Ident(v) = &args[1] {
                     if v.len() == 1 {
                         let var = v.clone();
                         let eq = args.remove(0);
-                        let lowered = match eq {
-                            MExpr::Chain { first, rest } => {
-                                if rest.len() == 1 && matches!(rest[0].0, RelOp::Eq | RelOp::EqEq) {
-                                    let (_, rhs) = rest.into_iter().next().unwrap();
-                                    let l = self.lower_expr(*first, false)?;
-                                    let r = self.lower_expr(rhs, false)?;
-                                    Expr::Call {
-                                        name: "solve".into(),
-                                        args: vec![Expr::Call { name: "Equation".into(), args: vec![l, r] }],
-                                    }
-                                } else {
-                                    self.lower_chain(*first, rest, false)?
-                                }
-                            }
-                            other => Expr::Call {
-                                name: "solve".into(),
-                                args: vec![self.lower_expr(other, false)?],
-                            },
-                        };
-                        let mut found = Vec::new();
-                        self.collect_expr_vars(&lowered, &mut found);
-                        if !found.contains(&var) {
-                            return Err(parse_err(format!("The expression does not use variable {var}.")));
-                        }
-                        return Ok(lowered);
+                        return self.lower_single_solve(eq, Some(var));
                     }
                 }
             }

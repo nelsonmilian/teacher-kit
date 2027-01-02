@@ -252,7 +252,20 @@ fn operation(name: &str, mut args: Vec<Expr>) -> Result<Value> {
     }
     let expr = args.remove(0);
     if name == "solve" {
-        if let Expr::List(rows) = expr {
+        if let Expr::List(mut rows) = expr {
+            if rows.len() == 1 {
+                let single_var = match args.first() {
+                    None => None,
+                    Some(Expr::Ident(v)) => Some(v.as_str()),
+                    Some(Expr::List(vs)) if vs.len() == 1 => match &vs[0] {
+                        Expr::Ident(v) => Some(v.as_str()),
+                        _ => return Err(invalid()),
+                    },
+                    _ => return Err(invalid()),
+                };
+                let (term, op) = residual(rows.remove(0))?;
+                return solve(&term, op.unwrap_or(BinOp::Eq), single_var);
+            }
             return system(rows, match args.first() {
                 None => None,
                 Some(Expr::List(vars)) => Some(vars),
