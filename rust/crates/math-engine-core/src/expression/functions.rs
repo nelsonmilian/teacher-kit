@@ -284,6 +284,9 @@ fn floor_i64(q: &Q) -> Option<i64> {
 struct Domain {
     holes: Vec<Terms>,
     guards: BTreeSet<char>,
+    /// `nonneg(u)` guards added solely by `Function.positive` (from differentiating `ln`/`log`),
+    /// which may be satisfied by either `nonneg(u)` or `ln(u)` on the other side of a comparison.
+    deriv_nonneg: BTreeSet<char>,
 }
 impl Domain {
     fn exclude(&mut self, p: Terms) -> Result<()> {
@@ -303,12 +306,40 @@ impl Domain {
         }
         Ok(())
     }
-    fn agrees(&self, other: &Self) -> bool {
+    fn agrees_with(&self, other: &Self, atoms: &[(String, A)]) -> bool {
+        let covered = |a: &Domain, b: &Domain| {
+            a.guards.iter().all(|&g| {
+                if b.guards.contains(&g) {
+                    return true;
+                }
+                if !a.deriv_nonneg.contains(&g) {
+                    return false;
+                }
+                let Some((op, arg)) = (g as u32)
+                    .checked_sub(FIRST)
+                    .and_then(|i| atoms.get(i as usize))
+                else {
+                    return false;
+                };
+                if op != "nonneg" {
+                    return false;
+                }
+                b.guards.iter().any(|&bg| {
+                    (bg as u32)
+                        .checked_sub(FIRST)
+                        .and_then(|i| atoms.get(i as usize))
+                        .is_some_and(|(bop, barg)| {
+                            matches!(bop.as_str(), "ln" | "positive")
+                                && (barg == arg || barg.same_value(arg).unwrap_or(false))
+                        })
+                })
+            })
+        };
         let all = |d: &Self| A {
             excluded: d.holes.clone(),
             ..number(1)
         };
-        self.guards == other.guards && all(self).same_domain(&all(other))
+        covered(self, other) && covered(other, self) && all(self).same_domain(&all(other))
     }
 }
 
@@ -1227,6 +1258,27 @@ impl Proof {
     fn value(&mut self, x: &Value) -> Result<A> {
         self.charge()?;
         if let Value::Function(f) = x {
+            for g in &f.positive {
+                let gv = self.value(g)?;
+                self.record_domain(&gv)?;
+                let unit = match positive_ratio_scale(&gv) {
+                    Some(scale) if !scale.ln().map(|l| l.is_zero()).unwrap_or(true) => {
+                        gv.combine("/", constant(scale))?
+                    }
+                    _ => gv,
+                };
+                let before = self.domain.guards.clone();
+                self.guard_nonneg(&unit)?;
+                for &sym in &self.domain.guards {
+                    if !before.contains(&sym) {
+                        self.domain.deriv_nonneg.insert(sym);
+                    }
+                }
+                self.record_hole_terms(unit.top.clone(), 0)?;
+            }
+            if f.op == "identity" && f.args.len() == 1 {
+                return self.value(&f.args[0]);
+            }
             return match f.args.as_slice() {
                 [a] => {
                     let a = self.value(a)?;
@@ -1545,7 +1597,7 @@ impl Proof {
         let domain = std::mem::take(&mut self.domain);
         let b = self.read(right)?;
         self.record_domain(&b)?;
-        if !domain.agrees(&self.domain) {
+        if !domain.agrees_with(&self.domain, &self.atoms) {
             return Ok(false);
         }
         let guards = domain.guards;
@@ -1598,7 +1650,7 @@ impl Proof {
         let domain = std::mem::take(&mut self.domain);
         let b = self.read(bl)?.combine("-", self.read(br)?)?;
         self.record_domain(&b)?;
-        if !domain.agrees(&self.domain) {
+        if !domain.agrees_with(&self.domain, &self.atoms) {
             return Ok(false);
         }
         let guards = domain.guards;
@@ -1638,7 +1690,7 @@ impl Proof {
             Either::Shape(v) => self.read(v)?,
         };
         self.record_domain(&b)?;
-        if !domain.agrees(&self.domain) {
+        if !domain.agrees_with(&self.domain, &self.atoms) {
             return Ok(false);
         }
         let guards = domain.guards;

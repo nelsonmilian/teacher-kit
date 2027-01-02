@@ -1,13 +1,10 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadMathEngineWasm } from "../../src/math_engine.mjs";
 
 const kit = await loadMathEngineWasm();
 const here = dirname(fileURLToPath(import.meta.url));
-const inPath = process.argv[2] || join(here, "fixtures/k12_step_sample.json");
-const outPath = process.argv[3] || "";
-const rows = JSON.parse(readFileSync(inPath, "utf8"));
 
 function normalize(s) {
   let out = s
@@ -44,7 +41,6 @@ function stripNote(s) {
 
 function cleanSide(s) {
   const t = stripNote(String(s).trim());
-  if (/^\d+(?:\.\d+)?\s*%$/.test(t)) return t.replace(/\s*%$/, "");
   return stripNote(normalize(t));
 }
 
@@ -186,55 +182,106 @@ function normalizeAnswer(a) {
     .replace(/\{/g, "[").replace(/\}/g, "]");
 }
 
-const out = [];
-const counts = {};
-const byType = {};
-const rowSummary = { all_ok: 0, any_false: 0, any_refused: 0, any_symbolic: 0, no_steps: 0, final_match: 0, final_mismatch: 0, final_unjudged: 0 };
-for (const row of rows) {
-  const stepResults = [];
-  for (const math of row.steps) {
-    const c = classifyStep(math);
-    counts[c.status] = (counts[c.status] || 0) + 1;
-    const bt = (byType[row.answer_type] ||= {});
-    bt[c.status] = (bt[c.status] || 0) + 1;
-    stepResults.push({ math, status: c.status, parts: c.parts });
-  }
-  // row-level
-  if (!row.steps.length) rowSummary.no_steps++;
-  else {
-    const st = stepResults.map(s => s.status);
-    if (st.some(s => s === "false")) rowSummary.any_false++;
-    if (st.some(s => s === "refused")) rowSummary.any_refused++;
-    if (st.some(s => s === "symbolic")) rowSummary.any_symbolic++;
-    if (st.every(s => s === "true" || s === "computed" || s === "text" || s === "words")) rowSummary.all_ok++;
-  }
-  // final answer check
-  let finalStatus = "unjudged";
-  let anyMatch = "unjudged";
-  const a = normalizeAnswer(row.answer);
-  const candidates = [];
-  for (const sr of stepResults) for (const p of sr.parts) {
-    if (p.value) candidates.push(p.value);
-    if (p.values) candidates.push(...p.values);
-    if (p.sideVals) candidates.push(...p.sideVals);
-  }
-  if (row.steps.length && !["choice", "text", "time"].includes(row.answer_type)) {
-    const lv = lastValueExpr(row.steps[row.steps.length - 1]);
-    if (lv) {
-      candidates.push(lv);
-      const chk = kit.evalDsl(`(${lv}) == (${a})`, {});
-      if (chk.ok && chk.value?.kind === "bool") finalStatus = chk.value.value === true ? "match" : "mismatch";
-    }
-    for (const c of candidates) {
-      const chk = kit.evalDsl(`(${c}) == (${a})`, {});
-      if (chk.ok && chk.value?.kind === "bool") { anyMatch = chk.value.value === true ? "match" : "mismatch"; if (anyMatch === "match") break; }
+function extractFinalValue(steps) {
+  if (!Array.isArray(steps) || !steps.length) return null;
+  const last = steps[steps.length - 1];
+  const lastParts = String(last).split(/,?\s+so\s+/).map(s => s.trim()).filter(Boolean);
+  const lastPart = lastParts[lastParts.length - 1] || "";
+  const lastRel = splitRelation(lastPart);
+  if (lastRel && lastRel.op === "=") {
+    const lastSides = splitChains(lastPart);
+    const isNumericCheck =
+      lastSides.length >= 2 &&
+      lastSides.every(side => !/[a-zA-Z]/.test(stripNote(side)));
+    if (isNumericCheck) {
+      for (let i = steps.length - 2; i >= 0; i--) {
+        const prevParts = String(steps[i]).split(/,?\s+so\s+/).map(s => s.trim()).filter(Boolean);
+        for (let j = prevParts.length - 1; j >= 0; j--) {
+          const prevRel = splitRelation(prevParts[j]);
+          if (!prevRel || prevRel.op !== "=") continue;
+          const sides = splitChains(prevParts[j]);
+          if (sides.length >= 2 && /^[a-zA-Z]$/.test(sides[0].trim())) {
+            const candidate = cleanSide(sides[sides.length - 1]);
+            const evalCand = evalExpr(candidate);
+            if (evalCand.ok && evalCand.value?.kind === "rational") {
+              const token = String(evalCand.formatted).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              if (new RegExp(`(?<![\\d.])${token}(?![\\d.])`).test(lastSides[0])) {
+                return candidate;
+              }
+            }
+          }
+        }
+      }
     }
   }
-  if (finalStatus === "match") rowSummary.final_match++;
-  else if (finalStatus === "mismatch") rowSummary.final_mismatch++;
-  else rowSummary.final_unjudged++;
-  rowSummary["any_" + anyMatch] = (rowSummary["any_" + anyMatch] || 0) + 1;
-  out.push({ question_id: row.question_id, answer_type: row.answer_type, strand: row.strand, grade_band: row.grade_band, answer: row.answer, steps: stepResults, final: finalStatus });
+  return lastValueExpr(last);
 }
-if (outPath) writeFileSync(outPath, JSON.stringify(out));
-console.log(JSON.stringify({ steps: counts, rows: rowSummary, byType }, null, 1));
+
+export { classifyPart, classifyStep, extractFinalValue };
+
+function isMainEntry() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
+  } catch {
+    return fileURLToPath(import.meta.url) === process.argv[1];
+  }
+}
+
+if (isMainEntry()) {
+  const inPath = process.argv[2] || join(here, "fixtures/k12_step_sample.json");
+  const outPath = process.argv[3] || "";
+  const rows = JSON.parse(readFileSync(inPath, "utf8"));
+  const out = [];
+  const counts = {};
+  const byType = {};
+  const rowSummary = { all_ok: 0, any_false: 0, any_refused: 0, any_symbolic: 0, no_steps: 0, final_match: 0, final_mismatch: 0, final_unjudged: 0 };
+  for (const row of rows) {
+    const stepResults = [];
+    for (const math of row.steps) {
+      const c = classifyStep(math);
+      counts[c.status] = (counts[c.status] || 0) + 1;
+      const bt = (byType[row.answer_type] ||= {});
+      bt[c.status] = (bt[c.status] || 0) + 1;
+      stepResults.push({ math, status: c.status, parts: c.parts });
+    }
+    // row-level
+    if (!row.steps.length) rowSummary.no_steps++;
+    else {
+      const st = stepResults.map(s => s.status);
+      if (st.some(s => s === "false")) rowSummary.any_false++;
+      if (st.some(s => s === "refused")) rowSummary.any_refused++;
+      if (st.some(s => s === "symbolic")) rowSummary.any_symbolic++;
+      if (st.every(s => s === "true" || s === "computed" || s === "text" || s === "words")) rowSummary.all_ok++;
+    }
+    // final answer check
+    let finalStatus = "unjudged";
+    let anyMatch = "unjudged";
+    const a = normalizeAnswer(row.answer);
+    const candidates = [];
+    for (const sr of stepResults) for (const p of sr.parts) {
+      if (p.value) candidates.push(p.value);
+      if (p.values) candidates.push(...p.values);
+      if (p.sideVals) candidates.push(...p.sideVals);
+    }
+    if (row.steps.length && !["choice", "text", "time"].includes(row.answer_type)) {
+      const lv = extractFinalValue(row.steps);
+      if (lv) {
+        candidates.push(lv);
+        const chk = kit.evalDsl(`(${lv}) == (${a})`, {});
+        if (chk.ok && chk.value?.kind === "bool") finalStatus = chk.value.value === true ? "match" : "mismatch";
+      }
+      for (const c of candidates) {
+        const chk = kit.evalDsl(`(${c}) == (${a})`, {});
+        if (chk.ok && chk.value?.kind === "bool") { anyMatch = chk.value.value === true ? "match" : "mismatch"; if (anyMatch === "match") break; }
+      }
+    }
+    if (finalStatus === "match") rowSummary.final_match++;
+    else if (finalStatus === "mismatch") rowSummary.final_mismatch++;
+    else rowSummary.final_unjudged++;
+    rowSummary["any_" + anyMatch] = (rowSummary["any_" + anyMatch] || 0) + 1;
+    out.push({ question_id: row.question_id, answer_type: row.answer_type, strand: row.strand, grade_band: row.grade_band, answer: row.answer, steps: stepResults, final: finalStatus });
+  }
+  if (outPath) writeFileSync(outPath, JSON.stringify(out));
+  console.log(JSON.stringify({ steps: counts, rows: rowSummary, byType }, null, 1));
+}

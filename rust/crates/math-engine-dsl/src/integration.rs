@@ -164,7 +164,7 @@ fn outer(factor: &Value) -> Result<(&Value, Value)> {
 
 /// Only a proven constant ratio can be pulled out of a substitution.
 fn ratio(multiplier: &Value, u: &Value, var: char) -> Result<Value> {
-    let du = scalar(slope(u, var)?);
+    let du = scalar(crate::analysis::formal_slope(u, var)?);
     let a = scalar(multiplier.clone());
     if du == n(0) {
         return Err(unsupported());

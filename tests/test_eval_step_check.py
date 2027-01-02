@@ -18,3 +18,23 @@ def test_step_check_matches_the_seeded_fixture_summary():
     )
     got = json.loads(done.stdout)
     assert got == json.loads(EXPECTED.read_text(encoding="utf-8"))
+
+
+def test_step_check_percent_and_trailing_check_equation():
+    script = (
+        "import { classifyPart, extractFinalValue } from './tools/evals/step_check.mjs';"
+        "console.log(JSON.stringify({"
+        "badPct: classifyPart('50% = 50').status,"
+        "goodPct: classifyPart('50% = 0.5').status,"
+        "finalVal: extractFinalValue(['2x = 8', 'x = 8 ÷ 2 = 4', '2 × 4 + 5 = 13'])"
+        "}));"
+    )
+    done = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    got = json.loads(done.stdout)
+    assert got == {"badPct": "false", "goodPct": "true", "finalVal": "4"}

@@ -309,18 +309,22 @@ pub fn corners(rows: &[Value]) -> Result<Value> {
             let [a, b, op, c] = list(row)? else {
                 return Err(error("A boundary needs [a,b,op,c]."));
             };
-            let cmp = match text(op)? {
-                "<" | "<=" | "≤" => -1,
-                ">" | ">=" | "≥" => 1,
-                "=" => 0,
+            let (cmp, strict) = match text(op)? {
+                "<" => (-1, true),
+                "<=" | "≤" => (-1, false),
+                ">" => (1, true),
+                ">=" | "≥" => (1, false),
+                "=" => (0, false),
                 _ => return Err(error("Unknown relation.")),
             };
-            Ok((rational(a)?, rational(b)?, cmp, rational(c)?))
+            Ok((rational(a)?, rational(b)?, cmp, strict, rational(c)?))
         })
         .collect::<Result<Vec<_>>>()?;
+    let has_strict = lines.iter().any(|l| l.3);
+    let mut excluded_vertex = false;
     let mut points = std::collections::BTreeSet::new();
-    for (i, (a, b, _, c)) in lines.iter().enumerate() {
-        for (d, e, _, f) in &lines[i + 1..] {
+    for (i, (a, b, _, _, c)) in lines.iter().enumerate() {
+        for (d, e, _, _, f) in &lines[i + 1..] {
             // Two boundaries meet where their 2x2 system has one solution: its determinant and its solution are
             // held to the proved checks.
             let system = math_engine_core::Matrix::new(vec![vec![a.clone(), b.clone()], vec![d.clone(), e.clone()]])?;
@@ -329,14 +333,31 @@ pub fn corners(rows: &[Value]) -> Result<Value> {
             }
             let at = system.solve_linear(&[c.clone(), f.clone()])?;
             let (x, y) = (at[0].clone(), at[1].clone());
-            // Vertices of the closure, including open edges, just as in the drawing.
-            if lines.iter().all(|(u, v, op, w)| {
+            // Check closure feasibility first, then verify whether every strict boundary holds strictly.
+            if lines.iter().all(|(u, v, op, _, w)| {
                 let h = (u.clone() * x.clone() + v.clone() * y.clone()).cmp(w);
                 h.is_eq() || *op == h as i32
             }) {
-                points.insert((x, y));
+                let strictly_feasible = lines.iter().all(|(u, v, op, strict, w)| {
+                    let h = (u.clone() * x.clone() + v.clone() * y.clone()).cmp(w);
+                    if *strict {
+                        *op == h as i32
+                    } else {
+                        h.is_eq() || *op == h as i32
+                    }
+                });
+                if strictly_feasible {
+                    points.insert((x, y));
+                } else {
+                    excluded_vertex = true;
+                }
             }
         }
+    }
+    if has_strict && (excluded_vertex || points.is_empty()) {
+        return Err(error(
+            "corners requires closed boundaries (<=, >=, =) at every vertex: a strict inequality (< or >) excludes boundary points or makes the region infeasible, so its vertices cannot witness an attained extremum.",
+        ));
     }
     Ok(Value::List(
         points

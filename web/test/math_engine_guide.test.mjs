@@ -169,3 +169,22 @@ test("try says a check in a line or two", () => {
     assert.equal(tried(kit.evalDsl(code, opts ? JSON.parse(opts) : {})), prints, code);
   }
 });
+
+test("try surfaces hidden exclusions, derivative domain guards, and nested lists", () => {
+  const hole = tried(kit.evalDsl('P("x^2-1")/P("x-1")'));
+  assert.match(hole, /x \+ 1/);
+  assert.match(hole, /x ≠ 1/);
+
+  const param = tried(kit.evalDsl('Equation(P("a*x"),0).solvedFor("x")'));
+  assert.match(param, /x = 0/);
+  assert.match(param, /a ≠ 0/);
+  assert.match(param, /every real x/);
+
+  const lnDeriv = tried(kit.evalDsl('ln(P("x")).derivative()'));
+  assert.match(lnDeriv, /\\frac\{1\}\{x\}/);
+  assert.match(lnDeriv, /x > 0/);
+
+  assert.equal(tried(kit.evalDsl("[[1, 2], [3, 4]]")), "list: [[1, 2], [3, 4]]");
+  assert.equal(tried(kit.evalDsl("[[], [10], []]")), "list: [[], [10], []]");
+  assert.equal(tried(kit.evalDsl("[1, 2, 3, 4]")), "list: 1, 2, 3, 4");
+});

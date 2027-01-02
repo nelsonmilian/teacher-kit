@@ -125,6 +125,7 @@ fn to_algebraic(v: &Value, var: char, depth: usize) -> Result<Algebraic> {
             Ok(strip_excluded(Algebraic::from_value(v)?))
         }
         Value::Function(f) => match (f.op.as_str(), f.args.as_slice()) {
+            ("identity", [a]) => to_algebraic(a, var, depth + 1),
             ("neg", [a]) => Ok(to_algebraic(a, var, depth + 1)?.neg()),
             (op @ ("+" | "-" | "*" | "/"), [a, b]) => {
                 let x = to_algebraic(a, var, depth + 1)?;
@@ -153,6 +154,7 @@ fn collect_atoms(v: &Value, var: char, out: &mut CollectedAtoms, depth: usize) -
     match v {
         Value::Poly(_) | Value::Multi(_) | Value::Fraction(_) | Value::Algebraic(_) => Ok(()),
         Value::Function(f) => match (f.op.as_str(), f.args.as_slice()) {
+            ("identity", [a]) => collect_atoms(a, var, out, depth + 1),
             ("neg", [a]) => collect_atoms(a, var, out, depth + 1),
             ("+" | "-" | "*" | "/", [a, b]) => {
                 collect_atoms(a, var, out, depth + 1)?;
@@ -733,6 +735,7 @@ fn build_exp_rat(v: &Value, var: char, basis: &ExpBasis, depth: usize) -> Result
             Ok(AtomRat::from_algebraic(to_algebraic(v, var, depth + 1)?))
         }
         Value::Function(f) => match (f.op.as_str(), f.args.as_slice()) {
+            ("identity", [a]) => build_exp_rat(a, var, basis, depth + 1),
             ("neg", [a]) => Ok(build_exp_rat(a, var, basis, depth + 1)?.neg()),
             ("+", [a, b]) => build_exp_rat(a, var, basis, depth + 1)?
                 .add(build_exp_rat(b, var, basis, depth + 1)?),
@@ -783,6 +786,7 @@ fn build_ln_rat(v: &Value, var: char, base_u: &Algebraic, depth: usize) -> Resul
             Ok(AtomRat::from_algebraic(to_algebraic(v, var, depth + 1)?))
         }
         Value::Function(f) => match (f.op.as_str(), f.args.as_slice()) {
+            ("identity", [a]) => build_ln_rat(a, var, base_u, depth + 1),
             ("neg", [a]) => Ok(build_ln_rat(a, var, base_u, depth + 1)?.neg()),
             ("+", [a, b]) => build_ln_rat(a, var, base_u, depth + 1)?
                 .add(build_ln_rat(b, var, base_u, depth + 1)?),
@@ -1087,6 +1091,7 @@ fn build_sqrt_rat(v: &Value, var: char, base_u: &Algebraic, depth: usize) -> Res
             Ok(QuadRat::from_alg(to_algebraic(v, var, depth + 1)?))
         }
         Value::Function(f) => match (f.op.as_str(), f.args.as_slice()) {
+            ("identity", [a]) => build_sqrt_rat(a, var, base_u, depth + 1),
             ("neg", [a]) => Ok(build_sqrt_rat(a, var, base_u, depth + 1)?.neg()),
             ("+", [a, b]) => build_sqrt_rat(a, var, base_u, depth + 1)?
                 .add(build_sqrt_rat(b, var, base_u, depth + 1)?, base_u),
@@ -1294,6 +1299,11 @@ fn in_domain_at(expr: &Value, x0: &Value, depth: usize) -> Result<bool> {
             Err(e) => Err(e),
         },
         Value::Function(f) => {
+            for g in &f.positive {
+                if !in_domain_at(g, x0, depth + 1)? || !positive_at(g, x0, depth + 1)? {
+                    return Ok(false);
+                }
+            }
             if let Some(q) = f.quotient() {
                 for p in q.excluded.iter().chain([&q.bottom]) {
                     let v = at(&Value::Poly(p.clone()), x0)?;
@@ -1304,6 +1314,7 @@ fn in_domain_at(expr: &Value, x0: &Value, depth: usize) -> Result<bool> {
                 return Ok(true);
             }
             match (f.op.as_str(), f.args.as_slice()) {
+                ("identity", [u]) => in_domain_at(u, x0, depth + 1),
                 ("neg" | "exp" | "sin" | "cos" | "atan" | "abs", [u]) => {
                     in_domain_at(u, x0, depth + 1)
                 }
@@ -1482,6 +1493,12 @@ fn solve_outcome_depth(expr: &Value, var: char, depth: usize) -> Result<SolveRes
     // Top-level structural factoring for mixed atom kinds (e.g. (ln(x)-1) / sqrt(4-x)).
     if let Value::Function(f) = expr {
         match (f.op.as_str(), f.args.as_slice()) {
+            ("identity", [a]) => {
+                return match solve_outcome_depth(a, var, depth + 1)? {
+                    SolveResult::Roots(xs) => filter_candidates(expr, var, xs, false),
+                    SolveResult::Identity => Ok(SolveResult::Identity),
+                };
+            }
             ("neg", [a]) => return solve_outcome_depth(a, var, depth + 1),
             ("*", [a, b]) => {
                 let ra = solve_outcome_depth(a, var, depth + 1)?;
@@ -1677,6 +1694,7 @@ fn positive_on(u: &Value, var: char, a: &Q, b: &Q, depth: usize) -> Result<bool>
     };
     let mut tmp = Vec::new();
     match (f.op.as_str(), f.args.as_slice()) {
+        ("identity", [arg]) => positive_on(arg, var, a, b, depth + 1),
         ("exp", [arg]) => Ok(domain_continuous_on(arg, var, a, b, &mut tmp, depth + 1).is_ok()),
         ("sqrt", [arg]) => positive_on(arg, var, a, b, depth + 1),
         ("ln", [arg]) => {
@@ -1715,6 +1733,7 @@ fn nonnegative_on(u: &Value, var: char, a: &Q, b: &Q, depth: usize) -> Result<bo
     };
     let mut tmp = Vec::new();
     match (f.op.as_str(), f.args.as_slice()) {
+        ("identity", [arg]) => nonnegative_on(arg, var, a, b, depth + 1),
         ("exp", [arg]) => Ok(domain_continuous_on(arg, var, a, b, &mut tmp, depth + 1).is_ok()),
         ("sqrt", [arg]) => nonnegative_on(arg, var, a, b, depth + 1),
         ("abs", [arg]) => Ok(domain_continuous_on(arg, var, a, b, &mut tmp, depth + 1).is_ok()),
@@ -1748,6 +1767,7 @@ fn nonzero_on(u: &Value, var: char, a: &Q, b: &Q, depth: usize) -> Result<bool> 
     };
     let mut tmp = Vec::new();
     match (f.op.as_str(), f.args.as_slice()) {
+        ("identity", [x]) => nonzero_on(x, var, a, b, depth + 1),
         ("neg", [x]) => nonzero_on(x, var, a, b, depth + 1),
         ("exp", [arg]) => Ok(domain_continuous_on(arg, var, a, b, &mut tmp, depth + 1).is_ok()),
         ("sqrt", [arg]) => positive_on(arg, var, a, b, depth + 1),
@@ -1823,6 +1843,12 @@ fn domain_continuous_on(
     let Value::Function(t) = f else {
         return Err(bad("Expected a real function of one variable."));
     };
+    for g in &t.positive {
+        domain_continuous_on(g, var, a, b, nondiff, depth + 1)?;
+        if !positive_on(g, var, a, b, depth + 1)? {
+            return Err(bad("Logarithm argument is not strictly positive on the interval."));
+        }
+    }
     if let Some(q) = t.quotient() {
         for d in q.excluded.iter().chain([&q.bottom]) {
             if signs(d, Some(a), true, Some(b), true)?.contains(&Ordering::Equal) {
@@ -1832,6 +1858,7 @@ fn domain_continuous_on(
         return Ok(());
     }
     match (t.op.as_str(), t.args.as_slice()) {
+        ("identity", [u]) => domain_continuous_on(u, var, a, b, nondiff, depth + 1),
         ("neg" | "exp" | "sin" | "cos" | "atan", [u]) => {
             domain_continuous_on(u, var, a, b, nondiff, depth + 1)
         }
@@ -1960,6 +1987,7 @@ fn extract_affine_exact(expr: &Value, var: char, depth: usize) -> Option<(Exact,
             Some((a.div(&d).ok()?, b.div(&d).ok()?))
         }
         Value::Function(f) => match (f.op.as_str(), f.args.as_slice()) {
+            ("identity", [u]) => extract_affine_exact(u, var, depth + 1),
             ("neg", [u]) => {
                 let (a, b) = extract_affine_exact(u, var, depth + 1)?;
                 Some((a.neg(), b.neg()))
@@ -2007,6 +2035,7 @@ fn extract_single_trig(expr: &Value, var: char, depth: usize) -> Option<(String,
         return None;
     };
     match (f.op.as_str(), f.args.as_slice()) {
+        ("identity", [u]) => extract_single_trig(u, var, depth + 1),
         ("sin" | "cos", [arg]) => {
             let (a, b) = extract_affine_exact(arg, var, depth + 1)?;
             if a.is_zero() {

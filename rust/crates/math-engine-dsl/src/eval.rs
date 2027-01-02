@@ -1683,7 +1683,7 @@ impl Evaluator {
                         return Err(DslError::Runtime(format!(
                             "A Greek letter is written with a backslash or as itself: P(\"\\\\{name}\").")));
                     }
-                    if matches!(text.trim(),"\\pi"|"π"){
+                    if matches!(text.trim(),"\\pi"|"π") || contains_spelled_pi(text) {
                         return Err(DslError::Runtime(
                             "π is the number PI and not a letter: PI * P(\"r\") ^ 2 is πr^2.".into()));
                     }
@@ -2594,6 +2594,26 @@ fn json_to_value(j: &JsonValue) -> Result<Value, DslError> {
             "cannot use a raw table/object as a math value; read a field from it".into(),
         )),
     }
+}
+
+fn contains_spelled_pi(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let mut at = 0;
+    while at < bytes.len() {
+        if !bytes[at].is_ascii_alphabetic() {
+            at += 1;
+            continue;
+        }
+        let start = at;
+        while at < bytes.len() && bytes[at].is_ascii_alphabetic() {
+            at += 1;
+        }
+        let escaped = start > 0 && bytes[start - 1] == b'\\';
+        if !escaped && text[start..at].eq_ignore_ascii_case("pi") {
+            return true;
+        }
+    }
+    false
 }
 
 fn expect_rational(v: &Value) -> Result<Rational, DslError> {

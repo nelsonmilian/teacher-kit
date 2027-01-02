@@ -16,7 +16,7 @@ pub fn variables(v: &Value) -> Result<BTreeSet<char>> {
     fn collect(v: &Value, names: &mut BTreeSet<char>) -> Result<()> {
         match v {
             Value::Function(f) => {
-                for child in &f.args {
+                for child in f.args.iter().chain(&f.positive) {
                     collect(child, names)?
                 }
             }

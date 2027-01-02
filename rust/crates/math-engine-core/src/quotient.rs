@@ -46,10 +46,22 @@ impl Quotient {
         })
     }
     pub fn from_value(v: &Value, letter: char) -> Result<Self> {
+        Self::from_value_inner(v, letter, true)
+    }
+    fn from_value_raw(v: &Value, letter: char) -> Result<Self> {
+        Self::from_value_inner(v, letter, false)
+    }
+    fn from_value_inner(v: &Value, letter: char, reject_positive: bool) -> Result<Self> {
         match v {
             Value::Poly(p) => Self::polynomial(p.clone(), letter),
             Value::Rational(q) => Self::polynomial(Poly::constant(letter, q.clone()), letter),
-            Value::Function(t) => Self::expression(t, letter),
+            Value::Function(t) => {
+                if reject_positive {
+                    Self::expression(t, letter)
+                } else {
+                    Self::expression_raw(t, letter)
+                }
+            }
             Value::Fraction(f) => {
                 let top = f.top.univariate(letter)?;
                 let bottom = f.bottom.univariate(letter)?;
@@ -74,15 +86,31 @@ impl Quotient {
         }
     }
     pub fn expression(t: &Function, letter: char) -> Result<Self> {
+        if t.has_positive() {
+            return Err(bad());
+        }
+        Self::expression_inner(t, letter, true)
+    }
+    pub(crate) fn expression_raw(t: &Function, letter: char) -> Result<Self> {
+        Self::expression_inner(t, letter, false)
+    }
+    fn expression_inner(t: &Function, letter: char, reject_positive: bool) -> Result<Self> {
+        if t.op == "identity" && t.args.len() == 1 {
+            return Self::from_value_inner(&t.args[0], letter, reject_positive);
+        }
         if t.op == "neg" && t.args.len() == 1 {
-            let mut v = Self::from_value(&t.args[0], letter)?;
+            let mut v = Self::from_value_inner(&t.args[0], letter, reject_positive)?;
             v.top = v.top.neg();
             return Ok(v);
         }
         let [left, right] = t.args.as_slice() else {
             return Err(bad());
         };
-        let a = Self::from_value(left, letter)?;
+        let a = if reject_positive {
+            Self::from_value(left, letter)?
+        } else {
+            Self::from_value_raw(left, letter)?
+        };
         if t.op == "^" {
             use num_traits::ToPrimitive;
             let n = right
@@ -92,7 +120,11 @@ impl Quotient {
                 .ok_or_else(bad)?;
             return a.pow(n);
         }
-        let b = Self::from_value(right, letter)?;
+        let b = if reject_positive {
+            Self::from_value(right, letter)?
+        } else {
+            Self::from_value_raw(right, letter)?
+        };
         a.combine(&t.op, b)
     }
     pub fn pow(mut self, n: i32) -> Result<Self> {

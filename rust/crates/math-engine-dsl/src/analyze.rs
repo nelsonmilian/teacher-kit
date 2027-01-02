@@ -36,6 +36,22 @@ fn usage(name: &str) -> Option<&'static str> {
     })
 }
 
+fn unknown_function_hint(name: &str) -> String {
+    let hint = match name {
+        "factor" => ": for integer prime factors use primes(2047) or primePowers(2047); for a polynomial use P(\"x^2 - 9\").factored()",
+        "float" => ": numbers are exact fractions; use round(expr, 2) to round to 2 decimal places, or keep(\"val\", round(expr, 2), \"decimal\") (or \"money\") to print a decimal",
+        "print" => ": put the final answer on the last line, or record an intermediate value with keep(\"name\", value)",
+        "expand" => ": write P(\"(x + 8)(x - 8)\") to expand a polynomial",
+        "simplify" => ": arithmetic and polynomials simplify automatically; write P(\"x + x\") or rational(top, bottom)",
+        "integrate" => ": use P(\"3x^2 + 1\").integral(0, 2) or integral(f, 0, 2) for a definite integral, or f.antiderivative()",
+        "nCr" | "comb" => ": use choose(n, k)",
+        "nPr" | "perm" => ": use arrange(n, k)",
+        "prime_factors" => ": use primes(n) for the list of prime factors or primePowers(n) for prime powers",
+        _ => "",
+    };
+    format!("unknown function '{name}'{hint}")
+}
+
 /// Known built-in DSL functions and their `(min_args, max_args)` arity bounds, from the one table of them
 /// (`builtins`).
 pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
@@ -129,7 +145,7 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
                 return Err(DslError::Static(MATH.into()));
             }
             let (min, max) = builtin_arity(name)
-                .ok_or_else(|| DslError::Static(format!("unknown function '{name}'")))?;
+                .ok_or_else(|| DslError::Static(unknown_function_hint(name)))?;
             if args.len() < min || max.is_some_and(|m| args.len() > m) {
                 return Err(DslError::Static(format!(
                     "function '{name}' called with {} argument(s){}",

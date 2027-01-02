@@ -102,7 +102,14 @@ def run_engine(expr: str) -> str:
     try:
         done = subprocess.run(["node", "src/math_engine.mjs", "try", expr], cwd=ROOT,
                               capture_output=True, text=True, timeout=30)
-        return (done.stdout or done.stderr).strip()[:2000]
+        text = (done.stdout or done.stderr).strip()
+        if len(text) > 2000:
+            return (
+                text[:1800]
+                + f"\n... [truncated: {len(text)} chars total; incomplete output — "
+                "use round(expr, digits) or select an item]"
+            )
+        return text
     except Exception as e:
         return f"tool error: {e}"
 

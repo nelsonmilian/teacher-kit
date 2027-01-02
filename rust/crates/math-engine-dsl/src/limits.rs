@@ -3,7 +3,7 @@
 //! from below, identically constant, or unknown/oscillating) so domain
 //! boundaries, vertical asymptotes, squeeze bounds, and indeterminate forms
 //! are decided without numerical sampling.
-use crate::analysis::{at, binary, infinity, slope, unary, variable};
+use crate::analysis::{at, binary, formal_slope, infinity, unary, variable};
 use crate::ast::BinOp;
 use crate::classroom::number;
 use crate::eval::{eval_binary, values_equal};
@@ -528,7 +528,7 @@ fn pole(top_value: &Value, bottom: &Value, var: char, x0: &Value, from_right: bo
     let top_sign = approx::compare(top_value, &number(0))?;
     let mut derivative = bottom.clone();
     for order in 1..=64usize {
-        derivative = slope(&derivative, var)?;
+        derivative = formal_slope(&derivative, var)?;
         let sign = approx::compare(&at(&derivative, x0)?, &number(0))?;
         if !sign.is_eq() {
             let negative = (top_sign.is_lt() ^ sign.is_lt()) ^ (!from_right && order % 2 == 1);
@@ -648,7 +648,7 @@ fn quotient_lim(q: &Quotient, approach: &Approach) -> Result<Lim> {
                             break;
                         }
                         kd += 1;
-                        cur = slope(&cur, q.top.var)?;
+                        cur = formal_slope(&cur, q.top.var)?;
                     }
                     found
                 }
@@ -1078,8 +1078,22 @@ fn smooth_on_germ(f: &Value, var: char, approach: &Approach, depth: usize) -> Re
             // Nonzero rational polynomial has isolated zeros, hence nonzero on deleted germ.
             Ok(true)
         }
-        Value::Function(t) => match (t.op.as_str(), t.args.as_slice()) {
-            ("neg" | "exp" | "atan", [u]) => smooth_on_germ(u, var, approach, depth + 1),
+        Value::Function(t) => {
+            for g in &t.positive {
+                if !smooth_on_germ(g, var, approach, depth + 1)? {
+                    return Ok(false);
+                }
+                if eval_lim(g, var, approach, depth + 1)
+                    .ok()
+                    .and_then(|l| l.strict_sign().ok().flatten())
+                    != Some(Ordering::Greater)
+                {
+                    return Ok(false);
+                }
+            }
+            match (t.op.as_str(), t.args.as_slice()) {
+                ("identity", [u]) => smooth_on_germ(u, var, approach, depth + 1),
+                ("neg" | "exp" | "atan", [u]) => smooth_on_germ(u, var, approach, depth + 1),
             ("sin" | "cos", [u]) => {
                 if !smooth_on_germ(u, var, approach, depth + 1)? {
                     return Ok(false);
@@ -1186,7 +1200,8 @@ fn smooth_on_germ(f: &Value, var: char, approach: &Approach, depth: usize) -> Re
                         == Some(Ordering::Greater))
             }
             _ => Ok(false),
-        },
+            }
+        }
         _ => Ok(false),
     }
 }
@@ -1200,8 +1215,8 @@ fn lhopital(a: &Value, b: &Value, var: char, approach: &Approach, depth: usize) 
     {
         return Err(bad("Cannot certify differentiability at the limit."));
     }
-    let da = slope(a, var)?;
-    let db = slope(b, var)?;
+    let da = formal_slope(a, var)?;
+    let db = formal_slope(b, var)?;
     // Guard against identically zero denominator derivative.
     if !has_var(&db, var)? && approx::compare(&at(&db, &number(0))?, &number(0))?.is_eq() {
         return Err(bad("Denominator derivative vanishes identically."));
@@ -1732,8 +1747,15 @@ fn eval_lim(f: &Value, var: char, approach: &Approach, depth: usize) -> Result<L
     let Value::Function(t) = f else {
         return Err(bad("Unsupported expression in limit."));
     };
+    for g in &t.positive {
+        let gl = eval_lim(g, var, approach, depth + 1)?;
+        if gl.strict_sign()? != Some(Ordering::Greater) {
+            return Err(bad("Logarithm argument is not strictly positive on the limit approach."));
+        }
+    }
     let op = t.op.as_str();
     match (op, t.args.as_slice()) {
+        ("identity", [u]) => eval_lim(u, var, approach, depth + 1),
         (_, [u]) => eval_unary_lim(op, u, var, approach, depth),
         ("log", [u, base]) => {
             if has_var(base, var)? {

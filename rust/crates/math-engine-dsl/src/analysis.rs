@@ -163,9 +163,64 @@ pub fn derivative(x: &Value) -> Result<Value> {
     slope(x, v)
 }
 
-/// Take a partial throughout the tree. A subexpression with only one
-/// remaining parameter must still be differentiated in the requested letter.
+fn check_positive_value(gv: &Value) -> Result<()> {
+    if gv.is_real_number() {
+        if !approx::compare(gv, &number(0))?.is_gt() {
+            return Err(DslError::Math(math_engine_core::MathError::DomainError(
+                "There is no real value at this point: this derivative requires a positive logarithm argument.".into(),
+            )));
+        }
+        Ok(())
+    } else {
+        in_domain("ln", gv, None)
+    }
+}
+
+fn attach_positive(value: Value, guards: Vec<Value>) -> Result<Value> {
+    if guards.is_empty() {
+        return Ok(value);
+    }
+    let mut kept = Vec::new();
+    for g in guards {
+        if crate::formulas::variables(&g)?.is_empty() {
+            let gv = at(&g, &number(0))?;
+            check_positive_value(&gv)?;
+        } else if !kept.contains(&g) {
+            kept.push(g);
+        }
+    }
+    if kept.is_empty() {
+        return Ok(value);
+    }
+    match value {
+        Value::Function(mut f) => {
+            f.positive.extend(kept);
+            Ok(Value::Function(Function::with_positive(
+                &f.op,
+                f.args,
+                f.positive,
+            )?))
+        }
+        other => Ok(Value::Function(Function::with_positive(
+            "identity",
+            vec![other],
+            kept,
+        )?)),
+    }
+}
+
+/// Take a partial throughout the tree, preserving positivity guards from differentiated logarithms.
 pub fn slope(x: &Value, var: char) -> Result<Value> {
+    slope_inner(x, var, true)
+}
+
+/// Take a formal partial without attaching positivity guards, for internal algebraic cancellation
+/// in L'Hopital and u-substitution where the caller checks the original expression's domain.
+pub(crate) fn formal_slope(x: &Value, var: char) -> Result<Value> {
+    slope_inner(x, var, false)
+}
+
+fn slope_inner(x: &Value, var: char, keep_positive: bool) -> Result<Value> {
     let f = match x {
         Value::Fraction(f) => return Ok(f.derivative(var)?.into_value()?),
         Value::Algebraic(f) => return Ok(f.derivative(var)?.into_value()),
@@ -185,27 +240,47 @@ pub fn slope(x: &Value, var: char) -> Result<Value> {
         v if v.is_real_number() => return Ok(number(0)),
         _ => return Err(bad("Expected a differentiable expression.")),
     };
+    let mut guards = if keep_positive {
+        f.positive.clone()
+    } else {
+        Vec::new()
+    };
+    if keep_positive && matches!(f.op.as_str(), "ln" | "log") {
+        guards.push(f.args[0].clone());
+    }
+    if f.op == "identity" && f.args.len() == 1 {
+        let inner = slope_inner(&f.args[0], var, keep_positive)?;
+        return if keep_positive {
+            attach_positive(inner, guards)
+        } else {
+            Ok(inner)
+        };
+    }
     if !crate::formulas::variables(x)?.contains(&var) {
-        return Ok(number(0));
+        return if keep_positive {
+            attach_positive(number(0), guards)
+        } else {
+            Ok(number(0))
+        };
     }
     let u = f.args[0].clone();
-    let du = scalar(slope(&u, var)?);
+    let du = scalar(slope_inner(&u, var, keep_positive)?);
     let s = f.op.as_str();
-    if let Some(v) = f.args.get(1) {
-        let dv = scalar(slope(v, var)?);
-        return match s {
-            "+" | "-" => binary(s, du, dv),
-            "*" => binary("+", binary("*", du, v.clone())?, binary("*", u, dv)?),
+    let out = if let Some(v) = f.args.get(1) {
+        let dv = scalar(slope_inner(v, var, keep_positive)?);
+        match s {
+            "+" | "-" => binary(s, du, dv)?,
+            "*" => binary("+", binary("*", du, v.clone())?, binary("*", u, dv)?)?,
             "/" => binary(
                 "/",
                 binary("-", binary("*", du, v.clone())?, binary("*", u, dv)?)?,
                 binary("^", v.clone(), number(2))?,
-            ),
-            "log" => binary("/", du, binary("*", u, unary("ln", v.clone())?)?),
+            )?,
+            "log" => binary("/", du, binary("*", u, unary("ln", v.clone())?)?)?,
             "^" if matches!(v,Value::Rational(p) if !p.is_integer() && p.numer()==&1.into()) => {
                 let n = binary("/", number(1), v.clone())?;
                 let power = binary("-", n.clone(), number(1))?;
-                binary("/", du, binary("*", n, binary("^", x.clone(), power)?)?)
+                binary("/", du, binary("*", n, binary("^", x.clone(), power)?)?)?
             }
             "^" if v.is_real_number() => binary(
                 "*",
@@ -215,41 +290,57 @@ pub fn slope(x: &Value, var: char) -> Result<Value> {
                     binary("^", u, binary("-", v.clone(), number(1))?)?,
                 )?,
                 du,
-            ),
-            "^" if u.is_real_number() => binary("*", binary("*", x.clone(), unary("ln", u)?)?, dv),
+            )?,
+            "^" if u.is_real_number() => binary("*", binary("*", x.clone(), unary("ln", u)?)?, dv)?,
             "^" => {
                 // Differentiate log(u^v) = v log(u), on the positive domain.
+                if keep_positive {
+                    guards.push(u.clone());
+                }
                 let first = binary("*", dv, unary("ln", u.clone())?)?;
                 let last = binary("*", v.clone(), binary("/", du, u)?)?;
-                binary("*", x.clone(), binary("+", first, last)?)
+                binary("*", x.clone(), binary("+", first, last)?)?
             }
-            _ => Err(bad("No symbolic derivative for this operation.")),
-        };
-    }
-    let outer = match s {
-        "sin" => unary("cos", u)?,
-        "cos" => neg(unary("sin", u)?)?,
-        "tan" => binary("^", unary("sec", u)?, number(2))?,
-        "cot" => neg(binary("^", unary("csc", u)?, number(2))?)?,
-        "sec" => binary("*", x.clone(), unary("tan", u)?)?,
-        "csc" => neg(binary("*", x.clone(), unary("cot", u)?)?)?,
-        "ln" => binary("/", number(1), u)?,
-        "abs" => binary("/", u, x.clone())?,
-        "asin" | "acos" | "atan" => {
-            let square = binary("^", u, number(2))?;
-            let den = if s == "atan" {
-                binary("+", number(1), square)?
-            } else {
-                unary("sqrt", binary("-", number(1), square)?)?
-            };
-            binary("/", number(if s == "acos" { -1 } else { 1 }), den)?
+            _ => return Err(bad("No symbolic derivative for this operation.")),
         }
-        "exp" => x.clone(),
-        "sqrt" => binary("/", number(1), binary("*", number(2), x.clone())?)?,
-        "neg" => return neg(du),
-        _ => return Err(bad("No symbolic derivative for this function.")),
+    } else {
+        let outer = match s {
+            "sin" => unary("cos", u)?,
+            "cos" => neg(unary("sin", u)?)?,
+            "tan" => binary("^", unary("sec", u)?, number(2))?,
+            "cot" => neg(binary("^", unary("csc", u)?, number(2))?)?,
+            "sec" => binary("*", x.clone(), unary("tan", u)?)?,
+            "csc" => neg(binary("*", x.clone(), unary("cot", u)?)?)?,
+            "ln" => binary("/", number(1), u)?,
+            "abs" => binary("/", u, x.clone())?,
+            "asin" | "acos" | "atan" => {
+                let square = binary("^", u, number(2))?;
+                let den = if s == "atan" {
+                    binary("+", number(1), square)?
+                } else {
+                    unary("sqrt", binary("-", number(1), square)?)?
+                };
+                binary("/", number(if s == "acos" { -1 } else { 1 }), den)?
+            }
+            "exp" => x.clone(),
+            "sqrt" => binary("/", number(1), binary("*", number(2), x.clone())?)?,
+            "neg" => {
+                let inner = neg(du)?;
+                return if keep_positive {
+                    attach_positive(inner, guards)
+                } else {
+                    Ok(inner)
+                };
+            }
+            _ => return Err(bad("No symbolic derivative for this function.")),
+        };
+        binary("*", du, outer)?
     };
-    binary("*", du, outer)
+    if keep_positive {
+        attach_positive(out, guards)
+    } else {
+        Ok(out)
+    }
 }
 pub fn anti(f: &Value) -> Result<Value> {
     let v = if let Value::Poly(p) = f {
@@ -367,18 +458,33 @@ pub fn substitute(v: &Value, values: &Value) -> Result<Value> {
 fn replace(v: &Value, values: &Value) -> Result<Value> {
     match v {
         Value::Function(f) => {
+            let mut new_guards = Vec::with_capacity(f.positive.len());
+            for g in &f.positive {
+                let sg = replace(g, values)?;
+                if crate::formulas::variables(&sg)?.is_empty() {
+                    let gv = at(&sg, &number(0))?;
+                    check_positive_value(&gv)?;
+                } else {
+                    new_guards.push(sg);
+                }
+            }
+            if f.op == "identity" && f.args.len() == 1 {
+                return attach_positive(replace(&f.args[0], values)?, new_guards);
+            }
             let a = replace(&f.args[0], values)?;
-            if let Some(b) = f.args.get(1) {
+            let res = if let Some(b) = f.args.get(1) {
                 let b = replace(b, values)?;
                 if f.op == "log" {
-                    return crate::formulas::log(a, b);
+                    crate::formulas::log(a, b)?
+                } else if a.is_real_number() && b.is_real_number() {
+                    eval_binary(op(&f.op)?, a, b)?
+                } else {
+                    node(&f.op, vec![a, b])?
                 }
-                if a.is_real_number() && b.is_real_number() {
-                    return eval_binary(op(&f.op)?, a, b);
-                }
-                return node(&f.op, vec![a, b]);
-            }
-            unary(&f.op, a)
+            } else {
+                unary(&f.op, a)?
+            };
+            attach_positive(res, new_guards)
         }
         v if v.is_real_number() => Ok(v.clone()),
         _ => crate::coefficients::at(v, values),
@@ -403,6 +509,13 @@ pub fn at(f: &Value, x: &Value) -> Result<Value> {
             Ok(out)
         }
         Value::Function(f) => {
+            for g in &f.positive {
+                let gv = at(g, x)?;
+                check_positive_value(&gv)?;
+            }
+            if f.op == "identity" && f.args.len() == 1 {
+                return at(&f.args[0], x);
+            }
             let u = at(&f.args[0], x)?;
             if let Some(b) = f.args.get(1) {
                 let z = at(b, x)?;
@@ -649,15 +762,23 @@ pub fn roots_as_sizes(f: &Value) -> Value {
     if let (Some(n), Value::Poly(p)) = (index, &args[0]) {
         if let Some(base) = p.exact_root(n) {
             if let Ok(size) = unary("abs", Value::Poly(base)) {
-                return size;
+                return attach_positive(size, t.positive.clone()).unwrap_or_else(|_| f.clone());
             }
         }
     }
-    node(&t.op, args).unwrap_or_else(|_| f.clone())
+    Function::with_positive(&t.op, args, t.positive.clone())
+        .map(Value::Function)
+        .unwrap_or_else(|_| f.clone())
 }
 
 pub fn integral(f: &Value, l: &Value, r: &Value) -> Result<Value> {
     variable(f)?;
+    if let Value::Function(t) = f {
+        for g in &t.positive {
+            check_positive_value(&at(g, l)?)?;
+            check_positive_value(&at(g, r)?)?;
+        }
+    }
     let f = &roots_as_sizes(f);
     if let (Value::Poly(p), Value::Rational(a), Value::Rational(b)) = (f, l, r) {
         return Ok(Value::Rational(p.definite_integral(a, b)?));

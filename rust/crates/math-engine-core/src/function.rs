@@ -7,13 +7,30 @@ use serde::{Deserialize, Serialize};
 pub struct Function {
     pub op: String,
     pub args: Vec<Value>,
+    /// Positivity guards carried from differentiated logarithms (`ln(u)` / `log(u, b)`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub positive: Vec<Value>,
 }
 
 impl Function {
     pub fn new(op: &str, args: Vec<Value>) -> Result<Self, MathError> {
+        Self::with_positive(op, args, Vec::new())
+    }
+    pub fn with_positive(
+        op: &str,
+        args: Vec<Value>,
+        positive: Vec<Value>,
+    ) -> Result<Self, MathError> {
+        let mut deduped = Vec::with_capacity(positive.len());
+        for g in positive {
+            if !deduped.contains(&g) {
+                deduped.push(g);
+            }
+        }
         let f = Self {
             op: op.into(),
             args,
+            positive: deduped,
         };
         if f.depth() > 32 || f.size_bits() > crate::MAX_BITS || f.nodes() > 256 {
             return Err(MathError::DomainError(
@@ -22,10 +39,18 @@ impl Function {
         }
         Ok(f)
     }
+    pub fn has_positive(&self) -> bool {
+        !self.positive.is_empty()
+            || self
+                .args
+                .iter()
+                .any(|v| matches!(v, Value::Function(c) if c.has_positive()))
+    }
     fn depth(&self) -> usize {
         1 + self
             .args
             .iter()
+            .chain(&self.positive)
             .map(|x| {
                 if let Value::Function(t) = x {
                     t.depth()
@@ -40,6 +65,7 @@ impl Function {
         1 + self
             .args
             .iter()
+            .chain(&self.positive)
             .map(|x| {
                 if let Value::Function(t) = x {
                     t.nodes()
@@ -50,9 +76,22 @@ impl Function {
             .sum::<usize>()
     }
     pub fn size_bits(&self) -> u64 {
-        64 + self.args.iter().map(Value::size_bits).max().unwrap_or(0)
+        64 + self
+            .args
+            .iter()
+            .chain(&self.positive)
+            .map(Value::size_bits)
+            .max()
+            .unwrap_or(0)
     }
     pub fn quotient(&self) -> Option<crate::Quotient> {
+        if self.has_positive() {
+            return None;
+        }
+        self.display_quotient()
+    }
+    /// Quotient for display formatting only (preserves rational simplification even when `positive` guards exist).
+    fn display_quotient(&self) -> Option<crate::Quotient> {
         fn letter(f: &Function) -> Option<char> {
             f.args.iter().find_map(|v| match v {
                 Value::Poly(p) if p.degree().unwrap_or(0) > 0 => Some(p.var),
@@ -60,7 +99,7 @@ impl Function {
                 _ => None,
             })
         }
-        let q = crate::Quotient::expression(self, letter(self)?).ok()?;
+        let q = crate::Quotient::expression_raw(self, letter(self)?).ok()?;
         (!q.excluded.is_empty()).then_some(q)
     }
     /// The function written out. It is written as it was built, unless the proof's normal form gives a finished writing
@@ -69,7 +108,7 @@ impl Function {
     /// value at 0, where cos x has one, so it is written as it was built.
     pub fn format(&self) -> String {
         let built = self.as_built();
-        if built.is_empty() || self.quotient().is_some() {
+        if built.is_empty() || self.display_quotient().is_some() {
             return built;
         }
         let whole = Value::Function(self.clone());
@@ -91,7 +130,7 @@ impl Function {
 
     /// The function written as it was built, each part in turn.
     fn as_built(&self) -> String {
-        if let Some(q) = self.quotient() {
+        if let Some(q) = self.display_quotient() {
             return q.format();
         }
 
@@ -116,6 +155,7 @@ impl Function {
             }
         };
         match (self.op.as_str(), self.args.as_slice()) {
+            ("identity", [x]) => display(x),
             ("neg", [x]) => format!("-{}", atom(x)),
             ("sqrt", [x]) => root_of_term_tex(x, 2).unwrap_or_else(|| format!("\\sqrt{{{}}}", display(x))),
             ("abs", [x]) => format!("|{}|", display(x)),

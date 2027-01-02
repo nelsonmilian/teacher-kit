@@ -12,12 +12,12 @@
   "any_refused": 4,
   "any_symbolic": 4,
   "no_steps": 0,
-  "final_match": 22,
-  "final_mismatch": 3,
+  "final_match": 24,
+  "final_mismatch": 1,
   "final_unjudged": 5,
-  "any_match": 22,
+  "any_match": 24,
   "any_unjudged": 4,
-  "any_mismatch": 4
+  "any_mismatch": 2
  },
  "byType": {
   "integer": {

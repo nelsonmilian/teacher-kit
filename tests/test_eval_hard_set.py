@@ -134,3 +134,15 @@ def test_both_sets_are_recorded_for_each_condition():
     names = {p.stem for p in RECORDED}
     tags = {name.split("_", 1)[1] for name in names}
     assert tags and names == {f"{s}_{tag}" for s in ("exact", "aime") for tag in tags}
+
+
+def test_run_engine_marks_truncated_output(monkeypatch):
+    long_out = "x" * 2500
+    monkeypatch.setattr(
+        pilot_ab.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(stdout=long_out, stderr=""),
+    )
+    got = pilot_ab.run_engine("1 + 1")
+    assert "[truncated: 2500 chars total" in got
+    assert len(got) < len(long_out)

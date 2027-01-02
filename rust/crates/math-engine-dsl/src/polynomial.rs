@@ -1030,6 +1030,37 @@ pub fn method(name: &str, vals: &[Value]) -> Result<Value> {
 /// column. Isolated equations use the same sign and domain tests as solve(f).
 pub fn solutions(args: &[Value]) -> Result<Value> {
     match args {
+        [Value::Comparison(c)] => {
+            let diff = c.left.add(&c.right.neg())?;
+            let vars = diff.variables();
+            if vars.len() != 1 {
+                return Err(bad(
+                    "Solve takes an equation or inequality in one variable; use .solvedFor(\"x\") to rearrange a formula.",
+                ));
+            }
+            let var = *vars.iter().next().unwrap();
+            let p = diff.univariate(var)?;
+            if c.op == "=" {
+                Ok(Value::Set(solve_poly(&p, false)?))
+            } else if matches!(c.op.as_str(), "<" | "<=" | "≤" | ">" | ">=" | "≥") {
+                Ok(Value::Region(math_engine_core::Region::solve(&p, &c.op)?))
+            } else {
+                Err(bad("Solve takes an equation (=) or an inequality (<, <=, >, >=)."))
+            }
+        }
+        [Value::Structured(item)]
+            if matches!(
+                item.as_ref(),
+                math_engine_core::Structured::Equation { .. }
+            ) =>
+        {
+            let math_engine_core::Structured::Equation { left, right } = item.as_ref() else {
+                unreachable!()
+            };
+            let diff =
+                crate::analysis::combine(crate::ast::BinOp::Sub, left.clone(), right.clone())?;
+            solutions(&[diff])
+        }
         [f @ (Value::Function(_) | Value::Fraction(_))] => solve(f),
         [Value::Algebraic(_)] => crate::coefficients::method(".roots", args),
         [Value::Poly(p)] => Ok(Value::Set(solve_poly(p, false)?)),

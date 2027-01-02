@@ -32,6 +32,230 @@ export async function loadMathEngineWasm(wasmBytes) {
   return instantiateMathEngine(bytes);
 }
 
+function bigGcd(a, b) {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x || 1n;
+}
+
+function parseRatStr(s) {
+  const str = String(s).trim();
+  const [n, d = "1"] = str.split("/");
+  return [BigInt(n), BigInt(d)];
+}
+
+function formatRatPair(num, den) {
+  if (den < 0n) {
+    num = -num;
+    den = -den;
+  }
+  const g = bigGcd(num, den);
+  num /= g;
+  den /= g;
+  return den === 1n ? String(num) : `${num}/${den}`;
+}
+
+function formatMonomial(key) {
+  if (!key) return "";
+  const counts = [];
+  for (const ch of key) {
+    if (counts.length && counts[counts.length - 1][0] === ch) counts[counts.length - 1][1] += 1;
+    else counts.push([ch, 1]);
+  }
+  return counts.map(([ch, n]) => (n === 1 ? ch : `${ch}^${n}`)).join("");
+}
+
+function formatSparsePoly(map) {
+  const entries = Object.entries(map || {});
+  if (!entries.length) return "0";
+  entries.sort(([ka], [kb]) => {
+    const da = ka.length;
+    const db = kb.length;
+    if (da !== db) return db - da;
+    return ka.localeCompare(kb);
+  });
+  let out = "";
+  for (let i = 0; i < entries.length; i++) {
+    const [key, raw] = entries[i];
+    const [num, den] = parseRatStr(raw);
+    if (num === 0n) continue;
+    const neg = num < 0n;
+    const absStr = formatRatPair(neg ? -num : num, den);
+    const mono = formatMonomial(key);
+    const term = !mono ? absStr : absStr === "1" ? mono : `${absStr}${mono}`;
+    if (!out) out = neg ? `-${term}` : term;
+    else out += neg ? ` - ${term}` : ` + ${term}`;
+  }
+  return out || "0";
+}
+
+function isConstantPoly(map) {
+  return Object.keys(map || {}).every((k) => k === "");
+}
+
+function samePolyUpToScale(a, b) {
+  const ka = Object.keys(a || {}).sort();
+  const kb = Object.keys(b || {}).sort();
+  if (ka.length !== kb.length || !ka.length) return false;
+  for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return false;
+  const [n0, d0] = parseRatStr(a[ka[0]]);
+  const [m0, e0] = parseRatStr(b[kb[0]]);
+  // ratio = (a/b) = (n0*e0) / (d0*m0)
+  const rn = n0 * e0;
+  const rd = d0 * m0;
+  for (const k of ka) {
+    const [ni, di] = parseRatStr(a[k]);
+    const [mi, ei] = parseRatStr(b[k]);
+    // ni/di == (rn/rd) * (mi/ei)  <=>  ni*rd*ei == di*rn*mi
+    if (ni * rd * ei !== di * rn * mi) return false;
+  }
+  return true;
+}
+
+function formatExclusion(map) {
+  const keys = Object.keys(map || {});
+  const varKeys = keys.filter((k) => k !== "");
+  if (varKeys.length === 1 && [...varKeys[0]].length === 1) {
+    const v = varKeys[0];
+    const [cn, cd] = parseRatStr(map[v]);
+    const [dn, dd] = keys.includes("") ? parseRatStr(map[""]) : [0n, 1n];
+    // c*v + d != 0  =>  v != -d/c
+    const root = formatRatPair(-dn * cd, dd * cn);
+    return `${v} ≠ ${root}`;
+  }
+  return `${formatSparsePoly(map)} ≠ 0`;
+}
+
+function formatGuardExpr(val) {
+  if (!val || typeof val !== "object") return String(val ?? "");
+  switch (val.kind) {
+    case "rational":
+      return String(val.value);
+    case "poly": {
+      const { var: v, coeffs } = val.value;
+      const map = {};
+      coeffs.forEach((c, i) => {
+        if (String(c) !== "0") map[v.repeat(i)] = String(c);
+      });
+      return formatSparsePoly(map);
+    }
+    case "multi":
+      return formatSparsePoly(val.value);
+    case "fraction": {
+      const top = formatSparsePoly(val.value.top);
+      return isConstantPoly(val.value.bottom) ? top : `(${top})/(${formatSparsePoly(val.value.bottom)})`;
+    }
+    case "function": {
+      const { op, args = [] } = val.value;
+      if (op === "identity" && args.length === 1) return formatGuardExpr(args[0]);
+      if (op === "neg" && args.length === 1) return `-${formatGuardExpr(args[0])}`;
+      if (args.length === 1) return `${op}(${formatGuardExpr(args[0])})`;
+      if (args.length === 2 && ["+", "-", "*", "/", "^"].includes(op)) {
+        return `(${formatGuardExpr(args[0])} ${op} ${formatGuardExpr(args[1])})`;
+      }
+      return `${op}(${args.map(formatGuardExpr).join(", ")})`;
+    }
+    default:
+      return String(val.value ?? "");
+  }
+}
+
+function singleVarName(val) {
+  if (!val || typeof val !== "object") return null;
+  if (val.kind === "text" && typeof val.value === "string" && [...val.value].length === 1) return val.value;
+  if (val.kind === "poly" && val.value?.coeffs?.length === 2 && val.value.coeffs[0] === "0" && val.value.coeffs[1] === "1") {
+    return val.value.var;
+  }
+  return null;
+}
+
+function valueConditions(val) {
+  const out = [];
+  const seen = new Set();
+  const push = (s) => {
+    if (s && !seen.has(s)) {
+      seen.add(s);
+      out.push(s);
+    }
+  };
+  function walk(node) {
+    if (!node || typeof node !== "object") return;
+    if (node.kind === "fraction" && node.value) {
+      const { bottom, excluded = [] } = node.value;
+      for (const ex of excluded) {
+        if (isConstantPoly(bottom) || !samePolyUpToScale(ex, bottom)) {
+          push(formatExclusion(ex));
+        }
+      }
+    } else if (node.kind === "algebraic" && node.value) {
+      const { bottom, excluded = [] } = node.value;
+      if (excluded.length && (!bottom || Object.keys(bottom).every((k) => k === ""))) {
+        for (const ex of excluded) {
+          push(typeof ex === "object" ? formatExclusion(ex) : `${ex} ≠ 0`);
+        }
+      }
+    } else if (node.kind === "structured" && node.value?.form === "equation") {
+      const { left, right } = node.value;
+      const lhsVar = singleVarName(left);
+      if (
+        lhsVar &&
+        right?.kind === "fraction" &&
+        isConstantPoly(right.value?.bottom) &&
+        Array.isArray(right.value?.excluded) &&
+        right.value.excluded.length > 0
+      ) {
+        for (const ex of right.value.excluded) {
+          const cond = formatExclusion(ex);
+          const zeroCond = cond.replace(" ≠ ", " = ");
+          push(`${cond}; when ${zeroCond}, every real ${lhsVar} satisfies the equation`);
+        }
+        return;
+      }
+      walk(left);
+      walk(right);
+    } else if (node.kind === "function" && node.value) {
+      for (const g of node.value.positive || []) {
+        push(`${formatGuardExpr(g)} > 0`);
+      }
+      for (const a of node.value.args || []) {
+        walk(a);
+      }
+    } else if ((node.kind === "list" || node.kind === "tuple" || node.kind === "set") && Array.isArray(node.value)) {
+      for (const item of node.value) walk(item);
+    }
+  }
+  walk(val);
+  return out;
+}
+
+function isCollection(val) {
+  return Boolean(val && typeof val === "object" && (val.kind === "list" || val.kind === "tuple" || val.kind === "set") && Array.isArray(val.value));
+}
+
+function hasNestedCollection(val) {
+  if (!val || (val.kind !== "list" && val.kind !== "tuple") || !Array.isArray(val.value)) return false;
+  return val.value.some((item) => isCollection(item));
+}
+
+function formatNestedValue(val) {
+  if (!val || typeof val !== "object") return String(val ?? "");
+  if (val.kind === "list" || val.kind === "tuple") {
+    return `[${val.value.map(formatNestedValue).join(", ")}]`;
+  }
+  if (val.kind === "set") {
+    return `{${val.value.map(formatNestedValue).join(", ")}}`;
+  }
+  if (val.kind === "rational") return String(val.value);
+  if (val.kind === "point" && val.value) return `(${val.value.x}, ${val.value.y})`;
+  if (val.kind === "bool" || val.kind === "text") return String(val.value);
+  return formatGuardExpr(val);
+}
+
 /**
  * What one check gives, in a line or two for whoever is writing it: the kind of value, the value in plain marks and,
  * where it differs, in LaTeX, then what the check kept. A check the engine refuses is said with its reason.
@@ -39,8 +263,11 @@ export async function loadMathEngineWasm(wasmBytes) {
 export function tried(res) {
   if (!res.ok) return `refused: ${res.error}`;
   const kept = Object.entries(res.kept || {}).map(([name, one]) => `${name} = ${one.formatted}`);
-  const typeset = res.latex && res.latex !== res.formatted ? `   (LaTeX: ${res.latex})` : "";
-  return `${res.value.kind}: ${res.formatted}${typeset}${kept.length ? `\nkeeps ${kept.join(", ")}` : ""}`;
+  const shown = hasNestedCollection(res.value) ? formatNestedValue(res.value) : res.formatted;
+  const typeset = !hasNestedCollection(res.value) && res.latex && res.latex !== res.formatted ? `   (LaTeX: ${res.latex})` : "";
+  const conds = valueConditions(res.value);
+  const where = conds.length ? `   (where ${conds.join("; ")})` : "";
+  return `${res.value.kind}: ${shown}${typeset}${where}${kept.length ? `\nkeeps ${kept.join(", ")}` : ""}`;
 }
 
 // A saved power certificate contains exact terms. The assignment comes from

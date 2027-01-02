@@ -123,6 +123,27 @@ impl<'a> Lexer<'a> {
                     }
                 }
                 b'/' if self.peek_next() == Some(b'/') => {
+                    let after_value = matches!(
+                        out.last(),
+                        Some(
+                            Token::Number(_)
+                                | Token::Ident(_)
+                                | Token::RParen
+                                | Token::RBracket
+                                | Token::RBrace
+                        )
+                    );
+                    let rest_end = self.bytes[self.pos + 2..]
+                        .iter()
+                        .position(|&c| c == b'\n')
+                        .map(|i| self.pos + 2 + i)
+                        .unwrap_or(self.bytes.len());
+                    let rest = std::str::from_utf8(&self.bytes[self.pos + 2..rest_end]).unwrap_or("");
+                    if after_value && (depth > 0 || looks_like_divisor(rest)) {
+                        return Err(DslError::Parse(
+                            "// is not integer division in this language: use floor(a / b) for integer division (as floor(7 / 2)), or # for a comment".into(),
+                        ));
+                    }
                     while let Some(c) = self.bump() {
                         if c == b'\n' {
                             end_line(&mut out, depth);
@@ -519,6 +540,11 @@ impl Parser {
         self.expect(&Token::If)?;
         let cond = self.parse_or()?;
         self.skip_newlines();
+        if matches!(cond, Expr::Tuple(_)) || !matches!(self.peek(), Token::LBrace) {
+            return Err(DslError::Parse(
+                "write a choice as if cond { then_value } else { else_value } (with braces and no commas or then), as if n == 0 { 1 } else { 0 }".into(),
+            ));
+        }
         self.expect(&Token::LBrace)?;
         self.skip_newlines();
         let then_branch = self.parse_expr()?;
@@ -933,8 +959,41 @@ pub fn javascript(src: &str) -> Option<String> {
     Some(format!("this reads as JavaScript, and a check here is in the kit's math language, where {}", instead.join("; ")))
 }
 
+fn looks_like_divisor(rest: &str) -> bool {
+    let trimmed = rest.trim_matches(|c| c == ' ' || c == '\t' || c == '\r');
+    if trimmed.is_empty() {
+        return false;
+    }
+    let bytes = trimmed.as_bytes();
+    if bytes[0].is_ascii_digit() || matches!(bytes[0], b'(' | b'[') {
+        return true;
+    }
+    if bytes[0] == b'-' && bytes.get(1).is_some_and(|b| b.is_ascii_digit() || *b == b'(') {
+        return true;
+    }
+    if bytes[0].is_ascii_alphabetic() || bytes[0] == b'_' {
+        let word_end = trimmed
+            .find(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .unwrap_or(trimmed.len());
+        let word = &trimmed[..word_end];
+        if matches!(word, "return" | "TODO" | "FIXME" | "NOTE") {
+            return false;
+        }
+        let after = trimmed[word_end..].trim_start_matches(|c| c == ' ' || c == '\t');
+        if after.is_empty() {
+            return word.len() == 1 || word.bytes().any(|b| b.is_ascii_digit() || b == b'_');
+        }
+        return matches!(
+            after.as_bytes()[0],
+            b'(' | b'[' | b'+' | b'-' | b'*' | b'/' | b'^' | b')' | b']' | b',' | b'.'
+        );
+    }
+    false
+}
+
 pub fn parse(src: &str) -> Result<Program, DslError> {
     read(src).map_err(|e| match (e, javascript(src)) {
+        (DslError::Parse(msg), _) if msg.contains("is not integer division") => DslError::Parse(msg),
         (DslError::Parse(_), Some(said)) => DslError::Parse(said),
         (e, _) => e,
     })
