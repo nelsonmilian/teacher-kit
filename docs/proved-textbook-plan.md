@@ -14,7 +14,10 @@ Every textbook item has:
 - a status: `proved`, `certificate-checked`, `refused`, or `reader-judged`.
 
 "Fully proved" means every mathematical answer and step is covered by a proved checker or an
-accepted certificate. Prose, diagrams and pedagogy are reviewed separately and labelled.
+accepted certificate. Reader judgment is reserved for nonmathematical content only; every
+mathematical assertion in the key requires fresh replay against a proved checker. Pending
+approvals, stale proofs and unknown verdicts block publication. Prose, diagrams and pedagogy
+are reviewed separately and labelled.
 
 Non-goals: per-exercise Lean projects, blanket chapter-wide "proved" badges, classroom Lean
 installs, manual-only release exceptions, general CAS claims, and deciding undecidable
@@ -52,14 +55,15 @@ immutable certified value**.
 
 | Order | Family | Certificate / checker |
 | --- | --- | --- |
-| 1 | Algebraic roots | Square-free reduction, Sturm recurrence, endpoint/infinity variations, one root per disjoint interval, total coverage; reject missing interval or altered polynomial |
-| 2 | Periodic trig | Exact residues, period, branch completeness, typed exclusions enforced by membership |
-| 3 | Exponential inequalities | Base positivity, monotonicity direction, threshold identity, endpoint inclusion |
-| 4 | Polynomial algebra | Expanded form, factor product, factor completeness; existing product checker extended |
-| 5 | Step chains | Typed rule replay, operand identity, domain preservation, solution-set equivalence, final-form completeness |
-| 6 | Calculus | Derivative identity, antiderivative/definite integral, guarded limit transformation, convergence/remainder witnesses |
-| 7 | Geometry/units/matrices | Dimensional consistency, exact conversion factors, algebraic identities, matrix residuals and rank |
-| 8 | Bounds | Binomial recurrence, modular repeated-squaring trace, resource bounds |
+| 1 | Step chains (textbook first) | Typed rule replay bound to frozen givens, assumptions, preceding step IDs and the exact displayed operation; check every transition and derive the complete answer independently of the supplied key; reject swapped steps, substituted tasks and altered rendered signs |
+| 2 | Algebraic roots | Square-free reduction, Sturm recurrence, endpoint/infinity variations, one root per disjoint interval, total coverage; reject missing interval or altered polynomial |
+| 3 | Periodic trig | Exact residues, period, branch completeness, typed exclusions enforced by membership |
+| 4 | Exponential inequalities | Base positivity, monotonicity direction, threshold identity, endpoint inclusion |
+| 5 | Polynomial algebra | Expanded form, factor product, factor completeness; existing product checker extended |
+| 6 | Step chains (general) | Typed rule replay, operand identity, domain preservation, solution-set equivalence, final-form completeness |
+| 7 | Calculus | Derivative identity, antiderivative/definite integral, guarded limit transformation, convergence/remainder witnesses |
+| 8 | Geometry/units/matrices | Dimensional consistency, exact conversion factors, algebraic identities, matrix residuals and rank |
+| 9 | Bounds | Binomial recurrence, modular repeated-squaring trace, resource bounds |
 
 B3 batch 1 (exact roots, exponential inequalities, periodic trig) is currently untrusted
 search until these certificates land. No new math family is added without its certificate.
@@ -105,8 +109,9 @@ Rust/WASM, and catalogued.
 
 - **M0 (now):** freeze B3 expansion; review/commit existing search work as untrusted;
   adopt kernel lessons; write claim catalogue skeleton.
-- **M1:** certificate architecture + Sturm root certificate checker proved and replayed in
-  WASM; adversarial tests reject missing/extra/wrong roots.
+- **M1:** certificate architecture; step-chain certificate first for the textbook pilot,
+  then the Sturm root certificate checker; adversarial tests reject swapped/substituted
+  steps, missing/extra/wrong roots; replay in WASM.
 - **M2:** textbook schema, step-rule catalogue and generator on Unit 1; every step carries
   certificate or reader-judged label.
 - **M3:** Unit 1 answer key generated and gated at 100% proved-step coverage; proof record
@@ -129,6 +134,26 @@ Metrics:
 - claim coverage and statement-review state;
 - mutation kill rate; refusal rate; oracle agreement;
 - eval accuracy and refusal rate on pinned qwen4 runs, reported separately from proof coverage.
+
+## 8a. Review amendments (Astra, 2027-01-02)
+
+1. **Publication loophole:** reader judgment covers nonmathematical content only. Every
+   mathematical assertion in the key needs fresh replay against a proved checker; block
+   pending, stale and unknown verdicts.
+2. **Step-chain certification first for the textbook pilot:** bind witnesses to frozen
+   givens, assumptions, preceding step IDs and the exact displayed operation; check every
+   transition and derive the complete answer independently of the supplied key; reject
+   swapped steps, substituted tasks and altered rendered signs.
+3. **Catalogue individual claims:** version each rule, hypotheses, conclusion, completeness
+   guarantee, theorem and checker. Require independent statement approval and matching
+   source, proof and shipped artifact hashes.
+4. **Freeze Unit 1 before generation:** enumerate supported layouts and required forms;
+   include unlike denominators, percent bases, rounding ties, negative scaling, all/no
+   solutions. Count every planned item; missing or refused items block 100% coverage.
+5. **Strengthen family contracts:** check original polynomial signs across repeated roots;
+   handle exponential base one and nonpositive targets; specify factorization domain and
+   irreducibility; require integrability across the whole interval before endpoint
+   subtraction.
 
 ## 9. Immediate next actions
 
