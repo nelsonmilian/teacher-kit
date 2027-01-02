@@ -140,6 +140,7 @@ impl Expr {
                     .map(|q| q.to_f64_approx())
                     .collect::<Option<_>>()?,
             ),
+            Value::Function(f) if f.op == "identity" && f.args.len() == 1 => Self::new(&f.args[0])?,
             Value::Function(f)
                 if matches!(
                     f.op.as_str(),

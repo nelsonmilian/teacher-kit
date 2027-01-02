@@ -204,8 +204,14 @@ function extractFinalValue(steps) {
             const candidate = cleanSide(sides[sides.length - 1]);
             const evalCand = evalExpr(candidate);
             if (evalCand.ok && evalCand.value?.kind === "rational") {
-              const token = String(evalCand.formatted).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-              if (new RegExp(`(?<![\\d.])${token}(?![\\d.])`).test(lastSides[0])) {
+              const rawToken = stripNote(sides[sides.length - 1]).trim();
+              const tokens = [String(evalCand.formatted), rawToken].filter(Boolean);
+              if (
+                tokens.some((tok) => {
+                  const esc = tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                  return new RegExp(`(?<![\\d.])${esc}(?![\\d.])`).test(lastSides[0]);
+                })
+              ) {
                 return candidate;
               }
             }

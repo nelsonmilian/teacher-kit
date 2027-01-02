@@ -148,6 +148,14 @@ impl Source {
 enum EnvVal {
     Val(Value),
     Json(JsonValue, Source),
+    Corners {
+        feasible: Vec<math_engine_core::Point>,
+        excluded: Vec<math_engine_core::Point>,
+    },
+}
+
+fn corners_list(feasible: &[math_engine_core::Point]) -> Value {
+    Value::List(feasible.iter().cloned().map(Value::Point).collect())
 }
 
 /// The answer a check that tests answers is handed, where answers vary: its value, and the text it was read from with
@@ -272,6 +280,7 @@ impl Evaluator {
                                     let elem_val = match &elem {
                                         EnvVal::Val(val) => Some(val.clone()),
                                         EnvVal::Json(j, _) => json_to_value(j).ok(),
+                                        EnvVal::Corners { feasible, .. } => Some(corners_list(feasible)),
                                     };
                                     if let Some(trace) = &mut self.trace {
                                         let op = match elem_val {
@@ -361,6 +370,10 @@ impl Evaluator {
             EnvVal::Val(Value::Tuple(items) | Value::List(items)) => {
                 Ok(items.into_iter().map(EnvVal::Val).collect())
             }
+            EnvVal::Corners { feasible, .. } => Ok(feasible
+                .into_iter()
+                .map(|p| EnvVal::Val(Value::Point(p)))
+                .collect()),
             EnvVal::Json(JsonValue::Array(arr), source) => Ok(source.items(arr)),
             other => Err(DslError::Runtime(format!(
                 "cannot destructure non-list value: {other:?}"
@@ -371,6 +384,7 @@ impl Evaluator {
     fn into_value(&mut self, v: EnvVal) -> Result<Value, DslError> {
         match v {
             EnvVal::Val(val) => Ok(val),
+            EnvVal::Corners { feasible, .. } => Ok(corners_list(&feasible)),
             EnvVal::Json(j, source) => {
                 source.record(&mut self.figure_reads);
                 json_to_value(&j)
@@ -520,6 +534,8 @@ impl Evaluator {
                     EnvVal::Val(Value::Record(map)) => crate::models::field_of(map, name).map(EnvVal::Val),
                     EnvVal::Val(Value::List(items) | Value::Tuple(items) | Value::Set(items)) if name == "length" =>
                         Ok(EnvVal::Val(Value::Rational(Rational::from_i64(items.len() as i64)))),
+                    EnvVal::Corners { feasible, .. } if name == "length" =>
+                        Ok(EnvVal::Val(Value::Rational(Rational::from_i64(feasible.len() as i64)))),
                     EnvVal::Val(Value::Set(items)) if name=="size"=>Ok(EnvVal::Val(crate::classroom::number(items.len() as i64))),
                     EnvVal::Val(Value::Coordinates(c)) => {
                         let i = match name.as_str() { "x" | "dx"=>0, "y" | "dy"=>1, "z" | "dz"=>2, _=>4 };
@@ -611,6 +627,11 @@ impl Evaluator {
                             .cloned()
                             .map(EnvVal::Val)
                             .ok_or_else(|| DslError::Runtime(format!("index {idx} out of bounds"))),
+                        EnvVal::Corners { feasible, .. } => feasible
+                            .get(idx)
+                            .cloned()
+                            .map(|p| EnvVal::Val(Value::Point(p)))
+                            .ok_or_else(|| DslError::Runtime(format!("index {idx} out of bounds"))),
                         _ => Err(DslError::Runtime("cannot index non-sequence value".into())),
                     }
                 }?;
@@ -619,6 +640,7 @@ impl Evaluator {
                     let traced_val = match &out {
                         EnvVal::Val(val) => Some(val.clone()),
                         EnvVal::Json(j, _) => json_to_value(j).ok(),
+                        EnvVal::Corners { feasible, .. } => Some(corners_list(feasible)),
                     };
                     if let Some(result) = traced_val {
                         self.record_op(crate::work::WorkOp::Other {
@@ -749,6 +771,7 @@ impl Evaluator {
                     let traced_val = match &out {
                         EnvVal::Val(val) => Some(val.clone()),
                         EnvVal::Json(j, _) => json_to_value(j).ok(),
+                        EnvVal::Corners { feasible, .. } => Some(corners_list(feasible)),
                     };
                     if let Some(result) = traced_val {
                         self.record_op(crate::work::WorkOp::Other {
@@ -781,6 +804,105 @@ impl Evaluator {
                     })?;
                 } else {
                     self.record_opaque(name, Vec::new())?;
+                }
+            }
+            return Ok(out);
+        }
+        if name == "corners" && args.len() == 1 {
+            let arg = self.eval_expr(&args[0])?;
+            let arg_node = self.last_node;
+            let val = self.into_value(arg)?;
+            let (feasible, excluded) =
+                crate::data::corners_with_excluded(crate::classroom::list(&val)?)?;
+            let list_val = self.guard(corners_list(&feasible))?;
+            if self.trace.is_some() {
+                self.record_op(crate::work::WorkOp::Other {
+                    label: "corners".into(),
+                    inputs: arg_node.into_iter().collect(),
+                    result: list_val.clone(),
+                })?;
+            }
+            if excluded.is_empty() {
+                return Ok(EnvVal::Val(list_val));
+            }
+            return Ok(EnvVal::Corners { feasible, excluded });
+        }
+        if matches!(name, "greatest" | "least") && !args.is_empty() {
+            let first = self.eval_expr(&args[0])?;
+            let first_node = self.last_node;
+            if let EnvVal::Corners { feasible, excluded } = first {
+                let mut rest = Vec::with_capacity(args.len().saturating_sub(1));
+                let mut arg_nodes = if self.trace.is_some() {
+                    let mut v = Vec::with_capacity(args.len());
+                    v.push(first_node);
+                    v
+                } else {
+                    Vec::new()
+                };
+                let mut room = MAX_ENTRIES;
+                for arg in &args[1..] {
+                    let ev = self.eval_expr(arg)?;
+                    if self.trace.is_some() {
+                        arg_nodes.push(self.last_node);
+                    }
+                    let value = self.into_value(ev)?;
+                    charge(&value, &mut room, 0)?;
+                    rest.push(value);
+                }
+                let out = self.guard(crate::data::pick_corners(name, &feasible, &excluded, &rest)?)?;
+                if self.trace.is_some() {
+                    self.record_op(crate::work::WorkOp::Other {
+                        label: name.into(),
+                        inputs: arg_nodes.into_iter().flatten().collect(),
+                        result: out.clone(),
+                    })?;
+                }
+                return Ok(EnvVal::Val(out));
+            }
+            let mut vals = Vec::with_capacity(args.len());
+            let mut arg_nodes = if self.trace.is_some() {
+                let mut v = Vec::with_capacity(args.len());
+                v.push(first_node);
+                v
+            } else {
+                Vec::new()
+            };
+            let mut room = MAX_ENTRIES;
+            let first_val = match first {
+                EnvVal::Json(JsonValue::Object(map), source) => {
+                    source.record(&mut self.figure_reads);
+                    if map.len() > 1024 {
+                        return Err(DslError::Runtime("Record has too many fields.".into()));
+                    }
+                    Value::Record(
+                        map.iter()
+                            .map(|(k, v)| Ok((k.clone(), json_to_value(v)?)))
+                            .collect::<Result<_, DslError>>()?,
+                    )
+                }
+                v => self.into_value(v)?,
+            };
+            charge(&first_val, &mut room, 0)?;
+            vals.push(first_val);
+            for arg in &args[1..] {
+                let ev = self.eval_expr(arg)?;
+                if self.trace.is_some() {
+                    arg_nodes.push(self.last_node);
+                }
+                let value = self.into_value(ev)?;
+                charge(&value, &mut room, 0)?;
+                vals.push(value);
+            }
+            let out = self.apply(name, vals)?;
+            if self.trace.is_some() {
+                if let EnvVal::Val(ref val) = out {
+                    self.record_op(crate::work::WorkOp::Other {
+                        label: name.into(),
+                        inputs: arg_nodes.into_iter().flatten().collect(),
+                        result: val.clone(),
+                    })?;
+                } else {
+                    self.record_opaque(name, arg_nodes.into_iter().flatten().collect())?;
                 }
             }
             return Ok(out);
@@ -946,6 +1068,7 @@ impl Evaluator {
         let things: Vec<EnvVal> = match seq {
             EnvVal::Json(JsonValue::Array(a), source) => source.items(a),
             EnvVal::Val(Value::List(v) | Value::Tuple(v) | Value::Set(v)) => v.into_iter().map(EnvVal::Val).collect(),
+            EnvVal::Corners { feasible, .. } => feasible.into_iter().map(|p| EnvVal::Val(Value::Point(p))).collect(),
             other => {
                 let value = self.into_value(other)?;
                 return Err(DslError::Runtime(format!("{name} goes through a list, not {}", value.type_name())));
@@ -1015,7 +1138,7 @@ impl Evaluator {
         if !out.is_empty() && out.iter().all(|v| matches!(v, EnvVal::Json(JsonValue::Object(_), _))) {
             let (rows, sources) = out.into_iter().map(|v| match v {
                 EnvVal::Json(j, source) => (j, source),
-                EnvVal::Val(_) => unreachable!(),
+                EnvVal::Val(_) | EnvVal::Corners { .. } => unreachable!(),
             }).unzip();
             return Ok(EnvVal::Json(JsonValue::Array(rows), Source::Rows(sources)));
         }

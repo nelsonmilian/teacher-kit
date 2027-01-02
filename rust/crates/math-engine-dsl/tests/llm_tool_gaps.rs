@@ -33,13 +33,18 @@ fn derivative_domains_survive_substitution_and_solving() {
     assert_eq!(shown(r#"ln(P("x")).derivative().at(2)"#), "1/2");
     assert_eq!(shown(r#"limit(ln(P("x")).derivative(), 2)"#), "1/2");
     assert_eq!(shown(r#"limit(ln(P("x")).derivative(), 0, "right")"#), "∞");
+    // Formal derivative equality is preserved even though point/integral paths check ln's domain.
+    assert_eq!(shown(r#"ln(P("x")).derivative().eq(1 / P("x"))"#), "true");
+    let ln_deriv = run(r#"ln(P("x")).derivative()"#, None, None).unwrap();
     assert!(
-        !matches!(
-            run(r#"ln(P("x")).derivative().eq(1 / P("x"))"#, None, None),
-            Ok(v) if v.value == math_engine_core::Value::Bool(true)
-        ),
-        "ln(x)' must not equal 1/x because their domains differ"
+        ln_deriv.value.matches_answer(r"\frac{1}{x}", None, None).unwrap(),
+        "formal derivative ln(x)' should match answer \\frac{{1}}{{x}}"
     );
+    assert_eq!(shown(r#"ln(P("x")).derivative().at(P("x + 1")).at(1)"#), "1/2");
+    assert!(run(r#"ln(P("x")).derivative().at(P("x + 1")).at(-2)"#, None, None).is_err());
+    assert!(run(r#"ln(P("x")).derivative().at(record("x", -1))"#, None, None).is_err());
+    assert_eq!(shown(r#"integral(ln(P("x")).derivative(), 1, 2)"#), "ln(2)");
+    assert!(run(r#"integral((ln(P("x")) + P("x")).derivative(), 1, 2)"#, None, None).is_ok());
 
     for bad in [
         r#"ln(P("x")).derivative().at(-1)"#,
@@ -47,6 +52,9 @@ fn derivative_domains_survive_substitution_and_solving() {
         r#"ln(P("x")).derivative().derivative().at(-1)"#,
         r#"log(P("x"), 3).derivative().at(-1)"#,
         r#"integral(ln(P("x")).derivative(), -2, -1)"#,
+        r#"integral((ln(P("x")) + P("x")).derivative(), -2, -1)"#,
+        r#"integral(ln(P("x")^2 - 1).derivative(), -2, 2)"#,
+        r#"integral(ln(P("x")).derivative().derivative(), -2, "-inf")"#,
         r#"ln(P("x") / P("x + 1")).derivative().at(-1/2)"#,
         r#"limit(ln(P("x")).derivative(), -1)"#,
         r#"limit(ln(P("x")).derivative(), 0, "left")"#,
@@ -56,19 +64,108 @@ fn derivative_domains_survive_substitution_and_solving() {
 }
 
 #[test]
-fn corners_refuses_strict_boundaries_that_exclude_vertices() {
+fn abs_derivatives_handle_smooth_zeros_and_refuse_corners() {
+    assert_eq!(shown(r#"abs(P("x")^2).derivative()"#), "2x");
+    assert_eq!(shown(r#"abs(P("x")^2).derivative().at(0)"#), "0");
+    assert_eq!(shown(r#"derivative(abs(P("x")^2), 0)"#), "0");
+    assert_eq!(shown(r#"abs(-P("x")^2).derivative().at(0)"#), "0");
+    assert_eq!(shown(r#"abs((P("x") - 2)^2).derivative().at(2)"#), "0");
+    assert_eq!(shown(r#"abs(P("x")^3).derivative().at(0)"#), "0");
+    assert_eq!(shown(r#"derivative(abs(P("x")^3), 0)"#), "0");
+    assert_eq!(shown(r#"abs(P("x")^3).derivative().at(record("x", 0))"#), "0");
+    assert_eq!(shown(r#"abs(P("x")^3).derivative().at(-2)"#), "-12");
+    assert_eq!(shown(r#"abs(P("x")^3).derivative().at(2)"#), "12");
+    assert_eq!(shown(r#"abs(P("x")^2 * (P("x") - 1)).derivative().at(0)"#), "0");
+
+    for bad in [
+        r#"abs(P("x")).derivative().at(0)"#,
+        r#"derivative(abs(P("x")), 0)"#,
+        r#"abs(P("2x - 4")).derivative().at(2)"#,
+        r#"abs(P("x")^2 * (P("x") - 1)).derivative().at(1)"#,
+    ] {
+        assert!(run(bad, None, None).is_err(), "expected refusal for {bad}");
+    }
+}
+
+#[test]
+fn corners_returns_feasible_vertices_and_checks_attainment() {
+    // Valid partial-exclusion case: x >= 0, y >= 0, x + y <= 4, x < 4 excludes only (4, 0).
+    assert_eq!(
+        shown(r#"corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<=",4],[1,0,"<",4]])"#),
+        "(0, 0), (0, 4)"
+    );
+    assert_eq!(
+        shown(r#"len(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<=",4],[1,0,"<",4]]))"#),
+        "2"
+    );
+    assert_eq!(
+        shown(r#"greatest(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<=",4],[1,0,"<",4]]), [0, 1])"#),
+        "(0, 4)"
+    );
+    assert_eq!(
+        shown("let cs = corners([[1,0,\">=\",0],[0,1,\">=\",0],[1,1,\"<=\",4],[1,0,\"<\",4]])\ngreatest(cs, [0, 1])"),
+        "(0, 4)"
+    );
+    assert_eq!(
+        shown(r#"least(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<=",4],[1,0,"<",4]]), [1, 1])"#),
+        "(0, 0)"
+    );
+    refused(
+        r#"greatest(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<=",4],[1,0,"<",4]]), [1, 0])"#,
+        &["no attained maximum", "(4, 0)"],
+    );
+    refused(
+        r#"greatest(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<=",4],[1,0,"<",4]]), [2, 1])"#,
+        &["no attained maximum", "(4, 0)"],
+    );
+    refused(
+        r#"least(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<=",4],[1,0,"<",4]]), [-1, 0])"#,
+        &["no attained minimum", "(4, 0)"],
+    );
+
+    // Half-open triangle: x >= 0, y >= 0, x + y < 4 keeps (0, 0) as feasible.
+    assert_eq!(
+        shown(r#"corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<",4]])"#),
+        "(0, 0)"
+    );
+    assert_eq!(
+        shown(r#"least(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<",4]]), [1, 2])"#),
+        "(0, 0)"
+    );
+    assert_eq!(
+        shown(r#"greatest(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<",4]]), [-1, -1])"#),
+        "(0, 0)"
+    );
+    refused(
+        r#"greatest(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<",4]]), [1, 2])"#,
+        &["no attained maximum"],
+    );
+
+    // Open-region no-max cases: x > 0, y > 0, x + y < 4.
+    refused(
+        r#"greatest(corners([[1,1,"<",4],[1,0,">",0],[0,1,">",0]]), [1, 2])"#,
+        &["excluded by strict"],
+    );
+    refused(
+        r#"greatest(corners([[1,1,"<",4],[1,0,">",0],[0,1,">",0]]), [-1, -1])"#,
+        &["excluded by strict"],
+    );
+    refused(
+        r#"least(corners([[1,1,"<",4],[1,0,">",0],[0,1,">",0]]), [1, 2])"#,
+        &["excluded by strict"],
+    );
+
+    // Contradictory and infeasible regions.
     refused(
         r#"corners([[1,0,"<",0],[1,0,">=",0],[0,1,">=",0]])"#,
-        &["closed boundaries"],
+        &["excluded by strict"],
     );
     refused(
-        r#"greatest(corners([[1,1,"<",4],[1,0,">",0],[0,1,">",0]]), [1,2])"#,
-        &["closed boundaries"],
+        r#"corners([[1,0,">=",0],[0,1,">=",0],[1,0,"<=",-1]])"#,
+        &["no feasible corners"],
     );
-    refused(
-        r#"greatest(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<",4]]), [1,2])"#,
-        &["closed boundaries"],
-    );
+
+    // Non-binding strict bound keeps all 3 corners.
     assert_eq!(
         shown(r#"len(corners([[1,0,">=",0],[0,1,">=",0],[1,1,"<=",4],[1,0,"<",10]]))"#),
         "3"
@@ -76,18 +173,11 @@ fn corners_refuses_strict_boundaries_that_exclude_vertices() {
 }
 
 #[test]
-fn inline_double_slash_suggests_floor_division() {
-    for src in [
-        "7 // 2",
-        "let n = 7\nn // 2",
-        "let a = 7\nlet b = 2\na // b",
-        "(factorial(6) // factorial(2))",
-        "(factorial(6) // factorial(2)) * (1 == 1 ? 1 : 0)",
-    ] {
-        refused(src, &["floor("]);
-    }
+fn authored_checks_keep_double_slash_comments() {
     assert_eq!(shown("// comment\n7 / 2"), "7/2");
     assert_eq!(shown("3 + 4 // seven"), "7");
+    assert_eq!(shown("3 + 4 // 2 apples"), "7");
+    assert_eq!(shown("3 + 4 // (note)"), "7");
     assert_eq!(shown("let x = 3 // total apples\nx + 1"), "4");
 }
 

@@ -709,8 +709,14 @@ impl Bounds {
         let Value::Function(t) = f else {
             return Ok(false);
         };
+        for g in &t.positive {
+            if !self.valid(g, false)? || !self.nonnegative(g, false)? {
+                return Ok(false);
+            }
+        }
         let a = &t.args[0];
         match t.op.as_str() {
+            "identity" => self.valid(a, improper),
             "neg" | "exp" | "sin" | "cos" | "abs" | "atan" => self.valid(a, false),
             "+" | "-" | "*" => Ok(self.valid(a, false)? && self.valid(&t.args[1], false)?),
             "ln" => Ok(self.valid(a, false)? && self.nonnegative(a, improper)?),

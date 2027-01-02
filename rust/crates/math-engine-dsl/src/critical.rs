@@ -1682,6 +1682,16 @@ fn alg_signs_on(u: &Value, var: char, a: &Q, b: &Q) -> Result<Option<Vec<Orderin
     Ok(None)
 }
 
+pub(crate) fn positive_guard_on(g: &Value, var: char, a: &Q, b: &Q) -> Result<Option<bool>> {
+    if let Some(s) = alg_signs_on(g, var, a, b)? {
+        return Ok(Some(!s.is_empty() && s.iter().all(|o| o.is_gt())));
+    }
+    if positive_on(g, var, a, b, 0)? {
+        return Ok(Some(true));
+    }
+    Ok(None)
+}
+
 fn positive_on(u: &Value, var: char, a: &Q, b: &Q, depth: usize) -> Result<bool> {
     if depth > MAX_DEPTH {
         return Ok(false);

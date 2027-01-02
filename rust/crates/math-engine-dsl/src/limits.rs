@@ -346,7 +346,7 @@ pub fn limit_in(args: &[Value]) -> Result<Value> {
     let bottom = fraction.bottom.exact_div(&common)?;
     use math_engine_core::{Fraction, Sparse};
     let whole = |top: Sparse, bottom: Sparse, excluded: Vec<Sparse>| -> Result<Value> {
-        let out = Fraction { top, bottom, excluded }
+        let out = Fraction { top, bottom, excluded, degenerate: Vec::new() }
             .combine("*", Fraction::polynomial(Sparse::constant(Q::one())))?;
         Ok(out.into_value()?)
     };

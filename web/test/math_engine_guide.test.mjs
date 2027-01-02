@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadMathEngineWasm, tried } from "../../src/math_engine.mjs";
+import { loadMathEngineWasm, tried, tryExpr } from "../../src/math_engine.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const guide = readFileSync(join(root, "reference", "math-engine.md"), "utf8");
@@ -180,6 +180,11 @@ test("try surfaces hidden exclusions, derivative domain guards, and nested lists
   assert.match(param, /a ≠ 0/);
   assert.match(param, /every real x/);
 
+  const denomParam = tried(kit.evalDsl('Equation(P("x")/P("a"),0).solvedFor("x")'));
+  assert.match(denomParam, /x = 0/);
+  assert.match(denomParam, /a ≠ 0/);
+  assert.doesNotMatch(denomParam, /every real x/);
+
   const lnDeriv = tried(kit.evalDsl('ln(P("x")).derivative()'));
   assert.match(lnDeriv, /\\frac\{1\}\{x\}/);
   assert.match(lnDeriv, /x > 0/);
@@ -187,4 +192,48 @@ test("try surfaces hidden exclusions, derivative domain guards, and nested lists
   assert.equal(tried(kit.evalDsl("[[1, 2], [3, 4]]")), "list: [[1, 2], [3, 4]]");
   assert.equal(tried(kit.evalDsl("[[], [10], []]")), "list: [[], [10], []]");
   assert.equal(tried(kit.evalDsl("[1, 2, 3, 4]")), "list: 1, 2, 3, 4");
+});
+
+test("try refuses // with floor(7/2) while authored checks keep // comments and confirm ln derivative", () => {
+  const r1 = tryExpr(kit, "7 // 2");
+  assert.equal(r1.ok, false);
+  assert.match(r1.error, /floor\(7\/2\)/);
+
+  const r2 = tryExpr(kit, "let n = 7\nn // 2");
+  assert.equal(r2.ok, false);
+  assert.match(r2.error, /floor\(n\/2\)/);
+  assert.match(r2.error, /floor\(7\/2\)/);
+
+  assert.equal(tried(tryExpr(kit, "# 7 // 2\n7 / 2")), "rational: 7/2   (LaTeX: \\frac{7}{2})");
+  assert.equal(tried(tryExpr(kit, '"a // b"')), "text: a // b");
+
+  let cliErr = null;
+  try {
+    execFileSync("node", [join(root, "src", "math_engine.mjs"), "try", "7 // 2"], { encoding: "utf8" });
+  } catch (err) {
+    cliErr = err;
+  }
+  assert.ok(cliErr, "node src/math_engine.mjs try '7 // 2' must exit non-zero");
+  assert.equal(cliErr.status, 1);
+  assert.match(cliErr.stdout, /^refused:.*floor\(7\/2\)/);
+
+  for (const src of ["3 + 4 // 2 apples", "3 + 4 // (note)"]) {
+    const out = kit.evalDsl(src);
+    assert.equal(out.ok, true, src);
+    assert.equal(out.formatted, "7", src);
+  }
+
+  const packReport = kit.checkPackJson(JSON.stringify({
+    checker: "dsl",
+    langs: ["en"],
+    default_lang: "en",
+    problem: [{
+      id: "ln-deriv",
+      text: { en: "Differentiate \\(\\ln(x)\\)." },
+      answer: { en: "\\frac{1}{x}" },
+      show_as: "math",
+      check: 'ln(P("x")).derivative()',
+    }],
+  }));
+  assert.equal(packReport.ok, true, JSON.stringify(packReport));
 });

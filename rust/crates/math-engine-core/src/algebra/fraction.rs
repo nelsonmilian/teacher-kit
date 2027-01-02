@@ -4,11 +4,19 @@ use super::{bad, limit, BTreeMap, BTreeSet, BigInt, Integer, One, Result, Sparse
 use crate::{MathError, Quotient};
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, Serialize, Deserialize)]
 pub struct Fraction {
     pub top: Sparse,
     pub bottom: Sparse,
     pub excluded: Vec<Sparse>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub degenerate: Vec<Sparse>,
+}
+
+impl PartialEq for Fraction {
+    fn eq(&self, other: &Self) -> bool {
+        self.top == other.top && self.bottom == other.bottom && self.excluded == other.excluded
+    }
 }
 
 fn one() -> Sparse {
@@ -40,6 +48,7 @@ impl Fraction {
             top: p,
             bottom: one(),
             excluded: vec![],
+            degenerate: vec![],
         }
     }
     pub fn from_value(v: &Value) -> Result<Self> {
@@ -82,6 +91,7 @@ impl Fraction {
             top: a.scale(&k)?,
             bottom: b.scale(&k)?,
             excluded: restrictions(excluded)?,
+            degenerate: vec![],
         };
         if item.bits() > crate::MAX_BITS {
             return Err(limit());
@@ -134,11 +144,13 @@ impl Fraction {
             top: a,
             bottom: b,
             mut excluded,
+            ..
         } = self;
         let Self {
             top: c,
             bottom: d,
             excluded: other,
+            ..
         } = rhs;
         excluded.extend(other);
         let (num, den) = match op {
@@ -166,6 +178,7 @@ impl Fraction {
             top: a,
             bottom: b,
             mut excluded,
+            ..
         } = self;
         if n <= 0 {
             excluded.push(a.clone())
@@ -223,7 +236,11 @@ impl Fraction {
             }
             keep.push(out)
         }
-        Self::reduced(a, b, keep)
+        let mut out = Self::reduced(a, b.clone(), keep)?;
+        if self.excluded.is_empty() && b.degree() > 0 && out.bottom.degree() == 0 {
+            out.degenerate = restrictions([b])?;
+        }
+        Ok(out)
     }
     pub fn format(&self) -> String {
         let a = self.top.format(true);

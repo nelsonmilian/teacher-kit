@@ -209,6 +209,102 @@ fn attach_positive(value: Value, guards: Vec<Value>) -> Result<Value> {
     }
 }
 
+/// Exact global sign of an expression on its real domain: `Some(1)` if proved >= 0 everywhere,
+/// `Some(-1)` if proved <= 0 everywhere, else `None`.
+fn global_sign(u: &Value) -> Option<i8> {
+    use num_integer::Integer;
+    use std::cmp::Ordering;
+    match u {
+        Value::Rational(q) => Some(if q.is_negative() { -1 } else { 1 }),
+        Value::Poly(p) => {
+            let s = math_engine_core::roots::signs(p, None, false, None, false).ok()?;
+            if s.is_empty() {
+                None
+            } else if !s.contains(&Ordering::Less) {
+                Some(1)
+            } else if !s.contains(&Ordering::Greater) {
+                Some(-1)
+            } else {
+                None
+            }
+        }
+        Value::Multi(m) => {
+            let vars = m.variables();
+            if vars.len() != 1 {
+                return None;
+            }
+            let p = m.univariate(*vars.first()?).ok()?;
+            let s = math_engine_core::roots::signs(&p, None, false, None, false).ok()?;
+            if s.is_empty() {
+                None
+            } else if !s.contains(&Ordering::Less) {
+                Some(1)
+            } else if !s.contains(&Ordering::Greater) {
+                Some(-1)
+            } else {
+                None
+            }
+        }
+        Value::Function(g) => match (g.op.as_str(), g.args.as_slice()) {
+            ("identity", [a]) => global_sign(a),
+            ("neg", [a]) => global_sign(a).map(|s| -s),
+            ("abs" | "exp" | "sqrt", [_]) => Some(1),
+            ("^", [_, Value::Rational(q)])
+                if q.is_integer() && !q.is_negative() && !q.is_zero() && q.numer().is_even() =>
+            {
+                Some(1)
+            }
+            ("+", [a, b]) => match (global_sign(a), global_sign(b)) {
+                (Some(1), Some(1)) => Some(1),
+                (Some(-1), Some(-1)) => Some(-1),
+                _ => None,
+            },
+            ("*", [a, b]) => match (global_sign(a), global_sign(b)) {
+                (Some(s1), Some(s2)) => Some(s1 * s2),
+                _ => None,
+            },
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn abs_deriv_parts(f: &Function) -> Option<(&Value, &Value)> {
+    if f.op != "*" || f.args.len() != 2 {
+        return None;
+    }
+    for (i, j) in [(0, 1), (1, 0)] {
+        let Value::Function(q) = &f.args[j] else {
+            continue;
+        };
+        if q.op == "/" && q.args.len() == 2 && q.positive.is_empty() {
+            if let Value::Function(a) = &q.args[1] {
+                if a.op == "abs"
+                    && a.args.len() == 1
+                    && a.positive.is_empty()
+                    && a.args[0] == q.args[0]
+                {
+                    return Some((&f.args[i], &q.args[0]));
+                }
+            }
+        }
+    }
+    None
+}
+
+fn collect_positive_guards(v: &Value, out: &mut Vec<Value>) {
+    if let Value::Function(f) = v {
+        for g in &f.positive {
+            if !out.contains(g) {
+                out.push(g.clone());
+            }
+        }
+        for a in &f.args {
+            collect_positive_guards(a, out);
+        }
+    }
+}
+
 /// Take a partial throughout the tree, preserving positivity guards from differentiated logarithms.
 pub fn slope(x: &Value, var: char) -> Result<Value> {
     slope_inner(x, var, true)
@@ -312,7 +408,24 @@ fn slope_inner(x: &Value, var: char, keep_positive: bool) -> Result<Value> {
             "sec" => binary("*", x.clone(), unary("tan", u)?)?,
             "csc" => neg(binary("*", x.clone(), unary("cot", u)?)?)?,
             "ln" => binary("/", number(1), u)?,
-            "abs" => binary("/", u, x.clone())?,
+            "abs" => match global_sign(&u) {
+                Some(1) => {
+                    return if keep_positive {
+                        attach_positive(du, guards)
+                    } else {
+                        Ok(du)
+                    };
+                }
+                Some(-1) => {
+                    let out = neg(du)?;
+                    return if keep_positive {
+                        attach_positive(out, guards)
+                    } else {
+                        Ok(out)
+                    };
+                }
+                _ => binary("/", u, x.clone())?,
+            },
             "asin" | "acos" | "atan" => {
                 let square = binary("^", u, number(2))?;
                 let den = if s == "atan" {
@@ -471,6 +584,18 @@ fn replace(v: &Value, values: &Value) -> Result<Value> {
             if f.op == "identity" && f.args.len() == 1 {
                 return attach_positive(replace(&f.args[0], values)?, new_guards);
             }
+            if let Some((du_expr, u_expr)) = abs_deriv_parts(f) {
+                let u_val = replace(u_expr, values)?;
+                let du_val = replace(du_expr, values)?;
+                if u_val.is_real_number() && approx::compare(&u_val, &number(0))?.is_eq() {
+                    if du_val.is_real_number() && approx::compare(&du_val, &number(0))?.is_eq() {
+                        return attach_positive(number(0), new_guards);
+                    }
+                    return Err(DslError::Math(math_engine_core::MathError::DomainError(
+                        "There is no derivative at this point: |...| has a corner where its argument is zero with nonzero slope.".into(),
+                    )));
+                }
+            }
             let a = replace(&f.args[0], values)?;
             let res = if let Some(b) = f.args.get(1) {
                 let b = replace(b, values)?;
@@ -509,26 +634,44 @@ pub fn at(f: &Value, x: &Value) -> Result<Value> {
             Ok(out)
         }
         Value::Function(f) => {
+            let mut new_guards = Vec::with_capacity(f.positive.len());
             for g in &f.positive {
                 let gv = at(g, x)?;
-                check_positive_value(&gv)?;
+                if crate::formulas::variables(&gv)?.is_empty() {
+                    check_positive_value(&gv)?;
+                } else {
+                    new_guards.push(gv);
+                }
             }
             if f.op == "identity" && f.args.len() == 1 {
-                return at(&f.args[0], x);
+                return attach_positive(at(&f.args[0], x)?, new_guards);
+            }
+            if let Some((du_expr, u_expr)) = abs_deriv_parts(f) {
+                let u_val = at(u_expr, x)?;
+                let du_val = at(du_expr, x)?;
+                if u_val.is_real_number() && approx::compare(&u_val, &number(0))?.is_eq() {
+                    if du_val.is_real_number() && approx::compare(&du_val, &number(0))?.is_eq() {
+                        return attach_positive(number(0), new_guards);
+                    }
+                    return Err(DslError::Math(math_engine_core::MathError::DomainError(
+                        "There is no derivative at this point: |...| has a corner where its argument is zero with nonzero slope.".into(),
+                    )));
+                }
             }
             let u = at(&f.args[0], x)?;
-            if let Some(b) = f.args.get(1) {
+            let res = if let Some(b) = f.args.get(1) {
                 let z = at(b, x)?;
                 in_domain(&f.op, &u, Some(&z))?;
                 if f.op == "log" {
-                    crate::formulas::log(u, z)
+                    crate::formulas::log(u, z)?
                 } else {
-                    eval_binary(op(&f.op)?, u, z)
+                    eval_binary(op(&f.op)?, u, z)?
                 }
             } else {
                 in_domain(&f.op, &u, None)?;
-                unary(&f.op, u)
-            }
+                unary(&f.op, u)?
+            };
+            attach_positive(res, new_guards)
         }
         x if x.is_real_number() => Ok(x.clone()),
         _ => Err(bad("Expected a function.")),
@@ -708,6 +851,7 @@ pub fn sigma(f: &Value, letter: &Value, start: &Value, end: &Value) -> Result<Va
                 top: math_engine_core::Sparse::constant(Q::one()),
                 bottom: term.bottom.clone(),
                 excluded: term.excluded.clone(),
+                degenerate: Vec::new(),
             };
             return Ok(math_engine_core::Fraction::from_value(&tops)?.combine("*", over)?.into_value()?);
         }
@@ -772,11 +916,51 @@ pub fn roots_as_sizes(f: &Value) -> Value {
 }
 
 pub fn integral(f: &Value, l: &Value, r: &Value) -> Result<Value> {
-    variable(f)?;
-    if let Value::Function(t) = f {
-        for g in &t.positive {
-            check_positive_value(&at(g, l)?)?;
-            check_positive_value(&at(g, r)?)?;
+    let var = variable(f)?;
+    let mut guards = Vec::new();
+    collect_positive_guards(f, &mut guards);
+    if !guards.is_empty() {
+        let l_finite = infinity(l).is_none();
+        let r_finite = infinity(r).is_none();
+        for g in &guards {
+            if l_finite {
+                check_positive_value(&at(g, l)?)?;
+            }
+            if r_finite {
+                check_positive_value(&at(g, r)?)?;
+            }
+        }
+        if l_finite && r_finite && approx::compare(l, r)?.is_ne() {
+            if let Some(v) = var {
+                let (lo, hi) = if approx::compare(l, r)?.is_lt() {
+                    (l, r)
+                } else {
+                    (r, l)
+                };
+                let a = match lo {
+                    Value::Rational(q) => q.clone(),
+                    _ => approx::bounds(lo, 32)
+                        .ok_or_else(|| bad("Could not bound interval endpoint."))?
+                        .0,
+                };
+                let b = match hi {
+                    Value::Rational(q) => q.clone(),
+                    _ => approx::bounds(hi, 32)
+                        .ok_or_else(|| bad("Could not bound interval endpoint."))?
+                        .1,
+                };
+                for g in &guards {
+                    let ok = match crate::critical::positive_guard_on(g, v, &a, &b)? {
+                        Some(yes) => yes,
+                        None => crate::quadrature::regular(&unary("ln", g.clone())?, lo, hi),
+                    };
+                    if !ok {
+                        return Err(DslError::Math(math_engine_core::MathError::DomainError(
+                            "There is no real value on this interval: this derivative requires a positive logarithm argument.".into(),
+                        )));
+                    }
+                }
+            }
         }
     }
     let f = &roots_as_sizes(f);

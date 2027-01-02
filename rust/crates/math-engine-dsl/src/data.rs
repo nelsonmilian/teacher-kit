@@ -299,7 +299,7 @@ pub fn relation(raw: &Value, method: &str, args: &[Value]) -> Result<Value> {
     })
 }
 
-pub fn corners(rows: &[Value]) -> Result<Value> {
+pub fn corners_with_excluded(rows: &[Value]) -> Result<(Vec<Point>, Vec<Point>)> {
     if !(2..=64).contains(&rows.len()) {
         return Err(error("Use 2 to 64 linear constraints."));
     }
@@ -320,9 +320,8 @@ pub fn corners(rows: &[Value]) -> Result<Value> {
             Ok((rational(a)?, rational(b)?, cmp, strict, rational(c)?))
         })
         .collect::<Result<Vec<_>>>()?;
-    let has_strict = lines.iter().any(|l| l.3);
-    let mut excluded_vertex = false;
-    let mut points = std::collections::BTreeSet::new();
+    let mut feasible = std::collections::BTreeSet::new();
+    let mut excluded = std::collections::BTreeSet::new();
     for (i, (a, b, _, _, c)) in lines.iter().enumerate() {
         for (d, e, _, _, f) in &lines[i + 1..] {
             // Two boundaries meet where their 2x2 system has one solution: its determinant and its solution are
@@ -347,24 +346,105 @@ pub fn corners(rows: &[Value]) -> Result<Value> {
                     }
                 });
                 if strictly_feasible {
-                    points.insert((x, y));
+                    feasible.insert((x, y));
                 } else {
-                    excluded_vertex = true;
+                    excluded.insert((x, y));
                 }
             }
         }
     }
-    if has_strict && (excluded_vertex || points.is_empty()) {
+    if feasible.is_empty() {
+        if !excluded.is_empty() {
+            return Err(error(
+                "All closure corners are excluded by strict inequalities (< or >), so no corner is feasible and no maximum or minimum is attained.",
+            ));
+        }
         return Err(error(
-            "corners requires closed boundaries (<=, >=, =) at every vertex: a strict inequality (< or >) excludes boundary points or makes the region infeasible, so its vertices cannot witness an attained extremum.",
+            "These constraints have no feasible corners (the region is infeasible or has no vertices).",
         ));
     }
-    Ok(Value::List(
-        points
-            .into_iter()
-            .map(|(x, y)| Value::Point(Point::new(x, y)))
-            .collect(),
+    Ok((
+        feasible.into_iter().map(|(x, y)| Point::new(x, y)).collect(),
+        excluded.into_iter().map(|(x, y)| Point::new(x, y)).collect(),
     ))
+}
+
+pub fn corners(rows: &[Value]) -> Result<Value> {
+    let (feasible, _) = corners_with_excluded(rows)?;
+    Ok(Value::List(feasible.into_iter().map(Value::Point).collect()))
+}
+
+pub fn pick_corners(name: &str, feasible: &[Point], excluded: &[Point], rest: &[Value]) -> Result<Value> {
+    let Some(weights_val) = rest.first() else {
+        return Err(error("Expected numeric values."));
+    };
+    let [a, b] = list(weights_val)? else {
+        return Err(error("Give the two objective weights."));
+    };
+    let (a, b) = (rational(a)?, rational(b)?);
+    let tie = rest.get(1);
+    let is_max = name == "greatest";
+    let offered: Vec<(Value, Value, bool)> = feasible
+        .iter()
+        .map(|p| {
+            (
+                Value::Point(p.clone()),
+                V(a.clone() * p.x.clone() + b.clone() * p.y.clone()),
+                true,
+            )
+        })
+        .collect();
+    let compare = |x: &(Value, Value, bool), y: &(Value, Value, bool)| math_engine_core::approx::compare(&x.1, &y.1);
+    let Some(at) = crate::eval::extreme_at(&offered, is_max, compare)? else {
+        return Err(error("An empty list has no extrema."));
+    };
+    let (best_feas_pt, best_feas_score) = (&offered[at].0, &offered[at].1);
+    if !excluded.is_empty() {
+        let mut best_excl: Option<(Point, Value)> = None;
+        for q in excluded {
+            let score = V(a.clone() * q.x.clone() + b.clone() * q.y.clone());
+            let take = match &best_excl {
+                None => true,
+                Some((_, cur)) => {
+                    let ord = math_engine_core::approx::compare(&score, cur)?;
+                    if is_max { ord.is_gt() } else { ord.is_lt() }
+                }
+            };
+            if take {
+                best_excl = Some((q.clone(), score));
+            }
+        }
+        if let Some((best_excl_pt, best_excl_score)) = best_excl {
+            let ord = math_engine_core::approx::compare(&best_excl_score, best_feas_score)?;
+            if (is_max && ord.is_gt()) || (!is_max && ord.is_lt()) {
+                let kind = if is_max { "maximum" } else { "minimum" };
+                return Err(error(&format!(
+                    "{name} has no attained {kind}: the objective reaches {best_excl_score} at excluded boundary vertex {best_excl_pt}, which violates a strict inequality (< or >)."
+                )));
+            }
+            if ord.is_eq() {
+                return tie.cloned().ok_or_else(|| {
+                    error(&format!(
+                        "{name} found a tie: {best_feas_pt} and the boundary toward excluded vertex {best_excl_pt} both come to {best_feas_score}, so neither is the unique {name}. Say what a tie gives: {name}(points, [3, 4], \"Same\")."
+                    ))
+                });
+            }
+        }
+    }
+    let mut tied = None;
+    for (i, other) in offered.iter().enumerate() {
+        if i != at && other.2 && compare(other, &offered[at])?.is_eq() {
+            tied = Some(other.0.clone());
+        }
+    }
+    if let Some(other) = tied {
+        return tie.cloned().ok_or_else(|| {
+            error(&format!(
+                "{name} found a tie: {best_feas_pt} and {other} both come to {best_feas_score}, so neither is the {name}. Say what a tie gives: {name}(points, [3, 4], \"Same\")."
+            ))
+        });
+    }
+    Ok(best_feas_pt.clone())
 }
 
 pub fn pick(name: &str, args: &[Value]) -> Result<Value> {

@@ -209,10 +209,15 @@ function valueConditions(val) {
         Array.isArray(right.value?.excluded) &&
         right.value.excluded.length > 0
       ) {
+        const deg = Array.isArray(right.value?.degenerate) ? right.value.degenerate : [];
         for (const ex of right.value.excluded) {
           const cond = formatExclusion(ex);
-          const zeroCond = cond.replace(" ≠ ", " = ");
-          push(`${cond}; when ${zeroCond}, every real ${lhsVar} satisfies the equation`);
+          if (deg.some((d) => samePolyUpToScale(d, ex))) {
+            const zeroCond = cond.replace(" ≠ ", " = ");
+            push(`${cond}; when ${zeroCond}, every real ${lhsVar} satisfies the equation`);
+          } else {
+            push(cond);
+          }
         }
         return;
       }
@@ -254,6 +259,56 @@ function formatNestedValue(val) {
   if (val.kind === "point" && val.value) return `(${val.value.x}, ${val.value.y})`;
   if (val.kind === "bool" || val.kind === "text") return String(val.value);
   return formatGuardExpr(val);
+}
+
+/**
+ * Detect `//` outside string literals and `#` line comments in interactive `try` input.
+ * Authored checks keep `//` as a comment; `try` refuses it to prevent confusion with integer division.
+ */
+export function findDoubleSlashInTry(expr) {
+  const src = String(expr ?? "");
+  let quote = null;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === "\\") {
+        i += 1;
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "#") {
+      while (i < src.length && src[i] !== "\n") i += 1;
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "/") {
+      const lineStart = src.lastIndexOf("\n", i - 1) + 1;
+      const lineEndIdx = src.indexOf("\n", i + 2);
+      const lineEnd = lineEndIdx === -1 ? src.length : lineEndIdx;
+      const before = src.slice(lineStart, i).trim();
+      const after = src.slice(i + 2, lineEnd).trim();
+      const lhsMatch = before.match(/([A-Za-z0-9_.]+)$/);
+      const rhsMatch = after.match(/^(-?[A-Za-z0-9_.]+)/);
+      const lhs = lhsMatch?.[1];
+      const rhs = rhsMatch?.[1];
+      if (lhs && rhs && !(lhs === "7" && rhs === "2")) {
+        return `syntax error: // starts a comment in checks, not integer division; use floor(${lhs}/${rhs}) (e.g. floor(7/2)) for integer division, or # for a comment`;
+      }
+      return "syntax error: // starts a comment in checks, not integer division; use floor(7/2) for integer division, or # for a comment";
+    }
+  }
+  return null;
+}
+
+export function tryExpr(kit, expr, opts = {}) {
+  const slashErr = findDoubleSlashInTry(expr);
+  if (slashErr) return { ok: false, error: slashErr };
+  return kit.evalDsl(expr, opts);
 }
 
 /**
@@ -366,7 +421,7 @@ async function runCli() {
     console.log(JSON.stringify(res, null, 2));
     process.exit(res.ok ? 0 : 1);
   } else if (cmd === "try") {
-    const res = kit.evalDsl(rest[0], rest[1] ? parseJsonPreserveUnsafeInts(rest[1]) : {});
+    const res = tryExpr(kit, rest[0], rest[1] ? parseJsonPreserveUnsafeInts(rest[1]) : {});
     console.log(tried(res));
     process.exit(res.ok ? 0 : 1);
   } else {
