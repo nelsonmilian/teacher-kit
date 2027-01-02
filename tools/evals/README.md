@@ -14,8 +14,9 @@ Dev-only scripts for measuring the math engine against datasets and model runs.
   Wilson intervals and an exact McNemar test on the paired results. `--set exact|aime|taleem`; see the top
   of the script. The model is fixed to `qwen/qwen4-35b-a3b`, pinned to OpenRouter's Prime Intellect flex
   endpoint (`provider.only = ["primeintellect/flex"]`, `allow_fallbacks = false`), with reasoning enabled by
-  default and `reasoning_details` preserved across turns. `tests/test_eval_hard_set.py` gates the set, the
-  grader and the recorded runs.
+  default and `reasoning_details` preserved across turns. `TOOL` leads with runnable model-facing
+  one-liners and states exact rationals, angle conventions, caps, `interpreted` echoes, and repair hints.
+  `tests/test_eval_hard_set.py` gates the set, the grader and the recorded runs.
 - `hard_set.py`: writes `fixtures/hard_exact.json`, 64 seeded school-computation problems, 8 in each of 8
   families (large products, fraction sums, power differences, 3x3 systems, compound interest, polynomial
   integrals, binomial differences, lcm over gcd). Python works out each answer apart from the engine.

@@ -54,21 +54,14 @@ AIME = {  # name: (repository, revision, sha256 of the parquet file); CC BY-NC-S
 
 # Every line of EXAMPLES is run through the engine by tests/test_eval_hard_set.py, so the model is taught what works.
 EXAMPLES = (
-    "123456 * 654321 - 17^9",
-    "7/1234 + 11/5678",
+    "solve(x^2 - 5x + 6 = 0)",
+    "solve([3x + y = 5, x - y = 1])",
+    "derivative(4x^4 - x, 3)",
+    "primes(2047)",
     "choose(52, 5)",
-    "gcd(84, 126, 210)",
-    "lcm(12, 18)",
-    "mod(7^100, 1000)",
-    "factorial(12)",
-    "sum(map(range(1, 101), \"n\", n^2))",
-    "len(filter(range(1, 1000), \"n\", mod(n, 7) == 3 && mod(n, 5) == 1))",
-    "solve(P(\"x^2 - 5x + 6\"))",
-    "let (x, y) = solve_linear(Matrix([[3, 1], [1, -1]]), [5, 1])\nx + y",
-    "P(\"4x^4 - x\").derivative().at(3)",
-    "P(\"3x^2 + 1\").integral(1/3, 5/2)",
+    "1 if mod(17, 2) == 1 else 0",
+    "sum(k^2 for k in range(1, 101) if mod(k, 2) == 1)",
     "round(1000 * (1 + 0.05)^10, 2)",
-    "sqrt(72) + root(54, 3)",
 )
 
 TOOL = {
@@ -76,11 +69,18 @@ TOOL = {
     "function": {
         "name": "math_engine",
         "description": (
-            "Work out one program in an exact math language. It is not Python or LaTeX. Numbers are exact integers "
-            "and fractions of any size. Write every multiplication with * and powers with ^. There are no loops or "
-            "function definitions: use range(a, b) (b excluded) with map(list, \"n\", step), filter(list, \"n\", test), "
-            "sum, len. Name values with `let name = value` lines and put the answer on the last line. A polynomial "
-            "is P(\"...\"), and calculus is a method on it. Examples:\n" + "\n---\n".join(EXAMPLES)),
+            "Examples:\n" + "\n".join(EXAMPLES) + "\n\n"
+            "Evaluate one exact math expression or short program (not full Python or LaTeX). "
+            "Accepts textbook notation (2x, x^2, x**2, 1 < x <= 4, factor(n) for prime factors or factor(poly) for polynomials), "
+            "strict DSL (P(\"...\"), keep(\"name\", val)), multiline bindings (name = expr or let name = expr, bound once; answer on the last line), "
+            "required-else conditionals (a if c else b, if c { a } else { b }, or if(c, a, b)), and single-clause bounded comprehensions "
+            "([e for k in range(a, b) if pred] or sum(...); range excludes b). "
+            "Disallowed: for/while statements, mutation (+=), def/lambda, import/class, // (use floor(a/b)), and unary log(x) (use ln(x) or log(x, 10)). "
+            "Numbers and decimals are exact rationals (no binary floats); use round(expr, digits) or keep(\"v\", round(expr, digits), \"decimal\") for decimal estimates. "
+            "Angles: plain numeric trig (sin(30)) uses degrees; symbolic trig (sin(x), sin(P(\"x\"))) and PI multiples use radians; degrees(30) and inDegrees(...) convert explicitly. "
+            "Caps: 8,192 bytes, 1,024 tokens, depth 32, 1,024 lowered AST nodes, 50,000 evaluation steps (reduce with sigma(...) or solve(...)), choose(n, k) with n <= 500, and values/powers up to 33,220 bits (10,000 digits). "
+            "Rewritten calls echo `interpreted:`, domain/branch/free-parameter notes appear in `(where ...)`, trig calls include `(angles: ...)`, and refusals include a runnable repair hint."
+        ),
         "parameters": {"type": "object", "properties": {"expr": {"type": "string"}}, "required": ["expr"]},
     },
 }

@@ -43,6 +43,29 @@ def test_every_example_the_tool_description_teaches_runs():
         assert not out.startswith(("refused:", "tool error:", "usage:")), (example, out)
 
 
+def test_tool_description_covers_model_frontend_contract():
+    assert 6 <= len(pilot_ab.EXAMPLES) <= 8
+    desc = pilot_ab.TOOL["function"]["description"]
+    assert 0 <= desc.index(pilot_ab.EXAMPLES[0]) < 120
+    assert "of any size" not in desc.lower()
+    for term in (
+        "exact rationals",
+        "round(",
+        "degrees",
+        "radians",
+        "degrees(",
+        "8,192",
+        "1,024",
+        "32",
+        "50,000",
+        "500",
+        "10,000",
+        "interpreted",
+        "repair hint",
+    ):
+        assert term in desc, f"missing {term!r} in TOOL description"
+
+
 @pytest.mark.parametrize("line, value", [
     ("42", Fraction(42)),
     ("$1,234.50.", Fraction(2469, 2)),

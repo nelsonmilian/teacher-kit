@@ -240,7 +240,7 @@ No silent unit switch:
 | Evaluation steps | 50,000 | 50,000 |
 | Chained comparison ops | 8 | 1 |
 | `choose(n, k)` bound | `n <= 500` | — |
-| Value bit size (`MAX_BITS`) | 65,536 | 65,536 |
+| Value bit size (`MAX_BITS`) | 33,220 (10,000 digits) | 33,220 (10,000 digits) |
 | `interpreted` echo length | 240 chars (truncated with `...`) | — |
 
 ### Error precedence
