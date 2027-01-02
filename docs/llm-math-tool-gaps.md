@@ -12,20 +12,15 @@ The [eval tool](../tools/evals/pilot_ab.py#L68-L99) takes one `expr`. I ran `nod
 
 | Run | Problems calling / total | Refused / calls | Deferred accepted / replayed refusals |
 |---|---:|---:|---:|
-| [Mixed pilot · DeepSeek](../tools/evals/pilot_results.json) | 10/40 | 6/13 | 4/6 |
 | [Hard pilot · Qwen](../tools/evals/pilot_results_hard.json) | 39/40 | 63/103 | 55/63 |
-| [Exact · GPT-OSS](../tools/evals/results/exact_gptoss20b_low.json) | 16/64 | 7/24 | 0/7 |
-| [Exact · Haiku](../tools/evals/results/exact_haiku55.json) | 61/64 | 2/70 | 0/2 |
 | [Exact · Qwen](../tools/evals/results/exact_qwen35b_off.json) | 59/64 | 15/277 | 0/15 |
-| [AIME · GPT-OSS](../tools/evals/results/aime_gptoss20b_low.json) | 5/60 | 7/8 | 0/7 |
-| [AIME · Haiku](../tools/evals/results/aime_haiku55.json) | 4/60 | 11/14 | 0/11 |
 | [AIME · Qwen](../tools/evals/results/aime_qwen35b_off.json) | 51/60 | 118/286 | 1/107 |
 
-Of 795 recorded calls, 229 were refused. I excluded 19 Qwen AIME inputs at the [500-character logging cap](../tools/evals/pilot_ab.py#L155-L162), including 11 refusals. Main matched the logged text (up to 300 characters) on all 776 replays. Deferred preserved all 558 successful outputs and answered 60 of 218 refusals. No models were rerun, so there is no measured accuracy gain.
+Of 666 recorded Qwen calls, 196 were refused. I excluded 19 Qwen AIME inputs at the [500-character logging cap](../tools/evals/pilot_ab.py#L155-L162), including 11 refusals. Main matched the logged text (up to 300 characters) on the remaining replays. Deferred preserved the successful outputs and answered 55 of 63 hard-pilot refusals, 0 of 15 exact refusals and 1 of 107 AIME refusals. No model was rerun, so there is no measured accuracy gain.
 
 - **Hard pilot.** Main answered 18/39 first calls and deferred answered 39/39. The 21 new results matched the keys on seven inequalities, six systems, six derivatives, one equation and one expansion. All six missed questions exhausted five calls with blank finals. Four asked for derivatives, one for a system and one for a linear equation. [The turn limits changed after the pilot.](../tools/evals/README.md#earlier-pilot-taleemsquare)
 - **Exact.** Both builds matched all 64 [independently generated answer keys](../tools/evals/hard_set.py#L3-L7) using the [reference programs](../tools/evals/fixtures/hard_exact.json). On [binomial_sum-8](../tools/evals/results/exact_qwen35b_off.json#L3058-L3071) the tool returned the correct `5574098936445717` and Qwen submitted `3203673074603600`. The wrong final answer came after a correct calculation.
-- **AIME.** Of Qwen’s 118 refusals, 78 were syntax errors, 20 failed static checks and nine hit the step limit. [GPT-OSS tried Python](../tools/evals/results/aime_gptoss20b_low.json#L2134-L2144) despite the tool description. Refusal rates alone cannot establish how many problems the solvers could finish.
+- **AIME.** Of Qwen’s 118 refusals, 78 were syntax errors, 20 failed static checks and nine hit the step limit. Refusal rates alone cannot establish how many problems the solvers could finish.
 
 ## Notation and input surface
 
@@ -39,7 +34,7 @@ Of 795 recorded calls, 229 were refused. I excluded 19 Qwen AIME inputs at the [
 
 ## Exact arithmetic and number forms
 
-**High · Rounding and usable output.** [GPT-OSS](../tools/evals/results/exact_gptoss20b_low.json#L1251-L1268) got a long exact fraction for `3759*(1+0.0322)^24`, then an unknown-function error for `float`. All eight initial compound-interest results round correctly to cents. Seven `float` retries failed and all eight finals were wrong. [Haiku’s `round(3759*(1+0.0322)^24,2)`](../tools/evals/results/exact_haiku55.json#L1413-L1421) gives `32171/4`. For cents, suggest [`keep("price",round(3759*(1+0.0322)^24,2),"money")`](../rust/crates/math-engine-dsl/src/eval.rs#L1307-L1354), which also prints `$8042.75`.
+**High · Rounding and usable output.** A live probe of `float(3759*(1+0.0322)^24)` fails with unknown function `float`; the exact result is a long fraction. `round(3759*(1+0.0322)^24,2)` returns `32171/4`, with no decimal form. A model that asks for cents gets a fraction and must format it itself. For cents, suggest [`keep("price",round(3759*(1+0.0322)^24,2),"money")`](../rust/crates/math-engine-dsl/src/eval.rs#L1307-L1354), which also prints `$8042.75`.
 
 **Medium · Written fractions and percents.** `1/3+1/4` gives `7/12`, but `Fraction(1,3)+Fraction(1,4)` requires [like denominators](../rust/crates/math-engine-core/src/writing.rs#L232-L270). A tutor must supply the common-denominator step. `1 1/3 + 1 1/4` fails on main and gives `31/12` on deferred. Both refuse [`15% * 80`](../rust/crates/math-engine-dsl/src/parser.rs#L922-L925) and `\frac{1}{2}+\frac{1}{3}`. Main reads `F("15%")*80` as `12`. Preserve the written form separately from the value when parsing pasted work.
 
@@ -97,7 +92,7 @@ In these probes `x` and `k` stand for `P("x")` and `P("k")`, bound with `let` on
 
 **Medium · Bounded counting.** With `let r = range(-100,101)`, [`sum(map(r,"x",len(filter(r,"y",12*x^2-x*y-6*y^2==0))))`](../tools/evals/results/aime_qwen35b_off.json#L249-L279) exceeds [50,000 steps](../rust/crates/math-engine-dsl/src/eval.rs#L24) even with the predicate factored. Two one-dimensional counts in the same trace give `51+67−1=117`. AIME hit the cap 15 times across six problems. Keep the cap and indicate which range to split so a model can cross-check a count.
 
-**Medium · Binomial sums.** [Haiku’s `choose(10000,502*m+r)`](../tools/evals/results/aime_haiku55.json#L1537-L1550) hit the [`n ≤ 500` cap](../rust/crates/math-engine-core/src/stats.rs#L64-L70). Even `choose(10000,2)` refuses despite a result of 49,995,000. [`choose(1,2)`](../tools/evals/results/aime_qwen35b_off.json#L1786-L1803) also refuses in the DSL. For sums that count impossible choices as zero, suggest `if k<=n {choose(n,k)} else {0}` for nonnegative integers.
+**Medium · Binomial sums.** A live probe of `choose(10000,502)` hits the [`n ≤ 500` cap](../rust/crates/math-engine-core/src/stats.rs#L64-L70). Even `choose(10000,2)` refuses despite a result of 49,995,000. [`choose(1,2)`](../tools/evals/results/aime_qwen35b_off.json#L1786-L1803) also refuses in the DSL. For sums that count impossible choices as zero, suggest `if k<=n {choose(n,k)} else {0}` for nonnegative integers.
 
 **Low · Last digits.** `mod(7^100000,10)` hits the [power size limit](../rust/crates/math-engine-core/src/rational.rs#L292-L299) despite the tool description promising [numbers of any size](../tools/evals/pilot_ab.py#L72-L77). The model has to reduce the exponent using the last-digit cycle `7,9,3,1`. The answer is 1.
 
@@ -121,8 +116,8 @@ The [worksheet audit](math-coverage-gaps.md#what-counts-as-covered) excludes ste
 
 **High · False step verdicts in the dev evaluator.** On synthetic inputs, [`step_check.mjs`](../tools/evals/step_check.mjs#L45-L49) marks `50% = 50` true and `50% = 0.5` false because it strips the percent sign. The [sample](../tools/evals/fixtures/k12_step_sample.summary.json#L2-L16) also leaves 8 of 53 steps symbolic and refuses 4. In the [fixture](../tools/evals/fixtures/k12_step_sample.json) `two-step-equations:1:169` the solution `x = 4` ends with the check `2 × 4 + 5 = 13`. [Last-value extraction](../tools/evals/step_check.mjs#L165-L180) takes 13 and reports a mismatch. Both errors are in the eval harness. Treating those flags as proof would misgrade valid work.
 
-**High · Deferred can make an error less useful.** Of 158 replayed calls refused by both builds, 30 changed messages. For 14 [integer `factor` calls](../tools/evals/results/exact_qwen35b_off.json#L541-L542) and seven [`float` calls](../tools/evals/results/exact_gptoss20b_low.json#L1266-L1267), “unknown function” became “Check the arguments” (deferred `natural.rs:173–215`). Neither function exists there. Retain the original diagnosis and suggest [`primes`](../rust/crates/math-engine-dsl/src/eval.rs#L2281-L2288) or [`round`](../rust/crates/math-engine-dsl/src/eval.rs#L1434-L1449) so the model can change operations.
+**High · Deferred can make an error less useful.** Some replayed calls refused by both builds changed messages. For 14 [integer `factor` calls](../tools/evals/results/exact_qwen35b_off.json#L541-L542) and live `float` probes, “unknown function” became “Check the arguments” (deferred `natural.rs:173–215`). Neither function exists there. Retain the original diagnosis and suggest [`primes`](../rust/crates/math-engine-dsl/src/eval.rs#L2281-L2288) or [`round`](../rust/crates/math-engine-dsl/src/eval.rs#L1434-L1449) so the model can change operations.
 
-**High · Give a runnable repair.** [`sum(map(range(0,17),"n",if(n==0,1,0)))`](../tools/evals/results/aime_qwen35b_off.json#L1403-L1405) gives `expected LBrace, found RParen`. Qwen hit `expected LBrace` 31 times on nine AIME problems. Suggest `if n==0 {1} else {0}`, which gives 1 in this call. [An angle error](../tools/evals/pilot_results.json#L1294-L1304) supplied `rounded(inDegrees(atan(4/13)),0.1)` and the next call succeeded.
+**High · Give a runnable repair.** [`sum(map(range(0,17),"n",if(n==0,1,0)))`](../tools/evals/results/aime_qwen35b_off.json#L1403-L1405) gives `expected LBrace, found RParen`. Qwen hit `expected LBrace` 31 times on nine AIME problems. Suggest `if n==0 {1} else {0}`, which gives 1 in this call. A live probe of `atan(4/13)` suggests `rounded(inDegrees(atan(4/13)),0.1)`, which succeeds.
 
 **High · Lost structure and truncation.** `[[1,2],[3,4]]` and `[1,2,3,4]` both print `list: 1, 2, 3, 4`. [Nested search results](../tools/evals/results/aime_qwen35b_off.json#L2941-L2946) became runs of commas. [`sum(map(range(1,200),"j",2*sqrt(100+j)/10^j))`](../tools/evals/results/aime_qwen35b_off.json#L3000-L3005) produced 46,291 characters on replay. The [runner](../tools/evals/pilot_ab.py#L95-L101) sends only the first 2,000 without warning. Preserve nesting, flag incomplete output and offer selection or rounding before a model copies a fragment as a value.

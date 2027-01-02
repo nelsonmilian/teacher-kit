@@ -1,9 +1,13 @@
 """Tool-vs-no-tool comparison: each problem is asked twice, plain and with the math engine as a tool.
 
 Usage:
-    python3 tools/evals/pilot_ab.py --set exact --model qwen/qwen4-35b-a3b --out results.json
-    uv run --with pyarrow python tools/evals/pilot_ab.py --set aime --model ... --out results.json
+    python3 tools/evals/pilot_ab.py --set exact --out results.json
+    uv run --with pyarrow python tools/evals/pilot_ab.py --set aime --out results.json
     uv run python tools/evals/pilot_ab.py --set taleem --rows /tmp/k12_test_rows.json --n 40 --out results.json
+
+The evaluated model is fixed to qwen/qwen4-35b-a3b, pinned to OpenRouter's Prime Intellect flex endpoint
+(primeintellect/flex) with no fallback. Reasoning is enabled by default and reasoning_details are passed back
+on every turn.
 
 Sets: `exact` is the committed seeded set (hard_set.py); `aime` is AIME 2025 and 2026, downloaded from a pinned
 revision into --cache and never committed; `taleem` is the stratified TaleemSquare sample of the first pilot.
@@ -35,6 +39,8 @@ ROOT = Path(__file__).resolve().parents[2]
 EXACT = ROOT / "tools" / "evals" / "fixtures" / "hard_exact.json"
 AUTH = os.path.expanduser("~/.pi/agent/auth.json")
 URL = "https://openrouter.ai/api/v1/chat/completions"
+MODEL = "qwen/qwen4-35b-a3b"
+PROVIDER = {"only": ["primeintellect/flex"], "allow_fallbacks": False}
 ELIGIBLE = {"integer", "fraction", "number", "expression", "pair", "inequality", "set"}
 ARMS = ("plain", "tool")
 MAX_TURNS = 8
@@ -126,10 +132,12 @@ def ask(opts, problem: str, use_tool: bool, key: str) -> dict:
     tool_calls, usage = [], {"prompt": 0, "completion": 0, "cost": 0.0}
 
     def send(closed: bool) -> tuple[dict, str]:
-        body = {"model": opts.model, "messages": messages, "max_tokens": opts.max_tokens, "temperature": 0,
-                "usage": {"include": True}}
+        body = {"model": MODEL, "messages": messages, "max_tokens": opts.max_tokens, "temperature": 0,
+                "usage": {"include": True}, "provider": PROVIDER}
         if opts.reasoning == "off":
             body["reasoning"] = {"enabled": False}
+        elif opts.reasoning in ("", "on"):
+            body["reasoning"] = {"enabled": True}
         elif opts.reasoning:
             body["reasoning"] = {"effort": opts.reasoning}
         if use_tool:
@@ -162,7 +170,10 @@ def ask(opts, problem: str, use_tool: bool, key: str) -> dict:
             messages.append({"role": "tool", "tool_call_id": c["id"], "content": out})
     followup = not final_line(msg.get("content") or "") and finish != "length"
     if followup:
-        messages.append({"role": "assistant", "content": msg.get("content") or "(no answer)"})
+        assistant = {"role": "assistant", "content": msg.get("content") or "(no answer)"}
+        if msg.get("reasoning_details") is not None:
+            assistant["reasoning_details"] = msg["reasoning_details"]
+        messages.append(assistant)
         messages.append({"role": "user", "content": CLOSE})
         msg, finish = send(True)
     return {"text": msg.get("content") or "", "finish": finish, "turns": turn + 1 + followup, "followup": followup,
@@ -393,9 +404,8 @@ def summarize(results: list[dict]) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", choices=("exact", "aime", "taleem"), default="exact")
-    ap.add_argument("--model", default="qwen/qwen4-35b-a3b")
-    ap.add_argument("--reasoning", choices=("", "off", "low", "medium", "high"), default="",
-                    help="reasoning setting sent to the model; empty leaves the provider's default")
+    ap.add_argument("--reasoning", choices=("on", "off", "low", "medium", "high"), default="on",
+                    help="reasoning setting sent to the model; on enables reasoning by default")
     ap.add_argument("--max-tokens", type=int, default=32000)
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--limit", type=int, default=0, help="only the first N problems, to try a run")
@@ -412,7 +422,7 @@ def main():
 
     log = Path(opts.log or opts.out + ".log.jsonl")
     done = {}
-    settings = [opts.set, opts.model, opts.reasoning, opts.max_tokens]
+    settings = [opts.set, MODEL, opts.reasoning, opts.max_tokens]
     if log.exists():
         for line in log.read_text().splitlines():
             entry = json.loads(line)
@@ -452,8 +462,8 @@ def main():
                             "final": final_line(entry["text"])[:300], "correct": grade(opts.set, row, entry["text"]),
                             "finish": entry["finish"], "turns": entry["turns"], "followup": entry["followup"],
                             "tool_calls": entry["tool_calls"], "usage": entry["usage"]})
-    summary = {"set": opts.set, "model": opts.model, "reasoning": opts.reasoning or "default",
-               "max_tokens": opts.max_tokens, **summarize(results)}
+    summary = {"set": opts.set, "model": MODEL, "provider": "primeintellect/flex",
+               "reasoning": opts.reasoning, "max_tokens": opts.max_tokens, **summarize(results)}
     Path(opts.out).write_text(json.dumps({"summary": summary, "results": results}, indent=1) + "\n")
     print(json.dumps(summary, indent=1))
 

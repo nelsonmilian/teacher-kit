@@ -80,10 +80,32 @@ def test_a_reply_with_no_answer_is_asked_once_more_in_either_arm(monkeypatch, us
         return {"choices": [{"message": {"content": next(replies)}, "finish_reason": "stop"}]}
 
     monkeypatch.setattr(pilot_ab, "chat", chat)
-    opts = SimpleNamespace(model="m", max_tokens=10, reasoning="")
+    opts = SimpleNamespace(max_tokens=10, reasoning="on")
     got = pilot_ab.ask(opts, "1 + 1?", use_tool, "no-key")
     assert got["followup"] and got["text"] == "FINAL: 2" and len(bodies) == 2
     assert bodies[-1].get("tool_choice") == ("none" if use_tool else None)
+    assert all(b["model"] == pilot_ab.MODEL for b in bodies)
+    assert all(b["provider"] == {"only": ["primeintellect/flex"], "allow_fallbacks": False} for b in bodies)
+    assert all(b["reasoning"] == {"enabled": True} for b in bodies)
+
+
+def test_reasoning_details_survive_a_followup_turn(monkeypatch):
+    details = [{"type": "reasoning.text", "text": "working"}]
+    replies = iter([
+        {"role": "assistant", "content": "no answer", "reasoning_details": details},
+        {"role": "assistant", "content": "FINAL: 2", "reasoning_details": details},
+    ])
+    bodies = []
+
+    def chat(body, key):
+        bodies.append(body)
+        return {"choices": [{"message": next(replies), "finish_reason": "stop"}]}
+
+    monkeypatch.setattr(pilot_ab, "chat", chat)
+    opts = SimpleNamespace(max_tokens=10, reasoning="on")
+    pilot_ab.ask(opts, "1 + 1?", False, "no-key")
+    assistant = [m for m in bodies[-1]["messages"] if m["role"] == "assistant"]
+    assert assistant[-1]["reasoning_details"] == details
 
 
 def test_paired_statistics():
