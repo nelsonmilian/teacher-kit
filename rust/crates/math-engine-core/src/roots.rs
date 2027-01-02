@@ -4,6 +4,7 @@ use crate::{MathError, Poly, Rational};
 use std::cmp::Ordering;
 
 pub struct Sturm {
+    orig: Poly,
     row: Vec<Poly>,
     pub bound: Rational,
     /// Past degree 16 a Sturm sequence grows too large, and the roots in a stretch are counted by Descartes' rule of
@@ -63,7 +64,7 @@ impl Sturm {
             .checked_div(&lead)?
             + Rational::one();
         if p.degree() > Some(16) {
-            return Ok(Self { row: vec![p.clone()], bound, descartes: true });
+            return Ok(Self { orig: p.clone(), row: vec![p.clone()], bound, descartes: true });
         }
         let common = p.gcd(&p.derivative())?;
         let simple = p.div_rem(&common)?.0;
@@ -78,7 +79,7 @@ impl Sturm {
             }
             row.push(next);
         }
-        Ok(Self { row, bound, descartes: false })
+        Ok(Self { orig: p.clone(), row, bound, descartes: false })
     }
 
     fn changes(&self, x: &Rational) -> usize {
@@ -126,9 +127,8 @@ impl Sturm {
         Ok(signs.windows(2).filter(|pair| pair[0] != pair[1]).count())
     }
 
-    /// Isolate every distinct real root of the polynomial across all of ℝ,
-    /// tighten open brackets to unit-integer width where possible, and certify
-    /// completeness (exact count, 1 root per open bracket, 0 in every gap and tail).
+    /// Isolate every distinct real root of the polynomial across all of ℝ via the
+    /// independent Sturm root certificate checker.
     /// Refuses degrees above 16 where completeness is not certified by Sturm.
     pub fn isolate_all_certified(&self) -> Result<Vec<(Rational, Rational)>, MathError> {
         if self.descartes {
@@ -136,159 +136,16 @@ impl Sturm {
                 "Cannot certify completeness of real roots above degree 16.".into(),
             ));
         }
-        if self.row.last().and_then(Poly::degree) != Some(0) {
-            return Err(MathError::DomainError(
-                "Cannot certify completeness: Sturm sequence did not terminate at a constant.".into(),
-            ));
-        }
-        let variations = |signs: &[bool]| -> usize {
-            signs.windows(2).filter(|w| w[0] != w[1]).count()
-        };
-        let mut neg_signs = Vec::with_capacity(self.row.len());
-        let mut pos_signs = Vec::with_capacity(self.row.len());
-        for term in &self.row {
-            let deg = term.degree().unwrap_or(0);
-            let lead_neg = term.leading().ok_or_else(limit)?.is_negative();
-            pos_signs.push(lead_neg);
-            neg_signs.push(if deg % 2 == 1 { !lead_neg } else { lead_neg });
-        }
-        let v_neg_inf = variations(&neg_signs);
-        let v_pos_inf = variations(&pos_signs);
-        let total = v_neg_inf.checked_sub(v_pos_inf).ok_or_else(limit)?;
-
-        let mut b_int = self.bound.ceil();
-        if b_int < num_bigint::BigInt::from(1) {
-            b_int = num_bigint::BigInt::from(1);
-        }
-        let mut bound = Rational::new(b_int, num_bigint::BigInt::from(1))?;
-        let mut ok_bound = false;
-        for _ in 0..8 {
-            let neg_b = -bound.clone();
-            if !self.row[0].eval(&neg_b).is_zero()
-                && !self.row[0].eval(&bound).is_zero()
-                && self.changes(&neg_b) == v_neg_inf
-                && self.changes(&bound) == v_pos_inf
-            {
-                ok_bound = true;
-                break;
-            }
-            bound = bound.clone() * Rational::from_i64(2);
-        }
-        if !ok_bound {
-            return Err(MathError::DomainError(
-                "Cannot certify Cauchy bound for complete real root isolation.".into(),
-            ));
-        }
-        let neg_b = -bound.clone();
-        let mut brackets = self.brackets(&neg_b, &bound, 512)?;
-
-        // Tighten open brackets to integer endpoints (unit width when possible).
-        let one = num_bigint::BigInt::from(1);
-        let two = num_bigint::BigInt::from(2);
-        for (l, r) in &mut brackets {
-            if l == r {
-                continue;
-            }
-            let neg_l = self.row[0].eval(l).is_negative();
-            while l.floor() + &one < r.ceil() {
-                let lo_i = l.floor() + &one;
-                let hi_i = r.ceil() - &one;
-                let mut mid_i = (&lo_i + &hi_i) / &two;
-                if mid_i < lo_i {
-                    mid_i = lo_i;
-                } else if mid_i > hi_i {
-                    mid_i = hi_i;
-                }
-                let mid = Rational::new(mid_i, one.clone())?;
-                let fm = self.row[0].eval(&mid);
-                if fm.is_zero() {
-                    *l = mid.clone();
-                    *r = mid;
-                    break;
-                }
-                if fm.is_negative() == neg_l {
-                    *l = mid;
-                } else {
-                    *r = mid;
-                }
-            }
-            // If already strictly inside a single unit-integer interval (n, n+1)
-            // with opposite endpoint signs and strictly 1 root, canonicalize to (n, n+1).
-            if l < r && l.floor() + &one == r.ceil() {
-                let lo_snap = Rational::new(l.floor(), one.clone())?;
-                let hi_snap = Rational::new(r.ceil(), one.clone())?;
-                if &lo_snap < l || &hi_snap > r {
-                    let flo = self.row[0].eval(&lo_snap);
-                    let fhi = self.row[0].eval(&hi_snap);
-                    if !flo.is_zero()
-                        && !fhi.is_zero()
-                        && flo.is_negative() != fhi.is_negative()
-                        && self.open_count(&lo_snap, &hi_snap)? == 1
-                    {
-                        *l = lo_snap;
-                        *r = hi_snap;
-                    }
-                }
-            }
-        }
-        brackets.sort();
-
-        // Certify completeness across all brackets, gaps, and outer tails.
-        if brackets.len() != total {
-            return Err(MathError::DomainError(
-                "Cannot certify completeness: bracket count does not match Sturm root count.".into(),
-            ));
-        }
-        crate::certified!(
-            certify_brackets(&self.row[0], &brackets),
-            "certified complete root isolation failed proved bracket check"
-        );
-        for (l, r) in &brackets {
-            if l < r {
-                if self.row[0].eval(l).is_zero()
-                    || self.row[0].eval(r).is_zero()
-                    || self.open_count(l, r)? != 1
-                {
-                    return Err(MathError::DomainError(
-                        "Cannot certify uniqueness of root in isolating interval.".into(),
-                    ));
-                }
-            }
-        }
-        for pair in brackets.windows(2) {
-            let (l1, r1) = &pair[0];
-            let (l2, _r2) = &pair[1];
-            if r1 > l2 || (l1 == r1 && r1 == l2) {
-                return Err(MathError::DomainError(
-                    "Cannot certify separation of adjacent isolating intervals.".into(),
-                ));
-            }
-            if r1 < l2 && self.open_count(r1, l2)? != 0 {
-                return Err(MathError::DomainError(
-                    "Cannot certify absence of roots between isolating intervals.".into(),
-                ));
-            }
-        }
-        if brackets.is_empty() {
-            if self.open_count(&neg_b, &bound)? != 0 {
-                return Err(MathError::DomainError(
-                    "Cannot certify absence of real roots.".into(),
-                ));
-            }
-        } else {
-            if neg_b < brackets[0].0 && self.open_count(&neg_b, &brackets[0].0)? != 0 {
-                return Err(MathError::DomainError(
-                    "Cannot certify absence of real roots below the lowest bracket.".into(),
-                ));
-            }
-            let last_hi = &brackets[brackets.len() - 1].1;
-            if last_hi < &bound && self.open_count(last_hi, &bound)? != 0 {
-                return Err(MathError::DomainError(
-                    "Cannot certify absence of real roots above the highest bracket.".into(),
-                ));
-            }
-        }
-        Ok(brackets)
+        let cert = crate::sturm_cert::certify_real_roots(&self.orig)?;
+        Ok(cert
+            .value()
+            .intervals()
+            .iter()
+            .map(|br| match br {
+                crate::sturm_cert::RootBracket::Exact { point } => (point.clone(), point.clone()),
+                crate::sturm_cert::RootBracket::Open { low, high } => (low.clone(), high.clone()),
+            })
+            .collect())
     }
 
     /// Each returned pair either coincides at an exact root, or bounds exactly one

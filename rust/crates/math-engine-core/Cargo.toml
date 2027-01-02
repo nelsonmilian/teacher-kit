@@ -12,6 +12,9 @@ num-traits.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [features]
 # Lets a test make one proved check fail, to see the failure refused. Never on in a shipped build.
 fault = []

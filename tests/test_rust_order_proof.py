@@ -621,8 +621,8 @@ def test_proof_modules_and_runtime_edits_invalidate_synthetic_record(tmp_path, m
     )
     runtime_set = set(verify.RUNTIME)
     sources_rel = {str(p.relative_to(verify.ROOT)) for p in verify.SOURCES.values()}
-    assert len(verify.RUNTIME) == 73
-    assert len(runtime_set) == 73
+    assert len(verify.RUNTIME) == 77
+    assert len(runtime_set) == 77
     assert runtime_set.isdisjoint(sources_rel)
     assert "rust/crates/math-engine-core/src/proof.rs" in runtime_set
     assert "rust/crates/math-engine-schema/src/proof.rs" in runtime_set

@@ -30,7 +30,8 @@ SOURCES = {RUST.name: RUST, **{name: RUST.with_suffix("") / name for name in MOD
 # Capture the surrounding runtime separately. These files are not translated to Lean.
 RUNTIME = (
     "rust/crates/math-engine-core/src/algebra.rs", "rust/crates/math-engine-core/src/approx.rs",
-    "rust/crates/math-engine-core/src/certify.rs", "rust/crates/math-engine-core/src/clock.rs",
+    "rust/crates/math-engine-core/src/certificate.rs", "rust/crates/math-engine-core/src/certify.rs",
+    "rust/crates/math-engine-core/src/clock.rs",
     "rust/crates/math-engine-core/src/complex.rs", "rust/crates/math-engine-core/src/coordinates.rs",
     "rust/crates/math-engine-core/src/exact.rs", "rust/crates/math-engine-core/src/expression.rs",
     "rust/crates/math-engine-core/src/expression/plot.rs",
@@ -39,8 +40,10 @@ RUNTIME = (
     "rust/crates/math-engine-core/src/poly.rs", "rust/crates/math-engine-core/src/power.rs",
     "rust/crates/math-engine-core/src/proof.rs", "rust/crates/math-engine-core/src/quotient.rs",
     "rust/crates/math-engine-core/src/radical.rs", "rust/crates/math-engine-core/src/rational.rs",
-    "rust/crates/math-engine-core/src/region.rs", "rust/crates/math-engine-core/src/roots.rs", "rust/crates/math-engine-core/src/solver/factors.rs",
-    "rust/crates/math-engine-core/src/solver.rs",
+    "rust/crates/math-engine-core/src/real_root.rs", "rust/crates/math-engine-core/src/region.rs",
+    "rust/crates/math-engine-core/src/roots.rs", "rust/crates/math-engine-core/src/solver/factors.rs",
+    "rust/crates/math-engine-core/src/solver.rs", "rust/crates/math-engine-core/src/step_cert.rs",
+    "rust/crates/math-engine-core/src/sturm_cert.rs",
     "rust/crates/math-engine-core/src/stats.rs", "rust/crates/math-engine-core/src/trig.rs",
     "rust/crates/math-engine-core/src/unit.rs",
     "rust/crates/math-engine-core/src/value.rs", "rust/crates/math-engine-core/src/writing.rs",

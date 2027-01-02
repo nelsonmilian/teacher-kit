@@ -847,6 +847,17 @@ pub fn derive_with_reader(statement: &str, proposed: Option<&[Step]>) -> Result<
     })
 }
 
+/// Return the canonical affine coefficients `(a, b)` for both sides of a linear
+/// statement `a_l * x + b_l <rel> a_r * x + b_r` parsed by the same reader as `derive`.
+pub(crate) fn affine_row(statement: &str) -> Result<(char, (Q, Q), (Q, Q))> {
+    let t = Task::parse(statement)?;
+    Ok((
+        t.variable,
+        (t.work.left.a.reduced()?, t.work.left.b.reduced()?),
+        (t.work.right.a.reduced()?, t.work.right.b.reduced()?),
+    ))
+}
+
 /// Check an alleged derivation against an external statement. The endpoint
 /// comes from elimination, independently of the proposed sequence of moves.
 pub fn derive(statement: &str, proposed: Option<&[Step]>) -> Result<Derivation> {

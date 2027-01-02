@@ -68,6 +68,8 @@ def main(arguments):
     if shutil.which("cargo"):
         steps.append(["cargo", "test", "--manifest-path", "rust/Cargo.toml", "-q"])
         steps.append([sys.executable, "tools/grader_mutations.py"])
+        steps.append([sys.executable, "tools/sturm_mutations.py"])
+        steps.append([sys.executable, "tools/step_chain_mutations.py"])
     steps += [
         ["uv", "run", "python", "-m", "pytest", "-m", "not browser", "-n", "auto", "--dist", "worksteal"],
         ["node", "--test", *[str(path.relative_to(ROOT)) for path in sorted((ROOT / "web" / "test").glob("*.test.mjs"))]],

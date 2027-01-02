@@ -1,0 +1,719 @@
+{
+  "schema_version": 1,
+  "slice_id": "fl-best-linear-pilot-v1",
+  "product_kind": "workbook",
+  "benchmark_framework": "us-fl.best-math-2025",
+  "planned_count": 5,
+  "hashes": {
+    "slice_sha256": "71cc97019c7154bb264272524a53a8daa8f08505a5e1e4fd2d354164bf85c657",
+    "catalogue_sha256": "c080720aaf36d59e97acb37448bcbb80ecabbc0c25d90580bacf2c150b9c645b",
+    "wasm_sha256": "23d391ec6f7e1ae9cc5c980e57f51e68343d6ba0ac1df6b3c39b68b4445b20ad",
+    "step_cert_sha256": "0de4625ce1eab63ac634ce3da5a62ba726180d4660af54bc1ba318e5568d9ac5"
+  },
+  "publication_gate": {
+    "reader_judgment_scope": "nonmathematical_content_only",
+    "publication_ready": false,
+    "blocks": [
+      "theorem_replay:pending_owner_approval",
+      "wrapper_theorem:missing",
+      "claim_theorem_missing:step_chains.linear.v1.substitution_check",
+      "comparator_evidence:stale_wasm_sha256",
+      "comparator_evidence:stale_step_cert_sha256",
+      "native_replay:missing_or_stale"
+    ]
+  },
+  "items": [
+    {
+      "item_id": "shift-scale",
+      "benchmark": "MA.7.AR.2.2",
+      "layout": "direct",
+      "source_fixture": "tests/fixtures/k8/MA.7.AR.2.2.toml",
+      "prompt": "Solve \\(3x+2 = 5\\).",
+      "work": "Show each operation on both sides, then put your answer back in to check it.",
+      "status": "certificate-checked",
+      "review_state": {
+        "statement_review": "approved_astra",
+        "theorem_replay": "pending_owner_approval",
+        "instance_checks": "passing",
+        "prose_review": "not_applicable"
+      },
+      "task": {
+        "task_id": "shift-scale",
+        "statement": "3x+2=5",
+        "givens": {},
+        "assumptions": [
+          "x is a real number"
+        ],
+        "requested_form": "isolated_value",
+        "require_substitution_check": true
+      },
+      "resolved_statement": "3x+2=5",
+      "variable": "x",
+      "steps": [
+        {
+          "step_id": "s1",
+          "prev_step_id": null,
+          "rule": "subtract",
+          "operand": "2",
+          "displayed_op": "subtract 2 from both sides",
+          "after": [
+            "3x",
+            "=",
+            "3"
+          ],
+          "displayed_after": "3x = 3",
+          "claim_id": "step_chains.linear.v1.subtract"
+        },
+        {
+          "step_id": "s2",
+          "prev_step_id": "s1",
+          "rule": "divide",
+          "operand": "3",
+          "displayed_op": "divide both sides by 3",
+          "after": [
+            "x",
+            "=",
+            "1"
+          ],
+          "displayed_after": "x = 1",
+          "claim_id": "step_chains.linear.v1.divide"
+        }
+      ],
+      "completeness_claim_id": "step_chains.linear.v1.chain_completeness",
+      "substitution_claim_id": "step_chains.linear.v1.substitution_check",
+      "substitution_check": {
+        "displayed_check": "substitute x = 1 into 3x+2 = 5: 5 = 5",
+        "lhs_value": "5",
+        "rhs_value": "5",
+        "value": "1",
+        "variable": "x"
+      },
+      "sign_reversals": 0,
+      "answer": {
+        "kind": "comparison",
+        "value": {
+          "left": {
+            "x": "1"
+          },
+          "op": "=",
+          "right": {
+            "": "1"
+          }
+        }
+      },
+      "formatted": "x = 1",
+      "answer_box": "1",
+      "outcome": "isolated",
+      "shade": null,
+      "certificate": {
+        "checker": "check_step_chain",
+        "family": "step_chains.linear.v1",
+        "version": 1,
+        "witness": {
+          "claimed_answer": "1",
+          "steps": [
+            {
+              "after": [
+                "3x",
+                "=",
+                "3"
+              ],
+              "displayed_after": "3x = 3",
+              "displayed_op": "subtract 2 from both sides",
+              "operand": "2",
+              "prev_step_id": null,
+              "rule": "subtract",
+              "step_id": "s1"
+            },
+            {
+              "after": [
+                "x",
+                "=",
+                "1"
+              ],
+              "displayed_after": "x = 1",
+              "displayed_op": "divide both sides by 3",
+              "operand": "3",
+              "prev_step_id": "s1",
+              "rule": "divide",
+              "step_id": "s2"
+            }
+          ],
+          "substitution_check": {
+            "displayed_check": "substitute x = 1 into 3x+2 = 5: 5 = 5",
+            "lhs_value": "5",
+            "rhs_value": "5",
+            "value": "1",
+            "variable": "x"
+          },
+          "task": {
+            "assumptions": [
+              "x is a real number"
+            ],
+            "givens": {},
+            "requested_form": "isolated_value",
+            "require_substitution_check": true,
+            "statement": "3x+2=5",
+            "task_id": "shift-scale"
+          },
+          "variable": "x"
+        }
+      }
+    },
+    {
+      "item_id": "negative-scale",
+      "benchmark": "MA.7.AR.2.1",
+      "layout": "direct",
+      "source_fixture": "tests/fixtures/k8/MA.7.AR.2.1.toml",
+      "prompt": "Solve \\(\\frac{5}{6} \\le -\\frac{2}{3}x\\). Write the solution as an inequality for \\(x\\).",
+      "work": "Show what you do to both sides, and say what happens to the sign.",
+      "status": "certificate-checked",
+      "review_state": {
+        "statement_review": "approved_astra",
+        "theorem_replay": "pending_owner_approval",
+        "instance_checks": "passing",
+        "prose_review": "not_applicable"
+      },
+      "task": {
+        "task_id": "negative-scale",
+        "statement": "5/6<=-2/3x",
+        "givens": {},
+        "assumptions": [
+          "x is a real number"
+        ],
+        "requested_form": "isolated_inequality",
+        "require_substitution_check": false
+      },
+      "resolved_statement": "5/6<=-2/3x",
+      "variable": "x",
+      "steps": [
+        {
+          "step_id": "s1",
+          "prev_step_id": null,
+          "rule": "swap",
+          "operand": null,
+          "displayed_op": "swap sides (<= -> >=)",
+          "after": [
+            "-2/3x",
+            ">=",
+            "5/6"
+          ],
+          "displayed_after": "-2/3x >= 5/6",
+          "claim_id": "step_chains.linear.v1.swap"
+        },
+        {
+          "step_id": "s2",
+          "prev_step_id": "s1",
+          "rule": "divide",
+          "operand": "-2/3",
+          "displayed_op": "divide both sides by -2/3 (>= -> <=)",
+          "after": [
+            "x",
+            "<=",
+            "-5/4"
+          ],
+          "displayed_after": "x <= -5/4",
+          "claim_id": "step_chains.linear.v1.divide"
+        }
+      ],
+      "completeness_claim_id": "step_chains.linear.v1.chain_completeness",
+      "substitution_claim_id": null,
+      "substitution_check": null,
+      "sign_reversals": 2,
+      "answer": {
+        "kind": "comparison",
+        "value": {
+          "left": {
+            "x": "1"
+          },
+          "op": "≤",
+          "right": {
+            "": "-5/4"
+          }
+        }
+      },
+      "formatted": "x ≤ -5/4",
+      "answer_box": "x <= -5/4",
+      "outcome": "isolated",
+      "shade": [
+        "-5/4",
+        "left",
+        "closed"
+      ],
+      "certificate": {
+        "checker": "check_step_chain",
+        "family": "step_chains.linear.v1",
+        "version": 1,
+        "witness": {
+          "claimed_answer": "x <= -5/4",
+          "steps": [
+            {
+              "after": [
+                "-2/3x",
+                ">=",
+                "5/6"
+              ],
+              "displayed_after": "-2/3x >= 5/6",
+              "displayed_op": "swap sides (<= -> >=)",
+              "operand": null,
+              "prev_step_id": null,
+              "rule": "swap",
+              "step_id": "s1"
+            },
+            {
+              "after": [
+                "x",
+                "<=",
+                "-5/4"
+              ],
+              "displayed_after": "x <= -5/4",
+              "displayed_op": "divide both sides by -2/3 (>= -> <=)",
+              "operand": "-2/3",
+              "prev_step_id": "s1",
+              "rule": "divide",
+              "step_id": "s2"
+            }
+          ],
+          "substitution_check": null,
+          "task": {
+            "assumptions": [
+              "x is a real number"
+            ],
+            "givens": {},
+            "requested_form": "isolated_inequality",
+            "require_substitution_check": false,
+            "statement": "5/6<=-2/3x",
+            "task_id": "negative-scale"
+          },
+          "variable": "x"
+        }
+      }
+    },
+    {
+      "item_id": "rational",
+      "benchmark": "MA.8.AR.2.1",
+      "layout": "backwards",
+      "source_fixture": "tests/fixtures/k8/MA.8.AR.2.1.toml",
+      "prompt": "Solve \\(\\frac{1}{2}x+3 = 2x-\\frac{3}{2}\\).",
+      "work": "Collect the \\(x\\) terms on one side, and keep the fractions exact.",
+      "status": "certificate-checked",
+      "review_state": {
+        "statement_review": "approved_astra",
+        "theorem_replay": "pending_owner_approval",
+        "instance_checks": "passing",
+        "prose_review": "not_applicable"
+      },
+      "task": {
+        "task_id": "rational",
+        "statement": "1/2x+3=2x-3/2",
+        "givens": {},
+        "assumptions": [
+          "x is a real number"
+        ],
+        "requested_form": "isolated_value",
+        "require_substitution_check": false
+      },
+      "resolved_statement": "1/2x+3=2x-3/2",
+      "variable": "x",
+      "steps": [
+        {
+          "step_id": "s1",
+          "prev_step_id": null,
+          "rule": "simplify",
+          "operand": null,
+          "displayed_op": "simplify both sides",
+          "after": [
+            "(1/2)*x + 3",
+            "=",
+            "2x - 3/2"
+          ],
+          "displayed_after": "(1/2)*x + 3 = 2x - 3/2",
+          "claim_id": "step_chains.linear.v1.simplify"
+        },
+        {
+          "step_id": "s2",
+          "prev_step_id": "s1",
+          "rule": "subtract_term",
+          "operand": "2",
+          "displayed_op": "subtract 2x from both sides",
+          "after": [
+            "(-3/2)*x + 3",
+            "=",
+            "-3/2"
+          ],
+          "displayed_after": "(-3/2)*x + 3 = -3/2",
+          "claim_id": "step_chains.linear.v1.subtract_term"
+        },
+        {
+          "step_id": "s3",
+          "prev_step_id": "s2",
+          "rule": "subtract",
+          "operand": "3",
+          "displayed_op": "subtract 3 from both sides",
+          "after": [
+            "(-3/2)*x",
+            "=",
+            "-9/2"
+          ],
+          "displayed_after": "(-3/2)*x = -9/2",
+          "claim_id": "step_chains.linear.v1.subtract"
+        },
+        {
+          "step_id": "s4",
+          "prev_step_id": "s3",
+          "rule": "divide",
+          "operand": "-3/2",
+          "displayed_op": "divide both sides by -3/2",
+          "after": [
+            "x",
+            "=",
+            "3"
+          ],
+          "displayed_after": "x = 3",
+          "claim_id": "step_chains.linear.v1.divide"
+        }
+      ],
+      "completeness_claim_id": "step_chains.linear.v1.chain_completeness",
+      "substitution_claim_id": null,
+      "substitution_check": null,
+      "sign_reversals": 0,
+      "answer": {
+        "kind": "comparison",
+        "value": {
+          "left": {
+            "x": "1"
+          },
+          "op": "=",
+          "right": {
+            "": "3"
+          }
+        }
+      },
+      "formatted": "x = 3",
+      "answer_box": "3",
+      "outcome": "isolated",
+      "shade": null,
+      "certificate": {
+        "checker": "check_step_chain",
+        "family": "step_chains.linear.v1",
+        "version": 1,
+        "witness": {
+          "claimed_answer": "3",
+          "steps": [
+            {
+              "after": [
+                "(1/2)*x + 3",
+                "=",
+                "2x - 3/2"
+              ],
+              "displayed_after": "(1/2)*x + 3 = 2x - 3/2",
+              "displayed_op": "simplify both sides",
+              "operand": null,
+              "prev_step_id": null,
+              "rule": "simplify",
+              "step_id": "s1"
+            },
+            {
+              "after": [
+                "(-3/2)*x + 3",
+                "=",
+                "-3/2"
+              ],
+              "displayed_after": "(-3/2)*x + 3 = -3/2",
+              "displayed_op": "subtract 2x from both sides",
+              "operand": "2",
+              "prev_step_id": "s1",
+              "rule": "subtract_term",
+              "step_id": "s2"
+            },
+            {
+              "after": [
+                "(-3/2)*x",
+                "=",
+                "-9/2"
+              ],
+              "displayed_after": "(-3/2)*x = -9/2",
+              "displayed_op": "subtract 3 from both sides",
+              "operand": "3",
+              "prev_step_id": "s2",
+              "rule": "subtract",
+              "step_id": "s3"
+            },
+            {
+              "after": [
+                "x",
+                "=",
+                "3"
+              ],
+              "displayed_after": "x = 3",
+              "displayed_op": "divide both sides by -3/2",
+              "operand": "-3/2",
+              "prev_step_id": "s3",
+              "rule": "divide",
+              "step_id": "s4"
+            }
+          ],
+          "substitution_check": null,
+          "task": {
+            "assumptions": [
+              "x is a real number"
+            ],
+            "givens": {},
+            "requested_form": "isolated_value",
+            "require_substitution_check": false,
+            "statement": "1/2x+3=2x-3/2",
+            "task_id": "rational"
+          },
+          "variable": "x"
+        }
+      }
+    },
+    {
+      "item_id": "every",
+      "benchmark": "MA.8.AR.2.1",
+      "layout": "always",
+      "source_fixture": "tests/fixtures/k8/MA.8.AR.2.1.toml",
+      "prompt": "Is \\(2(x+1) = 2x+2\\) true for one number, for no number or for all numbers? Write one, none or all.",
+      "work": "Expand the left side, compare the two sides, and explain how you know.",
+      "status": "certificate-checked",
+      "review_state": {
+        "statement_review": "approved_astra",
+        "theorem_replay": "pending_owner_approval",
+        "instance_checks": "passing",
+        "prose_review": "not_applicable"
+      },
+      "task": {
+        "task_id": "every",
+        "statement": "2(x+1)=2x+2",
+        "givens": {},
+        "assumptions": [
+          "x is a real number"
+        ],
+        "requested_form": "all_or_none",
+        "require_substitution_check": false
+      },
+      "resolved_statement": "2(x+1)=2x+2",
+      "variable": "x",
+      "steps": [
+        {
+          "step_id": "s1",
+          "prev_step_id": null,
+          "rule": "simplify",
+          "operand": null,
+          "displayed_op": "simplify both sides",
+          "after": [
+            "2x + 2",
+            "=",
+            "2x + 2"
+          ],
+          "displayed_after": "2x + 2 = 2x + 2",
+          "claim_id": "step_chains.linear.v1.simplify"
+        },
+        {
+          "step_id": "s2",
+          "prev_step_id": "s1",
+          "rule": "subtract_term",
+          "operand": "2",
+          "displayed_op": "subtract 2x from both sides",
+          "after": [
+            "2",
+            "=",
+            "2"
+          ],
+          "displayed_after": "2 = 2",
+          "claim_id": "step_chains.linear.v1.subtract_term"
+        }
+      ],
+      "completeness_claim_id": "step_chains.linear.v1.chain_completeness",
+      "substitution_claim_id": null,
+      "substitution_check": null,
+      "sign_reversals": 0,
+      "answer": {
+        "kind": "region",
+        "value": {
+          "letter": "x",
+          "pieces": [
+            {
+              "high": null,
+              "high_in": false,
+              "low": null,
+              "low_in": false
+            }
+          ]
+        }
+      },
+      "formatted": "(-∞, ∞)",
+      "answer_box": "all",
+      "outcome": "all",
+      "shade": null,
+      "certificate": {
+        "checker": "check_step_chain",
+        "family": "step_chains.linear.v1",
+        "version": 1,
+        "witness": {
+          "claimed_answer": "all",
+          "steps": [
+            {
+              "after": [
+                "2x + 2",
+                "=",
+                "2x + 2"
+              ],
+              "displayed_after": "2x + 2 = 2x + 2",
+              "displayed_op": "simplify both sides",
+              "operand": null,
+              "prev_step_id": null,
+              "rule": "simplify",
+              "step_id": "s1"
+            },
+            {
+              "after": [
+                "2",
+                "=",
+                "2"
+              ],
+              "displayed_after": "2 = 2",
+              "displayed_op": "subtract 2x from both sides",
+              "operand": "2",
+              "prev_step_id": "s1",
+              "rule": "subtract_term",
+              "step_id": "s2"
+            }
+          ],
+          "substitution_check": null,
+          "task": {
+            "assumptions": [
+              "x is a real number"
+            ],
+            "givens": {},
+            "requested_form": "all_or_none",
+            "require_substitution_check": false,
+            "statement": "2(x+1)=2x+2",
+            "task_id": "every"
+          },
+          "variable": "x"
+        }
+      }
+    },
+    {
+      "item_id": "none",
+      "benchmark": "MA.8.AR.2.1",
+      "layout": "cases",
+      "source_fixture": "tests/fixtures/k8/MA.8.AR.2.1.toml",
+      "prompt": "An equation can be true for one number, for no number or for all numbers. Which is it for \\(2(x+1) = 2x+3\\)? Write one, none or all.",
+      "work": "Expand the left side, then take the \\(x\\) terms away from both sides.",
+      "status": "certificate-checked",
+      "review_state": {
+        "statement_review": "approved_astra",
+        "theorem_replay": "pending_owner_approval",
+        "instance_checks": "passing",
+        "prose_review": "not_applicable"
+      },
+      "task": {
+        "task_id": "none",
+        "statement": "2(x+1)=2x+3",
+        "givens": {},
+        "assumptions": [
+          "x is a real number"
+        ],
+        "requested_form": "all_or_none",
+        "require_substitution_check": false
+      },
+      "resolved_statement": "2(x+1)=2x+3",
+      "variable": "x",
+      "steps": [
+        {
+          "step_id": "s1",
+          "prev_step_id": null,
+          "rule": "simplify",
+          "operand": null,
+          "displayed_op": "simplify both sides",
+          "after": [
+            "2x + 2",
+            "=",
+            "2x + 3"
+          ],
+          "displayed_after": "2x + 2 = 2x + 3",
+          "claim_id": "step_chains.linear.v1.simplify"
+        },
+        {
+          "step_id": "s2",
+          "prev_step_id": "s1",
+          "rule": "subtract_term",
+          "operand": "2",
+          "displayed_op": "subtract 2x from both sides",
+          "after": [
+            "2",
+            "=",
+            "3"
+          ],
+          "displayed_after": "2 = 3",
+          "claim_id": "step_chains.linear.v1.subtract_term"
+        }
+      ],
+      "completeness_claim_id": "step_chains.linear.v1.chain_completeness",
+      "substitution_claim_id": null,
+      "substitution_check": null,
+      "sign_reversals": 0,
+      "answer": {
+        "kind": "region",
+        "value": {
+          "letter": "x",
+          "pieces": []
+        }
+      },
+      "formatted": "∅",
+      "answer_box": "none",
+      "outcome": "empty",
+      "shade": null,
+      "certificate": {
+        "checker": "check_step_chain",
+        "family": "step_chains.linear.v1",
+        "version": 1,
+        "witness": {
+          "claimed_answer": "none",
+          "steps": [
+            {
+              "after": [
+                "2x + 2",
+                "=",
+                "2x + 3"
+              ],
+              "displayed_after": "2x + 2 = 2x + 3",
+              "displayed_op": "simplify both sides",
+              "operand": null,
+              "prev_step_id": null,
+              "rule": "simplify",
+              "step_id": "s1"
+            },
+            {
+              "after": [
+                "2",
+                "=",
+                "3"
+              ],
+              "displayed_after": "2 = 3",
+              "displayed_op": "subtract 2x from both sides",
+              "operand": "2",
+              "prev_step_id": "s1",
+              "rule": "subtract_term",
+              "step_id": "s2"
+            }
+          ],
+          "substitution_check": null,
+          "task": {
+            "assumptions": [
+              "x is a real number"
+            ],
+            "givens": {},
+            "requested_form": "all_or_none",
+            "require_substitution_check": false,
+            "statement": "2(x+1)=2x+3",
+            "task_id": "none"
+          },
+          "variable": "x"
+        }
+      }
+    }
+  ]
+}

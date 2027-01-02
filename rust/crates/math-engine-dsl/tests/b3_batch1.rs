@@ -48,6 +48,33 @@ fn entry_gate_equation_preserves_exclusions_and_refuses_hole_substitution() {
     assert_eq!(ok_sub.value.to_string(), "x = 3");
     let ok_scalar = eval(r#"Equation(P("x"), P("a^2-1")/P("a-1")).at(2)"#);
     assert_eq!(ok_scalar.value.to_string(), "x = 3");
+
+    // Additional cancelled rational expressions with varied letters.
+    for (src, excl, bad_sub, good_sub, expected) in [
+        (
+            r#"Equation(P("y"), P("t^2-9")/P("t+3"))"#,
+            "t ≠ -3",
+            r#"Equation(P("y"), P("t^2-9")/P("t+3")).at(record("t", -3))"#,
+            r#"Equation(P("y"), P("t^2-9")/P("t+3")).at(record("t", 1))"#,
+            "y = -2",
+        ),
+        (
+            r#"Equation(P("z"), P("m^2-4*m+4")/P("m-2"))"#,
+            "m ≠ 2",
+            r#"Equation(P("z"), P("m^2-4*m+4")/P("m-2")).at(2)"#,
+            r#"Equation(P("z"), P("m^2-4*m+4")/P("m-2")).at(5)"#,
+            "z = 3",
+        ),
+    ] {
+        let out = eval(src);
+        assert!(
+            out.value.conditions().iter().any(|c| c == excl),
+            "{src}: expected {excl} in {:?}",
+            out.value.conditions()
+        );
+        refused(bad_sub);
+        assert_eq!(eval(good_sub).value.to_string(), expected);
+    }
 }
 
 #[test]
@@ -81,9 +108,9 @@ fn b3_1_exact_real_roots_inequalities_shifts_family_and_completeness() {
             let Value::RealRoot(rr) = r else {
                 panic!("{src}: expected RealRoot, got {r:?}");
             };
-            assert_eq!(rr.poly, p);
-            assert_eq!(rr.low, Rational::from_i64(*elo));
-            assert_eq!(rr.high, Rational::from_i64(*ehi));
+            assert_eq!(rr.poly(), &p);
+            assert_eq!(rr.low(), &Rational::from_i64(*elo));
+            assert_eq!(rr.high(), &Rational::from_i64(*ehi));
         }
     }
 
@@ -120,8 +147,8 @@ solve(q)"#
         assert_eq!(m_roots.len(), 3);
         for ((sr, mr), (elo, ehi)) in s_roots.iter().zip(m_roots.iter()).zip(expected.iter()) {
             let Value::RealRoot(srr) = sr else { panic!("expected RealRoot") };
-            assert_eq!(srr.low, Rational::from_i64(elo + h));
-            assert_eq!(srr.high, Rational::from_i64(ehi + h));
+            assert_eq!(srr.low(), &Rational::from_i64(elo + h));
+            assert_eq!(srr.high(), &Rational::from_i64(ehi + h));
             assert_eq!(math_engine_core::approx::compare(sr, mr).unwrap(), std::cmp::Ordering::Equal);
         }
     }
@@ -139,8 +166,8 @@ solve(q)"#
     let Value::Set(c3_roots) = c3 else { panic!("expected set") };
     assert_eq!(c3_roots.len(), 1);
     let Value::RealRoot(r3) = &c3_roots[0] else { panic!("expected RealRoot") };
-    assert_eq!(r3.low, Rational::from_i64(-3));
-    assert_eq!(r3.high, Rational::from_i64(-2));
+    assert_eq!(r3.low(), &Rational::from_i64(-3));
+    assert_eq!(r3.high(), &Rational::from_i64(-2));
 
     // Repeated irrational roots deduplicate to 3 distinct roots.
     let sq = eval(r#"solve(P("x^3 - 3x + 1")^2)"#).value;

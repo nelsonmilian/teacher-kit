@@ -636,18 +636,8 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
         }
         _ => {
             if !allow_complex {
-                let sqfree = crate::real_root::normalize_sqfree(&rem)?;
-                let sturm = crate::roots::Sturm::new(&sqfree)?;
-                let brackets = sturm.isolate_all_certified()?;
-                for (l, r) in brackets {
-                    if l == r {
-                        roots.push(Value::Rational(l));
-                    } else {
-                        roots.push(Value::RealRoot(Box::new(
-                            crate::RealRoot::from_certified(sqfree.clone(), l, r),
-                        )));
-                    }
-                }
+                let cert = crate::sturm_cert::certify_real_roots(&rem)?;
+                roots.extend(cert.value().roots().iter().cloned());
             } else {
                 return Err(MathError::DomainError(format!(
                     "Cannot find these roots exactly: {rem} cannot be factored, and its roots are not written with roots \

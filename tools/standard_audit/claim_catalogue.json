@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "updated": "2027-01-02",
+  "comparator_config": "tools/standard_audit/rust_proof/comparator.json",
+  "allowed_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "reader_judgment_scope": "nonmathematical_content_only",
+  "publication_blocks": [
+    "pending_approval",
+    "stale_proof",
+    "unknown_verdict"
+  ],
+  "notes": "Review states are tracked separately: statement_review, theorem_replay, instance_checks, and prose_review. Applies to workbooks, worksheets, answer keys, and other products; reader judgment is reserved for nonmathematical content only. No family is marked proved until its Lean theorem is replayed and accepted by the comparator under owner approval.",
+  "families": [
+    {
+      "id": "step_chains.linear.v1",
+      "order": 1,
+      "title": "Product-neutral linear step-chain certificate and replay",
+      "status": "certificate_checked",
+      "statement": "check_step_chain validates the witness's internal task fields (task_id, statement, givens, real-only assumptions, requested_form, require_substitution_check), sequential step_id/prev_step_id linkage, exact canonical displayed operation and rendered post-step line, transition replay via school::replay::Line::checks, and independent complete solution derivation via school::Sign::eliminate. External task equality is enforced on replay by verify_step_chain_for_task / check_task_binding.",
+      "domain_assumptions": "One-variable linear equations and inequalities over exact rationals (<= 16 steps, <= 16 givens, <= 16 assumptions, <= 512 bytes statement).",
+      "checker": "check_step_chain",
+      "rust_module": "rust/crates/math-engine-core/src/step_cert.rs",
+      "lean_declaration": null,
+      "planned_lean_declaration": "Kit.checked_step_chain_linear",
+      "comparator_config": "tools/standard_audit/rust_proof/comparator.json",
+      "replay_targets": [
+        "rust:math-engine-core::step_cert::StepChainCertificate",
+        "wasm:step_chain"
+      ],
+      "mutation_controls": [
+        "tools/step_chain_mutations.py:first_step_prev_none",
+        "tools/step_chain_mutations.py:prev_step_id_link",
+        "tools/step_chain_mutations.py:duplicate_step_id",
+        "tools/step_chain_mutations.py:displayed_after_sign_check",
+        "tools/step_chain_mutations.py:displayed_op_check",
+        "tools/step_chain_mutations.py:variable_binding",
+        "tools/step_chain_mutations.py:claimed_answer_check",
+        "tools/step_chain_mutations.py:task_binding",
+        "tools/step_chain_mutations.py:unsupported_assumption_check",
+        "tools/step_chain_mutations.py:incompatible_form_check",
+        "tools/step_chain_mutations.py:substitution_check_enforcement",
+        "tools/step_chain_mutations.py:interval_form_rendering"
+      ],
+      "claims": [
+        {
+          "id": "step_chains.linear.v1.swap",
+          "version": 1,
+          "hypotheses": "Valid affine line and no operand.",
+          "conclusion": "Swaps sides and flips strict/non-strict inequality sign.",
+          "completeness": "Preserves exact real solution set.",
+          "theorem": "Kit.each_step_own_fractions",
+          "checker": "check_step_chain",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "step_chains.linear.v1.simplify",
+          "version": 1,
+          "hypotheses": "Balance plan line and no operand; rendered line changes text.",
+          "conclusion": "Equivalent affine line with identical coefficients and sign.",
+          "completeness": "Preserves exact real solution set.",
+          "theorem": "Kit.each_step_own_fractions",
+          "checker": "check_step_chain",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "step_chains.linear.v1.subtract_term",
+          "version": 1,
+          "hypotheses": "Balance plan line and nonzero rational coefficient operand.",
+          "conclusion": "Removes n*x from both sides and keeps sign unchanged.",
+          "completeness": "Preserves exact real solution set.",
+          "theorem": "Kit.each_step_own_fractions",
+          "checker": "check_step_chain",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "step_chains.linear.v1.add",
+          "version": 1,
+          "hypotheses": "Valid affine line and rational operand n.",
+          "conclusion": "Adds n to both sides and keeps sign unchanged.",
+          "completeness": "Preserves exact real solution set.",
+          "theorem": "Kit.each_step_own_fractions",
+          "checker": "check_step_chain",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "step_chains.linear.v1.subtract",
+          "version": 1,
+          "hypotheses": "Valid affine line and rational operand n.",
+          "conclusion": "Subtracts n from both sides and keeps sign unchanged.",
+          "completeness": "Preserves exact real solution set.",
+          "theorem": "Kit.each_step_own_fractions",
+          "checker": "check_step_chain",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "step_chains.linear.v1.subtract_from",
+          "version": 1,
+          "hypotheses": "Valid affine line and rational operand n.",
+          "conclusion": "Applies y -> n - y to both sides and flips inequality sign.",
+          "completeness": "Preserves exact real solution set.",
+          "theorem": "Kit.each_step_own_fractions",
+          "checker": "check_step_chain",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "step_chains.linear.v1.multiply",
+          "version": 1,
+          "hypotheses": "Valid affine line and nonzero rational operand n.",
+          "conclusion": "Multiplies both sides by n; flips inequality sign iff n < 0.",
+          "completeness": "Preserves exact real solution set.",
+          "theorem": "Kit.each_step_own_fractions",
+          "checker": "check_step_chain",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "step_chains.linear.v1.divide",
+          "version": 1,
+          "hypotheses": "Valid affine line and nonzero rational operand n.",
+          "conclusion": "Divides both sides by n; flips inequality sign iff n < 0.",
+          "completeness": "Preserves exact real solution set.",
+          "theorem": "Kit.each_step_own_fractions",
+          "checker": "check_step_chain",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "step_chains.linear.v1.chain_completeness",
+          "version": 1,
+          "hypotheses": "check_step_chain accepts the witness's task fields (including givens, real-only assumptions, requested_form, and require_substitution_check), valid initial row, sequential step IDs, exact canonical rendered ops/lines, all transitions accepted, and checked terminal form (unfinished legal move sequences stopping before isolation or constant comparison are rejected); on replay, verify_step_chain_for_task / check_task_binding enforces equality with the caller's external task.",
+          "conclusion": "Independently derived complete real solution via elimination matches the required claimed answer box for the declared requested_form (isolated_value, isolated_inequality, isolated, interval outputting (-∞, b), (-∞, b], (b, ∞), [b, ∞), (-∞, ∞), or ∅, exact, or all_or_none).",
+          "completeness": "Complete real solution set; full step_cert wrapper theorem pending owner-approved Lean replay.",
+          "theorem": "Kit.answer_own_fractions",
+          "checker": "check_step_chain",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "step_chains.linear.v1.substitution_check",
+          "version": 1,
+          "hypotheses": "Isolated equation over all real numbers with derived rational solution v; original affine sides evaluated at v via school::poly::check_poly_eval and compared via school::fraction::check_same.",
+          "conclusion": "Substituted value matches the derived solution, both evaluated sides are equal, and displayed_check matches canonical rendering.",
+          "completeness": "Separate evidence for substitution check work instructions; wrapper theorem pending owner-approved Lean replay.",
+          "theorem": null,
+          "checker": "check_step_chain",
+          "statement_approval": "approved_astra"
+        }
+      ],
+      "review_state": {
+        "statement_review": "approved_astra",
+        "theorem_replay": "pending_owner_approval",
+        "instance_checks": "passing",
+        "prose_review": "not_applicable"
+      }
+    },
+    {
+      "id": "algebraic_roots.sturm.v1",
+      "order": 2,
+      "title": "Exact real roots via Sturm isolation certificate",
+      "status": "certificate_checked",
+      "statement": "For a non-constant univariate polynomial P in Q[v] of degree <= 16, the accepted witness proves P = G * S, P' = G * Q', U * S + V * S' = 1, the positive-scaled signed-remainder Sturm chain ending at a nonzero constant, global bound variations matching -inf and +inf, strictly one real root in each open interval (and zero at each exact point in both S and P), disjoint strictly ordered intervals, and zero roots in every gap and outer tail. Polynomial inequalities must check original polynomial signs across repeated roots.",
+      "domain_assumptions": "Univariate polynomial over Q, 1 <= deg(P) <= 16, canonical (no trailing zero), coefficients/witness within 16384 bits.",
+      "checker": "check_sturm_roots",
+      "rust_module": "rust/crates/math-engine-core/src/sturm_cert.rs",
+      "lean_declaration": null,
+      "planned_lean_declaration": "Kit.checked_sturm_roots",
+      "comparator_config": "tools/standard_audit/rust_proof/comparator.json",
+      "replay_targets": [
+        "rust:math-engine-core::sturm_cert::SturmRootCertificate",
+        "wasm:sturm_roots"
+      ],
+      "mutation_controls": [
+        "tools/sturm_mutations.py:sf1_product_identity",
+        "tools/sturm_mutations.py:sf2_derivative_divisibility",
+        "tools/sturm_mutations.py:sf3_bezout_square_free",
+        "tools/sturm_mutations.py:st2_positive_scale",
+        "tools/sturm_mutations.py:st2_signed_remainder_recurrence",
+        "tools/sturm_mutations.py:st2_strict_degree_drop",
+        "tools/sturm_mutations.py:global_bound_infinity_variations",
+        "tools/sturm_mutations.py:open_interval_sturm_uniqueness",
+        "tools/sturm_mutations.py:interval_count_coverage",
+        "tools/sturm_mutations.py:st3_constant_termination"
+      ],
+      "claims": [
+        {
+          "id": "algebraic_roots.sturm.v1.sqfree_reduction",
+          "version": 1,
+          "hypotheses": "check_sturm_roots accepts canonical P, G, S, Q', U, V in Q[v] satisfying G*S = P, G*Q' = P', U*S + V*S' = 1, 1 <= deg(S) <= deg(P) <= 16, and lead(S) > 0.",
+          "conclusion": "S is square-free and shares the exact same distinct real roots as P.",
+          "completeness": "Prerequisite for sturm_recurrence, global_bound_coverage, and interval_uniqueness; preserves all distinct real roots without trusting GCD.",
+          "theorem": null,
+          "checker": "check_sturm_roots",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "algebraic_roots.sturm.v1.sturm_recurrence",
+          "version": 1,
+          "hypotheses": "Assumes algebraic_roots.sturm.v1.sqfree_reduction and check_sturm_roots acceptance of chain starting with [S, S'], scale_i > 0, strict degree drop, signed remainder recurrence q_i * p_{i+1} - scale_i * p_{i+2} = p_i, and termination at a nonzero constant.",
+          "conclusion": "The accepted sequence is a valid Sturm sequence for square-free S.",
+          "completeness": "Prerequisite for global_bound_coverage and interval_uniqueness.",
+          "theorem": null,
+          "checker": "check_sturm_roots",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "algebraic_roots.sturm.v1.global_bound_coverage",
+          "version": 1,
+          "hypotheses": "Assumes algebraic_roots.sturm.v1.sqfree_reduction and algebraic_roots.sturm.v1.sturm_recurrence, plus check_sturm_roots acceptance of B > 0, S(±B) != 0, P(±B) != 0, V(-B) = V(-inf), V(B) = V(+inf), and total_roots = V(-inf) - V(+inf). Nonroot bounds alone (e.g. P = x - 2, B = 1) do not imply coverage without variation equality at both infinities.",
+          "conclusion": "P and S have exactly total_roots distinct real roots, all lying strictly inside (-B, B).",
+          "completeness": "Prerequisite for interval_uniqueness; certifies total root count and global enclosure.",
+          "theorem": null,
+          "checker": "check_sturm_roots",
+          "statement_approval": "approved_astra"
+        },
+        {
+          "id": "algebraic_roots.sturm.v1.interval_uniqueness",
+          "version": 1,
+          "hypotheses": "Assumes algebraic_roots.sturm.v1.sqfree_reduction, algebraic_roots.sturm.v1.sturm_recurrence, and algebraic_roots.sturm.v1.global_bound_coverage, plus check_sturm_roots acceptance of total_roots disjoint strictly ordered brackets inside (-B, B): each exact point satisfies S(r) = P(r) = 0; each open (l, h) has nonzero endpoints on both S and P, opposite signs on square-free S (never requiring opposite signs on P at even roots such as (x^2 - 2)^2), and V(l) - V(h) = 1; and every open gap and tail has zero roots (using the endpoint-corrected open count V(a) - V(b) - [S(b)=0] with zero signs omitted, e.g. for P=(x-1)^2, S=x-1, B=2, the empty lower tail (-2, 1) has V(-2) - V(1) - [S(1)=0] = 1 - 0 - 1 = 0).",
+          "conclusion": "The accepted brackets represent the exact, duplicate-free, complete set of distinct real roots of P.",
+          "completeness": "Complete distinct real root set; inequality sign checks must inspect P directly across repeated roots.",
+          "theorem": null,
+          "checker": "check_sturm_roots",
+          "statement_approval": "approved_astra"
+        }
+      ],
+      "review_state": {
+        "statement_review": "approved_astra",
+        "theorem_replay": "pending_owner_approval",
+        "instance_checks": "passing",
+        "prose_review": "not_applicable"
+      }
+    },
+    {
+      "id": "periodic_trig.radians.v1",
+      "order": 3,
+      "title": "Periodic trigonometric solution families in radians",
+      "status": "untrusted_search",
+      "statement": "Exact residues, period, branch completeness, and typed pole exclusions enforced by membership for single-trig affine equations in radians.",
+      "domain_assumptions": "Radians only; mixed degree/radian inputs refused without explicit conversion.",
+      "checker": null,
+      "rust_module": "rust/crates/math-engine-dsl/src/trig_solve.rs",
+      "lean_declaration": null,
+      "planned_lean_declaration": "Kit.checked_periodic_trig",
+      "comparator_config": "tools/standard_audit/rust_proof/comparator.json",
+      "replay_targets": [],
+      "mutation_controls": [],
+      "review_state": {
+        "statement_review": "not_started",
+        "theorem_replay": "not_started",
+        "instance_checks": "untrusted_search_only",
+        "prose_review": "not_applicable"
+      }
+    },
+    {
+      "id": "exponential_inequalities.real.v1",
+      "order": 4,
+      "title": "Exponential equations and inequalities over positive real bases",
+      "status": "untrusted_search",
+      "statement": "Base positivity, monotonicity direction (reversing for 0 < b < 1), explicit handling of base 1 and nonpositive targets, threshold identity, and endpoint inclusion for real exponential equations and inequalities.",
+      "domain_assumptions": "Strictly positive real bases b > 0; nonpositive bases refused.",
+      "checker": null,
+      "rust_module": "rust/crates/math-engine-dsl/src/exponential.rs",
+      "lean_declaration": null,
+      "planned_lean_declaration": "Kit.checked_exponential_ineq",
+      "comparator_config": "tools/standard_audit/rust_proof/comparator.json",
+      "replay_targets": [],
+      "mutation_controls": [],
+      "review_state": {
+        "statement_review": "not_started",
+        "theorem_replay": "not_started",
+        "instance_checks": "untrusted_search_only",
+        "prose_review": "not_applicable"
+      }
+    },
+    {
+      "id": "polynomial_algebra.v1",
+      "order": 5,
+      "title": "Polynomial expansion, factor product, and factor completeness",
+      "status": "planned",
+      "statement": "Expanded form, factor product identity, factorization domain specification, and irreducibility/completeness over the declared domain.",
+      "domain_assumptions": "Finite-degree polynomials over declared domain (Q, R, or C).",
+      "checker": null,
+      "rust_module": null,
+      "lean_declaration": null,
+      "planned_lean_declaration": "Kit.checked_poly_factorization",
+      "comparator_config": "tools/standard_audit/rust_proof/comparator.json",
+      "replay_targets": [],
+      "mutation_controls": [],
+      "review_state": {
+        "statement_review": "not_started",
+        "theorem_replay": "not_started",
+        "instance_checks": "not_started",
+        "prose_review": "not_applicable"
+      }
+    },
+    {
+      "id": "step_chains.general.v1",
+      "order": 6,
+      "title": "General typed step-chain rule replay and solution-set equivalence",
+      "status": "planned",
+      "statement": "Typed rule replay, operand identity, domain preservation, solution-set equivalence, and final-form completeness beyond the linear pilot slice.",
+      "domain_assumptions": "Declared step rule catalogue and task preconditions.",
+      "checker": null,
+      "rust_module": null,
+      "lean_declaration": null,
+      "planned_lean_declaration": "Kit.checked_step_chain_general",
+      "comparator_config": "tools/standard_audit/rust_proof/comparator.json",
+      "replay_targets": [],
+      "mutation_controls": [],
+      "review_state": {
+        "statement_review": "not_started",
+        "theorem_replay": "not_started",
+        "instance_checks": "not_started",
+        "prose_review": "not_applicable"
+      }
+    },
+    {
+      "id": "calculus.v1",
+      "order": 7,
+      "title": "Calculus identities and convergence witnesses",
+      "status": "planned",
+      "statement": "Derivative identity, antiderivative/definite integral (requiring integrability across the entire interval before endpoint subtraction), guarded limit transformation, and series convergence/remainder witnesses.",
+      "domain_assumptions": "Explicit domain guards and integrability across the full interval preserved through evaluation and rendering.",
+      "checker": null,
+      "rust_module": null,
+      "lean_declaration": null,
+      "planned_lean_declaration": "Kit.checked_calculus",
+      "comparator_config": "tools/standard_audit/rust_proof/comparator.json",
+      "replay_targets": [],
+      "mutation_controls": [],
+      "review_state": {
+        "statement_review": "not_started",
+        "theorem_replay": "not_started",
+        "instance_checks": "not_started",
+        "prose_review": "not_applicable"
+      }
+    },
+    {
+      "id": "geometry_units_matrices.v1",
+      "order": 8,
+      "title": "Dimensional consistency, exact geometry, and matrix residuals",
+      "status": "planned",
+      "statement": "Dimensional consistency, exact conversion factors, algebraic geometry identities, and matrix residuals/rank.",
+      "domain_assumptions": "Exact rational coordinates, SI/customary conversion factors, and exact rational matrices.",
+      "checker": null,
+      "rust_module": null,
+      "lean_declaration": null,
+      "planned_lean_declaration": "Kit.checked_geometry_units_matrices",
+      "comparator_config": "tools/standard_audit/rust_proof/comparator.json",
+      "replay_targets": [],
+      "mutation_controls": [],
+      "review_state": {
+        "statement_review": "not_started",
+        "theorem_replay": "not_started",
+        "instance_checks": "not_started",
+        "prose_review": "not_applicable"
+      }
+    },
+    {
+      "id": "bounds.v1",
+      "order": 9,
+      "title": "Combinatorial recurrences, modular powering traces, and resource bounds",
+      "status": "planned",
+      "statement": "Binomial recurrence, modular repeated-squaring trace, and explicit resource bounds checked before oversized allocation.",
+      "domain_assumptions": "Explicit modulus > 0 and bounded intermediate bit widths.",
+      "checker": null,
+      "rust_module": null,
+      "lean_declaration": null,
+      "planned_lean_declaration": "Kit.checked_bounds",
+      "comparator_config": "tools/standard_audit/rust_proof/comparator.json",
+      "replay_targets": [],
+      "mutation_controls": [],
+      "review_state": {
+        "statement_review": "not_started",
+        "theorem_replay": "not_started",
+        "instance_checks": "not_started",
+        "prose_review": "not_applicable"
+      }
+    }
+  ]
+}

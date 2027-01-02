@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
 pub mod approx;
+pub mod certificate;
+pub use certificate::{Certifiable, CertificateError, Certified, CERT_SCHEMA_VERSION};
 pub mod certify;
 pub mod assume;
 pub mod algebra;
@@ -20,6 +22,17 @@ pub mod quotient;
 pub use quotient::Quotient;
 pub mod real_root;
 pub use real_root::RealRoot;
+pub mod step_cert;
+pub use step_cert::{
+    certify_linear_step_chain, verify_step_chain_for_task, FrozenTask, StepChainCertificate,
+    StepChainCertified, StepChainWitness, StepWitness, SubstitutionCheckWitness,
+    STEP_CHAIN_CHECKER, STEP_CHAIN_FAMILY,
+};
+pub mod sturm_cert;
+pub use sturm_cert::{
+    certify_real_roots, verify_single_root, RootBracket, SturmCertifiedRoots,
+    SturmRootCertificate, SturmRootWitness, SturmStep,
+};
 pub mod roots;
 pub mod function;
 pub use function::Function;

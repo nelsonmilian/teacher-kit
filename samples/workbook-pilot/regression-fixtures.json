@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "description": "Extra regression fixtures moved out of the frozen five pilot slice.",
+  "items": [
+    {
+      "item_id": "reg-two-step-givens",
+      "benchmark": "MA.7.AR.2.2",
+      "layout": "two_step_givens",
+      "expected_outcome": "isolated",
+      "task": {
+        "task_id": "reg-two-step-givens",
+        "statement": "{given.a}x + {given.b} = {given.c}",
+        "givens": { "a": "3", "b": "2", "c": "5" },
+        "assumptions": ["x is a real number"],
+        "requested_form": "isolated",
+        "require_substitution_check": false
+      }
+    },
+    {
+      "item_id": "reg-two-step-alt-var",
+      "benchmark": "MA.7.AR.2.2",
+      "layout": "two_step_alt_var",
+      "expected_outcome": "isolated",
+      "task": {
+        "task_id": "reg-two-step-alt-var",
+        "statement": "4t - 3 = 9",
+        "givens": {},
+        "assumptions": ["t is a real number"],
+        "requested_form": "isolated",
+        "require_substitution_check": false
+      }
+    },
+    {
+      "item_id": "reg-unlike-denominators",
+      "benchmark": "MA.7.AR.2.2",
+      "layout": "unlike_denominators",
+      "expected_outcome": "isolated",
+      "task": {
+        "task_id": "reg-unlike-denominators",
+        "statement": "(1/2)x + 1/3 = 5/6",
+        "givens": {},
+        "assumptions": ["x is a real number"],
+        "requested_form": "isolated",
+        "require_substitution_check": false
+      }
+    },
+    {
+      "item_id": "reg-inequality-positive",
+      "benchmark": "MA.7.AR.2.1",
+      "layout": "inequality_positive",
+      "expected_outcome": "isolated",
+      "task": {
+        "task_id": "reg-inequality-positive",
+        "statement": "2x + 1 > 7",
+        "givens": {},
+        "assumptions": ["x is a real number"],
+        "requested_form": "isolated",
+        "require_substitution_check": false
+      }
+    },
+    {
+      "item_id": "reg-inequality-swap",
+      "benchmark": "MA.8.AR.2.2",
+      "layout": "inequality_swap",
+      "expected_outcome": "isolated",
+      "task": {
+        "task_id": "reg-inequality-swap",
+        "statement": "7 < 2x + 1",
+        "givens": {},
+        "assumptions": ["x is a real number"],
+        "requested_form": "isolated",
+        "require_substitution_check": false
+      }
+    },
+    {
+      "item_id": "reg-inequality-negative-scale",
+      "benchmark": "MA.8.AR.2.2",
+      "layout": "inequality_negative_scale",
+      "expected_outcome": "isolated",
+      "task": {
+        "task_id": "reg-inequality-negative-scale",
+        "statement": "-2x + 6 <= {given.rhs}",
+        "givens": { "rhs": "10" },
+        "assumptions": ["x is a real number"],
+        "requested_form": "isolated",
+        "require_substitution_check": false
+      }
+    },
+    {
+      "item_id": "reg-multi-step-all",
+      "benchmark": "MA.8.AR.2.1",
+      "layout": "multi_step_all_solutions",
+      "expected_outcome": "all",
+      "task": {
+        "task_id": "reg-multi-step-all",
+        "statement": "2(x - 3) = 2x - 6",
+        "givens": {},
+        "assumptions": ["x is a real number"],
+        "requested_form": "all_or_none",
+        "require_substitution_check": false
+      }
+    },
+    {
+      "item_id": "reg-multi-step-none",
+      "benchmark": "MA.8.AR.2.1",
+      "layout": "multi_step_no_solution",
+      "expected_outcome": "empty",
+      "task": {
+        "task_id": "reg-multi-step-none",
+        "statement": "3x + 1 = 3x + 5",
+        "givens": {},
+        "assumptions": ["x is a real number"],
+        "requested_form": "all_or_none",
+        "require_substitution_check": false
+      }
+    }
+  ]
+}

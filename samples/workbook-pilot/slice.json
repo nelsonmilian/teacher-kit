@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "slice_id": "fl-best-linear-pilot-v1",
+  "product_kind": "workbook",
+  "benchmark_framework": "us-fl.best-math-2025",
+  "planned_count": 5,
+  "reader_judgment_scope": "nonmathematical_content_only",
+  "items": [
+    {
+      "item_id": "shift-scale",
+      "benchmark": "MA.7.AR.2.2",
+      "layout": "direct",
+      "source_fixture": "tests/fixtures/k8/MA.7.AR.2.2.toml",
+      "prompt": "Solve \\(3x+2 = 5\\).",
+      "work": "Show each operation on both sides, then put your answer back in to check it.",
+      "expected_outcome": "isolated",
+      "expected_answer_box": "1",
+      "expected_reversals": 0,
+      "task": {
+        "task_id": "shift-scale",
+        "statement": "3x+2=5",
+        "givens": {},
+        "assumptions": [
+          "x is a real number"
+        ],
+        "requested_form": "isolated_value",
+        "require_substitution_check": true
+      }
+    },
+    {
+      "item_id": "negative-scale",
+      "benchmark": "MA.7.AR.2.1",
+      "layout": "direct",
+      "source_fixture": "tests/fixtures/k8/MA.7.AR.2.1.toml",
+      "prompt": "Solve \\(\\frac{5}{6} \\le -\\frac{2}{3}x\\). Write the solution as an inequality for \\(x\\).",
+      "work": "Show what you do to both sides, and say what happens to the sign.",
+      "expected_outcome": "isolated",
+      "expected_answer_box": "x <= -5/4",
+      "expected_reversals": 2,
+      "task": {
+        "task_id": "negative-scale",
+        "statement": "5/6<=-2/3x",
+        "givens": {},
+        "assumptions": [
+          "x is a real number"
+        ],
+        "requested_form": "isolated_inequality",
+        "require_substitution_check": false
+      }
+    },
+    {
+      "item_id": "rational",
+      "benchmark": "MA.8.AR.2.1",
+      "layout": "backwards",
+      "source_fixture": "tests/fixtures/k8/MA.8.AR.2.1.toml",
+      "prompt": "Solve \\(\\frac{1}{2}x+3 = 2x-\\frac{3}{2}\\).",
+      "work": "Collect the \\(x\\) terms on one side, and keep the fractions exact.",
+      "expected_outcome": "isolated",
+      "expected_answer_box": "3",
+      "expected_reversals": 0,
+      "task": {
+        "task_id": "rational",
+        "statement": "1/2x+3=2x-3/2",
+        "givens": {},
+        "assumptions": [
+          "x is a real number"
+        ],
+        "requested_form": "isolated_value",
+        "require_substitution_check": false
+      }
+    },
+    {
+      "item_id": "every",
+      "benchmark": "MA.8.AR.2.1",
+      "layout": "always",
+      "source_fixture": "tests/fixtures/k8/MA.8.AR.2.1.toml",
+      "prompt": "Is \\(2(x+1) = 2x+2\\) true for one number, for no number or for all numbers? Write one, none or all.",
+      "work": "Expand the left side, compare the two sides, and explain how you know.",
+      "expected_outcome": "all",
+      "expected_answer_box": "all",
+      "expected_reversals": 0,
+      "task": {
+        "task_id": "every",
+        "statement": "2(x+1)=2x+2",
+        "givens": {},
+        "assumptions": [
+          "x is a real number"
+        ],
+        "requested_form": "all_or_none",
+        "require_substitution_check": false
+      }
+    },
+    {
+      "item_id": "none",
+      "benchmark": "MA.8.AR.2.1",
+      "layout": "cases",
+      "source_fixture": "tests/fixtures/k8/MA.8.AR.2.1.toml",
+      "prompt": "An equation can be true for one number, for no number or for all numbers. Which is it for \\(2(x+1) = 2x+3\\)? Write one, none or all.",
+      "work": "Expand the left side, then take the \\(x\\) terms away from both sides.",
+      "expected_outcome": "empty",
+      "expected_answer_box": "none",
+      "expected_reversals": 0,
+      "task": {
+        "task_id": "none",
+        "statement": "2(x+1)=2x+3",
+        "givens": {},
+        "assumptions": [
+          "x is a real number"
+        ],
+        "requested_form": "all_or_none",
+        "require_substitution_check": false
+      }
+    }
+  ]
+}

@@ -29,6 +29,20 @@ test("B3 entry gate: Equation preserves exclusions in JSON, text, and substituti
 
   assert.equal(kit.evalDsl('Equation(P("x"), P("a^2-1")/P("a-1")).at(record("a", 1))').ok, false);
   assert.equal(kit.evalDsl('Equation(P("x"), P("a^2-1")/P("a-1")).at(2)').formatted, "x = 3");
+
+  // Varied cancelled rational expressions and letters.
+  const eqT = kit.evalDsl('Equation(P("y"), P("t^2-9")/P("t+3"))');
+  assert.equal(eqT.ok, true, eqT.error);
+  assert.deepEqual(eqT.conditions, ["t ≠ -3"]);
+  assert.match(tried(eqT), /\(where t ≠ -3\)/);
+  assert.equal(kit.evalDsl('Equation(P("y"), P("t^2-9")/P("t+3")).at(record("t", -3))').ok, false);
+  assert.equal(kit.evalDsl('Equation(P("y"), P("t^2-9")/P("t+3")).at(record("t", 1))').formatted, "y = -2");
+
+  const eqM = kit.evalDsl('Equation(P("z"), P("m^2-4*m+4")/P("m-2"))');
+  assert.equal(eqM.ok, true, eqM.error);
+  assert.deepEqual(eqM.conditions, ["m ≠ 2"]);
+  assert.equal(kit.evalDsl('Equation(P("z"), P("m^2-4*m+4")/P("m-2")).at(2)').ok, false);
+  assert.equal(kit.evalDsl('Equation(P("z"), P("m^2-4*m+4")/P("m-2")).at(5)').formatted, "z = 3");
 });
 
 test("B3 #1: exact real roots, p > 0, shifts, family, and uncertified refusal", () => {

@@ -316,7 +316,7 @@ fn linear_report(text: &str) -> Result<JsonValue, math_engine_core::MathError> {
     Ok(serde_json::json!({"ok":true,"derivation":value,"formatted":checked.answer.to_string()}))
 }
 
-/// Input {statement, derivation?}. Uses the same allocation contract as eval_dsl.
+/// Input `{statement, derivation?}`. Uses the same allocation contract as eval_dsl.
 #[no_mangle]
 pub unsafe extern "C" fn linear_problem(ptr: *const u8, len: usize) -> u64 {
     use math_engine_core::MathError;
@@ -329,6 +329,170 @@ pub unsafe extern "C" fn linear_problem(ptr: *const u8, len: usize) -> u64 {
             };
             serde_json::json!({"ok":false,"status":status,"error":error.to_string()})
         });
+    write_output(serde_json::to_vec(&report).unwrap_or_default())
+}
+
+const MAX_CERT_REQUEST_BYTES: usize = 262_144;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SturmRootsRequest {
+    poly: String,
+    certificate: Option<JsonValue>,
+}
+
+fn parse_univariate_poly(raw: &str) -> Result<math_engine_core::Poly, math_engine_core::MathError> {
+    use math_engine_core::{MathError, Sparse, Value};
+    if raw.trim().is_empty() {
+        return Err(MathError::ParseError("expected a non-empty polynomial".into()));
+    }
+    if raw.len() > 4096 {
+        return Err(MathError::Overflow("polynomial exceeds 4 KiB".into()));
+    }
+    let sparse = Sparse::read(raw)?;
+    match sparse.into_value('x') {
+        Value::Poly(p) => {
+            if p.degree().unwrap_or(0) == 0 {
+                Err(MathError::DomainError("An algebraic root requires a non-constant polynomial.".into()))
+            } else {
+                Ok(p)
+            }
+        }
+        Value::Rational(_) => Err(MathError::DomainError("An algebraic root requires a non-constant polynomial.".into())),
+        _ => Err(MathError::TypeError("Sturm root certificate requires a univariate polynomial.".into())),
+    }
+}
+
+fn sturm_roots_report(text: &str) -> Result<JsonValue, math_engine_core::MathError> {
+    use math_engine_core::{certify_real_roots, MathError, Poly, SturmRootCertificate, Value};
+    if text.len() > MAX_CERT_REQUEST_BYTES {
+        return Err(MathError::Overflow("sturm_roots request exceeds 256 KiB".into()));
+    }
+    let req: SturmRootsRequest = serde_json::from_str(text)
+        .map_err(|e| MathError::ParseError(format!("invalid sturm_roots request: {e}")))?;
+    let expected_poly = parse_univariate_poly(&req.poly)?;
+    let (cert, replayed) = match req.certificate {
+        Some(cert_val) => {
+            let cert: SturmRootCertificate = serde_json::from_value(cert_val)
+                .map_err(|e| MathError::DomainError(format!("invalid Sturm certificate: {e}")))?;
+            if !Poly::check_poly_equal(cert.value().poly(), &expected_poly) {
+                return Err(MathError::DomainError(
+                    "certificate polynomial does not match requested polynomial".into(),
+                ));
+            }
+            (cert, true)
+        }
+        None => (certify_real_roots(&expected_poly)?, false),
+    };
+    let cert_json = serde_json::to_value(&cert)
+        .map_err(|e| MathError::ParseError(format!("could not serialize certificate: {e}")))?;
+    let root_set = Value::Set(cert.value().roots().to_vec());
+    let formatted = root_set.format_as(None).unwrap_or_else(|_| root_set.to_string());
+    Ok(serde_json::json!({
+        "ok": true,
+        "replayed": replayed,
+        "family": cert.family(),
+        "version": cert.version(),
+        "checker": cert.checker(),
+        "poly": cert.value().poly().to_string(),
+        "roots": cert.value().roots(),
+        "formatted": formatted,
+        "certificate": cert_json,
+    }))
+}
+
+/// Derive or independently replay a Sturm real-root isolation certificate.
+#[no_mangle]
+pub unsafe extern "C" fn sturm_roots(ptr: *const u8, len: usize) -> u64 {
+    use math_engine_core::MathError;
+    let report = if len > MAX_CERT_REQUEST_BYTES {
+        Err(MathError::Overflow("sturm_roots request exceeds 256 KiB".into()))
+    } else {
+        read_utf8(ptr, len)
+            .map_err(MathError::ParseError)
+            .and_then(|text| {
+                guarded(|| sturm_roots_report(&text), |why| Err(MathError::DomainError(why)))
+            })
+    }
+    .unwrap_or_else(|error| {
+        let status = match error {
+            MathError::Overflow(_) => "limit",
+            MathError::TypeError(_) => "unsupported",
+            _ => "invalid",
+        };
+        serde_json::json!({"ok": false, "status": status, "error": error.to_string()})
+    });
+    write_output(serde_json::to_vec(&report).unwrap_or_default())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StepChainRequest {
+    task: math_engine_core::FrozenTask,
+    certificate: Option<JsonValue>,
+}
+
+fn step_chain_report(text: &str) -> Result<JsonValue, math_engine_core::MathError> {
+    use math_engine_core::{certify_linear_step_chain, MathError, StepChainCertificate};
+    if text.len() > MAX_CERT_REQUEST_BYTES {
+        return Err(MathError::Overflow("step_chain request exceeds 256 KiB".into()));
+    }
+    let req: StepChainRequest = serde_json::from_str(text)
+        .map_err(|e| MathError::ParseError(format!("invalid step_chain request: {e}")))?;
+    let (cert, replayed) = match req.certificate {
+        Some(cert_val) => {
+            let cert: StepChainCertificate = serde_json::from_value(cert_val)
+                .map_err(|e| MathError::DomainError(format!("invalid step-chain certificate: {e}")))?;
+            cert.value().check_task_binding(&req.task)?;
+            (cert, true)
+        }
+        None => (certify_linear_step_chain(req.task)?, false),
+    };
+    let cert_json = serde_json::to_value(&cert)
+        .map_err(|e| MathError::ParseError(format!("could not serialize certificate: {e}")))?;
+    let v = cert.value();
+    Ok(serde_json::json!({
+        "ok": true,
+        "replayed": replayed,
+        "family": cert.family(),
+        "version": cert.version(),
+        "checker": cert.checker(),
+        "task": v.task(),
+        "resolved_statement": v.resolved_statement(),
+        "variable": v.variable().to_string(),
+        "steps": v.steps(),
+        "answer": v.answer(),
+        "formatted": v.formatted_answer(),
+        "answer_box": v.answer_box(),
+        "outcome": v.outcome(),
+        "shade": v.shade(),
+        "substitution_check": v.substitution_check(),
+        "sign_reversals": v.sign_reversals(),
+        "certificate": cert_json,
+    }))
+}
+
+/// Derive or independently replay an Order-1 product-neutral linear step-chain certificate.
+#[no_mangle]
+pub unsafe extern "C" fn step_chain(ptr: *const u8, len: usize) -> u64 {
+    use math_engine_core::MathError;
+    let report = if len > MAX_CERT_REQUEST_BYTES {
+        Err(MathError::Overflow("step_chain request exceeds 256 KiB".into()))
+    } else {
+        read_utf8(ptr, len)
+            .map_err(MathError::ParseError)
+            .and_then(|text| {
+                guarded(|| step_chain_report(&text), |why| Err(MathError::DomainError(why)))
+            })
+    }
+    .unwrap_or_else(|error| {
+        let status = match error {
+            MathError::Overflow(_) => "limit",
+            MathError::TypeError(_) => "unsupported",
+            _ => "invalid",
+        };
+        serde_json::json!({"ok": false, "status": status, "error": error.to_string()})
+    });
     write_output(serde_json::to_vec(&report).unwrap_or_default())
 }
 
@@ -416,5 +580,127 @@ mod tests {
         let bad_val = serde_json::to_value(handle(bad)).unwrap();
         assert_eq!(bad_val["ok"], false);
         assert!(bad_val["error"].as_str().unwrap().contains("safe JavaScript integer"));
+    }
+
+    #[test]
+    fn sturm_roots_derives_replays_and_rejects_tampered_certificates() {
+        use super::sturm_roots_report;
+        let fresh = sturm_roots_report(r#"{"poly":"x^3 - 3x + 1"}"#).unwrap();
+        assert_eq!(fresh["ok"], true);
+        assert_eq!(fresh["replayed"], false);
+        assert_eq!(fresh["family"], "algebraic_roots.sturm.v1");
+        assert_eq!(fresh["roots"].as_array().unwrap().len(), 3);
+
+        let replayed = sturm_roots_report(
+            &json!({"poly": "x^3 - 3x + 1", "certificate": fresh["certificate"]}).to_string(),
+        )
+        .unwrap();
+        assert_eq!(replayed["ok"], true);
+        assert_eq!(replayed["replayed"], true);
+        assert_eq!(replayed["roots"], fresh["roots"]);
+
+        // Altered caller polynomial must refuse.
+        let wrong_poly = sturm_roots_report(
+            &json!({"poly": "x^3 - 3x + 2", "certificate": fresh["certificate"]}).to_string(),
+        );
+        assert!(wrong_poly.is_err());
+
+        // Missing caller polynomial must refuse on replay.
+        let missing_poly = sturm_roots_report(
+            &json!({"certificate": fresh["certificate"]}).to_string(),
+        );
+        assert!(missing_poly.is_err());
+
+        // Tampered certificate (missing interval) must refuse.
+        let mut missing = fresh["certificate"].clone();
+        missing["witness"]["intervals"].as_array_mut().unwrap().pop();
+        let bad = sturm_roots_report(
+            &json!({"poly": "x^3 - 3x + 1", "certificate": missing}).to_string(),
+        );
+        assert!(bad.is_err());
+    }
+
+    #[test]
+    fn step_chain_derives_replays_and_rejects_tampered_certificates() {
+        use super::step_chain_report;
+        let task = json!({
+            "task_id": "u1-neg-ineq-1",
+            "statement": "-2x + 6 <= {given.rhs}",
+            "givens": { "rhs": "10" },
+            "assumptions": ["x is a real number"],
+            "requested_form": "isolated"
+        });
+        let fresh = step_chain_report(&json!({"task": task}).to_string()).unwrap();
+        assert_eq!(fresh["ok"], true);
+        assert_eq!(fresh["replayed"], false);
+        assert_eq!(fresh["family"], "step_chains.linear.v1");
+        assert_eq!(fresh["formatted"], "x ≥ -2");
+
+        let replayed = step_chain_report(
+            &json!({"task": task, "certificate": fresh["certificate"]}).to_string(),
+        )
+        .unwrap();
+        assert_eq!(replayed["ok"], true);
+        assert_eq!(replayed["replayed"], true);
+
+        // Substituted task must refuse.
+        let mut bad_task = task.clone();
+        bad_task["givens"]["rhs"] = json!("12");
+        assert!(step_chain_report(
+            &json!({"task": bad_task, "certificate": fresh["certificate"]}).to_string()
+        )
+        .is_err());
+
+        // Swapped steps must refuse.
+        let mut swapped = fresh["certificate"].clone();
+        swapped["witness"]["steps"].as_array_mut().unwrap().swap(0, 1);
+        assert!(step_chain_report(
+            &json!({"task": task, "certificate": swapped}).to_string()
+        )
+        .is_err());
+
+        // Missing caller task must refuse on replay.
+        assert!(step_chain_report(
+            &json!({"certificate": fresh["certificate"]}).to_string()
+        )
+        .is_err());
+
+        // Unsupported domain assumption (e.g. x < 0) must refuse.
+        let mut narrow_task = task.clone();
+        narrow_task["assumptions"] = json!(["x < 0"]);
+        assert!(step_chain_report(&json!({"task": narrow_task}).to_string()).is_err());
+
+        // Incompatible requested_form must refuse.
+        let mut bad_form = task.clone();
+        bad_form["statement"] = json!("3x + 2 = 5");
+        bad_form["requested_form"] = json!("all_or_none");
+        assert!(step_chain_report(&json!({"task": bad_form}).to_string()).is_err());
+
+        // Split-digit whitespace in displayed_after must refuse.
+        let mut split_task = json!({
+            "task_id": "split-check",
+            "statement": "4t = 12",
+            "givens": {},
+            "assumptions": ["t is a real number"],
+            "requested_form": "isolated"
+        });
+        let split_fresh = step_chain_report(&json!({"task": split_task}).to_string()).unwrap();
+        let mut split_cert = split_fresh["certificate"].clone();
+        split_cert["witness"]["steps"][0]["displayed_after"] = json!("t = 1 2");
+        assert!(step_chain_report(
+            &json!({"task": split_task, "certificate": split_cert}).to_string()
+        )
+        .is_err());
+        split_task["task_id"] = json!("split-check-2");
+        let _ = split_task;
+
+        // Altered rendered sign must refuse.
+        let mut altered_sign = fresh["certificate"].clone();
+        let last = altered_sign["witness"]["steps"].as_array_mut().unwrap().last_mut().unwrap();
+        last["displayed_after"] = json!("x <= -2");
+        assert!(step_chain_report(
+            &json!({"task": task, "certificate": altered_sign}).to_string()
+        )
+        .is_err());
     }
 }

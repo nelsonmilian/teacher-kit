@@ -7,15 +7,52 @@ use std::fmt;
 use num_bigint::BigInt;
 use num_integer::Integer;
 use num_traits::{One, Signed, Zero};
-use serde::{Deserialize, Serialize};
+use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
 
+use crate::certificate::{de_bounded_poly, de_bounded_rational};
 use crate::{MathError, Poly, Rational};
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug)]
 pub struct RealRoot {
-    pub poly: Poly,
-    pub low: Rational,
-    pub high: Rational,
+    poly: Poly,
+    low: Rational,
+    high: Rational,
+}
+
+#[derive(Serialize)]
+struct RealRootRef<'a> {
+    poly: &'a Poly,
+    low: &'a Rational,
+    high: &'a Rational,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RealRootRaw {
+    #[serde(deserialize_with = "de_bounded_poly")]
+    poly: Poly,
+    #[serde(deserialize_with = "de_bounded_rational")]
+    low: Rational,
+    #[serde(deserialize_with = "de_bounded_rational")]
+    high: Rational,
+}
+
+impl Serialize for RealRoot {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        RealRootRef {
+            poly: &self.poly,
+            low: &self.low,
+            high: &self.high,
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for RealRoot {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let raw = RealRootRaw::deserialize(deserializer)?;
+        RealRoot::try_new(raw.poly, raw.low, raw.high).map_err(de::Error::custom)
+    }
 }
 
 /// Normalize a non-constant univariate polynomial to a primitive, square-free polynomial
@@ -54,8 +91,34 @@ pub fn normalize_sqfree(p: &Poly) -> Result<Poly, MathError> {
 }
 
 impl RealRoot {
-    pub(crate) fn from_certified(poly: Poly, low: Rational, high: Rational) -> Self {
+    /// Construct a `RealRoot` after independently verifying square-freeness, Sturm
+    /// sign-change uniqueness, and opposite nonzero endpoint signs.
+    pub fn try_new(poly: Poly, low: Rational, high: Rational) -> Result<Self, MathError> {
+        crate::sturm_cert::verify_single_root(&poly, &low, &high)?;
+        Ok(Self { poly, low, high })
+    }
+
+    /// Internal constructor restricted exclusively to `sturm_cert` via `VerifiedSturmToken`
+    /// after full certificate replay.
+    pub(crate) fn from_verified_sturm(
+        _proof: crate::sturm_cert::VerifiedSturmToken,
+        poly: Poly,
+        low: Rational,
+        high: Rational,
+    ) -> Self {
         Self { poly, low, high }
+    }
+
+    pub fn poly(&self) -> &Poly {
+        &self.poly
+    }
+
+    pub fn low(&self) -> &Rational {
+        &self.low
+    }
+
+    pub fn high(&self) -> &Rational {
+        &self.high
     }
 
     pub fn size_bits(&self) -> u64 {
@@ -193,11 +256,11 @@ impl RealRoot {
             acc = acc.mul(&shift_lin)?.add(&Poly::constant('x', c.clone()))?;
         }
         let poly = normalize_sqfree(&acc)?;
-        Ok(Self::from_certified(
+        Self::try_new(
             poly,
             self.low.clone() + h.clone(),
             self.high.clone() + h.clone(),
-        ))
+        )
     }
 
     /// Exact algebraic root `-self`.
@@ -210,11 +273,11 @@ impl RealRoot {
             .map(|(k, c)| if k % 2 == 1 { -c.clone() } else { c.clone() })
             .collect();
         let poly = normalize_sqfree(&Poly::new('x', coeffs))?;
-        Ok(Self::from_certified(
+        Self::try_new(
             poly,
             -self.high.clone(),
             -self.low.clone(),
-        ))
+        )
     }
 
     /// Exact algebraic root `c * self` for nonzero rational `c`.
@@ -240,7 +303,7 @@ impl RealRoot {
         } else {
             (c.clone() * self.low.clone(), c.clone() * self.high.clone())
         };
-        Ok(Self::from_certified(poly, lo, hi))
+        Self::try_new(poly, lo, hi)
     }
 
     pub fn format(&self, tex: bool) -> String {

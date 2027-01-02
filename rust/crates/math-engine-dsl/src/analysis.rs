@@ -774,7 +774,7 @@ pub fn at(f: &Value, x: &Value) -> Result<Value> {
             }
             if let Value::RealRoot(r) = x {
                 let p_x = math_engine_core::Poly::new('x', p.coeffs.clone());
-                let (_, rem) = p_x.div_rem(&r.poly)?;
+                let (_, rem) = p_x.div_rem(r.poly())?;
                 if rem.is_zero() {
                     return Ok(number(0));
                 }

@@ -70,6 +70,8 @@ export async function instantiateMathEngine(bytes) {
     check_chain,
     verify_proof,
     linear_problem,
+    step_chain,
+    sturm_roots,
     typed_wrong,
     plot_value,
   } = instance.exports;
@@ -200,6 +202,12 @@ export async function instantiateMathEngine(bytes) {
     exactUnitTrig,
     solveLinear: (statement) => callJson(linear_problem, { statement }),
     verifyLinear: (statement, derivation) => callJson(linear_problem, { statement, derivation: derivation ?? null }),
+    certifyStepChain: (task) => callJson(step_chain, { task }),
+    verifyStepChain: (certificate, task) =>
+      callJson(step_chain, { task, certificate: certificate ?? null }),
+    certifySturmRoots: (poly) => callJson(sturm_roots, { poly }),
+    verifySturmRoots: (certificate, poly) =>
+      callJson(sturm_roots, { poly, certificate: certificate ?? null }),
     verifyProof: (steps, varName = "x") => callJson(verify_proof, { steps, var: varName }),
     typedWrong: (text, marks) => {
       const payload = marks ? { text, marks } : { text };
