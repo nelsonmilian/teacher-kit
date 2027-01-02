@@ -3,6 +3,9 @@ use math_engine_core::Rational;
 use crate::ast::{BinOp, Expr, Pattern, Program, Stmt, UnaryOp};
 use crate::DslError;
 
+mod notation;
+pub(crate) use notation::{parse_math, parse_step};
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Token {
     Let,
@@ -16,6 +19,10 @@ enum Token {
     Plus,
     Minus,
     Star,
+    // Only the standalone math reader inserts this. Keep it distinct until
+    // parse_mul knows whether the preceding factor was a divisor.
+    Juxtapose,
+    Glyph(char),
     Slash,
     Caret,
     Eq,
@@ -623,12 +630,17 @@ impl Parser {
         let mut left = self.parse_unary()?;
         loop {
             let op = match self.peek() {
-                Token::Star => BinOp::Mul,
+                Token::Star | Token::Juxtapose => BinOp::Mul,
                 Token::Slash => BinOp::Div,
                 _ => break,
             };
             self.bump();
             let right = self.parse_unary()?;
+            if op == BinOp::Div && matches!(self.peek(), Token::Juxtapose) {
+                return Err(DslError::Parse(
+                    "Ambiguous product after division. Write (1/2)*x or 1/(2x).".into(),
+                ));
+            }
             left = Expr::Binary {
                 op,
                 left: Box::new(left),
@@ -1032,7 +1044,7 @@ pub fn pieces(src: &str) -> Vec<Piece> {
                 Token::Str(s) => Piece::Text(s),
                 Token::Plus => Piece::Mark("+"),
                 Token::Minus => Piece::Mark("-"),
-                Token::Star => Piece::Mark("*"),
+                Token::Star | Token::Juxtapose => Piece::Mark("*"),
                 Token::Slash => Piece::Mark("/"),
                 Token::Caret => Piece::Mark("^"),
                 Token::Eq => Piece::Mark("="),
@@ -1054,7 +1066,7 @@ pub fn pieces(src: &str) -> Vec<Piece> {
                 Token::Comma => Piece::Mark(","),
                 Token::Dot => Piece::Mark("."),
                 Token::Semi => Piece::Mark(";"),
-                Token::Newline | Token::Eof => return None,
+                Token::Newline | Token::Eof | Token::Glyph(_) => return None,
             })
         })
         .collect()

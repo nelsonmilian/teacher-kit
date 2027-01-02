@@ -5,6 +5,9 @@
 //   python3 src/pack_file.py --json pack.toml | node src/math_engine.mjs pack-json
 //                                               (reads pack JSON on stdin, prints KitChecks JSON: the engine reads JSON alone)
 //   node src/math_engine.mjs eval '2 * (5 * 4 + 5 * 3 + 4 * 3)'
+//   node src/math_engine.mjs math '2(x + 1) = 8'
+//   node src/math_engine.mjs chain '2(x + 1) = 8' '2x = 6' 'x = 3'
+//   node src/math_engine.mjs try 'derivative(4x⁴ − 6x³)'
 //   node src/math_engine.mjs teach '3x+2=5'
 //   node src/math_engine.mjs teach 'x^3=-125'
 //   node src/math_engine.mjs teach '14>15-x' '{"lang":"es","graph":true,"prompt":"words"}'
@@ -483,7 +486,7 @@ function teach(kit, statement, rawOptions) {
   return {ok: true, text: [prompt, ...steps].join("\n")};
 }
 
-const usage = "usage: node src/math_engine.mjs <pack-json|lesson-pack|linear-pack|eval|try|linear|verify-linear|roots|verify-roots|teach> <args...>\n" +
+const usage = "usage: node src/math_engine.mjs <pack-json|lesson-pack|linear-pack|eval|math|chain|try|linear|verify-linear|roots|verify-roots|teach> <args...>\n" +
   "A pack reaches the engine as JSON: python3 src/pack_file.py --json pack.toml | node src/math_engine.mjs pack-json";
 
 async function runCli() {
@@ -523,15 +526,27 @@ async function runCli() {
     const result = cmd === "linear" ? kit.solveLinear(rest[0]) : verifyInput(kit, rest[0], readFileSync(0, "utf8"));
     console.log(JSON.stringify(result, null, 2));
     process.exitCode = result.ok ? 0 : 1;
-  } else if (cmd === "eval") {
-    const opts = rest[1] ? parseJsonPreserveUnsafeInts(rest[1]) : {};
-    const res = kit.evalDsl(rest[0], opts);
-    console.log(JSON.stringify(res, null, 2));
-    process.exit(res.ok ? 0 : 1);
-  } else if (cmd === "try") {
-    const res = tryExpr(kit, rest[0], rest[1] ? parseJsonPreserveUnsafeInts(rest[1]) : {});
-    console.log(tried(res));
-    process.exit(res.ok ? 0 : 1);
+  } else if (cmd === "chain") {
+    const report = kit.checkChain(rest[0], rest.slice(1));
+    console.log(JSON.stringify(report, null, 2));
+    process.exitCode = report.ok ? 0 : 1;
+  } else if (cmd === "eval" || cmd === "math" || cmd === "try") {
+    if (rest.length > (cmd === "math" ? 1 : 2)) {
+      console.error(usage);
+      process.exit(2);
+    }
+    let res;
+    if (cmd === "math") {
+      res = kit.evalMath(rest[0]);
+    } else if (cmd === "try" && rest.length === 1) {
+      const slashErr = findDoubleSlashInTry(rest[0]);
+      res = slashErr ? { ok: false, error: slashErr } : kit.tryMath(rest[0]);
+    } else {
+      // Supplying bindings always asks for the strict authored language.
+      res = tryExpr(kit, rest[0], rest[1] ? parseJsonPreserveUnsafeInts(rest[1]) : {});
+    }
+    console.log(cmd === "try" ? tried(res) : JSON.stringify(res, null, 2));
+    process.exitCode = res.ok ? 0 : 1;
   } else {
     console.error(`unknown command: ${cmd}\n${usage}`);
     process.exit(2);

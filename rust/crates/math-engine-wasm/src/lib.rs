@@ -27,6 +27,12 @@ impl EvalResponse {
     fn refused(error: String) -> Self {
         Self { ok: false, value: None, formatted: None, latex: None, kept: Default::default(), error: Some(error) }
     }
+
+    fn answer(value: math_engine_core::Value, kept: math_engine_dsl::Kept, show_as: Option<math_engine_core::ShowAs>) -> Self {
+        let formatted = value.format_as(show_as).unwrap_or_else(|_| value.to_string());
+        let latex = value.to_latex(show_as);
+        Self { ok: true, value: Some(value), formatted: Some(formatted), latex, kept, error: None }
+    }
 }
 
 /// Allocate `len` bytes in WASM linear memory so the host JS can pass UTF-8 strings in.
@@ -134,17 +140,77 @@ fn evaluated(request: &str) -> EvalResponse {
         || {
             math_engine_core::assume::with_positive(positive, || {
                 match math_engine_dsl::run(&req.expr, req.figure.as_ref(), req.given.as_ref()) {
-                    Ok(out) => {
-                        let formatted = out.value.format_as(req.show_as).unwrap_or_else(|_| out.value.to_string());
-                        let latex = out.value.to_latex(req.show_as);
-                        EvalResponse { ok: true, value: Some(out.value), formatted: Some(formatted), latex, kept: out.kept, error: None }
-                    }
+                    Ok(out) => EvalResponse::answer(out.value, out.kept, req.show_as),
                     Err(e) => EvalResponse::refused(e.to_string()),
                 }
             })
         },
         EvalResponse::refused,
     )
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MathRequest {
+    expr: String,
+    #[serde(default)]
+    try_dsl: bool,
+}
+
+/// Standalone math has no pack bindings, assumptions or author privileges.
+/// The interactive "try" command also accepts the existing DSL. Never retry
+/// a domain, arithmetic, certification or resource error as a different task.
+#[no_mangle]
+pub unsafe extern "C" fn eval_math(ptr: *const u8, len: usize) -> u64 {
+    use math_engine_dsl::DslError;
+    let resp = guarded(|| {
+        let req = read_utf8(ptr, len)
+            .and_then(|s| serde_json::from_str::<MathRequest>(&s).map_err(|e| format!("JSON error: {e}")));
+        let req = match req {
+            Ok(req) => req,
+            Err(e) => return EvalResponse::refused(e),
+        };
+        let src = &req.expr;
+        if req.try_dsl {
+            match math_engine_dsl::run(src, None, None) {
+                Ok(out) => return EvalResponse::answer(out.value, out.kept, None),
+                Err(DslError::Parse(_) | DslError::Static(_))
+                    if !src.contains(['"', '\'', ';', '#', '\n', '\r']) && !src.contains("//") => {}
+                Err(e) => return EvalResponse::refused(e.to_string()),
+            }
+        }
+        match math_engine_dsl::natural::evaluate(src) {
+            Ok(value) => EvalResponse::answer(value, Default::default(), None),
+            Err(e) => EvalResponse::refused(e.to_string()),
+        }
+    }, EvalResponse::refused);
+    write_output(serde_json::to_vec(&resp).unwrap_or_default())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChainRequest {
+    start: String,
+    steps: Vec<String>,
+}
+
+/// Compare a proposed chain with the caller's fixed first line. This is
+/// value or solution-set equivalence, independent of two-column proof replay.
+#[no_mangle]
+pub unsafe extern "C" fn check_chain(ptr: *const u8, len: usize) -> u64 {
+    use math_engine_dsl::natural::{check_chain, ChainReport};
+    let report = guarded(
+        || {
+            let req = read_utf8(ptr, len)
+                .and_then(|s| serde_json::from_str::<ChainRequest>(&s).map_err(|e| format!("JSON error: {e}")));
+            match req {
+                Ok(req) => check_chain(&req.start, &req.steps),
+                Err(e) => ChainReport::refused(e),
+            }
+        },
+        ChainReport::refused,
+    );
+    write_output(serde_json::to_vec(&report).unwrap_or_default())
 }
 
 #[derive(Deserialize)]

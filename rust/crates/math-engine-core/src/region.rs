@@ -945,6 +945,22 @@ impl Region {
     pub fn is_empty(&self) -> bool {
         self.pieces.is_empty()
     }
+    /// Compare normalized real solution sets, preserving point components,
+    /// both endpoints and their inclusion. An undecided order is an error.
+    pub fn same_solutions(&self, other: &Self) -> Result<bool, MathError> {
+        if self.letter != other.letter || self.pieces.len() != other.pieces.len() {
+            return Ok(false);
+        }
+        for (a, b) in self.pieces.iter().zip(&other.pieces) {
+            if a.low_in != b.low_in || a.high_in != b.high_in
+                || !endpoint(&a.low, &b.low, true)?.is_eq()
+                || !endpoint(&a.high, &b.high, false)?.is_eq()
+            {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
     pub fn overlaps(&self, other: &Self) -> Result<bool, MathError> {
         let before = |left: &Band, right: &Band| -> Result<bool, MathError> {
             match (&left.high, &right.low) {

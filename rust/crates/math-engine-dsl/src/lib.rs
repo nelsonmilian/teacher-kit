@@ -32,6 +32,7 @@ mod facts;
 mod spatial;
 pub mod ast;
 pub mod eval;
+pub mod natural;
 pub mod parser;
 pub mod restate;
 pub mod steps;

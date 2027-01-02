@@ -10,7 +10,7 @@ use math_engine_schema::Pack;
 
 fn usage() -> ! {
     eprintln!(
-        "usage:\n  math-engine validate <pack.json> [...]\n  math-engine pack <pack.json>\n  math-engine eval <expr>\n  math-engine plot <request.json|->\n  math-engine grade <request.json|->\n  math-engine endpoint <request.json|->\n\n\
+        "usage:\n  math-engine validate <pack.json> [...]\n  math-engine pack <pack.json>\n  math-engine eval <expr>\n  math-engine math <expr>\n  math-engine chain <start> <step> [...]\n  math-engine plot <request.json|->\n  math-engine grade <request.json|->\n  math-engine endpoint <request.json|->\n\n\
          A pack is read as JSON, as `python3 src/pack_file.py --json pack.toml` writes it."
     );
     process::exit(2);
@@ -78,6 +78,20 @@ fn main() {
                 process::exit(1);
             });
             println!("{}", serde_json::to_string_pretty(&out).unwrap());
+        }
+        "math" if args.len() == 2 => {
+            let value = math_engine_dsl::natural::evaluate(&args[1]).unwrap_or_else(|e| {
+                eprintln!("error: {e}");
+                process::exit(1);
+            });
+            println!("{}", serde_json::to_string_pretty(&value).unwrap());
+        }
+        "chain" => {
+            let report = math_engine_dsl::natural::check_chain(&args[1], &args[2..]);
+            println!("{}", serde_json::to_string_pretty(&report).unwrap());
+            if !report.ok {
+                process::exit(1);
+            }
         }
         "plot" => {
             use math_engine_core::expression::plot::{handle, PlotRequest, PlotResponse};
