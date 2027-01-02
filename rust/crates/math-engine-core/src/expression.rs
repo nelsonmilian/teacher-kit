@@ -801,7 +801,7 @@ pub fn read_given(text: &str) -> Result<Value, crate::MathError> {
     .any(|s| compact.contains(s))
     {
         return Err(crate::MathError::ParseError(
-            "Use a polynomial or a rational expression with named variables. Put functions like sqrt(3) or sin(...) outside P(\"...\"), as sqrt(3) * P(\"x\") or sin(P(\"x\")).".into(),
+            "Use a polynomial or a rational expression with named variables. Put functions like sqrt(...) or sin(...) outside P(\"...\"), as sqrt(2) * P(\"x\") or sin(P(\"x\")).".into(),
         ));
     }
     let preferred = crate::symbols::one(text)

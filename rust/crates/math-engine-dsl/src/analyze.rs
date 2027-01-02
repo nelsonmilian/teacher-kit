@@ -36,17 +36,34 @@ fn usage(name: &str) -> Option<&'static str> {
     })
 }
 
-fn unknown_function_hint(name: &str) -> String {
-    let hint = match name {
-        "factor" => ": for integer prime factors use primes(2047) or primePowers(2047); for a polynomial use P(\"x^2 - 9\").factored()",
-        "float" => ": numbers are exact fractions; use round(expr, 2) to round to 2 decimal places, or keep(\"val\", round(expr, 2), \"decimal\") (or \"money\") to print a decimal",
+fn simple_arg(args: &[Expr]) -> Option<String> {
+    match args.first() {
+        Some(Expr::Number(r)) => Some(r.to_string()),
+        Some(Expr::Ident(s)) => Some(s.clone()),
+        _ => None,
+    }
+}
+
+fn unknown_function_hint(name: &str, args: &[Expr]) -> String {
+    let owned: String;
+    let hint: &str = match name {
+        "factor" => {
+            let n = simple_arg(args).unwrap_or_else(|| "n".into());
+            owned = format!(": for integer prime factors use primes({n}) or primePowers({n}); for a polynomial use P(\"...\").factored()");
+            &owned
+        }
+        "float" => ": numbers are exact fractions; use round(expr, digits) to round, or keep(\"name\", round(expr, digits), \"decimal\") (or \"money\") to print a decimal",
         "print" => ": put the final answer on the last line, or record an intermediate value with keep(\"name\", value)",
-        "expand" => ": write P(\"(x + 8)(x - 8)\") to expand a polynomial",
-        "simplify" => ": arithmetic and polynomials simplify automatically; write P(\"x + x\") or rational(top, bottom)",
-        "integrate" => ": use P(\"3x^2 + 1\").integral(0, 2) or integral(f, 0, 2) for a definite integral, or f.antiderivative()",
+        "expand" => ": write P(\"...\") to expand a polynomial, as P(\"(x + 1)(x - 2)\")",
+        "simplify" => ": arithmetic and polynomials simplify automatically; write P(\"...\") or rational(top, bottom)",
+        "integrate" => ": use f.integral(a, b) or integral(f, a, b) for a definite integral, or f.antiderivative()",
         "nCr" | "comb" => ": use choose(n, k)",
         "nPr" | "perm" => ": use arrange(n, k)",
-        "prime_factors" => ": use primes(n) for the list of prime factors or primePowers(n) for prime powers",
+        "prime_factors" => {
+            let n = simple_arg(args).unwrap_or_else(|| "n".into());
+            owned = format!(": use primes({n}) for the list of prime factors or primePowers({n}) for prime powers");
+            &owned
+        }
         _ => "",
     };
     format!("unknown function '{name}'{hint}")
@@ -145,7 +162,7 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
                 return Err(DslError::Static(MATH.into()));
             }
             let (min, max) = builtin_arity(name)
-                .ok_or_else(|| DslError::Static(unknown_function_hint(name)))?;
+                .ok_or_else(|| DslError::Static(unknown_function_hint(name, args)))?;
             if args.len() < min || max.is_some_and(|m| args.len() > m) {
                 return Err(DslError::Static(format!(
                     "function '{name}' called with {} argument(s){}",

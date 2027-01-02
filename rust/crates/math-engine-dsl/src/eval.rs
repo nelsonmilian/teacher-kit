@@ -1808,7 +1808,7 @@ impl Evaluator {
                     }
                     if matches!(text.trim(),"\\pi"|"π") || contains_spelled_pi(text) {
                         return Err(DslError::Runtime(
-                            "π is the number PI and not a letter: PI * P(\"r\") ^ 2 is πr^2.".into()));
+                            "π is the number PI and not a letter: PI * P(\"r\") ^ 2 is πr^2. P(\"p*i\") is p times i.".into()));
                     }
                     math_engine_core::expression::read_given(text)?
                 } else if vals.iter().any(crate::coefficients::exact) {

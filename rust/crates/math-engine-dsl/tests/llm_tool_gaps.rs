@@ -196,19 +196,24 @@ fn solve_accepts_equation_and_inequality_values() {
 fn runnable_repairs_for_common_llm_mistakes() {
     refused(
         r#"sum(map(range(0, 5), "n", if(n == 0, 1, 0)))"#,
-        &["if n == 0 { 1 } else { 0 }"],
+        &["if a > b { a } else { b }"],
     );
     refused(
         "if 1 == 1 then 2 else 3",
-        &["if n == 0 { 1 } else { 0 }"],
+        &["if a > b { a } else { b }"],
     );
     refused(
         "factor(2047)",
         &["unknown function 'factor'", "primes(2047)", ".factored()"],
     );
+    refused(
+        "factor(12)",
+        &["unknown function 'factor'", "primes(12)", ".factored()"],
+    );
     refused("float(1/3)", &["unknown function 'float'", "round("]);
-    refused(r#"P("pi*x")"#, &[r#"PI * P("r") ^ 2"#]);
-    refused(r#"P("2pi*r")"#, &[r#"PI * P("r") ^ 2"#]);
+    refused(r#"P("pi")"#, &[r#"PI * P("r") ^ 2"#, r#"P("p*i") is p times i"#]);
+    refused(r#"P("pi*x")"#, &[r#"PI * P("r") ^ 2"#, r#"P("p*i") is p times i"#]);
+    refused(r#"P("2pi*r")"#, &[r#"PI * P("r") ^ 2"#, r#"P("p*i") is p times i"#]);
     assert_eq!(shown(r#"P("p*i")"#), "ip");
-    refused(r#"P("sqrt(3)*x")"#, &[r#"sqrt(3) * P("x")"#]);
+    refused(r#"P("sqrt(3)*x")"#, &[r#"sqrt(2) * P("x")"#]);
 }

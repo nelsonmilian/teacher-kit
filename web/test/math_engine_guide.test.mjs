@@ -202,7 +202,17 @@ test("try refuses // with floor(7/2) while authored checks keep // comments and 
   const r2 = tryExpr(kit, "let n = 7\nn // 2");
   assert.equal(r2.ok, false);
   assert.match(r2.error, /floor\(n\/2\)/);
-  assert.match(r2.error, /floor\(7\/2\)/);
+  assert.doesNotMatch(r2.error, /floor\(7\/2\)/);
+
+  const r3 = tryExpr(kit, "(1 + 2) // (3 + 4)");
+  assert.equal(r3.ok, false);
+  assert.match(r3.error, /floor\(a\/b\)/);
+
+  const algRat = tried(kit.evalDsl('(PI * P("x")^2 - PI) / (P("x") - 1)'));
+  assert.match(algRat, /x ≠ 1/);
+
+  const algIrr = tried(kit.evalDsl('(PI * P("x")^2 - 2 * PI) / (P("x") - sqrt(2))'));
+  assert.match(algIrr, /x ≠ √2/);
 
   assert.equal(tried(tryExpr(kit, "# 7 // 2\n7 / 2")), "rational: 7/2   (LaTeX: \\frac{7}{2})");
   assert.equal(tried(tryExpr(kit, '"a // b"')), "text: a // b");
@@ -236,4 +246,22 @@ test("try refuses // with floor(7/2) while authored checks keep // comments and 
     }],
   }));
   assert.equal(packReport.ok, true, JSON.stringify(packReport));
+});
+
+test("abs(x^2) derivative at 0 is 0 while abs(x) refuses, and P(\"pi\") clarifies P(\"p*i\")", () => {
+  const absSq = kit.evalDsl('abs(P("x")^2).derivative().at(0)');
+  assert.equal(absSq.ok, true, absSq.error);
+  assert.equal(absSq.formatted, "0");
+
+  const absLin = kit.evalDsl('abs(P("x")).derivative().at(0)');
+  assert.equal(absLin.ok, false);
+
+  const piErr = kit.evalDsl('P("pi")');
+  assert.equal(piErr.ok, false);
+  assert.match(piErr.error, /PI \* P\("r"\) \^ 2/);
+  assert.match(piErr.error, /P\("p\*i"\) is p times i/);
+
+  const pTimesI = kit.evalDsl('P("p*i")');
+  assert.equal(pTimesI.ok, true, pTimesI.error);
+  assert.equal(pTimesI.formatted, "ip");
 });

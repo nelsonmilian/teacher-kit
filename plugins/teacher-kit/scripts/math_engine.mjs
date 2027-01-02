@@ -117,6 +117,114 @@ function samePolyUpToScale(a, b) {
   return true;
 }
 
+function exactToRatStr(ex) {
+  if (typeof ex === "string") return ex;
+  if (!ex || typeof ex !== "object") return null;
+  const { num, den } = ex;
+  if (!Array.isArray(num) || !Array.isArray(den) || den.length !== 1) return null;
+  const [denTerm, denCoeff] = den[0];
+  if (!denTerm || denTerm.imag || (denTerm.powers && denTerm.powers.length)) return null;
+  if (denCoeff !== "1") return null;
+  if (num.length === 0) return "0";
+  if (num.length !== 1) return null;
+  const [numTerm, numCoeff] = num[0];
+  if (!numTerm || numTerm.imag || (numTerm.powers && numTerm.powers.length)) return null;
+  return String(numCoeff);
+}
+
+function formatExactTermBody(term) {
+  if (!term || typeof term !== "object") return "";
+  const parts = [];
+  for (const [base, exp] of term.powers || []) {
+    if (base === "pi") {
+      parts.push(exp === "1" ? "π" : `π^(${exp})`);
+    } else if (base && typeof base === "object" && "prime" in base) {
+      parts.push(exp === "1/2" ? `√${base.prime}` : `${base.prime}^(${exp})`);
+    } else if (base && typeof base === "object" && "root" in base) {
+      parts.push(`root(${base.root})^(${exp})`);
+    } else {
+      parts.push(`${String(base)}^(${exp})`);
+    }
+  }
+  if (term.imag) parts.push("i");
+  return parts.join("");
+}
+
+function formatExactSum(terms) {
+  if (!Array.isArray(terms) || !terms.length) return "0";
+  let out = "";
+  for (const [term, raw] of terms) {
+    const [num, den] = parseRatStr(raw);
+    if (num === 0n) continue;
+    const neg = num < 0n;
+    const absStr = formatRatPair(neg ? -num : num, den);
+    const body = formatExactTermBody(term);
+    const piece = !body ? absStr : absStr === "1" ? body : `${absStr}${body}`;
+    if (!out) out = neg ? `-${piece}` : piece;
+    else out += neg ? ` - ${piece}` : ` + ${piece}`;
+  }
+  return out || "0";
+}
+
+function formatExactCoeff(ex) {
+  const rat = exactToRatStr(ex);
+  if (rat !== null) return rat;
+  if (!ex || typeof ex !== "object") return String(ex ?? "");
+  const numStr = formatExactSum(ex.num);
+  const denRat = exactToRatStr({ num: ex.den, den: [[{ imag: false, powers: [] }, "1"]] });
+  if (denRat === "1") return numStr;
+  const denStr = denRat !== null ? denRat : `(${formatExactSum(ex.den)})`;
+  return ex.num.length > 1 ? `(${numStr})/${denStr}` : `${numStr}/${denStr}`;
+}
+
+function negateExact(ex) {
+  if (!ex || typeof ex !== "object" || !Array.isArray(ex.num)) return null;
+  return {
+    num: ex.num.map(([term, raw]) => {
+      const [num, den] = parseRatStr(raw);
+      return [term, formatRatPair(-num, den)];
+    }),
+    den: ex.den,
+  };
+}
+
+function formatAlgebraicExclusion(map) {
+  if (!map || typeof map !== "object") return `${map} ≠ 0`;
+  const plain = {};
+  let allRat = true;
+  for (const [k, v] of Object.entries(map)) {
+    const r = exactToRatStr(v);
+    if (r === null) {
+      allRat = false;
+      break;
+    }
+    plain[k] = r;
+  }
+  if (allRat) return formatExclusion(plain);
+  const keys = Object.keys(map);
+  const varKeys = keys.filter((k) => k !== "");
+  if (varKeys.length === 1 && [...varKeys[0]].length === 1 && exactToRatStr(map[varKeys[0]]) === "1") {
+    const v = varKeys[0];
+    const cNeg = keys.includes("") ? negateExact(map[""]) : null;
+    if (cNeg) return `${v} ≠ ${formatExactCoeff(cNeg)}`;
+  }
+  const entries = Object.entries(map).sort(([ka], [kb]) => {
+    if (ka.length !== kb.length) return kb.length - ka.length;
+    return ka.localeCompare(kb);
+  });
+  let out = "";
+  for (const [key, val] of entries) {
+    const coeff = formatExactCoeff(val);
+    if (coeff === "0") continue;
+    const mono = formatMonomial(key);
+    const term = !mono ? coeff : coeff === "1" ? mono : coeff === "-1" ? `-${mono}` : `(${coeff})${mono}`;
+    if (!out) out = term;
+    else if (term.startsWith("-")) out += ` - ${term.slice(1)}`;
+    else out += ` + ${term}`;
+  }
+  return `${out || "0"} ≠ 0`;
+}
+
 function formatExclusion(map) {
   const keys = Object.keys(map || {});
   const varKeys = keys.filter((k) => k !== "");
@@ -196,7 +304,7 @@ function valueConditions(val) {
       const { bottom, excluded = [] } = node.value;
       if (excluded.length && (!bottom || Object.keys(bottom).every((k) => k === ""))) {
         for (const ex of excluded) {
-          push(typeof ex === "object" ? formatExclusion(ex) : `${ex} ≠ 0`);
+          push(typeof ex === "object" ? formatAlgebraicExclusion(ex) : `${ex} ≠ 0`);
         }
       }
     } else if (node.kind === "structured" && node.value?.form === "equation") {
@@ -296,10 +404,10 @@ export function findDoubleSlashInTry(expr) {
       const rhsMatch = after.match(/^(-?[A-Za-z0-9_.]+)/);
       const lhs = lhsMatch?.[1];
       const rhs = rhsMatch?.[1];
-      if (lhs && rhs && !(lhs === "7" && rhs === "2")) {
-        return `syntax error: // starts a comment in checks, not integer division; use floor(${lhs}/${rhs}) (e.g. floor(7/2)) for integer division, or # for a comment`;
+      if (lhs && rhs) {
+        return `syntax error: // starts a comment in checks, not integer division; use floor(${lhs}/${rhs}) for integer division, or # for a comment`;
       }
-      return "syntax error: // starts a comment in checks, not integer division; use floor(7/2) for integer division, or # for a comment";
+      return "syntax error: // starts a comment in checks, not integer division; use floor(a/b) for integer division, or # for a comment";
     }
   }
   return null;

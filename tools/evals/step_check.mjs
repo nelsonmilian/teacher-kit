@@ -192,28 +192,37 @@ function extractFinalValue(steps) {
     const lastSides = splitChains(lastPart);
     const isNumericCheck =
       lastSides.length >= 2 &&
-      lastSides.every(side => !/[a-zA-Z]/.test(stripNote(side)));
+      lastSides.every(side => !/[a-zA-Z]/.test(stripNote(side))) &&
+      classifyPart(lastPart).status === "true";
     if (isNumericCheck) {
+      const exprSides = lastSides.filter(side => /[+\-*/×·÷^()]/.test(stripNote(side)));
+      const checkSides = exprSides.length ? exprSides : lastSides;
       for (let i = steps.length - 2; i >= 0; i--) {
         const prevParts = String(steps[i]).split(/,?\s+so\s+/).map(s => s.trim()).filter(Boolean);
         for (let j = prevParts.length - 1; j >= 0; j--) {
           const prevRel = splitRelation(prevParts[j]);
           if (!prevRel || prevRel.op !== "=") continue;
           const sides = splitChains(prevParts[j]);
-          if (sides.length >= 2 && /^[a-zA-Z]$/.test(sides[0].trim())) {
-            const candidate = cleanSide(sides[sides.length - 1]);
-            const evalCand = evalExpr(candidate);
-            if (evalCand.ok && evalCand.value?.kind === "rational") {
-              const rawToken = stripNote(sides[sides.length - 1]).trim();
-              const tokens = [String(evalCand.formatted), rawToken].filter(Boolean);
-              if (
-                tokens.some((tok) => {
-                  const esc = tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-                  return new RegExp(`(?<![\\d.])${esc}(?![\\d.])`).test(lastSides[0]);
-                })
-              ) {
-                return candidate;
-              }
+          if (sides.length < 2) continue;
+          let rawSide = null;
+          if (/^[a-zA-Z]$/.test(sides[0].trim())) {
+            rawSide = sides[sides.length - 1];
+          } else if (/^[a-zA-Z]$/.test(sides[sides.length - 1].trim())) {
+            rawSide = sides[0];
+          }
+          if (rawSide === null) continue;
+          const candidate = cleanSide(rawSide);
+          const evalCand = evalExpr(candidate);
+          if (evalCand.ok && evalCand.value?.kind === "rational") {
+            const rawToken = stripNote(rawSide).trim();
+            const tokens = [String(evalCand.formatted), rawToken].filter(Boolean);
+            const matched = tokens.some((tok) => {
+              const esc = tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const re = new RegExp(`(?<![\\d.])${esc}(?![\\d.])`);
+              return checkSides.some(side => re.test(side));
+            });
+            if (matched) {
+              return candidate;
             }
           }
         }

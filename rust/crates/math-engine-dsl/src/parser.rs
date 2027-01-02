@@ -521,7 +521,7 @@ impl Parser {
         self.skip_newlines();
         if matches!(cond, Expr::Tuple(_)) || !matches!(self.peek(), Token::LBrace) {
             return Err(DslError::Parse(
-                "write a choice as if cond { then_value } else { else_value } (with braces and no commas or then), as if n == 0 { 1 } else { 0 }".into(),
+                "write a choice as if cond { then_value } else { else_value } (with braces and no commas or then), as if a > b { a } else { b }".into(),
             ));
         }
         self.expect(&Token::LBrace)?;
