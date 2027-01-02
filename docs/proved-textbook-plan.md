@@ -1,12 +1,15 @@
-# Proved textbook plan
+# Proved workbook and product plan
 
-Status: 2027-01-02. Goal: generate a textbook whose answers and worked steps are proved or
+Status: 2027-01-02. Main target: a Florida BEST workbook. "Textbook" is one possible
+product type; this plan is product-neutral so the same proof pipeline can serve workbooks,
+worksheets, answer keys and other products. M0 and M1 are active; M2-M5 are held until the
+product context and schema are supplied. Goal: every answer and worked step is proved or
 certificate-checked, suitable as an answer key. The strict DSL and exact engine remain the
 foundation; the proof kernel is extended deliberately, not bypassed.
 
 ## 1. Objective and boundary
 
-Every textbook item has:
+Every product item (for example a workbook item) has:
 - a frozen task: givens, assumptions, units, requested form, allowed operations;
 - worked steps: each names a rule, operand identities, result as written, exact value,
   domain conditions and certificate;
@@ -87,14 +90,12 @@ search until these certificates land. No new math family is added without its ce
 
 ## 5. Topic rollout
 
-- **Unit 1 (pilot):** grade 6-8 arithmetic, fractions, decimals, percent, and one-variable
-  linear equations/inequalities. Must reach 100% proved-step coverage before expanding.
-- **Unit 2:** expressions, polynomials, expand/factor, exponents and roots.
-- **Unit 3:** linear systems, inequalities, proportional reasoning.
-- **Unit 4:** geometry, measurement, units, data/statistics.
-- **Unit 5:** functions, calculus identities, series (certificate-checked).
-Each family enters only when its checkers are proved, mutation-tested, replayed in
-Rust/WASM, and catalogued.
+**Held until product context is supplied.** The first workbook slice will be chosen with
+the Florida BEST benchmark set and product requirements. It must be frozen (supported
+layouts, required forms, answer-key shape, item count) before generation. Candidate slice:
+grade 6-8 arithmetic, fractions, decimals, percent, and one-variable linear
+equations/inequalities, using the existing proof-linked K-8 packs. Each family enters only
+when its checkers are proved, mutation-tested, replayed in Rust/WASM, and catalogued.
 
 ## 6. Roles
 
@@ -107,17 +108,18 @@ Rust/WASM, and catalogued.
 
 ## 7. Milestones
 
-- **M0 (now):** freeze B3 expansion; review/commit existing search work as untrusted;
-  adopt kernel lessons; write claim catalogue skeleton.
-- **M1:** certificate architecture; step-chain certificate first for the textbook pilot,
-  then the Sturm root certificate checker; adversarial tests reject swapped/substituted
-  steps, missing/extra/wrong roots; replay in WASM.
-- **M2:** textbook schema, step-rule catalogue and generator on Unit 1; every step carries
-  certificate or reader-judged label.
-- **M3:** Unit 1 answer key generated and gated at 100% proved-step coverage; proof record
-  fresh after owner approval.
-- **M4:** Unit 2 families (polynomial algebra, exponents/roots) with certificates.
-- **M5:** Units 3-5 in order; each gated by claim catalogue and release checks.
+- **M0 (active):** freeze B3 expansion; adopt kernel lessons; write the product-neutral
+  item/step schema and claim-catalogue skeleton; freeze a small sample workbook slice for
+  the proof pipeline. Deliverables: schema doc, claim-catalogue skeleton with step-chain
+  and Sturm entries, review sign-off.
+- **M1 (active):** certificate architecture; step-chain certification first for workbook
+  items, then the Sturm root certificate checker; private certificate types, validating
+  constructors/deserialization; adversarial tests reject swapped/substituted steps and
+  missing/extra/wrong roots; WASM replay; claim-catalogue entries for both checkers; a
+  minimal sample workbook answer key generated from certified steps.
+- **M2-M5 (held):** product-specific schema/generator, workbook slice generation, broader
+  topic families, full product release. Resume only when the Florida BEST workbook context
+  and item requirements are supplied.
 
 ## 8. Gates and metrics
 
@@ -158,6 +160,8 @@ Metrics:
 ## 9. Immediate next actions
 
 1. Keep B3 batch 1 as untrusted search; do not advertise it as proved.
-2. Build the certificate boundary and prove the Sturm root checker first (Astra's pilot).
-3. Create the claim catalogue skeleton and Unit 1 step-rule list.
-4. Review the plan with Astra; adjust before implementation.
+2. M0: freeze product schema + claim-catalogue skeleton + sample workbook slice; Astra
+   reviews the claim statements and step rules.
+3. M1: certificate boundary, step-chain certification first, then Sturm root checker;
+   adversarial tests, WASM replay, claim entries, minimal certified sample key.
+4. Do not start M2-M5 until the Florida BEST workbook context is provided.
