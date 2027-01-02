@@ -252,3 +252,140 @@ fn domain_and_precedence_parity_with_strict_dsl() {
     let lowered = lower_to_dsl("1 < x <= 4").unwrap();
     assert!(lowered.contains("solve_ineq") && lowered.contains(".and("), "{lowered}");
 }
+
+#[test]
+fn linear_systems_3x3_unique_parametric_and_inconsistent() {
+    // Exact eval refusal example.
+    same_as_strict(
+        "solve([67x + 27y + 49z = -741, -25x - 86y - 91z = -959, -85x - 73y + 18z = -681])",
+        "solve_linear(Matrix([[67, 27, 49], [-25, -86, -91], [-85, -73, 18]]), [-741, -959, -681])",
+    );
+    // Alternate surface forms for 3x3 unique.
+    for form in [
+        "solve([x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2])",
+        "solve(x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2)",
+        "solve({x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2})",
+        "solve(x + y + z = 6 and 2x - y + z = 3 and x + 2y - z = 2)",
+    ] {
+        same_as_strict(form, "[1, 2, 3]");
+    }
+    same_as_strict(
+        "solve([x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2], [z, y, x])",
+        "[3, 2, 1]",
+    );
+    same_as_strict(
+        "let (x, y, z) = solve([x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2])\nx + y + z",
+        "6",
+    );
+    // Augmented matrix inside a multiline program still works.
+    same_as_strict(
+        "a = 1\nsolve([[a, 1, 1, 6], [2, -1, 1, 3], [1, 2, -1, 2]])",
+        "[1, 2, 3]",
+    );
+    // Parametric (rank 2 -> 1 free parameter; rank 1 -> 2 free parameters).
+    same_as_strict(
+        "solve([x + y + z = 6, 2x + 2y + 2z = 12, x - y = 1])",
+        "solve([[1, 1, 1, 6], [2, 2, 2, 12], [1, -1, 0, 1]])",
+    );
+    let rank2_conds = try_eval("solve([x + y + z = 6, 2x + 2y + 2z = 12, x - y = 1])")
+        .unwrap()
+        .value
+        .conditions();
+    assert!(rank2_conds.iter().any(|c| c.contains("infinitely many")), "{rank2_conds:?}");
+
+    same_as_strict(
+        "solve([x + y + z = 3, 2x + 2y + 2z = 6, -x - y - z = -3])",
+        "solve([[1, 1, 1, 3], [2, 2, 2, 6], [-1, -1, -1, -3]])",
+    );
+    // Inconsistent 3x3 -> empty set.
+    same_as_strict(
+        "solve([x + y + z = 6, 2x + 2y + 2z = 13, x - y = 1])",
+        "set()",
+    );
+    // Refusals: overdetermined, mismatched explicit vars, nonlinear.
+    refused("solve([x + y = 3, x - y = 1, x = 2])", &["2 to 16 linear equations"]);
+    refused("solve([x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2], [x, y])", &["2 to 16 linear equations"]);
+    refused("solve([x*y + z = 6, 2x - y + z = 3, x + 2y - z = 2])", &["linear"]);
+}
+
+#[test]
+fn integration_signatures_and_variable_validation() {
+    for form in [
+        "integrate(3x^2 + 1, x, 1/3, 5/2)",
+        "integral(3x^2 + 1, x, 1/3, 5/2)",
+        "integrate(3x^2 + 1, 1/3, 5/2)",
+        "integrate(3x^2 + 1, (x, 1/3, 5/2))",
+        "integral(3x^2 + 1, 1/3, 5/2)",
+        r#"P("3x^2 + 1").integral(1/3, 5/2)"#,
+        r#"integrate(P("3x^2 + 1"), "x", 1/3, 5/2)"#,
+        r#"integral(P("3x^2 + 1"), "x", 1/3, 5/2)"#,
+    ] {
+        same_as_strict(form, "3835/216");
+    }
+    same_as_strict("integrate(a*x^2, x, 0, 3)", r#"9 * P("a")"#);
+    same_as_strict("integrate(5, x, 1, 4)", "15");
+    same_as_strict("let x = 2\nintegrate(x^2, x, 0, x)", "8/3");
+    same_as_strict("integrate(3x^2 + 1, x)", r#"P("x^3 + x")"#);
+    same_as_strict("integrate(sin(x), x)", r#"-cos(P("x"))"#);
+    same_as_strict("integrate(3x^2 + 1)", r#"P("x^3 + x")"#);
+
+    // P(...).integral() still preserves + C.
+    let prim = try_eval(r#"P("3x^2 + 1").integral()"#).unwrap().value;
+    assert!(prim.to_string().contains("+ C"), "{prim}");
+
+    // Variable validation surfaces directly without masking.
+    refused("integrate(x^2, 2, 0, 1)", &["integration variable must be a single letter"]);
+    refused("integral(x^2, 2, 0, 1)", &["integration variable must be a single letter"]);
+    refused(r#"integrate(x^2, "xy", 0, 1)"#, &["integration variable must be a single letter"]);
+    refused("integrate(x^2, PI, 0, 1)", &["integration variable must be a single letter"]);
+    refused("integrate(x^2, 2)", &["integration variable must be a single letter"]);
+    refused("integrate(x^2, (2, 0, 1))", &["integration variable must be a single letter"]);
+
+    // Domain/divergence checks preserved.
+    assert!(try_eval("integrate(1/x, x, -1, 1)").is_err());
+    assert!(try_eval("integrate(ln(x).derivative(), x, -2, -1)").is_err());
+}
+
+#[test]
+fn subs_method_alias_and_validation() {
+    same_as_strict("(3x^2 + 1).subs(x, 2)", "13");
+    same_as_strict(r#"P("3x^2 + 1").subs("x", 2)"#, "13");
+    same_as_strict("anti = integrate(3x^2 + 1, x)\nanti.subs(x, 5/2) - anti.subs(x, 1/3)", "3835/216");
+    same_as_strict("(x^2 + y).subs(x, 3)", r#"P("y") + 9"#);
+    same_as_strict("(x^2 + 2*x*y + y).subs(x, 3, y, 4)", "37");
+    same_as_strict("(x^2 + y).subs([(x, 3), (y, 4)])", "13");
+    same_as_strict("(x + y).subs(x, y + 1)", r#"2 * P("y") + 1"#);
+    same_as_strict("sin(x).subs(x, PI/6)", "1/2");
+
+    assert!(try_eval("ln(x).derivative().subs(x, -1)").is_err());
+    assert!(try_eval("((x^2 - 1)/(x - 1)).subs(x, 1)").is_err());
+
+    refused("(x^2).subs()", &[".subs takes"]);
+    refused("(x^2).subs(x)", &[".subs takes"]);
+    refused("(x^2).subs(2, 3)", &["variable must be a single letter"]);
+    refused("(x + y).subs(x, 1, x, 2)", &["duplicate variable"]);
+}
+
+#[test]
+fn keep_multi_pair_format_validation_and_rounding_hints() {
+    let multi = try_eval(r#"keep("a", 3 + 4, "b", 5 * 6)"#).unwrap();
+    assert_eq!(multi.value, run("(7, 30)", None, None).unwrap().value);
+    assert_eq!(multi.kept.get("a").unwrap().formatted, "7");
+    assert_eq!(multi.kept.get("b").unwrap().formatted, "30");
+
+    same_as_strict("let (a, b) = keep(\"a\", 3 + 4, \"b\", 5 * 6)\na + b", "37");
+    let three = try_eval(r#"keep("a", 1, "b", 2, "c", 3)"#).unwrap();
+    assert_eq!(three.kept.len(), 3);
+
+    let dec = try_eval(r#"keep("a", 1/2, "decimal")"#).unwrap();
+    assert_eq!(dec.kept.get("a").unwrap().formatted, "0.5");
+    let rounded = try_eval(r#"keep("a", round(1/3, 2), "decimal")"#).unwrap();
+    assert_eq!(rounded.kept.get("a").unwrap().formatted, "0.33");
+
+    refused(r#"keep("a", 1/2, "bad")"#, &["unknown format", "decimal", "money", "repeating"]);
+    refused(r#"keep("a", 1/2, 2)"#, &["third argument must be a format string", "decimal", r#"keep("a", v1, "b", v2)"#]);
+    refused(r#"keep("a", 1, "b", 2, "decimal")"#, &["name/value pairs", "decimal"]);
+    refused(r#"keep("a", 1/3, "decimal")"#, &["round(", "round(expr, 2)"]);
+    refused(r#"keep("a", 1/3, "money")"#, &["round to 2 places", "round(expr, 2)"]);
+    refused(r#"keep("a", 1, "a", 2)"#, &["two values"]);
+}

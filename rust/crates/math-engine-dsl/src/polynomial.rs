@@ -1041,7 +1041,7 @@ fn solve_comparison_system(eqs: &[Value], vars: Option<&[Value]>) -> Result<Opti
         let Value::Comparison(c) = eq else { unreachable!() };
         let p = c.left.add(&c.right.neg())?;
         if p.degree() > 1 {
-            return Err(bad("Use two linear equations."));
+            return Err(bad("Use linear equations."));
         }
         found.extend(p.variables());
         polys.push(p);

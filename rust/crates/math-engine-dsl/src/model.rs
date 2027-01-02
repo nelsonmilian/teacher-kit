@@ -787,7 +787,7 @@ fn lex(src: &str) -> Result<Vec<Tok>, DslError> {
     if let [Tok::Ident(f), Tok::LParen, Tok::LBrace, rows @ .., Tok::RBrace, Tok::RParen] =
         raw.as_slice()
     {
-        if f == "solve" && rows.iter().filter(|t| matches!(t, Tok::Eq | Tok::EqEq)).count() == 2 {
+        if f == "solve" && rows.iter().filter(|t| matches!(t, Tok::Eq | Tok::EqEq)).count() >= 2 {
             let end = raw.len() - 2;
             raw[2] = Tok::LBracket;
             raw[end] = Tok::RBracket;
@@ -1904,14 +1904,72 @@ impl Lowerer {
         }
     }
 
+    fn has_symbolic_ident(&self, expr: &Expr) -> bool {
+        match expr {
+            Expr::Ident(n) => self.symbolic.contains(n),
+            Expr::Call { args, .. } | Expr::List(args) | Expr::Tuple(args) => {
+                args.iter().any(|a| self.has_symbolic_ident(a))
+            }
+            Expr::Unary { expr, .. } | Expr::Field { target: expr, .. } => {
+                self.has_symbolic_ident(expr)
+            }
+            Expr::Binary { left, right, .. }
+            | Expr::Index { target: left, index: right } => {
+                self.has_symbolic_ident(left) || self.has_symbolic_ident(right)
+            }
+            Expr::If { cond, then_branch, else_branch } => {
+                self.has_symbolic_ident(cond)
+                    || self.has_symbolic_ident(then_branch)
+                    || self.has_symbolic_ident(else_branch)
+            }
+            _ => false,
+        }
+    }
+
+    fn extract_var_name(&self, arg: &MExpr, fn_name: &str, hint: &str) -> Result<String, DslError> {
+        match arg {
+            MExpr::Ident(v)
+                if !matches!(v.as_str(), "PI" | "E" | "I" | "e" | "i")
+                    && math_engine_core::symbols::one(v).is_some() =>
+            {
+                Ok(v.clone())
+            }
+            MExpr::Str(v)
+                if !matches!(v.as_str(), "PI" | "E" | "I")
+                    && math_engine_core::symbols::one(v).is_some() =>
+            {
+                Ok(v.clone())
+            }
+            _ => Err(DslError::Static(format!("{fn_name}: {hint}"))),
+        }
+    }
+
+    fn lower_with_symbolic_var(&mut self, expr: MExpr, var: &str) -> Result<Expr, DslError> {
+        let was_bound = self.bound.remove(var);
+        let was_sym = self.symbolic.remove(var);
+        let old_rename = self.rename.remove(var);
+        let res = self.lower_expr(expr, false);
+        if was_bound {
+            self.bound.insert(var.to_string());
+        }
+        if was_sym {
+            self.symbolic.insert(var.to_string());
+        }
+        if let Some(prev) = old_rename {
+            self.rename.insert(var.to_string(), prev);
+        }
+        res
+    }
+
     fn lower_system(&mut self, rows: Vec<MExpr>, vars: Option<Vec<MExpr>>) -> Result<Expr, DslError> {
-        let invalid = || parse_err("Give two linear equations and two distinct matching variables.");
-        if rows.len() != 2 {
+        let invalid = || parse_err("Give 2 to 16 linear equations with one distinct variable per equation.");
+        if !(2..=16).contains(&rows.len()) {
             return Err(invalid());
         }
-        let mut eqs = Vec::with_capacity(2);
+        let mut eqs = Vec::with_capacity(rows.len());
         let mut found_vars = Vec::new();
         let mut explicit = 0usize;
+        let mut any_sym_ident = false;
         for row in rows {
             let (l, r) = match row {
                 MExpr::Chain { first, mut rest } if rest.len() == 1 && matches!(rest[0].0, RelOp::Eq | RelOp::EqEq) => {
@@ -1924,61 +1982,109 @@ impl Lowerer {
             };
             self.collect_expr_vars(&l, &mut found_vars);
             self.collect_expr_vars(&r, &mut found_vars);
+            any_sym_ident |= self.has_symbolic_ident(&l) || self.has_symbolic_ident(&r);
             eqs.push(Expr::Call { name: "Equation".into(), args: vec![l, r] });
         }
-        if explicit == 1 {
+        if explicit > 0 && explicit < eqs.len() {
             return Err(invalid());
         }
-        let (x, y) = match vars {
+        match vars {
             None => {
-                if found_vars.len() != 2 {
+                if !any_sym_ident && found_vars.len() != eqs.len() {
                     return Err(invalid());
                 }
-                let mut sorted = found_vars.clone();
-                sorted.sort();
-                (sorted.remove(0), sorted.remove(0))
+                Ok(Expr::Call {
+                    name: "solve".into(),
+                    args: vec![Expr::List(eqs)],
+                })
             }
             Some(vs) => {
-                let [MExpr::Ident(a), MExpr::Ident(b)] = vs.as_slice() else {
-                    return Err(invalid());
-                };
-                if a == b || a.len() != 1 || b.len() != 1 {
+                if vs.len() != eqs.len() {
                     return Err(invalid());
                 }
-                (a.clone(), b.clone())
+                let mut ordered = Vec::with_capacity(vs.len());
+                for v in &vs {
+                    let s = match v {
+                        MExpr::Ident(s) | MExpr::Str(s) => s,
+                        _ => return Err(invalid()),
+                    };
+                    if s.len() != 1
+                        || !s.as_bytes()[0].is_ascii_alphabetic()
+                        || matches!(s.as_str(), "e" | "i" | "E" | "I")
+                        || ordered.contains(s)
+                    {
+                        return Err(invalid());
+                    }
+                    ordered.push(s.clone());
+                }
+                if !any_sym_ident
+                    && (found_vars.len() != ordered.len()
+                        || !found_vars.iter().all(|v| ordered.contains(v)))
+                {
+                    return Err(invalid());
+                }
+                let mut sorted = ordered.clone();
+                sorted.sort();
+                if ordered != sorted || any_sym_ident {
+                    Ok(Expr::Call {
+                        name: "solve".into(),
+                        args: vec![
+                            Expr::List(eqs),
+                            Expr::List(ordered.into_iter().map(Expr::Str).collect()),
+                        ],
+                    })
+                } else {
+                    Ok(Expr::Call {
+                        name: "solve".into(),
+                        args: vec![Expr::List(eqs)],
+                    })
+                }
             }
-        };
-        if found_vars.len() != 2 || !found_vars.contains(&x) || !found_vars.contains(&y) {
-            return Err(invalid());
-        }
-        if x > y {
-            Ok(Expr::Call {
-                name: "solve".into(),
-                args: vec![
-                    Expr::List(eqs),
-                    Expr::List(vec![Expr::Str(x), Expr::Str(y)]),
-                ],
-            })
-        } else {
-            Ok(Expr::Call {
-                name: "solve".into(),
-                args: vec![Expr::List(eqs)],
-            })
         }
     }
 
     fn lower_call(&mut self, name: String, mut args: Vec<MExpr>) -> Result<Expr, DslError> {
+        let is_single_eq = |e: &MExpr| {
+            matches!(e, MExpr::Chain { rest, .. } if rest.len() == 1 && matches!(rest[0].0, RelOp::Eq | RelOp::EqEq))
+        };
+        fn flatten_and(expr: MExpr, out: &mut Vec<MExpr>) {
+            match expr {
+                MExpr::Binary { op: BinOp::And, left, right } => {
+                    flatten_and(*left, out);
+                    flatten_and(*right, out);
+                }
+                other => out.push(other),
+            }
+        }
         if name == "solve" {
             if args.len() == 1 {
                 match args.remove(0) {
-                    MExpr::Binary { op: BinOp::And, left, right } => {
-                        let pair = vec![*left, *right];
-                        if !pair.iter().all(|e| matches!(e, MExpr::Chain { rest, .. } if rest.len() == 1 && matches!(rest[0].0, RelOp::Eq | RelOp::EqEq))) {
+                    and_expr @ MExpr::Binary { op: BinOp::And, .. } => {
+                        let mut items = Vec::new();
+                        flatten_and(and_expr, &mut items);
+                        if items.len() < 2 || !items.iter().all(is_single_eq) {
                             return Err(parse_err("Check the arguments to solve."));
                         }
-                        return self.lower_system(pair, None);
+                        return self.lower_system(items, None);
                     }
-                    MExpr::List(rows) => return self.lower_system(rows, None),
+                    MExpr::List(rows) => {
+                        if !rows.is_empty()
+                            && rows.iter().all(|r| {
+                                matches!(r, MExpr::List(_))
+                                    || matches!(r, MExpr::Call { name, .. } if name == "Equation")
+                            })
+                        {
+                            let mut lowered_rows = Vec::with_capacity(rows.len());
+                            for r in rows {
+                                lowered_rows.push(self.lower_expr(r, false)?);
+                            }
+                            return Ok(Expr::Call {
+                                name: "solve".into(),
+                                args: vec![Expr::List(lowered_rows)],
+                            });
+                        }
+                        return self.lower_system(rows, None);
+                    }
                     MExpr::Chain { first, rest } => {
                         if rest.len() == 1 && matches!(rest[0].0, RelOp::Eq | RelOp::EqEq) {
                             let (_, rhs) = rest.into_iter().next().unwrap();
@@ -1999,16 +2105,27 @@ impl Lowerer {
                     }
                 }
             }
+            if args.len() >= 2 && args.iter().all(is_single_eq) {
+                return self.lower_system(args, None);
+            }
             if args.len() == 2 {
-                if let MExpr::List(rows) = &args[0] {
-                    if let MExpr::List(vars) = &args[1] {
-                        let rows = rows.clone();
-                        let vars = vars.clone();
-                        return self.lower_system(rows, Some(vars));
+                if let (MExpr::List(rows), MExpr::List(vars)) = (&args[0], &args[1]) {
+                    if !rows.is_empty()
+                        && rows.iter().all(|r| matches!(r, MExpr::Call { name, .. } if name == "Equation"))
+                    {
+                        let rows_expr = args.remove(0);
+                        let vars_expr = args.remove(0);
+                        return Ok(Expr::Call {
+                            name: "solve".into(),
+                            args: vec![
+                                self.lower_expr(rows_expr, false)?,
+                                self.lower_expr(vars_expr, false)?,
+                            ],
+                        });
                     }
-                }
-                if args.iter().all(|e| matches!(e, MExpr::Chain { rest, .. } if rest.len() == 1 && matches!(rest[0].0, RelOp::Eq | RelOp::EqEq))) {
-                    return self.lower_system(args, None);
+                    let rows = rows.clone();
+                    let vars = vars.clone();
+                    return self.lower_system(rows, Some(vars));
                 }
                 if let MExpr::Ident(v) = &args[1] {
                     if v.len() == 1 {
@@ -2042,6 +2159,164 @@ impl Lowerer {
                     }
                 }
             }
+        }
+        if name == "integrate" || name == "integral" {
+            match args.len() {
+                4 => {
+                    let var = self.extract_var_name(
+                        &args[1],
+                        &name,
+                        "integration variable must be a single letter (e.g. integrate(3x^2 + 1, x, 0, 2))",
+                    )?;
+                    let hi = self.lower_expr(args.pop().unwrap(), false)?;
+                    let lo = self.lower_expr(args.pop().unwrap(), false)?;
+                    args.pop(); // var_arg
+                    let body = self.lower_with_symbolic_var(args.pop().unwrap(), &var)?;
+                    return Ok(Expr::Call {
+                        name: ".integral".into(),
+                        args: vec![body, lo, hi, Expr::Str(var)],
+                    });
+                }
+                3 => {
+                    let hi = self.lower_expr(args.pop().unwrap(), false)?;
+                    let lo = self.lower_expr(args.pop().unwrap(), false)?;
+                    let body = self.lower_expr(args.pop().unwrap(), false)?;
+                    return Ok(Expr::Call {
+                        name: "integral".into(),
+                        args: vec![body, lo, hi],
+                    });
+                }
+                2 => {
+                    let var_arg = args.pop().unwrap();
+                    let body_arg = args.pop().unwrap();
+                    if let MExpr::Tuple(mut items) = var_arg {
+                        if items.len() == 3 {
+                            let var = self.extract_var_name(
+                                &items[0],
+                                &name,
+                                "integration variable must be a single letter (e.g. integrate(3x^2 + 1, (x, 0, 2)))",
+                            )?;
+                            let hi = self.lower_expr(items.pop().unwrap(), false)?;
+                            let lo = self.lower_expr(items.pop().unwrap(), false)?;
+                            let body = self.lower_with_symbolic_var(body_arg, &var)?;
+                            return Ok(Expr::Call {
+                                name: ".integral".into(),
+                                args: vec![body, lo, hi, Expr::Str(var)],
+                            });
+                        }
+                        return Err(DslError::Static(format!(
+                            "{name}: integration variable must be a single letter (e.g. integrate(3x^2 + 1, x) or integrate(3x^2 + 1, x, 0, 2))"
+                        )));
+                    }
+                    let var = self.extract_var_name(
+                        &var_arg,
+                        &name,
+                        "integration variable must be a single letter (e.g. integrate(3x^2 + 1, x) or integrate(3x^2 + 1, x, 0, 2))",
+                    )?;
+                    let body = self.lower_with_symbolic_var(body_arg, &var)?;
+                    return Ok(Expr::Call {
+                        name: ".antiderivative".into(),
+                        args: vec![body, Expr::Str(var)],
+                    });
+                }
+                1 if name == "integrate" => {
+                    let body = self.lower_expr(args.pop().unwrap(), false)?;
+                    return Ok(Expr::Call {
+                        name: ".antiderivative".into(),
+                        args: vec![body],
+                    });
+                }
+                _ if name == "integrate" => {
+                    return Err(DslError::Static(
+                        "integrate takes (expr, var, a, b) or (expr, a, b) for a definite integral, or (expr, var) for an antiderivative.".into(),
+                    ));
+                }
+                _ => {}
+            }
+        }
+        if name == ".subs" {
+            let bad_subs = || {
+                DslError::Static(
+                    ".subs takes one or more variable, value pairs, e.g. f.subs(x, 2), f.subs(x, 2, y, 3), or f.subs([(x, 2), (y, 3)]).".into(),
+                )
+            };
+            if args.is_empty() {
+                return Err(bad_subs());
+            }
+            let recv_raw = args.remove(0);
+            if args.len() == 1 {
+                match args.remove(0) {
+                    MExpr::Call { name: cname, args: cargs } if cname == "record" => {
+                        let recv = self.lower_expr(recv_raw, false)?;
+                        let lowered_rec = self.lower_expr(MExpr::Call { name: cname, args: cargs }, false)?;
+                        return Ok(Expr::Call {
+                            name: ".at".into(),
+                            args: vec![recv, lowered_rec],
+                        });
+                    }
+                    MExpr::List(pairs) if !pairs.is_empty() => {
+                        let recv = self.lower_expr(recv_raw, false)?;
+                        let mut rec_args = Vec::with_capacity(pairs.len() * 2);
+                        let mut seen = HashSet::new();
+                        for pair in pairs {
+                            let (k_expr, v_expr) = match pair {
+                                MExpr::Tuple(mut items) | MExpr::List(mut items) if items.len() == 2 => {
+                                    let v = items.pop().unwrap();
+                                    let k = items.pop().unwrap();
+                                    (k, v)
+                                }
+                                _ => return Err(bad_subs()),
+                            };
+                            let var = self.extract_var_name(
+                                &k_expr,
+                                ".subs",
+                                "variable must be a single letter (e.g. f.subs([(x, 2), (y, 3)]))",
+                            )?;
+                            if !seen.insert(var.clone()) {
+                                return Err(DslError::Static(format!(".subs: duplicate variable '{var}'.")));
+                            }
+                            let val = self.lower_expr(v_expr, false)?;
+                            rec_args.push(Expr::Str(var));
+                            rec_args.push(val);
+                        }
+                        return Ok(Expr::Call {
+                            name: ".at".into(),
+                            args: vec![
+                                recv,
+                                Expr::Call { name: "record".into(), args: rec_args },
+                            ],
+                        });
+                    }
+                    _ => return Err(bad_subs()),
+                }
+            }
+            if args.len() >= 2 && args.len() % 2 == 0 {
+                let recv = self.lower_expr(recv_raw, false)?;
+                let mut rec_args = Vec::with_capacity(args.len());
+                let mut seen = HashSet::new();
+                let mut it = args.into_iter();
+                while let (Some(k_expr), Some(v_expr)) = (it.next(), it.next()) {
+                    let var = self.extract_var_name(
+                        &k_expr,
+                        ".subs",
+                        "variable must be a single letter (e.g. f.subs(x, 2))",
+                    )?;
+                    if !seen.insert(var.clone()) {
+                        return Err(DslError::Static(format!(".subs: duplicate variable '{var}'.")));
+                    }
+                    let val = self.lower_expr(v_expr, false)?;
+                    rec_args.push(Expr::Str(var));
+                    rec_args.push(val);
+                }
+                return Ok(Expr::Call {
+                    name: ".at".into(),
+                    args: vec![
+                        recv,
+                        Expr::Call { name: "record".into(), args: rec_args },
+                    ],
+                });
+            }
+            return Err(bad_subs());
         }
         if name == "derivative" && args.len() == 2 {
             if let MExpr::Ident(ref v) = args[1] {
@@ -2261,7 +2536,7 @@ fn escape_str(s: &str) -> String {
 fn pretty_expr(expr: &Expr, parent_prec: u8) -> String {
     match expr {
         Expr::Number(q) => {
-            if q.is_negative() && parent_prec > 0 {
+            if (q.is_negative() || !q.is_integer()) && parent_prec > 0 {
                 format!("({q})")
             } else {
                 q.to_string()

@@ -55,13 +55,13 @@ AIME = {  # name: (repository, revision, sha256 of the parquet file); CC BY-NC-S
 # Every line of EXAMPLES is run through the engine by tests/test_eval_hard_set.py, so the model is taught what works.
 EXAMPLES = (
     "solve(x^2 - 5x + 6 = 0)",
-    "solve([3x + y = 5, x - y = 1])",
+    "solve([x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2])",
     "derivative(4x^4 - x, 3)",
+    "integrate(3x^2 + 1, x, 1/3, 5/2)",
     "primes(2047)",
     "choose(52, 5)",
     "1 if mod(17, 2) == 1 else 0",
     "sum(k^2 for k in range(1, 101) if mod(k, 2) == 1)",
-    "round(1000 * (1 + 0.05)^10, 2)",
 )
 
 TOOL = {
@@ -72,7 +72,11 @@ TOOL = {
             "Examples:\n" + "\n".join(EXAMPLES) + "\n\n"
             "Evaluate one exact math expression or short program (not full Python or LaTeX). "
             "Accepts textbook notation (2x, x^2, x**2, 1 < x <= 4, factor(n) for prime factors or factor(poly) for polynomials), "
-            "strict DSL (P(\"...\"), keep(\"name\", val)), multiline bindings (name = expr or let name = expr, bound once; answer on the last line), "
+            "2+ equation linear systems (solve([eq1, eq2, ...])), gcd/lcm, "
+            "integrals (integrate(expr, var, a, b), integral(expr, var, a, b), integral(f, a, b), integrate(expr, var)), "
+            "substitution (f.subs(x, val) or f.subs(x, v1, y, v2)), "
+            "strict DSL (P(\"...\"), keep(\"a\", v1, \"b\", v2), keep(\"v\", val, \"decimal\")), "
+            "multiline bindings (name = expr or let name = expr, bound once; answer on the last line), "
             "required-else conditionals (a if c else b, if c { a } else { b }, or if(c, a, b)), and single-clause bounded comprehensions "
             "([e for k in range(a, b) if pred] or sum(...); range excludes b). "
             "Disallowed: for/while statements, mutation (+=), def/lambda, import/class, // (use floor(a/b)), and unary log(x) (use ln(x) or log(x, 10)). "

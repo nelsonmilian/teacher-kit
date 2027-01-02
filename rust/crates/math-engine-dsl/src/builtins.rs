@@ -105,14 +105,14 @@ const ARITY: &[(usize, Option<usize>, &[&str])] = &[
         ".times", ".to", "triangle_area", ".union", "unit", "unit_rate", ".until", ".xor"
     ]),
     (2, Some(3), &[
-        ".add", "Every", "Inequality", "inference", ".is", "keep", "packed", ".points", "significant", "slice",
+        ".add", "Every", "Inequality", "inference", ".is", "packed", ".points", "significant", "slice",
         ".solvedFor", ".sub"
     ]),
     (2, Some(4), &[
         "always", "divides", "Interval", "limit", "select"
     ]),
     (2, None, &[
-        "Amount", ".as", ".chance", ".except", "gcd", "image", "lcm"
+        "Amount", ".as", ".chance", ".except", "gcd", "image", "keep", "lcm"
     ]),
     (3, Some(3), &[
         "affine_model", "apportion", "arith_seq", ".between", "binomial_cdf", "binomial_pmf", "box_surface_area",

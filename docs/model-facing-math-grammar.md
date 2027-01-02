@@ -172,7 +172,9 @@ Scope resolution runs **before** introducing symbolic `P("x")` nodes:
   - Runtime-dispatched `factor(v)` (e.g. `let` binding) calls `primes` for integers and `.factored()` for `Poly`/`Multi`/`Algebraic`; refuses other types.
 - **`log`:** strictly 2-ary `log(x, base)`. Unary `log(x)` is refused with hint to `ln(x)` or `log(x, 10)`. No guessed base.
 - **`float`, `print`:** stay unknown functions with runnable hints.
-- **`expand`, `simplify`, `integrate`, `nCr`, `comb`, `nPr`, `perm`, `prime_factors`:** deferred as model-layer aliases (existing unknown-function hints remain; A1's single-line `natural::evaluate` continues to accept `expand((x+8)(x-8))` as before).
+- **`expand`, `simplify`, `nCr`, `comb`, `nPr`, `perm`, `prime_factors`:** deferred as model-layer aliases (existing unknown-function hints remain; A1's single-line `natural::evaluate` continues to accept `expand((x+8)(x-8))` as before).
+- **`integrate` / `integral`:** model-facing lowering accepts `integrate(expr, var, a, b)`, `integral(expr, var, a, b)`, `integrate(expr, (var, a, b))`, `integrate(expr, a, b)`, `integrate(expr, var)`, and `integrate(expr)`. The integration variable must be a single letter (other than `e`, `i`, `E`, `I`, `PI`), and is lowered as a symbolic dummy inside `expr` while limits evaluate in the outer scope.
+- **`.subs`:** model-facing method alias for substitution (`f.subs(x, val)`, `f.subs(x, v1, y, v2)`, `f.subs([(x, v1), (y, v2)])`, or `f.subs(record(...))`), lowering to `f.at(record(...))` with duplicate-variable checks.
 
 - **Accepted:** `factor(12)` (`2, 2, 3`), `factor(x^2 - 9)` (`(x - 3)(x + 3)`), `let n = 2047\nfactor(n)` (`23, 89`), `let p = x^2 - 4\nfactor(p)` (`(x - 2)(x + 2)`), `ln(2)`, `log(8, 2)` (`3`)
 - **Rejected:** `factor(1/2)`, `factor("abc")`, strict `eval_dsl("factor(12)")`, `log(8)` (hint: `ln(x)` or `log(x, 10)`), `float(1/3)` (hint: `round`), `print(2)` (hint: last line / `keep`)
@@ -218,12 +220,16 @@ No silent unit switch:
 | `a < b < c` (numeric/bound) | `(a < b) && (b < c)` | `1 < 2 < 3` → `true` | `1 = 2 = 3` |
 | `lhs = rhs` (symbolic) | `solve(Equation(lhs, rhs))` | `x^2 = 4` → `-2, 2` | `x = 1; x = 2` (two bare eqs) |
 | `solve(lhs op rhs)` | `solve(Equation(...))` / `solve_ineq(...)` | `solve(-6x - 8 >= 16)` → `(-∞, -4]` | `solve(2)` |
-| `solve([e1, e2], [v1, v2]?)` | `solve([Equation(...), Equation(...)], [v1, v2]?)` | `solve([x+y=2, 2x+2y=4])` → `(t, -t + 2)`, `solve([x+y=2, 2x+2y=5])` → `∅` | `solve([x*y=3, x+y=4])` |
+| `solve([e1, ..., en], [v1, ..., vn]?)` | `solve([Equation(...), ...], ["v1", ...]?)` | `solve([x+y+z=6, 2x-y+z=3, x+2y-z=2])` → `1, 2, 3`, `solve([x+y=2, 2x+2y=4])` → `(t, -t + 2)`, `solve([x+y=2, 2x+2y=5])` → `∅` | `solve([x*y=3, x+y=4])`, `solve([x+y=3, x-y=1, x=2])` |
+| `integrate(e, v, a, b)` / `integral(e, v, a, b)` | `e.integral(a, b, "v")` | `integrate(3x^2 + 1, x, 1/3, 5/2)` → `3835/216` | `integrate(x^2, 2, 0, 1)` |
+| `integrate(e, (v, a, b))` / `integrate(e, a, b)` | `e.integral(a, b, "v")` / `integral(e, a, b)` | `integrate(3x^2 + 1, (x, 1/3, 5/2))` → `3835/216` | `integrate(x^2, (2, 0, 1))` |
+| `integrate(e, v)` / `integral(e, v)` / `integrate(e)` | `e.antiderivative("v")` / `e.antiderivative()` | `integrate(3x^2 + 1, x)` → `x^3 + x` | `integrate(x^2, 2)` |
+| `f.subs(x, v, ...)` / `f.subs([(x, v), ...])` | `f.at(record("x", v, ...))` | `(x^2 + y).subs(x, 3, y, 4)` → `13` | `f.subs(x, 1, x, 2)`, `f.subs(2, 3)` |
 | `derivative(e)` / `derivative(e, v)` | `derivative(e)` / `e.derivative("v")` | `derivative(4x^4 - 6x^3)` | `derivative(x^2, y)` |
 | `d/dx(e)` | `e.derivative("x")` | `d/dx(x^3 + 2x)` → `3x^2 + 2` | `d/dx(x) + 1` |
 | `factor(n)` (int) | `primes(n)` | `factor(2047)` → `23, 89` | `factor(1/2)` |
 | `factor(p)` (poly/multi/alg) | `p.factored()` | `factor(x^2 - 9)` → `(x - 3)(x + 3)` | strict `eval_dsl("factor(x^2 - 9)")` |
-| `solve({e1, e2})` | `solve([e1, e2])` | `solve({2x-2y=12, 4x+5y=24})` → `(6, 0)` | `solve({x, x})` |
+| `solve({e1, ..., en})` | `solve([e1, ..., en])` | `solve({2x-2y=12, 4x+5y=24})` → `(6, 0)` | `solve({x, x})` |
 
 ---
 

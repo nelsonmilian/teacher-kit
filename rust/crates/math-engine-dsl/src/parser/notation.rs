@@ -107,7 +107,7 @@ fn natural_tokens(src: &str) -> Result<Vec<Token>, DslError> {
     let mut raw = tokens(src)?;
     // Accept braces only around a pair of explicit equations in solve.
     if let [Ident(f), LParen, LBrace, rows @ .., RBrace, RParen] = raw.as_slice() {
-        if f == "solve" && rows.iter().filter(|t| matches!(t, Eq | EqEq)).count() == 2 {
+        if f == "solve" && rows.iter().filter(|t| matches!(t, Eq | EqEq)).count() >= 2 {
             let end = raw.len() - 2;
             raw[2] = LBracket;
             raw[end] = RBracket;

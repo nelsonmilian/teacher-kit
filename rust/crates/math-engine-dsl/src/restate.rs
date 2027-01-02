@@ -112,6 +112,13 @@ fn status(e: &Expr, env: &HashMap<String, Status>) -> Status {
         }
         Expr::Call { name, args } => {
             if name == "keep" {
+                if args.len() >= 4 && args.len() % 2 == 0 {
+                    return if args.iter().skip(1).step_by(2).any(|v| status(v, env) == Worked) {
+                        Worked
+                    } else {
+                        Fixed
+                    };
+                }
                 return args.get(1).map_or(Fixed, |v| status(v, env));
             }
             if rounds_nothing(name, args) {
@@ -298,8 +305,8 @@ fn collect<'a>(
         })
         .unwrap_or((None, 0));
     // The name of a field of a record is a name too: record("week 9", 7) names a part "week 9".
-    let names_something = matches!((call, arg), (Some("keep"), 0) | (Some("qty" | "unit"), 1) | (Some("keep"), 2))
-        || (call == Some("record") && arg % 2 == 0);
+    let names_something = matches!((call, arg), (Some("qty" | "unit"), 1))
+        || (matches!(call, Some("keep" | "record")) && arg % 2 == 0);
     match e {
         Expr::Number(r) => out.push(Written {
             token: literal_text(r),

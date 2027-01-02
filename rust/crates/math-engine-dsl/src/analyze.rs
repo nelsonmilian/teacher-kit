@@ -33,6 +33,7 @@ fn usage(name: &str) -> Option<&'static str> {
             "holes takes the top and the bottom as they are written, before anything cancels: \
              holes(P(1, 0, -1), P(1, -1))"
         }
+        "keep" => "keep takes (name, value), (name, value, format), or name/value pairs keep(\"a\", v1, \"b\", v2)",
         _ => return None,
     })
 }

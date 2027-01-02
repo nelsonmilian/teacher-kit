@@ -131,19 +131,13 @@ fn solve(term: &Term, op: BinOp, requested: Option<&str>) -> Result<Value> {
     }
 }
 
-// The existing two-line intersection checker verifies both the determinant
-// and the unique solution. It returns coordinates in sorted letter order.
+// Solve 2 to 16 linear equations using the certified matrix solver.
 fn system(rows: Vec<Expr>, order: Option<&[Expr]>) -> Result<Value> {
-    let invalid = || bad("Give two linear equations and two distinct matching variables.");
-    let (x, y) = match order {
-        None => ('x', 'y'),
-        Some([Expr::Ident(a), Expr::Ident(b)]) => (letter(a)?, letter(b)?),
-        _ => return Err(invalid()),
-    };
-    if rows.len() != 2 || x == y {
+    let invalid = || bad("Give 2 to 16 linear equations with one distinct variable per equation.");
+    if !(2..=16).contains(&rows.len()) {
         return Err(invalid());
     }
-    let mut lines = Vec::new();
+    let mut lines = Vec::with_capacity(rows.len());
     let mut names = BTreeSet::new();
     let mut explicit = 0;
     for row in rows {
@@ -155,31 +149,67 @@ fn system(rows: Vec<Expr>, order: Option<&[Expr]>) -> Result<Value> {
         }
         names.extend(term.names);
         let p = Sparse::from_value(&term.value)?;
-        if p.degree() != 1 || ["", &x.to_string(), &y.to_string()].iter().any(|k| p.coefficient(k).bits() > 256) {
+        if p.degree() > 1 {
             return Err(invalid());
         }
         lines.push(Comparison::new(p, "=", Sparse::default())?);
     }
-    if explicit == 1 || names != BTreeSet::from([x, y]) {
+    if explicit > 0 && explicit < lines.len() {
         return Err(invalid());
     }
-    let a = lines
-        .iter()
-        .map(|line| {
-            let p = line.left.add(&line.right.neg())?;
-            Ok(vec![p.coefficient(&x.to_string()), p.coefficient(&y.to_string())])
-        })
-        .collect::<Result<Vec<_>>>()?;
-    let b = lines
-        .iter()
-        .map(|line| {
-            let p = line.left.add(&line.right.neg())?;
-            Ok(-p.coefficient(""))
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let ordered_vars: Vec<char> = match order {
+        None => {
+            if names.len() != lines.len() {
+                return Err(invalid());
+            }
+            names.iter().copied().collect()
+        }
+        Some(vs) => {
+            if vs.len() != lines.len() {
+                return Err(invalid());
+            }
+            let mut out = Vec::with_capacity(vs.len());
+            for v in vs {
+                let Expr::Ident(a) = v else {
+                    return Err(invalid());
+                };
+                let ch = letter(a)?;
+                if out.contains(&ch) {
+                    return Err(invalid());
+                }
+                out.push(ch);
+            }
+            if out.iter().copied().collect::<BTreeSet<_>>() != names {
+                return Err(invalid());
+            }
+            out
+        }
+    };
+    let mut a = Vec::with_capacity(lines.len());
+    let mut b = Vec::with_capacity(lines.len());
+    for line in &lines {
+        let p = line.left.add(&line.right.neg())?;
+        let row: Vec<Rational> = ordered_vars
+            .iter()
+            .map(|v| p.coefficient(&v.to_string()))
+            .collect();
+        let rhs = -p.coefficient("");
+        if row.iter().chain([&rhs]).any(|q| q.bits() > 256) {
+            return Err(invalid());
+        }
+        a.push(row);
+        b.push(rhs);
+    }
     match math_engine_core::Matrix::new(a)?.solve_linear_system(&b)? {
         math_engine_core::LinearSolution::Unique(sol) => {
-            Ok(Value::Point(math_engine_core::Point::new(sol[0].clone(), sol[1].clone())))
+            if sol.len() == 2 {
+                Ok(Value::Point(math_engine_core::Point::new(
+                    sol[0].clone(),
+                    sol[1].clone(),
+                )))
+            } else {
+                Ok(Value::List(sol.into_iter().map(Value::Rational).collect()))
+            }
         }
         math_engine_core::LinearSolution::Inconsistent => Ok(Value::Set(vec![])),
         math_engine_core::LinearSolution::Parametric {
@@ -194,17 +224,27 @@ fn system(rows: Vec<Expr>, order: Option<&[Expr]>) -> Result<Value> {
     }
 }
 
+fn flatten_and(expr: Expr, out: &mut Vec<Expr>) {
+    match expr {
+        Expr::Binary { op: BinOp::And, left, right } => {
+            flatten_and(*left, out);
+            flatten_and(*right, out);
+        }
+        other => out.push(other),
+    }
+}
+
 fn operation(name: &str, mut args: Vec<Expr>) -> Result<Value> {
     let invalid = || bad(format!("Check the arguments to {name}."));
     if name == "solve" && matches!(args.as_slice(), [Expr::Binary { op: BinOp::And, .. }]) {
-        if let Expr::Binary { left, right, .. } = args.remove(0) {
-            args = vec![*left, *right];
-            if !args.iter().all(|e| matches!(e, Expr::Binary { op: BinOp::Eq, .. })) {
-                return Err(invalid());
-            }
+        let mut items = Vec::new();
+        flatten_and(args.remove(0), &mut items);
+        if items.len() < 2 || !items.iter().all(|e| matches!(e, Expr::Binary { op: BinOp::Eq, .. })) {
+            return Err(invalid());
         }
+        return system(items, None);
     }
-    if name == "solve" && args.len() == 2 && args.iter().all(|e| matches!(e, Expr::Binary { op: BinOp::Eq, .. })) {
+    if name == "solve" && args.len() >= 2 && args.iter().all(|e| matches!(e, Expr::Binary { op: BinOp::Eq, .. })) {
         return system(args, None);
     }
     if args.is_empty() || args.len() > 2 {

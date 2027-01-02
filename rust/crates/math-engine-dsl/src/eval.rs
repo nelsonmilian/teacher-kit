@@ -1369,11 +1369,15 @@ impl Evaluator {
             }
             ".derivative" if vals.len()==2 && matches!(vals[0],Value::Fraction(_)|Value::Function(_))=>
                 crate::analysis::slope(&vals[0],crate::analysis::named(&vals[1])?)?,
-            ".derivative"|".antiderivative" if vals.len()==2=>{
+            ".antiderivative" if vals.len()==2=>{
+                let var=crate::analysis::named(&vals[1])?;
+                crate::analysis::primitive(&vals[0],var).map_err(|why|crate::analysis::past(&vals[0],why))?
+            }
+            ".derivative" if vals.len()==2=>{
                 let letter=crate::classroom::text(&vals[1])?;
                 let var=math_engine_core::symbols::one(letter).ok_or_else(||DslError::Runtime("Use a single letter for a partial derivative.".into()))?;
                 let p=math_engine_core::Sparse::from_value(&vals[0])?;
-                if name==".antiderivative"{p.antiderivative(var)?.into_value(var)}else{p.derivative(var).into_value(var)}
+                p.derivative(var).into_value(var)
             }
             "derivative"|".derivative"=>{
                 let d=crate::analysis::derivative(&vals[0])?;
@@ -1483,76 +1487,23 @@ impl Evaluator {
                 };
                 Value::Bool(vals[0].matches_answer(&candidate.text, candidate.show_as, None).unwrap_or(false))
             }
-            "keep" => {
-                let Value::Text(key) = &vals[0] else {
-                    return Err(DslError::Runtime(
-                        "keep(name, value[, format]): name must be a string".into(),
-                    ));
-                };
-                let show_as = match vals.get(2) {
-                    Some(Value::Text(f)) => Some(parse_show_as(f)?),
-                    Some(_) => {
-                        return Err(DslError::Runtime(
-                            "keep format argument must be a string".into(),
-                        ))
+            "keep" => match vals.len() {
+                2 => self.keep_one(&vals[0], vals[1].clone(), None, false)?,
+                3 => self.keep_one(&vals[0], vals[1].clone(), Some(&vals[2]), false)?,
+                n if n >= 4 && n % 2 == 0 => {
+                    let mut kept_vals = Vec::with_capacity(n / 2);
+                    for pair in vals.chunks_exact(2) {
+                        kept_vals.push(self.keep_one(&pair[0], pair[1].clone(), None, true)?);
                     }
-                    None => None,
-                };
-                if key.is_empty()
-                    || !key.chars().all(|c| c.is_alphanumeric() || c == '_')
-                    || key.starts_with(|c: char| c.is_ascii_digit())
-                {
+                    Value::Tuple(kept_vals)
+                }
+                _ => {
                     return Err(DslError::Runtime(format!(
-                        "keep({key:?}, ...): a kept value's name is letters, digits and _, starting with a letter, \
-                         so a solution can write {{kept.name}}"
+                        "keep takes (name, value), (name, value, format), or name/value pairs keep(\"a\", v1, \"b\", v2); \
+                         to format multiple kept values, call keep(\"name\", value, \"format\") on separate lines (valid formats: {VALID_SHOW_AS})"
                     )));
                 }
-                let val = vals[1].clone();
-                // A kept value is printed in a step as one number or one expression, the way each language writes it.
-                if matches!(val, Value::List(_) | Value::Tuple(_)) {
-                    return Err(DslError::Runtime(format!(
-                        "keep({key:?}, ...) takes one value, not a list. Keep each value a step prints under a name of \
-                         its own: keep(\"{key}_1\", ...), keep(\"{key}_2\", ...)"
-                    )));
-                }
-                if let Some(before) = self.kept.get(key.as_str()) {
-                    if !values_equal(&before.value, &val).unwrap_or(false) {
-                        return Err(DslError::Runtime(format!(
-                            "keep({key:?}, ...) is given two values, {} and {}. Give each its own name.",
-                            before.formatted,
-                            val.format_as(show_as).unwrap_or_else(|_| val.to_string())
-                        )));
-                    }
-                }
-                let formatted = val.format_as(show_as)?;
-                let tex = val.format_latex(show_as)?;
-                let math = match (&val, show_as) {
-                    (Value::Rational(_), Some(ShowAs::Decimal | ShowAs::Percent | ShowAs::Money | ShowAs::Integer)) => false,
-                    // A point is math, as a vector is: (3, 3) is set as math wherever it is printed.
-                    (Value::Point(_), _) => true,
-                    _ => val.is_math_display(),
-                };
-                // Words are words inside math too: a time kept, 3:05 p.m., is \text{3:05 p.m.} where a line sets it in math.
-                let tex = if !math && !tex.contains('\\') && tex.chars().any(char::is_alphabetic) {
-                    format!("\\text{{{tex}}}")
-                } else {
-                    tex
-                };
-                let number = matches!(val, Value::Rational(_));
-                let expression = val.is_expression_value();
-                self.kept.insert(
-                    key.clone(),
-                    KeptEntry {
-                        value: val.clone(),
-                        formatted,
-                        tex,
-                        math,
-                        number,
-                        expression,
-                    },
-                );
-                val
-            }
+            },
             "qty" | "unit" => {
                 let Value::Text(u) = &vals[1] else {
                     return Err(DslError::Runtime(
@@ -2683,6 +2634,107 @@ fn parse_endpoint(v: &Value, low: bool) -> Result<Option<Rational>, DslError> {
     }
 }
 
+const VALID_SHOW_AS: &str = "integer, fraction, mixed, decimal, money, percent, text, math, set, scientific, repeating";
+
+impl Evaluator {
+    fn keep_one(
+        &mut self,
+        key_val: &Value,
+        val: Value,
+        fmt_val: Option<&Value>,
+        multi: bool,
+    ) -> Result<Value, DslError> {
+        let Value::Text(key) = key_val else {
+            return Err(DslError::Runtime(if multi {
+                "keep(name, value, ...): each name must be a string".into()
+            } else {
+                "keep(name, value[, format]): name must be a string".into()
+            }));
+        };
+        let show_as = match fmt_val {
+            Some(Value::Text(f)) => Some(parse_show_as(f)?),
+            Some(_) => {
+                return Err(DslError::Runtime(format!(
+                    "keep(name, value, format): third argument must be a format string ({VALID_SHOW_AS}); \
+                     to keep multiple values, pass name/value pairs: keep(\"a\", v1, \"b\", v2)"
+                )))
+            }
+            None => None,
+        };
+        if key.is_empty()
+            || !key.chars().all(|c| c.is_alphanumeric() || c == '_')
+            || key.starts_with(|c: char| c.is_ascii_digit())
+        {
+            return Err(DslError::Runtime(format!(
+                "keep({key:?}, ...): a kept value's name is letters, digits and _, starting with a letter, \
+                 so a solution can write {{kept.name}}"
+            )));
+        }
+        // A kept value is printed in a step as one number or one expression, the way each language writes it.
+        if matches!(val, Value::List(_) | Value::Tuple(_)) {
+            return Err(DslError::Runtime(format!(
+                "keep({key:?}, ...) takes one value, not a list. Keep each value a step prints under a name of \
+                 its own: keep(\"{key}_1\", ...), keep(\"{key}_2\", ...)"
+            )));
+        }
+        if let Some(before) = self.kept.get(key.as_str()) {
+            if !values_equal(&before.value, &val).unwrap_or(false) {
+                return Err(DslError::Runtime(format!(
+                    "keep({key:?}, ...) is given two values, {} and {}. Give each its own name.",
+                    before.formatted,
+                    val.format_as(show_as).unwrap_or_else(|_| val.to_string())
+                )));
+            }
+        }
+        let enrich_fmt_err = |err: MathError| -> DslError {
+            match err {
+                MathError::NonTerminatingDecimal(frac) => DslError::Math(
+                    MathError::NonTerminatingDecimal(format!(
+                        "{frac}; round it first for a decimal, e.g. keep({key:?}, round(expr, 2), \"decimal\") \
+                         (or use \"repeating\" or \"fraction\")"
+                    )),
+                ),
+                MathError::FormatError(msg)
+                    if show_as == Some(ShowAs::Money) && msg.contains("not an exact cent amount") =>
+                {
+                    DslError::Math(MathError::FormatError(format!(
+                        "{msg}; round to 2 places first, e.g. keep({key:?}, round(expr, 2), \"money\")"
+                    )))
+                }
+                other => other.into(),
+            }
+        };
+        let formatted = val.format_as(show_as).map_err(enrich_fmt_err)?;
+        let tex = val.format_latex(show_as).map_err(enrich_fmt_err)?;
+        let math = match (&val, show_as) {
+            (Value::Rational(_), Some(ShowAs::Decimal | ShowAs::Percent | ShowAs::Money | ShowAs::Integer)) => false,
+            // A point is math, as a vector is: (3, 3) is set as math wherever it is printed.
+            (Value::Point(_), _) => true,
+            _ => val.is_math_display(),
+        };
+        // Words are words inside math too: a time kept, 3:05 p.m., is \text{3:05 p.m.} where a line sets it in math.
+        let tex = if !math && !tex.contains('\\') && tex.chars().any(char::is_alphabetic) {
+            format!("\\text{{{tex}}}")
+        } else {
+            tex
+        };
+        let number = matches!(val, Value::Rational(_));
+        let expression = val.is_expression_value();
+        self.kept.insert(
+            key.clone(),
+            KeptEntry {
+                value: val.clone(),
+                formatted,
+                tex,
+                math,
+                number,
+                expression,
+            },
+        );
+        Ok(val)
+    }
+}
+
 fn parse_show_as(s: &str) -> Result<ShowAs, DslError> {
     match s {
         "integer" => Ok(ShowAs::Integer),
@@ -2696,7 +2748,9 @@ fn parse_show_as(s: &str) -> Result<ShowAs, DslError> {
         "set" => Ok(ShowAs::Set),
         "scientific" => Ok(ShowAs::Scientific),
         "repeating" => Ok(ShowAs::Repeating),
-        other => Err(DslError::Runtime(format!("unknown format {other:?}"))),
+        other => Err(DslError::Runtime(format!(
+            "unknown format {other:?}; valid formats are: {VALID_SHOW_AS}"
+        ))),
     }
 }
 

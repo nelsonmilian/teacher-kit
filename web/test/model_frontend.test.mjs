@@ -121,3 +121,58 @@ test("bare multiline assignments echo interpreted bindings and refuse trailing/d
   assert.equal(dup.ok, false);
   assert.match(dup.error, /second value/);
 });
+
+test("A4 follow-up: 3x3 systems, integrate/integral signatures, .subs, and keep enhancements", () => {
+  // 3x3 unique (exact eval refusal example).
+  const sys3 = kit.tryMath("solve([67x + 27y + 49z = -741, -25x - 86y - 91z = -959, -85x - 73y + 18z = -681])");
+  const sys3Ref = kit.evalDsl("solve_linear(Matrix([[67, 27, 49], [-25, -86, -91], [-85, -73, 18]]), [-741, -959, -681])");
+  assert.equal(sys3.ok, true, sys3.error);
+  assert.deepEqual(sys3.value, sys3Ref.value);
+
+  const param3 = cliTry("solve([x + y + z = 6, 2x + 2y + 2z = 12, x - y = 1])");
+  assert.equal(param3.status, 0);
+  assert.match(param3.stdout, /where infinitely many solutions/);
+
+  const incons3 = cliTry("solve([x + y + z = 6, 2x + 2y + 2z = 13, x - y = 1])");
+  assert.equal(incons3.status, 0);
+  assert.match(incons3.stdout, /^set: ∅/);
+
+  // Integration signatures.
+  const intRef = kit.evalDsl('P("3x^2 + 1").integral(1/3, 5/2)');
+  for (const expr of [
+    "integrate(3x^2 + 1, x, 1/3, 5/2)",
+    "integral(3x^2 + 1, x, 1/3, 5/2)",
+    "integrate(3x^2 + 1, (x, 1/3, 5/2))",
+    "integrate(3x^2 + 1, 1/3, 5/2)",
+    "integral(3x^2 + 1, 1/3, 5/2)",
+  ]) {
+    const res = kit.tryMath(expr);
+    assert.equal(res.ok, true, `${expr}: ${res.error}`);
+    assert.deepEqual(res.value, intRef.value, expr);
+  }
+  const intBadVar = tryExpr(kit, "integrate(x^2, 2, 0, 1)");
+  assert.equal(intBadVar.ok, false);
+  assert.match(intBadVar.error, /integration variable must be a single letter/);
+
+  // .subs single and multi-pair.
+  const s1 = kit.tryMath("(3x^2 + 1).subs(x, 2)");
+  assert.equal(s1.ok, true, s1.error);
+  assert.deepEqual(s1.value, kit.evalDsl("13").value);
+
+  const s2 = kit.tryMath("(x^2 + 2*x*y + y).subs(x, 3, y, 4)");
+  assert.equal(s2.ok, true, s2.error);
+  assert.deepEqual(s2.value, kit.evalDsl("37").value);
+
+  // keep multi-pair, format hint, and non-terminating decimal hint.
+  const keepMulti = cliTry('keep("a", 3 + 4, "b", 5 * 6)');
+  assert.equal(keepMulti.status, 0);
+  assert.match(keepMulti.stdout, /keeps a = 7, b = 30/);
+
+  const keepBadFmt = tryExpr(kit, 'keep("a", 1/2, "bad")');
+  assert.equal(keepBadFmt.ok, false);
+  assert.match(keepBadFmt.error, /valid formats are:.*decimal.*money/);
+
+  const keepNonTerm = tryExpr(kit, 'keep("a", 1/3, "decimal")');
+  assert.equal(keepNonTerm.ok, false);
+  assert.match(keepNonTerm.error, /round\(expr, 2\)/);
+});

@@ -100,6 +100,13 @@ fn real_equations_inequalities_and_systems_use_existing_solvers() {
         ("solve({2*x - 2*y = 12, 4*x + 5*y = 24})", "Point(6,0)"),
         ("solve([x+y=3,x+y=4])", "solve([[1,1,3],[1,1,4]])"),
         ("solve([x+y=3,x+y=3])", "solve([[1,1,3],[1,1,3]])"),
+        ("solve([x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2])", "[1, 2, 3]"),
+        ("solve([x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2], [z, y, x])", "[3, 2, 1]"),
+        ("solve(x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2)", "[1, 2, 3]"),
+        ("solve({x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2})", "[1, 2, 3]"),
+        ("solve(x + y + z = 6 and 2x - y + z = 3 and x + 2y - z = 2)", "[1, 2, 3]"),
+        ("solve([x + y + z = 6, 2x + 2y + 2z = 12, x - y = 1])", "solve([[1,1,1,6],[2,2,2,12],[1,-1,0,1]])"),
+        ("solve([x + y + z = 6, 2x + 2y + 2z = 13, x - y = 1])", "set()"),
     ] {
         gives(input, dsl);
     }
