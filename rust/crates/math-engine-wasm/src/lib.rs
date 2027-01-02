@@ -171,17 +171,24 @@ pub unsafe extern "C" fn eval_math(ptr: *const u8, len: usize) -> u64 {
             Err(e) => return EvalResponse::refused(e),
         };
         let src = &req.expr;
-        if req.try_dsl {
+        let strict_error = if req.try_dsl {
             match math_engine_dsl::run(src, None, None) {
                 Ok(out) => return EvalResponse::answer(out.value, out.kept, None),
-                Err(DslError::Parse(_) | DslError::Static(_))
-                    if !src.contains(['"', '\'', ';', '#', '\n', '\r']) && !src.contains("//") => {}
+                Err(e @ DslError::Parse(_) | e @ DslError::Static(_))
+                    if !src.contains(['"', '\'', ';', '#', '\n', '\r']) && !src.contains("//") => Some(e),
                 Err(e) => return EvalResponse::refused(e.to_string()),
             }
-        }
+        } else {
+            None
+        };
         match math_engine_dsl::natural::evaluate(src) {
             Ok(value) => EvalResponse::answer(value, Default::default(), None),
-            Err(e) => EvalResponse::refused(e.to_string()),
+            // Never mask a specific static diagnosis (such as unknown function 'factor') with the
+            // natural reader's generic fallback error.
+            Err(e) => match strict_error {
+                Some(e @ DslError::Static(_)) => EvalResponse::refused(e.to_string()),
+                _ => EvalResponse::refused(e.to_string()),
+            },
         }
     }, EvalResponse::refused);
     write_output(serde_json::to_vec(&resp).unwrap_or_default())
