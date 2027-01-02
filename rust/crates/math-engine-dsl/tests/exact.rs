@@ -155,7 +155,8 @@ fn domains_and_work_are_bounded() {
         "1 / ((I*sqrt(2))^2+2)",
         "round(I*sqrt(2),2)",
         "I*sqrt(2) < 3",
-        "solve(P(1,0,-3,1))",
+        r#"solve(P("x^17 - 3x + 1"))"#,
+        "solve_complex(P(1,0,-3,1))",
         "let E = 2\nE",
         "(E+PI)^10000",
         "PI^2147483647",
@@ -486,7 +487,8 @@ fn a_real_equation_can_have_no_roots_even_if_the_substitution_has_a_root() {
     check("solve(P(3,0,6,0,6,0,4)) == set()");
     check("solve(P(-3,0,-5,0,4,0,-4)) == set()");
     check("solve(P(1,0,0,0,1,0,1)*P(1,-3)) == set(3)");
-    reject("solve(P(1,0,0,0,1,0,-1))");
+    check("len(solve(P(1,0,0,0,1,0,-1))) == 2");
+    reject("solve_complex(P(1,0,0,0,1,0,-1))");
     reject("solve_complex(P(1,0,0,0,1,0,1))");
 }
 
@@ -532,11 +534,14 @@ fn solve_products_with_no_rational_roots_and_check_the_remaining_factor() {
     check("solve(P(1,0,0,1,1)*P(1,-3)) == set(3)");
     check("solve(P(-1,0,0,-1,-1)) == set()");
     check("solve_complex(P(1,2,5,4,4)) == set((-1-I*sqrt(7))/2,(-1+I*sqrt(7))/2)");
+    check("len(solve(P(1,0,-2)*P(1,0,-3,1))) == 5");
+    check("len(solve(P(1,0,0,-1,-1))) == 2");
     for s in [
-        "solve(P(1,0,-2)*P(1,0,-3,1))",
+        "solve_complex(P(1,0,-2)*P(1,0,-3,1))",
         "solve_complex(P(1,0,0,1,1)*P(1,-3))",
         "solve_complex(P(1,0,0,1,0,0,1))",
-        "solve(P(1,0,0,-1,-1))",
+        "solve_complex(P(1,0,0,-1,-1))",
+        r#"solve(P("x^17 - 3x + 1"))"#,
     ] {
         reject(s);
     }

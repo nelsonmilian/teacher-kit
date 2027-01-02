@@ -772,6 +772,24 @@ pub fn at(f: &Value, x: &Value) -> Result<Value> {
             if let Value::Rational(q) = x {
                 return Ok(Value::Rational(p.eval(q)));
             }
+            if let Value::RealRoot(r) = x {
+                let p_x = math_engine_core::Poly::new('x', p.coeffs.clone());
+                let (_, rem) = p_x.div_rem(&r.poly)?;
+                if rem.is_zero() {
+                    return Ok(number(0));
+                }
+                if rem.degree() == Some(0) {
+                    return Ok(Value::Rational(rem.coeffs[0].clone()));
+                }
+                if rem.degree() == Some(1) {
+                    return Ok(Value::RealRoot(Box::new(
+                        r.scale(&rem.coeffs[1])?.shift(&rem.coeffs[0])?,
+                    )));
+                }
+                return Err(bad(
+                    "Evaluate higher-degree polynomials of an algebraic root via round(...) or exact factorization.",
+                ));
+            }
             let mut out = number(0);
             for q in p.coeffs.iter().rev() {
                 out = eval_binary(

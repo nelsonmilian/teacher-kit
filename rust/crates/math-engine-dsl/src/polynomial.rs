@@ -33,6 +33,12 @@ pub fn solve(f: &Value) -> Result<Value> {
     // Compose exact classroom primitives for log sums/differences, two-radical,
     // multi-absolute-value, and rational-exponent equations, always verifying
     // every surviving candidate against the original domain and equation.
+    if let Some(sol) = crate::trig_solve::try_solve_trig(f, letter)? {
+        return Ok(sol);
+    }
+    if let Some(sol) = crate::exponential::try_solve_eq(f, letter)? {
+        return Ok(sol);
+    }
     if let Some(roots) = try_solve_logs(f, letter)? {
         return Ok(Value::Set(roots));
     }

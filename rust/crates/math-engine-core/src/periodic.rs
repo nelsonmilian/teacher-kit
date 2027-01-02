@@ -80,6 +80,8 @@ pub struct Periodic {
     pi: bool,
     degrees: bool,
     letter: char,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluded: Vec<String>,
 }
 
 /// A step: a multiple of π, or a number where there is no π.
@@ -234,7 +236,7 @@ impl Periodic {
                 return Err(bad("These steps do not fit together: the shortest step that is a whole number of each is too long to keep."));
             }
         }
-        let empty = Self { starts: vec![], period: period.clone(), pi, degrees, letter };
+        let empty = Self { starts: vec![], period: period.clone(), pi, degrees, letter, excluded: vec![] };
         let mut starts = BTreeSet::new();
         for (b, p) in families {
             let step = p.abs();
@@ -272,7 +274,26 @@ impl Periodic {
                 kept.push(x);
             }
         }
-        Ok(Self { starts: sorted(kept)?, period, pi, degrees, letter })
+        Ok(Self { starts: sorted(kept)?, period, pi, degrees, letter, excluded: vec![] })
+    }
+    pub fn letter(&self) -> char {
+        self.letter
+    }
+    pub fn is_radians(&self) -> bool {
+        !self.degrees && self.pi
+    }
+    pub fn with_excluded(mut self, excluded: Vec<String>) -> Self {
+        self.excluded = excluded;
+        self
+    }
+    pub fn contains_point(&self, p: &Point) -> Result<bool> {
+        let r = self.residue(p, &self.period)?;
+        for s in &self.starts {
+            if order(s, &r)?.is_eq() {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
     fn families(&self) -> impl Iterator<Item = (Point, Q)> + '_ {
         self.starts.iter().map(|x| (x.clone(), self.period.clone()))
@@ -288,8 +309,22 @@ impl Periodic {
             if s.len() != 1 || !s.as_bytes()[0].is_ascii_lowercase() {
                 return Err(bad(&format!("letter takes one small letter, and {s:?} is not one: .letter(\"n\").")));
             }
+            let new_letter = s.as_bytes()[0] as char;
+            let old_letter = self.letter;
+            let excluded = self
+                .excluded
+                .iter()
+                .map(|ex| {
+                    if let Some(prefix) = ex.strip_suffix(old_letter) {
+                        format!("{prefix}{new_letter}")
+                    } else {
+                        ex.clone()
+                    }
+                })
+                .collect();
             return Ok(Self {
-                letter: s.as_bytes()[0] as char,
+                letter: new_letter,
+                excluded,
                 ..self.clone()
             });
         }
@@ -551,6 +586,12 @@ impl Periodic {
                 }
             }
         }
-        Self::new(families, self.pi, self.degrees, self.letter).is_ok_and(|v| v == *self)
+        Self::new(families, self.pi, self.degrees, self.letter).is_ok_and(|v| {
+            v.starts == self.starts
+                && v.period == self.period
+                && v.pi == self.pi
+                && v.degrees == self.degrees
+                && v.letter == self.letter
+        })
     }
 }

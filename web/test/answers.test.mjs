@@ -1624,9 +1624,10 @@ test("roots are found from the complete factoring: a root of a root, any root, a
   // Each one is a root: the polynomial is nothing there, exactly.
   assert.equal(worked('let p = P(1, 0, 0, 0, 0, 1)\nmap(p.complexRoots(), "z", abs(p.at(z)))'), "0, 0, 0, 0, 0");
   assert.equal(worked('let p = P(3, 0, -12, 0, 3)\nmap(p.roots(), "r", p.at(r))'), "0, 0, 0, 0");
-  // What has roots that are not written with roots is refused, and is not left out.
-  assert.match(value("P(1, 0, -3, 1).roots()").error, /Cannot find these roots exactly: x\^3 - 3x \+ 1 cannot be factored.*zeros\(p, -10, 10\)/);
-  assert.match(value("(P(1, -2) * P(1, 0, -3, 1)).roots()").error, /Cannot find these roots exactly/);
+  // Unfactorable cubics return certified exact real roots; degree > 16 refuses uncertified completeness.
+  assert.equal(worked("P(1, 0, -3, 1).roots()"), "root(x^3 - 3x + 1, (-2, -1)), root(x^3 - 3x + 1, (0, 1)), root(x^3 - 3x + 1, (1, 2))");
+  assert.equal(worked("(P(1, -2) * P(1, 0, -3, 1)).roots()"), "root(x^3 - 3x + 1, (-2, -1)), root(x^3 - 3x + 1, (0, 1)), root(x^3 - 3x + 1, (1, 2)), 2");
+  assert.match(value('P("x^17 - 3x + 1").roots()').error, /degree 16/);
   assert.match(value("P(1, 1, 1, 1, 1, 1, 1).complexRoots()").error, /exact trig needs a multiple of 3\/4°, got 360\/7°/);
   // An inequality and a turning point use the same roots.
   assert.equal(workedTex('P(1, 0, -5, 0, 6).where("<", 0)'), "(-\\sqrt{3}, -\\sqrt{2}) \\cup (\\sqrt{2}, \\sqrt{3})");

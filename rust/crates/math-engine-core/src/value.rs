@@ -33,6 +33,7 @@ pub enum Value {
     Complex(Complex),
     Pi(PiExpr),
     Exact(Exact),
+    RealRoot(Box<crate::RealRoot>),
     Poly(Poly),
     Multi(crate::Sparse),
     Fraction(Box<crate::Fraction>),
@@ -64,7 +65,7 @@ pub enum Value {
 
 impl Value {
     pub fn is_real_number(&self) -> bool {
-        matches!(self, Self::Rational(_) | Self::Radical(_) | Self::Pi(_))
+        matches!(self, Self::Rational(_) | Self::Radical(_) | Self::Pi(_) | Self::RealRoot(_))
             || matches!(self, Self::Exact(x) if x.is_real())
     }
 
@@ -79,6 +80,7 @@ impl Value {
             Value::Radical(_) => "radical",
             Value::Complex(_) => "complex",
             Value::Exact(_) => "exact",
+            Value::RealRoot(_) => "real_root",
             Value::Pi(_) => "pi_expr",
             Value::Poly(_) | Value::Multi(_) => "polynomial",
             Value::Algebraic(_) => "expression with exact coefficients",
@@ -113,7 +115,7 @@ impl Value {
             Value::Pi(p) => p.as_rational().is_none(),
             Value::Complex(c) => !c.is_real(),
             Value::Structured(s)=>s.math(),
-            Value::Exact(_) | Value::Formula(_) => true,
+            Value::Exact(_) | Value::RealRoot(_) | Value::Formula(_) => true,
             Value::Function(_) | Value::Region(_) | Value::Multi(_) | Value::Fraction(_) | Value::Algebraic(_) | Value::Comparison(_) | Value::Factored(_) => true,
             Value::Poly(p) => p.degree().unwrap_or(0) > 0,
             Value::List(items) | Value::Set(items) | Value::Tuple(items) => items.iter().any(Value::is_math),
@@ -131,6 +133,7 @@ impl Value {
             Value::Radical(rad) => many(&mut rad.terms.values()).saturating_add(64),
             Value::Complex(c) => c.re.bits().max(c.im.bits()),
             Value::Exact(x) => x.size_bits(),
+            Value::RealRoot(r) => r.size_bits(),
             Value::Pi(p) => p.rational.bits().max(p.pi_coeff.bits()),
             Value::Multi(p)=>p.bits(),
             Value::Algebraic(f)=>f.bits(),
@@ -179,6 +182,7 @@ impl Value {
                 crate::Structured::Inequality { left, right, .. } => {
                     left.uses_symbolic_trig() || right.uses_symbolic_trig()
                 }
+                crate::Structured::Periodic { series } => series.is_radians(),
                 crate::Structured::Equivalent { whole }
                 | crate::Structured::Primitive { whole, .. } => whole.uses_symbolic_trig(),
                 crate::Structured::ExactPoint { x, y } => {
@@ -219,6 +223,7 @@ impl Value {
             Value::Complex(c) => Some(c.format_latex()),
             Value::Pi(p) => Some(p.format_latex()),
             Value::Exact(x) => Some(x.format_latex()),
+            Value::RealRoot(r) => Some(r.format(true)),
             Value::Structured(s)=>Some(s.format(true)),
             Value::Function(f)=>Some(f.format()),
             Value::Region(s)=>Some(s.format(true)),
@@ -351,6 +356,10 @@ impl Value {
                     Ok(crate::exact::matches(self, stated))
                 }
                 Value::Exact(_) => Ok(crate::exact::matches(self, stated)),
+                Value::RealRoot(r) => {
+                    let s = stated.trim();
+                    Ok(s == r.format(false) || s == r.format(true))
+                }
                 Value::Pi(got) => {
                     if let Some(q) = got.as_rational() {
                         if let Ok(want) = Rational::parse_written(stated) {
@@ -450,6 +459,7 @@ impl Value {
             Value::Complex(c) => Ok(c.to_string()),
             Value::Pi(p) => Ok(p.to_string()),
             Value::Exact(x) => Ok(x.to_string()),
+            Value::RealRoot(r) => Ok(r.format(false)),
             Value::Poly(p) => Ok(p.to_string()),
             Value::Multi(p)=>Ok(p.format(false)),
             Value::Algebraic(f)=>Ok(f.format()),
@@ -556,6 +566,7 @@ impl Value {
             Value::Complex(c) => Ok(c.format_latex()),
             Value::Pi(p) => Ok(p.format_latex()),
             Value::Exact(x) => Ok(x.format_latex()),
+            Value::RealRoot(r) => Ok(r.format(true)),
             Value::Poly(p) => Ok(p.format_latex()),
             Value::Function(f)=>Ok(f.format()),
             Value::Structured(x)=>Ok(x.format(true)),
@@ -603,6 +614,7 @@ impl Value {
             | Value::Complex(_)
             | Value::Pi(_)
             | Value::Exact(_)
+            | Value::RealRoot(_)
             | Value::Poly(_)
             | Value::Matrix(_)
             | Value::Function(_)
@@ -625,6 +637,7 @@ impl Value {
                 | Value::Complex(_)
                 | Value::Pi(_)
                 | Value::Exact(_)
+                | Value::RealRoot(_)
                 | Value::Algebraic(_)
                 | Value::Poly(_)
                 | Value::Multi(_)
@@ -667,6 +680,7 @@ impl fmt::Display for Value {
             Value::Complex(c) => write!(f, "{c}"),
             Value::Pi(p) => write!(f, "{p}"),
             Value::Exact(x) => write!(f, "{x}"),
+            Value::RealRoot(r) => write!(f, "{r}"),
             Value::Poly(p) => write!(f, "{p}"),
             Value::Multi(p)=>write!(f,"{p}"),
             Value::Algebraic(v)=>f.write_str(&v.format()),
@@ -841,6 +855,16 @@ fn collect_conditions(val: &Value, push: &mut impl FnMut(String)) {
                             }
                             return;
                         }
+                        Value::Function(f) => {
+                            if let Some(q) = f.quotient() {
+                                if !q.excluded.is_empty() {
+                                    for ex in &q.excluded {
+                                        push(format_sparse_exclusion(&crate::Sparse::from_poly(ex)));
+                                    }
+                                    return;
+                                }
+                            }
+                        }
                         _ => {}
                     }
                 }
@@ -861,6 +885,14 @@ fn collect_conditions(val: &Value, push: &mut impl FnMut(String)) {
                     ));
                 }
             }
+            crate::Structured::Periodic { series } => {
+                if !series.starts.is_empty() {
+                    push(format!("{} ∈ ℤ", series.letter()));
+                }
+                for ex in &series.excluded {
+                    push(ex.clone());
+                }
+            }
             crate::Structured::Equivalent { whole }
             | crate::Structured::Primitive { whole, .. } => collect_conditions(whole, push),
             crate::Structured::ExactPoint { x, y } => {
@@ -879,8 +911,18 @@ fn collect_conditions(val: &Value, push: &mut impl FnMut(String)) {
             for g in &f.positive {
                 push(format!("{} > 0", format_guard_value(g)));
             }
-            for arg in &f.args {
-                collect_conditions(arg, push);
+            if let Some(q) = f.quotient() {
+                let bot_sp = crate::Sparse::from_poly(&q.bottom);
+                for ex in &q.excluded {
+                    let ex_sp = crate::Sparse::from_poly(ex);
+                    if q.bottom.degree().unwrap_or(0) == 0 || !same_sparse_up_to_scale(&ex_sp, &bot_sp) {
+                        push(format_sparse_exclusion(&ex_sp));
+                    }
+                }
+            } else {
+                for arg in &f.args {
+                    collect_conditions(arg, push);
+                }
             }
         }
         Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) => {

@@ -261,6 +261,10 @@ function formatGuardExpr(val) {
       const top = formatSparsePoly(val.value.top);
       return isConstantPoly(val.value.bottom) ? top : `(${top})/(${formatSparsePoly(val.value.bottom)})`;
     }
+    case "real_root": {
+      const { poly, low, high } = val.value;
+      return `root(${formatGuardExpr({ kind: "poly", value: poly })}, (${low}, ${high}))`;
+    }
     case "function": {
       const { op, args = [] } = val.value;
       if (op === "identity" && args.length === 1) return formatGuardExpr(args[0]);
@@ -334,6 +338,12 @@ function valueConditions(val) {
       }
       walk(left);
       walk(right);
+    } else if (node.kind === "structured" && node.value?.form === "periodic" && node.value.series) {
+      const s = node.value.series;
+      if (Array.isArray(s.starts) && s.starts.length > 0 && s.letter) {
+        push(`${s.letter} ∈ ℤ`);
+      }
+      for (const ex of s.excluded || []) push(ex);
     } else if (node.kind === "function" && node.value) {
       for (const g of node.value.positive || []) {
         push(`${formatGuardExpr(g)} > 0`);

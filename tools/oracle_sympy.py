@@ -77,6 +77,19 @@ def wasm_value_to_sympy(val: dict):
         return sp.Rational(body["re"]) + sp.Rational(body["im"]) * sp.I
     if kind == "pi":
         return sp.Rational(body["rational"]) + sp.Rational(body["pi_coeff"]) * sp.pi
+    if kind == "real_root":
+        poly_body = body["poly"]
+        x = sp.Symbol(poly_body["var"])
+        p = sp.Poly(
+            sum(sp.Rational(c) * (x ** i) for i, c in enumerate(poly_body["coeffs"])),
+            x,
+        )
+        lo = sp.Rational(body["low"])
+        hi = sp.Rational(body["high"])
+        hits = [r for r in sp.real_roots(p) if lo < r < hi]
+        if len(hits) != 1:
+            raise ValueError(f"Expected 1 root of {p} in ({lo}, {hi}), found {hits}")
+        return hits[0]
     if kind == "exact":
         def atom(a):
             if isinstance(a, str):

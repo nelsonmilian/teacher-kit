@@ -608,11 +608,11 @@ fn roots_with_sign_and_domain_checks() {
         r#"rational(P(2),P(0))"#,
         r#"P("x").vertex()"#,
         r#"solve(P("x")/P("x")-1)"#,
-        r#"solve(sin(P("x"))-1)"#,
         r#"solve(sqrt(P("x"))-P("y"))"#,
     ] {
         reject(s);
     }
+    answer(r#"solve(sin(P("x"))-1)"#, "π/2 + 2πk");
 }
 
 #[test]

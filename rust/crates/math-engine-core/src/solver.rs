@@ -635,10 +635,25 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
             }
         }
         _ => {
-            return Err(MathError::DomainError(format!(
-                "Cannot find these roots exactly: {rem} cannot be factored, and its roots are not written with roots \
-                 here. zeros finds them as decimals: zeros(p, -10, 10)."
-            )));
+            if !allow_complex {
+                let sqfree = crate::real_root::normalize_sqfree(&rem)?;
+                let sturm = crate::roots::Sturm::new(&sqfree)?;
+                let brackets = sturm.isolate_all_certified()?;
+                for (l, r) in brackets {
+                    if l == r {
+                        roots.push(Value::Rational(l));
+                    } else {
+                        roots.push(Value::RealRoot(Box::new(
+                            crate::RealRoot::from_certified(sqfree.clone(), l, r),
+                        )));
+                    }
+                }
+            } else {
+                return Err(MathError::DomainError(format!(
+                    "Cannot find these roots exactly: {rem} cannot be factored, and its roots are not written with roots \
+                     here. zeros finds them as decimals: zeros(p, -10, 10)."
+                )));
+            }
         }
     }
     ordered(roots)
@@ -660,6 +675,9 @@ fn power_roots(poly: &Poly, complex: bool) -> Result<Option<Vec<Value>>, MathErr
     }
     let reduced = Poly::new(poly.var, poly.coeffs.iter().step_by(n).cloned().collect());
     let targets = solve_poly(&reduced, complex)?;
+    if !complex && targets.iter().any(|v| matches!(v, Value::RealRoot(_))) {
+        return Ok(None);
+    }
     let mut roots = vec![];
     for target in targets {
         let t = Exact::from_value(&target)?;

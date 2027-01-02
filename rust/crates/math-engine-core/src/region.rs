@@ -64,6 +64,20 @@ impl Region {
             && self.pieces[0].high.is_none()
     }
 
+    pub fn as_point_set(&self) -> Option<Vec<Value>> {
+        if self.pieces.is_empty() {
+            return Some(Vec::new());
+        }
+        let mut pts = Vec::with_capacity(self.pieces.len());
+        for b in &self.pieces {
+            match (&b.low, &b.high, b.low_in, b.high_in) {
+                (Some(l), Some(h), true, true) if l == h => pts.push(l.clone()),
+                _ => return None,
+            }
+        }
+        Some(pts)
+    }
+
     pub fn empty(letter: char) -> Self {
         Self {
             letter,
@@ -634,6 +648,29 @@ impl Region {
                 high_in: iv.high_closed,
             }],
         }
+    }
+
+    /// Construct a single-bound ray (or punctured line for `!=`) with an exact real bound.
+    pub fn ray(letter: char, bound: Value, op: &str) -> Result<Self, MathError> {
+        let strict = match op {
+            "≤" => "<=",
+            "≥" => ">=",
+            "≠" => "!=",
+            other => other,
+        };
+        let pieces = match strict {
+            ">" => vec![Band { low: Some(bound), high: None, low_in: false, high_in: false }],
+            ">=" => vec![Band { low: Some(bound), high: None, low_in: true, high_in: false }],
+            "<" => vec![Band { low: None, high: Some(bound), low_in: false, high_in: false }],
+            "<=" => vec![Band { low: None, high: Some(bound), low_in: false, high_in: true }],
+            "=" => vec![Band { low: Some(bound.clone()), high: Some(bound), low_in: true, high_in: true }],
+            "!=" => vec![
+                Band { low: None, high: Some(bound.clone()), low_in: false, high_in: false },
+                Band { low: Some(bound), high: None, low_in: false, high_in: false },
+            ],
+            _ => return Err(MathError::DomainError("Unknown inequality sign.".into())),
+        };
+        Ok(Self { letter, pieces })
     }
     /// Parse a written real region (intervals, inequalities, unions, set-builder, or empty/all-reals)
     /// into an exact canonical Region for grading when no serialized worked Region is present.

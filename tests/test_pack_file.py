@@ -3182,8 +3182,8 @@ def test_a_factoring_is_confirmed_with_its_brackets_in_any_order_and_its_solutio
 
 @pytest.mark.data("standards:us-fl.best-math-2025")
 @pytest.mark.parametrize("check, other, message", [
-    # A cubic that does not factor has roots that are not written with roots: refused, with where to turn.
-    ("check = 'P(1, 0, 0, -given.c).roots()'", "check = 'P(1, 0, -given.c, 1).roots()'", "Cannot find these roots exactly: x^3 - 54x + 1 cannot be factored, and its roots are not written with roots here. zeros finds them as decimals: zeros(p, -10, 10)."),
+    # A cubic that does not factor has complex roots that are not written with radicals: refused, with where to turn.
+    ("check = 'P(1, 0, 0, -given.c).roots()'", "check = 'P(1, 0, -given.c, 1).complexRoots()'", "Cannot find these roots exactly: x^3 - 54x + 1 cannot be factored, and its roots are not written with roots here. zeros finds them as decimals: zeros(p, -10, 10)."),
     # Over the reals in two letters would put a root beside a letter.
     ("(given.p * x ^ 2 - given.q * y ^ 2).factored()", '(given.p * x ^ 2 - given.q * y ^ 2).factored("reals")',
      'factored("reals") takes a polynomial in one letter other than i, and this has x and y.'),

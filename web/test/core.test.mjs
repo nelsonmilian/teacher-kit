@@ -716,7 +716,7 @@ test("the solutions of an equation are a list, stated in any order, and none can
   assert.ok(roots("7", 'let x = P("x")\n((x - 2) * 3 - 15).roots()', "3(x - 2) = 15").ok, "one solution is one answer");
   // A root this cannot write exactly is refused, and never left out of the list.
   assert.match(roots("1", "P(1, -1, 0, -2, 2).roots()", "x^4 - x^3 - 2x + 2 = 0").notes.join(" "), /states 1 but check gives 1, \\sqrt\[3\]\{2\}/);
-  assert.match(roots("1", "P(1, 0, -3, 1).roots()", "x^3 - 3x + 1 = 0").notes.join(" "), /Cannot find these roots exactly: x\^3 - 3x \+ 1 cannot be factored/);
+  assert.match(roots("1", "P(1, 0, -3, 1).roots()", "x^3 - 3x + 1 = 0").notes.join(" "), /states 1 but check gives.*\\text\{root\}\(x\^\{3\} - 3x \+ 1, \(-2, -1\)\)/);
 });
 
 test("text a check joins itself is compared as written, so an order that matters is kept", () => {

@@ -193,6 +193,109 @@ pub fn apply(v: &Structured, name: &str, args: &[Value]) -> Result<Value> {
         }
         .value()),
         Structured::ExactVector { parts } => exact_vector_method(parts, name, args),
+        Structured::Equation { left, right, branch } if name == ".at" && args.len() == 1 => {
+            use std::collections::BTreeMap;
+            let map: BTreeMap<String, Value> = match &args[0] {
+                Value::Record(m) => m.clone(),
+                v => {
+                    let lv = match left {
+                        Value::Text(s) => math_engine_core::symbols::one(s),
+                        Value::Poly(p)
+                            if p.coeffs.len() == 2 && p.coeffs[0].is_zero() && p.coeffs[1].is_one() =>
+                        {
+                            Some(p.var)
+                        }
+                        _ => None,
+                    };
+                    let lvars = if matches!(left, Value::Text(_)) {
+                        Default::default()
+                    } else {
+                        crate::formulas::variables(left)?
+                    };
+                    let rvars = if matches!(right, Value::Text(_)) {
+                        Default::default()
+                    } else {
+                        crate::formulas::variables(right)?
+                    };
+                    let target = if let Some(lch) = lv {
+                        if rvars.len() == 1 && !rvars.contains(&lch) {
+                            *rvars.iter().next().unwrap()
+                        } else {
+                            let mut all = lvars.clone();
+                            all.extend(&rvars);
+                            if all.len() == 1 {
+                                *all.iter().next().unwrap()
+                            } else {
+                                return Err(bad("Pass record(\"a\", value) to substitute into an equation with multiple variables."));
+                            }
+                        }
+                    } else {
+                        let mut all = lvars.clone();
+                        all.extend(&rvars);
+                        if all.len() == 1 {
+                            *all.iter().next().unwrap()
+                        } else {
+                            return Err(bad("Pass record(\"a\", value) to substitute into an equation with multiple variables."));
+                        }
+                    };
+                    BTreeMap::from([(math_engine_core::symbols::show(target, false), v.clone())])
+                }
+            };
+            let subst_side = |side: &Value| -> Result<Value> {
+                if matches!(side, Value::Text(_)) || side.is_real_number() {
+                    return Ok(side.clone());
+                }
+                let vars = crate::formulas::variables(side)?;
+                let filtered: BTreeMap<String, Value> = map
+                    .iter()
+                    .filter(|(k, _)| math_engine_core::symbols::one(k).is_some_and(|c| vars.contains(&c)))
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect();
+                if filtered.is_empty() {
+                    return Ok(side.clone());
+                }
+                let rec = Value::Record(filtered.clone());
+                match side {
+                    Value::Fraction(_) => crate::fractions::at(side, &rec)
+                        .map_err(|e| crate::limits::undefined_at(side, &rec, e)),
+                    Value::Function(f) if f.quotient().is_some() => {
+                        if filtered.len() == 1 {
+                            let val = filtered.values().next().unwrap();
+                            if matches!(val, Value::Poly(_) | Value::Multi(_)) {
+                                crate::fractions::at(side, &rec)
+                                    .map_err(|e| crate::limits::undefined_at(side, &rec, e))
+                            } else {
+                                crate::analysis::at(side, val)
+                                    .map_err(|e| crate::limits::undefined_at(side, val, e))
+                            }
+                        } else {
+                            crate::analysis::substitute(side, &rec)
+                        }
+                    }
+                    Value::Function(_) => crate::analysis::substitute(side, &rec),
+                    Value::Algebraic(_) => crate::coefficients::at(side, &rec),
+                    Value::Poly(_) | Value::Multi(_) => {
+                        if filtered.values().any(crate::coefficients::exact) {
+                            crate::coefficients::at(side, &rec)
+                        } else {
+                            crate::polynomial::method(".at", &[side.clone(), rec])
+                        }
+                    }
+                    _ => Err(bad("Cannot substitute into this equation side.")),
+                }
+            };
+            let new_left = subst_side(left)?;
+            let new_right = subst_side(right)?;
+            if !matches!(new_left, Value::Text(_)) && new_left.is_number() && new_right.is_number() {
+                Ok(Value::Bool(crate::eval::values_equal(&new_left, &new_right)?))
+            } else {
+                Ok(math_engine_core::equation::make_with_branch(
+                    &new_left,
+                    &new_right,
+                    branch.clone(),
+                )?)
+            }
+        }
         Structured::Parametric { parts, params } if name == ".at" && args.len() == 1 => {
             let env = match &args[0] {
                 Value::Record(map) => Value::Record(map.clone()),

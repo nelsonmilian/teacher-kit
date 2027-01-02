@@ -1538,7 +1538,7 @@ impl Evaluator {
                     let norm = z.mul(&z.conj())?.into_value();
                     nth_root(&norm, 2)?
                 }
-                v @ (Value::Radical(_) | Value::Pi(_) | Value::Exact(_)) => {
+                v @ (Value::Radical(_) | Value::Pi(_) | Value::Exact(_) | Value::RealRoot(_)) => {
                     if approx::compare(v, &Value::Rational(Rational::zero()))? == std::cmp::Ordering::Less {
                         eval_unary(UnaryOp::Neg, v.clone())?
                     } else {
@@ -1788,7 +1788,7 @@ impl Evaluator {
             "sin" | "cos" | "tan" | "sec" | "csc" | "cot" => {
                 if matches!(&vals[0], Value::Pi(_)) {
                     self.angle_radians = true;
-                } else if matches!(&vals[0], Value::Rational(_)) {
+                } else if matches!(&vals[0], Value::Rational(r) if !r.is_zero()) {
                     self.angle_degrees = true;
                 }
                 match angle_as_degrees(&vals[0]) {
@@ -1942,7 +1942,55 @@ impl Evaluator {
             "holes"=>crate::polynomial::holes(&vals[0],&vals[1])?,
             "asymptotes"=>crate::polynomial::asymptotes(&vals[0])?,
             "nthTerm"=>crate::polynomial::term(&vals)?,
-            "solve" => crate::polynomial::solutions(&vals)?,
+            "solve" => {
+                let result = crate::polynomial::solutions(&vals)?;
+                let is_periodic = matches!(
+                    &result,
+                    Value::Structured(s) if matches!(s.as_ref(), math_engine_core::Structured::Periodic { .. })
+                );
+                if self.angle_degrees
+                    && self.angle_radians
+                    && (is_periodic || vals.iter().any(Value::uses_symbolic_trig))
+                {
+                    return Err(DslError::Math(math_engine_core::MathError::DomainError(
+                        "Mixed angle conventions: plain numeric trig (e.g. sin(30)) uses degrees while symbolic/π trig uses radians. Convert explicitly with degrees(...) (e.g. sin(degrees(30))) or use radians (e.g. sin(PI/6)).".into(),
+                    )));
+                }
+                result
+            }
+            "Equation" => {
+                if self.angle_degrees
+                    && self.angle_radians
+                    && vals.iter().any(Value::uses_symbolic_trig)
+                {
+                    return Err(DslError::Math(math_engine_core::MathError::DomainError(
+                        "Mixed angle conventions: plain numeric trig (e.g. sin(30)) uses degrees while symbolic/π trig uses radians. Convert explicitly with degrees(...) (e.g. sin(degrees(30))) or use radians (e.g. sin(PI/6)).".into(),
+                    )));
+                }
+                math_engine_core::equation::make(&vals[0], &vals[1])?
+            }
+            ".within" if matches!(&vals[0], Value::Set(_)) => {
+                let Value::Set(items) = &vals[0] else { unreachable!() };
+                let (lo, hi) = (&vals[1], &vals[2]);
+                let bounds = match vals.get(3) {
+                    None => "[)",
+                    Some(Value::Text(s)) if matches!(s.as_str(), "[]" | "[)" | "(]" | "()") => s.as_str(),
+                    _ => return Err(DslError::Runtime(
+                        "within takes the two ends of a stretch, and how each is closed: within(0, 2 * PI, \"[]\").".into(),
+                    )),
+                };
+                let mut out = Vec::new();
+                for item in items {
+                    let ca = approx::compare(item, lo)?;
+                    let cb = approx::compare(item, hi)?;
+                    let lo_ok = ca.is_gt() || (ca.is_eq() && bounds.starts_with('['));
+                    let hi_ok = cb.is_lt() || (cb.is_eq() && bounds.ends_with(']'));
+                    if lo_ok && hi_ok {
+                        out.push(item.clone());
+                    }
+                }
+                Value::Set(out)
+            }
             "solve_complex" => match &vals[0] {
                 Value::Poly(p) => Value::Set(solve_poly(p, true)?),
                 other => {
@@ -2925,6 +2973,7 @@ pub(crate) fn eval_unary(op: UnaryOp, v: Value) -> Result<Value, DslError> {
         (UnaryOp::Neg, Value::Radical(r)) => Ok(Value::Radical(r.neg())),
         (UnaryOp::Neg, Value::Complex(c)) => Ok(simplify_complex_value(c.neg())),
         (UnaryOp::Neg, Value::Exact(x)) => Ok(x.neg().into_value()),
+        (UnaryOp::Neg, Value::RealRoot(r)) => Ok(Value::RealRoot(Box::new(r.neg()?))),
         (UnaryOp::Neg, Value::Pi(p)) => Ok(simplify_pi_value(p.neg())),
         (UnaryOp::Neg, v) if crate::numeric::is_estimate(&v)=>Ok(crate::numeric::negate(&v)?),
         (UnaryOp::Neg, v @ Value::Function(_))=>crate::analysis::unary("neg",v),
@@ -2963,6 +3012,9 @@ pub(crate) fn solve_inequality(lhs: &Value, rhs: &Value, op_val: &Value) -> Resu
     let var = crate::analysis::variable(lhs)?
         .or(crate::analysis::variable(rhs)?)
         .ok_or_else(|| DslError::Runtime("An inequality needs a variable.".into()))?;
+    if let Some(region) = crate::exponential::try_solve_ineq(lhs, rhs, op, var)? {
+        return Ok(Value::Region(region));
+    }
     let as_poly = |v: &Value| -> Option<Poly> {
         match v {
             Value::Rational(q) => Some(Poly::constant(var, q.clone())),
@@ -3163,6 +3215,9 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
             (Value::Rational(a), Value::Pi(b)) => {
                 Ok(simplify_pi_value(PiExpr::from_rational(a).add(&b)))
             }
+            (Value::RealRoot(r), Value::Rational(q)) | (Value::Rational(q), Value::RealRoot(r)) => {
+                Ok(Value::RealRoot(Box::new(r.shift(&q)?)))
+            }
             (Value::Poly(a), Value::Poly(b)) => Ok(Value::Poly(a.add(&b)?)),
             (Value::Poly(a), Value::Rational(b)) => {
                 Ok(Value::Poly(a.add(&Poly::constant(a.var, b))?))
@@ -3238,6 +3293,13 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
             (Value::Pi(a), Value::Rational(b)) | (Value::Rational(b), Value::Pi(a)) => {
                 Ok(simplify_pi_value(a.scale(&b)))
             }
+            (Value::RealRoot(r), Value::Rational(q)) | (Value::Rational(q), Value::RealRoot(r)) => {
+                if q.is_zero() {
+                    Ok(Value::Rational(Rational::zero()))
+                } else {
+                    Ok(Value::RealRoot(Box::new(r.scale(&q)?)))
+                }
+            }
             (Value::Poly(a), Value::Poly(b)) => Ok(Value::Poly(a.mul(&b)?)),
             (Value::Poly(a), Value::Rational(b)) | (Value::Rational(b), Value::Poly(a)) => {
                 Ok(Value::Poly(a.scale(&b)))
@@ -3262,6 +3324,9 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
         },
         Div => match (left, right) {
             (Value::Rational(a), Value::Rational(b)) => Ok(Value::Rational(a.checked_div(&b)?)),
+            (Value::RealRoot(r), Value::Rational(q)) => {
+                Ok(Value::RealRoot(Box::new(r.scale(&Rational::one().checked_div(&q)?)?)))
+            }
             (Value::Poly(a), Value::Rational(b)) => Ok(Value::Poly(a.scale(&Rational::one().checked_div(&b)?))),
             (
                 Value::Quantity {

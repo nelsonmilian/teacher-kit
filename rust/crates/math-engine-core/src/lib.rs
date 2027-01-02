@@ -18,6 +18,8 @@ pub mod radical;
 pub mod rational;
 pub mod quotient;
 pub use quotient::Quotient;
+pub mod real_root;
+pub use real_root::RealRoot;
 pub mod roots;
 pub mod function;
 pub use function::Function;

@@ -78,6 +78,7 @@ pub fn bounds(v: &Value, k: u32) -> Option<(Rational, Rational)> {
         Value::Radical(r) => Some(radical_bounds(r, k)),
         Value::Pi(p) => Some(pi_expr_bounds(p, k)),
         Value::Exact(x) => x.bounds(k),
+        Value::RealRoot(r) => r.bounds(k),
         _ => None,
     }
 }
@@ -145,6 +146,32 @@ pub fn compare(a: &Value, b: &Value) -> Result<std::cmp::Ordering, MathError> {
             "sqrt order comparison failed proved check"
         );
         return Ok(ord);
+    }
+    if let (Value::RealRoot(x), Value::RealRoot(y)) = (a, b) {
+        return x.cmp_root(y);
+    }
+    if let (Value::RealRoot(x), Value::Rational(q)) = (a, b) {
+        return Ok(x.cmp_rational(q));
+    }
+    if let (Value::Rational(q), Value::RealRoot(x)) = (a, b) {
+        return Ok(x.cmp_rational(q).reverse());
+    }
+    if matches!(a, Value::RealRoot(_)) || matches!(b, Value::RealRoot(_)) {
+        if !a.is_real_number() || !b.is_real_number() {
+            return Err(MathError::TypeError("only real numbers can be ordered".into()));
+        }
+        for k in PLACES {
+            let (Some((alo, ahi)), Some((blo, bhi))) = (bounds(a, k), bounds(b, k)) else {
+                continue;
+            };
+            if ahi < blo {
+                return Ok(Ordering::Less);
+            }
+            if bhi < alo {
+                return Ok(Ordering::Greater);
+            }
+        }
+        return Err(undecided("the order"));
     }
     if matches!(a, Value::Exact(_)) || matches!(b, Value::Exact(_)) {
         if !a.is_real_number() || !b.is_real_number() {
